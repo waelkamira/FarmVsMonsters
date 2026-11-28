@@ -16,3 +16,7 @@
 .stage-roster-advanced label{min-width:0!important}
 .stage-roster-list article{align-items:flex-start}
 .stage-roster-list article>.stage-roster-asset{align-self:center}
+
+.stage-roster-background-preview{display:flex;align-items:center;gap:10px;margin-top:8px;max-width:320px;padding:8px;border:1px solid rgba(88,126,37,.22);border-radius:12px;background:rgba(255,255,255,.55)}
+.stage-roster-background-preview img{display:block;width:104px;height:62px;object-fit:cover;border-radius:8px;background:#dce8c9}
+.stage-roster-background-preview b{font-size:12px;line-height:1.4}

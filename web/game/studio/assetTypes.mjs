@@ -1,6 +1,7 @@
 export const STUDIO_ASSET_TYPES=Object.freeze({
  plant:{folder:"plants",accepts:["image/png","image/webp"],spriteSheet:true},
  monster:{folder:"monsters",accepts:["image/png","image/webp"],spriteSheet:true},
+ background:{folder:"backgrounds",accepts:["image/png","image/jpeg","image/webp"],spriteSheet:false},
  plantProjectile:{folder:"projectiles/plants",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
  monsterProjectile:{folder:"projectiles/monsters",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
  effect:{folder:"effects",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
@@ -31,6 +32,7 @@ export function validateStudioAssetBytes(type, bytes) {
  const signatures = {
   "image/png": () => bytes.length >= 8 && starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
   "image/webp": () => bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WEBP"),
+  "image/jpeg": () => bytes.length >= 3 && starts(0xff, 0xd8, 0xff),
   "image/gif": () => bytes.length >= 6 && (ascii(0, "GIF87a") || ascii(0, "GIF89a")),
   "audio/mpeg": () => ascii(0, "ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0),
   "audio/wav": () => bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WAVE"),

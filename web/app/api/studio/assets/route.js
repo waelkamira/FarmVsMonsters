@@ -30,12 +30,13 @@ const COOKIE="fvm_studio_session";
 const REGISTRY_PATH="web/game/data/studioAssetRegistry.json";
 const PUBLISHED_CATALOG_PATH="web/public/assets/studio-plant-catalog.json";
 const PUBLISHED_MONSTER_CATALOG_PATH="web/public/assets/studio-monster-catalog.json";
+const PUBLISHED_BACKGROUND_CATALOG_PATH="web/public/assets/studio-background-catalog.json";
 const ASSET_AUDIT_PATH="web/public/assets/asset-audit.json";
 const previewCache=new Map();
 let localRegistryMutationTail=Promise.resolve();
 function withLocalRegistryLock(operation){const result=localRegistryMutationTail.then(operation,operation);localRegistryMutationTail=result.catch(()=>{});return result;}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
-function ext(type){return {"image/png":".png","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
+function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
 function getRigPartAssets(assets,asset){const bones=Array.isArray(asset?.rigProfile?.bones)?asset.rigProfile.bones:[];const ids=[...new Set(bones.map(bone=>bone?.part?.assetId).filter(Boolean))];return ids.map(id=>assets.find(item=>item.id===id));}
 function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacity=Math.max(1,Number(part.rows||1)*Number(part.columns||1));const count=Number(part.frameCount)||capacity;return Math.max(1,Math.min(capacity,Number.isInteger(count)?count:capacity));}
 function serializeRigParts(assets,asset){const github=getStudioStorageDriver()==="github";return getRigPartAssets(assets,asset).filter(part=>part&&["item","plant","monster","effect"].includes(part.type)&&part.status!=="archived"&&safeAssetPath(part.path)).map(part=>({id:part.id,name:part.name,type:part.type,path:github?"/api/studio/assets?preview="+encodeURIComponent(part.path):part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)}));}
@@ -211,8 +212,10 @@ async function localStageEncounterConfig(){
  try{return JSON.parse(await readFile(path.join(process.cwd(),"game/data/stageEncounterConfig.json"),"utf8"));}
  catch(error){if(error.code==="ENOENT")return {stages:{}};throw error;}
 }
-function stageReferenceConflict(id,config){
+function stageReferenceConflict(id,config,assetPath=null){
  const references=getStageAssetReferences(config,id);
+ const backgroundStages=assetPath?Object.entries(config?.stages||{}).filter(([,stage])=>stage?.background===assetPath).map(([stageId])=>({kind:"background",stageId})):[];
+ references.push(...backgroundStages);
  if(!references.length)return null;
  const locations=references.map(item=>item.kind==="monster"?`\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}\u060c \u0627\u0644\u0645\u0648\u062c\u0629 ${item.wave}`:`\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}`).join("\u061b ");
  return `\u0644\u0627 \u064a\u0645\u0643\u0646 \u062d\u0630\u0641 \u0627\u0644\u0623\u0635\u0644 \u0644\u0623\u0646\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0631\u0627\u062d\u0644: ${locations}. \u0623\u0632\u0644 \u0645\u0631\u0627\u062c\u0639 \u0627\u0644\u0645\u0631\u062d\u0644\u0629 \u0623\u0648\u0644\u0627\u064b.`;
@@ -290,7 +293,7 @@ export async function GET(req){
   const preview=req.nextUrl.searchParams.get("preview");
   if(preview!==null){
    if(/hyena|dragon/i.test(preview))return NextResponse.json({error:"This enemy asset has been permanently retired."},{status:410,headers:{"Cache-Control":"private, no-store"}});
-   const allowedTypes={".png":"image/png",".webp":"image/webp",".gif":"image/gif",".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
+   const allowedTypes={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".gif":"image/gif",".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
    const extension=path.extname(preview).toLowerCase();
    if(!preview.startsWith("/assets/")||preview.includes("..")||!allowedTypes[extension])return NextResponse.json({error:"Invalid asset preview path."},{status:400});
    const cacheKey=branch+":"+preview;
@@ -540,14 +543,14 @@ export async function PATCH(req){
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="delete"){
-    const conflict=stageReferenceConflict(id,await localStageEncounterConfig());if(conflict)return NextResponse.json({error:conflict},{status:409});
+    const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});
     const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});
     const remaining=registry.assets.filter((_,i)=>i!==index);
     // A published catalog can retain a path even when its registry entry is
     // missing or uses another ID. Treat those catalog records as live owners
     // before unlinking files so deleting one record cannot break another.
     const catalogRecords=[];
-    for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){
+    for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){
      const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));
      try{
       const catalog=JSON.parse(await readFile(target,"utf8"));
@@ -557,17 +560,17 @@ export async function PATCH(req){
     const pathReferences=[...remaining,...catalogRecords];
     const candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(pathReferences,assetPath));
     for(const assetPath of candidatePaths){const target=path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")),root=path.resolve(process.cwd(),"public")+path.sep;if(!target.startsWith(root))return NextResponse.json({error:"Asset path is outside public assets."},{status:409});}
-    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),"game/data/studioAssetRegistry.json")];
+    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),"game/data/studioAssetRegistry.json")];
     await withFileRollback(transactionPaths,async()=>{
      await removeLocalAssetManifestReferences(candidatePaths);
-     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
+     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
      for(const assetPath of candidatePaths){try{await unlink(path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")));}catch(error){if(error.code!=="ENOENT")throw error;}}
      registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry);
     });
     return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
    }
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
-   if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig());if(conflict)return NextResponse.json({error:conflict},{status:409});}
+   if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"Studio local action failed."},{status:500});}  });
@@ -612,7 +615,7 @@ export async function PATCH(req){
     beginRelease:async(assetId,baseBranch,releaseAsset)=>{const release=await beginProductionRelease(token,assetId,"delete",baseBranch,releaseAsset);if(release.completed&&!findAssetDeletionTombstone(productionRegistry,assetId))throw Error("A previous deletion PR was merged without its production tombstone. Automatic finalization was blocked; manual repair is required.");return release;},
     removeReleaseFiles:async(releaseBranch,deletionPlan)=>{
      await removeGithubAssetManifestReferences(deletionPlan.removablePaths,token,releaseBranch);
-     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){
+     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){
       const document=await githubGetDocument(catalogPath,token,releaseBranch);
       if(!document)continue;
       const catalog=JSON.parse(document.content),items=Array.isArray(catalog[key])?catalog[key]:[];
@@ -635,7 +638,7 @@ export async function PATCH(req){
    return NextResponse.json({success:true,operation:result.operation,deletedId:id,finalized:result.finalized,alreadyDeleted:result.alreadyDeleted,status:result.finalized?"archived":"published",releaseRequest:result.releaseRequest,message:result.finalized?productionDeletionMessages.finalized:productionDeletionMessages.requestAccepted},{status:result.finalized?200:202});
   }
   if(operation!=="publish")return NextResponse.json({error:"عملية Studio غير معروفة."},{status:400});
-  if(asset.type!=="plant"&&asset.type!=="monster")return NextResponse.json({error:"هذه العملية متاحة للنباتات والوحوش فقط."},{status:409});
+  if(asset.type!=="plant"&&asset.type!=="monster"&&asset.type!=="background")return NextResponse.json({error:"هذه العملية متاحة للنباتات والوحوش والخلفيات فقط."},{status:409});
   if(asset.status!=="testing")return NextResponse.json({error:"يجب تجهيز الأصل للاختبار والتحقق منه داخل اللعبة أولاً."},{status:409});
   if(!safeAssetPath(asset.path))return NextResponse.json({error:"Invalid asset path."},{status:400});
   if(asset.releaseRequest?.number&&asset.releaseRequest?.fingerprint===releaseAssetFingerprint(asset)){
@@ -673,15 +676,16 @@ export async function PATCH(req){
    await githubPutImmutable(filePath,bytes,"studio: include "+assetPath+" for "+asset.type+" "+id,token,releaseBranch);
   }
 
-  const isMonster=asset.type==="monster";
-  const catalogPath=isMonster?PUBLISHED_MONSTER_CATALOG_PATH:PUBLISHED_CATALOG_PATH;
+  const isMonster=asset.type==="monster",isBackground=asset.type==="background";
+  const catalogPath=isMonster?PUBLISHED_MONSTER_CATALOG_PATH:isBackground?PUBLISHED_BACKGROUND_CATALOG_PATH:PUBLISHED_CATALOG_PATH;
    const catalogDocument=await githubGetDocument(catalogPath,token,releaseBranch);
-  const catalog=catalogDocument?JSON.parse(catalogDocument.content):(isMonster?{version:1,monsters:[]}:{version:1,plants:[]});
+  const catalog=catalogDocument?JSON.parse(catalogDocument.content):(isMonster?{version:1,monsters:[]}:isBackground?{version:1,backgrounds:[]}:{version:1,plants:[]});
   const publishedAt=new Date().toISOString();
   const publishedRecord=isMonster
    ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],stateAnimations:asset.stateAnimations||{},publishedAt}
-   :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],stateAnimations:asset.stateAnimations||{},publishedAt};
-  const collectionKey=isMonster?"monsters":"plants";
+   :isBackground?{id:asset.id,name:asset.name,path:asset.path,filename:asset.filename,publishedAt}
+   :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.columns||1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],stateAnimations:asset.stateAnimations||{},publishedAt};
+  const collectionKey=isMonster?"monsters":isBackground?"backgrounds":"plants";
   const collection=Array.isArray(catalog[collectionKey])?catalog[collectionKey]:[];
   const pathConflict=collection.find(item=>item.id!==id&&item.path===asset.path);
   if(pathConflict)return NextResponse.json({error:"مسار الصورة مستخدم بالفعل بواسطة أصل آخر؛ يجب أن يكون لكل نبتة أو وحش ملف مصدر مستقل واحد."},{status:409});

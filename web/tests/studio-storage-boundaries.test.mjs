@@ -487,6 +487,7 @@ test("local asset deletion snapshots every metadata file and owned asset before 
   assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
   assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
   assert.ok(assetsRoute.includes('"game/data/studioAssetRegistry.json"'));
+  assert.ok(assetsRoute.includes("PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\\//,\"\""));
 });
 
 
@@ -501,4 +502,18 @@ test("Studio asset creation and replacement roll back all uploaded files with th
   assert.ok(postRoute.includes("record.combat.projectile.path.replace("));
   assert.ok(postRoute.includes('path.join(process.cwd(),"game/data/studioAssetRegistry.json")'));
   assert.ok(postRoute.indexOf("await saveLocalRegistry(next)") > postRoute.indexOf("await withFileRollback"));
+});
+
+
+test("background asset release uses its own catalog and deletion is blocked by stage path references", () => {
+  const publishStart = assetsRoute.indexOf('if(operation!=="publish")');
+  const deleteStart = assetsRoute.indexOf('if(operation==="delete"){', assetsRoute.indexOf("const productionRegistry="));
+  assert.ok(publishStart >= 0);
+  assert.match(assetsRoute.slice(publishStart), /asset\.type!=="background"/);
+  assert.match(assetsRoute, /PUBLISHED_BACKGROUND_CATALOG_PATH/);
+  assert.match(assetsRoute, /".jpg":"image\/jpeg"/);
+  assert.match(assetsRoute, /isBackground\?PUBLISHED_BACKGROUND_CATALOG_PATH/);
+  assert.match(assetsRoute, /backgroundStages/);
+  assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\),asset\.path\)/);
+  assert.ok(deleteStart >= 0);
 });

@@ -476,3 +476,22 @@ test("monster begins biting at its stopped position without snapping to the plan
  assert.equal(atPlant.localX,240);
  assert.equal(atPlant.stoppedByPlant,true);
 });
+
+test("stage background selector is backed by registered Studio background assets",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ const studio=read("app/studio/page.js");
+ const types=read("game/studio/assetTypes.mjs");
+ assert.match(manager,/backgroundChoices=useMemo/);
+ assert.match(manager,/asset\.type==="background"/);
+ assert.match(manager,/backgroundChoices\.map\(item/);
+ assert.match(studio,/\["background","خلفية مرحلة"/);
+ assert.match(types,/background:\{folder:"backgrounds"/);
+});
+
+test("selected Studio stage background is previewed in the stage roster editor",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ const styles=read("app/studio/stage-roster.css");
+ assert.match(manager,/stage-roster-background-preview/);
+ assert.match(manager,/selectedBackground\.previewUrl\|\|selectedBackground\.path/);
+ assert.match(styles,/\.stage-roster-background-preview img/);
+});

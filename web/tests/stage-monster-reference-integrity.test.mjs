@@ -55,9 +55,10 @@ test("Studio stage save validates references and asset deletion checks stage dep
   assert.ok(stageRoute.includes("catalog.monsters"));
   assert.ok(stageRoute.includes("assets.set(asset.id.trim().toLowerCase(),asset)"));
   assert.match(stageRoute,/status:409/);
-  assert.match(assetRoute,/stageReferenceConflict\(id,await localStageEncounterConfig\(\)\)/);
+  assert.match(assetRoute,/stageReferenceConflict\(id,await localStageEncounterConfig\(\)(?:,asset\.path)?\)/);
   assert.match(assetRoute,/getStageAssetReferences\(config,id\)/);
   assert.match(assetRoute,/asset\.type==="monster"/);
+  assert.match(assetRoute,/backgroundStages/);
   const catalog=JSON.parse(readFileSync(new URL("../public/assets/studio-monster-catalog.json",import.meta.url),"utf8"));
   assert.equal(catalog.monsters[0].id,"01");
   assert.equal(catalog.monsters[0].path,"/assets/characters/monsters/01/01.png");

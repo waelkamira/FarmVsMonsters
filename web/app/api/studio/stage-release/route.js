@@ -10,6 +10,8 @@ const COOKIE="fvm_studio_session";
 const REPOSITORY=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const RELEASE_BRANCH=process.env.STUDIO_PUBLISH_BRANCH||"main";
 const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
+const BACKGROUND_CATALOG_PATH="public/assets/studio-background-catalog.json";
+const BUILTIN_BACKGROUND_PATHS=["/assets/backgrounds/farm-battlefield-clean.svg","/assets/backgrounds/farm-battlefield.jpeg"];
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const headers=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
 async function github(token,url,options={}){
@@ -49,13 +51,17 @@ export async function GET(req){
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(new URL(req.url).searchParams.get("stage"))||1))));
-  const [draft,release,plantCatalog,monsterCatalog]=await Promise.all([
+  const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog]=await Promise.all([
    localConfig(),publishedConfig(token),
    readJson("public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
-   readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]})
+   readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
+   readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]})
   ]);
   const stage=draft.stages[stageId]||null;
   const publishedStage=release.config.stages[stageId]||null;
+  const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
+  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||null;
+  const backgroundPublished=BUILTIN_BACKGROUND_PATHS.includes(backgroundPath)||Boolean(backgroundRecord);
   const stagePlantIds=new Set((stage?.plants||[]).map(x=>canonicalAssetId(x.id)));
   const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>canonicalAssetId(x.id)));
   const plantRecords=(plantCatalog.plants||[]).filter(x=>stagePlantIds.has(canonicalAssetId(x.id)));
@@ -66,6 +72,7 @@ export async function GET(req){
    stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:RELEASE_BRANCH,
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
    monsterCatalog:{version:monsterCatalog.version||1,monsters:monsterRecords},
+   background:{path:backgroundPath,name:backgroundRecord?.name||null,published:backgroundPublished},
    catalogCoverage:{plants:stage?.plants?.map(x=>({id:x.id,found:plantIds.has(canonicalAssetId(x.id))}))||[],monsters:stage?.monsters?.map(x=>({id:x.id,found:monsterIds.has(canonicalAssetId(x.id))}))||[]},
    reportGeneratedAt:new Date().toISOString()
   },{headers:{"Cache-Control":"no-store"}});
@@ -85,6 +92,11 @@ export async function POST(req){
   if(!stage)return NextResponse.json({error:"المرحلة غير موجودة في المسودة المحلية."},{status:404});
   const plants=(stage.plants||[]).filter(p=>p.visible!==false&&p.enabled!==false);
   const monsters=(stage.monsters||[]).filter(m=>m.enabled!==false);
+  const background=typeof stage.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
+  if(!background.startsWith("/assets/backgrounds/")||background.includes("..")||/[?#\\]/.test(background))return NextResponse.json({error:"مسار خلفية المرحلة غير صالح."},{status:409});
+  const backgroundCatalog=await readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]});
+  const publishedBackgroundPaths=new Set([...BUILTIN_BACKGROUND_PATHS,...(backgroundCatalog.backgrounds||[]).map(item=>item.path).filter(value=>typeof value==="string")]);
+  if(!publishedBackgroundPaths.has(background))return NextResponse.json({error:"خلفية المرحلة ليست منشورة بعد. انشر الخلفية من مكتبة Studio أولاً ثم أعد مراجعة المرحلة."},{status:409});
   if(!plants.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا نباتات ظاهرة للاعب."},{status:409});
   if(!monsters.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا وحوش مفعلة."},{status:409});
   const plantCatalog=await readJson("public/assets/studio-plant-catalog.json",{plants:[]});
