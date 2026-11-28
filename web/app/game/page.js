@@ -106,35 +106,6 @@ export default function GamePage() {
   }, [studioPlaytestRequested]);
   const authorizedStudioPlaytest = studioPlaytestRequested && studioSession.checked && studioSession.authenticated;
   const blockStudioPlaytest = studioPlaytestRequested && (!studioSession.checked || !studioSession.authenticated);
-  // Testing plants live in the private Studio registry, not the published catalog.
-  // Load them only for an authenticated Studio playtest so drafts never leak to players.
-  useEffect(() => {
-    let active = true;
-    if (!authorizedStudioPlaytest) return () => { active = false; };
-    fetch("/api/studio/assets?catalog=testing", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => {
-        if (!active || !data) return;
-        const testingPlants = Array.isArray(data.plants)
-          ? data.plants
-          : Array.isArray(data.assets)
-            ? data.assets.filter((asset) => asset?.type === "plant" && asset?.status === "testing")
-              .map((asset) => ({ ...asset, path: asset.previewUrl || asset.path }))
-            : [];
-        if (!testingPlants.length) return;
-        setStageAssetRecords((current) => {
-          const byId = new Map(current.map((asset) => [asset.id, asset]));
-          for (const asset of testingPlants) {
-            if (asset?.id) byId.set(asset.id, asset);
-          }
-          return [...byId.values()];
-        });
-      })
-      .catch(() => {
-        // Keep the published catalog usable if the optional Studio catalog is unavailable.
-      });
-    return () => { active = false; };
-  }, [authorizedStudioPlaytest]);
   const { unlocked, selected, ready } = JSON.parse(loadoutSnapshot);
   const [selectedOverride, setSelectedOverride] = useState(null);
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
