@@ -88,6 +88,12 @@ export function auditStudioAssetRegistry(input) {
         projectile: combat.projectile || null
       });
       if (!validation.valid) validation.errors.forEach((message) => errors.push("إعدادات النبتة: " + message));
+      if (combat.mode === "projectile" && combat.projectile?.fireFrame !== null && combat.projectile?.fireFrame !== undefined) {
+        const attackSheet = asset.stateAnimations?.attack;
+        const attackClip = asset.animationProfile?.attack;
+        const attackFrameCount = Number(attackSheet?.frameCount) || (Number(attackClip?.endFrame) >= Number(attackClip?.startFrame) ? Number(attackClip.endFrame) - Number(attackClip.startFrame) + 1 : 0);
+        if (attackFrameCount > 0 && combat.projectile.fireFrame >= attackFrameCount) errors.push("إطار إطلاق القذيفة خارج حركة الهجوم المحفوظة.");
+      }
       if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك النبتة لا يطلق مقذوفات.");
       if (combat.projectile && !safeAssetPath(combat.projectile.path)) errors.push("مسار القذيفة المرتبطة غير صالح أو غير آمن.");
       if (combat.projectile?.managed === true) {
