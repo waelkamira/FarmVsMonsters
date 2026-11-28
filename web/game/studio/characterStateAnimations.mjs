@@ -8,11 +8,11 @@ export const CHARACTER_ACTION_STATES = [
 ];
 
 export const CHARACTER_EFFECT_STATES = [
-  { id: "burn", label: "احتراق", loop: true, hint: "طبقة شخصية تظهر أثناء الاحتراق." },
-  { id: "freeze", label: "تجميد", loop: true, hint: "طبقة شخصية تظهر أثناء التجميد." },
-  { id: "electric-shock", label: "صعق كهربائي", loop: true, hint: "طبقة شخصية تظهر أثناء الصعق الكهربائي." },
-  { id: "poison", label: "تسمم", loop: true, hint: "طبقة شخصية تظهر أثناء التسمم." },
-  { id: "stun-stars", label: "دوار", loop: true, hint: "طبقة شخصية تظهر أثناء الدوار أو فقدان التوازن." }
+  { id: "burn", effectId: "burn", label: "احتراق", loop: true, hint: "طبقة شخصية تظهر أثناء الاحتراق." },
+  { id: "freeze", effectId: "freeze", label: "تجميد", loop: true, hint: "طبقة شخصية تظهر أثناء التجميد." },
+  { id: "electric-shock", effectId: "electric-shock", label: "صعق كهربائي", loop: true, hint: "طبقة شخصية تظهر أثناء الصعق الكهربائي." },
+  { id: "poison", effectId: "poison", label: "تسمم", loop: true, hint: "طبقة شخصية تظهر أثناء التسمم." },
+  { id: "stun-stars", effectId: "stun-stars", label: "دوار", loop: true, hint: "طبقة شخصية تظهر أثناء الدوار أو فقدان التوازن." }
 ];
 
 // Backward-compatible name: these are effect overlays, not the full action-state list.
