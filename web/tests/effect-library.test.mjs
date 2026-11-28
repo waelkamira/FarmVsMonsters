@@ -7,6 +7,7 @@ import {
   getEffect, isKnownEffectId, listEffects, normalizeEffectIds
 } from "../game/vfx/effects/effectLibrary.mjs";
 import { effectsForTrigger, resolveAssignedEffectIds, validateEffectSelection } from "../game/vfx/effects/effectAssignments.mjs";
+import { DEFAULT_EFFECT_ANCHOR, resolveEffectAnchorPoint, validateEffectAnchors } from "../game/vfx/effects/effectAnchors.mjs";
 
 const PUBLIC = path.resolve("public");
 const manifest = JSON.parse(fs.readFileSync("game/data/effect-sound-assets.json", "utf8"));
@@ -161,4 +162,27 @@ test("effects never stop the simulation clock: no hit-stop layer exists", () => 
     const src = fs.readFileSync(`game/vfx/effects/${file}`, "utf8");
     assert.doesNotMatch(src, /time\.timeScale|tweens\.timeScale|physics\.world\.timeScale|simulationRandom/, file);
   }
+});
+
+test("effect anchors are validated as normalized coordinates and resolve against character bounds", () => {
+  assert.deepEqual(validateEffectAnchors({ "stun-stars": { x: 0.5, y: 0.12 } }), { ok: true, effectAnchors: { "stun-stars": { x: 0.5, y: 0.12 } } });
+  assert.equal(validateEffectAnchors({ "unknown-effect": { x: 0.5, y: 0.5 } }).ok, false);
+  assert.equal(validateEffectAnchors({ "stun-stars": { x: 1.2, y: 0.5 } }).ok, false);
+  assert.deepEqual(resolveEffectAnchorPoint({ x: 10, y: 20, width: 100, height: 200 }, { x: 0.5, y: 0.1 }), { x: 60, y: 40 });
+  assert.deepEqual(DEFAULT_EFFECT_ANCHOR, { x: 0.5, y: 0.16 });
+});
+
+test("Studio exposes per-character effect attachment and Phaser resolves it from the target", () => {
+  const picker = fs.readFileSync("app/studio/EffectPicker.jsx", "utf8");
+  const editor = fs.readFileSync("app/studio/EffectAnchorEditor.jsx", "utf8");
+  const route = fs.readFileSync("app/api/studio/assets/route.js", "utf8");
+  const director = fs.readFileSync("game/vfx/effects/EffectDirector.mjs", "utf8");
+  const battle = fs.readFileSync("game/scenes/BattleScene.js", "utf8");
+  assert.match(picker, /EffectAnchorEditor/);
+  assert.match(editor, /onPointerDown/);
+  assert.match(editor, /set-effect-anchors/);
+  assert.match(route, /validateEffectAnchors/);
+  assert.match(route, /effectAnchors:asset/);
+  assert.match(director, /#resolveEffectOrigin/);
+  assert.match(battle, /effectAnchorsForTarget/);
 });
