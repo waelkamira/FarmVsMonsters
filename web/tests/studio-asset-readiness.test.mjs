@@ -288,3 +288,20 @@ test("readiness blocks Studio placeholders until artwork has been uploaded", () 
   assert.equal(report.ready, 0);
   assert.ok(report.assets[0].errors.some((message) => message.includes("لم يُرفع بعد")));
 });
+
+
+test("readiness blocks a projectile fire frame outside the configured attack state sheet", () => {
+  const plant = validPlant({
+    combat: createStudioPlantCombatProfile({
+      behavior: "projectile",
+      projectile: { id: "thorn-shot", filename: "thorn-shot.png", path: "/assets/projectiles/thorn-shot.png", managed: true },
+      projectileFireFrame: 4
+    }),
+    stateAnimations: {
+      attack: { stateId: "attack", path: "/assets/plants/thorn-attack.png", rows: 1, columns: 4, frameCount: 4, fps: 12, loop: false }
+    }
+  });
+  const report = auditStudioAssetRegistry([plant, validProjectile()]);
+  assert.equal(report.assets.find((asset) => asset.id === "thorn-plant").readiness, "blocked");
+  assert.ok(report.assets.find((asset) => asset.id === "thorn-plant").errors.some((message) => message.includes("إطار إطلاق القذيفة")));
+});
