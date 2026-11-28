@@ -34,3 +34,17 @@ test("the roster guard leaves an empty or invalid plant ID unchanged", () => {
   assert.equal(addStagePlantOnce(entries, { id: "" }), entries);
   assert.equal(hasStagePlant(entries, ""), false);
 });
+
+test("Studio plant manager guards the latest state and disables already-added plants", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, resolve } = await import("node:path");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const manager = await readFile(resolve(root, "app/studio/StageRosterManager.jsx"), "utf8");
+
+  assert.match(manager, /setConfig\(current=>\{/);
+  assert.match(manager, /addStagePlantOnce\(currentPlants,newEntry\)/);
+  assert.match(manager, /selectedPlantAlreadyAdded/);
+  assert.match(manager, /disabled=\{alreadyAdded\}/);
+  assert.match(manager, /disabled=\{!isMonster&&hasStagePlant\(entries,a\.id\)\}/);
+});
