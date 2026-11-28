@@ -86,6 +86,7 @@ export function createStudioPlantCombatProfile({
   const muzzleX = muzzleXValue === null || muzzleXValue === undefined || muzzleXValue === "" ? null : Number(muzzleXValue);
   const muzzleY = muzzleYValue === null || muzzleYValue === undefined || muzzleYValue === "" ? null : Number(muzzleYValue);
   if ((muzzleX !== null && !Number.isFinite(muzzleX)) || (muzzleY !== null && !Number.isFinite(muzzleY))) throw new RangeError("Projectile muzzle offset must contain valid X and Y numbers.");
+  if ((muzzleX === null) !== (muzzleY === null)) throw new RangeError("Projectile muzzle offset requires both X and Y values.");
   const muzzleOffset = muzzleX !== null && muzzleY !== null ? Object.freeze({ x: Math.max(-300, Math.min(300, Math.round(muzzleX))), y: Math.max(-300, Math.min(300, Math.round(muzzleY))) }) : null;
 
   return Object.freeze({
