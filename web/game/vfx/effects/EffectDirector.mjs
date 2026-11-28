@@ -1,4 +1,5 @@
 import { EFFECT_SHAPES, getEffect, normalizeEffectIds } from "./effectLibrary.mjs";
+import { DEFAULT_EFFECT_ANCHOR, resolveEffectAnchorPoint } from "./effectAnchors.mjs";
 import { detectVFXQuality } from "../core/VFXConfig.mjs";
 
 /**
@@ -123,7 +124,7 @@ export class EffectDirector {
     let started = 0;
     for (const id of ids) {
       const effect = getEffect(id);
-      if (effect && effect.trigger === trigger && this.play(effect, { ...ctx, effectAnchor: ctx.effectAnchors?.[id] || null })) started += 1;
+      if (effect && effect.trigger === trigger && this.play(effect, { ...ctx, effectAnchor: ctx.effectAnchors?.[id] || (effect.layers.some((layer) => layer.type === "orbit") ? DEFAULT_EFFECT_ANCHOR : null) })) started += 1;
     }
     return started;
   }
@@ -168,7 +169,7 @@ export class EffectDirector {
         callback: () => {
           const ctx = getContext?.();
           if (!ctx || this.destroyed) return stop();
-          this.play(effect, { ...ctx, effectAnchor: ctx.effectAnchors?.[effect.id] || null });
+          this.play(effect, { ...ctx, effectAnchor: ctx.effectAnchors?.[effect.id] || (effect.layers.some((layer) => layer.type === "orbit") ? DEFAULT_EFFECT_ANCHOR : null) });
         }
       });
       this.auras.add(stop);
@@ -461,10 +462,8 @@ export class EffectDirector {
     const anchor = ctx?.effectAnchor;
     if (!anchor || !view?.active || typeof view.getBounds !== "function") return { x: ctx.x, y: ctx.y };
     try {
-      const bounds = view.getBounds();
-      if (bounds?.width > 0 && bounds?.height > 0) {
-        return { x: bounds.x + bounds.width * clamp01(Number(anchor.x)), y: bounds.y + bounds.height * clamp01(Number(anchor.y)) };
-      }
+      const point = resolveEffectAnchorPoint(view.getBounds(), anchor);
+      if (point) return point;
     } catch { /* use the original impact point */ }
     return { x: ctx.x, y: ctx.y };
   }
