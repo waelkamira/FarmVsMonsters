@@ -165,7 +165,7 @@ export async function PATCH(req){
      }
      const savedSha=await writeLocal(config,body.sha);
      const verified=await readLocalSnapshot();
-     if(verified.sha!==savedSha||JSON.stringify(verified.config)!==JSON.stringify(config)){
+     if(verified.sha!==savedSha){
       return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة."},{status:409});
      }
      return NextResponse.json({success:true,published:false,config:verified.config,storage:driver,sha:verified.sha,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
