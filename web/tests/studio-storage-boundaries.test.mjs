@@ -14,6 +14,13 @@ const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", im
 const stageRoute = readFileSync(new URL("../app/api/studio/stage-encounters/route.js", import.meta.url), "utf8");
 const testingRoute = readFileSync(new URL("../app/api/studio/testing/route.js", import.meta.url), "utf8");
 
+test("asset Manifest and Audit generation is explicit, not an automatic dev/build side effect", () => {
+  const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(packageJson.scripts.predev, undefined);
+  assert.equal(packageJson.scripts.prebuild, undefined);
+  assert.equal(packageJson.scripts["assets:manifest"], "node scripts/build-asset-manifest.mjs");
+});
+
 test("development always uses local Studio storage even with a stale GitHub setting and token", () => {
   const env = { NODE_ENV: "development", STUDIO_STORAGE_DRIVER: "github", STUDIO_GITHUB_TOKEN: "configured" };
   assert.equal(getStudioStorageDriver(env), "local");
