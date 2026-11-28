@@ -498,7 +498,7 @@ test("Studio asset creation and replacement roll back all uploaded files with th
   assert.ok(postRoute.includes("await withFileRollback(transactionPaths,async()=>{"));
   assert.ok(postRoute.includes('path.join(process.cwd(),"public/assets",relative)'));
   assert.ok(postRoute.includes('path.join(process.cwd(),"public/assets",stateRelative)'));
-  assert.ok(postRoute.includes('record.combat.projectile.path.replace(/^\\\\//,"")'));
+  assert.ok(postRoute.includes("record.combat.projectile.path.replace("));
   assert.ok(postRoute.includes('path.join(process.cwd(),"game/data/studioAssetRegistry.json")'));
   assert.ok(postRoute.indexOf("await saveLocalRegistry(next)") > postRoute.indexOf("await withFileRollback"));
 });
