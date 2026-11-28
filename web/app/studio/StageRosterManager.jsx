@@ -108,10 +108,13 @@ export default function StageRosterManager({kind}){
  async function testStage(){
   setBusy(true);setMessage("");
   try{
+   if(isMonster&&!entries.some(entry=>entry.enabled!==false)){
+    throw Error("لا يمكن اختبار المرحلة قبل إضافة مجموعة وحوش واحدة مفعّلة على الأقل.");
+   }
    await persistConfig();
    router.push("/stage/1/select?stage="+stage+"&studioPlaytest=1");
   }catch(error){
-   setMessage("تعذر حفظ إعدادات المرحلة؛ لم نبدأ الاختبار. "+error.message);
+   setMessage("تعذر بدء الاختبار. "+error.message);
   }finally{setBusy(false);}
  }
  return <main className="stage-roster-shell" dir="rtl">
@@ -120,7 +123,7 @@ export default function StageRosterManager({kind}){
    <label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>setStage(Math.max(1,Math.min(100,Number(e.target.value)||1)))}/></label>
    {!isMonster&&<label>خلفية المرحلة<select value={stageSettings.background||"/assets/backgrounds/farm-battlefield-clean.svg"} onChange={e=>updateStageSettings({background:e.target.value})}><option value="/assets/backgrounds/farm-battlefield-clean.svg">مزرعة نظيفة (SVG)</option><option value="/assets/backgrounds/farm-battlefield.jpeg">المزرعة (JPEG)</option></select></label>}
    <label>اختر {isMonster?"الوحش":"النبتة"}<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{selectable.map(a=><option key={a.id} value={a.id}>{a.name||a.id} · {a.id}</option>)}</select></label>
-   <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Number(e.target.value)||1)))}/><small>من 1 إلى 500</small></label>
+   <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Math.round(Number(e.target.value)||1))))}/><small>من 1 إلى 500</small></label>
    {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(Math.max(1,Math.min(stage===1?5:10,Number(e.target.value)||1)))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}
    <button type="button" onClick={add} disabled={!selectedId||!selectable.some(a=>a.id===selectedId)}>＋ إضافة {isMonster?"الوحش":"النبتة"}</button>
   </section>
