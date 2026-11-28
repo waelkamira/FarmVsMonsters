@@ -75,10 +75,7 @@ export function resolvePlantSpriteMetadata(source = {}, catalogPlant = {}) {
 // Prefer the Studio preview proxy, but retain the original public asset path as a
 // client-side fallback when the proxy cannot serve a published or testing image.
 export function resolveThumbnailSources(asset = {}) {
-  const thumbnailSrc = String(asset.thumbnailUrl || asset.thumbnailPath || "");
   const sourceSrc = String(asset.previewUrl || asset.path || "");
-  const primarySrc = thumbnailSrc || sourceSrc;
-  const fallbackSrc = thumbnailSrc && sourceSrc && sourceSrc !== primarySrc ? sourceSrc :
-    asset.path && asset.path !== primarySrc ? String(asset.path) : "";
-  return { primarySrc, fallbackSrc };
+  const fallbackSrc = asset.path && asset.path !== sourceSrc ? String(asset.path) : "";
+  return { primarySrc: sourceSrc, fallbackSrc };
 }
