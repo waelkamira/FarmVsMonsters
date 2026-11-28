@@ -458,3 +458,14 @@ test("configured battle defaults legacy entries without a wave number to wave on
  assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, 1, this\.stageWaveCount\)/);
  assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, this\.wave \+ 1, this\.totalWaves\)/);
 });
+
+test("monster begins biting at its stopped position without snapping to the plant center",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const biteStart=battle.indexOf("if (withinBiteRange) {");
+ const biteEnd=battle.indexOf("if (monster.isEating)",biteStart);
+ const biteBranch=battle.slice(biteStart,biteEnd);
+ assert.match(biteBranch,/Keep the monster exactly where its normal movement step stopped/);
+ assert.doesNotMatch(biteBranch,/monster\\.localX\\s*=\\s*blockerLocalX/);
+ assert.doesNotMatch(biteBranch,/monster\\.view\\.setPosition\\(bitePosition/);
+ assert.match(battle,/const stopLocalX = blockerLocalX \\+ biteReach/);
+});
