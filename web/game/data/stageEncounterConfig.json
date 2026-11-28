@@ -4,11 +4,11 @@
     "1": {
       "monsters": [
         {
-          "key": "monster-01-w1-first",
+          "key": "entry-mx0ih22u-zvfh9",
           "id": "01",
-          "count": 3,
+          "count": 1,
           "wave": 1,
-          "spawnIntervalMs": 5080,
+          "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
           "hpMultiplier": 1,
           "speedMultiplier": 1,
@@ -48,7 +48,7 @@
         }
       ],
       "background": "/assets/backgrounds/farm-battlefield-clean.svg",
-      "published": true,
+      "published": false,
       "monstersConfigured": true,
       "plantsConfigured": true
     }
