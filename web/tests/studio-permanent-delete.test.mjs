@@ -105,7 +105,8 @@ test("production deletion cleans and records a PR request on its release branch 
   assert.match(route, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
   assert.match(route, /removeGithubAssetManifestReferences\(deletionPlan\.removablePaths,token,releaseBranch\)/);
   assert.match(route, /githubDeleteIfExists\("web\/public"\+assetPath,[\s\S]*?releaseBranch\)/);
-  assert.doesNotMatch(route, /githubDeleteIfExists\([^\n]*targetBranch/);
+  assert.doesNotMatch(route, /githubDeleteIfExists\([^
+]*targetBranch/);
 });
 
 test("production deletion retries reuse the existing PR and never finalize before merge", async () => {
@@ -174,8 +175,10 @@ test("Manifest and Audit cleanup reads and writes only the supplied PR branch", 
 test("retry repairs Audit when Manifest cleanup committed before an Audit write failure", async () => {
   const branch = "studio-release/remove-oak";
   const docs = new Map([
-    ["web/public/assets/asset-manifest.json", { sha: "m1", content: JSON.stringify({ assets: [{ url: "/assets/plants/oak.png", group: "plants", bytes: 8 }], assetCount: 1, totalBytes: 8 }, null, 2) + "\n" }],
-    ["web/public/assets/asset-audit.json", { sha: "a1", content: JSON.stringify({ assetCount: 1, totalBytes: 8, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [] }, null, 2) + "\n" }]
+    ["web/public/assets/asset-manifest.json", { sha: "m1", content: JSON.stringify({ assets: [{ url: "/assets/plants/oak.png", group: "plants", bytes: 8 }], assetCount: 1, totalBytes: 8 }, null, 2) + "
+" }],
+    ["web/public/assets/asset-audit.json", { sha: "a1", content: JSON.stringify({ assetCount: 1, totalBytes: 8, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [] }, null, 2) + "
+" }]
   ]);
   let auditFailure = true;
   await assert.rejects(removeAssetManifestReferencesFromBranch({
@@ -231,4 +234,6 @@ test("release path collection walks nested dependencies and fails closed on miss
 });
 
 
-test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {\n  assert.match(route, /if\(operation==="archive"\)\{const conflict=stageReferenceConflict\(id,await localStageEncounterConfig\(\)\);if\(conflict\)return NextResponse\.json\(\{error:conflict\},\{status:409\}\);\}/);\n});\n
+test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {
+  assert.match(route, /if\(operation==="archive"\)\{const conflict=stageReferenceConflict\(id,await localStageEncounterConfig\(\)\);if\(conflict\)return NextResponse\.json\(\{error:conflict\},\{status:409\}\);\}/);
+});
