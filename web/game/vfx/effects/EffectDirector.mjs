@@ -479,7 +479,7 @@ export class EffectDirector {
     }
     this.#animate(layer.life, (t) => {
       const fade = t > 0.75 ? (1 - t) / 0.25 : 1;
-      const origin = this.#resolveEffectOrigin(ctx);
+      const origin = ctx.effectAnchor ? this.#resolveEffectOrigin(ctx) : { x: ctx.x, y: ctx.y - layer.height };
       for (const s of stars) {
         if (!s.sprite.active) continue;
         const a = s.base + t * TAU * 2.5;
