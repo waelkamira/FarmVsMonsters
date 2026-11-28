@@ -52,5 +52,5 @@ test("stage save validates plant and monster references before writing the share
   assert.match(route, /async function readPlantAssets\(\)/);
   assert.match(route, /validateStagePlantReferences\(config,await readPlantAssets\(\)\)/);
   assert.match(route, /invalidPlantReferences/);
-  assert.ok(route.indexOf("validateStagePlantReferences") < route.indexOf("await writeLocal(config)"));
+  assert.ok(route.indexOf("validateStagePlantReferences") < route.indexOf("await writeLocal(config,body.sha)"));
 });
