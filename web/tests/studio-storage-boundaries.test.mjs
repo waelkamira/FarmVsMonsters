@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
+import { withFileRollback } from "../game/studio/fileTransaction.mjs";
 import { readFile, readdir, mkdir, writeFile, rename, unlink } from "node:fs/promises";
 import { getLocalGitStatus } from "../game/studio/localGitStatus.mjs";
 import { getStudioStorageDriver, canWriteStudioStorage } from "../game/studio/storageDriver.mjs";
@@ -450,4 +451,40 @@ test("source sync carries local stage drafts to studio/assets without changing o
   assert.match(stageReleaseRoute, /branch:RELEASE_BRANCH/);
   assert.match(stageReleaseRoute, /const RELEASE_BRANCH=process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
   assert.doesNotMatch(stageReleaseRoute, /createPullRequest|\/pulls/);
+});
+
+
+test("local multi-file deletion restores every touched file when a later step fails", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "fvm-file-transaction-"));
+  const registry = path.join(root, "registry.json");
+  const manifest = path.join(root, "manifest.json");
+  const catalog = path.join(root, "catalog.json");
+  const removedAsset = path.join(root, "plant.png");
+  try {
+    writeFileSync(registry, "registry-before");
+    writeFileSync(manifest, "manifest-before");
+    writeFileSync(catalog, "catalog-before");
+    writeFileSync(removedAsset, Buffer.from([0, 1, 2, 255]));
+    await assert.rejects(withFileRollback([registry, manifest, catalog, removedAsset], async () => {
+      await atomicWriteFile(registry, "registry-after");
+      await atomicWriteFile(manifest, "manifest-after");
+      await unlink(catalog);
+      await unlink(removedAsset);
+      throw new Error("simulated catalog/registry transaction failure");
+    }), /simulated catalog\/registry transaction failure/);
+    assert.equal(await readFile(registry, "utf8"), "registry-before");
+    assert.equal(await readFile(manifest, "utf8"), "manifest-before");
+    assert.equal(await readFile(catalog, "utf8"), "catalog-before");
+    assert.deepEqual(await readFile(removedAsset), Buffer.from([0, 1, 2, 255]));
+    assert.deepEqual((await readdir(root)).sort(), ["catalog.json", "manifest.json", "plant.png", "registry.json"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("local asset deletion snapshots every metadata file and owned asset before mutation", () => {
+  assert.ok(assetsRoute.includes("withFileRollback(transactionPaths,async()=>{"));
+  assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
+  assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
+  assert.ok(assetsRoute.includes('"game/data/studioAssetRegistry.json"'));
 });

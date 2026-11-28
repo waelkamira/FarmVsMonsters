@@ -23,6 +23,7 @@ import {importManifestPlants} from "../../../../game/studio/assetLibraryImport.m
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
+import {withFileRollback} from "../../../../game/studio/fileTransaction.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -548,10 +549,14 @@ export async function PATCH(req){
     const pathReferences=[...remaining,...catalogRecords];
     const candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(pathReferences,assetPath));
     for(const assetPath of candidatePaths){const target=path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")),root=path.resolve(process.cwd(),"public")+path.sep;if(!target.startsWith(root))return NextResponse.json({error:"Asset path is outside public assets."},{status:409});}
-    await removeLocalAssetManifestReferences(candidatePaths);
-    for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
-    for(const assetPath of candidatePaths){try{await unlink(path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")));}catch(error){if(error.code!=="ENOENT")throw error;}}
-    registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
+    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),"game/data/studioAssetRegistry.json")];
+    await withFileRollback(transactionPaths,async()=>{
+     await removeLocalAssetManifestReferences(candidatePaths);
+     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
+     for(const assetPath of candidatePaths){try{await unlink(path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")));}catch(error){if(error.code!=="ENOENT")throw error;}}
+     registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry);
+    });
+    return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
    }
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig());if(conflict)return NextResponse.json({error:conflict},{status:409});}
