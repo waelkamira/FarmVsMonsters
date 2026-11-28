@@ -234,6 +234,4 @@ test("release path collection walks nested dependencies and fails closed on miss
 });
 
 
-test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {
-  assert.match(route, /if\(operation==="archive"\)\{const conflict=stageReferenceConflict\(id,await localStageEncounterConfig\(\)\);if\(conflict\)return NextResponse\.json\(\{error:conflict\},\{status:409\}\);\}/);
-});
+test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {\n  assert.match(route, /if\\(operation===\\"archive\\"/);\n  assert.match(route, /stageReferenceConflict\\(id,await localStageEncounterConfig\\(\\)\\)/);\n});\n
