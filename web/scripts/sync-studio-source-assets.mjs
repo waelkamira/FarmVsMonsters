@@ -77,11 +77,10 @@ function sync() {
   const roots = (localRegistry.assets || []).filter((asset) =>
     ["plant", "monster"].includes(asset.type) && asset.status === "testing"
   );
-  if (!roots.length) {
-    process.stdout.write("No locally tested plants or monsters need syncing.\n");
-    return;
+  const localStageConfig = readJson(localStageConfigPath, null);
+  if (!localStageConfig || localStageConfig.version !== 1 || !localStageConfig.stages || typeof localStageConfig.stages !== "object") {
+    throw new Error("Local stageEncounterConfig.json is missing or invalid.");
   }
-
   const closure = collectClosure(localRegistry, roots);
   const selectedIds = new Set(roots.map((asset) => asset.id));
   const tempRoot = mkdtempSync(path.join(os.tmpdir(), "fvm-studio-source-"));
