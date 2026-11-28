@@ -1,4 +1,4 @@
-import {resolveWaveSpawnStep} from "../game/rules/combatSimulation.mjs";
+import {resolveWaveSpawnStep, resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave} from "../game/rules/combatSimulation.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -82,11 +82,13 @@ test("configured stages support up to ten waves in the shared spawn simulation",
  assert.equal(step.spawnedThisWave,1);
 });
 
-test("configured zero and per-entry first-spawn delays are honored",()=>{
+test("configured first-spawn delays are measured from the beginning of each wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\)/);
- assert.match(battle,/nextEntry\.key !== spawnedEntry\?\.key/);
- assert.match(battle,/Math\.max\(0, Number\(nextEntry\.firstSpawnDelayMs\) \|\| 0\)/);
+ assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
+ assert.match(battle,/stageWaveElapsedMs = 0/);
+ assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(battle,/spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
 
 
@@ -381,4 +383,78 @@ test("monster additions always create independent groups, with duplicate control
  assert.match(manager,/الفاصل \(ثانية\)/);
  assert.match(manager,/إعدادات القوة المتقدمة/);
  assert.match(manager,/نسخ المجموعة/);
+});
+
+
+test("configured monster groups spawn independently on absolute wave-start schedules",()=>{
+ const groups=[
+  {id:"01",count:2,firstSpawnDelayMs:0,spawnIntervalMs:1000},
+  {id:"01",count:2,firstSpawnDelayMs:500,spawnIntervalMs:500}
+ ];
+ const first=resolveStageMonsterGroupSpawnStep({
+  groups,progress:[{spawned:0},{spawned:0}],elapsedMs:0,deltaMs:500
+ });
+ assert.deepEqual(first.dueSpawns.map(item=>[item.groupIndex,item.spawnOrdinal]),[[0,0],[1,0]]);
+ assert.deepEqual(first.progress,[{spawned:1},{spawned:1}]);
+ assert.equal(first.allScheduled,false);
+ const second=resolveStageMonsterGroupSpawnStep({
+  groups,progress:first.progress,elapsedMs:first.elapsedMs,deltaMs:500
+ });
+ assert.deepEqual(second.dueSpawns.map(item=>[item.groupIndex,item.spawnOrdinal]),[[0,1],[1,1]]);
+ assert.equal(second.allScheduled,true);
+});
+
+test("monster groups with later start times overlap earlier groups without waiting for them to finish",()=>{
+ const groups=[
+  {count:3,firstSpawnDelayMs:0,spawnIntervalMs:2000},
+  {count:2,firstSpawnDelayMs:500,spawnIntervalMs:500}
+ ];
+ const step=resolveStageMonsterGroupSpawnStep({
+  groups,progress:[{spawned:0},{spawned:0}],elapsedMs:0,deltaMs:1000
+ });
+ assert.deepEqual(step.dueSpawns.map(item=>[item.groupIndex,item.scheduledAtMs]),[[0,0],[1,500],[1,1000]]);
+ assert.deepEqual(step.progress,[{spawned:1},{spawned:2}]);
+ assert.equal(step.allScheduled,false);
+});
+
+test("configured wave schedules pause during intermission and cannot finish before every group has spawned",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ assert.match(battle,/const groupDeltaMs = Math\.max\(0, deltaMs - intermissionBeforeStep\)/);
+ assert.match(battle,/this\.waveIntermissionMs = Math\.max\(0, this\.waveIntermissionMs - deltaMs\)/);
+ const step=resolveStageMonsterGroupSpawnStep({
+  groups:[{count:2,firstSpawnDelayMs:0,spawnIntervalMs:1000}],
+  progress:[{spawned:0}],elapsedMs:0,deltaMs:500
+ });
+ assert.equal(step.dueSpawns.length,1);
+ assert.equal(step.allScheduled,false);
+});
+
+
+test("wave completion waits for every configured group and counts all configured monsters without truncation",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ assert.match(battle,/const everyGroupScheduled = groups\.every/);
+ assert.match(battle,/if \(!everyGroupScheduled\) return/);
+ assert.match(battle,/if \(!isWaveComplete\(this\.spawnedThisWave, this\.waveSize, this\.monsters\.length\)\) return/);
+ assert.match(battle,/return this\.getStageWaveEntries\(wave\)\.reduce/);
+ assert.doesNotMatch(battle,/Math\.min\(500, this\.getStageWaveEntries\(wave\)/);
+});
+
+
+test("configured stage wave progression starts at the first populated wave and skips empty waves",()=>{
+ const groups=[
+  {id:"01",wave:3,count:2,enabled:true},
+  {id:"01",wave:5,count:1,enabled:true},
+  {id:"01",wave:4,count:7,enabled:false}
+ ];
+ assert.equal(findNextConfiguredMonsterWave(groups,1,5),3);
+ assert.equal(findNextConfiguredMonsterWave(groups,4,5),5);
+ assert.equal(findNextConfiguredMonsterWave(groups,6,5),null);
+ assert.equal(findNextConfiguredMonsterWave([{id:"01",count:1}],1,1),1);
+});
+
+test("configured battle defaults legacy entries without a wave number to wave one",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ assert.match(battle,/Number\(entry\.wave \|\| 1\) === wave/);
+ assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, 1, this\.stageWaveCount\)/);
+ assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, this\.wave \+ 1, this\.totalWaves\)/);
 });
