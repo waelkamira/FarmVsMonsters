@@ -364,6 +364,20 @@ export async function GET(req){
     return NextResponse.json({...addPreviewUrls({...registry,assets:finalizedAssets}),syncStates,sourceBranch:branch},{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){return NextResponse.json({error:error.message},{status:502});}
  }
+ const localCatalog=req.nextUrl.searchParams.get("catalog");
+ if(localCatalog==="testing-monsters"||localCatalog==="testing"){
+  try{
+   const registry=await localRegistry();
+   const type=localCatalog==="testing-monsters"?"monster":"plant";
+   const candidates=(registry.assets||[]).filter(asset=>asset.type===type&&asset.status==="testing");
+   if(type==="monster"){
+    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset)}));
+    return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
+   }
+   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset)}));
+   return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
+  }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل كتالوج اختبار Studio المحلي."},{status:500});}
+ }
  const gitStatus=await getLocalGitStatus();
  return NextResponse.json({...addPreviewUrls(await localRegistry()),syncStates:gitStatus.syncStates,gitStatus,sourceBranch:"local"},{headers:{"Cache-Control":"private, no-store"}});
 }
