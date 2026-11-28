@@ -532,7 +532,20 @@ export async function PATCH(req){
    if(operation==="delete"){
     const conflict=stageReferenceConflict(id,await localStageEncounterConfig());if(conflict)return NextResponse.json({error:conflict},{status:409});
     const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});
-    const remaining=registry.assets.filter((_,i)=>i!==index),candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(remaining,assetPath));
+    const remaining=registry.assets.filter((_,i)=>i!==index);
+    // A published catalog can retain a path even when its registry entry is
+    // missing or uses another ID. Treat those catalog records as live owners
+    // before unlinking files so deleting one record cannot break another.
+    const catalogRecords=[];
+    for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){
+     const target=path.join(process.cwd(),catalogPath.replace(/^web\\//,""));
+     try{
+      const catalog=JSON.parse(await readFile(target,"utf8"));
+      if(Array.isArray(catalog[key]))catalogRecords.push(...catalog[key].filter(item=>item?.id!==id));
+     }catch(error){if(error.code!=="ENOENT")throw error;}
+    }
+    const pathReferences=[...remaining,...catalogRecords];
+    const candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(pathReferences,assetPath));
     for(const assetPath of candidatePaths){const target=path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")),root=path.resolve(process.cwd(),"public")+path.sep;if(!target.startsWith(root))return NextResponse.json({error:"Asset path is outside public assets."},{status:409});}
     await removeLocalAssetManifestReferences(candidatePaths);
     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await writeFile(target,JSON.stringify(catalog,null,2)+"\n","utf8");}}catch(error){if(error.code!=="ENOENT")throw error;}}
