@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_EFFECT_ANCHOR } from "../../game/vfx/effects/effectAnchors.mjs";
 
 const clamp = (value) => Math.max(0, Math.min(1, Number(value) || 0));
@@ -13,6 +13,21 @@ export default function EffectAnchorEditor({ asset, effects, locked = false, onS
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const imageUrl = asset.previewUrl || asset.path || "";
+  const rows = asset.spriteSheet ? Math.max(1, Number(asset.rows) || 1) : 1;
+  const columns = asset.spriteSheet ? Math.max(1, Number(asset.columns) || 1) : 1;
+  const [imageAspect, setImageAspect] = useState(1.25);
+  useEffect(() => {
+    if (!imageUrl) return;
+    let active = true;
+    const image = new Image();
+    image.onload = () => {
+      if (active && image.naturalWidth > 0 && image.naturalHeight > 0) {
+        setImageAspect((image.naturalWidth / columns) / (image.naturalHeight / rows));
+      }
+    };
+    image.src = imageUrl;
+    return () => { active = false; image.onload = null; };
+  }, [imageUrl, rows, columns]);
   const selectedEffect = available.find((effect) => effect.id === effectId) || defaultEffect;
   const orbitLayer = selectedEffect?.layers?.find((layer) => layer.type === "orbit");
   const stored = asset.effectAnchors?.[effectId] || DEFAULT_EFFECT_ANCHOR;
@@ -60,10 +75,10 @@ export default function EffectAnchorEditor({ asset, effects, locked = false, onS
         {available.map((effect) => <option key={effect.id} value={effect.id}>{effect.nameAr}</option>)}
       </select>
     </label>
-    <div className="fx-anchor-stage" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); moveAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) moveAnchor(event); }} role="application" aria-label="انقر أو اسحب لتحديد موضع التأثير">
-      {imageUrl ? <img src={imageUrl} alt={asset.name || asset.id} draggable="false"/> : <span className="fx-anchor-empty">{asset.name || asset.id}</span>}
+    <div className="fx-anchor-stage" style={{ "--fx-anchor-aspect": imageAspect, aspectRatio: String(imageAspect), backgroundImage: imageUrl ? `url("${imageUrl}")` : "none", backgroundSize: `${columns * 100}% ${rows * 100}%` }} onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); moveAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) moveAnchor(event); }} role="application" aria-label="انقر أو اسحب لتحديد موضع التأثير">
+      {!imageUrl && <span className="fx-anchor-empty">{asset.name || asset.id}</span>}
       <span className="fx-anchor-crosshair" style={{ left: (draft.x * 100) + "%", top: (draft.y * 100) + "%" }}>
-        {orbitLayer ? Array.from({ length: Math.max(1, Math.min(8, orbitLayer.count || 3)) }, (_, index) => <i key={index} style={{ "--orbit-index": index, "--orbit-count": Math.max(1, Math.min(8, orbitLayer.count || 3)) }}>★</i>) : <i className="fx-anchor-dot"/>}
+        {orbitLayer ? Array.from({ length: Math.max(1, Math.min(8, orbitLayer.count || 3)) }, (_, index) => <i key={index} style={{ "--start-angle": `${index * 360 / Math.max(1, Math.min(8, orbitLayer.count || 3))}deg` }}>★</i>) : <i className="fx-anchor-dot"/>}
       </span>
       <span className="fx-anchor-instruction">اسحب العلامة إلى الموضع الصحيح</span>
     </div>
