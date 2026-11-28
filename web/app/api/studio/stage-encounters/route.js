@@ -6,6 +6,7 @@ import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {validateStageMonsterReferences} from "../../../../game/studio/stageMonsterReferences.mjs";
+import {validateStagePlantReferences} from "../../../../game/studio/stagePlantReferences.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -13,6 +14,7 @@ const COOKIE="fvm_studio_session";
 const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
 const REGISTRY_PATH="web/game/data/studioAssetRegistry.json";
 const PUBLISHED_MONSTER_CATALOG_PATH="web/public/assets/studio-monster-catalog.json";
+const PUBLISHED_PLANT_CATALOG_PATH="web/public/assets/studio-plant-catalog.json";
 const DEFAULT_CONFIG={"version":1,"stages":{"1":{"monsters":[{"key":"monster-01-w1","id":"01","count":3,"wave":1,"spawnIntervalMs":5080,"firstSpawnDelayMs":0,"hpMultiplier":1,"speedMultiplier":1,"damageMultiplier":1,"attackIntervalMultiplier":1,"enabled":true},{"key":"monster-01-w2","id":"01","count":5,"wave":2,"spawnIntervalMs":4960,"firstSpawnDelayMs":0,"hpMultiplier":1,"speedMultiplier":1,"damageMultiplier":1,"attackIntervalMultiplier":1,"enabled":true},{"key":"monster-01-w3","id":"01","count":6,"wave":3,"spawnIntervalMs":4840,"firstSpawnDelayMs":0,"hpMultiplier":1,"speedMultiplier":1,"damageMultiplier":1,"attackIntervalMultiplier":1,"enabled":true},{"key":"monster-01-w4","id":"01","count":7,"wave":4,"spawnIntervalMs":4720,"firstSpawnDelayMs":0,"hpMultiplier":1,"speedMultiplier":1,"damageMultiplier":1,"attackIntervalMultiplier":1,"enabled":true},{"key":"monster-01-w5","id":"01","count":9,"wave":5,"spawnIntervalMs":4600,"firstSpawnDelayMs":0,"hpMultiplier":1,"speedMultiplier":1,"damageMultiplier":1,"attackIntervalMultiplier":1,"enabled":true}],"plants":[{"id":"radish","count":1,"enabled":true},{"id":"mushroom","count":1,"enabled":true},{"id":"pumpkin","count":1,"enabled":true},{"id":"pineapple","count":1,"enabled":true},{"id":"hazelnut","count":1,"enabled":true},{"id":"mango","count":1,"enabled":true},{"id":"snow-thrower","count":1,"enabled":true},{"id":"electric-mushroom","count":1,"enabled":true}],"monstersConfigured":false,"plantsConfigured":false}}};
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");
 const githubHeaders=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
@@ -82,6 +84,22 @@ async function readMonsterAssets(){
  }
  return [...assets.values()];
 }
+async function readPlantAssets(){
+ let catalog={plants:[]};
+ let registry={assets:[]};
+ try{catalog=JSON.parse(await readFile(path.join(process.cwd(),PUBLISHED_PLANT_CATALOG_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
+ try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
+ const assets=new Map();
+ for(const asset of Array.isArray(catalog.plants)?catalog.plants:[]){
+  if(typeof asset?.id!=="string"||!asset.id.trim())continue;
+  assets.set(asset.id.trim().toLowerCase(),{...asset,type:"plant",status:"published"});
+ }
+ for(const asset of Array.isArray(registry.assets)?registry.assets:[]){
+  if(asset?.type!=="plant"||typeof asset.id!=="string"||!asset.id.trim())continue;
+  assets.set(asset.id.trim().toLowerCase(),asset);
+ }
+ return [...assets.values()];
+}
 async function readGithub(branch=workingBranch()){
  const token=process.env.STUDIO_GITHUB_TOKEN;
  if(!token)throw new Error("STUDIO_GITHUB_TOKEN is required.");
@@ -130,10 +148,15 @@ export async function PATCH(req){
  let config=normalizeConfig(body.config);
  try{
   const driver=getStorageDriver();
-  const invalidReferences=validateStageMonsterReferences(config,await readMonsterAssets());
-  if(invalidReferences.length){
-   const details=invalidReferences.map(item=>"المرحلة "+item.stageId+"، الموجة "+item.wave+": "+item.id).join("؛ ");
-   return NextResponse.json({error:"لا يمكن حفظ إعدادات المراحل لأنها تشير إلى وحوش غير موجودة أو مؤرشفة: "+details,invalidReferences},{status:409});
+  const [invalidReferences,invalidPlantReferences]=await Promise.all([
+   validateStageMonsterReferences(config,await readMonsterAssets()),
+   validateStagePlantReferences(config,await readPlantAssets())
+  ]);
+  if(invalidReferences.length||invalidPlantReferences.length){
+   const monsterDetails=invalidReferences.map(item=>"المرحلة "+item.stageId+"، الموجة "+item.wave+": "+item.id);
+   const plantDetails=invalidPlantReferences.map(item=>"المرحلة "+item.stageId+": "+item.id);
+   const details=[...monsterDetails,...plantDetails].join("؛ ");
+   return NextResponse.json({error:"لا يمكن حفظ إعدادات المراحل لأنها تشير إلى أصول غير موجودة أو مؤرشفة: "+details,invalidReferences,invalidPlantReferences},{status:409});
   }
   await writeLocal(config);
   return NextResponse.json({success:true,published:false,config,storage:driver,sha:null,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
