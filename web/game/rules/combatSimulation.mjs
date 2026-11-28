@@ -365,6 +365,67 @@ export function resolveMonsterArchetype(wave, spawnIndex) {
   return "monster-01";
 }
 
+export function findNextConfiguredMonsterWave(groups, fromWave = 1, maxWave = 10) {
+  if (!Array.isArray(groups) || !Number.isInteger(fromWave) || fromWave < 1 ||
+      !Number.isInteger(maxWave) || maxWave < 1 || maxWave > 100) {
+    throw new RangeError("INVALID_CONFIGURED_MONSTER_WAVE_RANGE");
+  }
+  if (fromWave > maxWave) return null;
+  for (let wave = fromWave; wave <= maxWave; wave += 1) {
+    if (groups.some((entry) => entry?.enabled !== false && Math.max(1, Number(entry?.wave) || 1) === wave)) {
+      return wave;
+    }
+  }
+  return null;
+}
+
+export function resolveStageMonsterGroupSpawnStep({
+  groups,
+  progress,
+  elapsedMs = 0,
+  deltaMs
+} = {}) {
+  if (!Array.isArray(groups) || !Array.isArray(progress) ||
+      progress.length !== groups.length ||
+      !Number.isFinite(elapsedMs) || elapsedMs < 0 ||
+      !Number.isFinite(deltaMs) || deltaMs < 0) {
+    throw new RangeError("INVALID_STAGE_MONSTER_GROUP_SPAWN_STATE");
+  }
+  const nextElapsedMs = elapsedMs + deltaMs;
+  const nextProgress = progress.map((item, index) => {
+    const group = groups[index];
+    const count = Number(group?.count);
+    const spawned = Number(item?.spawned);
+    if (!Number.isInteger(count) || count < 1 || count > 500 ||
+        !Number.isInteger(spawned) || spawned < 0 || spawned > count) {
+      throw new RangeError("INVALID_STAGE_MONSTER_GROUP_PROGRESS");
+    }
+    return { spawned };
+  });
+  const dueSpawns = [];
+  for (let groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
+    const group = groups[groupIndex];
+    const state = nextProgress[groupIndex];
+    const delay = Math.max(0, Number(group.firstSpawnDelayMs) || 0);
+    const interval = Math.max(100, Number(group.spawnIntervalMs) || 5000);
+    while (state.spawned < group.count && delay + state.spawned * interval <= nextElapsedMs) {
+      dueSpawns.push({
+        groupIndex,
+        spawnOrdinal: state.spawned,
+        scheduledAtMs: delay + state.spawned * interval
+      });
+      state.spawned += 1;
+    }
+  }
+  dueSpawns.sort((a, b) => a.scheduledAtMs - b.scheduledAtMs || a.groupIndex - b.groupIndex);
+  return Object.freeze({
+    elapsedMs: nextElapsedMs,
+    progress: Object.freeze(nextProgress.map((item) => Object.freeze(item))),
+    dueSpawns: Object.freeze(dueSpawns.map((item) => Object.freeze(item))),
+    allScheduled: nextProgress.every((item, index) => item.spawned >= groups[index].count)
+  });
+}
+
 export function resolveWaveSpawnStep({
   wave,
   totalWaves = PHASE_ONE_WAVE_SIZES.length,
