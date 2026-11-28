@@ -30,7 +30,7 @@ export default function EffectAnchorEditor({ asset, effects, locked = false, onS
   }, [imageUrl, rows, columns]);
   const selectedEffect = available.find((effect) => effect.id === effectId) || defaultEffect;
   const orbitLayer = selectedEffect?.layers?.find((layer) => layer.type === "orbit");
-  const stored = asset.effectAnchors?.[effectId] || DEFAULT_EFFECT_ANCHOR;
+  const stored = asset.effectAnchors?.[effectId] || null;
 
   function selectEffect(nextId) {
     setEffectId(nextId);
@@ -88,7 +88,7 @@ export default function EffectAnchorEditor({ asset, effects, locked = false, onS
     </div>
     <div className="fx-anchor-actions">
       <button type="button" disabled={locked || saving} onClick={() => setDraft(DEFAULT_EFFECT_ANCHOR)}>إعادة الموضع الافتراضي</button>
-      <button type="button" className="fx-anchor-save" disabled={locked || saving || (draft.x === stored.x && draft.y === stored.y)} onClick={save}>{saving ? "جارٍ الحفظ…" : "حفظ موضع التأثير"}</button>
+      <button type="button" className="fx-anchor-save" disabled={locked || saving || Boolean(stored && draft.x === stored.x && draft.y === stored.y)} onClick={save}>{saving ? "جارٍ الحفظ…" : "حفظ موضع التأثير"}</button>
     </div>
     {message && <p className="fx-message fx-message-info" role="status">{message}</p>}
     <small>القيم محفوظة كنسب مئوية من جسم {asset.type === "monster" ? "الوحش" : "النبتة"}، وليست إحداثيات شاشة. تأثيرات الدوران ستتبع هذه النقطة أثناء الحركة.</small>
