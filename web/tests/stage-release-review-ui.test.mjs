@@ -47,3 +47,10 @@ test("stage release review keeps the playtest and explicit release confirmations
  assert.match(page,/راجعت كل البيانات والتغييرات أعلاه/);
  assert.match(page,/confirmedTested:tested,confirmedReport:reviewed,expectedReleaseSha:data\?\.releaseSha/);
 });
+
+test("stage publishing rejects unpublished custom backgrounds",()=>{
+ const api=read("app/api/studio/stage-release/route.js");
+ assert.match(api,/studio-background-catalog\.json/);
+ assert.match(api,/publishedBackgroundPaths\.has\(background\)/);
+ assert.match(api,/خلفية المرحلة ليست منشورة بعد/);
+});
