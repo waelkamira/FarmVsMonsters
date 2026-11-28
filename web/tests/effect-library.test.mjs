@@ -184,5 +184,8 @@ test("Studio exposes per-character effect attachment and Phaser resolves it from
   assert.match(route, /validateEffectAnchors/);
   assert.match(route, /effectAnchors:asset/);
   assert.match(director, /#resolveEffectOrigin/);
+  assert.match(director, /DEFAULT_EFFECT_ANCHOR/);
+  assert.match(director, /resolveEffectAnchorPoint/);
   assert.match(battle, /effectAnchorsForTarget/);
+  assert.match(route, /localCatalog===\"testing-monsters\"/);
 });
