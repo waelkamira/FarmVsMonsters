@@ -244,7 +244,7 @@ test("stage editing remains a local draft and publishes directly after the dedic
  assert.doesNotMatch(manager,/إنشاء طلب إصدار ثم اعتماده/);
  assert.doesNotMatch(manager,/onClick=\{publishStage\}/);
  assert.match(manager,/حفظ مسودة محلية/);
- assert.match(api,/await writeLocal\(config\)/);
+ assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
  assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
  assert.match(release,/method:"PUT"/);
@@ -274,7 +274,7 @@ test("stage playtest is restricted to the configured visible roster instead of e
 test("stage draft saves are separate from release catalog validation",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
- assert.match(api,/await writeLocal\(config\)/);
+ assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
  assert.match(release,/studio-plant-catalog\.json/);
  assert.match(release,/missingPlants/);
@@ -494,4 +494,17 @@ test("selected Studio stage background is previewed in the stage roster editor",
  assert.match(manager,/stage-roster-background-preview/);
  assert.match(manager,/selectedBackground\.previewUrl\|\|selectedBackground\.path/);
  assert.match(styles,/\.stage-roster-background-preview img/);
+});
+
+
+test("local stage draft saves use the shared lock and SHA compare-and-swap",()=>{
+ const api=read("app/api/studio/stage-encounters/route.js");
+ const manager=read("app/studio/StageRosterManager.jsx");
+ assert.match(api,/readLocalJsonSnapshot/);
+ assert.match(api,/withLocalStudioStateLock/);
+ assert.match(read("app/api/studio/assets/route.js"),/withLocalStudioStateLock\(operation\)/);
+ assert.match(api,/body\.sha!==current\.sha/);
+ assert.match(api,/writeLocal\(config,body\.sha\)/);
+ assert.match(api,/verified\.sha!==savedSha/);
+ assert.match(manager,/JSON\.stringify\(\{config,sha\}\)/);
 });

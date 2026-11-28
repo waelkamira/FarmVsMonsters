@@ -25,6 +25,7 @@ import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import {withFileRollback} from "../../../../game/studio/fileTransaction.mjs";
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
+import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -35,7 +36,7 @@ const PUBLISHED_BACKGROUND_CATALOG_PATH="web/public/assets/studio-background-cat
 const ASSET_AUDIT_PATH="web/public/assets/asset-audit.json";
 const previewCache=new Map();
 let localRegistryMutationTail=Promise.resolve();
-function withLocalRegistryLock(operation){const result=localRegistryMutationTail.then(operation,operation);localRegistryMutationTail=result.catch(()=>{});return result;}
+function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
 function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
 function getRigPartAssets(assets,asset){const bones=Array.isArray(asset?.rigProfile?.bones)?asset.rigProfile.bones:[];const ids=[...new Set(bones.map(bone=>bone?.part?.assetId).filter(Boolean))];return ids.map(id=>assets.find(item=>item.id===id));}

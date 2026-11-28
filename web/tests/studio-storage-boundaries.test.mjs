@@ -180,7 +180,7 @@ test("stage edits in production are rejected before any GitHub write path", () =
   const end = stageRoute.indexOf("\n}", start);
   const patch = stageRoute.slice(start, end);
   assert.match(patch, /if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
-  assert.match(patch, /await writeLocal\(config\)/);
+  assert.match(patch, /await writeLocal\(config,body\.sha\)/);
   assert.doesNotMatch(patch, /writeGithub\(|https:\/\/api\.github\.com/);
 });
 
@@ -419,8 +419,10 @@ test("atomic local write cleans its temporary file when writing fails", async ()
   }
 });
 
-test("stage saves and local deletion metadata all use the shared atomic writer", () => {
-  assert.match(stageRoute, /atomicWriteFile\(target,JSON\.stringify\(value,null,2\)/);
+test("stage saves use atomic JSON compare-and-swap and local deletion metadata uses atomic file writes", () => {
+  assert.match(stageRoute, /writeLocalJsonAtomically\(localConfigPath\(\),value,expectedSha/);
+  assert.match(stageRoute, /withLocalStudioStateLock/);
+  assert.match(assetsRoute, /withLocalStudioStateLock\(operation\)/);
   assert.match(assetsRoute, /atomicWriteFile\(target,JSON\.stringify\(manifest,null,2\)/);
   assert.match(assetsRoute, /atomicWriteFile\(auditPath,JSON\.stringify\(audit,null,2\)/);
   assert.match(assetsRoute, /atomicWriteFile\(target,JSON\.stringify\(catalog,null,2\)/);

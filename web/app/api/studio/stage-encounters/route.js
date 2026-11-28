@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import bundledStageConfig from "../../../../game/data/stageEncounterConfig.json";
 import {readFile} from "node:fs/promises";
-import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
+import {readLocalJsonSnapshot,writeLocalJsonAtomically,withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
@@ -57,13 +57,13 @@ function normalizeConfig(value){
  if(!stages["1"])stages["1"]={monsters:[],plants:[]};
  return {version:1,stages};
 }
-async function readLocal(){
- try{return normalizeConfig(JSON.parse(await readFile(path.join(process.cwd(),"game/data/stageEncounterConfig.json"),"utf8")));}
- catch(error){if(error.code==="ENOENT")return DEFAULT_CONFIG;throw error;}
+const localConfigPath=()=>path.join(process.cwd(),"game/data/stageEncounterConfig.json");
+async function readLocalSnapshot(){
+ const snapshot=await readLocalJsonSnapshot(localConfigPath(),DEFAULT_CONFIG);
+ return {config:normalizeConfig(snapshot.value),sha:snapshot.sha};
 }
-async function writeLocal(value){
- const target=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
- await atomicWriteFile(target,JSON.stringify(value,null,2)+"\n");
+async function writeLocal(value,expectedSha){
+ return writeLocalJsonAtomically(localConfigPath(),value,expectedSha,{conflictMessage:"تغيرت إعدادات المرحلة أثناء الحفظ. أعد تحميل الإعدادات ثم حاول مجدداً."});
 }
 async function readMonsterAssets(){
  let catalog={monsters:[]};
@@ -122,7 +122,7 @@ export async function GET(req){
    ?(isStudio
       ?await readGithub(workingBranch())
       :{config:normalizeConfig(bundledStageConfig),sha:null})
-   :{config:await readLocal(),sha:null};
+   :await readLocalSnapshot();
   if(isStudio){
    return NextResponse.json({...result.config,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local",localPlaytest:driver==="local"},{headers:{"Cache-Control":"no-store"}});
   }
@@ -142,23 +142,35 @@ export async function GET(req){
  }catch(error){return NextResponse.json({error:error.message||"Could not load stage settings."},{status:502});}
 }
 export async function PATCH(req){
- if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
- if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات المراحل متاح في بيئة التطوير المحلية فقط؛ لا يكتب خادم الإنتاج إلى فروع Git."},{status:403});
- let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings."},{status:400});}
- let config=normalizeConfig(body.config);
- try{
-  const driver=getStorageDriver();
-  const [invalidReferences,invalidPlantReferences]=await Promise.all([
-   validateStageMonsterReferences(config,await readMonsterAssets()),
-   validateStagePlantReferences(config,await readPlantAssets())
-  ]);
-  if(invalidReferences.length||invalidPlantReferences.length){
-   const monsterDetails=invalidReferences.map(item=>"المرحلة "+item.stageId+"، الموجة "+item.wave+": "+item.id);
-   const plantDetails=invalidPlantReferences.map(item=>"المرحلة "+item.stageId+": "+item.id);
-   const details=[...monsterDetails,...plantDetails].join("؛ ");
-   return NextResponse.json({error:"لا يمكن حفظ إعدادات المراحل لأنها تشير إلى أصول غير موجودة أو مؤرشفة: "+details,invalidReferences,invalidPlantReferences},{status:409});
-  }
-  await writeLocal(config);
-  return NextResponse.json({success:true,published:false,config,storage:driver,sha:null,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
- }catch(error){return NextResponse.json({error:error.message||"Could not save stage settings."},{status:502});}
-}
+  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
+  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات المراحل متاح في بيئة التطوير المحلية فقط؛ لا يكتب خادم الإنتاج إلى فروع Git."},{status:403});
+  try{
+   return await withLocalStudioStateLock(async()=>{
+    let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings."},{status:400});}
+    if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings."},{status:400});
+    if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ."},{status:409});
+    const config=normalizeConfig(body.config);
+    try{
+     const driver=getStorageDriver();
+     const current=await readLocalSnapshot();
+     if(body.sha!==current.sha)return NextResponse.json({error:"تغيرت إعدادات المرحلة منذ تحميل الصفحة. أعد تحميل الإعدادات قبل الحفظ."},{status:409});
+     const [invalidReferences,invalidPlantReferences]=await Promise.all([
+      validateStageMonsterReferences(config,await readMonsterAssets()),
+      validateStagePlantReferences(config,await readPlantAssets())
+     ]);
+     if(invalidReferences.length||invalidPlantReferences.length){
+      const monsterDetails=invalidReferences.map(item=>"المرحلة "+item.stageId+"، الموجة "+item.wave+": "+item.id);
+      const plantDetails=invalidPlantReferences.map(item=>"المرحلة "+item.stageId+": "+item.id);
+      const details=[...monsterDetails,...plantDetails].join("؛ ");
+      return NextResponse.json({error:"لا يمكن حفظ إعدادات المراحل لأنها تشير إلى أصول غير موجودة أو مؤرشفة: "+details,invalidReferences,invalidPlantReferences},{status:409});
+     }
+     const savedSha=await writeLocal(config,body.sha);
+     const verified=await readLocalSnapshot();
+     if(verified.sha!==savedSha){
+      return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة."},{status:409});
+     }
+     return NextResponse.json({success:true,published:false,config:verified.config,storage:driver,sha:verified.sha,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
+    }catch(error){return NextResponse.json({error:error.message||"Could not save stage settings."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+   });
+  }catch(error){return NextResponse.json({error:error.message||"Could not acquire the Studio local-state lock."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+ }
