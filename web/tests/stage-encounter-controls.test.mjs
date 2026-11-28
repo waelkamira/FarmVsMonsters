@@ -465,7 +465,7 @@ test("monster begins biting at its stopped position without snapping to the plan
  const biteEnd=battle.indexOf("if (monster.isEating)",biteStart);
  const biteBranch=battle.slice(biteStart,biteEnd);
  assert.match(biteBranch,/Keep the monster exactly where its normal movement step stopped/);
- assert.doesNotMatch(biteBranch,/monster\\.localX\\s*=\\s*blockerLocalX/);
- assert.doesNotMatch(biteBranch,/monster\\.view\\.setPosition\\(bitePosition/);
+ assert.doesNotMatch(biteBranch,/monster\.localX\s*=\s*blockerLocalX/);
+ assert.doesNotMatch(biteBranch,/monster\.view\.setPosition\(bitePosition/);
  assert.match(battle,/const stopLocalX = blockerLocalX \\+ biteReach/);
 });
