@@ -2,34 +2,36 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const page = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
+const selection = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
+const roster = readFileSync(new URL("../app/studio/StageRosterManager.jsx", import.meta.url), "utf8");
+const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
-test("stage seed picker uses only visible plants assigned to the selected stage", () => {
-  assert.match(page, /fetch\("\/api\/studio\/stage-encounters"/);
-  assert.match(page, /fetch\("\/assets\/studio-plant-catalog\.json"/);
-  assert.match(page, /setStageAssetRecords\(Array\.isArray\(assets\?\.plants\) \? assets\.plants : \[\]\)/);
-  assert.match(page, /stageEncounter\?\.plantsConfigured === true/);
-  assert.match(page, /filter\(\(entry\) => entry\.enabled !== false && entry\.visible !== false\)/);
-  assert.match(page, /PLANT_PACKETS\.filter\(\(plant\) => stagePlantIds\.includes\(plant\.id\)\)/);
-  assert.match(page, /stageAssetRecords\.find\(\(item\) => item\.id === entry\.id\)/);
-  assert.doesNotMatch(page, /fetch\("\/api\/studio\/assets"/);
+test("local Studio stage roster can assign draft plants without publishing them", () => {
+  assert.match(roster, /storage==="local"&&a\.status==="draft"/);
+  assert.match(roster, /asset\.status==="testing"\?"قيد الاختبار":"مسودة محلية"/);
 });
 
-test("stage seed picker treats every added plant as unlocked unless explicitly locked", () => {
-  assert.match(page, /stagePlantEntries\.filter\(\(entry\) => entry\.unlocked !== false\)/);
-  assert.match(page, /const isUnlocked = selectionUnlocked\.includes\(plant\.id\)/);
-  assert.match(page, /!isUnlocked \? "🔒" : isSelected \? "✓" : "\+"/);
-  assert.match(page, /Locked in stage settings/);
+test("stage seed selection reads both GitHub plants catalogs and the local Studio assets registry", () => {
+  assert.match(selection, /Array\.isArray\(data\.plants\)\) return data\.plants/);
+  assert.match(selection, /Array\.isArray\(data\.assets\)/);
+  assert.match(selection, /asset\?\.type === "plant" && \(asset\.status === "testing" \|\| asset\.status === "draft"\)/);
+  assert.match(selection, /const testing = isStudioPlaytest \? testingCatalog : testingCatalog\.filter\(plant => plant\.status === "testing"\)/);
 });
 
-test("stage loadout selection does not force starter plants over Studio lock settings", () => {
-  assert.match(page, /function normalizeStageSeedLoadout\(selectedIds, unlockedIds\)/);
-  assert.ok(page.includes("stageRosterConfigured") && page.includes("normalizeStageSeedLoadout(activeSelected, selectionUnlocked)"));
-  assert.match(page, /farmVsMonsters\.selectedPlants\.stage\./);
+test("draft plants are restricted to authenticated Studio playtests", () => {
+  assert.match(selection, /studioSession\?\.authenticated === true/);
+  assert.match(selection, /const testing = isStudioPlaytest \? testingCatalog/);
+  assert.match(selection, /useStageRoster/);
 });
 
+test("Phaser loads local draft and testing plants from the registry response", () => {
+  assert.match(battle, /Array\.isArray\(catalog\.assets\)/);
+  assert.match(battle, /asset\?\.type === "plant" && \(asset\.status === "testing" \|\| asset\.status === "draft"\)/);
+  assert.match(battle, /Array\.isArray\(testCatalog\.assets\)/);
+  assert.match(battle, /addStudioPlants\(testStudioPlants, true\)/);
+});
 
-test("seed picker does not render fallback or stale list before stage roster resolves", () => {
-  assert.match(page, /\{!stageEncounterReady \? <p>\{arabic \? "جارٍ تحميل نباتات المرحلة…"/);
-  assert.doesNotMatch(page, /stageRosterConfigured && !stageEncounterReady \?/);
+test("stage roster still limits battle plants to enabled, visible and unlocked entries", () => {
+  assert.match(battle, /this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)/);
+  assert.match(battle, /!stagePlantEntry \|\| stagePlantEntry\.unlocked === false/);
 });

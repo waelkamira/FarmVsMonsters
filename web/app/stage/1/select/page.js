@@ -41,15 +41,21 @@ export default function StageOneSeedSelectionPage() {
     const activeStage = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
     const readCatalog = async (url) => {
       try {
-        const response = await fetch(url, { cache: "no-store" });
+        const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
         if (!response.ok) return [];
         const data = await response.json();
-        return Array.isArray(data.plants) ? data.plants : [];
+        if (Array.isArray(data.plants)) return data.plants;
+        // Local development returns the authenticated registry as { assets },
+        // while GitHub-backed testing catalogs return { plants }.
+        return Array.isArray(data.assets)
+          ? data.assets.filter(asset => asset?.type === "plant" && (asset.status === "testing" || asset.status === "draft"))
+            .map(asset => ({ ...asset, path: asset.previewUrl || asset.path }))
+          : [];
       } catch { return []; }
     };
     (async () => {
       try {
-      const [published, testing, stageSettings, studioSession] = await Promise.all([
+      const [published, testingCatalog, stageSettings, studioSession] = await Promise.all([
         readCatalog("/assets/studio-plant-catalog.json"),
         readCatalog("/api/studio/assets?catalog=testing"),
         fetch("/api/studio/stage-encounters", { cache: "no-store" }).then(async response => {
@@ -67,6 +73,8 @@ export default function StageOneSeedSelectionPage() {
       const isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1" && studioSession?.authenticated === true;
       setStageNumber(activeStage);
       setStudioPlaytest(isStudioPlaytest);
+      // Draft assets are visible only inside an authenticated Studio playtest.
+      const testing = isStudioPlaytest ? testingCatalog : testingCatalog.filter(plant => plant.status === "testing");
       const studioPlants = [...published, ...testing].map((plant) => ({
         id: plant.id,
         name: plant.name || plant.id,

@@ -203,7 +203,10 @@ export default class BattleScene extends Scene {
     };
     const queueStudioCatalog = (catalogKey) => {
       this.load.once("filecomplete-json-" + catalogKey, () => {
-        const entries = this.cache.json.get(catalogKey)?.plants || [];
+        const catalog = this.cache.json.get(catalogKey) || {};
+        const entries = Array.isArray(catalog.plants) ? catalog.plants : Array.isArray(catalog.assets)
+          ? catalog.assets.filter(asset => asset?.type === "plant" && (asset.status === "testing" || asset.status === "draft"))
+          : [];
         const variant = catalogKey === "studio-test-catalog" ? "testing" : "published";
         for (const entry of entries) {
           if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
@@ -345,7 +348,10 @@ export default class BattleScene extends Scene {
     this.registerThreeByThreeSheet("electric-mushroom-level-1");
     this.registerThreeByThreeSheet("snow-thrower-level-1");
     const publishedStudioPlants = this.cache.json.get("studio-published-catalog")?.plants || [];
-    const testStudioPlants = this.cache.json.get("studio-test-catalog")?.plants || [];
+    const testCatalog = this.cache.json.get("studio-test-catalog") || {};
+    const testStudioPlants = Array.isArray(testCatalog.plants) ? testCatalog.plants : Array.isArray(testCatalog.assets)
+      ? testCatalog.assets.filter(asset => asset?.type === "plant" && (asset.status === "testing" || asset.status === "draft"))
+      : [];
     const studioPlantMap = new Map();
     const addStudioPlants = (entries, testOnly) => {
       for (const entry of entries) {
