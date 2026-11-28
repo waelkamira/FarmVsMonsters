@@ -101,11 +101,13 @@ export class EffectDirector {
     if (!effect || !Number.isFinite(ctx.x) || !Number.isFinite(ctx.y)) return false;
     try {
       this.#playSound(effect);
+      const origin = this.#resolveEffectOrigin(ctx);
+      const effectContext = { ...ctx, ...origin };
       for (const layer of effect.layers) {
         if (layer.delay > 0 && this.scene.time?.delayedCall) {
-          this.scene.time.delayedCall(layer.delay, () => this.#runLayerSafe(layer, ctx, effect));
+          this.scene.time.delayedCall(layer.delay, () => this.#runLayerSafe(layer, effectContext, effect));
         } else {
-          this.#runLayerSafe(layer, ctx, effect);
+          this.#runLayerSafe(layer, effectContext, effect);
         }
       }
       return true;
@@ -121,7 +123,7 @@ export class EffectDirector {
     let started = 0;
     for (const id of ids) {
       const effect = getEffect(id);
-      if (effect && effect.trigger === trigger && this.play(effect, ctx)) started += 1;
+      if (effect && effect.trigger === trigger && this.play(effect, { ...ctx, effectAnchor: ctx.effectAnchors?.[id] || null })) started += 1;
     }
     return started;
   }
@@ -454,6 +456,19 @@ export class EffectDirector {
     }
   }
 
+  #resolveEffectOrigin(ctx) {
+    const view = ctx?.view;
+    const anchor = ctx?.effectAnchor;
+    if (!anchor || !view?.active || typeof view.getBounds !== "function") return { x: ctx.x, y: ctx.y };
+    try {
+      const bounds = view.getBounds();
+      if (bounds?.width > 0 && bounds?.height > 0) {
+        return { x: bounds.x + bounds.width * clamp01(Number(anchor.x)), y: bounds.y + bounds.height * clamp01(Number(anchor.y)) };
+      }
+    } catch { /* use the original impact point */ }
+    return { x: ctx.x, y: ctx.y };
+  }
+
   #orbit(layer, ctx) {
     const count = this.#reserve(layer.count);
     if (!count) return;
@@ -464,10 +479,11 @@ export class EffectDirector {
     }
     this.#animate(layer.life, (t) => {
       const fade = t > 0.75 ? (1 - t) / 0.25 : 1;
+      const origin = this.#resolveEffectOrigin(ctx);
       for (const s of stars) {
         if (!s.sprite.active) continue;
         const a = s.base + t * TAU * 2.5;
-        s.sprite.setPosition(ctx.x + Math.cos(a) * layer.radius, ctx.y - layer.height + Math.sin(a) * layer.radius * 0.35);
+        s.sprite.setPosition(origin.x + Math.cos(a) * layer.radius, origin.y + Math.sin(a) * layer.radius * 0.35);
         s.sprite.setAlpha(fade);
         s.sprite.rotation = a;
       }
