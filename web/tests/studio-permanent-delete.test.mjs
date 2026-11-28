@@ -105,8 +105,7 @@ test("production deletion cleans and records a PR request on its release branch 
   assert.match(route, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
   assert.match(route, /removeGithubAssetManifestReferences\(deletionPlan\.removablePaths,token,releaseBranch\)/);
   assert.match(route, /githubDeleteIfExists\("web\/public"\+assetPath,[\s\S]*?releaseBranch\)/);
-  assert.doesNotMatch(route, /githubDeleteIfExists\([^
-]*targetBranch/);
+  assert.doesNotMatch(route, /githubDeleteIfExists\([^\\n]*targetBranch/);
 });
 
 test("production deletion retries reuse the existing PR and never finalize before merge", async () => {
