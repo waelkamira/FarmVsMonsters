@@ -100,7 +100,7 @@ function sync() {
 
     const branchStageConfigPath = path.join(worktreePath, "web/game/data/stageEncounterConfig.json");
     const branchStageConfig = readJson(branchStageConfigPath, null);
-    const serializedStageConfig = JSON.stringify(localStageConfig, null, 2) + "\\n";
+    const serializedStageConfig = JSON.stringify(localStageConfig, null, 2) + "\n";
     const stageConfigChanged = JSON.stringify(branchStageConfig) !== JSON.stringify(localStageConfig);
     if (stageConfigChanged) writeFileSync(branchStageConfigPath, serializedStageConfig, "utf8");
 
@@ -186,7 +186,7 @@ function sync() {
 
     git(["commit", "-m", "studio: sync tested assets to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
-    process.stdout.write("Synced " + roots.length + " tested character(s), " + closure.length + " total asset record(s), and " + copiedPaths.size + " file path(s) to origin/" + sourceBranch + ".\n");
+    process.stdout.write("Synced " + roots.length + " tested character(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + " to origin/" + sourceBranch + ".\n");
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktreePath], repoRoot, true);
     if (branchCreated) git(["branch", "-D", tempBranch], repoRoot, true);
