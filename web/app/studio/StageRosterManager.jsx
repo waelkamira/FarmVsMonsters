@@ -6,6 +6,7 @@ import "./stage-roster.css";
 import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
 import { canonicalPlantId, mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
+import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 
 const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
@@ -60,6 +61,7 @@ export default function StageRosterManager({kind}){
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[storage,setStorage]=useState("local");
  const stageSettings=config.stages?.[String(stage)]||{};
  const entries=stageSettings[isMonster?"monsters":"plants"]||[];
+ const selectedPlantAlreadyAdded=!isMonster&&hasStagePlant(entries,selectedId);
  const displayedEntries=entries.map((entry,index)=>({entry,index})).filter(({entry})=>!isMonster||Number(entry.wave||1)===wave);
  const waveEntries=entries.filter(entry=>Number(entry.wave||1)===wave);
  const waveMonsterCount=waveEntries.filter(entry=>entry.enabled!==false).reduce((sum,entry)=>sum+(Number(entry.count)||0),0);
@@ -100,8 +102,19 @@ export default function StageRosterManager({kind}){
  }
  function add(){
   if(!selectedId)return;
-  const next=[...entries,{...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{}),id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true}];
-  updateEntries(next);setMessage(isMonster?"أُضيفت مجموعة مستقلة من "+selectedId+" إلى الموجة "+wave+".":"أُضيفت النبتة إلى إعدادات المرحلة "+stage+". احفظ التغييرات لتطبيقها.");
+  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{}),id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true};
+  if(!isMonster){
+   setConfig(current=>{
+    const currentStage=current.stages?.[String(stage)]||{monsters:[],plants:[]};
+    const currentPlants=currentStage.plants||[];
+    const nextPlants=addStagePlantOnce(currentPlants,newEntry);
+    if(nextPlants===currentPlants)return current;
+    return {...current,stages:{...current.stages,[String(stage)]:{...currentStage,plants:nextPlants,plantsConfigured:true,published:false}}};
+   });
+   setMessage(selectedPlantAlreadyAdded?"هذه النبتة مضافة بالفعل إلى هذه المرحلة.":"أُضيفت النبتة مرة واحدة إلى إعدادات المرحلة "+stage+". احفظ التغييرات لتطبيقها.");
+   return;
+  }
+  updateEntries([...entries,newEntry]);setMessage("أُضيفت مجموعة مستقلة من "+selectedId+" إلى الموجة "+wave+".");
  }
  function duplicate(index){
   const source=entries[index];if(!source)return;
@@ -142,14 +155,14 @@ export default function StageRosterManager({kind}){
   <section className="stage-roster-toolbar">
    <label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setStage(nextStage);setWave(current=>normalizeWaveNumber(current,nextStage));}}/></label>
    {!isMonster&&<label>خلفية المرحلة<select value={stageSettings.background||BUILTIN_BACKGROUNDS[0].path} onChange={e=>updateStageSettings({background:e.target.value})}>{backgroundChoices.map(item=><option key={item.id} value={item.path}>{item.name}{item.status==="draft"?" · مسودة محلية":item.status==="testing"?" · للاختبار":""}</option>)}</select>{selectedBackground?.asset&&<small>من مكتبة Studio · {selectedBackground.status==="draft"?"مسودة محلية":selectedBackground.status==="testing"?"جاهزة للاختبار":"منشورة"}</small>}<small>يمكنك إضافة خلفيات جديدة من مكتبة الأصول في Studio، ثم اختبارها هنا.</small>{selectedBackground&&<span className="stage-roster-background-preview"><img src={selectedBackground.previewUrl||selectedBackground.path} alt={"معاينة "+selectedBackground.name} loading="lazy"/><b>{selectedBackground.name}</b></span>}</label>}
-   <label>اختر {isMonster?"الوحش":"النبتة"}<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{selectable.map(a=><option key={a.id} value={a.id}>{a.name||a.id} · {a.id}</option>)}</select></label>
+   <label>اختر {isMonster?"الوحش":"النبتة"}<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{selectable.map(a=><option key={a.id} value={a.id} disabled={!isMonster&&hasStagePlant(entries,a.id)}>{a.name||a.id} · {a.id}{!isMonster&&hasStagePlant(entries,a.id)?" · مضافة بالفعل":""}</option>)}</select></label>
    <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Math.round(Number(e.target.value)||1))))}/><small>من 1 إلى 500</small></label>
    {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(normalizeWaveNumber(e.target.value,stage))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}
-   <button type="button" onClick={add} disabled={!selectedId||!selectable.some(a=>a.id===selectedId)}>＋ إضافة {isMonster?"الوحش":"النبتة"}</button>
+   <button type="button" onClick={add} disabled={!selectedId||!selectable.some(a=>a.id===selectedId)||selectedPlantAlreadyAdded}>＋ {selectedPlantAlreadyAdded?"النبتة مضافة بالفعل":"إضافة "+(isMonster?"الوحش":"النبتة")}</button>
   </section>
   <section className="stage-roster-picker">
    <div className="stage-roster-section-title"><h2>مكتبة {isMonster?"الوحوش":"النباتات"}</h2><span>{selectable.length} أصل متاح</span></div>
-   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=><button type="button" key={asset.id} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={kind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>)}</div>}
+   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={kind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}
   </section>
   {isMonster && (
    <details className="stage-roster-defaults">
