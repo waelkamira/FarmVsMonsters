@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
+import { readFile, readdir, mkdir, writeFile, rename, unlink } from "node:fs/promises";
 import { getLocalGitStatus } from "../game/studio/localGitStatus.mjs";
 import { getStudioStorageDriver, canWriteStudioStorage } from "../game/studio/storageDriver.mjs";
 import { importManifestPlants } from "../game/studio/assetLibraryImport.mjs";
@@ -367,4 +369,53 @@ test("studio test-asset sync imports stat for validating referenced files", () =
   const syncScript = readFileSync(new URL("../scripts/sync-studio-test-assets.mjs", import.meta.url), "utf8");
   assert.ok(syncScript.includes("writeFile,stat}"));
   assert.ok(syncScript.includes("await stat(target)"));
+});
+
+
+test("atomic local writes replace stage data only after the complete temp file is written", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "fvm-atomic-write-"));
+  const target = path.join(root, "stageEncounterConfig.json");
+  const realFs = { mkdir, writeFile, rename, unlink };
+  try {
+    writeFileSync(target, "previous-valid-config");
+    let renameCalled = false;
+    await assert.rejects(atomicWriteFile(target, "new-config", {
+      ...realFs,
+      rename: async () => { renameCalled = true; throw new Error("simulated replace failure"); }
+    }), /simulated replace failure/);
+    assert.equal(renameCalled, true);
+    assert.equal(await readFile(target, "utf8"), "previous-valid-config");
+    assert.deepEqual((await readdir(root)).sort(), ["stageEncounterConfig.json"]);
+
+    await atomicWriteFile(target, "complete-new-config", realFs);
+    assert.equal(await readFile(target, "utf8"), "complete-new-config");
+    assert.deepEqual((await readdir(root)).sort(), ["stageEncounterConfig.json"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("atomic local write cleans its temporary file when writing fails", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "fvm-atomic-write-fail-"));
+  const target = path.join(root, "registry.json");
+  try {
+    writeFileSync(target, "valid-registry");
+    await assert.rejects(atomicWriteFile(target, "partial-registry", {
+      mkdir,
+      writeFile: async () => { throw new Error("simulated write failure"); },
+      rename,
+      unlink
+    }), /simulated write failure/);
+    assert.equal(await readFile(target, "utf8"), "valid-registry");
+    assert.deepEqual((await readdir(root)).sort(), ["registry.json"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("stage saves and local deletion metadata all use the shared atomic writer", () => {
+  assert.match(stageRoute, /atomicWriteFile\(target,JSON\.stringify\(value,null,2\)/);
+  assert.match(assetsRoute, /atomicWriteFile\(target,JSON\.stringify\(manifest,null,2\)/);
+  assert.match(assetsRoute, /atomicWriteFile\(auditPath,JSON\.stringify\(audit,null,2\)/);
+  assert.match(assetsRoute, /atomicWriteFile\(target,JSON\.stringify\(catalog,null,2\)/);
 });
