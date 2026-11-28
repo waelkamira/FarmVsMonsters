@@ -62,7 +62,9 @@ test("Studio exposes the workbench before effect assignment and persists status 
   const deletion = readFileSync(new URL("../game/studio/assetDeletion.mjs", import.meta.url), "utf8");
   assert.match(details, /CharacterStateWorkbench/);
   assert.ok(details.indexOf("CharacterStateWorkbench") < details.indexOf("<EffectPicker"));
-  assert.match(workbench, /CHARACTER_STATUS_STATES/);
+  assert.match(workbench, /CHARACTER_ACTION_STATES/);
+  assert.match(workbench, /CHARACTER_EFFECT_STATES/);
+  assert.match(workbench, /CHARACTER_ANIMATION_STATES/);
   assert.match(workbench, /FramePreview/);
   assert.match(workbench, /الصفوف/);
   assert.match(workbench, /الأعمدة/);
