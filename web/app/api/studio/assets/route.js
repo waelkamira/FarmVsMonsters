@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {access,mkdir,readFile,writeFile,unlink,rename} from "node:fs/promises";
+import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESERVED_PLANT_IDS,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
@@ -24,6 +24,7 @@ import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLife
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import {withFileRollback} from "../../../../game/studio/fileTransaction.mjs";
+import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -220,8 +221,10 @@ function stageReferenceConflict(id,config,assetPath=null){
  const locations=references.map(item=>item.kind==="monster"?`\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}\u060c \u0627\u0644\u0645\u0648\u062c\u0629 ${item.wave}`:`\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}`).join("\u061b ");
  return `\u0644\u0627 \u064a\u0645\u0643\u0646 \u062d\u0630\u0641 \u0627\u0644\u0623\u0635\u0644 \u0644\u0623\u0646\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0631\u0627\u062d\u0644: ${locations}. \u0623\u0632\u0644 \u0645\u0631\u0627\u062c\u0639 \u0627\u0644\u0645\u0631\u062d\u0644\u0629 \u0623\u0648\u0644\u0627\u064b.`;
 }
-async function localRegistry(){try{return JSON.parse(await readFile(path.join(process.cwd(),"game/data/studioAssetRegistry.json"),"utf8"));}catch(error){if(error.code==="ENOENT")return {version:1,assets:[]};throw error;}}
-async function saveLocalRegistry(registry){const target=path.join(process.cwd(),"game/data/studioAssetRegistry.json");await mkdir(path.dirname(target),{recursive:true});const temporary=target+".tmp-"+process.pid+"-"+Date.now();try{await writeFile(temporary,JSON.stringify(registry,null,2)+String.fromCharCode(10),{encoding:"utf8",flag:"wx"});await rename(temporary,target);}catch(error){try{await unlink(temporary);}catch{}throw error;}}
+const localRegistryPath=()=>path.join(process.cwd(),"game/data/studioAssetRegistry.json");
+async function localRegistrySnapshot(){return readLocalRegistrySnapshot(localRegistryPath());}
+async function localRegistry(){return (await localRegistrySnapshot()).registry;}
+async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
 function isRetiredEnemyAsset(asset){return /hyena|dragon/i.test(JSON.stringify(asset||{}));}
 function addStatePreviewUrls(asset){return asset;}
 function addPreviewUrls(registry){const driver=getStudioStorageDriver(),github=driver==="github";const assets=(registry.assets||[]).filter(asset=>!isRetiredEnemyAsset(asset));return {...registry,storage:driver,assets:assets.map(asset=>({...asset,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path,...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}]))}:{}),rigParts:serializeRigParts(assets,asset),...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})}))};}
@@ -373,8 +376,8 @@ export async function POST(req){
  const hasProjectile=Boolean(projectileFile&&typeof projectileFile.arrayBuffer==="function"&&projectileFile.size>0);
  const hasStateAnimation=Boolean(stateAnimationFile&&typeof stateAnimationFile.arrayBuffer==="function"&&stateAnimationFile.size>0);
  const removeProjectile=String(form.get("removeProjectile")||"false")==="true";
- const driver="local";let old;
- try{old=await localRegistry();}catch(error){return NextResponse.json({error:error.message},{status:502});}
+ const driver="local";let old,registrySha;
+ try{const snapshot=await localRegistrySnapshot();old=snapshot.registry;registrySha=snapshot.sha;}catch(error){return NextResponse.json({error:error.message},{status:502});}
   if(findAssetDeletionTombstone(old,id))return NextResponse.json({error:"هذا المعرّف مسجل كأصل محذوف ولا يمكن إعادة استخدامه."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
@@ -489,14 +492,13 @@ export async function POST(req){
   ...(hasFile?[path.join(process.cwd(),"public/assets",relative)]:[]),
   ...(hasStateAnimation?[path.join(process.cwd(),"public/assets",stateRelative)]:[]),
   ...(hasProjectile?[path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""))]:[]),
-  path.join(process.cwd(),"game/data/studioAssetRegistry.json")
  ];
  try{
   await withFileRollback(transactionPaths,async()=>{
    if(hasFile){const target=path.join(process.cwd(),"public/assets",relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);}
    if(hasStateAnimation){const stateTarget=path.join(process.cwd(),"public/assets",stateRelative);await mkdir(path.dirname(stateTarget),{recursive:true});await atomicWriteFile(stateTarget,stateAnimationBytes);}
    if(hasProjectile){const pTarget=path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""));await mkdir(path.dirname(pTarget),{recursive:true});await atomicWriteFile(pTarget,projectileBytes);}
-   await saveLocalRegistry(next);
+   await saveLocalRegistry(next,registrySha);
   });
   return NextResponse.json({success:true,asset:record,storage:driver,operation:existing?"replaced":"created"});
  }catch(error){return NextResponse.json({error:error.message||"Asset save failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
@@ -510,14 +512,14 @@ export async function PATCH(req){
   if(!canWriteStudioStorage())return NextResponse.json({error:"استيراد الأصول متاح من بيئة التطوير المحلية فقط."},{status:403});
   return withLocalRegistryLock(async()=>{
   try{
-   const registry=await localRegistry();
+   const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
    const manifest=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/asset-manifest.json"),"utf8"));
    let catalog={plants:[]};
    try{catalog=JSON.parse(await readFile(path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
    const result=importManifestPlants(registry,manifest,catalog);
-   if(result.imported)await saveLocalRegistry(result.registry);
+   if(result.imported)await saveLocalRegistry(result.registry,registrySha);
    return NextResponse.json({success:true,operation,imported:result.imported,skippedDeleted:result.skippedDeleted,storage:"local"});
-  }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:500});}
+  }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
@@ -527,7 +529,7 @@ export async function PATCH(req){
   if(operation==="publish")return NextResponse.json({error:"Publishing requires a production release request."},{status:503});
   return withLocalRegistryLock(async()=>{
   try{
-   const registry=await localRegistry(),index=registry.assets.findIndex(asset=>asset.id===id);
+   const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
    const asset=registry.assets[index];
    if(operation==="prepare-test"){
@@ -540,7 +542,7 @@ export async function PATCH(req){
     const required=[asset.path,...(asset.combat?.projectile?.path?[asset.combat.projectile.path]:[]),...Object.values(asset.stateAnimations||{}).map(state=>state?.path),...related.map(item=>item.path)];
     if(required.some(assetPath=>!safeAssetPath(assetPath)))return NextResponse.json({error:"A required artwork, state, or projectile reference has an invalid path."},{status:409});
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
-    const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+    const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="delete"){
     const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});
@@ -560,20 +562,20 @@ export async function PATCH(req){
     const pathReferences=[...remaining,...catalogRecords];
     const candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(pathReferences,assetPath));
     for(const assetPath of candidatePaths){const target=path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")),root=path.resolve(process.cwd(),"public")+path.sep;if(!target.startsWith(root))return NextResponse.json({error:"Asset path is outside public assets."},{status:409});}
-    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),"game/data/studioAssetRegistry.json")];
+    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\//,""))];
     await withFileRollback(transactionPaths,async()=>{
      await removeLocalAssetManifestReferences(candidatePaths);
      for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
      for(const assetPath of candidatePaths){try{await unlink(path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")));}catch(error){if(error.code!=="ENOENT")throw error;}}
-     registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry);
+     registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry,registrySha);
     });
     return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
    }
-   if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
+   if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
-   let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
-  }catch(error){return NextResponse.json({error:error.message||"Studio local action failed."},{status:500});}  });
+   let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+  }catch(error){return NextResponse.json({error:error.message||"Studio local action failed."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}  });
  }
  const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main",storageBranch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN is required."},{status:503});
@@ -716,10 +718,10 @@ async function setAssetEffects(id,requested){
   return {asset:updated,message};
  };
  try{
-  const registry=await localRegistry();
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
   const result=apply(registry);
   if(result.error)return NextResponse.json({error:result.error},{status:result.status});
-  await saveLocalRegistry(registry);
+  await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-effects",asset:result.asset,message:result.message});
- }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:500});}
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }

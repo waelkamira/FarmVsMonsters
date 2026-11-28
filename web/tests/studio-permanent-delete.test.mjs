@@ -77,7 +77,7 @@ test("local deletion is idempotent and records a tombstone without requiring Git
   assert.match(localBranch, /registry\.deletedAssetIds\.push/);
   assert.match(localBranch, /await removeLocalAssetManifestReferences\(candidatePaths\)/);
   assert.match(localBranch, /await unlink\(/);
-  assert.match(localBranch, /await saveLocalRegistry\(registry\)/);
+  assert.match(localBranch, /await saveLocalRegistry\(registry,registrySha\)/);
   assert.doesNotMatch(localBranch, /STUDIO_GITHUB_TOKEN|githubPut|githubGetBytes|fetch\(/);
 });
 
