@@ -487,6 +487,7 @@ test("local asset deletion snapshots every metadata file and owned asset before 
   assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
   assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
   assert.ok(assetsRoute.includes('"game/data/studioAssetRegistry.json"'));
+  assert.ok(assetsRoute.includes("PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\\//,\"\""));
 });
 
 
@@ -510,6 +511,7 @@ test("background asset release uses its own catalog and deletion is blocked by s
   assert.ok(publishStart >= 0);
   assert.match(assetsRoute.slice(publishStart), /asset\.type!=="background"/);
   assert.match(assetsRoute, /PUBLISHED_BACKGROUND_CATALOG_PATH/);
+  assert.match(assetsRoute, /".jpg":"image\/jpeg"/);
   assert.match(assetsRoute, /isBackground\?PUBLISHED_BACKGROUND_CATALOG_PATH/);
   assert.match(assetsRoute, /backgroundStages/);
   assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\),asset\.path\)/);
