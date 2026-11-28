@@ -570,7 +570,7 @@ export async function PATCH(req){
     return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
    }
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
-   if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig());if(conflict)return NextResponse.json({error:conflict},{status:409});}
+   if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"Studio local action failed."},{status:500});}  });
@@ -615,7 +615,7 @@ export async function PATCH(req){
     beginRelease:async(assetId,baseBranch,releaseAsset)=>{const release=await beginProductionRelease(token,assetId,"delete",baseBranch,releaseAsset);if(release.completed&&!findAssetDeletionTombstone(productionRegistry,assetId))throw Error("A previous deletion PR was merged without its production tombstone. Automatic finalization was blocked; manual repair is required.");return release;},
     removeReleaseFiles:async(releaseBranch,deletionPlan)=>{
      await removeGithubAssetManifestReferences(deletionPlan.removablePaths,token,releaseBranch);
-     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){
+     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){
       const document=await githubGetDocument(catalogPath,token,releaseBranch);
       if(!document)continue;
       const catalog=JSON.parse(document.content),items=Array.isArray(catalog[key])?catalog[key]:[];
