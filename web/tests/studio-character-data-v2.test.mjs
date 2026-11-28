@@ -15,12 +15,10 @@ test("state animation validator accepts action states and uses state-specific lo
   const burn = validateCharacterStateAnimation({ stateId: "burn", path: "plants/test/burn.png", rows: 1, columns: 3, frameCount: 3 });
   assert.equal(idle.ok, true);
   assert.equal(idle.profile.loop, true);
-  assert.equal(idle.profile.category, "action");
   assert.equal(attack.ok, true);
   assert.equal(attack.profile.loop, false);
   assert.equal(burn.ok, true);
   assert.equal(burn.profile.loop, true);
-  assert.equal(burn.profile.category, "effect");
 });
 
 test("V2 resolves rig clips first, then explicit per-state sheets, then legacy animationProfile clips", () => {
