@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { inferSpriteGrid } from "../../game/studio/spriteSheetGrid.mjs";
-import { CHARACTER_STATUS_STATES } from "../../game/studio/characterStateAnimations.mjs";
+import { CHARACTER_ACTION_STATES, CHARACTER_EFFECT_STATES, CHARACTER_ANIMATION_STATES, getCharacterAnimationState } from "../../game/studio/characterStateAnimations.mjs";
 import { getEffect, listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
 import { createEffectPreview } from "../../game/vfx/effects/effectPreview.mjs";
 
@@ -65,6 +65,9 @@ function appendExistingCombat(form, asset) {
     projectileCurveY: String(combat.projectileCurveY ?? 110),
     projectileLaunchOffsetX: String(combat.projectileLaunchOffsetX ?? 14),
     projectileLaunchOffsetY: String(combat.projectileLaunchOffsetY ?? -30),
+    projectileFireFrame: String(projectile.fireFrame ?? ""),
+    projectileMuzzleOffsetX: String(projectile.muzzleOffset?.x ?? ""),
+    projectileMuzzleOffsetY: String(projectile.muzzleOffset?.y ?? ""),
     projectileTargetOffsetX: String(combat.projectileTargetOffsetX ?? 0),
     projectileTargetOffsetY: String(combat.projectileTargetOffsetY ?? 0),
     sizePercent: String(combat.sizePercent ?? 100), flipX: String(Boolean(asset.flipX)),
@@ -81,7 +84,7 @@ function appendExistingCombat(form, asset) {
 
 export default function CharacterStateWorkbench({ asset, onSaved }) {
   const [selectedClip, setSelectedClip] = useState("idle");
-  const [selectedState, setSelectedState] = useState(CHARACTER_STATUS_STATES[0].id);
+  const [selectedState, setSelectedState] = useState(CHARACTER_ACTION_STATES[0].id);
   const [previewEffectId, setPreviewEffectId] = useState(() => listEffects({ appliesTo: asset.type })[0]?.id || "burn");
   const effectCanvasRef = useRef(null);
   const effectPreviewRef = useRef(null);
@@ -94,7 +97,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   const states = asset.stateAnimations || {};
   const selectedStateData = states[selectedState] || null;
-  const selectedStateDefinition = CHARACTER_STATUS_STATES.find((state) => state.id === selectedState) || CHARACTER_STATUS_STATES[0];
+  const selectedStateDefinition = getCharacterAnimationState(selectedState) || CHARACTER_ANIMATION_STATES[0];
   const clip = asset.animationProfile?.[selectedClip] || asset.animationProfile?.idle || { startFrame: 0, endFrame: 0, fps: 8, loop: true };
   const baseFrameCount = Math.max(1, Number(asset.frameCount) || Number(asset.rows || 1) * Number(asset.columns || 1));
   const baseClipCount = Math.max(1, Number(clip.endFrame) - Number(clip.startFrame) + 1);
@@ -102,6 +105,19 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const availablePreviewEffects = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
   const previewEffect = getEffect(previewEffectId);
   const effectTarget = file && previewUrl ? { path: previewUrl, rows: grid.rows, columns: grid.columns, frameCount: grid.frameCount, fps, loop, startFrame: 0 } : selectedStateData ? { ...selectedStateData, path: selectedStateData.previewUrl || selectedStateData.path, startFrame: 0 } : { path: baseClipUrl, rows: asset.rows || 1, columns: asset.columns || 1, frameCount: baseClipCount, fps: clip.fps || 8, loop: clip.loop !== false, startFrame: clip.startFrame || 0 };
+
+  useEffect(() => {
+    const saved = states[selectedState];
+    const definition = getCharacterAnimationState(selectedState);
+    setLoop(typeof saved?.loop === "boolean" ? saved.loop : definition?.loop !== false);
+    if (saved) {
+      setGrid({ rows: saved.rows || 1, columns: saved.columns || 1, frameCount: saved.frameCount || (saved.rows || 1) * (saved.columns || 1) });
+      setFps(saved.fps || 10);
+    } else {
+      setGrid({ rows: 3, columns: 3, frameCount: 9 });
+      setFps(10);
+    }
+  }, [asset.id, selectedState]);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   useEffect(() => {
@@ -231,13 +247,13 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
     </section>
 
     <section className="studio-state-stage">
-      <div className="studio-state-section-head"><h3>2 · إطارات حالات التأثير</h3><span>{Object.keys(states).length} حالة محفوظة</span></div>
+      <div className="studio-state-section-head"><h3>2 · إطارات الحركة والتأثير</h3><span>{Object.keys(states).length} حالة محفوظة</span></div>
       <label className="studio-state-select">اختر الحالة
         <select value={selectedState} onChange={(event) => { setSelectedState(event.target.value); setFile(null); setMessage(""); }}>
-          {CHARACTER_STATUS_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}
+          <optgroup label="حالات الحركة">{CHARACTER_ACTION_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}</optgroup><optgroup label="حالات التأثير">{CHARACTER_EFFECT_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}</optgroup>
         </select>
       </label>
-      <p className="studio-detail-muted">{selectedStateDefinition.hint} هذه الإطارات خاصة بمظهر الشخصية، ويمكن استخدامها مع مؤثرات الجسيمات والصوت من مكتبة التأثيرات.</p>
+      <p className="studio-detail-muted">{selectedStateDefinition.hint} {CHARACTER_ACTION_STATES.some((state) => state.id === selectedState) ? "الأولوية: Rig Profile ثم ورقة الحالة ثم animationProfile القديم." : "تظهر هذه الإطارات كطبقة عند تطبيق التأثير من مكتبة VFX."}</p>
       {selectedStateData && <div className="studio-state-saved"><b>الإطارات المحفوظة حالياً</b><FramePreview key={"saved-" + selectedState + "-" + selectedStateData.path} src={selectedStateData.previewUrl || selectedStateData.path} rows={selectedStateData.rows} columns={selectedStateData.columns} frameCount={selectedStateData.frameCount} fps={selectedStateData.fps} loop={selectedStateData.loop !== false} label={selectedStateDefinition.label} /><small>{selectedStateData.rows} × {selectedStateData.columns} · {selectedStateData.frameCount} إطار · {selectedStateData.fps} FPS</small></div>}
       <div className="studio-state-effect-preview">
         <div className="studio-state-section-head"><h4>معاينة التأثير فوق الشخصية</h4><span>نفس بيانات تأثيرات المعركة</span></div>
