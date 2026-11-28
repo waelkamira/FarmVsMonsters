@@ -488,3 +488,17 @@ test("local asset deletion snapshots every metadata file and owned asset before 
   assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
   assert.ok(assetsRoute.includes('"game/data/studioAssetRegistry.json"'));
 });
+
+
+test("Studio asset creation and replacement roll back all uploaded files with the registry", () => {
+  const postStart = assetsRoute.indexOf("export async function POST(req)");
+  const patchStart = assetsRoute.indexOf("export async function PATCH(req)");
+  const postRoute = assetsRoute.slice(postStart, patchStart);
+  assert.ok(postStart >= 0 && patchStart > postStart);
+  assert.ok(postRoute.includes("await withFileRollback(transactionPaths,async()=>{"));
+  assert.ok(postRoute.includes('path.join(process.cwd(),"public/assets",relative)'));
+  assert.ok(postRoute.includes('path.join(process.cwd(),"public/assets",stateRelative)'));
+  assert.ok(postRoute.includes('record.combat.projectile.path.replace(/^\\\\//,"")'));
+  assert.ok(postRoute.includes('path.join(process.cwd(),"game/data/studioAssetRegistry.json")'));
+  assert.ok(postRoute.indexOf("await saveLocalRegistry(next)") > postRoute.indexOf("await withFileRollback"));
+});
