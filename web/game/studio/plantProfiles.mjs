@@ -52,9 +52,9 @@ export function createStudioPlantCombatProfile({
   projectileTargetOffsetX = 0,
   projectileTargetOffsetY = 0,
   projectileCollisionRadius = 22,
-  projectileFireFrame = null,
-  projectileMuzzleOffsetX = null,
-  projectileMuzzleOffsetY = null,
+  projectileFireFrame = undefined,
+  projectileMuzzleOffsetX = undefined,
+  projectileMuzzleOffsetY = undefined,
   energyAmount = 15,
   energyIntervalMs = 12000,
   sizePercent = 100
@@ -78,11 +78,11 @@ export function createStudioPlantCombatProfile({
     throw new RangeError("Projectile Sprite Sheet frame count must match its rows × columns (1–24 frames).");
   }
 
-  const fireFrameValue = projectileFireFrame === null || projectileFireFrame === undefined || projectileFireFrame === "" ? projectile?.fireFrame : projectileFireFrame;
+  const fireFrameValue = projectileFireFrame === undefined ? projectile?.fireFrame : projectileFireFrame;
   const fireFrame = fireFrameValue === null || fireFrameValue === undefined || fireFrameValue === "" ? null : Number(fireFrameValue);
   if (fireFrame !== null && (!Number.isInteger(fireFrame) || fireFrame < 0 || fireFrame > 23)) throw new RangeError("Projectile fire frame must be an integer between 0 and 23.");
-  const muzzleXValue = projectileMuzzleOffsetX === null || projectileMuzzleOffsetX === undefined || projectileMuzzleOffsetX === "" ? projectile?.muzzleOffset?.x : projectileMuzzleOffsetX;
-  const muzzleYValue = projectileMuzzleOffsetY === null || projectileMuzzleOffsetY === undefined || projectileMuzzleOffsetY === "" ? projectile?.muzzleOffset?.y : projectileMuzzleOffsetY;
+  const muzzleXValue = projectileMuzzleOffsetX === undefined ? projectile?.muzzleOffset?.x : projectileMuzzleOffsetX;
+  const muzzleYValue = projectileMuzzleOffsetY === undefined ? projectile?.muzzleOffset?.y : projectileMuzzleOffsetY;
   const muzzleX = muzzleXValue === null || muzzleXValue === undefined || muzzleXValue === "" ? null : Number(muzzleXValue);
   const muzzleY = muzzleYValue === null || muzzleYValue === undefined || muzzleYValue === "" ? null : Number(muzzleYValue);
   if ((muzzleX !== null && !Number.isFinite(muzzleX)) || (muzzleY !== null && !Number.isFinite(muzzleY))) throw new RangeError("Projectile muzzle offset must contain valid X and Y numbers.");
