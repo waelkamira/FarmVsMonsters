@@ -1,18 +1,18 @@
 export const CHARACTER_ACTION_STATES = [
-  { id: "idle", label: "خمول", loop: true, description: "الحركة الافتراضية عند عدم تنفيذ فعل آخر." },
-  { id: "walk", label: "مشي", loop: true, description: "حركة التقدم العادية." },
-  { id: "run", label: "جري", loop: true, description: "حركة التقدم السريعة." },
-  { id: "attack", label: "هجوم", loop: false, description: "حركة الهجوم أو إطلاق المقذوف." },
-  { id: "hurt", label: "إصابة", loop: false, description: "رد فعل الشخصية عند تلقي ضربة." },
-  { id: "death", label: "موت", loop: false, description: "حركة الموت النهائية." }
+  { id: "idle", label: "خمول", loop: true, hint: "ورقة هذه الحالة تحل محل حركة الخمول الافتراضية عند توفرها." },
+  { id: "walk", label: "مشي", loop: true, hint: "ورقة المشي تُستخدم أثناء تقدم الوحش العادي." },
+  { id: "run", label: "جري", loop: true, hint: "ورقة الجري تُستخدم أثناء الحركة السريعة." },
+  { id: "attack", label: "هجوم", loop: false, hint: "ورقة الهجوم تُستخدم أثناء الضرب أو إطلاق المقذوف." },
+  { id: "hurt", label: "إصابة", loop: false, hint: "ورقة الإصابة تُستخدم عند تلقي ضربة ثم تعود الحركة السابقة." },
+  { id: "death", label: "موت", loop: false, hint: "ورقة الموت هي الحركة النهائية ولا تعود إلى الخمول." }
 ];
 
 export const CHARACTER_EFFECT_STATES = [
-  { id: "burn", label: "احتراق", loop: true, description: "حالة احتراق مستمرة." },
-  { id: "freeze", label: "تجميد", loop: true, description: "حالة تجميد مستمرة." },
-  { id: "electric-shock", label: "صعق كهربائي", loop: true, description: "حالة صعق كهربائي." },
-  { id: "poison", label: "تسمم", loop: true, description: "حالة تسمم." },
-  { id: "stun-stars", label: "دوار", loop: true, description: "حالة دوار أو فقدان توازن." }
+  { id: "burn", label: "احتراق", loop: true, hint: "طبقة شخصية تظهر أثناء الاحتراق." },
+  { id: "freeze", label: "تجميد", loop: true, hint: "طبقة شخصية تظهر أثناء التجميد." },
+  { id: "electric-shock", label: "صعق كهربائي", loop: true, hint: "طبقة شخصية تظهر أثناء الصعق الكهربائي." },
+  { id: "poison", label: "تسمم", loop: true, hint: "طبقة شخصية تظهر أثناء التسمم." },
+  { id: "stun-stars", label: "دوار", loop: true, hint: "طبقة شخصية تظهر أثناء الدوار أو فقدان التوازن." }
 ];
 
 // Backward-compatible name: these are effect overlays, not the full action-state list.
