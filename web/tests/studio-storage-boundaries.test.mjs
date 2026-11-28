@@ -323,6 +323,10 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(gitStatus, /Not committed/);
   assert.match(gitStatus, /Production differs/);
   assert.match(page, /مزامنة الأصول المختبرة إلى studio\/assets/);
+  assert.match(syncScript, /localStageConfigPath/);
+  assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
+  assert.match(syncScript, /stageConfigChanged/);
+  assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
 });
 
 test("local test preparation rejects missing required references instead of filtering them out", () => {
