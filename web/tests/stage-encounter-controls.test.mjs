@@ -261,7 +261,7 @@ test("stage editing remains a local draft and publishes directly after the dedic
 test("stage playtest is restricted to the configured visible roster instead of every catalog plant",()=>{
  const selection=read("app/stage/1/select/page.js");
  const battle=read("game/scenes/BattleScene.js");
- assert.match(selection,/const useStageRoster = stageRosterConfigured && \(publishedStage \|\| isStudioPlaytest\)/);
+ assert.match(selection,/const useStageRoster = stageRosterConfigured && \(publishedStage \|\| isStudioPlaytest \|\| stageSettings\?\.localPlaytest === true\)/);
  assert.match(selection,/const nextPlants = useStageRoster/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
