@@ -81,7 +81,7 @@ export default function StageTwoIntroPage() {
         </p>
 
         <div className="stage-cast-grid stage-two-cast-grid">
-          <CatalogThumb id="monster-01" label={ar ? "جيش الوحوش" : "Monster army"} className="stage-cast-thumb" />
+          <CatalogThumb id="01" label={ar ? "جيش الوحوش" : "Monster army"} className="stage-cast-thumb" />
         </div>
 
         <div className="stage-briefing stage-two-briefing">
