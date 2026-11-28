@@ -70,3 +70,43 @@ test("rejects invalid projectile tuning values", () => {
     /projectileRotation/
   );
 });
+
+
+test("stores fire frame and muzzle offset inside the linked ranged projectile", () => {
+  const profile = createStudioPlantCombatProfile({
+    behavior: "projectile",
+    projectile: { id: "seed", path: "/assets/seed.png" },
+    projectileFireFrame: 4,
+    projectileMuzzleOffsetX: 26,
+    projectileMuzzleOffsetY: -18
+  });
+  assert.equal(profile.projectile.fireFrame, 4);
+  assert.deepEqual(profile.projectile.muzzleOffset, { x: 26, y: -18 });
+});
+
+test("retains nested launch metadata when an existing projectile is edited without replacing those fields", () => {
+  const profile = createStudioPlantCombatProfile({
+    behavior: "projectile",
+    projectile: { id: "seed", path: "/assets/seed.png", fireFrame: 3, muzzleOffset: { x: 12, y: -22 } }
+  });
+  assert.equal(profile.projectile.fireFrame, 3);
+  assert.deepEqual(profile.projectile.muzzleOffset, { x: 12, y: -22 });
+});
+
+test("validates projectile fire frames and requires muzzle offset X and Y together", () => {
+  assert.throws(() => createStudioPlantCombatProfile({ behavior: "projectile", projectile: { id: "seed", path: "/assets/seed.png" }, projectileFireFrame: 24 }), /fire frame/);
+  assert.throws(() => createStudioPlantCombatProfile({ behavior: "projectile", projectile: { id: "seed", path: "/assets/seed.png" }, projectileMuzzleOffsetX: 12 }), /both X and Y/);
+  assert.throws(() => createStudioPlantCombatProfile({ behavior: "projectile", projectile: { id: "seed", path: "/assets/seed.png" }, projectileMuzzleOffsetX: "bad", projectileMuzzleOffsetY: 0 }), /valid X and Y/);
+});
+
+test("explicitly clearing launch metadata preserves legacy offset fallback", () => {
+  const profile = createStudioPlantCombatProfile({
+    behavior: "projectile",
+    projectile: { id: "seed", path: "/assets/seed.png", fireFrame: 3, muzzleOffset: { x: 12, y: -22 } },
+    projectileFireFrame: null,
+    projectileMuzzleOffsetX: null,
+    projectileMuzzleOffsetY: null
+  });
+  assert.equal(profile.projectile.fireFrame, null);
+  assert.equal(profile.projectile.muzzleOffset, null);
+});
