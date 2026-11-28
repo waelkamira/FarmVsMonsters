@@ -42,7 +42,7 @@
         "spawnWeight": 0,
         "firstWave": 1
       },
-      "flipX": true,
+      "flipX": false,
       "effects": [],
       "publishedAt": "2026-11-25T20:16:45.839Z",
       "frameCount": 12
