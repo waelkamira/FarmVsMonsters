@@ -508,3 +508,16 @@ test("local stage draft saves use the shared lock and SHA compare-and-swap",()=>
  assert.match(api,/verified\.sha!==savedSha/);
  assert.match(manager,/JSON\.stringify\(\{config,sha\}\)/);
 });
+
+import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../game/studio/stageRosterInput.mjs";
+
+test("stage and wave selectors reject decimal, out-of-range, and stale wave values", () => {
+  assert.equal(normalizeStageNumber(1.6), 2);
+  assert.equal(normalizeStageNumber(0), 1);
+  assert.equal(normalizeStageNumber(101), 100);
+  assert.equal(maxWaveForStage(1), 5);
+  assert.equal(maxWaveForStage(2), 10);
+  assert.equal(normalizeWaveNumber(8, 1), 5);
+  assert.equal(normalizeWaveNumber(4.6, 2), 5);
+  assert.equal(normalizeWaveNumber(0, 2), 1);
+});
