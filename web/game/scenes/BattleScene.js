@@ -3735,17 +3735,26 @@ export default class BattleScene extends Scene {
     view.setData("studioStatusRestoreTimer", timer);
   }
 
+  effectAnchorsForTarget(point) {
+    const view = point?.view;
+    if (!view?.active) return {};
+    const plantId = view.getData?.("studioPlantId");
+    const monsterId = view.getData?.("studioMonsterId");
+    const asset = monsterId ? this.studioMonstersById?.[monsterId] : plantId ? this.studioPlantsByType?.[plantId] : null;
+    return asset?.effectAnchors || {};
+  }
+
   playEffects(effectIds, trigger, point, extra = {}) {
     if (!this.effectDirector || !effectIds?.length || !point) return;
     this.applyCharacterStateFromEffects(effectIds, trigger, point);
-    this.effectDirector.playAssigned(effectIds, trigger, { ...point, ...extra });
+    this.effectDirector.playAssigned(effectIds, trigger, { ...point, ...extra, effectAnchors: this.effectAnchorsForTarget(point) });
   }
 
   startEntityEffects(entity, effectIds, view, facing = 1) {
     if (!this.effectDirector || !effectIds?.length) return;
     this.playEffects(effectIds, "spawn", this.effectPoint(view), { facing });
     this.effectDirector.startAuras(effectIds, () =>
-      (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing } : null));
+      (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing, effectAnchors: this.effectAnchorsForTarget({ view }) } : null));
   }
 
   createFreezeImpact(x, y, plantType = "snow-thrower") {
