@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import bundledStageConfig from "../../../../game/data/stageEncounterConfig.json";
-import {mkdir,readFile,writeFile} from "node:fs/promises";
+import {readFile} from "node:fs/promises";
+import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
@@ -60,8 +61,7 @@ async function readLocal(){
 }
 async function writeLocal(value){
  const target=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
- await mkdir(path.dirname(target),{recursive:true});
- await writeFile(target,JSON.stringify(value,null,2)+"\n","utf8");
+ await atomicWriteFile(target,JSON.stringify(value,null,2)+"\n");
 }
 async function readMonsterAssets(){
  let catalog={monsters:[]};
