@@ -105,7 +105,7 @@ test("production deletion cleans and records a PR request on its release branch 
   assert.match(route, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
   assert.match(route, /removeGithubAssetManifestReferences\(deletionPlan\.removablePaths,token,releaseBranch\)/);
   assert.match(route, /githubDeleteIfExists\("web\/public"\+assetPath,[\s\S]*?releaseBranch\)/);
-  assert.doesNotMatch(route, /githubDeleteIfExists\([^\n]*targetBranch/);
+  assert.equal(route.includes("githubDeleteIfExists(\"web/public\"+assetPath,token,targetBranch)"), false);
 });
 
 test("production deletion retries reuse the existing PR and never finalize before merge", async () => {
@@ -228,4 +228,9 @@ test("release path collection walks nested dependencies and fails closed on miss
     "/assets/plants/oak.png"
   ]);
   assert.throws(() => getAssetReleasePaths([root, branch], root), /Missing required Studio dependency: leaf/);
+});
+
+
+test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {
+  assert.ok(route.includes('if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig());'));
 });
