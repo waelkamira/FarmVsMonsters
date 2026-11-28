@@ -40,7 +40,7 @@ test("planned plant encyclopedia thumbnails use committed local SVG artwork", ()
     assert.ok(mappingLine && mappingLine.includes(id), "missing CatalogThumb mapping for " + id);
   }
   assert.doesNotMatch(catalogThumb, /plant-icons\/fire-pepper\.svg/);
-  assert.match(catalogThumb, /"fire-pepper": \["1fad1", "Hot pepper"\]/);
+  assert.match(catalogThumb, /"fire-pepper":\s*\["1fad1",\s*"Hot pepper"\]/);
 });
 
 test("projectile design contracts separate available files from planned future art", () => {
