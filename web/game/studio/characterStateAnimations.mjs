@@ -43,3 +43,13 @@ export function validateCharacterStateAnimation(input = {}) {
     profile: { stateId, path, rows, columns, frameCount, fps, loop }
   };
 }
+
+export function validateCharacterStateAnimations(input = {}) {
+  const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const errors = [];
+  for (const [stateId, value] of Object.entries(source)) {
+    const result = validateCharacterStateAnimation({ ...(value || {}), stateId });
+    if (!result.valid) errors.push(...result.errors.map((message) => `${stateId}: ${message}`));
+  }
+  return { valid: errors.length === 0, errors };
+}
