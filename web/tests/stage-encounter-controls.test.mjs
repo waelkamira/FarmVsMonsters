@@ -1,4 +1,4 @@
-import {resolveWaveSpawnStep, resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave} from "../game/rules/combatSimulation.mjs";
+import {resolveWaveSpawnStep, resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -457,4 +457,22 @@ test("configured battle defaults legacy entries without a wave number to wave on
  assert.match(battle,/Number\(entry\.wave \|\| 1\) === wave/);
  assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, 1, this\.stageWaveCount\)/);
  assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, this\.wave \+ 1, this\.totalWaves\)/);
+});
+
+test("monster begins biting at its stopped position without snapping to the plant center",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const biteStart=battle.indexOf("if (withinBiteRange) {");
+ const biteEnd=battle.indexOf("if (monster.isEating)",biteStart);
+ const biteBranch=battle.slice(biteStart,biteEnd);
+ assert.match(biteBranch,/Keep the monster exactly where its normal movement step stopped/);
+ assert.doesNotMatch(biteBranch,/monster\.localX\s*=\s*blockerLocalX/);
+ assert.doesNotMatch(biteBranch,/monster\.view\.setPosition\(bitePosition/);
+ const simulation=read("game/rules/combatSimulation.mjs");
+ assert.match(simulation,/const stopLocalX = blockerLocalX \+ biteReach/);
+ const movement=resolveMonsterLaneStep({localX:300,speed:100,deltaSeconds:0.5,blockerLocalX:200,biteReach:40});
+ assert.equal(movement.localX,250);
+ assert.equal(movement.stoppedByPlant,false);
+ const atPlant=resolveMonsterLaneStep({localX:260,speed:100,deltaSeconds:0.5,blockerLocalX:200,biteReach:40});
+ assert.equal(atPlant.localX,240);
+ assert.equal(atPlant.stoppedByPlant,true);
 });
