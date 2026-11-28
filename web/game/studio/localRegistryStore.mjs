@@ -72,6 +72,7 @@ async function acquireExclusiveLock(lockPath, staleLockMs) {
 }
 
 export async function writeLocalRegistryAtomically(targetPath, registry, expectedSha, options = {}) {
+  if (expectedSha === undefined) throw new TypeError("Expected registry content hash is required.");
   if (!registry || typeof registry !== "object" || !Array.isArray(registry.assets)) {
     throw new TypeError("Refusing to write an invalid Studio asset registry.");
   }
