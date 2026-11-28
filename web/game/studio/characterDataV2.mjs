@@ -67,7 +67,7 @@ export function normalizeStudioCharacterData(asset = {}, kind = asset.type) {
       return {
         stateId,
         source: "legacy-sheet",
-        animationKey: `studio-${kind}-${id}-${legacyKey}`,
+        animationKey: kind === "plant" ? `studio-${id}-${legacyKey}` : `studio-${kind}-${id}-${legacyKey}`,
         clipKey: legacyKey,
         clip: legacyClip
       };
