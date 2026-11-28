@@ -486,7 +486,7 @@ test("local asset deletion rolls back metadata and files without overwriting a c
   assert.ok(assetsRoute.includes("withFileRollback(transactionPaths,async()=>{"));
   assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
   assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
-  assert.doesNotMatch(assetsRoute.slice(assetsRoute.indexOf("const transactionPaths=", assetsRoute.indexOf('if(operation==="delete"){')), assetsRoute.indexOf("await withFileRollback(transactionPaths", assetsRoute.indexOf('if(operation==="delete"){'))), /studioAssetRegistry\\.json/);
+  assert.doesNotMatch(assetsRoute.slice(assetsRoute.indexOf("const transactionPaths=", assetsRoute.indexOf('if(operation==="delete"){')), assetsRoute.indexOf("await withFileRollback(transactionPaths", assetsRoute.indexOf('if(operation==="delete"){'))), /studioAssetRegistry[.]json/);
   assert.ok(assetsRoute.includes("PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\\//,\"\""));
 });
 
@@ -502,7 +502,7 @@ test("Studio asset creation and replacement roll back uploaded files while the r
   assert.ok(postRoute.includes("record.combat.projectile.path.replace("));
   const txStart=postRoute.indexOf("const transactionPaths=[");
   const txEnd=postRoute.indexOf("await withFileRollback(transactionPaths",txStart);
-  assert.doesNotMatch(postRoute.slice(txStart,txEnd),/studioAssetRegistry\\.json/);
+  assert.doesNotMatch(postRoute.slice(txStart,txEnd),/studioAssetRegistry[.]json/);
   assert.ok(postRoute.indexOf("await saveLocalRegistry(next,registrySha)") > postRoute.indexOf("await withFileRollback"));
 });
 
@@ -524,6 +524,6 @@ test("background asset release uses its own catalog and deletion is blocked by s
 test("every local registry mutation uses a content snapshot and reports stale writes as conflicts", () => {
   assert.match(assetsRoute, /readLocalRegistrySnapshot/);
   assert.match(assetsRoute, /writeLocalRegistryAtomically/);
-  assert.doesNotMatch(assetsRoute, /saveLocalRegistry\\([^,\\n)]+\\)/);
+  assert.doesNotMatch(assetsRoute, /saveLocalRegistry\\([^,)]*\\)/);
   assert.match(assetsRoute, /STUDIO_WRITE_CONFLICT.*409/);
 });
