@@ -147,6 +147,7 @@ export async function PATCH(req){
   try{
    return await withLocalStudioStateLock(async()=>{
     let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings."},{status:400});}
+    if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings."},{status:400});
     if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ."},{status:409});
     const config=normalizeConfig(body.config);
     try{
