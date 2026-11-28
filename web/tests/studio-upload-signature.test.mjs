@@ -5,7 +5,8 @@ import { validateStudioAssetBytes } from "../game/studio/assetTypes.mjs";
 
 const route = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 
-test("accepts valid PNG, WebP, and GIF file signatures", () => {
+test("accepts valid PNG, JPEG, WebP, and GIF file signatures", () => {
+  assert.equal(validateStudioAssetBytes("image/jpeg", Buffer.from([0xff,0xd8,0xff,0xe0,0x00])).valid, true);
   assert.equal(validateStudioAssetBytes("image/png", Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00])).valid, true);
   assert.equal(validateStudioAssetBytes("image/webp", Buffer.from("RIFF0000WEBP","ascii")).valid, true);
   assert.equal(validateStudioAssetBytes("image/gif", Buffer.from("GIF89a","ascii")).valid, true);
