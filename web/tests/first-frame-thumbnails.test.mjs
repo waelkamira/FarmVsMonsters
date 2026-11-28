@@ -2,11 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolvePlantSpriteMetadata, resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../game/studio/spriteSheetGrid.mjs";
-import { getFirstFrameBounds } from "../game/studio/firstFrameThumbnail.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const thumbnail = read("../app/components/SpriteThumbnail.jsx");
-const thumbnailGenerator = read("../game/studio/firstFrameThumbnail.mjs");
 const assetRoute = read("../app/api/studio/assets/route.js");
 const catalog = read("../app/components/CatalogThumb.js");
 const game = read("../app/game/page.js");
@@ -19,25 +17,21 @@ const styles = read("../app/globals.css");
 const plantCatalog = JSON.parse(read("../public/assets/studio-plant-catalog.json"));
 const assetManifest = JSON.parse(read("../public/assets/asset-manifest.json"));
 
-test("shared thumbnail renderer crops multi-frame sheets to frame zero and preserves one-frame images", () => {
+test("shared thumbnail renderer crops frame zero from the canonical image without a second file", () => {
   assert.match(thumbnail, /if \(!isSpriteSheet\) \{\s*return <img/);
   assert.match(thumbnail, /backgroundPosition: "left top"/);
-  assert.match(thumbnail, /thumbnailSrc/);
-  assert.match(thumbnailGenerator, /drawImage\(bitmap, 0, 0, frameWidth, frameHeight/);
-  assert.match(assetRoute, /thumbnailFile=form\.get\("thumbnailFile"\)/);
-  assert.match(assetRoute, /thumbnailPath:asset\.thumbnailPath/);
-  assert.match(assetRoute, /if\(!safeAssetPath\(asset\.thumbnailPath\)\)/);
+  assert.doesNotMatch(thumbnail, /thumbnailSrc|thumbnailPath|thumbnailUrl/);
   assert.match(thumbnail, /backgroundSize: `\$\{grid\.columns \* 100\}% \$\{grid\.rows \* 100\}%`/);
+  assert.doesNotMatch(assetRoute, /thumbnailFile|thumbnailPath|thumbnailUrl/);
+  assert.doesNotMatch(studio, /createFirstFrameThumbnail|thumbnailFile/);
   assert.deepEqual(resolveSpriteThumbnailGrid(9, 3, 3), { rows: 3, columns: 3 });
   assert.deepEqual(resolveSpriteThumbnailGrid(1, 1, 1), { rows: 1, columns: 1 });
   assert.deepEqual(resolveSpriteThumbnailGrid(81, 9, 9), { rows: 9, columns: 9 });
-  assert.deepEqual(getFirstFrameBounds(1200, 900, 3, 4), { x: 0, y: 0, width: 300, height: 300 });
-  assert.throws(() => getFirstFrameBounds(2, 2, 3, 4), /Invalid sprite sheet dimensions/);
 });
 
 test("plant encyclopedia maps every current built-in plant sheet to its real art and first frame", () => {
   for (const id of ["radish", "mango", "pineapple", "hazelnut", "snow-thrower", "electric-mushroom"]) {
-    assert.ok(catalog.includes(`"${id}"`), `missing catalog thumbnail mapping for ${id}`);
+    assert.ok(catalog.includes(`"${id}"`), `missing catalog art mapping for ${id}`);
   }
   assert.match(catalog, /<SpriteThumbnail src=\{localIcon\} rows=\{3\} columns=\{3\} frameCount=\{9\}/);
   assert.match(catalog, /SPRITE_SHEET_MONSTERS/);
