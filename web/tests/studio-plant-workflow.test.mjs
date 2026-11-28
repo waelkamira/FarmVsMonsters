@@ -155,7 +155,7 @@ test("every registered asset can be opened for editing and metadata-only edits k
   assert.match(assetsRoute, /const hasFile=Boolean\(file&&typeof file\.arrayBuffer/);
   assert.match(assetsRoute, /if\(!hasFile&&\(!replace\|\|!existing\)\)/);
   assert.match(assetsRoute, /path:hasFile\?"\/assets\/"\+relative:existing\.path/);
-  assert.match(assetsRoute, /if\(hasFile\)\{const target=path\.join\(process\.cwd\(\),"public\/assets",relative\);await mkdir\(path\.dirname\(target\),\{recursive:true\}\);await writeFile\(target,bytes\);\}/);
+  assert.match(assetsRoute, /if\(hasFile\)\{const target=path\.join\(process\.cwd\(\),"public\/assets",relative\);await mkdir\(path\.dirname\(target\),\{recursive:true\}\);await atomicWriteFile\(target,bytes\);\}/);
   assert.doesNotMatch(assetsRoute.slice(assetsRoute.indexOf("export async function POST"), assetsRoute.indexOf("export async function PATCH")), /githubPutImmutable|STUDIO_GITHUB_TOKEN/);
 });
 

@@ -12,7 +12,7 @@ export async function atomicWriteFile(target, content, fsOps = { mkdir, writeFil
   await fsOps.mkdir(directory, { recursive: true });
   const temporary = path.join(directory, "." + path.basename(target) + ".tmp-" + process.pid + "-" + randomUUID());
   try {
-    await fsOps.writeFile(temporary, content, { encoding: "utf8", flag: "wx" });
+    await fsOps.writeFile(temporary, content, { ...(typeof content === "string" ? { encoding: "utf8" } : {}), flag: "wx" });
     await fsOps.rename(temporary, target);
   } catch (error) {
     try { await fsOps.unlink(temporary); } catch {}
