@@ -23,6 +23,7 @@ import {importManifestPlants} from "../../../../game/studio/assetLibraryImport.m
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
+import {withFileRollback} from "../../../../game/studio/fileTransaction.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
