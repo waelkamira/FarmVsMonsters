@@ -10,7 +10,7 @@ import EffectBadges from "../../EffectBadges.jsx";
 import SpriteThumbnail from "../../../components/SpriteThumbnail.jsx";
 import CharacterStateWorkbench from "../../CharacterStateWorkbench.jsx";
 
-const TYPE_LABELS = { plant: "نبات", monster: "وحش", plantProjectile: "قذيفة نبات", monsterProjectile: "قذيفة وحش", effect: "مؤثر", item: "عنصر", audio: "صوت" };
+const TYPE_LABELS = { plant: "نبات", monster: "وحش", background: "خلفية مرحلة", plantProjectile: "قذيفة نبات", monsterProjectile: "قذيفة وحش", effect: "مؤثر", item: "عنصر", audio: "صوت" };
 const STATUS_LABELS = { draft: "مسودة", testing: "جاهز للاختبار", approved: "بانتظار المراجعة", published: "منشور", archived: "مؤرشف" };
 const BEHAVIOR_LABELS = { projectile: "إطلاق مقذوفات", melee: "هجوم قريب", contact: "ضرر تلامسي", blocker: "حاجز دفاعي", energy: "منتج طاقة" };
 function DetailRow({ label, value }) {
@@ -91,8 +91,8 @@ export default function StudioAssetDetailsPage() {
       <div className="studio-asset-actions">
         <Link className="studio-asset-details-link" href={"/studio?edit=" + encodeURIComponent(asset.id)}>تعديل الأصل</Link>
         {awaitingArtwork && <p className="studio-detail-muted">هذا سجل إداري فقط؛ لا يوجد ملف صورة مرتبط به حتى الآن. ارفع الرسومات من شاشة تعديل الأصل قبل الاختبار أو النشر.</p>}
-        {!awaitingArtwork && asset.status === "draft" && (asset.type === "plant" || asset.type === "monster") && <button type="button" disabled={busy} onClick={() => runAssetAction("prepare-test")}>{asset.type === "monster" ? "اختبار الوحش داخل اللعبة" : "اختبار داخل اللعبة"}</button>}
-        {!awaitingArtwork && asset.status === "testing" && (asset.type === "plant" || asset.type === "monster") && <button type="button" disabled={busy} onClick={() => runAssetAction("publish")}>{asset.type === "monster" ? "نشر الوحش الآن" : "نشر الآن"}</button>}
+        {!awaitingArtwork && asset.status === "draft" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("prepare-test")}>{asset.type === "monster" ? "اختبار الوحش داخل اللعبة" : asset.type === "background" ? "اختبار الخلفية في المرحلة" : "اختبار داخل اللعبة"}</button>}
+        {!awaitingArtwork && asset.status === "testing" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("publish")}>{asset.type === "monster" ? "نشر الوحش الآن" : asset.type === "background" ? "نشر الخلفية" : "نشر الآن"}</button>}
         {!awaitingArtwork && (asset.status === "draft" || asset.status === "testing") && <button type="button" disabled={busy} onClick={() => window.confirm("أرشفة هذا الأصل؟ ستبقى ملفاته محفوظة ويمكن استعادته.") && runAssetAction("archive")}>أرشفة</button>}
         {asset.status === "archived" && <button type="button" disabled={busy} onClick={() => runAssetAction("restore")}>استعادة</button>}
         {(asset.type === "monster" || asset.type === "plant") && <Link className="studio-asset-details-link" href={asset.type === "monster" ? "/studio/stages/monsters" : "/studio/stages/plants"}>{asset.type === "monster" ? "إدارة وحوش المراحل" : "إدارة نباتات المراحل"}</Link>}
