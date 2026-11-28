@@ -1,4 +1,4 @@
-const BUILTIN_MONSTER_IDS = new Set(["monster-01"]);
+const BUILTIN_MONSTER_IDS = new Set(["01","monster-01"]);
 
 export function getStageMonsterReferences(config, monsterId) {
   const targetId = typeof monsterId === "string" ? monsterId.trim().toLowerCase() : "";
