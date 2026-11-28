@@ -656,8 +656,9 @@ export async function PATCH(req){
    :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],stateAnimations:asset.stateAnimations||{},publishedAt};
   const collectionKey=isMonster?"monsters":"plants";
   const collection=Array.isArray(catalog[collectionKey])?catalog[collectionKey]:[];
-  const existingIndex=collection.findIndex(item=>item.id===id);
-  catalog[collectionKey]=existingIndex>=0?collection.map((item,i)=>i===existingIndex?publishedRecord:item):[...collection,publishedRecord];
+  const pathConflict=collection.find(item=>item.id!==id&&item.path===asset.path);
+  if(pathConflict)return NextResponse.json({error:"مسار الصورة مستخدم بالفعل بواسطة أصل آخر؛ يجب أن يكون لكل نبتة أو وحش ملف مصدر مستقل واحد."},{status:409});
+  catalog[collectionKey]=[...collection.filter(item=>item.id!==id),publishedRecord];
   catalog.version=1;
    await githubPut(catalogPath,Buffer.from(JSON.stringify(catalog,null,2)+"\n"),"studio: request publication of "+asset.type+" "+id,token,releaseBranch,catalogDocument?.sha??null);
    const request=await finishProductionRelease(token,release,{baseBranch:targetBranch,title:"Publish Studio asset "+id,body:"Publish the tested Studio asset and include its artwork, skeletal parts, projectiles, state frames, and catalog entry.",asset:{...asset,publishedAt},operation:"publish"});
