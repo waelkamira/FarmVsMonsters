@@ -36,7 +36,8 @@ test("asset detail stage-management links resolve to the dedicated plant and mon
   assert.match(monsterRoute, /StageRosterManager kind="monster"/);
   assert.match(plantRoute, /StageRosterManager kind="plant"/);
   assert.match(rosterManager, /\[selectedId,setSelectedId\][\s\S]*\[quantity,setQuantity\]=useState\(1\)/);
-  assert.match(rosterManager, /const next=\[\.\.\.entries,\{\.\.\.\(isMonster\?\{key:makeKey\(\),wave/);\n  assert.doesNotMatch(rosterManager, /const existing=entries\\.find/);
+  assert.match(rosterManager, /const next=\[\.\.\.entries,\{\.\.\.\(isMonster\?\{key:makeKey\(\),wave/);
+  assert.doesNotMatch(rosterManager, /const existing=entries\\.find/);
 });
 
 test("Studio declares the requested-edit handler before the session effect invokes it", () => {
