@@ -56,6 +56,7 @@ function appendExistingCombat(form, asset) {
     energyIntervalMs: String(combat.energyIntervalMs ?? 12000),
     projectileSpeed: String(combat.projectileSpeed ?? 280),
     projectileCollisionRadius: String(combat.projectileCollisionRadius ?? 22),
+    projectileSizePercent: String(combat.projectileSizePercent ?? 100),
     projectileHeight: String(combat.projectileHeight ?? 0),
     projectileEffectColor: combat.projectileEffectColor || "#ffc247",
     projectileRotation: String(combat.projectileRotation ?? 0),
