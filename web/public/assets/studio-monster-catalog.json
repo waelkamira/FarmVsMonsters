@@ -4,7 +4,7 @@
     {
       "id": "01",
       "name": "01",
-      "path": "/assets/monsters/01-c07ab241d0076edfff5f0b847f2a3aaaa1286ace5eecda0039e36c0cae47f18e.png",
+      "path": "/assets/characters/monsters/01/01.png",
       "rows": 3,
       "columns": 4,
       "spriteSheet": true,
