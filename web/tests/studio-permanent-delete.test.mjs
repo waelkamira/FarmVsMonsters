@@ -229,3 +229,6 @@ test("release path collection walks nested dependencies and fails closed on miss
   ]);
   assert.throws(() => getAssetReleasePaths([root, branch], root), /Missing required Studio dependency: leaf/);
 });
+
+
+test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {\n  assert.match(route, /if\(operation==="archive"\)\{const conflict=stageReferenceConflict\(id,await localStageEncounterConfig\(\)\);if\(conflict\)return NextResponse\.json\(\{error:conflict\},\{status:409\}\);\}/);\n});\n
