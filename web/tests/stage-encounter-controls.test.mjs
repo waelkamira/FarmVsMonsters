@@ -373,7 +373,7 @@ test("an empty or not-yet-loaded wave cannot trigger instant victory",()=>{
 
 test("monster additions always create independent groups, with duplicate controls and per-wave filtering",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
- assert.match(manager,/const next=\[\.\.\.entries,\{\.\.\.\(isMonster\?\{key:makeKey\(\),wave/);
+ assert.match(manager,/updateEntries\(\[\.\.\.entries,newEntry\]\)/);
  assert.doesNotMatch(manager,/const existing=entries\.find/);
  assert.match(manager,/function duplicate\(index\)/);
  assert.match(manager,/key:makeKey\(\)/);
