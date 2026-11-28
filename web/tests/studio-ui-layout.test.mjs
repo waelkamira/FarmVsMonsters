@@ -41,3 +41,23 @@ test("Studio shows the same test and publish action controls for new plant and m
   assert.match(page, /الأصل متاح الآن للاختبار مباشرة داخل اللعبة/);
   assert.match(css, /\.studio-list \.studio-asset-row>\.studio-asset-actions\{display:flex!important;visibility:visible!important/);
 });
+
+test("Studio plant editor follows the name, code, plant image, plant attributes, then projectile workflow", () => {
+  const formStart = page.indexOf("<form onSubmit={submit}");
+  const formEnd = page.indexOf("</form>", formStart);
+  const form = page.slice(formStart, formEnd);
+  const order = [
+    "اسم العنصر",
+    "المعرّف البرمجي",
+    'type==="plant"&&<label className="studio-drop">',
+    "عدد الإطارات",
+    "سلوك النبتة في اللعبة",
+    "حجم النبتة (%)",
+    "صورة القذيفة",
+    "عدد إطارات القذيفة",
+    "إعدادات القذيفة"
+  ].map((label) => form.indexOf(label));
+  assert.ok(order.every((index) => index >= 0), "all plant and projectile sections should be present");
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "plant form sections should appear in the requested order");
+  assert.match(page, /\{type!=="plant"&&<label className="studio-drop">/);
+});
