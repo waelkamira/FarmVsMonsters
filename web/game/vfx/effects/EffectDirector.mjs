@@ -168,7 +168,7 @@ export class EffectDirector {
         callback: () => {
           const ctx = getContext?.();
           if (!ctx || this.destroyed) return stop();
-          this.play(effect, ctx);
+          this.play(effect, { ...ctx, effectAnchor: ctx.effectAnchors?.[effect.id] || null });
         }
       });
       this.auras.add(stop);
