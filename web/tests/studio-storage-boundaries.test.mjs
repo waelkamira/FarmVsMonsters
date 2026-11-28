@@ -483,8 +483,8 @@ test("local multi-file deletion restores every touched file when a later step fa
 });
 
 test("local asset deletion snapshots every metadata file and owned asset before mutation", () => {
-  assert.match(assetsRoute, /withFileRollback\\(transactionPaths,async\\(\\)=>\\{/);
-  assert.match(assetsRoute, /"public\\/assets\\/asset-manifest\\.json"/);
-  assert.match(assetsRoute, /"public\\/assets\\/asset-audit\\.json"/);
-  assert.match(assetsRoute, /"game\\/data\\/studioAssetRegistry\\.json"/);
+  assert.ok(assetsRoute.includes("withFileRollback(transactionPaths,async()=>{"));
+  assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
+  assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
+  assert.ok(assetsRoute.includes('"game/data/studioAssetRegistry.json"'));
 });
