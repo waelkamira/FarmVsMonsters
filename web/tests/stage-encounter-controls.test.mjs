@@ -20,7 +20,7 @@ test("stage roster controls default to one and keep hiding separate from asset d
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
  assert.match(manager,/count:quantity/);
- assert.match(manager,/enabled:!entry\.enabled/);
+ assert.match(manager,/entry\.enabled===false/);
  assert.match(manager,/التحكم هنا خاص بالمرحلة المحددة/);
  assert.match(manager,/spawnIntervalMs/);
  assert.match(manager,/async function testStage\(\)/);
@@ -366,4 +366,19 @@ test("an empty or not-yet-loaded wave cannot trigger instant victory",()=>{
  assert.match(method,/this\.waveSize <= 0/);
  assert.match(method,/!Number\.isFinite\(this\.waveSize\)/);
  assert.match(method,/if \(this\.gameOver \|\| !Number\.isFinite\(this\.waveSize\) \|\| this\.waveSize <= 0/);
+});
+
+
+test("monster additions always create independent groups, with duplicate controls and per-wave filtering",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ assert.match(manager,/const next=\[\.\.\.entries,\{\.\.\.\(isMonster\?\{key:makeKey\(\),wave/);
+ assert.doesNotMatch(manager,/const existing=entries\.find/);
+ assert.match(manager,/function duplicate\(index\)/);
+ assert.match(manager,/key:makeKey\(\)/);
+ assert.match(manager,/displayedEntries=entries\.map\(\(entry,index\)=>\(\{entry,index\}\)\)\.filter/);
+ assert.match(manager,/waveEntries=entries\.filter/);
+ assert.match(manager,/بدء المجموعة بعد \(ثانية\)/);
+ assert.match(manager,/الفاصل \(ثانية\)/);
+ assert.match(manager,/إعدادات القوة المتقدمة/);
+ assert.match(manager,/نسخ المجموعة/);
 });
