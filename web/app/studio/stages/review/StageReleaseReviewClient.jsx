@@ -54,6 +54,7 @@ function AssetCard({entry,asset,kind,index}){
    <Detail label="زمن التهدئة" value={fmt(combat.cooldownMs," ms")}/>
    <Detail label="المدى" value={fmt(combat.range)}/>
    <Detail label="سرعة المقذوف" value={fmt(combat.projectileSpeed)}/>
+   <Detail label="حجم القذيفة" value={fmt(combat.projectileSizePercent ?? 100, "%")}/>
    <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
   </div>}
   <footer className="sr-asset-foot"><span>الأنيميشن: {states.length?states.join("، "):"غير محدد"}</span><span>المؤثرات: {effects.length?effects.map((effect,i)=>typeof effect==="string"?effect:(effect.name||effect.id||effect.type||"تأثير "+(i+1))).join("، "):"لا توجد مؤثرات مسجلة"}</span><span>الملف: {meta.path||"غير مرتبط"}</span></footer>

@@ -13,7 +13,8 @@ test("stores all projectile tuning values on projectile plant profiles", () => {
     projectileSpeed: 640,
     projectileHeight: 125,
     projectileEffectColor: "#35a8ef",
-    projectileRotation: 90
+    projectileRotation: 90,
+    projectileSizePercent: 145
   });
 
   assert.equal(profile.mode, "projectile");
@@ -21,6 +22,7 @@ test("stores all projectile tuning values on projectile plant profiles", () => {
   assert.equal(profile.projectileHeight, 125);
   assert.equal(profile.projectileEffectColor, "#35a8ef");
   assert.equal(profile.projectileRotation, 90);
+  assert.equal(profile.projectileSizePercent, 145);
 });
 
 test("retains projectile tuning values without attaching a projectile to other behaviors", () => {
@@ -29,7 +31,8 @@ test("retains projectile tuning values without attaching a projectile to other b
     projectileSpeed: 520,
     projectileHeight: 75,
     projectileEffectColor: "#aabbcc",
-    projectileRotation: 180
+    projectileRotation: 180,
+    projectileSizePercent: 80
   });
 
   assert.equal(profile.mode, "melee");
@@ -38,6 +41,7 @@ test("retains projectile tuning values without attaching a projectile to other b
   assert.equal(profile.projectileHeight, 75);
   assert.equal(profile.projectileEffectColor, "#aabbcc");
   assert.equal(profile.projectileRotation, 180);
+  assert.equal(profile.projectileSizePercent, 80);
 });
 
 test("accepts and preserves negative projectile rotation", () => {
@@ -68,5 +72,13 @@ test("rejects invalid projectile tuning values", () => {
   assert.throws(
     () => createStudioPlantCombatProfile({ behavior: "melee", projectileRotation: -361 }),
     /projectileRotation/
+  );
+  assert.throws(
+    () => createStudioPlantCombatProfile({ behavior: "melee", projectileSizePercent: 24 }),
+    /projectileSizePercent/
+  );
+  assert.throws(
+    () => createStudioPlantCombatProfile({ behavior: "melee", projectileSizePercent: 201 }),
+    /projectileSizePercent/
   );
 });

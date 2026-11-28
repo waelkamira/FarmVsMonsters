@@ -3444,11 +3444,13 @@ export default class BattleScene extends Scene {
         const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
-        sprite.setDisplaySize(width, 28);
+        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
         view.add(sprite);
       } else {
-        view.add(this.add.circle(0, 0, 11, 0xffc247, 1).setStrokeStyle(2, 0xffefc2, 1));
+        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
       }
       const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
         ? Number.parseInt(profile.projectileEffectColor.slice(1), 16)
