@@ -12,7 +12,7 @@ export default function ProjectileTrajectoryEditor({
  idleStartFrame=0,idleEndFrame=0,idleFps=6,
  points=DEFAULT_POINTS,setPoints,plantFps=8,targetX=0,targetY=0,
  launchX,setLaunchX,launchY,setLaunchY,
- speed,setSpeed,collisionRadius,setCollisionRadius,height,setHeight,
+ speed,setSpeed,collisionRadius,setCollisionRadius,projectileSizePercent=100,setProjectileSizePercent,height,setHeight,
  rotation,setRotation,playing,setPlaying
 }){
  const [progress,setProgress]=useState(0);
@@ -65,6 +65,8 @@ export default function ProjectileTrajectoryEditor({
  const plantColumn=safePlantFrame%Math.max(1,plantColumns),plantRow=Math.floor(safePlantFrame/Math.max(1,plantColumns));
  const plantFrameWidth=plantImageSize.width/Math.max(1,plantColumns),plantFrameHeight=plantImageSize.height/Math.max(1,plantRows);
  const plantScale=clamp(plantSizePercent,25,200)/100;
+ const projectileScale=clamp(projectileSizePercent,25,200)/100;
+ const projectilePreviewSize=48*projectileScale;
  const previewRow=2;
  const laneCenters=gridCalibration.grid.controlPoints.map((row,index)=>index<gridCalibration.grid.rows?(row[0].y+gridCalibration.grid.controlPoints[index+1][0].y)/2:null).filter(Number.isFinite);
  const previewLaneGap=laneCenters[previewRow+1]-laneCenters[previewRow];
@@ -95,8 +97,8 @@ export default function ProjectileTrajectoryEditor({
    <circle cx={start.x} cy={start.y} r="15" fill="#37c990" stroke="#fff" strokeWidth="3" style={{cursor:"move"}} onPointerDown={e=>{e.stopPropagation();e.currentTarget.ownerSVGElement.setPointerCapture(e.pointerId);setDrag({type:"launch"});}}/>
    <text x={start.x+18} y={start.y-15} fill="#fff" fontSize="13">فوهة الإطلاق · اسحبها</text>
    {normalizedPoints.map((item,index)=>{if(index===0)return null;const p=pointAt(item.progress);return <g key={index}><circle cx={p.x} cy={p.y} r={selectedPoint===index?12:9} fill={index===0||index===normalizedPoints.length-1?"#35c98a":"#4dc6e8"} stroke="#fff" strokeWidth="2" style={{cursor:"grab"}} onPointerDown={e=>{e.stopPropagation();e.currentTarget.ownerSVGElement.setPointerCapture(e.pointerId);setSelectedPoint(index);setDrag({type:"waypoint",index});}}/><text x={p.x} y={p.y-17} fill="#fff" fontSize="11" textAnchor="middle">{index+1}</text></g>;})}
-   {progress<1&&imageUrl&&<svg x={current.x-24} y={current.y-24} width="48" height="48" style={{cursor:progress===0?"grab":"default"}} onPointerDown={e=>{if(progress>0.001)return;e.stopPropagation();e.currentTarget.ownerSVGElement.setPointerCapture(e.pointerId);setDrag({type:"launch"});}} viewBox={`${frameColumn*frameWidth} ${frameRow*frameHeight} ${frameWidth} ${frameHeight}`} preserveAspectRatio="xMidYMid meet" overflow="hidden" transform={`rotate(${rotation} ${current.x} ${current.y} )`}><image href={imageUrl} x="0" y="0" width={imageSize.width} height={imageSize.height} preserveAspectRatio="none"/></svg>}
-   {!imageUrl&&progress<1&&<circle cx={current.x} cy={current.y} r="13" fill="#ffc247" stroke="#fff1c1" strokeWidth="2"/>}
+   {progress<1&&imageUrl&&<svg x={current.x-projectilePreviewSize/2} y={current.y-projectilePreviewSize/2} width={projectilePreviewSize} height={projectilePreviewSize} style={{cursor:progress===0?"grab":"default"}} onPointerDown={e=>{if(progress>0.001)return;e.stopPropagation();e.currentTarget.ownerSVGElement.setPointerCapture(e.pointerId);setDrag({type:"launch"});}} viewBox={`${frameColumn*frameWidth} ${frameRow*frameHeight} ${frameWidth} ${frameHeight}`} preserveAspectRatio="xMidYMid meet" overflow="hidden" transform={`rotate(${rotation} ${current.x} ${current.y} )`}><image href={imageUrl} x="0" y="0" width={imageSize.width} height={imageSize.height} preserveAspectRatio="none"/></svg>}
+   {!imageUrl&&progress<1&&<circle cx={current.x} cy={current.y} r={13*projectileScale} fill="#ffc247" stroke="#fff1c1" strokeWidth="2"/>}
    {progress>=1&&<g transform={`translate(${targetHead.x} ${targetHead.y} )`} pointerEvents="none"><circle r="24" fill="#ffd76b" fillOpacity=".28" stroke="#ffe28a" strokeWidth="3"/><path d="M0-31L6-13L23-22L15-5L32 0L14 6L23 23L5 14L0 32L-6 14L-23 23L-14 5L-32 0L-14-6L-23-23L-5-14Z" fill="#ffbd4a" stroke="#fff0b2" strokeWidth="2"/><circle r="8" fill="#fff3b0"/></g>}
    <circle cx={targetHead.x} cy={targetHead.y} r={Math.max(18,clamp(collisionRadius,4,100)*.32)} fill="none" stroke="#ff927d" strokeDasharray="4 4" strokeWidth="2" pointerEvents="none"/>
 <g transform={`translate(${end.x} ${end.y})`}><ellipse cy="25" rx="24" ry="7" fill="#102719" opacity=".5"/><path d="M-16 14Q-27-3-15-21Q0-34 15-21Q27-3 16 14Z" fill="#718b79" stroke="#d4e5c8" strokeWidth="2"/><circle cx="-6" cy="-8" r="3" fill="#fff"/><circle cx="7" cy="-8" r="3" fill="#fff"/><circle cx="-6" cy="-8" r="1.5" fill="#26352b"/><circle cx="7" cy="-8" r="1.5" fill="#26352b"/></g>
@@ -109,6 +111,7 @@ export default function ProjectileTrajectoryEditor({
   </div>
   <div className="studio-grid studio-motion-settings">
    <label>سرعة القذيفة<input type="number" inputMode="numeric" min="60" max="1200" step="1" value={speed} onChange={e=>setSpeed(e.target.value===""?"":Number(e.target.value))} onBlur={()=>setSpeed(clamp(speed,60,1200))}/><small className="studio-field-help">تحدد سرعة انتقال القذيفة على المسار بالبكسل في الثانية.</small></label>
+   <label>حجم القذيفة (%)<input type="number" inputMode="numeric" min="25" max="200" step="1" value={projectileSizePercent} onChange={e=>setProjectileSizePercent(e.target.value===""?"":Number(e.target.value))} onBlur={()=>setProjectileSizePercent(clamp(projectileSizePercent,25,200))}/><input aria-label="ضبط حجم القذيفة بمؤشر" type="range" min="25" max="200" step="1" value={clamp(projectileSizePercent,25,200)} onChange={e=>setProjectileSizePercent(Number(e.target.value))}/><small className="studio-field-help">يتحكم في حجم صورة القذيفة داخل اللعبة والمعاينة؛ 100% هو الحجم الأساسي. لا يغيّر نصف قطر الإصابة.</small></label>
    <label>إزاحة الإطلاق الأفقية<input type="number" inputMode="numeric" min="-300" max="300" step="1" value={launchX} onChange={e=>setLaunchX(e.target.value===""?"":Number(e.target.value))} onBlur={()=>setLaunchX(clamp(launchX,-300,300))}/></label>
    <label>إزاحة الإطلاق العمودية<input type="number" inputMode="numeric" min="-300" max="300" step="1" value={launchY} onChange={e=>setLaunchY(e.target.value===""?"":Number(e.target.value))} onBlur={()=>setLaunchY(clamp(launchY,-300,300))}/><small className="studio-field-help">تحدد ارتفاع نقطة خروج القذيفة من النبتة؛ القيمة السالبة ترفع نقطة الإطلاق.</small></label>
    <label>زاوية دوران القذيفة (درجة)<input type="number" inputMode="numeric" min="-360" max="360" step="1" value={rotation} onChange={e=>setRotation(e.target.value===""?"":Number(e.target.value))} onBlur={()=>setRotation(clamp(rotation,-360,360))}/><small className="studio-field-help">تدوّر صورة القذيفة حول مركزها؛ تقبل قيماً موجبة وسالبة من -360 إلى 360 درجة.</small></label>
