@@ -4,7 +4,8 @@ import {
   assetOwnedPaths,
   assetPathStillUsed,
   removeManifestAssetReferences,
-  synchronizeAssetAudit
+  synchronizeAssetAudit,
+  createProductionAssetDeletionPlan
 } from "../game/studio/assetDeletion.mjs";
 
 test("owned paths include current files, atlas metadata, audio, projectiles, and historical versions", () => {
@@ -96,4 +97,9 @@ test("asset audit is rebuilt from the canonical manifest rather than stale group
   assert.deepEqual(audit.largeFiles.map((item) => item.url), ["/assets/plants/b.png"]);
   assert.equal(audit.spritesheets.length, 0);
   assert.equal(audit.exactDuplicates.length, 0);
+});
+
+test("published background files cannot be removed while a stage references them",()=>{
+ const asset={id:"forest-stage",type:"background",status:"published",path:"/assets/backgrounds/forest-stage.jpg"};
+ assert.throws(()=>createProductionAssetDeletionPlan({registry:{assets:[asset]},assetId:asset.id,stageConfig:{stages:{"2":{background:asset.path}}}}),error=>error.status===409&&/المرحلة 2/.test(error.message));
 });
