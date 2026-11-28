@@ -27,7 +27,7 @@ export function getCharacterAnimationState(stateId) {
 export function validateCharacterStateAnimation(input = {}) {
   const stateId = String(input.stateId || "");
   const state = getCharacterAnimationState(stateId);
-  if (!state) return { ok: false, error: "حالة الحركة أو التأثير غير مدعومة." };
+  if (!state) return { valid: false, errors: ["حالة الحركة أو التأثير غير مدعومة."] };
 
   const rows = Math.max(1, Math.min(32, Math.round(Number(input.rows) || 1)));
   const columns = Math.max(1, Math.min(32, Math.round(Number(input.columns) || 1)));
@@ -35,10 +35,11 @@ export function validateCharacterStateAnimation(input = {}) {
   const fps = Math.max(1, Math.min(60, Math.round(Number(input.fps) || 12)));
   const loop = typeof input.loop === "boolean" ? input.loop : state.loop;
   const path = String(input.path || "").trim();
-  if (!path) return { ok: false, error: "مسار ملف الحالة مطلوب." };
+  if (!path) return { valid: false, errors: ["مسار ملف الحالة مطلوب."] };
 
   return {
-    ok: true,
+    valid: true,
+    errors: [],
     profile: { stateId, path, rows, columns, frameCount, fps, loop }
   };
 }
