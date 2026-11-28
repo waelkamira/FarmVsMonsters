@@ -24,10 +24,9 @@ test("Monster 01 registers twelve independent cells and plays explicit frame nam
   assert.match(battle, /key: monster\.textureKey/);
 });
 
-test("Monster 01 faces left while advancing toward the farmhouse", () => {
-  // The authored artwork faces right, while monsters move toward decreasing lane X.
-  // flipX=true is the shared Studio convention for mirroring authored artwork.
-  assert.equal(monster.flipX, true);
+test("Monster 01 uses its unmirrored artwork to face the farmhouse", () => {
+  // The authored artwork already faces toward the farmhouse; mirroring it shows its back.
+  assert.equal(monster.flipX, false);
   assert.match(battle, /monster01Sprite\.setFlipX\(Boolean\(studioMonster\.flipX\)\)/);
   assert.doesNotMatch(battle, /monster01Sprite\.setFlipX\(!studioMonster\.flipX\)/);
 });
