@@ -15,6 +15,15 @@ test("stage seed picker uses only visible plants assigned to the selected stage"
   assert.doesNotMatch(page, /fetch\("\/api\/studio\/assets"/);
 });
 
+test("authenticated Studio playtests merge testing plants into the stage asset catalog", () => {
+  assert.match(page, /authorizedStudioPlaytest/);
+  assert.match(page, /fetch\("\/api\/studio\/assets\?catalog=testing"/);
+  assert.match(page, /Array\.isArray\(data\.plants\)/);
+  assert.match(page, /asset\?\.type === "plant" && asset\?\.status === "testing"/);
+  assert.match(page, /setStageAssetRecords\(\(current\) =>/);
+  assert.match(page, /byId\.set\(asset\.id, asset\)/);
+});
+
 test("stage seed picker treats every added plant as unlocked unless explicitly locked", () => {
   assert.match(page, /stagePlantEntries\.filter\(\(entry\) => entry\.unlocked !== false\)/);
   assert.match(page, /const isUnlocked = selectionUnlocked\.includes\(plant\.id\)/);
