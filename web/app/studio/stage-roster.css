@@ -3,3 +3,16 @@
 .stage-roster-image img{object-fit:contain}
 
 .stage-roster-image{position:relative}.stage-roster-image-probe{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.stage-roster-first-frame{position:absolute;inset:0}
+
+.stage-roster-wave-tabs{display:flex;gap:8px;flex-wrap:wrap;width:100%;margin:12px 0}
+.stage-roster-wave-tabs button{display:grid;gap:4px;min-width:105px;background:#282317;color:#e8d8b5;border:1px solid #55442b}
+.stage-roster-wave-tabs button.is-active{background:linear-gradient(135deg,#e8bd65,#a97835);color:#25190b;border-color:#f4d58c}
+.stage-roster-wave-tabs small{font-size:10px;opacity:.8}
+.stage-roster-defaults{max-width:1250px;margin:0 auto 18px;padding:12px 16px;border:1px solid #55442b;border-radius:12px;background:#211e15}
+.stage-roster-defaults>summary,.stage-roster-advanced>summary{cursor:pointer;color:#e8c477;font-weight:700;padding:4px}
+.stage-roster-defaults .stage-roster-strength{margin:12px 0 0;padding:12px;border:0;background:transparent}
+.stage-roster-advanced{width:100%;flex-basis:100%;padding:8px 10px;border:1px solid #51432d;border-radius:9px;background:#211e15}
+.stage-roster-advanced>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:10px 0}
+.stage-roster-advanced label{min-width:0!important}
+.stage-roster-list article{align-items:flex-start}
+.stage-roster-list article>.stage-roster-asset{align-self:center}
