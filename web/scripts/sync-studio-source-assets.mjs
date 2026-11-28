@@ -184,7 +184,7 @@ function sync() {
       return;
     }
 
-    git(["commit", "-m", "studio: sync tested assets to source branch"], worktreePath);
+    git(["commit", "-m", "studio: sync tested assets and stage config to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
     process.stdout.write("Synced " + roots.length + " tested character(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + " to origin/" + sourceBranch + ".\n");
   } finally {
