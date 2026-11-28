@@ -356,3 +356,14 @@ test("Monster 01 is registered in the Studio library under its canonical ID and 
  assert.match(battle,/registerStudioGridSheet\("monster-01", 3, 4\)/);
  assert.match(battle,/frame: String\(index\)/);
 });
+
+
+test("an empty or not-yet-loaded wave cannot trigger instant victory",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const start=battle.indexOf("  checkWaveProgress() {");
+ const end=battle.indexOf("\n  playVictoryMusic()",start);
+ const method=battle.slice(start,end);
+ assert.match(method,/this\.waveSize <= 0/);
+ assert.match(method,/!Number\.isFinite\(this\.waveSize\)/);
+ assert.match(method,/if \(this\.gameOver \|\| !Number\.isFinite\(this\.waveSize\) \|\| this\.waveSize <= 0/);
+});

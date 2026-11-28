@@ -5373,7 +5373,9 @@ export default class BattleScene extends Scene {
   }
 
   checkWaveProgress() {
-    if (this.gameOver || !isWaveComplete(this.spawnedThisWave, this.waveSize, this.monsters.length)) return;
+    // An empty or not-yet-loaded roster is not a cleared wave. In particular,
+    // isWaveComplete(0, 0, 0) is true and would otherwise show instant victory.
+    if (this.gameOver || !Number.isFinite(this.waveSize) || this.waveSize <= 0 || !isWaveComplete(this.spawnedThisWave, this.waveSize, this.monsters.length)) return;
     if (this.stageNumber !== 1) {
       this.endGame(true);
       return;
