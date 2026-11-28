@@ -30,7 +30,7 @@ test("deletion checks stage references, asset dependents and shared owned paths"
   assert.match(route, /getStageAssetReferences/);
   assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
   assert.match(route, /catalogRecords/);
-  assert.match(route, /assetPathStillUsed\\(pathReferences,assetPath\\)/);
+  assert.match(route, /assetPathStillUsed\(pathReferences,assetPath\)/);
   assert.match(route, /assetOwnedPaths\(asset\)/);
 });
 
