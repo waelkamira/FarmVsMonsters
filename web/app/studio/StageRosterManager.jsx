@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
+import { canonicalPlantId, mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 
 const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
@@ -62,8 +63,23 @@ export default function StageRosterManager({kind}){
  const displayedEntries=entries.map((entry,index)=>({entry,index})).filter(({entry})=>!isMonster||Number(entry.wave||1)===wave);
  const waveEntries=entries.filter(entry=>Number(entry.wave||1)===wave);
  const waveMonsterCount=waveEntries.filter(entry=>entry.enabled!==false).reduce((sum,entry)=>sum+(Number(entry.count)||0),0);
- const selectable=useMemo(()=>[...BUILT_INS[kind].map(([id,name])=>({id,name,type:kind,builtin:true,...(BUILTIN_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:3,frameCount:9}:BUILTIN_MONSTER_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:4,frameCount:12}:{})})),...assets.filter(a=>a.type===kind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")))].filter((item,index,all)=>all.findIndex(other=>other.id===item.id)===index),[assets,kind,storage]);
- const assetById=useMemo(()=>new Map([...BUILT_INS[kind].map(([id,name])=>[id,{id,name,type:kind,builtin:true,...(BUILTIN_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:3,frameCount:9}:BUILTIN_MONSTER_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:4,frameCount:12}:{})}]),...assets.filter(a=>a.type===kind)]),[assets,kind]);
+ const selectable=useMemo(()=>{
+  const builtIns=BUILT_INS[kind].map(([id,name])=>({id,name,type:kind,builtin:true,...(BUILTIN_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:3,frameCount:9}:BUILTIN_MONSTER_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:4,frameCount:12}:{})}));
+  const available=assets.filter(a=>a.type===kind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
+  if(kind==="plant")return mergePlantLibraryEntries(builtIns,available);
+  const byId=new Map(builtIns.map(item=>[item.id,item]));
+  for(const asset of available)byId.set(asset.id,{...byId.get(asset.id),...asset,id:asset.id});
+  return [...byId.values()];
+ },[assets,kind,storage]);
+ const assetById=useMemo(()=>{
+  const byId=new Map(selectable.map(asset=>[asset.id,asset]));
+  if(kind==="plant")for(const asset of assets.filter(item=>item.type==="plant")){
+   const canonical=canonicalPlantId(asset.id);
+   if(byId.has(canonical))byId.set(asset.id,byId.get(canonical));
+  }
+  return byId;
+ },[assets,kind,selectable]);
+
  const backgroundChoices=useMemo(()=>[...BUILTIN_BACKGROUNDS,...assets.filter(asset=>asset.type==="background"&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft"))).map(asset=>({id:asset.id,name:asset.name||asset.id,path:asset.path,previewUrl:asset.previewUrl,status:asset.status,asset}))],[assets,storage]);
  const selectedBackground=backgroundChoices.find(item=>item.path===(stageSettings.background||BUILTIN_BACKGROUNDS[0].path))||null;
  const load=useCallback(async()=>{
