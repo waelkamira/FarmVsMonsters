@@ -524,6 +524,6 @@ test("background asset release uses its own catalog and deletion is blocked by s
 test("every local registry mutation uses a content snapshot and reports stale writes as conflicts", () => {
   assert.match(assetsRoute, /readLocalRegistrySnapshot/);
   assert.match(assetsRoute, /writeLocalRegistryAtomically/);
-  assert.doesNotMatch(assetsRoute, /saveLocalRegistry\\([^,)]*\\)/);
+  assert.doesNotMatch(assetsRoute, /saveLocalRegistry\([^,)]*\)/);
   assert.match(assetsRoute, /STUDIO_WRITE_CONFLICT.*409/);
 });
