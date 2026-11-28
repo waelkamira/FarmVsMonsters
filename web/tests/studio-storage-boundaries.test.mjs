@@ -7,6 +7,8 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
 import { readFile, readdir, mkdir, writeFile, rename, unlink } from "node:fs/promises";
+import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
+import { readFile, readdir, mkdir, writeFile, rename, unlink } from "node:fs/promises";
 import { getLocalGitStatus } from "../game/studio/localGitStatus.mjs";
 import { getStudioStorageDriver, canWriteStudioStorage } from "../game/studio/storageDriver.mjs";
 import { importManifestPlants } from "../game/studio/assetLibraryImport.mjs";
@@ -418,4 +420,18 @@ test("stage saves and local deletion metadata all use the shared atomic writer",
   assert.match(assetsRoute, /atomicWriteFile\(target,JSON\.stringify\(manifest,null,2\)/);
   assert.match(assetsRoute, /atomicWriteFile\(auditPath,JSON\.stringify\(audit,null,2\)/);
   assert.match(assetsRoute, /atomicWriteFile\(target,JSON\.stringify\(catalog,null,2\)/);
+});
+
+
+test("atomic writer preserves uploaded binary asset bytes", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "fvm-atomic-binary-"));
+  const target = path.join(root, "plant.png");
+  const bytes = Buffer.from([0, 255, 17, 128, 42, 0]);
+  try {
+    await atomicWriteFile(target, bytes, { mkdir, writeFile, rename, unlink });
+    assert.deepEqual(await readFile(target), bytes);
+    assert.deepEqual((await readdir(root)), ["plant.png"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
