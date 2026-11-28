@@ -10,6 +10,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(webRoot, "..");
 const localRegistryPath = path.join(webRoot, "game/data/studioAssetRegistry.json");
+const localStageConfigPath = path.join(webRoot, "game/data/stageEncounterConfig.json");
 const sourceBranch = "studio/assets";
 
 function git(args, cwd = repoRoot, allowFailure = false) {
@@ -76,11 +77,10 @@ function sync() {
   const roots = (localRegistry.assets || []).filter((asset) =>
     ["plant", "monster"].includes(asset.type) && asset.status === "testing"
   );
-  if (!roots.length) {
-    process.stdout.write("No locally tested plants or monsters need syncing.\n");
-    return;
+  const localStageConfig = readJson(localStageConfigPath, null);
+  if (!localStageConfig || localStageConfig.version !== 1 || !localStageConfig.stages || typeof localStageConfig.stages !== "object") {
+    throw new Error("Local stageEncounterConfig.json is missing or invalid.");
   }
-
   const closure = collectClosure(localRegistry, roots);
   const selectedIds = new Set(roots.map((asset) => asset.id));
   const tempRoot = mkdtempSync(path.join(os.tmpdir(), "fvm-studio-source-"));
@@ -97,6 +97,12 @@ function sync() {
     worktreeAdded = true;
     branchCreated = true;
     git(["pull", "--ff-only"], worktreePath);
+
+    const branchStageConfigPath = path.join(worktreePath, "web/game/data/stageEncounterConfig.json");
+    const branchStageConfig = readJson(branchStageConfigPath, null);
+    const serializedStageConfig = JSON.stringify(localStageConfig, null, 2) + "\n";
+    const stageConfigChanged = JSON.stringify(branchStageConfig) !== JSON.stringify(localStageConfig);
+    if (stageConfigChanged) writeFileSync(branchStageConfigPath, serializedStageConfig, "utf8");
 
     const branchRegistryPath = path.join(worktreePath, "web/game/data/studioAssetRegistry.json");
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
@@ -167,6 +173,7 @@ function sync() {
       writeFileSync(branchRegistryPath, JSON.stringify(branchRegistry, null, 2) + "\n", "utf8");
     }
     const pathsToStage = [
+      ...(stageConfigChanged ? ["web/game/data/stageEncounterConfig.json"] : []),
       ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
     ];
@@ -177,9 +184,9 @@ function sync() {
       return;
     }
 
-    git(["commit", "-m", "studio: sync tested assets to source branch"], worktreePath);
+    git(["commit", "-m", "studio: sync tested assets and stage config to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
-    process.stdout.write("Synced " + roots.length + " tested character(s), " + closure.length + " total asset record(s), and " + copiedPaths.size + " file path(s) to origin/" + sourceBranch + ".\n");
+    process.stdout.write("Synced " + roots.length + " tested character(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + " to origin/" + sourceBranch + ".\n");
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktreePath], repoRoot, true);
     if (branchCreated) git(["branch", "-D", tempBranch], repoRoot, true);
