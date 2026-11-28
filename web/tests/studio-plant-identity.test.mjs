@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { canonicalPlantId, mergePlantLibraryEntries } from "../game/studio/plantIdentity.mjs";
 
 const builtIns = [
-  ["radish", "الفجل"],
-  ["mushroom", "فطر الطاقة"],
-  ["pumpkin", "اليقطين"],
-  ["pineapple", "الأناناس"],
-  ["hazelnut", "البندق"],
-  ["mango", "المانجو"],
-  ["snow-thrower", "قاذف الثلج"],
-  ["electric-mushroom", "الفطر الكهربائي"],
+  { id: "radish", name: "الفجل" },
+  { id: "mushroom", name: "فطر الطاقة" },
+  { id: "pumpkin", name: "اليقطين" },
+  { id: "pineapple", name: "الأناناس", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
+  { id: "hazelnut", name: "البندق", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
+  { id: "mango", name: "المانجو", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
+  { id: "snow-thrower", name: "قاذف الثلج", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
+  { id: "electric-mushroom", name: "الفطر الكهربائي" },
 ];
 
 test("level-suffixed built-in plant IDs resolve to one canonical plant identity", () => {
@@ -43,6 +43,8 @@ test("Studio plant library merges Arabic built-ins and English asset IDs into on
   assert.equal(hazelnuts[0].id, "hazelnut");
   assert.equal(hazelnuts[0].name, "البندق");
   assert.equal(hazelnuts[0].path, "/assets/plants/hazelnut-level-1.png");
+  assert.equal(hazelnuts[0].spriteSheet, true);
+  assert.equal(hazelnuts[0].frameCount, 9);
   assert.equal(radishes.length, 1);
   assert.equal(radishes[0].id, "radish");
   assert.equal(radishes[0].name, "الفجل");
