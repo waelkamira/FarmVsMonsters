@@ -4414,13 +4414,9 @@ export default class BattleScene extends Scene {
 
       if (withinBiteRange) {
         const enteringBiteRange = !monster.isEating;
-        // Align the monster's visual center with the plant while chewing,
-        // instead of freezing with its head at the plant's outer edge.
-        monster.localX = blockerLocalX;
-        const bitePosition = this.monsterLanePoint(monster.localX, monster.row);
-        monster.x = bitePosition.x;
-        monster.y = bitePosition.y;
-        monster.view.setPosition(bitePosition.x, bitePosition.y);
+        // Keep the monster exactly where its normal movement step stopped.
+        // Snapping localX to the plant center here makes it appear to teleport
+        // across the remaining gap when it first enters bite range.
         // Eating cancels any in-progress jump; keep the sprite grounded while biting.
         if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         monster.replayMoveElapsedMs += delta;
