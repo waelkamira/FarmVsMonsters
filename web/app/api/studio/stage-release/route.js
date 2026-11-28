@@ -51,13 +51,17 @@ export async function GET(req){
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(new URL(req.url).searchParams.get("stage"))||1))));
-  const [draft,release,plantCatalog,monsterCatalog]=await Promise.all([
+  const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog]=await Promise.all([
    localConfig(),publishedConfig(token),
    readJson("public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
-   readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]})
+   readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
+   readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]})
   ]);
   const stage=draft.stages[stageId]||null;
   const publishedStage=release.config.stages[stageId]||null;
+  const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
+  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||null;
+  const backgroundPublished=BUILTIN_BACKGROUND_PATHS.includes(backgroundPath)||Boolean(backgroundRecord);
   const stagePlantIds=new Set((stage?.plants||[]).map(x=>canonicalAssetId(x.id)));
   const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>canonicalAssetId(x.id)));
   const plantRecords=(plantCatalog.plants||[]).filter(x=>stagePlantIds.has(canonicalAssetId(x.id)));
@@ -68,6 +72,7 @@ export async function GET(req){
    stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:RELEASE_BRANCH,
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
    monsterCatalog:{version:monsterCatalog.version||1,monsters:monsterRecords},
+   background:{path:backgroundPath,name:backgroundRecord?.name||null,published:backgroundPublished},
    catalogCoverage:{plants:stage?.plants?.map(x=>({id:x.id,found:plantIds.has(canonicalAssetId(x.id))}))||[],monsters:stage?.monsters?.map(x=>({id:x.id,found:monsterIds.has(canonicalAssetId(x.id))}))||[]},
    reportGeneratedAt:new Date().toISOString()
   },{headers:{"Cache-Control":"no-store"}});
