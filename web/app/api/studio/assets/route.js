@@ -538,7 +538,7 @@ export async function PATCH(req){
     // before unlinking files so deleting one record cannot break another.
     const catalogRecords=[];
     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"]]){
-     const target=path.join(process.cwd(),catalogPath.replace(/^web\\//,""));
+     const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));
      try{
       const catalog=JSON.parse(await readFile(target,"utf8"));
       if(Array.isArray(catalog[key]))catalogRecords.push(...catalog[key].filter(item=>item?.id!==id));
