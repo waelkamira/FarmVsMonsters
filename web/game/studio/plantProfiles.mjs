@@ -52,6 +52,9 @@ export function createStudioPlantCombatProfile({
   projectileTargetOffsetX = 0,
   projectileTargetOffsetY = 0,
   projectileCollisionRadius = 22,
+  projectileFireFrame = null,
+  projectileMuzzleOffsetX = null,
+  projectileMuzzleOffsetY = null,
   energyAmount = 15,
   energyIntervalMs = 12000,
   sizePercent = 100
@@ -75,6 +78,16 @@ export function createStudioPlantCombatProfile({
     throw new RangeError("Projectile Sprite Sheet frame count must match its rows × columns (1–24 frames).");
   }
 
+  const fireFrameValue = projectileFireFrame === null || projectileFireFrame === undefined || projectileFireFrame === "" ? projectile?.fireFrame : projectileFireFrame;
+  const fireFrame = fireFrameValue === null || fireFrameValue === undefined || fireFrameValue === "" ? null : Number(fireFrameValue);
+  if (fireFrame !== null && (!Number.isInteger(fireFrame) || fireFrame < 0 || fireFrame > 23)) throw new RangeError("Projectile fire frame must be an integer between 0 and 23.");
+  const muzzleXValue = projectileMuzzleOffsetX === null || projectileMuzzleOffsetX === undefined || projectileMuzzleOffsetX === "" ? projectile?.muzzleOffset?.x : projectileMuzzleOffsetX;
+  const muzzleYValue = projectileMuzzleOffsetY === null || projectileMuzzleOffsetY === undefined || projectileMuzzleOffsetY === "" ? projectile?.muzzleOffset?.y : projectileMuzzleOffsetY;
+  const muzzleX = muzzleXValue === null || muzzleXValue === undefined || muzzleXValue === "" ? null : Number(muzzleXValue);
+  const muzzleY = muzzleYValue === null || muzzleYValue === undefined || muzzleYValue === "" ? null : Number(muzzleYValue);
+  if ((muzzleX !== null && !Number.isFinite(muzzleX)) || (muzzleY !== null && !Number.isFinite(muzzleY))) throw new RangeError("Projectile muzzle offset must contain valid X and Y numbers.");
+  const muzzleOffset = muzzleX !== null && muzzleY !== null ? Object.freeze({ x: Math.max(-300, Math.min(300, Math.round(muzzleX))), y: Math.max(-300, Math.min(300, Math.round(muzzleY))) }) : null;
+
   return Object.freeze({
     mode,
     projectile: mode === "projectile" ? Object.freeze({
@@ -84,7 +97,9 @@ export function createStudioPlantCombatProfile({
       managed: projectile.managed === true,
       frameCount: projectileFrameCount,
       rows: projectileRows,
-      columns: projectileColumns
+      columns: projectileColumns,
+      fireFrame,
+      muzzleOffset
     }) : null,
     energyCost: boundedNumber(energyCost, "energyCost", 60),
     hp: boundedNumber(hp, "hp", 150),
