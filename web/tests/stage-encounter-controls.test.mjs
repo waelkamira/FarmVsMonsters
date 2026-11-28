@@ -502,6 +502,7 @@ test("local stage draft saves use the shared lock and SHA compare-and-swap",()=>
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(api,/readLocalJsonSnapshot/);
  assert.match(api,/withLocalStudioStateLock/);
+ assert.match(read("app/api/studio/assets/route.js"),/withLocalStudioStateLock\(operation\)/);
  assert.match(api,/body\.sha!==current\.sha/);
  assert.match(api,/writeLocal\(config,body\.sha\)/);
  assert.match(api,/verified\.sha!==savedSha/);
