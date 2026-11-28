@@ -117,7 +117,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
       setGrid({ rows: 3, columns: 3, frameCount: 9 });
       setFps(10);
     }
-  }, [asset.id, selectedState]);
+  }, [asset.id, asset.stateAnimations, selectedState]);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   useEffect(() => {
