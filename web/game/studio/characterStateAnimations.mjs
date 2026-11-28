@@ -39,6 +39,6 @@ export function validateCharacterStateAnimation(input = {}) {
 
   return {
     ok: true,
-    profile: { stateId, path, rows, columns, frameCount, fps, loop, category: CHARACTER_ACTION_STATES.some((item) => item.id === stateId) ? "action" : "effect" }
+    profile: { stateId, path, rows, columns, frameCount, fps, loop }
   };
 }
