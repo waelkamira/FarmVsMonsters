@@ -70,6 +70,7 @@ test("radish and mushroom combat values preserve the current tuning", () => {
     cooldownMs: 1450,
     range: 360
   });
+  assert.equal(PHASE_ONE_PLANTS.pumpkin.blocksMonsters, true);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost, 50);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.hp, 85);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.energyPerPickup, 15);
