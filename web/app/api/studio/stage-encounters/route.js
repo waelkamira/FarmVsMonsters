@@ -87,8 +87,8 @@ async function readMonsterAssets(){
 async function readPlantAssets(){
  let catalog={plants:[]};
  let registry={assets:[]};
- try{catalog=JSON.parse(await readFile(path.join(process.cwd(),PUBLISHED_PLANT_CATALOG_PATH.replace(/^web\\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
- try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
+ try{catalog=JSON.parse(await readFile(path.join(process.cwd(),PUBLISHED_PLANT_CATALOG_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
+ try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
  const assets=new Map();
  for(const asset of Array.isArray(catalog.plants)?catalog.plants:[]){
   if(typeof asset?.id!=="string"||!asset.id.trim())continue;
