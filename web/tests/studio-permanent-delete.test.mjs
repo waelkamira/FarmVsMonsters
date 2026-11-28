@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   createProductionAssetDeletionPlan,
   getAssetDependencyConflict,
+  assetPathStillUsed,
   getAssetReleasePaths,
   requestProductionAssetDeletion,
   removeAssetManifestReferencesFromBranch
@@ -28,7 +29,8 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
 test("deletion checks stage references, asset dependents and shared owned paths", () => {
   assert.match(route, /getStageAssetReferences/);
   assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
-  assert.match(route, /assetPathStillUsed\(remaining,assetPath\)/);
+  assert.match(route, /catalogRecords/);
+  assert.match(route, /assetPathStillUsed\(pathReferences,assetPath\)/);
   assert.match(route, /assetOwnedPaths\(asset\)/);
 });
 
@@ -57,6 +59,13 @@ test("shared paths are retained while unshared deletion paths are included in th
   const legacyPlan = createProductionAssetDeletionPlan({ registry: { assets: [legacyThumbnail] }, assetId: "oak", stageConfig: { stages: {} } });
   assert.deepEqual(legacyPlan.candidatePaths, ["/assets/plants/oak.png"]);
   assert.deepEqual(legacyPlan.removablePaths, ["/assets/plants/oak.png"]);
+});
+
+test("catalog records protect shared files even when the registry has no matching owner", () => {
+  const sharedPath = "/assets/plants/shared-oak.png";
+  const catalogOnlyOwner = { id: "legacy-catalog-entry", type: "plant", path: sharedPath };
+  assert.equal(assetPathStillUsed([catalogOnlyOwner], sharedPath), true);
+  assert.equal(assetPathStillUsed([], sharedPath), false);
 });
 
 test("local deletion is idempotent and records a tombstone without requiring GitHub credentials", () => {
