@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { EFFECT_TRIGGERS, MAX_EFFECTS_PER_ASSET, getEffect, listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
 import EffectCard from "./EffectCard.jsx";
+import EffectAnchorEditor from "./EffectAnchorEditor.jsx";
 import "./effects.css";
 
 /**
@@ -94,6 +95,7 @@ export default function EffectPicker({ asset, onSaved }) {
           <EffectCard key={effect.id} effect={effect} selected={selected.includes(effect.id)} onToggle={toggle} disabled={saving || locked} />
         ))}
       </div>
+      <EffectAnchorEditor asset={asset} effects={available} locked={locked || saving} onSaved={onSaved} />
     </section>
   );
 }
