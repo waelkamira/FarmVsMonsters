@@ -13,11 +13,11 @@ test("state animation validator accepts action states and uses state-specific lo
   const idle = validateCharacterStateAnimation({ stateId: "idle", path: "plants/test/idle.png", rows: 1, columns: 4, frameCount: 4 });
   const attack = validateCharacterStateAnimation({ stateId: "attack", path: "plants/test/attack.png", rows: 1, columns: 5, frameCount: 5 });
   const burn = validateCharacterStateAnimation({ stateId: "burn", path: "plants/test/burn.png", rows: 1, columns: 3, frameCount: 3 });
-  assert.equal(idle.ok, true);
+  assert.equal(idle.valid, true);
   assert.equal(idle.profile.loop, true);
-  assert.equal(attack.ok, true);
+  assert.equal(attack.valid, true);
   assert.equal(attack.profile.loop, false);
-  assert.equal(burn.ok, true);
+  assert.equal(burn.valid, true);
   assert.equal(burn.profile.loop, true);
 });
 
