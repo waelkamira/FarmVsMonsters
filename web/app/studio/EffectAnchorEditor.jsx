@@ -75,7 +75,7 @@ export default function EffectAnchorEditor({ asset, effects, locked = false, onS
         {available.map((effect) => <option key={effect.id} value={effect.id}>{effect.nameAr}</option>)}
       </select>
     </label>
-    <div className="fx-anchor-stage" style={{ "--fx-anchor-aspect": imageAspect, aspectRatio: String(imageAspect), backgroundImage: imageUrl ? `url("${imageUrl}")` : "none", backgroundSize: `${columns * 100}% ${rows * 100}%` }} onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); moveAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) moveAnchor(event); }} role="application" aria-label="انقر أو اسحب لتحديد موضع التأثير">
+    <div className="fx-anchor-stage" style={{ "--fx-anchor-aspect": imageAspect, width: `min(100%, ${Math.min(520, 360 * imageAspect)}px)`, aspectRatio: String(imageAspect), backgroundImage: imageUrl ? `url("${imageUrl}")` : "none", backgroundSize: `${columns * 100}% ${rows * 100}%` }} onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); moveAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) moveAnchor(event); }} role="application" aria-label="انقر أو اسحب لتحديد موضع التأثير">
       {!imageUrl && <span className="fx-anchor-empty">{asset.name || asset.id}</span>}
       <span className="fx-anchor-crosshair" style={{ left: (draft.x * 100) + "%", top: (draft.y * 100) + "%" }}>
         {orbitLayer ? Array.from({ length: Math.max(1, Math.min(8, orbitLayer.count || 3)) }, (_, index) => <i key={index} style={{ "--start-angle": `${index * 360 / Math.max(1, Math.min(8, orbitLayer.count || 3))}deg` }}>★</i>) : <i className="fx-anchor-dot"/>}
