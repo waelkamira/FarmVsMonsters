@@ -15,6 +15,7 @@ import { getStageAssetReferences } from "../game/studio/stageMonsterReferences.m
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const stageRoute = readFileSync(new URL("../app/api/studio/stage-encounters/route.js", import.meta.url), "utf8");
 const testingRoute = readFileSync(new URL("../app/api/studio/testing/route.js", import.meta.url), "utf8");
+const stageReleaseRoute = readFileSync(new URL("../app/api/studio/stage-release/route.js", import.meta.url), "utf8");
 
 test("asset Manifest and Audit generation is explicit, not an automatic dev/build side effect", () => {
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -436,4 +437,17 @@ test("atomic writer preserves uploaded binary asset bytes", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+
+test("source sync carries local stage drafts to studio/assets without changing one-click stage publishing", () => {
+  const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+  assert.match(syncScript, /localStageConfigPath/);
+  assert.match(syncScript, /stageConfigChanged/);
+  assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
+  assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
+  assert.match(stageReleaseRoute, /method:"PUT"/);
+  assert.match(stageReleaseRoute, /branch:RELEASE_BRANCH/);
+  assert.match(stageReleaseRoute, /const RELEASE_BRANCH=process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
+  assert.doesNotMatch(stageReleaseRoute, /createPullRequest|\/pulls/);
 });
