@@ -798,6 +798,113 @@
       "status": "published",
       "createdAt": "2026-11-25T21:54:58.769Z",
       "updatedAt": "2026-11-28T02:03:19.347Z"
+    },
+    {
+      "key": "characters-monsters-01",
+      "url": "/assets/characters/monsters/01/01.png",
+      "type": "monster",
+      "group": "monsters",
+      "bytes": 850606,
+      "sha256": "c07ab241d0076edfff5f0b847f2a3aaaa1286ace5eecda0039e36c0cae47f18e",
+      "width": 1080,
+      "height": 806,
+      "tombstoned": false,
+      "id": "01",
+      "name": "01",
+      "filename": "01.png",
+      "path": "/assets/characters/monsters/01/01.png",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "animationProfile": {
+        "speedMultiplier": 1,
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 11,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 11,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 11,
+          "fps": 12,
+          "loop": false
+        }
+      },
+      "rigProfile": null,
+      "rigParts": [],
+      "monsterProfile": {
+        "baseArchetype": "monster-01",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1.5,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "flipX": false,
+      "effects": [],
+      "stateAnimations": {},
+      "status": "published",
+      "createdAt": "2026-11-25T20:16:45.839Z",
+      "updatedAt": "2026-11-25T20:16:45.839Z",
+      "publishedAt": "2026-11-25T20:16:45.839Z",
+      "publishedRecord": {
+        "id": "01",
+        "name": "01",
+        "path": "/assets/characters/monsters/01/01.png",
+        "rows": 3,
+        "columns": 4,
+        "spriteSheet": true,
+        "animationProfile": {
+          "speedMultiplier": 1,
+          "idle": {
+            "startFrame": 0,
+            "endFrame": 11,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "startFrame": 0,
+            "endFrame": 11,
+            "fps": 10,
+            "loop": true
+          },
+          "attack": {
+            "startFrame": 0,
+            "endFrame": 11,
+            "fps": 12,
+            "loop": false
+          }
+        },
+        "rigProfile": null,
+        "rigParts": [],
+        "monsterProfile": {
+          "baseArchetype": "monster-01",
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "widthScale": 1,
+          "heightScale": 1.5,
+          "spawnWeight": 0,
+          "firstWave": 1
+        },
+        "flipX": false,
+        "effects": [],
+        "stateAnimations": {},
+        "publishedAt": "2026-11-25T20:16:45.839Z",
+        "frameCount": 12
+      }
     }
   ]
 }

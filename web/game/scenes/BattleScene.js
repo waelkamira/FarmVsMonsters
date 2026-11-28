@@ -256,10 +256,11 @@ export default class BattleScene extends Scene {
     this.load.once("filecomplete-json-stage-encounter-config", () => {
       const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
       const stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
-      const stageConfig = this.cache.json.get("stage-encounter-config")?.stages?.[String(stageNumber)];
+      const stagePayload = this.cache.json.get("stage-encounter-config") || {};
+      const stageConfig = stagePayload.stages?.[String(stageNumber)];
       const background = stageConfig?.background;
       const studioDraftPreview = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
-      if ((stageConfig?.published === true || studioDraftPreview) && typeof background === "string" && background.startsWith("/assets/backgrounds/") && !background.includes("..")) this.load.image("stage-background", background);
+      if ((stageConfig?.published === true || studioDraftPreview || stagePayload.localPlaytest === true) && typeof background === "string" && background.startsWith("/assets/backgrounds/") && !background.includes("..")) this.load.image("stage-background", background);
     });
     this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
     this.load.on("loaderror", (file) => {
@@ -284,8 +285,11 @@ export default class BattleScene extends Scene {
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
     this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
-    this.stageEncounterConfig = this.cache.json.get("stage-encounter-config")?.stages?.[String(this.stageNumber)] || null;
-    this.stageMonsterRosterConfigured = this.stageEncounterConfig?.monstersConfigured === true && (this.stageEncounterConfig?.published === true || this.isStudioPlaytest);
+    const stageConfigPayload = this.cache.json.get("stage-encounter-config") || {};
+    this.isLocalStagePlaytest = stageConfigPayload.localPlaytest === true;
+    this.stageEncounterConfig = stageConfigPayload.stages?.[String(this.stageNumber)] || null;
+    this.stageMonsterRosterConfigured = this.stageEncounterConfig?.monstersConfigured === true &&
+      (this.stageEncounterConfig?.published === true || this.isStudioPlaytest || this.isLocalStagePlaytest);
     this.stageMonsterEntries = (this.stageEncounterConfig?.monsters || []).filter(entry => entry.enabled !== false);
     this.stageWaveCount = this.stageMonsterRosterConfigured
       ? Math.max(1, ...this.stageMonsterEntries.map(entry => Math.max(1, Number(entry.wave) || 1)))
@@ -296,7 +300,8 @@ export default class BattleScene extends Scene {
             .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
         )).reduce((sum, count) => sum + count, 0)
       : PHASE_ONE_TOTAL_MONSTERS;
-    this.stagePlantRosterConfigured = this.stageEncounterConfig?.plantsConfigured === true && (this.stageEncounterConfig?.published === true || this.isStudioPlaytest);
+    this.stagePlantRosterConfigured = this.stageEncounterConfig?.plantsConfigured === true &&
+      (this.stageEncounterConfig?.published === true || this.isStudioPlaytest || this.isLocalStagePlaytest);
     this.stagePlantEntries = (this.stageEncounterConfig?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false);
     // Keep every battle VFX subsystem on the same hardware-aware quality budget.
     this.graphicsQuality = detectEffectQuality(this);
@@ -3877,11 +3882,14 @@ export default class BattleScene extends Scene {
   }
 
   createMonster01Animations() {
-    if (!this.textures.exists("monster-01")) return false;
+    if (!this.textures.exists("monster-01") || !this.registerStudioGridSheet("monster-01", 3, 4)) return false;
+    const sheetFrames = Array.from({ length: 12 }, (_, index) => ({ key: "monster-01", frame: String(index) }));
+    const frameRates = { idle: 6, walk: 10, run: 10, bite: 12, hit: 10, death: 10 };
     for (const action of ["idle", "walk", "run", "bite", "hit", "death"]) {
       const key = "monster-01-" + action;
       if (this.anims.exists(key)) this.anims.remove(key);
-      this.anims.create({ key, frames: [{ key: "monster-01" }], frameRate: 1, repeat: -1 });
+      const loops = ["idle", "walk", "run"].includes(action);
+      this.anims.create({ key, frames: sheetFrames, frameRate: frameRates[action], repeat: loops ? -1 : 0 });
     }
     return true;
   }

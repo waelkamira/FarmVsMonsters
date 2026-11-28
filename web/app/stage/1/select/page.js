@@ -93,7 +93,7 @@ export default function StageOneSeedSelectionPage() {
       const plantAliases = {radish:["radish","radish-level-1"],mushroom:["mushroom","energy-mushroom"],pumpkin:["pumpkin","pumpkin-level-1"],pineapple:["pineapple","pineapple-level-1"],hazelnut:["hazelnut","hazelnut-level-1"],mango:["mango","mango-level-1"],"snow-thrower":["snow-thrower","snow-thrower-level-1"],"electric-mushroom":["electric-mushroom","electric-mushroom-level-1"]};
       const publishedStage = configuredStage?.published === true && configuredStage?.plantsConfigured === true;
       const stageRosterConfigured = configuredStage?.plantsConfigured === true;
-      const useStageRoster = stageRosterConfigured && (publishedStage || isStudioPlaytest);
+      const useStageRoster = stageRosterConfigured && (publishedStage || isStudioPlaytest || stageSettings?.localPlaytest === true);
       setStagePlantsConfigured(useStageRoster);
       const visibleStageEntries = (configuredStage?.plants || []).filter(entry => entry.visible !== false && entry.enabled !== false);
       const nextPlants = useStageRoster

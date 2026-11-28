@@ -181,7 +181,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(selection,/configuredStage\?\.published === true/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(selection,/This plant is locked for this stage/);
- assert.match(battle,/this\.stageEncounterConfig\?\.published === true \|\| this\.isStudioPlaytest/);
+ assert.match(battle,/this\.stageEncounterConfig\?\.published === true \|\| this\.isStudioPlaytest \|\| this\.isLocalStagePlaytest/);
  assert.match(battle,/entry\.unlocked !== false/);
  assert.match(battle,/stage-background/);
  assert.match(battle,/backgroundKey/);
@@ -261,7 +261,7 @@ test("stage editing remains a local draft and publishes directly after the dedic
 test("stage playtest is restricted to the configured visible roster instead of every catalog plant",()=>{
  const selection=read("app/stage/1/select/page.js");
  const battle=read("game/scenes/BattleScene.js");
- assert.match(selection,/const useStageRoster = stageRosterConfigured && \(publishedStage \|\| isStudioPlaytest\)/);
+ assert.match(selection,/const useStageRoster = stageRosterConfigured && \(publishedStage \|\| isStudioPlaytest \|\| stageSettings\?\.localPlaytest === true\)/);
  assert.match(selection,/const nextPlants = useStageRoster/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
@@ -327,4 +327,32 @@ test("stage release API verifies production catalog references before direct pub
  assert.match(release,/missingMonsters/);
  assert.match(release,/published:true/);
  assert.match(release,/confirmedTested/);
+});
+
+
+test("local development battle consumes unpublished stage drafts while production still filters them",()=>{
+ const api=read("app/api/studio/stage-encounters/route.js");
+ const battle=read("game/scenes/BattleScene.js");
+ const selection=read("app/stage/1/select/page.js");
+ assert.match(api,/if\(driver==="local"\)[\s\S]*localPlaytest:true/);
+ assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
+ assert.match(battle,/this\.isLocalStagePlaytest = stageConfigPayload\.localPlaytest === true/);
+ assert.match(battle,/this\.stageMonsterRosterConfigured = this\.stageEncounterConfig\?\.monstersConfigured === true[\s\S]*this\.isLocalStagePlaytest/);
+ assert.match(battle,/this\.stagePlantRosterConfigured = this\.stageEncounterConfig\?\.plantsConfigured === true[\s\S]*this\.isLocalStagePlaytest/);
+ assert.match(selection,/stageSettings\?\.localPlaytest === true/);
+});
+
+test("Monster 01 is registered in the Studio library under its canonical ID and has first-frame-safe battle animations",()=>{
+ const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
+ const monsters=registry.assets.filter(asset=>asset.type==="monster");
+ assert.deepEqual(monsters.map(asset=>asset.id),["01"]);
+ const monster=monsters[0];
+ assert.equal(monster.status,"published");
+ assert.equal(monster.path,"/assets/characters/monsters/01/01.png");
+ assert.equal(monster.rows,3);
+ assert.equal(monster.columns,4);
+ assert.equal(monster.frameCount,12);
+ const battle=read("game/scenes/BattleScene.js");
+ assert.match(battle,/registerStudioGridSheet\("monster-01", 3, 4\)/);
+ assert.match(battle,/frame: String\(index\)/);
 });
