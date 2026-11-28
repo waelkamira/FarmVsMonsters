@@ -12,6 +12,8 @@ const readJson = (relativePath) => JSON.parse(readFileSync(path.join(root, relat
 test("the committed stage-one roster resolves to the published Monster 01 runtime asset", () => {
   const stageConfig = readJson("game/data/stageEncounterConfig.json");
   const monsterCatalog = readJson("public/assets/studio-monster-catalog.json");
+  const battleScene = readFileSync(path.join(root, "game/scenes/BattleScene.js"), "utf8");
+  const stageRoute = readFileSync(path.join(root, "app/api/studio/stage-encounters/route.js"), "utf8");
   const stage = stageConfig.stages["1"];
   const roster = stage.monsters.filter((entry) => entry.enabled !== false);
   const catalogMonster = monsterCatalog.monsters.find((entry) => entry.id === roster[0]?.id);
@@ -29,6 +31,11 @@ test("the committed stage-one roster resolves to the published Monster 01 runtim
   assert.equal(catalogMonster.spriteSheet, true);
   assert.equal(catalogMonster.frameCount, 12);
   assert.equal(catalogMonster.monsterProfile.baseArchetype, "monster-01");
+  assert.match(stageRoute, /if\(driver==="local"\)[\s\S]*localPlaytest:true/);
+  assert.match(battleScene, /this\.stageMonsterEntries = \(this\.stageEncounterConfig\?\.monsters \|\| \[\]\)\.filter/);
+  assert.match(battleScene, /const studioMonster = stageEntry \? \(this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null\)/);
+  assert.match(battleScene, /const customMonsterTexture = studioMonster\?\.textureKey/);
+  assert.match(battleScene, /this\.spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 
   const scheduled = resolveStageMonsterGroupSpawnStep({
     groups: roster,
