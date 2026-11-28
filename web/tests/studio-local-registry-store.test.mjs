@@ -28,6 +28,15 @@ test("local registry snapshot starts empty and returns a content hash after crea
   });
 });
 
+test("local registry refuses writes without a snapshot hash", async () => {
+  await withTempRegistry(async (target) => {
+    await assert.rejects(
+      writeLocalRegistryAtomically(target, { version: 1, assets: [] }),
+      TypeError
+    );
+  });
+});
+
 test("local registry rejects a stale expected hash without overwriting newer data", async () => {
   await withTempRegistry(async (target) => {
     const initial = await readLocalRegistrySnapshot(target);
