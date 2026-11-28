@@ -1,6 +1,6 @@
 // Canonical monster encyclopedia roster. Monster 01 is the only currently approved ordinary monster.
 export const STAGE_ONE_MONSTERS = Object.freeze([Object.freeze({
-  id: "monster-01", icon: "monster-01", name: "Monster 01", nameAr: "الوحش 01",
+  id: "01", icon: "01", name: "01", nameAr: "الوحش 01",
   role: "Standard raider", roleAr: "وحش أساسي",
   description: "The current approved monster. It advances through its lane and attacks plants blocking its path.",
   descriptionAr: "الوحش المعتمد حالياً. يتقدم في مساره ويهاجم النباتات التي تعترض طريقه.",
