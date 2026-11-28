@@ -54,3 +54,11 @@ test("stage publishing rejects unpublished custom backgrounds",()=>{
  assert.match(api,/publishedBackgroundPaths\.has\(background\)/);
  assert.match(api,/خلفية المرحلة ليست منشورة بعد/);
 });
+
+test("stage review shows background publication readiness before enabling release",()=>{
+ const page=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
+ const api=read("app/api/studio/stage-release/route.js");
+ assert.match(api,/background:\{path:backgroundPath,name:backgroundRecord\?\.name\|\|null,published:backgroundPublished\}/);
+ assert.match(page,/data\?\.background\?\.published===false/);
+ assert.match(page,/الخلفية غير منشورة/);
+});
