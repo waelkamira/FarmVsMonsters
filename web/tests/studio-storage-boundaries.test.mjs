@@ -63,7 +63,7 @@ test("manifest import is an explicit authenticated local-only operation", () => 
   assert.match(action, /if\s*\(!canWriteStudioStorage\(\)\)/);
   assert.match(action, /asset-manifest\.json/);
   assert.match(action, /importManifestPlants\(/);
-  assert.match(action, /saveLocalRegistry\(result\.registry\)/);
+  assert.match(action, /saveLocalRegistry\(result\.registry,registrySha\)/);
   assert.doesNotMatch(action, /fetch\(|githubPut|STUDIO_GITHUB_TOKEN/);
 });
 
@@ -168,7 +168,7 @@ test("local effects and test preparation do not use GitHub operations", () => {
   const localBranchStart = assetsRoute.indexOf('if(driver!=="github"){', assetsRoute.indexOf("export async function PATCH(req)"));
   const localBranchEnd = assetsRoute.indexOf('const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=', localBranchStart);
   const localBranch = assetsRoute.slice(localBranchStart, localBranchEnd);
-  assert.match(effects, /await saveLocalRegistry\(registry\)/);
+  assert.match(effects, /await saveLocalRegistry\(registry,registrySha\)/);
   assert.match(localBranch, /operation==="prepare-test"/);
   assert.match(localBranch, /await access\(/);
   assert.doesNotMatch(localBranch, /fetch\(|githubPut|githubGetBytes/);
@@ -482,16 +482,16 @@ test("local multi-file deletion restores every touched file when a later step fa
   }
 });
 
-test("local asset deletion snapshots every metadata file and owned asset before mutation", () => {
+test("local asset deletion rolls back metadata and files without overwriting a concurrent registry update", () => {
   assert.ok(assetsRoute.includes("withFileRollback(transactionPaths,async()=>{"));
   assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
   assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
-  assert.ok(assetsRoute.includes('"game/data/studioAssetRegistry.json"'));
+  assert.doesNotMatch(assetsRoute.slice(assetsRoute.indexOf("const transactionPaths=", assetsRoute.indexOf('if(operation==="delete"){')), assetsRoute.indexOf("await withFileRollback(transactionPaths", assetsRoute.indexOf('if(operation==="delete"){'))), /studioAssetRegistry\\.json/);
   assert.ok(assetsRoute.includes("PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\\//,\"\""));
 });
 
 
-test("Studio asset creation and replacement roll back all uploaded files with the registry", () => {
+test("Studio asset creation and replacement roll back uploaded files while the registry uses compare-and-swap", () => {
   const postStart = assetsRoute.indexOf("export async function POST(req)");
   const patchStart = assetsRoute.indexOf("export async function PATCH(req)");
   const postRoute = assetsRoute.slice(postStart, patchStart);
@@ -500,8 +500,10 @@ test("Studio asset creation and replacement roll back all uploaded files with th
   assert.ok(postRoute.includes('path.join(process.cwd(),"public/assets",relative)'));
   assert.ok(postRoute.includes('path.join(process.cwd(),"public/assets",stateRelative)'));
   assert.ok(postRoute.includes("record.combat.projectile.path.replace("));
-  assert.ok(postRoute.includes('path.join(process.cwd(),"game/data/studioAssetRegistry.json")'));
-  assert.ok(postRoute.indexOf("await saveLocalRegistry(next)") > postRoute.indexOf("await withFileRollback"));
+  const txStart=postRoute.indexOf("const transactionPaths=[");
+  const txEnd=postRoute.indexOf("await withFileRollback(transactionPaths",txStart);
+  assert.doesNotMatch(postRoute.slice(txStart,txEnd),/studioAssetRegistry\\.json/);
+  assert.ok(postRoute.indexOf("await saveLocalRegistry(next,registrySha)") > postRoute.indexOf("await withFileRollback"));
 });
 
 
@@ -516,4 +518,12 @@ test("background asset release uses its own catalog and deletion is blocked by s
   assert.match(assetsRoute, /backgroundStages/);
   assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\),asset\.path\)/);
   assert.ok(deleteStart >= 0);
+});
+
+
+test("every local registry mutation uses a content snapshot and reports stale writes as conflicts", () => {
+  assert.match(assetsRoute, /readLocalRegistrySnapshot/);
+  assert.match(assetsRoute, /writeLocalRegistryAtomically/);
+  assert.doesNotMatch(assetsRoute, /saveLocalRegistry\\([^,\\n)]+\\)/);
+  assert.match(assetsRoute, /STUDIO_WRITE_CONFLICT.*409/);
 });
