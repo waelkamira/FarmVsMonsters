@@ -11,7 +11,7 @@ test("Corn Monster is registered as a Studio-testable plant with its 24-frame Ph
   const plant = registry.assets.find((asset) => asset.id === "corn-monster");
   assert.ok(plant);
   assert.equal(plant.type, "plant");
-  assert.equal(plant.status, "draft");
+  assert.equal(plant.status, "testing");
   assert.equal(plant.path, "/assets/plants/corn_monster.png");
   assert.equal(plant.atlasMetadataPath, "/assets/plants/corn_monster.json");
   assert.equal(plant.sourceFormat, "phaser-atlas");
@@ -23,11 +23,11 @@ test("Corn Monster is registered as a Studio-testable plant with its 24-frame Ph
   assert.deepEqual(Object.keys(plant.atlasClips).sort(), ["attack", "hurt", "idle"]);
 });
 
-test("draft Corn Monster is excluded from the enabled stage-one roster and monster waves", () => {
+test("testing Corn Monster is excluded from the enabled stage-one roster and monster waves", () => {
   const stage = encounters.stages["1"];
   const cornMonster = registry.assets.find((asset) => asset.id === "corn-monster");
   const enabledPlantIds = stage.plants.filter((entry) => entry.enabled !== false).map((entry) => entry.id);
-  assert.equal(cornMonster.status, "draft");
+  assert.equal(cornMonster.status, "testing");
   assert.equal(enabledPlantIds.includes(cornMonster.id), false);
   assert.ok(stage.monsters.every((entry) => entry.id !== "corn-monster"));
 });
