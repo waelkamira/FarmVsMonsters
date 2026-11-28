@@ -10,6 +10,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(webRoot, "..");
 const localRegistryPath = path.join(webRoot, "game/data/studioAssetRegistry.json");
+const localStageConfigPath = path.join(webRoot, "game/data/stageEncounterConfig.json");
 const sourceBranch = "studio/assets";
 
 function git(args, cwd = repoRoot, allowFailure = false) {
@@ -98,6 +99,12 @@ function sync() {
     branchCreated = true;
     git(["pull", "--ff-only"], worktreePath);
 
+    const branchStageConfigPath = path.join(worktreePath, "web/game/data/stageEncounterConfig.json");
+    const branchStageConfig = readJson(branchStageConfigPath, null);
+    const serializedStageConfig = JSON.stringify(localStageConfig, null, 2) + "\\n";
+    const stageConfigChanged = JSON.stringify(branchStageConfig) !== JSON.stringify(localStageConfig);
+    if (stageConfigChanged) writeFileSync(branchStageConfigPath, serializedStageConfig, "utf8");
+
     const branchRegistryPath = path.join(worktreePath, "web/game/data/studioAssetRegistry.json");
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
     branchRegistry.assets = Array.isArray(branchRegistry.assets) ? branchRegistry.assets : [];
@@ -167,6 +174,7 @@ function sync() {
       writeFileSync(branchRegistryPath, JSON.stringify(branchRegistry, null, 2) + "\n", "utf8");
     }
     const pathsToStage = [
+      ...(stageConfigChanged ? ["web/game/data/stageEncounterConfig.json"] : []),
       ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
     ];
