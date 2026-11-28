@@ -16,7 +16,12 @@ export function canonicalPlantId(id) {
 
 export function mergePlantLibraryEntries(builtIns, assets) {
   const entries = new Map(
-    builtIns.map(([id, name]) => [id, { id, name, type: "plant", builtin: true }]),
+    builtIns.map(item => {
+      const builtin = Array.isArray(item)
+        ? { id: item[0], name: item[1] }
+        : item;
+      return [builtin.id, { ...builtin, type: "plant", builtin: true }];
+    }),
   );
 
   for (const asset of assets) {
