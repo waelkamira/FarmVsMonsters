@@ -15,6 +15,7 @@ const roster = read("../app/studio/StageRosterManager.jsx");
 const battle = read("../game/scenes/BattleScene.js");
 const styles = read("../app/globals.css");
 const plantCatalog = JSON.parse(read("../public/assets/studio-plant-catalog.json"));
+const monsterCatalog = JSON.parse(read("../public/assets/studio-monster-catalog.json"));
 const assetManifest = JSON.parse(read("../public/assets/asset-manifest.json"));
 
 test("plant and monster thumbnails are cropped from their one canonical source image", () => {
@@ -32,6 +33,19 @@ test("plant and monster thumbnails are cropped from their one canonical source i
   assert.deepEqual(resolveSpriteThumbnailGrid(9, 3, 3), { rows: 3, columns: 3 });
   assert.deepEqual(resolveSpriteThumbnailGrid(1, 1, 1), { rows: 1, columns: 1 });
   assert.deepEqual(resolveSpriteThumbnailGrid(81, 9, 9), { rows: 9, columns: 9 });
+});
+
+test("published plant and monster catalogs keep one unique canonical image per character", () => {
+  for (const catalog of [plantCatalog, monsterCatalog]) {
+    const ids = catalog.plants || catalog.monsters || [];
+    assert.equal(new Set(ids.map((item) => item.id)).size, ids.length, "duplicate character IDs are forbidden");
+    assert.equal(new Set(ids.map((item) => item.path)).size, ids.length, "each character must own one unique source image path");
+    for (const item of ids) {
+      assert.ok(item.path, `missing canonical source image for ${item.id}`);
+      assert.equal("thumbnailPath" in item, false, "catalog entries must not reference generated thumbnail files");
+    }
+  }
+  assert.equal(monsterCatalog.monsters.find((item) => item.id === "01")?.path, "/assets/characters/monsters/01/01.png");
 });
 
 test("plant encyclopedia maps every current built-in plant sheet to its real art and first frame", () => {
