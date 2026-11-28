@@ -106,10 +106,15 @@ export async function GET(req){
       :{config:normalizeConfig(bundledStageConfig),sha:null})
    :{config:await readLocal(),sha:null};
   if(isStudio){
-   return NextResponse.json({...result.config,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local"},{headers:{"Cache-Control":"no-store"}});
+   return NextResponse.json({...result.config,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local",localPlaytest:driver==="local"},{headers:{"Cache-Control":"no-store"}});
   }
-  // Public clients receive only published stages and visible roster entries.
-  // Hidden plants and unpublished drafts are not exposed through the public API.
+  // Development runs the local Studio draft directly in Phaser so roster edits
+  // can be tested before publication. Production remains restricted to releases.
+  if(driver==="local"){
+   return NextResponse.json({...result.config,storage:driver,localPlaytest:true},{headers:{"Cache-Control":"no-store"}});
+  }
+  // Production public clients receive only published stages and visible roster entries.
+  // Hidden plants and unpublished drafts are never exposed by the production API.
   const publicConfig={...result.config,stages:Object.fromEntries(Object.entries(result.config.stages).filter(([,stage])=>stage.published===true).map(([id,stage])=>[id,{
    ...stage,
    plants:stage.plants.filter(plant=>plant.visible!==false&&plant.enabled!==false),
