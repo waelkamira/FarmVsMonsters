@@ -16,6 +16,7 @@ import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfile
 import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
 import {assetOwnedPaths,assetPathStillUsed,getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
+import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateCharacterStateAnimation} from "../../../../game/studio/characterStateAnimations.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
@@ -106,7 +107,7 @@ function releaseAssetFingerprint(asset){
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
   spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,flipX:asset?.flipX,
-  effects:asset?.effects,stateAnimations:asset?.stateAnimations
+  effects:asset?.effects,effectAnchors:asset?.effectAnchors,stateAnimations:asset?.stateAnimations
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
 }
@@ -525,6 +526,7 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
+ if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver!=="github"){
@@ -686,9 +688,9 @@ export async function PATCH(req){
   const catalog=catalogDocument?JSON.parse(catalogDocument.content):(isMonster?{version:1,monsters:[]}:isBackground?{version:1,backgrounds:[]}:{version:1,plants:[]});
   const publishedAt=new Date().toISOString();
   const publishedRecord=isMonster
-   ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],stateAnimations:asset.stateAnimations||{},publishedAt}
+   ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},stateAnimations:asset.stateAnimations||{},publishedAt}
    :isBackground?{id:asset.id,name:asset.name,path:asset.path,filename:asset.filename,publishedAt}
-   :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.columns||1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],stateAnimations:asset.stateAnimations||{},publishedAt};
+   :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.columns||1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},stateAnimations:asset.stateAnimations||{},publishedAt};
   const collectionKey=isMonster?"monsters":isBackground?"backgrounds":"plants";
   const collection=Array.isArray(catalog[collectionKey])?catalog[collectionKey]:[];
   const pathConflict=collection.find(item=>item.id!==id&&item.path===asset.path);
@@ -700,6 +702,30 @@ export async function PATCH(req){
    const pending={...asset,status:"approved",releaseRequest:request};
    return NextResponse.json({success:true,operation:"publish-requested",asset:pending,releaseRequest:request,targetBranch,status:"approved",published:false,message:"أُنشئ طلب مراجعة إلى فرع الإنتاج؛ لن تصبح الحالة منشورة قبل دمج الطلب."});
  }catch(error){return NextResponse.json({error:error.message||"Studio action failed."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+}
+
+// حفظ نقاط ارتباط التأثيرات كنسب من أبعاد صورة الشخصية، مستقلة عن اختيار التأثيرات.
+async function setAssetEffectAnchors(id,requested){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ مواضع التأثيرات من خادم الإنتاج معطّل؛ احفظها محلياً ثم اطلب نشر الأصل."},{status:403});
+ const apply=(registry)=>{
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return {error:"لم يتم العثور على الأصل في مكتبة Studio.",status:404};
+  const asset=registry.assets[index];
+  if(asset.type!=="plant"&&asset.type!=="monster")return {error:"مواضع التأثيرات متاحة للنباتات والوحوش فقط.",status:400};
+  if(asset.status==="archived")return {error:"لا يمكن تعديل مواضع أصل مؤرشف. استعده أولاً.",status:409};
+  const check=validateEffectAnchors(requested);
+  if(!check.ok)return {error:check.error,status:400};
+  const updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  registry.assets[index]=updated;
+  return {asset:updated,message:"تم حفظ نقاط ارتباط التأثيرات."};
+ };
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+  const result=apply(registry);
+  if(result.error)return NextResponse.json({error:result.error},{status:result.status});
+  await saveLocalRegistry(registry,registrySha);
+  return NextResponse.json({success:true,operation:"set-effect-anchors",asset:result.asset,message:result.message});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ مواضع التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
 // تعيين تأثيرات بصرية وصوتية لنبتة أو وحش (تجميلية فقط، لا تغيّر القتال).
