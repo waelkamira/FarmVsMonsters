@@ -134,7 +134,19 @@ export default function StageRosterManager({kind}){
    {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:stage===1?5:10},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
    {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=assetById.get(entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
     <div className="stage-roster-asset"><AssetImage asset={asset} kind={kind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
-    <label>عدد الوحوش<input type="number" min="1" max="500" value={entry.count} onChange={e=>patch(index,{count:Math.max(1,Math.min(500,Number(e.target.value)||1))})}/></label>
+    <label>
+     عدد الوحوش
+     <input
+      type="number"
+      min="1"
+      max="500"
+      value={entry.count}
+      onChange={(event) => {
+       const count = Math.max(1, Math.min(500, Math.round(Number(event.target.value) || 1)));
+       patch(index, { count });
+      }}
+     />
+    </label>
     {isMonster&&<>
      <label>تبدأ بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={(Number(entry.firstSpawnDelayMs)||0)/1000} onChange={e=>patch(index,{firstSpawnDelayMs:Math.max(0,Math.round((Number(e.target.value)||0)*1000))})}/></label>
      <label>الفاصل (ثانية)<input type="number" min=".1" max="60" step=".1" value={(Number(entry.spawnIntervalMs)||5000)/1000} onChange={e=>patch(index,{spawnIntervalMs:Math.max(100,Math.round((Number(e.target.value)||.1)*1000))})}/></label>
