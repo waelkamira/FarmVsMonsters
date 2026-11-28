@@ -174,10 +174,8 @@ test("Manifest and Audit cleanup reads and writes only the supplied PR branch", 
 test("retry repairs Audit when Manifest cleanup committed before an Audit write failure", async () => {
   const branch = "studio-release/remove-oak";
   const docs = new Map([
-    ["web/public/assets/asset-manifest.json", { sha: "m1", content: JSON.stringify({ assets: [{ url: "/assets/plants/oak.png", group: "plants", bytes: 8 }], assetCount: 1, totalBytes: 8 }, null, 2) + "
-" }],
-    ["web/public/assets/asset-audit.json", { sha: "a1", content: JSON.stringify({ assetCount: 1, totalBytes: 8, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [] }, null, 2) + "
-" }]
+    ["web/public/assets/asset-manifest.json", { sha: "m1", content: JSON.stringify({ assets: [{ url: "/assets/plants/oak.png", group: "plants", bytes: 8 }], assetCount: 1, totalBytes: 8 }, null, 2) + "\n" }],
+    ["web/public/assets/asset-audit.json", { sha: "a1", content: JSON.stringify({ assetCount: 1, totalBytes: 8, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [] }, null, 2) + "\n" }]
   ]);
   let auditFailure = true;
   await assert.rejects(removeAssetManifestReferencesFromBranch({
