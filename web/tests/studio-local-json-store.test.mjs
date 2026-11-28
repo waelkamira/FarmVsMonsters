@@ -37,6 +37,18 @@ test("local JSON writes require the exact snapshot hash and preserve newer conte
   });
 });
 
+test("local JSON atomically replaces an existing file when its current hash is supplied", async () => {
+  await withTempJson(async ({ target }) => {
+    const initial = await readLocalJsonSnapshot(target, {});
+    const firstSha = await writeLocalJsonAtomically(target, { revision: 1 }, initial.sha);
+    const secondSha = await writeLocalJsonAtomically(target, { revision: 2 }, firstSha);
+    assert.notEqual(secondSha, firstSha);
+    const saved = await readLocalJsonSnapshot(target, {});
+    assert.equal(saved.sha, secondSha);
+    assert.deepEqual(saved.value, { revision: 2 });
+  });
+});
+
 test("concurrent local JSON writes from one snapshot cannot silently overwrite each other", async () => {
   await withTempJson(async ({ target }) => {
     const initial = await readLocalJsonSnapshot(target, { stages: {} });
