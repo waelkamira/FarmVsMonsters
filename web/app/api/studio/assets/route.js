@@ -252,6 +252,7 @@ function readCombatForm(form,projectile,existing){
   projectileTargetOffsetX:form.get("projectileTargetOffsetX")??previous?.projectileTargetOffsetX??0,
   projectileTargetOffsetY:form.get("projectileTargetOffsetY")??previous?.projectileTargetOffsetY??0,
   projectileCollisionRadius:form.get("projectileCollisionRadius")??previous?.projectileCollisionRadius??22,
+  projectileSizePercent:form.get("projectileSizePercent")??previous?.projectileSizePercent??100,
   energyAmount:form.get("energyAmount")??previous?.energyAmount??15,
   energyIntervalMs:form.get("energyIntervalMs")??previous?.energyIntervalMs??12000,
   sizePercent:form.get("sizePercent")??previous?.sizePercent??100,
