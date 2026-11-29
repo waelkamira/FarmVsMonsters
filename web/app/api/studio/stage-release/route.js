@@ -101,7 +101,7 @@ export async function POST(req){
   if(!monsters.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا وحوش مفعلة."},{status:409});
   const plantCatalog=await readJson("public/assets/studio-plant-catalog.json",{plants:[]});
   const monsterCatalog=await readJson("public/assets/studio-monster-catalog.json",{monsters:[]});
-  const plantIds=new Set(["radish","radish-level-1","mushroom","energy-mushroom","pumpkin","pumpkin-level-1","pineapple","pineapple-level-1","hazelnut","hazelnut-level-1","mango","mango-level-1","snow-thrower","snow-thrower-level-1","electric-mushroom","electric-mushroom-level-1",...(plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase())]);
+  const plantIds=new Set(["mushroom","energy-mushroom","pumpkin","pumpkin-level-1","pineapple","pineapple-level-1","hazelnut","hazelnut-level-1","mango","mango-level-1","snow-thrower","snow-thrower-level-1",undefined...(plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase())]);
   const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>String(x.id||"").toLowerCase()));
   const missingPlants=plants.map(x=>x.id).filter(id=>!plantIds.has(id));
   const missingMonsters=monsters.map(x=>x.id).filter(id=>!monsterIds.has(id));
