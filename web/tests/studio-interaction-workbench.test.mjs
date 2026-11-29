@@ -9,4 +9,7 @@ test("asset details mount the interaction lab for plants and monsters",()=>{
  assert.match(lab,/الوحش يضرب النبتة/); assert.match(lab,/studio-opponent-library/);
  assert.match(lab,/EffectPicker key=/);
  assert.match(lab,/onAssetUpdated/);
+ assert.match(lab,/AnimatedCharacter/);
+ assert.match(lab,/stateAnimations\?\.hurt/);
+ assert.match(lab,/animationProfile\?\.attack/);
 });
