@@ -123,6 +123,6 @@ export function getProjectileTrajectoryAngle({
     };
   };
   const a = pointAt(before), b = pointAt(after);
-  const radians = Math.atan2(-(b.y - a.y), b.x - a.x);
+  const radians = Math.atan2(b.y - a.y, b.x - a.x);
   return radians * 180 / Math.PI + (Number(directionOffset) || 0);
 }
