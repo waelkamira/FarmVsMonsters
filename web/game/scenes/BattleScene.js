@@ -2023,86 +2023,61 @@ export default class BattleScene extends Scene {
     };
 
     if (this.inventoryTab === "plants") {
-      let unlockedIds = ["mushroom"];
-      let selectedTypes = ["mushroom"];
-      try {
-        const campaignUnlocked = loadUnlockedPlantIds(window.localStorage);
-        unlockedIds = this.isStudioPlaytest
-          ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS, ...(this.studioPlants || []).map((plant) => plant.id)])]
-          : PLAYTEST_ALL_PLANTS
-            ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS])]
-            : campaignUnlocked;
-        const saved = JSON.parse(window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null");
-        if (Array.isArray(saved)) selectedTypes = normalizeSeedLoadout(saved, unlockedIds, unlockedIds);
-        else selectedTypes = normalizeSeedLoadout(unlockedIds, unlockedIds, unlockedIds);
-      } catch {
-        // Starter plants remain visible if browser storage is unavailable.
-      }
-      const catalog = [
-        { id: "mushroom", title: isArabic ? "فطر الطاقة" : "Energy Mushroom", image: "mushroom-character", config: MUSHROOM_CONFIG },
-        { id: "pumpkin", title: isArabic ? "اليقطين" : "Pumpkin", image: "pumpkin-character", config: PUMPKIN_CONFIG },
-        { id: "pineapple", title: isArabic ? "الأناناس" : "Pineapple", image: "pineapple-level-1", config: PINEAPPLE_CONFIG },
-        { id: "hazelnut", title: isArabic ? "البندق" : "Hazelnut", image: "hazelnut-level-1", config: HAZELNUT_CONFIG },
-        { id: "mango", title: isArabic ? "المانجو" : "Mango", image: "mango-level-1", config: MANGO_CONFIG },
-        { id: "snow-thrower", title: isArabic ? "قاذف الثلج" : "Snow Thrower", image: "snow-thrower-level-1", config: SNOW_THROWER_CONFIG },
-        { id: "electric-mushroom", title: isArabic ? "الفطر الكهربائي" : "Electric Mushroom", image: "electric-mushroom-level-1", config: ELECTRIC_MUSHROOM_CONFIG },
-      ];
-      const selected = catalog.find((plant) => plant.id === this.inventorySelectedPlant) || catalog[0];
+      const catalog = (this.studioPlants || []).filter(plant => plant.combat?.mode).map(plant => ({
+        id: plant.id,
+        title: String(plant.name || plant.id),
+        image: plant.textureKey,
+        combat: plant.combat,
+        spriteSheet: Boolean(plant.spriteSheet)
+      }));
+      const unlockedIds = catalog.map(plant => plant.id);
+      const selectedTypes = Object.keys(this.plantCardsByType || {});
+      const selected = catalog.find(plant => plant.id === this.inventorySelectedPlant) || catalog[0] || {
+        id: "", title: "", image: "", combat: { energyCost: 0 }, spriteSheet: false
+      };
       addText(0, -112, isArabic
-        ? "مجموعتك الدائمة من النباتات — النباتات المفتوحة محفوظة بين الجولات"
-        : "Your permanent plant collection — unlocked plants persist between battles", 13);
+        ? "نباتات مكتبة Studio المعتمدة لهذه اللعبة"
+        : "Plants authored and managed in Studio", 13);
 
       catalog.forEach((plant, index) => {
         const col = index % 3;
         const row = Math.floor(index / 3);
         const x = -148 + col * 148;
         const y = -38 + row * 112;
-        const unlocked = unlockedIds.includes(plant.id);
         const active = selectedTypes.includes(plant.id);
-        const plantedCount = this.plants.filter((item) => item.alive && item.type === plant.id).length;
+        const plantedCount = this.plants.filter(item => item.alive && item.type === plant.id).length;
         const card = this.add.rectangle(x, y, 136, 102,
           plant.id === selected.id ? 0x9fe0a2 : 0x78b987, plant.id === selected.id ? 0.38 : 0.2)
           .setStrokeStyle(plant.id === selected.id ? 2 : 1,
             plant.id === selected.id ? 0xf2fff1 : 0xdffff0, plant.id === selected.id ? 0.96 : 0.62)
           .setInteractive({ useHandCursor: true });
         content.add(card);
-        if (unlocked && this.textures.exists(plant.image)) {
-          const sheet = ["pineapple-level-1", "hazelnut-level-1", "mango-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"].includes(plant.image);
-          const icon = sheet
-            ? this.add.sprite(x, y - 12, plant.image, 0).setDisplaySize(48, 48)
+        if (this.textures.exists(plant.image)) {
+          const icon = plant.spriteSheet
+            ? this.add.sprite(x, y - 12, plant.image, "0").setDisplaySize(48, 48)
             : this.add.image(x, y - 12, plant.image).setDisplaySize(48, 48);
           content.add(icon);
-        } else if (!unlocked && this.textures.exists("seed-card-locked")) {
-          const lockedSource = this.textures.get("seed-card-locked").getSourceImage();
-          const lockedScale = Math.min(88 / lockedSource.width, 72 / lockedSource.height);
-          content.add(this.add.image(x, y - 12, "seed-card-locked")
-            .setDisplaySize(lockedSource.width * lockedScale, lockedSource.height * lockedScale));
-        } else {
-          addText(x, y - 12, unlocked ? "✿" : "🔒", 25, "#7b4b2a");
-        }
+        } else addText(x, y - 12, "✿", 25, "#7b4b2a");
         addText(x, y + 27, plant.title, 12);
-        addText(x, y + 43, unlocked
-          ? (isArabic ? (active ? "ضمن شريط البذور" : "مفتوح") : (active ? "IN SEED BAR" : "UNLOCKED"))
-          : (isArabic ? "مغلق" : "LOCKED"), 10,
-          unlocked ? "#356b32" : "#8b3b2d");
+        addText(x, y + 43, active
+          ? (isArabic ? "ضمن شريط البذور" : "IN SEED BAR")
+          : (isArabic ? "متاح من Studio" : "STUDIO ASSET"), 10, "#356b32");
         card.on("pointerover", () => card.setScale(1.035));
         card.on("pointerout", () => card.setScale(1));
         card.on("pointerdown", () => {
           this.inventorySelectedPlant = plant.id;
           this.renderInventory();
         });
-        if (plantedCount > 0) {
-          addText(x + 48, y - 37, "×" + plantedCount, 10, "#315c2c");
-        }
+        if (plantedCount > 0) addText(x + 48, y - 37, "×" + plantedCount, 10, "#315c2c");
       });
 
-      const selectedUnlocked = unlockedIds.includes(selected.id);
+      const selectedUnlocked = Boolean(selected.id);
       const selectedCount = this.plants.filter((item) => item.alive && item.type === selected.id).length;
       content.add(this.add.rectangle(0, 318, 426, 68, 0x4f9d68, 0.48)
         .setStrokeStyle(1, 0xf2fff1, 0.72));
       addText(-135, 301, selected.title, 15, "#fff4d9");
       addText(-135, 326, selectedUnlocked
-        ? (isArabic ? "تكلفة الزراعة: " : "Plant cost: ") + selected.config.cost + (isArabic ? " طاقة" : " energy")
+        ? (isArabic ? "تكلفة الزراعة: " : "Plant cost: ") + selected.combat.energyCost + (isArabic ? " طاقة" : " energy")
         : (isArabic ? "أكمل المرحلة المطلوبة لفتحها" : "Complete the required stage to unlock"), 11, "#fff4d9");
       addText(105, 301, isArabic ? "المزروع الآن" : "ON FIELD", 12, "#fff4d9");
       addText(105, 326, String(selectedCount), 19, "#fff4d9");
