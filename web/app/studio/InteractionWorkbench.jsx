@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import EffectPicker from "./EffectPicker.jsx";
 import PhaserInteractionPreview from "./PhaserInteractionPreview.jsx";
 import { getEffect } from "../../game/vfx/effects/effectLibrary.mjs";
