@@ -122,8 +122,9 @@ export default class StudioInteractionScene extends Scene {
     this.stopSequence();
     this.previewContainer = this.add.container(0, 0);
     const data = this.previewData || {};
-    this.attacker = this.createCharacter(data.attacker, 190, 1, "attacker");
-    this.defender = this.createCharacter(data.defender, 570, -1, "defender");
+    const plantAttacks = data.direction !== "monster-attacks";
+    this.attacker = this.createCharacter(data.attacker, plantAttacks ? 190 : 570, plantAttacks ? 1 : -1, "attacker");
+    this.defender = this.createCharacter(data.defender, plantAttacks ? 570 : 190, plantAttacks ? -1 : 1, "defender");
     for (const actor of [this.attacker, this.defender]) {
       if (!actor) continue;
       this.previewContainer.add([actor.sprite, actor.name]);
@@ -175,8 +176,8 @@ export default class StudioInteractionScene extends Scene {
       const effectId = hitEffectIds[0] || damagedEffectIds[0];
       const anchor = data.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null);
       const point = resolveEffectAnchorPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, anchor || DEFAULT_EFFECT_ANCHOR) || { x: bounds.centerX, y: bounds.centerY };
-      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, depth: 8, facing: -1, effectAnchors: defender.asset.effectAnchors || {} });
-      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, depth: 8, facing: -1, effectAnchors: defender.asset.effectAnchors || {} });
+      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} });
+      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} });
       if (defender.stateInfo) {
         defender.sprite.setVisible(false);
         const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(true);
@@ -191,6 +192,8 @@ export default class StudioInteractionScene extends Scene {
     if (data.direction === "plant-attacks" && this.projectileSprite) {
       const profile = attacker.asset.combat || {};
       const launch = getProjectileLaunchPoint({ laneX: attacker.sprite.x + 48, laneY: attacker.sprite.y - 20, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
+      const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
+      if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: launch.x, y: launch.y, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.projectileSprite.setPosition(launch.x, launch.y).setVisible(true);
       const state = { progress: 0 };
       this.tweens.add({ targets: state, progress: 1, duration: clamp(65000 / Math.max(80, Number(profile.projectileSpeed) || 360), 360, 1200), ease: "Linear", onUpdate: () => {
@@ -201,6 +204,8 @@ export default class StudioInteractionScene extends Scene {
         this.projectileSprite.setPosition(launch.x + (targetX - launch.x) * state.progress + offset.x, launch.y + (targetY - launch.y) * state.progress - offset.y);
       }, onComplete: () => { this.projectileSprite?.setVisible(false); hit(); } });
     } else {
+      const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
+      if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: attacker.sprite.x + attacker.direction * 42, y: attacker.sprite.y - 24, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.time.delayedCall(attackDuration * 0.35, hit);
     }
     this.time.delayedCall(attackDuration, () => {
