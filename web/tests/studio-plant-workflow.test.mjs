@@ -181,6 +181,15 @@ test("Studio exposes editable projectile controls with per-field Arabic explanat
   assert.match(battleScene,/projectileRotation/);
 });
 
+
+test("projectile trajectory preview supports a full 0–500 speed range and a slow-motion slider",()=>{
+  assert.match(projectileEditor,/type="number" inputMode="numeric" min="0" max="500"/);
+  assert.match(projectileEditor,/type="range" min="0" max="500"/);
+  assert.match(projectileEditor,/clamp\(speed,0,500\)/);
+  assert.match(projectileEditor,/Number\(speed\)\|\|0\)\/240000/);
+  assert.match(projectileEditor,/الصفر يوقف القذيفة/);
+});
+
 test("published Studio plants are included in the default six-slot loadout",()=>{
   assert.match(selector,/defaultStudioPlants = studioPlants\.map/);
   assert.match(selector,/const availableIds = new Set\(nextPlants\.map\(\(plant\) => plant\.id\)\)/);
