@@ -1,7 +1,6 @@
 import {
   CAMPAIGN_PROGRESS_KEY,
   loadUnlockedStage,
-  loadUnlockedPlantIds,
   loadSavedCoins,
   saveCoins
 } from "../rules/phaseOneRules.mjs";
@@ -44,8 +43,6 @@ export function applyRemotePlayerProgress(progress, storage = window.localStorag
       version: 1,
       unlockedStage,
       completedStages,
-      // Cloud progress currently has no plant-reward field; preserve local rewards.
-      unlockedPlantIds: loadUnlockedPlantIds(storage)
     }));
     if (progress.coins_verified === true) saveCoins(storage, progress.coins);
     return true;
