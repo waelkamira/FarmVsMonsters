@@ -260,7 +260,7 @@ test("home menu restores authenticated cloud progress and keeps guest entry", ()
 });
 
 test("player guidance and roadmap match the current Phase 1 balance", () => {
-  assert.match(guide, /15-energy collectible every 12 seconds/);
+  assert.match(guide, /energy pickups from Studio plants/);
   assert.match(gamePage, /Gather energy from Studio plants/);
   assert.match(scene, /this\.toggleCollectionMenu\(\)/);
   assert.match(scene, /this\.collectionMenuTab = "phases"/);
