@@ -127,19 +127,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
-    this.load.image("mushroom-character", "/assets/plants/mushroom.png");
-    // Electric Mushroom artwork was intentionally removed; drawCatalogPlant uses its procedural fallback.
-    this.load.image("pumpkin-character", "/assets/plants/pumpkin.png");
-    this.load.image("mango-level-1", "/assets/plants/mango-level-1.png");
-    this.load.image("mango-level-1-bomb", "/assets/plants/mango-level-1-bomb.png");
-    this.load.image("snow-thrower-level-1", "/assets/plants/Snow-thrower-level-1.png");
-    this.load.image("snow-thrower-bomb-level-1", "/assets/plants/Snow-thrower-bomb-level-1.png");
-    // 1254×1254 artwork is a 3×3 sheet: nine 418×418 animation frames.
-    this.load.spritesheet("pineapple-level-1", "/assets/plants/pineapple-level-1.png", { frameWidth: 418, frameHeight: 418, margin: 0, spacing: 0 });
-    // 1024×1024 artwork, 3×3 grid: use 341px integer cells; Phaser exposes 9 frames.
-    this.load.spritesheet("hazelnut-level-1", "/assets/plants/hazelnut-level-1.png", { frameWidth: 341, frameHeight: 341, margin: 0, spacing: 0 });
-    this.load.image("hazelnut-level-1-bomb", "/assets/plants/hazelnut-level-1-bomb.png");
-    this.load.image("pineapple-level-1-bomb", "/assets/plants/pineapple-level-1-bomb.png");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
     this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
@@ -340,9 +327,6 @@ export default class BattleScene extends Scene {
     this.events.once("shutdown", () => { this.ambientFx?.destroy(); this.ambientFx = null; });
     // Uploaded 3×3 plant/monster sheets are cropped using source dimensions,
     // exactly like Mango: nine named Phaser frames, with no assumed cell size.
-    this.registerThreeByThreeSheet("mango-level-1");
-    this.registerThreeByThreeSheet("electric-mushroom-level-1");
-    this.registerThreeByThreeSheet("snow-thrower-level-1");
     const publishedStudioPlants = this.cache.json.get("studio-published-catalog")?.plants || [];
     const testCatalog = this.cache.json.get("studio-test-catalog") || {};
     const testStudioPlants = Array.isArray(testCatalog.plants) ? testCatalog.plants : Array.isArray(testCatalog.assets)
@@ -514,102 +498,6 @@ export default class BattleScene extends Scene {
         }
       }
       registerCharacterStateAnimations(monster, "monster");
-    }
-    if (this.textures.exists("snow-thrower-level-1") && !this.anims.exists("snow-thrower-level-1-throw")) {
-      const available = Object.keys(this.textures.get("snow-thrower-level-1").frames).filter((name) => name !== "__BASE").length;
-      if (available >= 9) {
-        this.anims.create({
-          key: "snow-thrower-level-1-throw",
-          frames: this.anims.generateFrameNumbers("snow-thrower-level-1", { start: 0, end: 8 }),
-          // Shorten the throw animation by 200ms (750ms → 550ms).
-          frameRate: 16.36,
-          repeat: 0
-        });
-      }
-    }
-    // Client-local deterministic seed for reproducible development sessions only.
-    // The authoritative server must issue and retain its own seed per game session.
-    const seedBuffer = new Uint32Array(1);
-    if (window.crypto?.getRandomValues) window.crypto.getRandomValues(seedBuffer);
-    else seedBuffer[0] = Date.now() >>> 0;
-    this.simulationSeed = seedBuffer[0];
-    this.simulationRandom = createSeededRandom(this.simulationSeed);
-    this.combatEventLog = createCombatEventLog({ seed: this.simulationSeed, rulesVersion: "phase-one-v1" });
-    this.languageChangeHandler = () => {
-      this.refreshHud();
-      if (this.lastMessage) this.setMessage(this.lastMessage);
-      const refreshLocalized = (items) => items.forEach((item) => {
-        const key = item?.getData?.("localeKey");
-        if (key && item.setText) item.setText(translate(key, window.localStorage.getItem("farmVsMonsters.language") || "ar"));
-        if (item?.list) refreshLocalized(item.list);
-      });
-      refreshLocalized(this.children.list);
-    };
-    window.addEventListener("farm-language-change", this.languageChangeHandler);
-    this.events.once("shutdown", () => window.removeEventListener("farm-language-change", this.languageChangeHandler));
-    this.energy = INITIAL_ENERGY;
-    // Local combat is a playtest sandbox; unverified browser currency is disabled.
-    this.coins = 0;
-    this.registry.set("coins", 0);
-    this.houseHealth = 100;
-    this.wave = this.stageMonsterRosterConfigured
-      ? (findNextConfiguredMonsterWave(this.stageMonsterEntries, 1, this.stageWaveCount) || 1)
-      : 1;
-    this.totalWaves = this.stageWaveCount;
-    this.spawnedThisWave = 0;
-    this.waveDefeatedMonsters = 0;
-    this.waveSize = this.getStageWaveSize(this.wave);
-    this.stageWaveElapsedMs = 0;
-    this.stageWaveGroupProgress = this.getStageWaveEntries(this.wave).map(() => ({ spawned: 0 }));
-    const firstStageMonster = this.getStageMonsterEntry(0);
-    this.spawnTimer = this.stageMonsterRosterConfigured && firstStageMonster ? Math.max(0, Number(firstStageMonster.firstSpawnDelayMs) || 0) : PHASE_ONE_TIMING.firstMonsterSpawnDelayMs;
-    this.totalSpawnedMonsters = 0;
-    this.totalDefeatedMonsters = 0;
-    this.totalPlantsPlanted = 0;
-    this.energyCollected = 0;
-    this.elapsedBattleMs = 0;
-    this.combatClockMs = 0;
-    this.waveIntermissionMs = 0;
-    this.selectedPlant = null;
-    this.plants = [];
-    this.seedPacketCooldowns = new Map();
-    this.monsters = [];
-    this.projectiles = [];
-    this.energyPickups = [];
-    this.nextEnergyPickupId = 1;
-    this.sfxCooldowns = new Map();
-    this.farmerFootstepCooldownMs = 0;
-    this.nextProjectileAim = "head";
-    this.collectingEnergyToken = false;
-    this.laneYs = Array.from({ length: LANES }, (_, row) => this.gridCellCenter(0, row).y);
-    this.facing = 1;
-    this.plantingTarget = null;
-    this.returnTarget = null;
-    this.farmerPlanting = false;
-    this.storySequenceActive = false;
-    this.gameOver = false;
-    this.monster01AnimationsReady = this.createMonster01Animations();
-    if (this.textures.exists("mango-level-1") && !this.anims.exists("mango-level-1-throw")) {
-      this.anims.create({ key: "mango-level-1-throw", frames: this.anims.generateFrameNumbers("mango-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
-    }
-    if (this.textures.exists("electric-mushroom-level-1") && !this.anims.exists("electric-mushroom-level-1-throw")) {
-      const available = Object.keys(this.textures.get("electric-mushroom-level-1").frames)
-        .filter((name) => name !== "__BASE").length;
-      if (available >= 9) {
-        this.anims.create({
-          key: "electric-mushroom-level-1-throw",
-          frames: this.anims.generateFrameNumbers("electric-mushroom-level-1", { start: 0, end: 8 }),
-          frameRate: 18.75,
-          repeat: 0
-        });
-      }
-    }
-    if (this.textures.exists("pineapple-level-1") && !this.anims.exists("pineapple-level-1-throw")) {
-      this.anims.create({ key: "pineapple-level-1-throw", frames: this.anims.generateFrameNumbers("pineapple-level-1", { start: 0, end: 8 }), frameRate: 14.78, repeat: 0 });
-    }
-    if (this.textures.exists("hazelnut-level-1") && !this.anims.exists("hazelnut-level-1-throw")) {
-      const available = Object.keys(this.textures.get("hazelnut-level-1").frames).filter((name) => name !== "__BASE").length;
-      if (available >= 9) this.anims.create({ key: "hazelnut-level-1-throw", frames: this.anims.generateFrameNumbers("hazelnut-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
     }
     const legacySoundSetting = this.registry.get("soundEnabled");
     const defaultSoundSetting = legacySoundSetting === undefined ? true : legacySoundSetting;
@@ -2587,48 +2475,6 @@ export default class BattleScene extends Scene {
     }
   }
 
-  drawEnergyMushroom(x, y, row = 2) {
-    const plant = this.add.container(x, y).setDepth(10 + y / 1000);
-
-    if (this.textures.exists("mushroom-character")) {
-      const frame = this.textures.getFrame("mushroom-character");
-      const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-      const laneGap = rowIndex < LANES - 1
-        ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-        : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-      // Match the artwork scale to the perspective of the selected soil row.
-      const perspectiveScale = PhaserMath.Clamp(laneGap / 54, 0.62, 1.08);
-      this.addGroundContactShadow(plant, 44 * perspectiveScale, 13 * perspectiveScale, 0.2);
-      const displayHeight = 78 * perspectiveScale;
-      const displayWidth = displayHeight * (frame.realWidth / frame.realHeight);
-      const character = this.add.image(
-        0, -displayHeight / 2 + 2, "mushroom-character"
-      ).setDisplaySize(displayWidth, displayHeight);
-      plant.add(character);
-    } else {
-      // Keep the previous vector mushroom as a safe fallback if the asset
-      // cannot be loaded by the browser or is missing from the public bundle.
-      const g = this.add.graphics();
-      g.fillStyle(0xf0d7a2, 1);
-      g.fillRoundedRect(-9, -28, 18, 29, 7);
-      g.fillStyle(0x8a58b6, 1);
-      g.fillEllipse(0, -31, 43, 31);
-      g.fillStyle(0xb887d6, 1);
-      g.fillEllipse(-8, -36, 16, 9);
-      g.fillStyle(0xfff0d2, 1);
-      g.fillEllipse(-7, -22, 5, 7);
-      g.fillEllipse(7, -22, 5, 7);
-      g.fillStyle(0x382b35, 1);
-      g.fillCircle(-7, -22, 2);
-      g.fillCircle(7, -22, 2);
-      g.lineStyle(2, 0x65406f, 1);
-      g.beginPath(); g.arc(0, -15, 5, 0.2, Math.PI - 0.2); g.strokePath();
-      plant.add(g);
-    }
-
-    return plant;
-  }
-
   registerStudioGridSheet(textureKey, rows = 3, columns = 3) {
     if (!this.textures.exists(textureKey)) return false;
     const texture = this.textures.get(textureKey);
@@ -2990,113 +2836,6 @@ export default class BattleScene extends Scene {
     this.recordCombatEvent("energy_spawned", { sourceCol: plant.col, sourceRow: plant.row, pickupId, amount });
   }
 
-
-  spawnMushroomEnergy(plant) {
-    // Production creates a full collectible regardless of the current bank.
-    // The energy cap is applied only when the player collects it, so spending
-    // energy before pickup expiry cannot retroactively erase a production cycle.
-    const amount = MUSHROOM_CONFIG.energy;
-    plant.productionCount = (plant.productionCount ?? 0) + 1;
-    const pickupId = `pickup-${this.nextEnergyPickupId++}`;
-    this.recordCombatEvent("energy_spawned", { sourceCol: plant.col, sourceRow: plant.row, pickupId, amount });
-    const token = this.add.container(plant.x, plant.y - 66).setDepth(35);
-    token.setScale(0.02);
-    this.tweens.add({
-      targets: token, scale: 1.2, duration: 230, ease: "Back.easeOut",
-      onComplete: () => {
-        if (token.active) this.tweens.add({ targets: token, scale: 1, duration: 95, ease: "Sine.easeOut" });
-      }
-    });
-    token.combatPickupId = pickupId;
-    token.combatPickupConsumed = false;
-    this.energyPickups.push(token);
-    // Brief production feedback: show the energy amount, then clear it quickly.
-    const amountLabel = this.add.text(plant.x, plant.y - 105, `+${amount}`, {
-      fontFamily: "Arial", fontSize: "17px", color: "#fff2a8",
-      fontStyle: "bold", stroke: "#563a72", strokeThickness: 4
-    }).setOrigin(0.5).setDepth(36);
-    this.tweens.add({
-      targets: amountLabel, y: amountLabel.y - 24, alpha: 0,
-      duration: 650, ease: "Cubic.easeOut",
-      onComplete: () => amountLabel.destroy()
-    });
-    // The collectible is a miniature of the exact planted mushroom artwork,
-    // never a separately drawn geometric mushroom silhouette.
-    const glow = this.add.ellipse(0, 1, 42, 18, 0x8d68b5, 0.24);
-    let miniature;
-    let sparkleX = 13;
-    if (this.textures.exists("mushroom-character")) {
-      const frame = this.textures.getFrame("mushroom-character");
-      const miniatureHeight = 39;
-      const miniatureWidth = miniatureHeight * (frame.realWidth / frame.realHeight);
-      miniature = this.add.image(0, -2, "mushroom-character")
-        .setDisplaySize(miniatureWidth, miniatureHeight)
-        .setInteractive({ useHandCursor: true });
-      sparkleX = miniatureWidth * 0.34;
-    } else {
-      const fallback = this.add.graphics();
-      fallback.fillStyle(0xf0d7a2, 1);
-      fallback.fillRoundedRect(-7, -12, 14, 19, 5);
-      fallback.fillStyle(0x8a58b6, 1);
-      fallback.fillEllipse(0, -14, 35, 24);
-      fallback.fillStyle(0xfff0d2, 1);
-      fallback.fillCircle(-6, -13, 2);
-      fallback.fillCircle(6, -13, 2);
-      token.add(fallback);
-      miniature = this.add.zone(0, -2, 48, 48).setInteractive({ useHandCursor: true });
-    }
-    const sparkle = this.add.text(sparkleX, -17, "+", {
-      fontFamily: "Arial", fontSize: "15px", color: "#fff7df",
-      fontStyle: "bold", stroke: "#563a72", strokeThickness: 3
-    }).setOrigin(0.5);
-    token.add([glow, miniature, sparkle]);
-    miniature.on("pointerdown", () => {
-      if (!token.active || token.combatPickupConsumed || this.gameOver) return;
-      token.combatPickupConsumed = true;
-      this.collectingEnergyToken = true;
-      const collection = collectEnergy(this.energy, amount);
-      const collected = collection.collected;
-      if (collected > 0) {
-        // Collecting a mushroom is an instant resource interaction, not a
-        // movement action. Never replace the farmer's planting/return
-        // animation or attach an action-complete listener while he is busy:
-        // that can leave the movement/action state out of sync.
-        const farmerIsStationary = !this.plantingTarget && !this.returnTarget && !this.farmerPlanting;
-        const currentFarmerAction = this.cavemanVisual?.anims?.currentAnim?.key;
-        const actionInProgress = [
-          "farmer-plant", "farmer-uproot", "farmer-attack", "farmer-hit", "farmer-death", "farmer-collect"
-        ].includes(currentFarmerAction) && this.cavemanVisual?.anims?.isPlaying;
-        if (farmerIsStationary && !actionInProgress) {
-          this.playFarmerAction("farmer-collect");
-        }
-        this.recordCombatEvent("energy_collected", { pickupId: token.combatPickupId, amount: collected });
-        this.energy = collection.energy;
-        this.energyCollected += collected;
-        this.playEnergyCollectSound();
-        this.setMessage("Collected " + collected + " mushroom energy!");
-      } else {
-        this.recordCombatEvent("energy_discarded", { pickupId: token.combatPickupId });
-        this.setMessage("Energy is full. Defeat monsters or spend energy before collecting more.");
-      }
-      this.refreshHud();
-      if (token.expiryTimer) token.expiryTimer.remove(false);
-      this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
-      this.tweens.add({
-        targets: token, y: token.y - 30, alpha: 0, scale: 1.35, duration: 220,
-        onComplete: () => token.destroy()
-      });
-    });
-    this.tweens.add({
-      targets: token, y: token.y - 9, duration: 700, ease: "Sine.easeInOut",
-      yoyo: true, repeat: -1
-    });
-    token.expiryTimer = this.time.delayedCall(MUSHROOM_PICKUP_TTL_MS, () => {
-      if (token.active) {
-        this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
-        this.tweens.add({ targets: token, alpha: 0, duration: 350, onComplete: () => token.destroy() });
-      }
-    });
-  }
 
   fireThorn(plant, target, electricCharged = false) {
     if (plant.studioPlant) {
