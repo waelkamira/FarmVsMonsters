@@ -450,9 +450,7 @@ export function normalizeEffectIds(value, { max = MAX_EFFECTS_PER_ASSET } = {}) 
  * تُضاف فوق مؤثراتها القديمة. عدّلها هنا لتغيير شكل النباتات الأساسية.
  */
 export const DEFAULT_PLANT_EFFECTS = Object.freeze({
-  "electric-mushroom": Object.freeze(["electric-shock"]),
   "snow-thrower": Object.freeze(["freeze"]),
-  radish: Object.freeze(["leaf-burst"]),
   mango: Object.freeze(["juice-splat"]),
   hazelnut: Object.freeze(["stone-shatter"]),
   pineapple: Object.freeze(["heavy-smash"])
