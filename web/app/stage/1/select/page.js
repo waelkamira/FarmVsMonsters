@@ -76,7 +76,7 @@ export default function StageOneSeedSelectionPage() {
           : plant.combat?.mode === "contact" ? "مدافع بضرر تلامسي" : "مهاجم قريب",
         cost: plant.combat?.energyCost ?? 60,
         image: plant.path,
-        spriteSheet: Boolean(plant.spriteSheet),
+        spriteSheet: Boolean(plant.spriteSheet || Number(plant.frameCount || 1) > 1),
         rows: Number(plant.rows)||1,
         columns: Number(plant.columns)||1,
         frameCount: Number(plant.frameCount)||((Number(plant.rows)||1)*(Number(plant.columns)||1)),
