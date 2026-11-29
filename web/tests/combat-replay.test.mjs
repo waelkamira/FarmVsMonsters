@@ -34,14 +34,14 @@ test("rejects skipped production cycles, collection without a pickup, and expire
 });
 test("derives collection gain from bank and enforces the 300-energy cap", () => {
  const actions=[ev(0,"plant_placed",{type:"pumpkin",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
- for(let cycle=1;cycle<=15;cycle++){const tick=cycle*INTERVAL;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}),ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount:15}));}
+ for(let cycle=1;cycle<=19;cycle++){const tick=cycle*INTERVAL;const amount=cycle===19?5:15;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}),ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount}));}
  const result=replayCombatEventLog(makeLog(actions)); assert.equal(result.ok,true); assert.equal(result.state.energy,300);
  const wrong=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15}),ev(12001,"energy_collected",{pickupId:"pickup-1",amount:14})]); assert.equal(replayCombatEventLog(wrong).reason,"INVALID_ENERGY_COLLECTION_AMOUNT");
 });
 test("full-bank pickup discard consumes the collectible without creating energy", () => {
  const actions=[ev(0,"plant_placed",{type:"pumpkin",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
- for(let cycle=1;cycle<=15;cycle++){const tick=cycle*INTERVAL;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}));actions.push(ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount:15}));}
- actions.push(ev(16*INTERVAL,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:"pickup-16",amount:15}),ev(16*INTERVAL+1,"energy_discarded",{pickupId:"pickup-16"}));
+ for(let cycle=1;cycle<=19;cycle++){const tick=cycle*INTERVAL;const amount=cycle===19?5:15;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}));actions.push(ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount}));}
+ actions.push(ev(20*INTERVAL,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:"pickup-20",amount:15}),ev(20*INTERVAL+1,"energy_discarded",{pickupId:"pickup-20"}));
  const result=replayCombatEventLog(makeLog(actions)); assert.equal(result.ok,true); assert.equal(result.state.energy,300); assert.equal(result.state.pickups.length,0);
 });
 test("manual uprooting preserves full refund and unknown rules versions are rejected", () => {
