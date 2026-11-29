@@ -52,8 +52,11 @@ export function findStaticCodeReferences(sourceFiles, entityId, paths = [], alia
   return (Array.isArray(sourceFiles) ? sourceFiles : []).flatMap((file) => {
     const content = typeof file?.content === "string" ? file.content : "";
     if (!content) return [];
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const patterns = [...[id, ...aliases].map((value) => new RegExp(`(?<![a-zA-Z0-9_-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-zA-Z0-9_-])`, "g")), ...paths.filter(Boolean).map((path) => new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))];
+    const shortNumericId = /^\\d{1,3}$/.test(id);
+    const identityValues = shortNumericId ? aliases : [id, ...aliases];
+    const patterns = [...identityValues.map((value) => new RegExp(`(?<![a-zA-Z0-9_-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patterns = [...[id, ...aliases].map((value) => new RegExp(`(?<![a-zA-Z0-9_-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-zA-Z0-9_-])`, "g")), ...paths.filter(Boolean).map((path) => new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))];")}(?![a-zA-Z0-9_-])`, "g")), ...paths.filter(Boolean).map((path) => new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patterns = [...[id, ...aliases].map((value) => new RegExp(`(?<![a-zA-Z0-9_-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-zA-Z0-9_-])`, "g")), ...paths.filter(Boolean).map((path) => new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))];"), "g"))];
     const matches = patterns.flatMap((pattern) => [...content.matchAll(pattern)]).sort((a, b) => a.index - b.index);
     const unique = matches.filter((match, index) => index === 0 || match.index !== matches[index - 1].index);
     return unique.map((match) => ({
