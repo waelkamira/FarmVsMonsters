@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {getStageMonsterReferences,getStageAssetReferences,validateStageMonsterReferences} from "../game/studio/stageMonsterReferences.mjs";
+import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
 
 const stages = {
   version: 1,
   stages: {
     "1": {monsters: [{key:"builtin",id:"01",wave:1,enabled:true}]},
-    "2": {monsters: [{key:"legacy-builtin",id:"monster-01",wave:2,enabled:true},{key:"custom-a",id:"forest-brute",wave:3,enabled:true},{key:"custom-b",id:"forest-brute",wave:4,enabled:false}]}
+    "2": {monsters: [{key:"studio-01",id:"01",wave:2,enabled:true},{key:"custom-a",id:"forest-brute",wave:3,enabled:true},{key:"custom-b",id:"forest-brute",wave:4,enabled:false}]}
   }
 };
 
@@ -30,10 +31,10 @@ test("stage monster validation rejects missing and archived monsters, including 
   ]);
 });
 
-test("Monster 01 reference lookup treats 01 and legacy monster-01 as the same stage identity",()=>{
+test("Monster 01 reference lookup uses its exact Studio asset ID",()=>{
   const references=getStageMonsterReferences(stages,"01");
   assert.deepEqual(references.map(item=>[item.stageId,item.wave,item.enabled]),[["1",1,true],["2",2,true]]);
-  assert.deepEqual(getStageMonsterReferences(stages,"monster-01"),references);
+  assert.deepEqual(getStageMonsterReferences(stages,"monster-01"),[]);
   assert.deepEqual(getStageAssetReferences(stages,"01").map(item=>[item.stageId,item.kind,item.wave]),[
     ["1","monster",1],["2","monster",2]
   ]);
@@ -60,6 +61,6 @@ test("Studio stage save validates references and asset deletion checks stage dep
   assert.match(assetRoute,/asset\.type==="monster"/);
   assert.match(assetRoute,/backgroundStages/);
   const catalog=JSON.parse(readFileSync(new URL("../public/assets/studio-monster-catalog.json",import.meta.url),"utf8"));
-  assert.equal(catalog.monsters[0].id,"01");
+  assert.equal(catalog.monsters[0].id,"01");\n  assert.equal(catalog.monsters[0].monsterProfile.hp,175);
   assert.equal(catalog.monsters[0].path,"/assets/characters/monsters/01/01.png");
 });
