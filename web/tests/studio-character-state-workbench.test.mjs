@@ -61,7 +61,7 @@ test("Studio exposes the workbench before effect assignment and persists status 
   const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   const deletion = readFileSync(new URL("../game/studio/assetDeletion.mjs", import.meta.url), "utf8");
   assert.match(details, /CharacterStateWorkbench/);
-  assert.ok(details.indexOf("InteractionWorkbench") < details.indexOf("CharacterStateWorkbench"));
+  assert.ok(details.indexOf("<InteractionWorkbench") < details.indexOf("<CharacterStateWorkbench"));
   assert.match(readFileSync(new URL("../app/studio/InteractionWorkbench.jsx", import.meta.url), "utf8"), /EffectPicker/);
   assert.match(workbench, /CHARACTER_STATUS_STATES/);
   assert.match(workbench, /FramePreview/);
