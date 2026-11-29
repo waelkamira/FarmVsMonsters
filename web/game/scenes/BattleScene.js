@@ -18,17 +18,8 @@ import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjecti
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 
-// Campaign progression applies only when the current stage has no authoritative plant roster.
-const PLAYTEST_ALL_PLANTS = false;
-const STAGE_PLANT_ALIASES = Object.freeze({
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower", "electric-mushroom-level-1": "electric-mushroom"
-});
-const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]);
 import { createSeededRandom } from "../rules/seededRandom.mjs";
-import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
+import { MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
 import gridCalibration from "../data/farm-grid-calibration.json";
 import soundAssets from "../data/sound-assets.json";
@@ -42,17 +33,9 @@ import {
   PHASE_ONE_TOTAL_MONSTERS,
   INITIAL_ENERGY,
   MUSHROOM_PICKUP_TTL_MS,
-  MUSHROOM_CONFIG,
-  PUMPKIN_CONFIG,
-  PINEAPPLE_CONFIG,
-  HAZELNUT_CONFIG,
-  MANGO_CONFIG,
-  SNOW_THROWER_CONFIG,
-  ELECTRIC_MUSHROOM_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  loadUnlockedPlantIds,
   recordMonsterDiscovery
 } from "../rules/phaseOneRules.mjs";
 import {
@@ -73,7 +56,6 @@ import {
   resolveMonsterArchetype
 } from "../rules/combatSimulation.mjs";
 import {
-  PHASE_ONE_PLANTS,
   PHASE_ONE_FARMER,
   PHASE_ONE_TIMING,
   getMonsterCombatStats,
@@ -1022,7 +1004,7 @@ export default class BattleScene extends Scene {
     let icon;
     let iconScale = 1;
     if (imageKey && this.textures.exists(imageKey)) {
-      const gridSheet = ["mango-level-1", "pineapple-level-1", "hazelnut-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"].includes(imageKey) || Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
+      const gridSheet = Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
       const frame = this.textures.getFrame(imageKey, gridSheet ? "0" : undefined);
       // Bound every seed icon by both dimensions using its frame rectangle.
       const frameWidth = Math.max(1, frame.cutWidth || frame.width || 1);
@@ -2410,7 +2392,7 @@ export default class BattleScene extends Scene {
       studioPlant,
       view: this.drawCatalogPlant(type, x, y, row)
     };
-    const idleProfile = getPlantAnimationProfile(type)?.idle;
+    const idleProfile = studioPlant.animationProfile?.idle;
     if (plant.view?.active && idleProfile?.loop) {
       plant.idleBaseScaleX = plant.view.scaleX || 1;
       plant.idleBaseScaleY = plant.view.scaleY || 1;
@@ -2498,29 +2480,6 @@ export default class BattleScene extends Scene {
       const registered = texture.get(name);
       if (!registered || registered.cutX !== frame.x || registered.cutY !== frame.y ||
           registered.cutWidth !== frame.width || registered.cutHeight !== frame.height) return false;
-    }
-    return true;
-  }
-
-  registerThreeByThreeSheet(textureKey) {
-    if (!this.textures.exists(textureKey)) return false;
-    const texture = this.textures.get(textureKey);
-    const source = texture.getSourceImage();
-    if (!source?.width || !source?.height) return false;
-
-    // Match Mango's proven crop method: calculate each cell edge from the
-    // actual source dimensions. This also handles dimensions not divisible by 3.
-    for (let index = 0; index < 9; index += 1) {
-      const column = index % 3;
-      const row = Math.floor(index / 3);
-      const frameX = Math.floor((column * source.width) / 3);
-      const frameY = Math.floor((row * source.height) / 3);
-      const nextFrameX = Math.floor(((column + 1) * source.width) / 3);
-      const nextFrameY = Math.floor(((row + 1) * source.height) / 3);
-      const frameName = String(index);
-      if (!texture.has(frameName)) {
-        texture.add(frameName, 0, frameX, frameY, nextFrameX - frameX, nextFrameY - frameY);
-      }
     }
     return true;
   }
@@ -2705,20 +2664,6 @@ export default class BattleScene extends Scene {
       if (sprite.frame?.name !== idleFrame) sprite.setFrame(idleFrame);
       return;
     }
-
-    // Built-in plants use deterministic profile-driven breathing motion.
-    const elapsed = (plant.idleElapsedMs || 0) + Math.max(0, Number(deltaMs) || 0);
-    const transform = getPlantIdleMotionTransform(
-      plant.type,
-      elapsed,
-      plant.idlePhaseMs || 0,
-      plant.idleBaseScaleX || 1,
-      plant.idleBaseScaleY || 1
-    );
-    if (!transform) return;
-    plant.idleElapsedMs = elapsed;
-    plant.view.setScale(transform.scaleX, transform.scaleY);
-  }
 
   updatePlants(delta) {
     const deltaMs = Number.isFinite(delta) ? Math.max(0, delta) : 0;
