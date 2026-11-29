@@ -4713,8 +4713,10 @@ export default class BattleScene extends Scene {
         // Follow the monster's live bounds while tracing a quadratic arc to
         // the top-center of its head, regardless of the monster's rendered size.
         const bounds = shot.target.view.getBounds();
-        const endX = bounds.centerX;
-        const endY = bounds.top - 0.5;
+        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+        const impactPoint = resolveProjectileImpactPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, impactAnchor) || { x: bounds.centerX, y: bounds.top - 0.5 };
+        const endX = impactPoint.x;
+        const endY = impactPoint.y;
         const startX = shot.dropStartX;
         const startY = shot.dropStartY;
         const remainingDistance = Math.max(1, Math.hypot(endX - startX, endY - startY));
@@ -4823,7 +4825,7 @@ export default class BattleScene extends Scene {
         const arcHeight = Math.max(34, Math.min(90, Math.abs(targetBounds.centerX - launchScreenX) * 0.18));
         const arcedY = projectileY - Math.sin(Math.PI * arcProgress) * arcHeight;
         trailPositionY = arcedY;
-        if (projectileX >= targetBounds.centerX - 4) {
+        if (projectileX >= (studioHeadTarget?.x ?? targetBounds.centerX) - 4) {
           shot.dropPhase = "dropping";
           shot.dropStartX = projectileX;
           shot.dropStartY = arcedY;
