@@ -729,31 +729,6 @@ export default class BattleScene extends Scene {
     };
   }
 
-  pineappleLanePoint(localX, row) {
-    // Raise the pineapple's firing lane by half the actual height of the
-    // individual perspective cell at this horizontal position. Recalculate
-    // from that cell's own top and bottom edges so the offset follows depth
-    // and perspective instead of using one fixed screen-space distance.
-    const position = this.lanePoint(localX, row);
-    const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
-    const u = (localX + GRID_WIDTH / 2) / GRID_WIDTH;
-    const cellPosition = u * COLUMNS;
-    const col = PhaserMath.Clamp(Math.floor(cellPosition), 0, COLUMNS - 1);
-    const cellU = PhaserMath.Clamp(cellPosition - col, 0, 1);
-    const topLeft = GRID_NODES[safeRow][col];
-    const topRight = GRID_NODES[safeRow][col + 1];
-    const bottomLeft = GRID_NODES[safeRow + 1][col];
-    const bottomRight = GRID_NODES[safeRow + 1][col + 1];
-    const topY = PhaserMath.Linear(topLeft.y, topRight.y, cellU);
-    const bottomY = PhaserMath.Linear(bottomLeft.y, bottomRight.y, cellU);
-    // Use the cell's actual top edge as the raised lane: this is exactly
-    // half a cell-height above its vertical midpoint, independently for
-    // every column and row. Assigning the edge directly avoids sign or
-    // centroid differences in the perspective-warped grid.
-    position.y = topY;
-    return position;
-  }
-
   monsterLanePoint(localX, row) {
     const position = this.lanePoint(localX, row);
     const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
@@ -2855,9 +2830,9 @@ export default class BattleScene extends Scene {
       projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
       projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
       damage: profile.damage, freeze: Number(profile.freezeDurationMs) > 0, freezeDurationMs: Math.max(0, Number(profile.freezeDurationMs) || 0),
-      collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
+      collisionRadius: profile.projectileCollisionRadius,
       projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
-      dropPhase: "horizontal", alive: true, trailTimer: 0,
+      alive: true, trailTimer: 0,
       plantType: plant.type, studioPlantId: studioPlant.id
     });
     this.playThornSound();
@@ -3566,15 +3541,12 @@ export default class BattleScene extends Scene {
         // The corrected 15-frame run sheet belongs to the fast monster 01.
         // Keep it running for the full advance so its new crop can be tested
         // clearly in a normal battle, rather than only during a short burst.
-        const movementAnimation = false
-          ? "monster-01-run"
-          : "monster-01-walk";
-        this.playMonster01Animation(monster, movementAnimation);
+        this.playMonster01Animation(monster, "monster-01-walk");
       }
       monster.dustTimer -= dt * 1000;
       if (monster.dustTimer <= 0) {
         this.createFootstepDust(position.x - 9, position.y + 2, monster.view.scaleY);
-        monster.dustTimer = false && monster.burstRemaining > 0 ? 62 : 155;
+        monster.dustTimer = 155;
       }
     }
     this.monsters = this.monsters.filter((m) => m.alive);
@@ -3662,51 +3634,6 @@ export default class BattleScene extends Scene {
   updateProjectiles(dt) {
     for (const shot of this.projectiles) {
       if (!shot.alive) continue;
-      const pineappleTarget = ["pineapple", "hazelnut", "mango"].includes(shot.plantType) &&
-        shot.target?.alive && shot.target.row === shot.row &&
-        shot.target.view?.active;
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && !pineappleTarget) {
-        shot.alive = false;
-        shot.view.destroy();
-        continue;
-      }
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && pineappleTarget) {
-        // Follow the monster's live bounds while tracing a quadratic arc to
-        // its authored impact point, regardless of the monster's rendered size.
-        const bounds = shot.target.view.getBounds();
-        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor;
-        const impactPoint = resolveProjectileImpactPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, impactAnchor) || { x: bounds.centerX, y: bounds.top - 0.5 };
-        const endX = impactPoint.x;
-        const endY = impactPoint.y;
-        const startX = shot.dropStartX;
-        const startY = shot.dropStartY;
-        const remainingDistance = Math.max(1, Math.hypot(endX - startX, endY - startY));
-        shot.dropProgress = Math.min(1, shot.dropProgress + (shot.dropSpeed * dt) / remainingDistance);
-        const t = shot.dropProgress;
-        const controlX = (startX + endX) / 2;
-        const arcHeight = Math.max(26, Math.min(82, Math.abs(endX - startX) * 0.16));
-        const controlY = Math.min(startY, endY) - arcHeight;
-        const inverseT = 1 - t;
-        const nextX = inverseT * inverseT * startX + 2 * inverseT * t * controlX + t * t * endX;
-        const nextY = inverseT * inverseT * startY + 2 * inverseT * t * controlY + t * t * endY;
-        shot.view.setPosition(nextX, nextY);
-        shot.localX = shot.target.localX;
-        shot.trailTimer -= dt * 1000;
-        if (shot.trailTimer <= 0) {
-          this.createProjectileTrail(nextX - 5, nextY, shot.plantType);
-          shot.trailTimer = 48;
-        }
-        if (t >= 1) {
-          this.createProjectileImpact(endX, bounds.top, shot.plantType);
-          this.playThornImpactSound();
-          this.applyMonsterDamage(shot.target, shot.damage * this.incomingMonsterDamageMultiplier(shot.target), shot.plantType);
-          this.damageMonsterIfNeeded(shot.target);
-          shot.alive = false;
-          shot.view.destroy();
-        }
-        continue;
-      }
-
       const previousShotLocalX = shot.localX;
       shot.localX = resolveProjectileLaneStep({ localX: shot.localX, speed: shot.speed, deltaSeconds: dt });
       // Keep every projectile in its plant's original lane. Aim follows the
@@ -3717,9 +3644,7 @@ export default class BattleScene extends Scene {
       }
 
       shot.currentRow = shot.row;
-      const position = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType)
-        ? this.pineappleLanePoint(shot.localX, shot.row)
-        : this.lanePoint(shot.localX, shot.row);
+      const position = this.lanePoint(shot.localX, shot.row);
       const studioProgress = shot.studioPlantId
         ? PhaserMath.Clamp((shot.localX - shot.startLocalX) / Math.max(1, shot.targetLocalX - shot.startLocalX), 0, 1)
         : 0;
@@ -3807,7 +3732,7 @@ export default class BattleScene extends Scene {
         const targetBounds = shot.target.view.getBounds();
         const travelSpan = Math.max(1, shot.targetLocalX - shot.startLocalX);
         const arcProgress = Phaser.Math.Clamp((shot.localX - shot.startLocalX) / travelSpan, 0, 1);
-        const launchPosition = this.pineappleLanePoint(shot.startLocalX, shot.row);
+        const launchPosition = this.lanePoint(shot.startLocalX, shot.row);
         const launchScreenX = launchPosition.x + (shot.launchOffsetX || 0);
         const launchScreenY = launchPosition.y + (shot.launchOffsetY || 0);
         const arcHeight = Math.max(34, Math.min(90, Math.abs(targetBounds.centerX - launchScreenX) * 0.18));
@@ -3942,8 +3867,6 @@ export default class BattleScene extends Scene {
 
   incomingMonsterDamageMultiplier(monster) {
     const armorMultiplier = monster.incomingDamageMultiplier || 1;
-    // Bracing cuts a further 45% from incoming hits, but only while the
-    // Monster 01 is stationary and actively biting a plant.
     return armorMultiplier;
   }
 
