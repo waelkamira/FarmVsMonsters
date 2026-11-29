@@ -1,23 +1,15 @@
 import { getEffect, normalizeEffectIds } from "./effectLibrary.mjs";
 
-/**
- * يحدد التأثيرات المعيّنة لكائن:
- *  - كائن من الاستوديو: القائمة المحفوظة في بياناته (effects).
- *  - غير ذلك: لا شيء.
- */
-export function resolveAssignedEffectIds({ studioEntry = null, builtinPlantType = null } = {}) {
+/** Only effects explicitly assigned to an asset in Studio are active. */
+export function resolveAssignedEffectIds({ studioEntry = null } = {}) {
   if (studioEntry && Array.isArray(studioEntry.effects)) return normalizeEffectIds(studioEntry.effects);
   return [];
 }
 
 export function effectsForTrigger(effectIds, trigger) {
-  return normalizeEffectIds(effectIds).filter((id) => getEffect(id)?.trigger === trigger);
+  return normalizeEffectIds(effectIds).filter(id => getEffect(id)?.trigger === trigger);
 }
 
-/**
- * يتحقق من اختيار المستخدم قبل الحفظ.
- * يرفض: معرفات مجهولة، تأثيراً لا ينطبق على نوع الأصل، أو أكثر من الحد.
- */
 export function validateEffectSelection(assetType, effectIds, max = 4) {
   if (assetType !== "plant" && assetType !== "monster") {
     return { ok: false, error: "التأثيرات متاحة للنباتات والوحوش فقط." };
