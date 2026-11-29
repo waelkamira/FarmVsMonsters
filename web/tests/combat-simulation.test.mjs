@@ -161,7 +161,7 @@ test("lane blocker selection honors explicit defensive capability and chooses th
   const pumpkin = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
   const result = selectLaneBlocker({
     plants: [
-      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-radish" }, localX: -2 },
+      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-pumpkin" }, localX: -2 },
       { plant: { type: "mushroom", row: 2, alive: true }, localX: -0.5 },
       { plant: { type: "hazelnut", row: 2, alive: true }, localX: -0.4 },
       { plant: { type: "pineapple", row: 2, alive: true }, localX: -0.3 },
