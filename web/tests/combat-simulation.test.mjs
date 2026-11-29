@@ -25,20 +25,22 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
 
-test("plant placement creates an authoritative plant record and deducts its exact cost", () => {
+test("plant placement creates an authoritative Studio plant record and deducts its exact cost", () => {
   const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "pumpkin", col: 2, row: 3, columns: 8, rows: 5
+    energy: 150, plants: [], type: "slingshot-walnut-plant-level-1", col: 2, row: 3, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 75, hp: 520 }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 75);
   assert.deepEqual(result.plant, {
-    type: "pumpkin", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
+    type: "slingshot-walnut-plant-level-1", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
   });
 });
 
-test("mushroom placement uses the shared plant cost and health", () => {
+test("energy plants use the Studio-authored cost and health", () => {
   const result = resolvePlantPlacement({
-    energy: 50, plants: [], type: "mushroom", col: 7, row: 4, columns: 8, rows: 5
+    energy: 50, plants: [], type: "studio-energy-plant", col: 7, row: 4, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 50, hp: 85 }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 0);
@@ -47,13 +49,13 @@ test("mushroom placement uses the shared plant cost and health", () => {
 });
 
 test("placement rejects unknown plants, occupied cells, invalid coordinates and insufficient energy", () => {
-  const occupied = [{ type: "pumpkin", col: 1, row: 1, alive: true }];
+  const occupied = [{ type: "studio-blocker", col: 1, row: 1, alive: true }];
   const cases = [
     [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5 }, "UNKNOWN_PLANT_TYPE"],
-    [{ energy: 150, plants: occupied, type: "mushroom", col: 1, row: 1, columns: 8, rows: 5 }, "CELL_OCCUPIED"],
-    [{ energy: 150, plants: [], type: "pumpkin", col: 8, row: 0, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 150, plants: [], type: "pumpkin", col: 0, row: -1, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 74, plants: [], type: "pumpkin", col: 0, row: 0, columns: 8, rows: 5 }, "INSUFFICIENT_ENERGY"]
+    [{ energy: 150, plants: occupied, type: "studio-energy", col: 1, row: 1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 50, hp: 85 } }, "CELL_OCCUPIED"],
+    [{ energy: 150, plants: [], type: "studio-blocker", col: 8, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 150, plants: [], type: "studio-blocker", col: 0, row: -1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 74, plants: [], type: "studio-blocker", col: 0, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "INSUFFICIENT_ENERGY"]
   ];
   for (const [input, reason] of cases) {
     const result = resolvePlantPlacement(input);
@@ -63,15 +65,15 @@ test("placement rejects unknown plants, occupied cells, invalid coordinates and 
 });
 
 test("a destroyed plant does not occupy its cell for a later placement", () => {
-  const plants = [{ type: "pumpkin", col: 2, row: 2, alive: false }];
+  const plants = [{ type: "studio-blocker", col: 2, row: 2, alive: false }];
   const result = resolvePlantPlacement({
-    energy: 100, plants, type: "pumpkin", col: 2, row: 2, columns: 8, rows: 5
+    energy: 100, plants, type: "studio-blocker", col: 2, row: 2, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 }
   });
   assert.equal(result.ok, true);
 });
 
 test("manual uprooting refunds the recorded planting cost, including above the pickup cap", () => {
-  const plant = { type: "pumpkin", alive: true, energyCost: 75 };
+  const plant = { type: "studio-blocker", alive: true, energyCost: 75, studioPlant: { combat: { energyCost: 75 } } };
   const result = resolvePlantUproot({ energy: 290, plant });
   assert.deepEqual(result, {
     ok: true, reason: "PLANT_UPROOTED", energy: 365, refund: 75
@@ -79,12 +81,12 @@ test("manual uprooting refunds the recorded planting cost, including above the p
 });
 
 test("uproot rejects destroyed plants, forged refunds and does not mutate its input", () => {
-  const plant = { type: "mushroom", alive: false, energyCost: 50 };
+  const plant = { type: "studio-energy", alive: false, energyCost: 50, studioPlant: { combat: { energyCost: 50 } } };
   const snapshot = { ...plant };
   assert.equal(resolvePlantUproot({ energy: 100, plant }).reason, "INVALID_UPROOT_STATE");
   assert.deepEqual(plant, snapshot);
   assert.equal(
-    resolvePlantUproot({ energy: 100, plant: { type: "pumpkin", alive: true, energyCost: 999 } }).reason,
+    resolvePlantUproot({ energy: 100, plant: { type: "studio-blocker", alive: true, energyCost: 999, studioPlant: { combat: { energyCost: 75 } } } }).reason,
     "PLANT_COST_MISMATCH"
   );
 });
@@ -156,38 +158,27 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
   assert.match(scene, /resolveBiteAttack\(/);
 });
 
-test("lane blocker selection honors explicit defensive capability and chooses the nearest blocker", () => {
-  const pumpkinBlocker = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
-  const pumpkin = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
+test("lane blocker selection honors Studio blocker profiles and chooses the nearest blocker", () => {
+  const blockerProfile = { combat: { mode: "blocker" } };
+  const far = { type: "studio-blocker", row: 2, alive: true, id: "far", studioPlant: blockerProfile };
+  const nearest = { type: "studio-blocker", row: 2, alive: true, id: "nearest", studioPlant: blockerProfile };
   const result = selectLaneBlocker({
     plants: [
-      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-pumpkin" }, localX: -2 },
-      { plant: { type: "mushroom", row: 2, alive: true }, localX: -0.5 },
-      { plant: { type: "hazelnut", row: 2, alive: true }, localX: -0.4 },
-      { plant: { type: "pineapple", row: 2, alive: true }, localX: -0.3 },
-      { plant: { type: "pumpkin", row: 1, alive: true }, localX: -0.25 },
-      { plant: { type: "pumpkin", row: 2, alive: false }, localX: -0.2 },
-      { plant: pumpkinBlocker, localX: -0.25 },
-      { plant: pumpkin, localX: -0.1 },
-      { plant: { type: "pumpkin", row: 2, alive: true }, localX: 0.2 }
+      { plant: far, localX: -2 },
+      { plant: { type: "studio-energy", row: 2, alive: true }, localX: -0.5 },
+      { plant: { type: "studio-projectile", row: 2, alive: true }, localX: -0.3 },
+      { plant: { type: "studio-blocker", row: 1, alive: true, studioPlant: blockerProfile }, localX: -0.25 },
+      { plant: { type: "studio-blocker", row: 2, alive: false, studioPlant: blockerProfile }, localX: -0.2 },
+      { plant: nearest, localX: -0.1 },
+      { plant: { type: "studio-blocker", row: 2, alive: true, studioPlant: blockerProfile }, localX: 0.2 }
     ],
     row: 2,
     monsterLocalX: 0
   });
-  assert.equal(result, pumpkin);
-  assert.equal(selectLaneBlocker({
-    plants: [{ plant: pumpkinBlocker, localX: -0.25 }],
-    row: 2, monsterLocalX: 0
-  }), pumpkinBlocker);
-  const justPassed = { type: "pumpkin", row: 2, alive: true, id: "overlapped" };
-  assert.equal(selectLaneBlocker({
-    plants: [{ plant: justPassed, localX: 3 }],
-    row: 2, monsterLocalX: 0, maxOvershoot: 4
-  }), justPassed);
-  assert.equal(selectLaneBlocker({
-    plants: [{ plant: justPassed, localX: 5 }],
-    row: 2, monsterLocalX: 0, maxOvershoot: 4
-  }), null);
+  assert.equal(result, nearest);
+  const justPassed = { type: "studio-blocker", row: 2, alive: true, id: "overlapped", studioPlant: blockerProfile };
+  assert.equal(selectLaneBlocker({ plants: [{ plant: justPassed, localX: 3 }], row: 2, monsterLocalX: 0, maxOvershoot: 4 }), justPassed);
+  assert.equal(selectLaneBlocker({ plants: [{ plant: justPassed, localX: 5 }], row: 2, monsterLocalX: 0, maxOvershoot: 4 }), null);
   assert.equal(selectLaneBlocker({ plants: [], row: 2, monsterLocalX: 0 }), null);
   assert.throws(() => selectLaneBlocker({ plants: [], row: 2, monsterLocalX: NaN }), /INVALID_LANE_BLOCKER_QUERY/);
 });
