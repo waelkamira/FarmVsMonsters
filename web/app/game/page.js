@@ -2,35 +2,11 @@
 
 import { useSyncExternalStore, useState, useEffect } from "react";
 import PhaserGame from "../../game/PhaserGame";
-import { loadUnlockedPlantIds } from "../../game/rules/phaseOneRules.mjs";
-import {
-  createDefaultSeedLoadout,
-  normalizeSeedLoadout,
-  MAX_SEED_PACKETS,
-  SEED_LOADOUT_STORAGE_KEY
-} from "../../game/rules/seedLoadout.mjs";
+import { MAX_SEED_PACKETS } from "../../game/rules/seedLoadout.mjs";
+import { canonicalPlantId } from "../../game/studio/plantIdentity.mjs";
 import { useLocale } from "../LocaleProvider";
 import SpriteThumbnail from "../components/SpriteThumbnail.jsx";
-import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
 
-const PLANT_PACKETS = [
-  { id: "radish", image: "/assets/plants/radish-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Radish", ar: "الفجل", cost: 35, roleEn: "Lane attacker", roleAr: "مهاجم المسار" },
-  { id: "mushroom", image: "/assets/plants/mushroom.png", en: "Energy Mushroom", ar: "فطر الطاقة", cost: 50, roleEn: "Produces energy", roleAr: "ينتج الطاقة" },
-  { id: "pumpkin", image: "/assets/plants/pumpkin.png", en: "Pumpkin", ar: "اليقطين", cost: 75, roleEn: "Defensive wall", roleAr: "جدار دفاعي" },
-  { id: "pineapple", image: "/assets/plants/pineapple-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Pineapple", ar: "الأناناس", cost: 70, roleEn: "Heavy projectile", roleAr: "قذيفة قوية" },
-  { id: "hazelnut", image: "/assets/plants/hazelnut-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Hazelnut", ar: "البندق", cost: 65, roleEn: "Lane shooter", roleAr: "قاذف في المسار" },
-  { id: "mango", image: "/assets/plants/mango-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Mango", ar: "المانجو", cost: 70, roleEn: "Curved projectile", roleAr: "قذيفة منحنية" },
-  { id: "snow-thrower", image: "/assets/plants/Snow-thrower-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Snow Thrower", ar: "قاذف الثلج", cost: 90, roleEn: "Freezes monsters", roleAr: "يجمد الوحوش" },
-  { id: "electric-mushroom", image: "/assets/plants/Electric-mushroom-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Electric Mushroom", ar: "الفطر الكهربائي", cost: 80, roleEn: "Electric lane attacker", roleAr: "مهاجم كهربائي للمسار" }
-];
-
-const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: ["radish", "mushroom"], selected: ["radish", "mushroom"] });
-const STAGE_PLANT_ALIASES = Object.freeze({
-  "radish-level-1": "radish", "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower", "electric-mushroom-level-1": "electric-mushroom"
-});
 
 function subscribeToLocation(callback) {
   window.addEventListener("popstate", callback);
@@ -46,25 +22,9 @@ function normalizeStageSeedLoadout(selectedIds, unlockedIds) {
   return [...new Set((Array.isArray(selectedIds) ? selectedIds : []).filter((id) => allowed.has(id)))].slice(0, MAX_SEED_PACKETS);
 }
 
-function getLoadoutSnapshot() {
-  let unlocked = ["radish", "mushroom"];
-  try {
-    unlocked = loadUnlockedPlantIds(window.localStorage);
-    const raw = readStorageSnapshot(SEED_LOADOUT_STORAGE_KEY, null);
-    const saved = raw ? JSON.parse(raw) : null;
-    const selected = Array.isArray(saved)
-      ? normalizeSeedLoadout(saved, unlocked)
-      : createDefaultSeedLoadout(unlocked);
-    return JSON.stringify({ ready: true, unlocked, selected });
-  } catch {
-    return JSON.stringify({ ready: true, unlocked, selected: ["radish", "mushroom"] });
-  }
-}
-
 export default function GamePage() {
   const { t, locale } = useLocale();
   const arabic = locale === "ar";
-  const loadoutSnapshot = useSyncExternalStore(subscribeToBrowserStorage, getLoadoutSnapshot, () => LOADOUT_SERVER_SNAPSHOT);
   const locationSearch = useSyncExternalStore(subscribeToLocation, getLocationSearchSnapshot, () => "");
   const stageParam = new URLSearchParams(locationSearch).get("stage");
   const isStagePlaytest = stageParam !== null && Number.isInteger(Number(stageParam)) && Number(stageParam) >= 1;
@@ -80,11 +40,14 @@ export default function GamePage() {
     });
     Promise.all([
       fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null),
-      fetch("/assets/studio-plant-catalog.json", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
-    ]).then(([config, assets]) => {
+      fetch("/assets/studio-plant-catalog.json", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null),
+      fetch("/api/studio/assets?catalog=testing", { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null)
+    ]).then(([config, assets, testing]) => {
       if (!active) return;
       setStageEncounter(config?.stages?.[String(stageParam === null ? 1 : Number(stageParam))] || null);
-      setStageAssetRecords(Array.isArray(assets?.plants) ? assets.plants : []);
+      const publishedPlants = Array.isArray(assets?.plants) ? assets.plants : [];
+      const testingPlants = Array.isArray(testing?.plants) ? testing.plants : Array.isArray(testing?.assets) ? testing.assets : [];
+      setStageAssetRecords([...publishedPlants, ...testingPlants]);
       setStageEncounterReady(true);
     }).catch(() => {
       if (active) {
@@ -106,44 +69,36 @@ export default function GamePage() {
   }, [studioPlaytestRequested]);
   const authorizedStudioPlaytest = studioPlaytestRequested && studioSession.checked && studioSession.authenticated;
   const blockStudioPlaytest = studioPlaytestRequested && (!studioSession.checked || !studioSession.authenticated);
-  const { unlocked, selected, ready } = JSON.parse(loadoutSnapshot);
   const [selectedOverride, setSelectedOverride] = useState(null);
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
   const stagePlantEntries = (stageEncounter?.plants || []).filter((entry) => entry.enabled !== false && entry.visible !== false);
   const stagePlantIds = stageRosterConfigured
-    ? [...new Set(stagePlantEntries.map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id))]
+    ? [...new Set(stagePlantEntries.map((entry) => canonicalPlantId(entry.id)))]
     : [];
   const stagePackets = stageRosterConfigured
-    ? [
-        ...PLANT_PACKETS.filter((plant) => stagePlantIds.includes(plant.id)),
-        ...stagePlantEntries
-          .filter((entry) => !PLANT_PACKETS.some((plant) => plant.id === (STAGE_PLANT_ALIASES[entry.id] || entry.id)))
-          .map((entry) => {
-            const asset = stageAssetRecords.find((item) => item.id === entry.id);
-            return asset ? {
-              id: entry.id,
-              image: asset.path || "",
-              rows: asset.rows || 1,
-              columns: asset.columns || 1,
-              frameCount: asset.frameCount || (Number(asset.rows || 1) * Number(asset.columns || 1)),
-              en: asset.name || entry.id,
-              ar: asset.name || entry.id,
-              cost: Math.max(0, Number(asset.combat?.energyCost) || 0),
-              roleEn: "Stage plant",
-              roleAr: "نبتة المرحلة"
-            } : null;
-          })
-          .filter(Boolean)
-      ]
-    : PLANT_PACKETS;
+    ? stagePlantEntries.map((entry) => {
+        const asset = stageAssetRecords.find((item) => canonicalPlantId(item.id) === canonicalPlantId(entry.id));
+        if (!asset) return null;
+        return {
+          id: canonicalPlantId(entry.id),
+          image: asset.previewUrl || asset.path || "",
+          rows: asset.rows || 1,
+          columns: asset.columns || 1,
+          frameCount: asset.frameCount || (Number(asset.rows || 1) * Number(asset.columns || 1)),
+          en: asset.name || asset.id,
+          ar: asset.nameAr || asset.name || asset.id,
+          cost: Math.max(0, Number(asset.combat?.energyCost) || 0),
+          roleEn: asset.combat?.mode || "Plant",
+          roleAr: asset.combat?.mode || "نبتة"
+        };
+      }).filter(Boolean)
+    : [];
   const stageUnlocked = stageRosterConfigured
-    ? stagePlantEntries.filter((entry) => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id)
-    : unlocked;
-  const selectionUnlocked = stageRosterConfigured ? stageUnlocked : unlocked;
+    ? stagePlantEntries.filter((entry) => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id))
+    : [];
+  const selectionUnlocked = stageUnlocked;
   const selectionUnlockedKey = selectionUnlocked.join("|");
-  const initialStageSelection = stageRosterConfigured
-    ? stagePackets.filter((plant) => stageUnlocked.includes(plant.id)).map((plant) => plant.id).slice(0, MAX_SEED_PACKETS)
-    : selected;
+  const initialStageSelection = stagePackets.filter((plant) => stageUnlocked.includes(plant.id)).map((plant) => plant.id).slice(0, MAX_SEED_PACKETS);
   const activeSelected = selectedOverride ?? initialStageSelection;
   useEffect(() => {
     if (!stageRosterConfigured || !stageEncounterReady) return;
@@ -163,25 +118,19 @@ export default function GamePage() {
 
 
   function togglePacket(id) {
-    if (!selectionUnlocked.includes(id) || (!stageRosterConfigured && (id === "radish" || id === "mushroom"))) return;
+    if (!stageRosterConfigured || !selectionUnlocked.includes(id)) return;
     setSelectedOverride((currentValue) => {
       const current = currentValue ?? initialStageSelection;
       if (current.includes(id)) return current.filter((item) => item !== id);
       if (current.length >= MAX_SEED_PACKETS) return current;
-      return stageRosterConfigured
-        ? normalizeStageSeedLoadout([...current, id], selectionUnlocked)
-        : normalizeSeedLoadout([...current, id], selectionUnlocked);
+      return normalizeStageSeedLoadout([...current, id], selectionUnlocked);
     });
   }
 
   function enterBattle() {
-    const safeLoadout = stageRosterConfigured
-      ? normalizeStageSeedLoadout(activeSelected, selectionUnlocked)
-      : normalizeSeedLoadout(activeSelected, selectionUnlocked);
+    const safeLoadout = normalizeStageSeedLoadout(activeSelected, selectionUnlocked);
     try {
-      const storageKey = stageRosterConfigured
-        ? "farmVsMonsters.selectedPlants.stage." + (stageParam === null ? 1 : Number(stageParam))
-        : SEED_LOADOUT_STORAGE_KEY;
+      const storageKey = "farmVsMonsters.selectedPlants.stage." + (stageParam === null ? 1 : Number(stageParam));
       window.localStorage.setItem(storageKey, JSON.stringify(safeLoadout));
       setSaveError(false);
     } catch {
@@ -197,7 +146,7 @@ export default function GamePage() {
       <div className="seed-selection-heading">
         <span className="seed-selection-eyebrow">{t("BEFORE THE BATTLE")}</span>
         <h1 id="seed-selection-title">{t("Choose your seed packets")}</h1>
-        <p>{stageRosterConfigured ? (arabic ? "اختر من نباتات هذه المرحلة فقط. كل نبات أضفته مفتوح تلقائياً، وتظهر علامة القفل فقط على ما أغلقته من الاستديو." : "Choose from this stage’s plants only. Added plants are unlocked by default; a lock appears only on plants you locked in Studio.") : t("Build your battle loadout. You can bring up to six plants, and your two starter packets must stay selected.")}</p>
+        <p>{arabic ? "اختر من نباتات المرحلة التي يديرها Studio فقط." : "Choose only from this stage’s Studio-managed plant roster."}</p>
       </div>
 
       <div className="seed-selection-status">
@@ -206,16 +155,16 @@ export default function GamePage() {
       </div>
 
       <div className="seed-packet-grid">
-        {!stageEncounterReady ? <p>{arabic ? "جارٍ تحميل نباتات المرحلة…" : "Loading stage plants…"}</p> : (stageRosterConfigured ? stagePackets : PLANT_PACKETS).map((plant) => {
+        {!stageEncounterReady ? <p>{arabic ? "جارٍ تحميل نباتات المرحلة…" : "Loading stage plants…"}</p> : !stageRosterConfigured ? <p>{arabic ? "لم يجهّز Studio تشكيلة نباتات لهذه المرحلة بعد." : "Studio has not configured a plant roster for this stage yet."}</p> : stagePackets.map((plant) => {
           const isUnlocked = selectionUnlocked.includes(plant.id);
           const isSelected = activeSelected.includes(plant.id);
-          const isRequired = !stageRosterConfigured && (plant.id === "radish" || plant.id === "mushroom");
+          const isRequired = false;
           return <button
             type="button"
             key={plant.id}
             className={`seed-choice-card ${isSelected ? "is-selected" : ""} ${!isUnlocked ? "is-locked" : ""}`}
             onClick={() => togglePacket(plant.id)}
-            disabled={!ready || !isUnlocked || isRequired}
+            disabled={!stageEncounterReady || !stageRosterConfigured || !isUnlocked || isRequired}
             aria-pressed={isSelected}
             aria-label={`${arabic ? plant.ar : plant.en}: ${isSelected ? t("Selected") : t("Not selected")}`}
           >
@@ -225,7 +174,7 @@ export default function GamePage() {
             <small>{arabic ? plant.roleAr : plant.roleEn}</small>
             <span className="seed-choice-cost">🍄 {plant.cost}</span>
             {isRequired && <span className="seed-required-label">{t("STARTER")}</span>}
-            {!isUnlocked && <span className="seed-locked-label">{stageRosterConfigured ? (arabic ? "مقفولة في إعدادات المرحلة" : "Locked in stage settings") : t("Unlock through campaign")}</span>}
+            {!isUnlocked && <span className="seed-locked-label">{arabic ? "مقفولة في إعدادات المرحلة" : "Locked in stage settings"}</span>}
           </button>;
         })}
       </div>
@@ -233,7 +182,7 @@ export default function GamePage() {
       <div className="seed-selection-footer">
         <div className="seed-selection-tip"><span>🌱</span>{t("Tip: bring an attacker, an energy producer, and a mix of support plants.")}</div>
         <div className="seed-selection-actions">
-          <button type="button" className="seed-start-button seed-start-button-clay" onClick={enterBattle} disabled={!ready || activeSelected.length < 2}>
+          <button type="button" className="seed-start-button seed-start-button-clay" onClick={enterBattle} disabled={!stageEncounterReady || !stageRosterConfigured || activeSelected.length < 1}>
             <span aria-hidden="true">⚔️</span>{t("Enter the battlefield")}
           </button>
         </div>
