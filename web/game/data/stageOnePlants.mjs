@@ -67,18 +67,6 @@ export const STAGE_ONE_PLANTS = Object.freeze([
     stats: ["Slow effect", "Single target"], statsAr: ["تأثير إبطاء", "هدف واحد"]
   },
   {
-    id: "double-radish",
-    assetPath: null, plannedAssetPath: "/assets/plants/double-radish.png",
-    name: "Twin Radish",
-    nameAr: "الفجل المزدوج",
-    role: "Double projectile attacker",
-    roleAr: "مهاجم بمقذوفين",
-    description: "Fires two thorn volleys in quick succession for stronger lane pressure.",
-    descriptionAr: "يطلق دفعتين من الأشواك بسرعة لزيادة قوة الدفاع في المسار.",
-    energyCost: 95, coinPrice: 230, status: "planned", implemented: false, purchasable: false, image: null,
-    stats: ["Double volley", "High damage"], statsAr: ["دفعة مزدوجة", "ضرر مرتفع"]
-  },
-  {
     id: "pumpkin-guard",
     assetPath: "/assets/plants/pumpkin.png",
     name: "Pumpkin Guard",
