@@ -1,7 +1,8 @@
 import { PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY } from "./phaseOneCombatContract.mjs";
 import { resolveEnergyPickup, resolveMonsterArchetype } from "./combatSimulation.mjs";
 
-// Thirty Monster 01 enemies across five guided onboarding waves.
+// Stage pacing and shared energy limits are game-system rules; plant definitions
+// and stage rosters are owned by Studio.
 export { PHASE_ONE_WAVE_SIZES };
 export const PHASE_ONE_TOTAL_MONSTERS = PHASE_ONE_WAVE_SIZES.reduce((sum, count) => sum + count, 0);
 export const CAMPAIGN_STAGE_COUNT = 10;
@@ -15,6 +16,7 @@ export const INITIAL_ENERGY = PHASE_ONE_ENERGY.initial;
 export const MAX_ENERGY = PHASE_ONE_ENERGY.maximum;
 export const MONSTER_KILL_COIN_REWARD = PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins;
 export const collectEnergy = resolveEnergyPickup;
+
 export function isWaveComplete(spawnedCount, waveSize, livingMonsterCount) {
   return spawnedCount >= waveSize && livingMonsterCount === 0;
 }
@@ -24,7 +26,6 @@ export function isPhaseOneVictory(wave, totalWaves, spawnedCount, waveSize, livi
 }
 
 export const monsterArchetypeFor = resolveMonsterArchetype;
-
 
 export const PROGRESSION_STORAGE_KEY = "farmVsMonsters.progression.v1";
 export const PROGRESSION_DATA_VERSION = 1;
@@ -36,7 +37,6 @@ export function normalizeCoins(value) {
 }
 
 // Device storage is player-controlled and must never be treated as currency.
-// Until server-verified rewards are available, local play has no coin balance.
 export function loadSavedCoins(_storage) {
   return 0;
 }
@@ -46,38 +46,8 @@ export function saveCoins(_storage, _value) {
   return false;
 }
 
-// Pure purchase transaction: prices come from the approved plant catalog/UI,
-// never from an implicit fallback. This keeps currency rules testable before
-// the final roster and its prices are approved.
-export function purchasePlant({ coins, plantId, price, unlockedPlantIds = [] } = {}) {
-  const balance = normalizeCoins(coins);
-  if (!Array.isArray(unlockedPlantIds)) {
-    return { ok: false, reason: "invalid-unlocks", coins: balance, unlockedPlantIds: [] };
-  }
-  const id = typeof plantId === "string" ? plantId.trim() : "";
-  if (!id) return { ok: false, reason: "invalid-plant", coins: balance, unlockedPlantIds: [...unlockedPlantIds] };
-  if (unlockedPlantIds.includes(id)) {
-    return { ok: false, reason: "already-unlocked", coins: balance, unlockedPlantIds: [...unlockedPlantIds] };
-  }
-  if (!Number.isSafeInteger(price) || price <= 0) {
-    return { ok: false, reason: "invalid-price", coins: balance, unlockedPlantIds: [...unlockedPlantIds] };
-  }
-  if (balance < price) {
-    return { ok: false, reason: "insufficient-coins", coins: balance, unlockedPlantIds: [...unlockedPlantIds] };
-  }
-  return {
-    ok: true,
-    reason: "purchased",
-    coins: balance - price,
-    unlockedPlantIds: [...unlockedPlantIds, id]
-  };
-}
-
-
 export const CAMPAIGN_PROGRESS_KEY = "farmVsMonsters.campaignProgress.v1";
 
-// Stage access is not granted from editable browser storage. A future trusted
-// cloud progression response must authorize each stage before it is entered.
 export function loadUnlockedStage(_storage) {
   return 1;
 }
@@ -92,18 +62,9 @@ function readCampaignProgress(storage) {
   }
 }
 
-// Only starter plants are available until unlocks are granted by a trusted
-// server-side completion flow. Browser storage is never proof of ownership.
-// Client-side victory claims are not authoritative and cannot unlock rewards.
-export function unlockPlantReward(_storage, _completedStage) {
-  return false;
-}
-
-// A browser-reported victory cannot authorize campaign progression.
 export function unlockNextStage(_storage, _completedStage) {
   return false;
 }
-
 
 export function loadDiscoveredMonsterIds(storage) {
   const data = readCampaignProgress(storage);
