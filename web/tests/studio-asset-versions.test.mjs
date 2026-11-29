@@ -142,3 +142,22 @@ test("clone, revision snapshots, and restore preserve independent skeletal rig p
   restored.rigProfile.bones[1].x = 50;
   assert.equal(edited.versions[0].rigProfile.bones[1].x, 10);
 });
+
+
+test("version snapshots and restore preserve effect anchors and projectile impact anchors independently", () => {
+  const source = {
+    id: "anchor-monster", type: "monster", path: "/assets/monsters/anchor-monster.png", revision: 1,
+    effectAnchors: { burn: { x: 0.25, y: 0.35 } },
+    projectileImpactAnchor: { x: 0.8, y: 0.62 }
+  };
+  const edited = createStudioAssetRevision(source, {
+    ...source, revision: 2,
+    effectAnchors: { burn: { x: 0.5, y: 0.5 } },
+    projectileImpactAnchor: { x: 0.2, y: 0.1 }
+  });
+  assert.deepEqual(edited.versions[0].effectAnchors, source.effectAnchors);
+  assert.deepEqual(edited.versions[0].projectileImpactAnchor, source.projectileImpactAnchor);
+  const restored = restoreStudioAssetRevision(edited, 1);
+  assert.deepEqual(restored.effectAnchors, source.effectAnchors);
+  assert.deepEqual(restored.projectileImpactAnchor, source.projectileImpactAnchor);
+});
