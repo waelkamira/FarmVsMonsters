@@ -1,12 +1,10 @@
 const PLANT_ID_ALIASES = Object.freeze({
-  "radish-level-1": "radish",
   "energy-mushroom": "mushroom",
   "pumpkin-level-1": "pumpkin",
   "pineapple-level-1": "pineapple",
   "hazelnut-level-1": "hazelnut",
   "mango-level-1": "mango",
   "snow-thrower-level-1": "snow-thrower",
-  "electric-mushroom-level-1": "electric-mushroom",
 });
 
 export function canonicalPlantId(id) {
