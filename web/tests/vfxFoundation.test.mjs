@@ -1,9 +1,8 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { VFXRegistry } from "../game/vfx/VFXRegistry.mjs";
 import { createDefaultVFXRegistry } from "../game/vfx/createDefaultVFXRegistry.mjs";
-import { getPlantVFXProfile } from "../game/vfx/PlantVFXProfiles.mjs";
-import { getProjectileVFXProfile } from "../game/vfx/ProjectileVFXProfiles.mjs";
 import { VFXManager } from "../game/vfx/VFXManager.mjs";
 import { VFXRenderer } from "../game/vfx/rendering/VFXRenderer.mjs";
 import { VFXEventBus } from "../game/vfx/core/VFXEventBus.mjs";
@@ -18,14 +17,10 @@ test("VFXRegistry registers, retrieves, and rejects duplicate effect IDs", () =>
   assert.throws(() => registry.register("test-hit", definition), /already registered/);
 });
 
-test("all supported plants have profiles and projectile plants have projectile profiles", () => {
-  for (const type of ["radish", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
-    assert.ok(getPlantVFXProfile(type), type);
-  }
-  for (const type of ["radish", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
-    assert.ok(getProjectileVFXProfile(type), type);
-  }
-  assert.equal(getPlantVFXProfile("unknown"), null);
+test("plant effects are resolved from Studio assignments rather than static plant ID maps", () => {
+  const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(scene, /effectIdsForPlantType\(type\)[\s\S]*?resolveAssignedEffectIds\(\{ studioEntry: studioPlant \}\)/);
+  assert.doesNotMatch(scene, /builtinPlantType|getPlantVFXProfile|getProjectileVFXProfile/);
 });
 
 test("default registry contains profile effects without duplicate registration", () => {
