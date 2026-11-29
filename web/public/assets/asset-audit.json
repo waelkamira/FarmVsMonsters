@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T23:09:52.899Z",
-  "assetCount": 135,
-  "totalBytes": 20845862,
+  "generatedAt": "2026-11-29T22:23:22.592Z",
+  "assetCount": 113,
+  "totalBytes": 10040522,
   "groups": {
     "audio": {
-      "assetCount": 47,
-      "totalBytes": 370668
+      "assetCount": 45,
+      "totalBytes": 349309
     },
     "backgrounds": {
       "assetCount": 2,
@@ -16,10 +16,6 @@
       "assetCount": 10,
       "totalBytes": 5918254
     },
-    "characters/monsters": {
-      "assetCount": 1,
-      "totalBytes": 850606
-    },
     "items/currency": {
       "assetCount": 2,
       "totalBytes": 604713
@@ -27,14 +23,6 @@
     "items/ui": {
       "assetCount": 21,
       "totalBytes": 3010548
-    },
-    "plants": {
-      "assetCount": 15,
-      "totalBytes": 9857385
-    },
-    "projectiles": {
-      "assetCount": 4,
-      "totalBytes": 75990
     },
     "vfx-icons": {
       "assetCount": 33,
@@ -48,14 +36,7 @@
       "bytes": 632940
     }
   ],
-  "largeFiles": [
-    {
-      "key": "pineapple-level-1",
-      "url": "/assets/plants/pineapple-level-1.png",
-      "type": "spritesheet",
-      "bytes": 1910895
-    }
-  ],
+  "largeFiles": [],
   "spritesheets": [
     {
       "key": "farmer-attack",
@@ -154,28 +135,6 @@
       "frameConfig": {
         "frameWidth": 170,
         "frameHeight": 170
-      }
-    },
-    {
-      "key": "hazelnut-level-1",
-      "url": "/assets/plants/hazelnut-level-1.png",
-      "bytes": 1115104,
-      "frameConfig": {
-        "frameWidth": 341,
-        "frameHeight": 341,
-        "margin": 0,
-        "spacing": 0
-      }
-    },
-    {
-      "key": "pineapple-level-1",
-      "url": "/assets/plants/pineapple-level-1.png",
-      "bytes": 1910895,
-      "frameConfig": {
-        "frameWidth": 418,
-        "frameHeight": 418,
-        "margin": 0,
-        "spacing": 0
       }
     }
   ]
