@@ -71,20 +71,6 @@
       ],
       "plants": [
         {
-          "id": "mushroom",
-          "count": 20,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
-        },
-        {
-          "id": "hazelnut-level-1",
-          "count": 20,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
-        },
-        {
           "id": "slingshot-walnut-plant-level-1",
           "count": 20,
           "visible": true,
