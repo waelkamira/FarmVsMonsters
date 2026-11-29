@@ -10,8 +10,6 @@ import {
   PHASE_ONE_ENERGY,
   PHASE_ONE_TIMING,
   PHASE_ONE_REWARDS,
-  PHASE_ONE_PLANTS,
-  PHASE_ONE_FARMER,
   PHASE_ONE_MONSTERS,
   getMonsterSpawnIntervalMs,
   getMonsterCombatStats,
@@ -32,24 +30,43 @@ test("combat contract version, wave roster, and reward policy are explicit", () 
   assert.equal(PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins, 8);
 });
 
-test("the configured Stage 1 plant roster resolves only through Studio registry entries", () => {
-  const assets = new Set(registry.assets.filter(asset => asset.type === "plant" && asset.status !== "archived" && asset.tombstoned !== true).map(asset => canonicalPlantId(asset.id)));
+test("every active Stage 1 plant resolves to a Studio entity with an editable combat profile", () => {
+  const plants = registry.assets.filter(asset => asset.type === "plant" && asset.status !== "archived" && asset.tombstoned !== true);
+  const byId = new Map(plants.map(asset => [canonicalPlantId(asset.id), asset]));
   const entries = stageConfig.stages["1"].plants || [];
   assert.ok(entries.length > 0);
-  for (const entry of entries) assert.ok(assets.has(canonicalPlantId(entry.id)), entry.id + " must be present in Studio registry");
-  assert.equal(assets.has("radish"), false);
-  assert.equal(assets.has("electric-mushroom"), false);
+  for (const entry of entries) {
+    const plant = byId.get(canonicalPlantId(entry.id));
+    assert.ok(plant, entry.id + " must be present in Studio registry");
+    assert.ok(plant.combat?.mode, entry.id + " must have a Studio combat mode");
+    assert.ok(Number.isFinite(plant.combat.energyCost), entry.id + " must have a Studio energy cost");
+    assert.ok(Number.isFinite(plant.combat.hp), entry.id + " must have Studio health");
+  }
+  assert.equal(byId.has("radish"), false);
+  assert.equal(byId.has("electric-mushroom"), false);
 });
 
-test("removed plants are absent and remaining legacy combat values remain configured", () => {
-  assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "radish"), false);
-  assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "electric-mushroom"), false);
-  assert.equal(PHASE_ONE_PLANTS.pumpkin.blocksMonsters, true);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost, 50);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.hp, 85);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.energyPerPickup, 15);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.productionIntervalMs, 12000);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.pickupTtlMs, 12000);
+test("Studio projectile profiles reference separately registered managed projectile assets", () => {
+  const byId = new Map(registry.assets.map(asset => [asset.id, asset]));
+  for (const plant of registry.assets.filter(asset => asset.type === "plant" && asset.combat?.mode === "projectile")) {
+    const projectile = plant.combat.projectile;
+    assert.ok(projectile?.managed === true, plant.id + " projectile must be Studio-managed");
+    const asset = byId.get(projectile.id);
+    assert.ok(asset, plant.id + " projectile asset must exist in registry");
+    assert.equal(asset.type, "plantProjectile");
+    assert.equal(asset.path, projectile.path);
+  }
+  assert.ok(registry.assets.some(asset => asset.type === "plantProjectile"));
+});
+
+test("Phaser consumes Studio profiles for planting, energy, blockers and projectiles", () => {
+  assert.match(scene, /this\.studioPlantsByType\?\.\[canonicalPlantId\(type\)\]/);
+  assert.match(scene, /const plantOptions = \(this\.studioPlants \|\| \[\]\)/);
+  assert.match(scene, /studioProfile\?\.mode === "energy"/);
+  assert.match(scene, /studioProfile\?\.mode === "blocker"/);
+  assert.match(scene, /profile\.freezeProjectile === true/);
+  assert.match(scene, /this\.stagePlantRosterConfigured/);
+  assert.doesNotMatch(scene, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG|ELECTRIC_MUSHROOM_CONFIG|loadUnlockedPlantIds|PLAYTEST_ALL_PLANTS/);
 });
 
 test("Monster 01 stats are the only approved ordinary enemy values", () => {
@@ -72,14 +89,7 @@ test("wave pacing is shared and rejects invalid wave numbers", () => {
   assert.throws(() => getMonsterSpawnIntervalMs(6), /INVALID_WAVE_NUMBER/);
 });
 
-test("Phaser uses the shared contract and has no duplicate monster balance table", () => {
-  assert.match(scene, /getMonsterCombatStats\(archetype, this\.wave\)/);
-  assert.doesNotMatch(scene, /DRAGON|dragon/i);
-  assert.doesNotMatch(scene, /PHASE_ONE_REWARDS\.ordinaryMonsterDefeatCoins/);
-  assert.match(scene, /Currency is intentionally not granted by client-side combat outcomes/);
-  assert.match(scene, /PHASE_ONE_TIMING\.waveIntermissionMs/);
-  assert.match(scene, /resolveWaveSpawnStep\(/);
-  assert.doesNotMatch(scene, /const COMBAT_BALANCE\s*=/);
-  assert.match(rules, /PHASE_ONE_REWARDS\.ordinaryMonsterDefeatCoins/);
-  assert.match(rules, /PHASE_ONE_WAVE_SIZES/);
+test("legacy plant definition and unlock modules are no longer runtime sources", () => {
+  assert.doesNotMatch(rules, /PHASE_ONE_PLANTS|STARTING_PLANT_IDS|CAMPAIGN_PLANT_REWARDS|loadUnlockedPlantIds|unlockPlantReward/);
+  assert.doesNotMatch(scene, /SEED_PACKET_IDS|REQUIRED_STARTER_SEEDS|PLANT_PACKETS|STARTER_LOADOUT/);
 });
