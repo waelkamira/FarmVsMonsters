@@ -16,6 +16,11 @@ export const MONSTER_REACTION_PROFILES = freeze({
 });
 
 export const PLANT_EVOLUTION_PROFILES = freeze({
+  mushroom: freeze({ stages: freeze([
+    freeze({ level: 1, title: "Energy Sprout", visual: "soft glowing cap", unlock: "base" }),
+    freeze({ level: 2, title: "Sunlit Cap", visual: "brighter cap and gentle energy motes", unlock: "visual-upgrade" }),
+    freeze({ level: 3, title: "Harvest Beacon", visual: "signature energy pulse", unlock: "signature-ability" })
+  ]) }),
   pumpkin: freeze({ stages: freeze([
     freeze({ level: 1, title: "Patch Guard", visual: "simple protective shell", unlock: "base" }),
     freeze({ level: 2, title: "Bark Armor", visual: "visible layered shell and staged damage marks", unlock: "visual-upgrade" }),
