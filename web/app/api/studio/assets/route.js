@@ -108,7 +108,7 @@ function releaseAssetFingerprint(asset){
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
   spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,flipX:asset?.flipX,
-  effects:asset?.effects,effectAnchors:asset?.effectAnchors,stateAnimations:asset?.stateAnimations
+  effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
 }
@@ -704,7 +704,7 @@ export async function PATCH(req){
   const catalog=catalogDocument?JSON.parse(catalogDocument.content):(isMonster?{version:1,monsters:[]}:isBackground?{version:1,backgrounds:[]}:{version:1,plants:[]});
   const publishedAt=new Date().toISOString();
   const publishedRecord=isMonster
-   ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},stateAnimations:asset.stateAnimations||{},publishedAt}
+   ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},projectileImpactAnchor:asset.projectileImpactAnchor||null,stateAnimations:asset.stateAnimations||{},publishedAt}
    :isBackground?{id:asset.id,name:asset.name,path:asset.path,filename:asset.filename,publishedAt}
    :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.columns||1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},stateAnimations:asset.stateAnimations||{},publishedAt};
   const collectionKey=isMonster?"monsters":isBackground?"backgrounds":"plants";
