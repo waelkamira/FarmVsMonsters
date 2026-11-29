@@ -5,26 +5,23 @@ import { readFileSync } from "node:fs";
 const page = readFileSync(new URL("../app/monsters/page.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../app/game-glass-theme.css", import.meta.url), "utf8");
 
-test("monster bestiary uses its dedicated compact glass-codex layout", () => {
+test("monster codex uses the published Studio catalog and its real combat profiles", () => {
+  assert.match(page, /fetch\("\/assets\/studio-monster-catalog\.json"/);
+  assert.match(page, /data\?\.monsters/);
+  assert.match(page, /asset\.monsterProfile/);
+  assert.match(page, /monster\.hp/);
+  assert.match(page, /monster\.plantDamage/);
   assert.match(page, /className="monster-codex"/);
   assert.match(page, /monster-codex-grid/);
-  assert.match(page, /monster-entry/);
+  assert.match(page, /monster-codex-card/);
   assert.match(styles, /\.monster-codex\{/);
-  assert.match(styles, /\.monster-entry\{/);
-  assert.match(styles, /\.monster-future-grid\{/);
+  assert.doesNotMatch(page, /STAGE_ONE_MONSTERS|FUTURE_MONSTERS|MONSTER_ROSTER_TOTAL|loadDiscoveredMonsterIds/);
 });
 
-test("monster discovery remains backed by the existing persistent discovery rules", () => {
-  assert.match(page, /loadDiscoveredMonsterIds\(window\.localStorage\)/);
-  assert.match(page, /subscribeToBrowserStorage/);
-  assert.match(page, /discoveredIds\.includes\(monster\.id\)/);
-  assert.match(page, /STAGE_ONE_MONSTERS\.map/);
-});
-
-test("future monster placeholders remain non-playable catalog entries", () => {
-  assert.match(page, /FUTURE_MONSTERS\.map/);
-  assert.match(page, /not playable|not active enemies/i);
-  assert.doesNotMatch(page, /unlockMonster|purchaseMonster|spawnMonster/);
+test("monster codex contains no static future monster placeholders or campaign unlock path", () => {
+  assert.match(page, /No published, battle-ready Studio monsters/);
+  assert.match(page, /Studio is the only source of monster identity/);
+  assert.doesNotMatch(page, /not playable|not active enemies|unlockMonster|purchaseMonster|spawnMonster/);
 });
 
 test("bestiary keeps navigation to plant codex and seed selection", () => {
