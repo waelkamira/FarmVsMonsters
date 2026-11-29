@@ -218,7 +218,10 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   if (codeReferences.length) blockers.push("Static code references require review or cleanup before deletion.");
   const isAutomaticallyCleanableIndexReference = (reference) => {
     const source = String(reference?.source || "");
-    if (/asset-manifest|asset-audit/.test(source)) return true;
+    if (/asset-manifest|asset-audit/.test(source)) {
+      return String(reference?.path || "").endsWith(".url") &&
+        candidateFiles.includes(reference?.record?.url);
+    }
     return /studio-(?:plant|monster|background)-catalog/.test(source) &&
       reference?.relation === "published-catalog-entity";
   };
