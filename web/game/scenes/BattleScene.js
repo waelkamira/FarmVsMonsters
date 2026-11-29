@@ -3278,7 +3278,7 @@ export default class BattleScene extends Scene {
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row,
-      studioMonsterId: studioMonster.id, monsterProfile: studioMonster.monsterProfile,
+      studioMonsterId: studioMonster.id, monsterProfile: studioMonster.monsterProfile, combatProfile: profile,
       hp, speed, localX: SPAWN_LOCAL_X
     });
     return monsterRecord;
