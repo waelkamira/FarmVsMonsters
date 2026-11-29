@@ -183,10 +183,13 @@ export default class StudioInteractionScene extends Scene {
       if (!this.sys.isActive() || !defender.sprite?.active) return;
       const bounds = defender.sprite.getBounds();
       const effectId = hitEffectIds[0] || damagedEffectIds[0];
-      const anchor = this.previewData?.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null);
-      const point = resolveEffectAnchorPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, anchor || DEFAULT_EFFECT_ANCHOR) || { x: bounds.centerX, y: bounds.centerY };
-      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} });
-      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} });
+      const anchor = this.previewData?.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null) || DEFAULT_EFFECT_ANCHOR;
+      const targetBounds = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+      const point = resolveEffectAnchorPoint(targetBounds, anchor) || { x: bounds.centerX, y: bounds.centerY };
+      const effectAnchors = { ...(defender.asset.effectAnchors || {}) };
+      for (const id of [...hitEffectIds, ...damagedEffectIds]) effectAnchors[id] = anchor;
+      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors });
+      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors });
       if (defender.stateInfo) {
         defender.sprite.setVisible(false);
         const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(true);
@@ -202,7 +205,7 @@ export default class StudioInteractionScene extends Scene {
       const profile = attacker.asset.combat || {};
       const launch = getProjectileLaunchPoint({ laneX: attacker.sprite.x + 48, laneY: attacker.sprite.y - 20, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
       const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
-      if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: launch.x, y: launch.y, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
+      if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: launch.x, y: launch.y, view: attacker.sprite, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.projectileSprite.setPosition(launch.x, launch.y).setVisible(true);
       const state = { progress: 0 };
       this.tweens.add({ targets: state, progress: 1, duration: clamp(65000 / Math.max(80, Number(profile.projectileSpeed) || 360), 360, 1200), ease: "Linear", onUpdate: () => {
@@ -217,7 +220,7 @@ export default class StudioInteractionScene extends Scene {
       }, onComplete: () => { this.projectileSprite?.setVisible(false); hit(); } });
     } else {
       const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
-      if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: attacker.sprite.x + attacker.direction * 42, y: attacker.sprite.y - 24, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
+      if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: attacker.sprite.x + attacker.direction * 42, y: attacker.sprite.y - 24, view: attacker.sprite, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.time.delayedCall(attackDuration * 0.35, hit);
     }
     this.time.delayedCall(attackDuration, () => {
