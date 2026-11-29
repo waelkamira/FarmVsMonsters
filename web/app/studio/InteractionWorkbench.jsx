@@ -38,7 +38,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
   const [anchorMessage,setAnchorMessage]=useState("");
   const attacker = direction === "plant-attacks" ? (asset.type === "plant" ? asset : selected) : (asset.type === "monster" ? asset : selected);
   const defender = direction === "plant-attacks" ? (asset.type === "monster" ? asset : selected) : (asset.type === "plant" ? asset : selected);
-  const target = defender;
+  const target = defender || asset;
   const impactEffectId=target?.effects?.[0] || "stun-stars";
   const attackLabel = direction === "plant-attacks" ? "النبتة تضرب الوحش" : "الوحش يضرب النبتة";
   useEffect(()=>{setHitAnchor(target?.effectAnchors?.[impactEffectId] || {x:0.5,y:0.5});setAnchorMessage("");},[target?.id,impactEffectId]);
