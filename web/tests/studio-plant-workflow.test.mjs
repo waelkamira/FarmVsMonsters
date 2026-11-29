@@ -135,9 +135,9 @@ test("seed selection and Phaser runtime load the live authenticated Studio testi
   assert.match(selector, /api\/studio\/assets\?catalog=testing/);
   assert.match(battleScene, /studio-plant-catalog\.json/);
   assert.match(battleScene, /api\/studio\/assets\?catalog=testing/);
-  assert.match(battleScene, /const testingTypes = \(this\.studioPlants \|\| \[\]\)/);
-  assert.match(battleScene, /\.filter\(\(plant\) => plant\.testOnly\)/);
-  assert.match(battleScene, /normalizeSeedLoadout\(preferredLoadout/);
+  assert.match(selector, /filter\(plant => Boolean\(plant\.combat\?\.mode\)\)/);
+  assert.match(battleScene, /const plantOptions = \(this\.studioPlants \|\| \[\]\)/);
+  assert.doesNotMatch(battleScene, /normalizeSeedLoadout|ALL_PLAYTEST_PLANT_IDS|loadUnlockedPlantIds/);
   assert.match(battleScene, /studioPlantsByType/);
   assert.match(battleScene, /spawnStudioEnergy/);
   assert.match(battleScene, /fireThornProjectile/);
