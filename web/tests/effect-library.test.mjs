@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  DEFAULT_PLANT_EFFECTS, EFFECT_LIBRARY, EFFECT_SHAPES, EFFECT_TRIGGERS, MAX_EFFECTS_PER_ASSET,
+  EFFECT_LIBRARY, EFFECT_SHAPES, EFFECT_TRIGGERS, MAX_EFFECTS_PER_ASSET,
   getEffect, isKnownEffectId, listEffects, normalizeEffectIds
 } from "../game/vfx/effects/effectLibrary.mjs";
 import { effectsForTrigger, resolveAssignedEffectIds, validateEffectSelection } from "../game/vfx/effects/effectAssignments.mjs";
@@ -94,13 +94,15 @@ test("validateEffectSelection accepts good input and rejects bad input with an A
   }
 });
 
-test("studio entries use their own list; built-in plants use defaults; others get none", () => {
+test("only Studio assets can own effect assignments; no built-in plant defaults remain", () => {
   assert.deepEqual(resolveAssignedEffectIds({ studioEntry: { effects: ["burn", "ghost"] } }), ["burn"]);
-  assert.deepEqual(resolveAssignedEffectIds({ studioEntry: { effects: [] }, builtinPlantType: "snow-thrower" }), []);
-  assert.deepEqual(resolveAssignedEffectIds({ builtinPlantType: "snow-thrower" }), ["freeze"]);
+  assert.deepEqual(resolveAssignedEffectIds({ studioEntry: { effects: [] } }), []);
   assert.deepEqual(resolveAssignedEffectIds({ studioEntry: {} }), []);
-  assert.deepEqual(resolveAssignedEffectIds({ builtinPlantType: "mushroom" }), []);
-  for (const ids of Object.values(DEFAULT_PLANT_EFFECTS)) for (const id of ids) assert.ok(getEffect(id));
+  assert.deepEqual(resolveAssignedEffectIds({}), []);
+  const library = fs.readFileSync("game/vfx/effects/effectLibrary.mjs", "utf8");
+  const assignments = fs.readFileSync("game/vfx/effects/effectAssignments.mjs", "utf8");
+  assert.doesNotMatch(library, /DEFAULT_PLANT_EFFECTS/);
+  assert.doesNotMatch(assignments, /builtinPlantType|DEFAULT_PLANT_EFFECTS/);
 });
 
 test("effectsForTrigger and listEffects filter by trigger and target type", () => {
