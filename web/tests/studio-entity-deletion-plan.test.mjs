@@ -105,3 +105,35 @@ test("deletion planning does not mutate supplied entities or stage data", () => 
   planDeletion(root.id, { assets });
   assert.deepEqual(assets, before);
 });
+
+test("managed manifest, audit, and the entity's own catalog record are cleanable indexes", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/studio-plant-catalog.json": { plants: [{ id: root.id, path: root.path }] },
+      "public/assets/asset-manifest.json": { assets: [{ url: root.path }] },
+      "public/assets/asset-audit.json": { largeFiles: [{ url: root.path }] }
+    }
+  });
+  assert.equal(plan.dataReferences.length, 3);
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
+test("a retained catalog record referencing the same file still blocks deletion", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/studio-plant-catalog.json": {
+        plants: [
+          { id: root.id, path: root.path },
+          { id: "another-plant", path: root.path }
+        ]
+      }
+    }
+  });
+  assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/studio-plant-catalog.json"));
+  assert.equal(plan.canDelete, false);
+});
