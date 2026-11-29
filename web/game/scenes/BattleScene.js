@@ -3264,7 +3264,7 @@ export default class BattleScene extends Scene {
       hitFlashGraphic: graphics, hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null,
       monster01Sprite, hitAnimUntil: 0, attackCooldown: 0,
       freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
-      freezeFullHoldMs: 0, freezeRecoveryMs: 0, iceBiteCooldownMs: 0,
+      freezeFullHoldMs: 0, freezeRecoveryMs: 0,
       frozenTextureKey: null, frozenAnimationKey: null, frozenSpriteSize: null,
       alive: true, view, dustTimer: 0,
       replayMoveElapsedMs: 0, replayMoveStartLocalX: SPAWN_LOCAL_X,
@@ -3315,13 +3315,8 @@ export default class BattleScene extends Scene {
       // Hold this creature's position and attack state for the brief impact
       // pause; all other actors and the shared battle clock keep progressing.
       if (monster.hitStopTimer) continue;
-      if (!iceEaters.has(monster)) {
-        monster.isEatingIce = false;
-        monster.iceTargetId = null;
-      }
-      if (monster.isEatingIce) continue;
       if (monster.freezeStage > 0) {
-        if (monster.freezeStage >= 5 && !iceEaters.size) {
+        if (monster.freezeStage >= 5) {
           if (monster.freezeFullHoldMs > 0) {
             monster.freezeFullHoldMs = Math.max(0, monster.freezeFullHoldMs - delta);
             if (monster.freezeFullHoldMs === 0) monster.freezeRecoveryMs = 10000;
