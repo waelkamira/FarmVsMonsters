@@ -4,7 +4,7 @@
 
 FarmVsMonsters is a colorful 2D farm-and-battle game built around a persistent farm, collectible plant defenders, tactical monster battles, progression, and exploration. The goal is a welcoming game for a broad family audience with enough strategic depth for experienced players.
 
-The active implementation is **Next.js + React + Phaser 3** in `web/`. The Godot project is paused and retained as reference only. Do not interpret older Unity/Godot prototype notes as the active technical direction.
+The active implementation is **Next.js + React + Phaser 3** in `web/`. Unity and Godot project trees have been removed. Phaser 3 in `web/` is the only supported game runtime.
 
 ## Core pillars
 
