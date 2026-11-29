@@ -12,13 +12,11 @@ import {
   INITIAL_ENERGY,
   MAX_ENERGY,
   MONSTER_KILL_COIN_REWARD,
-  MUSHROOM_PICKUP_TTL_MS,
+  ENERGY_PICKUP_TTL_MS,
   PROGRESSION_STORAGE_KEY,
   normalizeCoins,
   loadSavedCoins,
   saveCoins,
-  PUMPKIN_CONFIG,
-  MUSHROOM_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
@@ -80,21 +78,15 @@ test("campaign stage counts increase by one ordinary monster per stage", () => {
   assert.equal(ordinaryMonsterCountForStage(11), 0);
 });
 
-test("initial energy, plant costs, HP and mushroom production are centralized", () => {
+test("energy economy remains centralized while plant balance is owned by Studio", () => {
   assert.equal(INITIAL_ENERGY, 150);
   assert.equal(MAX_ENERGY, 300);
   assert.equal(MONSTER_KILL_COIN_REWARD, 8);
-  assert.deepEqual(
-    { cost: PUMPKIN_CONFIG.cost, hp: PUMPKIN_CONFIG.hp },
-    { cost: 75, hp: 520 }
-  );
-  assert.deepEqual(
-    { cost: MUSHROOM_CONFIG.cost, hp: MUSHROOM_CONFIG.hp, energy: MUSHROOM_CONFIG.energy, interval: MUSHROOM_CONFIG.productionInterval },
-    { cost: 50, hp: 85, energy: 15, interval: 12_000 }
-  );
-  assert.equal(MUSHROOM_PICKUP_TTL_MS, 12_000);
+  assert.equal(ENERGY_PICKUP_TTL_MS, 12_000);
+  const contract = readFileSync(resolve(here, "../game/rules/phaseOneCombatContract.mjs"), "utf8");
+  assert.doesNotMatch(contract, /PHASE_ONE_PLANTS|PHASE_ONE_PLANT_EVENT_TYPES/);
+  assert.doesNotMatch(rules, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|CAMPAIGN_PLANT_REWARDS|STARTING_PLANT_IDS/);
 });
-
 
 test("client-controlled storage cannot create or restore an authoritative coin balance", () => {
   const values = new Map([[PROGRESSION_STORAGE_KEY, JSON.stringify({ version: 1, coins: 999999 })]]);
@@ -156,7 +148,7 @@ test("energy collection never exceeds 300 and never grants negative energy", () 
 });
 
 test("energy plants use Studio-authored profiles and collectible expiry", () => {
-  assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
+  assert.match(scene, /this\.time\.delayedCall\(ENERGY_PICKUP_TTL_MS/);
   assert.match(scene, /spawnStudioEnergy\(plant, profile\.energyAmount\)/);
   assert.doesNotMatch(scene, /spawnMushroomEnergy|drawEnergyMushroom/);
 });
