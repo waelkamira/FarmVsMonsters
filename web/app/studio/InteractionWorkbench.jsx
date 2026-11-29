@@ -22,7 +22,7 @@ export default function InteractionWorkbench({ asset, assets }) {
     </label>
     <div className="studio-opponent-library" aria-label="اختيار الطرف المقابل">
       {candidates.map((item) => <button type="button" key={item.id} className={selected?.id===item.id?"selected":""} onClick={()=>{setSelectedId(item.id);setPlaying(false);}} title={item.name||item.id}>
-        <img src={item.previewUrl||item.path} alt="" /><span>{item.name||item.id}</span>
+        <span className="studio-opponent-thumb" role="img" aria-label={item.name||item.id} style={{backgroundImage:`url("${item.previewUrl||item.path}")`,backgroundSize:`${Math.max(1,Number(item.columns)||1)*100}% ${Math.max(1,Number(item.rows)||1)*100}%`}}/><span>{item.name||item.id}</span>
       </button>)}
       {!candidates.length && <p className="studio-detail-muted">لا توجد أصول {oppositeType==="monster"?"وحوش":"نباتات"} متاحة للاختيار في المكتبة.</p>}
     </div>
