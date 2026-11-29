@@ -2,7 +2,7 @@
 
 The active game is **Phaser 3 + Next.js + React**. This is the canonical development project. All gameplay features, art integration, balancing and playtesting happen here and are reviewed in Google Chrome on Windows.
 
-The Godot project in `../godot/` is paused and retained as a reference. Do not port new features to Godot while this decision is active.
+Legacy Unity and Godot project files have been removed. Phaser in this folder is the only supported game runtime.
 
 ## Start in Chrome (Windows)
 

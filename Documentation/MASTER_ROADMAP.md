@@ -1,6 +1,6 @@
 # FarmVsMonsters — Master Roadmap
 
-This roadmap supersedes older Unity/Godot-first plans. The active implementation is the Phaser 3 browser game in `web/`, hosted by Next.js and React. Work is staged by acceptance gates, not calendar promises.
+This roadmap describes the Phaser 3 browser game in `web/`, hosted by Next.js and React. Legacy engine projects and engine-specific CI have been removed. Work is staged by acceptance gates, not calendar promises.
 
 ## Phase 0 — Stabilize and audit the current project
 
@@ -84,7 +84,7 @@ Target content (subject to inventory audit): up to 10 usable plants, 6 monster a
 - Guilds, global chat, player marketplace, or complex live-ops infrastructure.
 - Large content volume before the first region is polished.
 - Paid user acquisition before retention and conversion are measured.
-- Rewriting the active Phaser game in Unity or Godot.
+- Introducing a second game engine or parallel gameplay implementation.
 
 ## Delivery rule
 
