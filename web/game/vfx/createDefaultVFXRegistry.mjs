@@ -3,14 +3,12 @@ import { PLANT_VFX_PROFILES } from "./PlantVFXProfiles.mjs";
 import { PROJECTILE_VFX_PROFILES } from "./ProjectileVFXProfiles.mjs";
 
 const PALETTES = Object.freeze({
-  radish: 0x9bdc72,
   mushroom: 0xf3bd73,
   pumpkin: 0xffa45d,
   pineapple: 0xffc45c,
   hazelnut: 0xb9824b,
   mango: 0xffd45b,
   "snow-thrower": 0xbcecff,
-  "electric-mushroom": 0x65d9ff
 });
 
 export function createDefaultVFXRegistry() {

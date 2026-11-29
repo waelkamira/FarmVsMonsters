@@ -6,19 +6,6 @@
  * under the plannedAssetPath and registered as assetPath only after it exists.
  */
 export const PLANT_PROJECTILE_DESIGNS = Object.freeze({
-  radish: {
-    kind: "projectile",
-    name: "Mini radish",
-    nameAr: "فجلة صغيرة",
-    assetPath: null,
-    plannedAssetPath: "/assets/projectiles/plants/mini-radish.png",
-    sourcePlant: "/assets/plants/radish-level-1.png",
-    shape: "small rounded radish bulb with two tiny green leaves",
-    palette: ["radish-red", "leaf-green", "soft-cream"],
-    impact: "small leafy burst",
-    scale: 0.34,
-    implemented: false
-  },
   "energy-mushroom": {
     kind: "resource",
     name: "Energy spore",
@@ -98,20 +85,6 @@ export const PLANT_PROJECTILE_DESIGNS = Object.freeze({
     impact: "compact pineapple impact burst",
     scale: 0.32,
     implemented: true
-  },
-  "double-radish": {
-    kind: "projectile",
-    name: "Twin mini radishes",
-    nameAr: "فجلتان صغيرتان",
-    assetPath: null,
-    plannedAssetPath: "/assets/projectiles/plants/twin-mini-radishes.png",
-    sourcePlant: null,
-    plannedSourcePlant: "/assets/plants/double-radish.png",
-    shape: "two miniature radishes launched as a paired volley",
-    palette: ["radish-red", "leaf-green", "cream"],
-    impact: "double leafy burst",
-    scale: 0.29,
-    implemented: false
   },
   "pumpkin-guard": {
     kind: "contact",
