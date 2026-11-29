@@ -24,6 +24,8 @@ test("asset details mount the interaction lab for plants and monsters", () => {
   assert.match(lab, /showAnchorEditor=\{false\}/);
   assert.match(picker, /showAnchorEditor = true/);
   assert.match(picker, /triggerFilter = null/);
+  assert.match(picker, /anchorTriggerFilter = null/);
+  assert.match(lab, /anchorTriggerFilter="fire"/);
   assert.match(lab, /triggerFilter="damaged"/);
   assert.match(lab, /إعادة الضبط/);
 });
