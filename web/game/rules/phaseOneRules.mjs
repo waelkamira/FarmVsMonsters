@@ -49,9 +49,7 @@ export function saveCoins(_storage, _value) {
   return false;
 }
 
-// Pure purchase transaction: prices come from the approved plant catalog/UI,
-// never from an implicit fallback. This keeps currency rules testable before
-// the final roster and its prices are approved.
+// Stage progression remains server-authorized; plant availability is authored in Studio.
 export function loadUnlockedStage(_storage) {
   return 1;
 }
@@ -90,7 +88,6 @@ export function recordMonsterDiscovery(storage, monsterId) {
       version: 1,
       unlockedStage: loadUnlockedStage(storage),
       completedStages: Array.isArray(current.completedStages) ? current.completedStages : [],
-      unlockedPlantIds: loadUnlockedPlantIds(storage),
       discoveredMonsterIds
     }));
     return true;
