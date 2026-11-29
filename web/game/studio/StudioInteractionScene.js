@@ -114,7 +114,6 @@ export default class StudioInteractionScene extends Scene {
     const idleInfo = this.makeFrames(asset, idle, path, "studio-" + role + "-" + hash(asset.id) + "-idle");
     const sprite = this.add.sprite(x, 218, idleInfo?.texture || this.texturesBySource.get(path), idleInfo?.firstFrame || 0);
     sprite.setDepth(2).setDisplaySize(116, 116).setFlipX(direction < 0);
-    const bounds = sprite.getBounds();
     const name = this.add.text(x, 282, asset.name || asset.id, { fontFamily: "Arial", fontSize: "13px", color: "#f4edcf", fontStyle: "bold", align: "center" }).setOrigin(0.5).setDepth(4);
     const attack = asset.animationProfile?.attack;
     const attackInfo = attack ? this.makeFrames(asset, attack, path, "studio-" + role + "-" + hash(asset.id) + "-attack") : null;
