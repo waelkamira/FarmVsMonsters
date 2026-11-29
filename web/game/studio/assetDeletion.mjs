@@ -83,7 +83,7 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
       if (stableIdMatch || pathMatch || (catalogEntityRecord && key === "id")) {
         const matchPath = `${path}.${key}`;
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
-        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: parent || value });
+        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: value });
       }
       walk(item, `${path}.${key}`, value);
     }
