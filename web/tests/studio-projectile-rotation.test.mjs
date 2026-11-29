@@ -60,3 +60,22 @@ test("Studio saves rotation settings and Phaser consumes them per projectile", (
   assert.match(battle, /getProjectileTrajectoryAngle/);
   assert.ok(battle.includes("shot.view.setRotation"));
 });
+
+
+test("automatic rotation includes the same endpoint correction used by the visible projectile path", () => {
+  const angle = getProjectileTrajectoryAngle({
+    mode: "auto", progress: 0.5, startX: 0, startY: 0, endX: 100, endY: 0,
+    correctionX: 0, correctionY: 100
+  });
+  assert.ok(Math.abs(angle - 45) < 0.1, "the rendered path rises toward its corrected endpoint");
+});
+
+test("Studio preview and Phaser runtime both use the shared world-space trajectory resolver", () => {
+  const editor = readFileSync(new URL("../app/studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(editor, /getProjectileTrajectoryPoint/);
+  assert.match(editor, /correctionX:headCorrection\.x,correctionY:headCorrection\.y/);
+  assert.match(battle, /getProjectileTrajectoryPoint/);
+  assert.match(battle, /studioPathStart/);
+  assert.match(battle, /studioCorrection/);
+});

@@ -68,6 +68,29 @@ export function getProjectileTrajectoryOffset({type="arc",progress=0,height=0,cu
 
 
 /**
+ * Resolve a projectile point in world coordinates. Studio preview and Phaser
+ * runtime must use this same interpolation so authored offsets, target
+ * correction, and the visible rotation all describe one path.
+ */
+export function getProjectileTrajectoryPoint({
+  progress = 0,
+  startX = 0,
+  startY = 0,
+  endX = 100,
+  endY = 0,
+  trajectory = {},
+  correctionX = 0,
+  correctionY = 0
+} = {}) {
+  const t = Math.min(1, Math.max(0, Number(progress) || 0));
+  const offset = getProjectileTrajectoryOffset({ ...trajectory, progress: t });
+  return {
+    x: Number(startX) + (Number(endX) - Number(startX)) * t + offset.x + (Number(correctionX) || 0) * t,
+    y: Number(startY) + (Number(endY) - Number(startY)) * t - offset.y + (Number(correctionY) || 0) * t
+  };
+}
+
+/**
  * Resolve the projectile's world-space muzzle point from the same lane anchor
  * and pixel offsets in both Studio and the Phaser battle runtime.
  */
@@ -93,7 +116,9 @@ export function getProjectileTrajectoryAngle({
   startX = 0,
   startY = 0,
   endX = 100,
-  endY = 0
+  endY = 0,
+  correctionX = 0,
+  correctionY = 0
 } = {}) {
   const t = Math.min(1, Math.max(0, Number(progress) || 0));
   const fixed = Number(fixedAngle) || 0;
@@ -115,13 +140,9 @@ export function getProjectileTrajectoryAngle({
   const sample = Math.min(1, Math.max(0.0001, t));
   const before = Math.max(0, sample - 0.001);
   const after = Math.min(1, sample + 0.001);
-  const pointAt = p => {
-    const offset = getProjectileTrajectoryOffset({ ...trajectory, progress: p });
-    return {
-      x: Number(startX) + (Number(endX) - Number(startX)) * p + offset.x,
-      y: Number(startY) + (Number(endY) - Number(startY)) * p - offset.y
-    };
-  };
+  const pointAt = p => getProjectileTrajectoryPoint({
+    progress: p, startX, startY, endX, endY, trajectory, correctionX, correctionY
+  });
   const a = pointAt(before), b = pointAt(after);
   const radians = Math.atan2(b.y - a.y, b.x - a.x);
   return radians * 180 / Math.PI + (Number(directionOffset) || 0);

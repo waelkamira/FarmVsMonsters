@@ -14,7 +14,7 @@ import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visua
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
-import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
+import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 
@@ -4761,23 +4761,34 @@ export default class BattleScene extends Scene {
       }
 
       shot.currentRow = shot.row;
-      const position = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType)
-        ? this.pineappleLanePoint(shot.localX, shot.row)
-        : this.lanePoint(shot.localX, shot.row);
+      const usesRaisedProjectileLane = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType);
+      const lanePointAt = localX => usesRaisedProjectileLane
+        ? this.pineappleLanePoint(localX, shot.row)
+        : this.lanePoint(localX, shot.row);
+      const position = lanePointAt(shot.localX);
       const studioProgress = shot.studioPlantId
         ? PhaserMath.Clamp((shot.localX - shot.startLocalX) / Math.max(1, shot.targetLocalX - shot.startLocalX), 0, 1)
         : 0;
-      const studioOffset = shot.studioPlantId
-        ? getProjectileTrajectoryOffset({type:shot.projectileTrajectoryType,progress:studioProgress,height:shot.projectileHeight,curveX:shot.projectileCurveX,curveY:shot.projectileCurveY,targetX:shot.projectileTargetOffsetX,targetY:shot.projectileTargetOffsetY,points:shot.projectilePathPoints})
-        : {x:0,y:0};
       const launchPoint = getProjectileLaunchPoint({ laneX: position.x, laneY: position.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
-      let projectileX = launchPoint.x + studioOffset.x;
-      let projectileY = launchPoint.y - studioOffset.y;
+      let projectileX = launchPoint.x;
+      let projectileY = launchPoint.y;
 
-      // Studio-authored trajectories terminate at the live monster's head.
-      // Preserve the authored curve, then progressively correct its endpoint
-      // so the final frame lands exactly on the target-authored impact point.
+      // Studio shots follow one world-space path: muzzle -> target lane anchor,
+      // plus the authored offsets and a linear correction to the monster's
+      // actual impact anchor. This is the same equation used by Studio preview.
       let studioImpactTarget = null;
+      let studioPathStart = null;
+      let studioPathEnd = null;
+      let studioCorrection = { x: 0, y: 0 };
+      const studioTrajectory = {
+        type: shot.projectileTrajectoryType,
+        height: shot.projectileHeight,
+        curveX: shot.projectileCurveX,
+        curveY: shot.projectileCurveY,
+        targetX: shot.projectileTargetOffsetX,
+        targetY: shot.projectileTargetOffsetY,
+        points: shot.projectilePathPoints
+      };
       if (shot.studioPlantId) {
         if (!shot.target?.alive || !shot.target.view?.active) {
           shot.alive = false;
@@ -4787,34 +4798,28 @@ export default class BattleScene extends Scene {
         const targetBounds = shot.target.view.getBounds();
         const authoredImpactAnchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
         const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, authoredImpactAnchor) || { x: targetBounds.centerX, y: targetBounds.top + Math.min(24, targetBounds.height * 0.2) };
-        const impactX = impactPoint.x;
-        const impactY = impactPoint.y;
-        const targetLanePosition = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType)
-          ? this.pineappleLanePoint(shot.targetLocalX, shot.row)
-          : this.lanePoint(shot.targetLocalX, shot.row);
-        const endOffset = getProjectileTrajectoryOffset({
-          type: shot.projectileTrajectoryType,
-          progress: 1,
-          height: shot.projectileHeight,
-          curveX: shot.projectileCurveX,
-          curveY: shot.projectileCurveY,
-          targetX: shot.projectileTargetOffsetX,
-          targetY: shot.projectileTargetOffsetY,
-          points: shot.projectilePathPoints
-        });
-        const targetLaunchPoint = getProjectileLaunchPoint({ laneX: targetLanePosition.x, laneY: targetLanePosition.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
-        const authoredEndX = targetLaunchPoint.x + endOffset.x;
-        const authoredEndY = targetLaunchPoint.y - endOffset.y;
-        const headCorrection = getProjectileHeadCorrection({
+        const targetLanePosition = lanePointAt(shot.targetLocalX);
+        const startLanePosition = lanePointAt(shot.startLocalX);
+        studioPathStart = getProjectileLaunchPoint({ laneX: startLanePosition.x, laneY: startLanePosition.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
+        studioPathEnd = getProjectileLaunchPoint({ laneX: targetLanePosition.x, laneY: targetLanePosition.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
+        const endOffset = getProjectileTrajectoryOffset({ ...studioTrajectory, progress: 1 });
+        studioCorrection = {
+          x: impactPoint.x - (studioPathEnd.x + endOffset.x),
+          y: impactPoint.y - (studioPathEnd.y - endOffset.y)
+        };
+        const worldPoint = getProjectileTrajectoryPoint({
           progress: studioProgress,
-          targetX: impactX,
-          targetY: impactY,
-          trajectoryEndX: authoredEndX,
-          trajectoryEndY: authoredEndY
+          startX: studioPathStart.x,
+          startY: studioPathStart.y,
+          endX: studioPathEnd.x,
+          endY: studioPathEnd.y,
+          trajectory: studioTrajectory,
+          correctionX: studioCorrection.x,
+          correctionY: studioCorrection.y
         });
-        projectileX += headCorrection.x;
-        projectileY += headCorrection.y;
-        studioImpactTarget = { x: impactX, y: impactY, progress: studioProgress };
+        projectileX = worldPoint.x;
+        projectileY = worldPoint.y;
+        studioImpactTarget = { x: impactPoint.x, y: impactPoint.y, progress: studioProgress };
       }
       const tangentAngle = getProjectileTrajectoryAngle({
         mode: shot.projectileRotationMode,
@@ -4822,19 +4827,13 @@ export default class BattleScene extends Scene {
         fixedAngle: shot.projectileRotation,
         directionOffset: shot.projectileRotationOffset,
         keyframes: shot.projectileRotationKeyframes,
-        trajectory: {
-          type: shot.projectileTrajectoryType,
-          height: shot.projectileHeight,
-          curveX: shot.projectileCurveX,
-          curveY: shot.projectileCurveY,
-          targetX: shot.projectileTargetOffsetX,
-          targetY: shot.projectileTargetOffsetY,
-          points: shot.projectilePathPoints
-        },
-        startX: launchPoint.x,
-        startY: launchPoint.y,
-        endX: launchPoint.x + Math.max(1, shot.targetLocalX - shot.startLocalX),
-        endY: launchPoint.y
+        trajectory: studioTrajectory,
+        startX: studioPathStart?.x ?? launchPoint.x,
+        startY: studioPathStart?.y ?? launchPoint.y,
+        endX: studioPathEnd?.x ?? (launchPoint.x + Math.max(1, shot.targetLocalX - shot.startLocalX)),
+        endY: studioPathEnd?.y ?? launchPoint.y,
+        correctionX: studioCorrection.x,
+        correctionY: studioCorrection.y
       });
       const smoothing = Math.max(0, Math.min(100, shot.projectileRotationSmoothing ?? 35));
       const targetAngle = Phaser.Math.DegToRad(tangentAngle);
