@@ -2250,9 +2250,9 @@ export default class BattleScene extends Scene {
       return;
     }
     if (!this.selectedPlant) { this.setMessage("Choose a plant card first."); return; }
-    const plantConfigs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
     const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
-    const plantConfig = plantConfigs[this.selectedPlant] || (studioPlant ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null);
+    const profile = studioPlant?.combat;
+    const plantConfig = profile ? { cost: profile.energyCost, seedPacketRechargeMs: profile.cooldownMs } : null;
     if (this.getSeedPacketCooldownRemaining(this.selectedPlant) > 0) {
       this.setMessage("This seed packet is recharging. Wait for it to recover.");
       return;
@@ -2837,343 +2837,100 @@ export default class BattleScene extends Scene {
   }
 
 
-  fireThorn(plant, target, electricCharged = false) {
-    if (plant.studioPlant) {
-      const animationKey = "studio-" + plant.studioPlant.id + "-attack";
-      const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantSprite"));
-      const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
-      if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
-        if (plant.studioThrowing) return;
-        plant.studioThrowing = true;
-        this.playStudioSkeletalRig(skeletalRig, "attack", () => {
-          const idle = resolveSkeletalIdleClip(skeletalRig.profile);
-          if (idle) this.playStudioSkeletalRig(skeletalRig, idle.id);
-          plant.studioThrowing = false;
-          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
-        });
-      } else if (sprite?.active && this.anims.exists(animationKey)) {
-        if (plant.studioThrowing) return;
-        plant.studioThrowing = true;
-        sprite.play(animationKey);
-        sprite.once("animationcomplete", () => {
-          if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else sprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
-          plant.studioThrowing = false;
-          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
-        });
-      } else this.fireThornProjectile(plant, target);
-      return;
-    }
-    // Electric Mushroom compresses and releases its cap before the bolt is created.
-    // The short vertical anticipation is kept separate from idle scale breathing.
-    if (plant.type === "electric-mushroom" && !electricCharged && plant.view?.active) {
-      const baseY = plant.view.y;
-      plant.preAttackTween?.stop?.();
-      plant.preAttackTween = this.tweens.add({
-        targets: plant.view,
-        y: baseY - 3,
-        duration: 95,
-        ease: "Sine.easeOut",
-        yoyo: true,
-        onComplete: () => {
-          if (plant.view?.active) plant.view.y = baseY;
-          plant.preAttackTween = null;
-          if (plant.alive && target?.alive && !this.gameOver) this.fireThorn(plant, target, true);
-        }
+  fireThorn(plant, target) {
+    const studioPlant = plant.studioPlant;
+    if (!studioPlant?.combat) return;
+    const animationKey = "studio-" + studioPlant.id + "-attack";
+    const sprite = plant.view?.list?.find(child => child?.getData?.("studioPlantSprite"));
+    const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
+    if (skeletalRig?.profile.clips.some(clip => clip.id === "attack")) {
+      if (plant.studioThrowing) return;
+      plant.studioThrowing = true;
+      this.playStudioSkeletalRig(skeletalRig, "attack", () => {
+        const idle = resolveSkeletalIdleClip(skeletalRig.profile);
+        if (idle) this.playStudioSkeletalRig(skeletalRig, idle.id);
+        plant.studioThrowing = false;
+        if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
       });
-      return;
-    }
-    // Pineapple projectiles must not exist until the throw animation reaches
-    // its final frame. This keeps the visual action and the actual launch in sync.
-    if (["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(plant.type) && plant.view?.active) {
-      const animationType = plant.type;
-      const throwingKey = `${animationType}Throwing`;
-      if (plant[throwingKey]) return;
-      const throwSprite = plant.view.list.find((child) => child?.getData?.(`${animationType}ThrowSprite`));
-      const animationKey = `${animationType}-level-1-throw`;
-      const textureKey = `${animationType}-level-1`;
-      if (throwSprite && this.anims.exists(animationKey)) {
-        plant[throwingKey] = true;
-        const motion = getPlantAnimationProfile(plant.type);
-        if (motion && Number.isFinite(plant.view.y)) {
-          const baseY = plant.view.y;
-          plant.preAttackTween?.stop?.();
-          plant.preAttackTween = this.tweens.add({
-            targets: plant.view,
-            y: baseY - motion.anticipationPx,
-            duration: Math.max(50, Math.round(motion.anticipationMs * 0.45)),
-            ease: "Sine.easeOut",
-            yoyo: true,
-            hold: Math.max(0, Math.round(motion.anticipationMs * 0.1)),
-            onComplete: () => {
-              if (plant.view?.active) plant.view.y = baseY;
-              plant.preAttackTween = null;
-            }
-          });
+    } else if (sprite?.active && this.anims.exists(animationKey)) {
+      if (plant.studioThrowing) return;
+      plant.studioThrowing = true;
+      sprite.play(animationKey);
+      sprite.once("animationcomplete", () => {
+        if (sprite.active) {
+          const idleKey = "studio-" + studioPlant.id + "-idle";
+          if (this.anims.exists(idleKey)) sprite.play(idleKey);
+          else sprite.setFrame(String(studioPlant.animationProfile?.idle?.startFrame ?? 0));
         }
-        throwSprite.stop();
-        throwSprite.setTexture(textureKey, 0);
-        throwSprite.play(animationKey);
-        throwSprite.once("animationcomplete", () => {
-          if (throwSprite.active) throwSprite.setTexture(textureKey, 0);
-          this.time.delayedCall(0, () => {
-            plant[throwingKey] = false;
-            if (plant.alive && target?.alive && !this.gameOver) {
-              this.fireThornProjectile(plant, target);
-            }
-          });
-        });
-        return;
-      }
-    }
-    this.fireThornProjectile(plant, target);
+        plant.studioThrowing = false;
+        if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+      });
+    } else this.fireThornProjectile(plant, target);
   }
 
-
-
-
   fireThornProjectile(plant, target) {
-    if (plant.studioPlant?.combat?.mode === "projectile") {
-      const lane = this.worldToLane(plant);
-      const localX = lane.localX;
-      const row = plant.row;
-      const profile = plant.studioPlant.combat;
-      const laneOrigin = this.lanePoint(localX, row);
-      const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
-      const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
-        ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
-      if (skeletalRig && !muzzle) {
-        console.error("Rigged projectile plant has no valid muzzle attachment:", plant.studioPlant.id);
-        return;
-      }
-      const launchPoint = muzzle
-        ? { x: muzzle.x, y: muzzle.y }
-        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
-      const launchOffsetX = launchPoint.x - laneOrigin.x;
-      const launchOffsetY = launchPoint.y - laneOrigin.y;
-      const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
-      const textureKey = plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
-      if (this.textures.exists(textureKey)) {
-        const projectile = plant.studioPlant.combat.projectile || {};
-        const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
-        const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
-        const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
-        const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
-        sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
-        if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
-        view.add(sprite);
-      } else {
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
-        view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
-      }
-      const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
-        ? Number.parseInt(profile.projectileEffectColor.slice(1), 16)
-        : 0xffc247;
-      view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
-      this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
-      this.projectiles.push({
-        view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
-        launchOffsetX, launchOffsetY, speed: profile.projectileSpeed,
-        projectileTrajectoryType: profile.projectileTrajectoryType || "arc",
-        projectileCurveX: Number(profile.projectileCurveX) || 0, projectileCurveY: Number(profile.projectileCurveY) || 110,
-        projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0, projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
-        projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
-        projectileRotationMode: profile.projectileRotationMode || "auto",
-        projectileRotation: Number(profile.projectileRotation) || 0,
-        projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
-        projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
-        projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
-        damage: profile.damage, freeze: false, freezeDurationMs: 0,
-        collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
-        projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
-        dropPhase: "horizontal", alive: true, trailTimer: 0,
-        plantType: plant.type, studioPlantId: plant.studioPlant.id
-      });
-      if (String(plant.type).includes("electric")) {
-        this.applySquashStretch(plant.view, {
-          preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
-        });
-      }
-      this.playThornSound();
-      return;
-    }
+    const studioPlant = plant.studioPlant;
+    const profile = studioPlant?.combat;
+    if (profile?.mode !== "projectile") return;
     const lane = this.worldToLane(plant);
     const localX = lane.localX;
     const row = plant.row;
-    const targetRow = plant.row;
-    const targetLocalX = Math.max(localX + 1, target.localX);
-    // Pineapple, Hazelnut and Mango travel on the same raised lane. Their launch
-    // offsets are measured from that lane so the complete curved trajectory
-    // retains the exact launch position instead of snapping on its first tick.
-    const usesRaisedBombLane = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.type);
-    const laneOrigin = usesRaisedBombLane
-      ? this.pineappleLanePoint(localX, row)
-      : this.lanePoint(localX, row);
-    let launchOffsetX = 0;
-    let launchOffsetY = 0;
-    if (plant.type === "pineapple") {
-      const frame = this.textures.getFrame("pineapple-level-1");
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 105.6 * perspectiveScale;
-      const displayWidth = Math.min(displayHeight * (frame.realWidth / frame.realHeight), 121.6 * perspectiveScale);
-      launchOffsetX = displayWidth / 2;
-      // Preserve the pineapple's already-tuned launch position.
-      launchOffsetY = -(displayHeight / 2) - 8;
-    } else if (plant.type === "snow-thrower") {
-      const frame = this.textures.getFrame("snow-thrower-level-1", "0");
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 84 * perspectiveScale;
-      const displayWidth = Math.min(displayHeight * (frame.realWidth / frame.realHeight), 84 * perspectiveScale);
-      launchOffsetX = displayWidth / 2;
-      // Lower the snow bomb by half the plant's displayed height from its previous launch point.
-      launchOffsetY = -(displayHeight * 0.35);
-    } else if (plant.type === "hazelnut" || plant.type === "mango") {
-      const frame = this.textures.getFrame(`${plant.type}-level-1`, plant.type === "mango" ? 0 : undefined);
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 112 * perspectiveScale;
-      const displayWidth = Math.min(
-        displayHeight * (frame.realWidth / frame.realHeight),
-        116 * perspectiveScale
-      );
-      // Start at the center of the planted Hazelnut's displayed height,
-      // then move right by half its displayed width.
-      const midpointY = plant.y - displayHeight / 2 + 2;
-      launchOffsetX = displayWidth / 2;
-      launchOffsetY = midpointY - laneOrigin.y;
-    } else if (plant.type === "electric-mushroom") {
-      const frame = this.textures.exists("electric-mushroom-level-1")
-        ? this.textures.getFrame("electric-mushroom-level-1", "0")
-        : null;
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 96 * perspectiveScale;
-      const displayWidth = frame
-        ? Math.min(displayHeight * (frame.realWidth / frame.realHeight), 104 * perspectiveScale)
-        : 96 * perspectiveScale;
-      // Launch the electric bolt from the cap's forward upper edge.
-      launchOffsetX = displayWidth * 0.28;
-      launchOffsetY = -(displayHeight * 0.68);
-    }
-    const launchX = laneOrigin.x + launchOffsetX;
-    const launchY = laneOrigin.y + launchOffsetY;
-    const view = this.add.container(launchX, launchY).setDepth(16);
-    const projectileVFX = getProjectileVFXProfile(plant.type);
-    const projectileTint = projectileVFX?.tint ?? 0xffc247;
-    // Keep the projectile at the adjusted half-height launch point. Do not
-    // ease its vertical offset toward the lane center:
-    // that creates the unwanted immediate downward drop.
-
-    const halo = this.add.circle(0, 0, 18, projectileTint, 0.13);
-    const outerGlow = this.add.circle(0, 0, 13, projectileTint, 0.2);
-    const innerGlow = this.add.circle(0, 0, 9, projectileTint, 0.28);
-    view.add([halo, outerGlow, innerGlow]);
-
-    const fallbackProjectileTextures = {
-      pineapple: "pineapple-level-1-bomb",
-      hazelnut: "hazelnut-level-1-bomb",
-      mango: "mango-level-1-bomb",
-      "snow-thrower": "snow-thrower-bomb-level-1"
-    };
-    const projectileTexture = plant.type === "electric-mushroom"
-      ? null
-      : projectileVFX?.texture || fallbackProjectileTextures[plant.type] || null;
-    if (projectileTexture && this.textures.exists(projectileTexture)) {
-      const plantProjectile = this.add.image(0, 0, projectileTexture);
-      if (plant.type === "pineapple" || plant.type === "hazelnut" || plant.type === "mango") {
-        const bombSize = plant.type === "hazelnut" ? 31 : plant.type === "mango" ? 30 : 34;
-        plantProjectile.setDisplaySize(bombSize, plant.type === "hazelnut" ? 30 : plant.type === "mango" ? 30 : 21);
-      } else {
-        plantProjectile.setDisplaySize(30, 30);
-      }
-      view.add(plantProjectile);
-    } else if (plant.type === "electric-mushroom") {
-      // A compact lightning glyph keeps the projectile readable without borrowing another plant's art.
-      const electricGlow = this.add.circle(0, 0, 12, 0x65d9ff, 0.24);
-      const bolt = this.add.graphics();
-      bolt.lineStyle(8, 0x35bfff, 0.72);
-      bolt.beginPath();
-      bolt.moveTo(-5, 11); bolt.lineTo(2, 2); bolt.lineTo(-2, -1); bolt.lineTo(7, -12);
-      bolt.strokePath();
-      bolt.lineStyle(3, 0xf1fdff, 1);
-      bolt.beginPath();
-      bolt.moveTo(-5, 11); bolt.lineTo(2, 2); bolt.lineTo(-2, -1); bolt.lineTo(7, -12);
-      bolt.strokePath();
-      view.add([electricGlow, bolt]);
-    } else if (plant.type === "snow-thrower") {
-      // Keep a snow-colored fallback if the uploaded projectile texture fails.
-      const snowball = this.add.circle(0, 0, 12, 0xb9efff, 1)
-        .setStrokeStyle(2, 0xf4fdff, 1);
-      const glint = this.add.circle(-4, -4, 3, 0xffffff, 0.95);
-      const snowflake = this.add.text(0, 0, "❄", {
-        fontFamily: "Arial", fontSize: "15px", color: "#267ca8",
-        stroke: "#e9fbff", strokeThickness: 1
-      }).setOrigin(0.5);
-      view.add([snowball, glint, snowflake]);
-    } else if (projectileTexture) {
-      view.add(this.add.circle(0, 0, 12, projectileTint, 1).setStrokeStyle(2, 0xffffff, 0.9));
-    }
-
-    this.tweens.add({
-      targets: [halo, outerGlow],
-      alpha: { from: 0.12, to: 0.42 },
-      scale: { from: 0.86, to: 1.18 },
-      duration: 180,
-      ease: "Sine.easeInOut",
-      yoyo: true,
-      repeat: -1
-    });
-    this.tweens.add({
-      targets: innerGlow,
-      alpha: { from: 0.18, to: 0.42 },
-      scale: { from: 0.9, to: 1.16 },
-      duration: 125,
-      yoyo: true,
-      repeat: -1
-    });
-
-    const chargeEffectId = getPlantVFXProfile(plant.type)?.charge;
-    const chargePlayed = chargeEffectId && this.vfxManager?.play(chargeEffectId, launchX, launchY, {
-      tint: projectileTint, count: 6, durationMs: 135, endScale: 1.8, depth: 15
-    });
-    if (!chargePlayed) {
-      const muzzleFlash = this.add.circle(launchX, launchY, 13, projectileTint, 0.8).setDepth(15);
-      this.tweens.add({
-        targets: muzzleFlash,
-        alpha: 0,
-        scale: 2.1,
-        duration: 135,
-        onComplete: () => muzzleFlash.destroy()
-      });
-    }
-
-    const projectileConfig = plant.type === "pineapple" ? PINEAPPLE_CONFIG
-      : plant.type === "hazelnut" ? HAZELNUT_CONFIG
-      : plant.type === "mango" ? MANGO_CONFIG
-      : plant.type === "snow-thrower" ? SNOW_THROWER_CONFIG
-      : plant.type === "electric-mushroom" ? ELECTRIC_MUSHROOM_CONFIG
-      : null;
-    if (!projectileConfig || !Number.isFinite(projectileConfig.projectileSpeed) || projectileConfig.projectileSpeed <= 0) {
-      view.destroy();
+    const laneOrigin = this.lanePoint(localX, row);
+    const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
+    const muzzle = skeletalRig?.profile.attachments.some(item => item.id === "muzzle")
+      ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
+    if (skeletalRig && !muzzle) {
+      console.error("Rigged projectile plant has no valid muzzle attachment:", studioPlant.id);
       return;
     }
-    this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchX, y: launchY, view: plant.view });
-    this.projectiles.push({
-      view, localX, row, startRow: row, targetRow, target, plantType: plant.type,
-      startLocalX: localX, targetLocalX,
-      launchOffsetX, launchOffsetY,
-      speed: projectileConfig.projectileSpeed,
-      damage: projectileConfig.projectileDamage || 0,
-      freeze: Boolean(projectileConfig.freezeProjectile),
-      freezeDurationMs: projectileConfig.freezeDurationMs || 0,
-      collisionRadius: projectileConfig.projectileCollisionRadius,
-      dropSpeed: Math.max(360, projectileConfig.projectileSpeed * 1.5),
-      dropPhase: "horizontal",
-      alive: true, trailTimer: 0
-    });
-    if (plant.type === "electric-mushroom") {
-      this.applySquashStretch(plant.view, {
-        preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
-      });
+    const launchPoint = muzzle
+      ? { x: muzzle.x, y: muzzle.y }
+      : getProjectileLaunchPoint({
+          laneX: laneOrigin.x, laneY: laneOrigin.y,
+          offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY
+        });
+    const launchOffsetX = launchPoint.x - laneOrigin.x;
+    const launchOffsetY = launchPoint.y - laneOrigin.y;
+    const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
+    const textureKey = studioPlant.projectileTextureKey || "studio-projectile-published-" + studioPlant.id;
+    if (this.textures.exists(textureKey)) {
+      const projectile = profile.projectile || {};
+      const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + studioPlant.id);
+      const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
+      const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
+      const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
+      const scale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+      sprite.setDisplaySize(width * scale, 28 * scale);
+      if (hasFrames) sprite.play("studio-projectile-" + studioPlant.id);
+      view.add(sprite);
+    } else {
+      const scale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+      view.add(this.add.circle(0, 0, 11 * scale, 0xffc247, 1).setStrokeStyle(2 * scale, 0xffefc2, 1));
     }
+    const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
+      ? Number.parseInt(profile.projectileEffectColor.slice(1), 16) : 0xffc247;
+    view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
+    this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
+    this.projectiles.push({
+      view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
+      launchOffsetX, launchOffsetY, speed: profile.projectileSpeed,
+      projectileTrajectoryType: profile.projectileTrajectoryType || "arc",
+      projectileCurveX: Number(profile.projectileCurveX) || 0,
+      projectileCurveY: Number(profile.projectileCurveY) || 110,
+      projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0,
+      projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
+      projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
+      projectileRotationMode: profile.projectileRotationMode || "auto",
+      projectileRotation: Number(profile.projectileRotation) || 0,
+      projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
+      projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
+      projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
+      damage: profile.damage, freeze: false, freezeDurationMs: 0,
+      collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
+      projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
+      dropPhase: "horizontal", alive: true, trailTimer: 0,
+      plantType: plant.type, studioPlantId: studioPlant.id
+    });
     this.playThornSound();
   }
 
