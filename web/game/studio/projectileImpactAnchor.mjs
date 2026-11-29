@@ -1,6 +1,6 @@
 import { resolveEffectAnchorPoint } from "../vfx/effects/effectAnchors.mjs";
 
-export const DEFAULT_PROJECTILE_IMPACT_ANCHOR = Object.freeze({ x: 0.5, y: 0.16 });
+export const DEFAULT_PROJECTILE_IMPACT_ANCHOR = Object.freeze({ x: 0.5, y: 0.2 });
 
 export function validateProjectileImpactAnchor(value) {
   if (value == null) return { ok: true, anchor: { ...DEFAULT_PROJECTILE_IMPACT_ANCHOR } };
@@ -16,5 +16,6 @@ export function validateProjectileImpactAnchor(value) {
 }
 
 export function resolveProjectileImpactPoint(bounds, anchor = DEFAULT_PROJECTILE_IMPACT_ANCHOR) {
-  return resolveEffectAnchorPoint(bounds, anchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR);
+  const resolvedAnchor = anchor || (Number(bounds?.height) > 0 ? { x: 0.5, y: Math.min(24, Number(bounds.height) * 0.2) / Number(bounds.height) } : DEFAULT_PROJECTILE_IMPACT_ANCHOR);
+  return resolveEffectAnchorPoint(bounds, resolvedAnchor);
 }
