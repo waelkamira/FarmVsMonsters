@@ -178,7 +178,7 @@ export default class StudioInteractionScene extends Scene {
       if (!this.sys.isActive() || !defender.sprite?.active) return;
       const bounds = defender.sprite.getBounds();
       const effectId = hitEffectIds[0] || damagedEffectIds[0];
-      const anchor = data.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null);
+      const anchor = this.previewData?.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null);
       const point = resolveEffectAnchorPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, anchor || DEFAULT_EFFECT_ANCHOR) || { x: bounds.centerX, y: bounds.centerY };
       if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} });
       if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} });
