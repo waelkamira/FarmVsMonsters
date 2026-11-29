@@ -139,3 +139,7 @@
 .studio-hit-anchor-controls p{margin:0;flex:1 1 240px;color:#e8e2cc}
 .studio-hit-anchor-controls button{padding:9px 13px;border:1px solid #b5d77b;border-radius:9px;background:#526b36;color:#fff;font:inherit;cursor:pointer}
 .studio-hit-anchor-controls button:disabled{opacity:.55}
+
+.studio-character-canvas-wrap{display:inline-grid;width:fit-content;min-width:0;min-height:0;max-width:100%;touch-action:none}
+.studio-character-canvas-wrap canvas{display:block;max-width:100%;max-height:150px;width:auto;height:150px}
+.studio-interaction-character{justify-items:center;align-content:center}
