@@ -2502,7 +2502,7 @@ export default class BattleScene extends Scene {
     const studioPlant = this.studioPlantsByType?.[type] || null;
     if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type) && !studioPlant) return;
     const stagePlantEntry = this.stagePlantEntries.find(entry => (STAGE_PLANT_ALIASES[entry.id] || entry.id) === type);
-    if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
+    if (!stagePlantEntry || stagePlantEntry.unlocked === false) {
       this.setMessage(stagePlantEntry
         ? "هذه النبتة مقفولة في إعدادات المرحلة. افتحها من استديو إدارة نباتات المراحل."
         : "هذه النبتة غير موجودة في تشكيلة المرحلة. أضفها من استديو إدارة نباتات المراحل.");
@@ -2514,10 +2514,6 @@ export default class BattleScene extends Scene {
     }
     // A configured stage roster is authoritative: its per-stage unlocked flag
     // replaces campaign progression for this stage, in both preview and release.
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
-      this.setMessage("This plant is locked. Complete its campaign stage to unlock it.");
-      return;
-    }
     const placement = resolvePlantPlacement({
       energy: this.energy,
       plants: this.plants,
@@ -2533,9 +2529,8 @@ export default class BattleScene extends Scene {
       return;
     }
     this.recordCombatEvent("plant_placed", { type, col, row });
-    const configs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
-    const studioProfile = studioPlant?.combat;
-    const config = configs[type] || (studioProfile ? {
+    const studioProfile = studioPlant.combat;
+    const config = {
       cost: studioProfile.energyCost,
       plantingEnergyCost: studioProfile.energyCost,
       seedPacketRechargeMs: studioProfile.cooldownMs,
@@ -2546,39 +2541,24 @@ export default class BattleScene extends Scene {
       projectileCollisionRadius: studioProfile.projectileCollisionRadius,
       productionInterval: studioProfile.energyIntervalMs,
       energy: studioProfile.energyAmount
-    } : null);
+    };
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
     this.playFarmerAction("farmer-plant");
-    // Pineapples sit slightly forward within their own cell. Measure the
-    // actual perspective cell width from its left/right edges, then advance
-    // the plant anchor by 20% of that width along the positive X axis.
-    const pineappleCell = type === "pineapple" ? this.cellPolygon(col, row) : null;
-    const pineappleCellWidth = pineappleCell
-      ? ((pineappleCell[1].x - pineappleCell[0].x) +
-         (pineappleCell[2].x - pineappleCell[3].x)) / 2
-      : 0;
-    const cellCenter = type === "pineapple"
-      ? this.gridCellCenter(col, row)
-      : this.plantingCellCenter(col, row);
-    const pineappleCellHeight = pineappleCell
-      ? (Math.abs(pineappleCell[3].y - pineappleCell[0].y) +
-         Math.abs(pineappleCell[2].y - pineappleCell[1].y)) / 2
-      : 0;
-    const x = cellCenter.x + (type === "pineapple" ? pineappleCellWidth * 0.2 : 0);
-    const y = cellCenter.y + (type === "pineapple" ? pineappleCellHeight * 0.1 : 0);
+    const cellCenter = this.plantingCellCenter(col, row);
+    const x = cellCenter.x;
+    const y = cellCenter.y;
     const plant = {
       ...placement.plant,
       x, y,
       cooldown: 0,
-      productionTimer: type === "mushroom" || studioProfile?.mode === "energy" ? config.productionInterval : undefined,
+      productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
       ...(studioPlant ? { studioPlant } : {}),
-      view: type === "mushroom" ? this.drawEnergyMushroom(x, y, row)
-        : this.drawCatalogPlant(type, x, y, row)
+      view: this.drawCatalogPlant(type, x, y, row)
     };
-    const idleProfile = getPlantAnimationProfile(type)?.idle;
+    const idleProfile = studioPlant.animationProfile?.idle;
     if (plant.view?.active && idleProfile?.loop) {
       plant.idleBaseScaleX = plant.view.scaleX || 1;
       plant.idleBaseScaleY = plant.view.scaleY || 1;
@@ -2618,16 +2598,7 @@ export default class BattleScene extends Scene {
       beginReturnSprint();
     }
 
-    const plantedMessages = {
-      mushroom: "Energy Mushroom planted! It will produce collectible energy.",
-      "snow-thrower": "Snow Thrower planted! Its snow bombs freeze monsters for 2.6 seconds.",
-      pumpkin: "Pumpkin planted! It blocks and absorbs bites.",
-      pineapple: "Pineapple Level 1 planted! It launches pineapple bombs down this lane.",
-      hazelnut: "Hazelnut Level 1 planted! It fires hazelnut bombs down this lane.",
-      mango: "Mango Level 1 planted! It launches curved mango bombs onto monsters in this lane.",
-      "electric-mushroom": "Electric Mushroom planted! It fires bright electric bolts down this lane.",
-    };
-    this.setMessage(plantedMessages[type] || "Plant planted.");
+    this.setMessage((studioPlant.name || type) + " planted.");
   }
 
   addGroundContactShadow(view, width = 64, height = 18, alpha = 0.2) {
