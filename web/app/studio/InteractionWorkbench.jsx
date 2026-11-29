@@ -1,8 +1,29 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import EffectPicker from "./EffectPicker.jsx";
 
-/** Lightweight, asset-driven interaction preview shell for Studio asset details. */
+
+function AnimatedCharacter({ asset, playing, attacking, label }) {
+  const canvasRef = useRef(null);
+  const stateClip = attacking ? null : asset.stateAnimations?.hurt;
+  const baseClip = attacking ? (asset.animationProfile?.attack || asset.animationProfile?.idle) : (asset.animationProfile?.idle);
+  const source = stateClip || baseClip || {};
+  const src = stateClip?.previewUrl || stateClip?.path || asset.previewUrl || asset.path || "";
+  const rows = Math.max(1, Number(stateClip?.rows || asset.rows) || 1);
+  const columns = Math.max(1, Number(stateClip?.columns || asset.columns) || 1);
+  const start = stateClip ? 0 : Math.max(0, Number(source.startFrame) || 0);
+  const count = Math.max(1, Number(stateClip?.frameCount) || (Number(source.endFrame) >= start ? Number(source.endFrame) - start + 1 : Number(asset.frameCount) || rows * columns));
+  const fps = Math.max(1, Math.min(30, Number(stateClip?.fps || source.fps) || 8));
+  const [frame, setFrame] = useState(0);
+  useEffect(() => { setFrame(0); if (!playing || count < 2) return; const timer=window.setInterval(()=>setFrame(value=>(value+1)%count),1000/fps); return ()=>window.clearInterval(timer); },[playing,count,fps,src]);
+  useEffect(() => {
+    const canvas=canvasRef.current; if(!canvas||!src)return; let active=true; const image=new Image();
+    image.onload=()=>{if(!active)return;const w=Math.max(1,Math.floor(image.naturalWidth/columns));const h=Math.max(1,Math.floor(image.naturalHeight/rows));canvas.width=w;canvas.height=h;const context=canvas.getContext("2d");context?.clearRect(0,0,w,h);const absolute=start+frame;const x=(absolute%columns)*w;const y=Math.floor(absolute/columns)*h;if(y+h<=image.naturalHeight)context?.drawImage(image,x,y,w,h,0,0,w,h);};
+    image.src=src;return()=>{active=false;image.onload=null;};
+  },[src,rows,columns,start,frame]);
+  return <div className="studio-interaction-character"><canvas ref={canvasRef} role="img" aria-label={label} /><b>{asset.name||asset.id}</b></div>;
+}
+\n/** Lightweight, asset-driven interaction preview shell for Studio asset details. */
 export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) {
   const oppositeType = asset.type === "plant" ? "monster" : "plant";
   const candidates = useMemo(() => (assets || []).filter((item) => item.type === oppositeType && item.id !== asset.id && item.status !== "archived" && item.assetAvailability !== "awaiting-upload" && item.path), [assets, oppositeType, asset.id]);
@@ -33,9 +54,9 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
       <button type="button" disabled={!selected} onClick={()=>setPlaying((v)=>!v)}>{playing?"إيقاف الحركة":"تشغيل حركة الاختبار"}</button>
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
-      <div className={"studio-interaction-character attacker "+(playing?"pulse":"")}><img src={attacker?.previewUrl||attacker?.path||""} alt={attacker?.name||attacker?.id||"المهاجم"}/><b>{attacker?.name||attacker?.id||"—"}</b></div>
+      {attacker && <AnimatedCharacter asset={attacker} playing={playing} attacking label={"حركة هجوم "+(attacker.name||attacker.id)} />}
       <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
-      <div className={"studio-interaction-character defender "+(playing?"shake":"")}><img src={defender?.previewUrl||defender?.path||""} alt={defender?.name||defender?.id||"الهدف"}/><b>{defender?.name||defender?.id||"—"}</b></div>
+      {defender && <AnimatedCharacter asset={defender} playing={playing} attacking={false} label={"حالة إصابة "+(defender.name||defender.id)} />}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
     {selected && <div className="studio-interaction-effects"><h3>تأثيرات الطرف المقابل ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المختارة دون مغادرة المختبر.</p><EffectPicker key={"opponent-effects-" + selected.id} asset={selected} onSaved={onAssetUpdated} /></div>}
