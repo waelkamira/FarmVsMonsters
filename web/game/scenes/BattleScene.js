@@ -2981,26 +2981,7 @@ export default class BattleScene extends Scene {
     const effectId = getPlantVFXProfile(plantType)?.impact;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
-    if (plantType === "electric-mushroom") {
-      const burst = this.add.container(x, y).setDepth(24);
-    const flash = this.add.circle(0, 0, 10, tint ?? 0xfff4f7, 0.96);
-    const sparks = [];
-    const colors = tint === null ? [0xff7185, 0x8bd66f, 0xffc7d0, 0x65bd62, 0xffffff, 0xffa4b2] : [tint, tint, 0xffffff, tint, 0xffffff, tint];
-    for (let i = 0; i < 6; i += 1) {
-      const angle = (Math.PI * 2 * i) / 6;
-      const spark = this.add.circle(Math.cos(angle) * 5, Math.sin(angle) * 5, 3, colors[i], 1);
-      sparks.push(spark);
-    }
-    burst.add([flash, ...sparks]);
-    this.tweens.add({
-      targets: burst,
-      alpha: 0,
-      scale: 2.15,
-      duration: 190,
-      ease: "Cubic.easeOut",
-      onComplete: () => burst.destroy()
-    });
-    }
+
   }
 
   createProjectileTrail(x, y, plantType, customTint = null) {
