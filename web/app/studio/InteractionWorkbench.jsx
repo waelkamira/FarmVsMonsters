@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
+import EffectPicker from "./EffectPicker.jsx";
 
 /** Lightweight, asset-driven interaction preview shell for Studio asset details. */
-export default function InteractionWorkbench({ asset, assets }) {
+export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) {
   const oppositeType = asset.type === "plant" ? "monster" : "plant";
   const candidates = useMemo(() => (assets || []).filter((item) => item.type === oppositeType && item.id !== asset.id && item.status !== "archived" && item.assetAvailability !== "awaiting-upload" && item.path), [assets, oppositeType, asset.id]);
   const [selectedId, setSelectedId] = useState(candidates[0]?.id || "");
