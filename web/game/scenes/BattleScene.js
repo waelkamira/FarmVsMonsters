@@ -3726,43 +3726,11 @@ export default class BattleScene extends Scene {
 
       let trailPositionY = projectileY;
 
-      // Give the outgoing pineapple bomb a smooth launch arc. Progress is
-      // measured along its lane, while the arc height adapts to travel distance.
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && pineappleTarget) {
-        const targetBounds = shot.target.view.getBounds();
-        const travelSpan = Math.max(1, shot.targetLocalX - shot.startLocalX);
-        const arcProgress = Phaser.Math.Clamp((shot.localX - shot.startLocalX) / travelSpan, 0, 1);
-        const launchPosition = this.lanePoint(shot.startLocalX, shot.row);
-        const launchScreenX = launchPosition.x + (shot.launchOffsetX || 0);
-        const launchScreenY = launchPosition.y + (shot.launchOffsetY || 0);
-        const arcHeight = Math.max(34, Math.min(90, Math.abs(targetBounds.centerX - launchScreenX) * 0.18));
-        const arcedY = projectileY - Math.sin(Math.PI * arcProgress) * arcHeight;
-        trailPositionY = arcedY;
-        if (projectileX >= (studioImpactTarget?.x ?? targetBounds.centerX) - 4) {
-          shot.dropPhase = "dropping";
-          shot.dropStartX = projectileX;
-          shot.dropStartY = arcedY;
-          shot.dropProgress = 0;
-          shot.view.setPosition(projectileX, arcedY);
-          continue;
-        }
-        shot.view.setPosition(projectileX, arcedY);
-      } else {
-        shot.view.setPosition(projectileX, projectileY);
-      }
+      shot.view.setPosition(projectileX, projectileY);
 
       if (studioImpactTarget && studioImpactTarget.progress >= 1) {
         shot.view.setPosition(studioImpactTarget.x, studioImpactTarget.y);
         this.createProjectileImpact(studioImpactTarget.x, studioImpactTarget.y, shot.plantType, shot.projectileEffectColor);
-        if (String(shot.plantType).includes("electric")) {
-          const source = this.lanePoint(shot.startLocalX, shot.row);
-          this.createElectricShockEffect(
-            source.x + (shot.launchOffsetX || 0),
-            source.y + (shot.launchOffsetY || 0),
-            shot.target,
-            "monster"
-          );
-        }
         this.playThornImpactSound();
         this.applyMonsterDamage(
           shot.target,
@@ -3795,7 +3763,7 @@ export default class BattleScene extends Scene {
         this.studioProjectileHitsMonster(shot, monster, projectileX, projectileY)
       );
       if (shot.freeze) {
-        // Snow shots travel toward increasing lane X. Test the whole swept
+        // Freeze shots travel toward increasing lane X. Test the whole swept
         // segment so a fast frame cannot skip a monster 01 between two positions.
         // If it crosses more than one, freeze the first one along the path.
         for (const monster of projectileCandidates) {
@@ -3827,15 +3795,6 @@ export default class BattleScene extends Scene {
           continue;
         }
         this.createProjectileImpact(projectileX, projectileY, shot.plantType, shot.projectileEffectColor);
-        if (String(shot.plantType).includes("electric")) {
-          const source = this.lanePoint(shot.startLocalX, shot.row);
-          this.createElectricShockEffect(
-            source.x + (shot.launchOffsetX || 0),
-            source.y + (shot.launchOffsetY || 0),
-            hit,
-            "monster"
-          );
-        }
         this.playThornImpactSound();
         this.applyMonsterDamage(
           hit, shot.damage * this.incomingMonsterDamageMultiplier(hit), shot.plantType
