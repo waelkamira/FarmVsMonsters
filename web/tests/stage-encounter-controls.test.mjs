@@ -129,7 +129,8 @@ test("battle seed bank uses the configured stage roster instead of campaign unlo
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
  assert.match(battle,/stageAllowedTypes\.has\(type\)/);
- assert.match(battle, /"hazelnut-level-1": "hazelnut"/);
+ assert.match(battle,/import \{ canonicalPlantId \} from "\.\.\/studio\/plantIdentity\.mjs"/);
+ assert.match(battle,/canonicalPlantId\(entry\.id\)/);
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
  assert.match(battle,/requestedLoadout\.filter\(\(type\) => availableTypes\.has\(type\)\)/);
  assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\) \{/);

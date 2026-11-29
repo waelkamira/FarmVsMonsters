@@ -17,15 +17,10 @@ import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/s
 import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
+import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
 const PLAYTEST_ALL_PLANTS = false;
-const STAGE_PLANT_ALIASES = Object.freeze({
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower"
-});
 const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]);
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
@@ -353,8 +348,10 @@ export default class BattleScene extends Scene {
             !entry.combat?.mode) continue;
         const variant = testOnly ? "testing" : "published";
         const plantFrameCount = Math.max(1, Number(entry.frameCount) || ((Number(entry.rows) || 1) * (Number(entry.columns) || 1)));
-        studioPlantMap.set(entry.id, {
+        const runtimeType = canonicalPlantId(entry.id);
+        studioPlantMap.set(runtimeType, {
           ...entry,
+          runtimeType,
           frameCount: plantFrameCount,
           spriteSheet: Boolean(entry.spriteSheet && plantFrameCount > 1),
           testOnly,
@@ -388,7 +385,7 @@ export default class BattleScene extends Scene {
         }
       }
     };
-    this.studioPlantsByType = Object.fromEntries(this.studioPlants.map((plant) => [plant.id, plant]));
+    this.studioPlantsByType = Object.fromEntries(this.studioPlants.map((plant) => [plant.runtimeType || canonicalPlantId(plant.id), plant]));
     for (const plant of this.studioPlants) {
       const textureKey = plant.textureKey;
       const frameCount = Math.max(1, Number(plant.frameCount) || ((Number(plant.rows) || 1) * (Number(plant.columns) || 1)));
@@ -1075,10 +1072,10 @@ export default class BattleScene extends Scene {
       { type: "hazelnut", title: "HAZELNUT L1", cost: HAZELNUT_CONFIG.cost, image: "hazelnut-level-1" },
       { type: "mango", title: "MANGO L1", cost: MANGO_CONFIG.cost, image: "mango-level-1" },
       { type: "snow-thrower", title: "SNOW L1", cost: SNOW_THROWER_CONFIG.cost, image: "snow-thrower-level-1" },
-    ];
+    ].filter((plant) => !this.studioPlantsByType?.[plant.type]);
     for (const studioPlant of this.studioPlants || []) {
       plantOptions.push({
-        type: studioPlant.id,
+        type: studioPlant.runtimeType || canonicalPlantId(studioPlant.id),
         title: String(studioPlant.name || studioPlant.id).toUpperCase().slice(0, 18),
         cost: studioPlant.combat.energyCost,
         image: studioPlant.textureKey,
@@ -1087,9 +1084,9 @@ export default class BattleScene extends Scene {
     }
     let selectedTypes = ["mushroom", "pineapple"];
     try {
-      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.id)]);
+      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
       const stageAllowedTypes = this.stagePlantRosterConfigured
-        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id))
+        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
         : null;
       const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
         stageAllowedTypes
@@ -1099,28 +1096,29 @@ export default class BattleScene extends Scene {
       const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
       const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
       const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
+      const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
       if (this.stagePlantRosterConfigured) {
         // A Studio stage roster is the source of truth for playtest availability,
         // not campaign unlock progress or the built-in starter loadout.
-        const requestedLoadout = Array.isArray(saved) ? saved : [...availableTypes];
+        const requestedLoadout = savedPlantTypes || [...availableTypes];
         selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
       } else {
         // Apply the campaign six-packet limit and starter ordering as usual.
         const testingTypes = (this.studioPlants || [])
           .filter((plant) => plant.testOnly)
-          .map((plant) => plant.id)
+          .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
           .filter((type) => availableTypes.has(type));
         const preferredLoadout = PLAYTEST_ALL_PLANTS
-          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(Array.isArray(saved) ? saved : [])]
-          : Array.isArray(saved)
-            ? ["mushroom", "pineapple", ...testingTypes, ...saved.filter((type) => availableTypes.has(type))]
+          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(savedPlantTypes || [])]
+          : savedPlantTypes
+            ? ["mushroom", "pineapple", ...testingTypes, ...savedPlantTypes.filter((type) => availableTypes.has(type))]
             : [...availableTypes];
         selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
       }
     } catch {
       // Storage failures keep the configured stage roster playable when possible.
       selectedTypes = this.stagePlantRosterConfigured
-        ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id).slice(0, MAX_SEED_PACKETS)
+        ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)).slice(0, MAX_SEED_PACKETS)
         : this.isStudioPlaytest
           ? plantOptions.map((plant) => plant.type).slice(0, MAX_SEED_PACKETS)
           : ["mushroom", "pineapple"];
@@ -2060,7 +2058,7 @@ export default class BattleScene extends Scene {
       try {
         const campaignUnlocked = loadUnlockedPlantIds(window.localStorage);
         unlockedIds = this.isStudioPlaytest
-          ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS, ...(this.studioPlants || []).map((plant) => plant.id)])]
+          ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS, ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))])]
           : PLAYTEST_ALL_PLANTS
             ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS])]
             : campaignUnlocked;
@@ -2529,7 +2527,7 @@ export default class BattleScene extends Scene {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
     if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) && !studioPlant) return;
-    const stagePlantEntry = this.stagePlantEntries.find(entry => (STAGE_PLANT_ALIASES[entry.id] || entry.id) === type);
+    const stagePlantEntry = this.stagePlantEntries.find(entry => (canonicalPlantId(entry.id)) === type);
     if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
       this.setMessage(stagePlantEntry
         ? "هذه النبتة مقفولة في إعدادات المرحلة. افتحها من استديو إدارة نباتات المراحل."
