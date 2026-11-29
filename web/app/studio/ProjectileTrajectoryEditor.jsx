@@ -24,7 +24,8 @@ export default function ProjectileTrajectoryEditor({
  const [plantPlaying,setPlantPlaying]=useState(false);
  const [projectileFrame,setProjectileFrame]=useState(0);
  const [projectilePlaying,setProjectilePlaying]=useState(false);
- const [projectileFps,setProjectileFps]=useState(10);\n const [keyframeAngle,setKeyframeAngle]=useState(0);
+ const [projectileFps,setProjectileFps]=useState(10);
+ const [keyframeAngle,setKeyframeAngle]=useState(0);
  // Asset/preview synchronization effects intentionally normalize derived editor state.
  // eslint-disable-next-line react-hooks/set-state-in-effect
  useEffect(()=>{if(!imageUrl){setImageSize({width:1,height:1});return;}const image=new window.Image();image.onload=()=>{setImageSize({width:image.naturalWidth,height:image.naturalHeight});};image.src=imageUrl;return()=>{image.onload=null;};},[imageUrl]);
