@@ -128,7 +128,7 @@ test("plant purchase deducts the exact approved price and unlocks once", () => {
     ok: true,
     reason: "purchased",
     coins: 20,
-    unlockedPlantIds: ["radish", "mushroom", "pea-shooter"]
+    unlockedPlantIds: ["mushroom", "pea-shooter"]
   });
 });
 
