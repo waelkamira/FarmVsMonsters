@@ -10,10 +10,7 @@ import {
   PHASE_ONE_TIMING,
   PHASE_ONE_REWARDS,
   PHASE_ONE_FARMER,
-  PHASE_ONE_MONSTERS,
-  getMonsterSpawnIntervalMs,
-  getMonsterCombatStats,
-  getMonsterIncomingDamageMultiplier
+  getMonsterSpawnIntervalMs
 } from "../game/rules/phaseOneCombatContract.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -52,14 +49,14 @@ test("plant combat balance is absent from campaign rules and the phase combat co
   assert.doesNotMatch(scene, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG|ELECTRIC_MUSHROOM_CONFIG/);
 });
 
-test("Monster 01 stats are the only approved ordinary enemy values", () => {
-  const monster = getMonsterCombatStats("monster-01", 1);
-  assert.equal(monster.hp, 175);
-  assert.equal(monster.speed, 8);
-  assert.equal(monster.plantDamage, 16);
-  assert.equal(monster.attackIntervalMs, 1150);
-  assert.deepEqual(Object.keys(PHASE_ONE_MONSTERS), ["monster-01"]);
-  assert.equal(getMonsterIncomingDamageMultiplier(), 1);
+test("Monster 01 base combat stats are authored in Studio, not a phase contract", () => {
+  const monster = registry.assets.find(asset => asset.type === "monster" && asset.id === "01");
+  assert.ok(monster?.monsterProfile);
+  assert.equal(monster.monsterProfile.hp, 175);
+  assert.equal(monster.monsterProfile.speed, 8);
+  assert.equal(monster.monsterProfile.plantDamage, 16);
+  assert.equal(monster.monsterProfile.attackIntervalMs, 1150);
+  assert.doesNotMatch(readFileSync(resolve(root, "game/rules/phaseOneCombatContract.mjs"), "utf8"), /PHASE_ONE_MONSTERS|getMonsterCombatStats/);
 });
 
 test("wave pacing is shared and rejects invalid wave numbers", () => {
