@@ -1,31 +1,15 @@
-const BUILTIN_PLANT_IDS = new Set([
-  "radish", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango",
-  "snow-thrower", "electric-mushroom"
-]);
+import { canonicalPlantId } from "./plantIdentity.mjs";
 
-const PLANT_ALIASES = Object.freeze({
-  "radish-level-1": "radish",
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin",
-  "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut",
-  "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower",
-  "electric-mushroom-level-1": "electric-mushroom"
-});
-
-const canonicalPlantId = (value) => {
-  const id = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return PLANT_ALIASES[id] || id;
-};
-
+/**
+ * Stage rosters may reference only plant entities represented in the Studio
+ * registry. Built-in gameplay IDs are not implicitly considered available.
+ */
 export function validateStagePlantReferences(config, assets = []) {
-  const available = new Set(BUILTIN_PLANT_IDS);
-  for (const asset of Array.isArray(assets) ? assets : []) {
-    if (asset?.type === "plant" && asset?.status !== "archived" && typeof asset.id === "string") {
-      available.add(canonicalPlantId(asset.id));
-    }
-  }
+  const available = new Set(
+    (Array.isArray(assets) ? assets : [])
+      .filter(asset => asset?.type === "plant" && asset?.status !== "archived" && asset?.tombstoned !== true && typeof asset.id === "string")
+      .map(asset => canonicalPlantId(asset.id)),
+  );
   const missing = [];
   const stages = config?.stages && typeof config.stages === "object" ? config.stages : {};
   for (const [stageId, stage] of Object.entries(stages)) {
