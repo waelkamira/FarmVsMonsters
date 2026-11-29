@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import EffectPicker from "./EffectPicker.jsx";
 
 
-function AnimatedCharacter({ asset, playing, attacking, label }) {
+function AnimatedCharacter({ asset, playing, attacking, label, anchor, onAnchorChange }) {
   const canvasRef = useRef(null);
   const stateClip = !attacking && playing ? asset.stateAnimations?.hurt : null;
   const baseClip = attacking && playing ? (asset.animationProfile?.attack || asset.animationProfile?.idle) : (asset.animationProfile?.idle);
@@ -21,7 +21,7 @@ function AnimatedCharacter({ asset, playing, attacking, label }) {
     image.onload=()=>{if(!active)return;const w=Math.max(1,Math.floor(image.naturalWidth/columns));const h=Math.max(1,Math.floor(image.naturalHeight/rows));canvas.width=w;canvas.height=h;const context=canvas.getContext("2d");context?.clearRect(0,0,w,h);const absolute=start+frame;const x=(absolute%columns)*w;const y=Math.floor(absolute/columns)*h;if(y+h<=image.naturalHeight)context?.drawImage(image,x,y,w,h,0,0,w,h);};
     image.src=src;return()=>{active=false;image.onload=null;};
   },[src,rows,columns,start,frame]);
-  return <div className="studio-interaction-character"><canvas ref={canvasRef} role="img" aria-label={label} /><b>{asset.name||asset.id}</b></div>;
+  function moveAnchor(event) { if (!onAnchorChange) return; const rect=event.currentTarget.getBoundingClientRect(); onAnchorChange({x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))}); }\n  return <div className="studio-interaction-character"><div className="studio-character-canvas-wrap" onPointerDown={(event)=>{event.currentTarget.setPointerCapture?.(event.pointerId);moveAnchor(event);}} onPointerMove={(event)=>{if(event.buttons===1)moveAnchor(event);}}><canvas ref={canvasRef} role="img" aria-label={label} />{anchor && <span className="studio-hit-anchor" style={{left:(anchor.x*100)+"%",top:(anchor.y*100)+"%"}}>✦</span>}</div><b>{asset.name||asset.id}</b></div>;
 }
 /** Lightweight, asset-driven interaction preview shell for Studio asset details. */
 export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) {
@@ -29,11 +29,11 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
   const candidates = useMemo(() => (assets || []).filter((item) => item.type === oppositeType && item.id !== asset.id && item.status !== "archived" && item.assetAvailability !== "awaiting-upload" && item.path), [assets, oppositeType, asset.id]);
   const [selectedId, setSelectedId] = useState(candidates[0]?.id || "");
   const [direction, setDirection] = useState(asset.type === "plant" ? "plant-attacks" : "monster-attacks");
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(false);\n  const [hitAnchor,setHitAnchor]=useState({x:0.5,y:0.5});\n  const [anchorSaving,setAnchorSaving]=useState(false);\n  const [anchorMessage,setAnchorMessage]=useState("");\n  const impactEffectId=selected?.effects?.[0] || "stun-stars";
   const selected = candidates.find((item) => item.id === selectedId) || candidates[0] || null;
   const attacker = direction === "plant-attacks" ? (asset.type === "plant" ? asset : selected) : (asset.type === "monster" ? asset : selected);
   const defender = direction === "plant-attacks" ? (asset.type === "monster" ? asset : selected) : (asset.type === "plant" ? asset : selected);
-  const attackLabel = direction === "plant-attacks" ? "النبتة تضرب الوحش" : "الوحش يضرب النبتة";
+  const attackLabel = direction === "plant-attacks" ? "النبتة تضرب الوحش" : "الوحش يضرب النبتة";\n  useEffect(()=>{setHitAnchor(selected?.effectAnchors?.[impactEffectId] || {x:0.5,y:0.5});setAnchorMessage("");},[selected?.id,impactEffectId]);\n  async function saveHitAnchor(){if(!selected)return;setAnchorSaving(true);setAnchorMessage("");try{const effectAnchors={...(selected.effectAnchors||{}),[impactEffectId]:hitAnchor};const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:selected.id,operation:"set-effect-anchors",effectAnchors})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"تعذر حفظ موضع الإصابة.");onAssetUpdated?.(data.asset);setAnchorMessage("تم حفظ نقطة الإصابة على "+(selected.name||selected.id));}catch(error){setAnchorMessage(error.message||"تعذر الحفظ.");}finally{setAnchorSaving(false);}}
   return <section className="studio-detail-panel studio-interaction-workbench" data-testid="interaction-workbench">
     <div className="studio-workbench-heading"><div><small>INTERACTION LAB</small><h2>مختبر التفاعلات المصغر</h2></div><span>معاينة أصلين من مكتبة Studio</span></div>
     <p className="studio-detail-muted">اختر الطرف المقابل ثم اعرض اتجاه التفاعل. هذه معاينة تركيبية للأصول وليست تشغيل معركة Phaser كاملًا بعد.</p>
@@ -56,9 +56,9 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
       {attacker && <AnimatedCharacter asset={attacker} playing={playing} attacking label={"حركة هجوم "+(attacker.name||attacker.id)} />}
       <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
-      {defender && <AnimatedCharacter asset={defender} playing={playing} attacking={false} label={"حالة إصابة "+(defender.name||defender.id)} />}
+      {defender && <AnimatedCharacter asset={defender} playing={playing} attacking={false} label={"حالة إصابة "+(defender.name||defender.id)} anchor={defender.id===selected?.id?hitAnchor:null} onAnchorChange={defender.id===selected?.id?setHitAnchor:null} />}
     </div>
-    <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
+    <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>\n    {selected && <div className="studio-hit-anchor-controls"><p>انقر أو اسحب علامة ✦ فوق جسم الهدف لتحديد موضع الإصابة والتأثير.</p><button type="button" disabled={anchorSaving} onClick={saveHitAnchor}>{anchorSaving?"جارٍ الحفظ…":"حفظ نقطة الإصابة على "+(selected.name||selected.id)}</button>{anchorMessage&&<small role="status">{anchorMessage}</small>}</div>}
     {selected && <div className="studio-interaction-effects"><h3>تأثيرات الطرف المقابل ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المختارة دون مغادرة المختبر.</p><EffectPicker key={"opponent-effects-" + selected.id} asset={selected} onSaved={onAssetUpdated} /></div>}
   </section>;
 }
