@@ -12,7 +12,7 @@ import {
   getMonsterEvolutionProfile
 } from "../game/visuals/PlantMonsterVisualProfiles.mjs";
 
-const plantIds = ["radish", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"];
+const plantIds = ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"];
 const monsterIds = ["monster-01"];
 
 test("every playable plant has an animation profile and three visual evolution stages", () => {

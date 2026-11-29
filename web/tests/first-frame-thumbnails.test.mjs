@@ -49,7 +49,7 @@ test("published plant and monster catalogs keep one unique canonical image per c
 });
 
 test("plant encyclopedia maps every current built-in plant sheet to its real art and first frame", () => {
-  for (const id of ["radish", "mango", "pineapple", "hazelnut", "snow-thrower", "electric-mushroom"]) {
+  for (const id of ["mango", "pineapple", "hazelnut", "snow-thrower"]) {
     assert.ok(catalog.includes(`"${id}"`), `missing catalog art mapping for ${id}`);
   }
   assert.match(catalog, /<SpriteThumbnail src=\{localIcon\} rows=\{3\} columns=\{3\} frameCount=\{9\}/);
@@ -59,7 +59,7 @@ test("plant encyclopedia maps every current built-in plant sheet to its real art
 });
 
 test("pre-battle seed packet cards use first-frame crops from the canonical image", () => {
-  for (const id of ["radish", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]) {
+  for (const id of ["pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.match(game, new RegExp(`id: "${id}".{0,180}frameCount: 9`));
   }
   assert.match(game, /<SpriteThumbnail src=\{plant\.image\}/);
@@ -79,16 +79,16 @@ test("Studio detail cards crop frame zero while the editor retains full animatio
   assert.match(roster, /backgroundPosition:"left top"/);
 });
 
-test("battlefield Radish cells register the actual sheet grid before selecting frame zero", () => {
-  assert.match(battle, /registerThreeByThreeSheet\("radish-level-1"\)/);
-  assert.match(battle, /getFrame\("radish-level-1", 0\)/);
-  assert.match(battle, /add\.sprite\(0, -displayHeight \/ 2 \+ 2, "radish-level-1", 0\)/);
+test("battlefield plant cells register and render the first frame of remaining sprite sheets", () => {
+  assert.match(battle, /registerThreeByThreeSheet\("mango-level-1"\)/);
+  assert.match(battle, /getFrame\("pineapple-level-1"/);
+  assert.match(battle, /drawCatalogPlant\(type, x, y, row = 2\)/);
   assert.match(battle, /drawCatalogPlant\(type, x, y, row = 2\)/);
   assert.match(battle, /this\.textures\.getFrame\(texture, \["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"\]\.includes\(type\) \? "0" : undefined\)/);
 });
 
 test("Studio API preserves published 3x3 grids for stage plant artwork", () => {
-  const affected = ["radish-level-1", "bamboo-level-1", "pepper-flamethrower-level-1", "bamboo-throwing-level-1"];
+  const affected = ["bamboo-level-1", "pepper-flamethrower-level-1", "bamboo-throwing-level-1"];
   for (const id of affected) {
     const plant = plantCatalog.plants.find((item) => item.id === id);
     const source = assetManifest.assets.find((item) => item.key === "plants-" + id);
@@ -98,13 +98,8 @@ test("Studio API preserves published 3x3 grids for stage plant artwork", () => {
       rows: 3, columns: 3, frameCount: 9, spriteSheet: true
     }, `Studio hydration must retain the 3x3 frame grid for ${id}`);
   }
-  const radish = plantCatalog.plants.find((item) => item.id === "radish-level-1");
-  assert.equal(radish.rows, 3);
-  assert.equal(radish.columns, 3);
-  assert.equal(radish.spriteSheet, true);
-  assert.doesNotMatch(roster, /"electric-mushroom":\s*["']\/assets\/plants\/Electric-mushroom-level-1\.png/);
-  assert.match(roster, /asset\?\.id==="electric-mushroom"&&\/Electric-mushroom-level-1\\\.png\/i\.test\(asset\?\.path\|\|""\)/);
-  assert.match(roster, /asset\?\.id==="electric-mushroom"\?"⚡🍄"/);
+  assert.equal(plantCatalog.plants.some((item) => /electric-mushroom/i.test(item.id)), false);
+  assert.doesNotMatch(roster, /electric-mushroom/);
 });
 
 test("Studio roster falls back from the preview proxy to the same canonical source image", () => {

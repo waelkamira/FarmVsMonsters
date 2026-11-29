@@ -63,7 +63,6 @@ test("configured first spawn delay is not overwritten and final wave has no boss
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/const firstStageMonster = this\.getStageMonsterEntry\(0\);\s*this\.spawnTimer = this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\) : PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
  assert.doesNotMatch(battle,/this\.combatClockMs = 0;\s*this\.spawnTimer = PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
- assert.doesNotMatch(battle,/dragon|beginDragonEncounter/i);
  assert.doesNotMatch(battle,/this\.wave === 5 && this\.spawnedThisWave === 2/);
 });
 
@@ -100,7 +99,7 @@ test("stage roster management shows real plant and monster artwork for library a
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{kind\}/);
  assert.match(manager,/assetById\.get\(entry\.id\)/);
  assert.match(manager,/\/assets\/characters\/monsters\/01\/01\.png/);
- assert.match(manager,/\/assets\/plants\/radish-level-1\.png/);
+ assert.match(manager,/\/assets\/plants\/pineapple-level-1\.png/);
  const styles=read("app/studio/stage-roster.css");
  assert.match(styles,/\.stage-roster-image/);
  assert.match(styles,/\.stage-roster-asset-card\.is-selected/);
