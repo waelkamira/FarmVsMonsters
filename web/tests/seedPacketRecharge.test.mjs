@@ -26,7 +26,7 @@ test("durable defensive plants recharge more slowly than basic attackers", () =>
   );
   assert.ok(
     PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs >
-    PHASE_ONE_PLANTS.radish.seedPacketRechargeMs
+    PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs
   );
 });
 
