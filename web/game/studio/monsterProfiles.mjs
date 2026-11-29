@@ -1,6 +1,6 @@
 const LIMITS = Object.freeze({
   hp: [1, 5000], speed: [0.1, 100], plantDamage: [1, 500],
-  attackIntervalMs: [250, 10000], widthScale: [0.5, 2], heightScale: [0.5, 2],
+  attackIntervalMs: [250, 10000], widthScale: [0.5, 2], heightScale: [0.5, 2],\n  incomingDamageMultiplier: [0.1, 3], hitDurationMs: [60, 600], glowRadius: [0, 30],\n  squashX: [1, 1.5], squashY: [0.5, 1], recoilPx: [0, 30],
   spawnWeight: [0, 100], firstWave: [1, 10]
 });
 function bounded(value, field, fallback) {
