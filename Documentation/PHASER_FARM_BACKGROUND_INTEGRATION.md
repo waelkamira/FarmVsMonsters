@@ -31,7 +31,7 @@ The background's painted cell seams are visual guides. Phaser maps pointer hit-t
 - [ ] Add the image to the Phaser asset preload pipeline.
 - [ ] Scale/crop it to the 1120 × 680 game viewport without distorting characters or cells.
 - [ ] Calibrate grid origin, cell width, lane centers, farmhouse target, and monster spawn point to the image.
-- [ ] Ensure the caveman, radish, monsters, and projectiles render above the background.
+- [ ] Ensure the caveman, pumpkin, monsters, and projectiles render above the background.
 - [ ] Test mouse/touch cell selection against the calibrated grid.
 - [ ] Keep a vector fallback if the image fails to load.
 
