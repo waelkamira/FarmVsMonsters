@@ -77,3 +77,52 @@ export function getProjectileLaunchPoint({ laneX = 0, laneY = 0, offsetX = 0, of
     y: Number(laneY || 0) + Number(offsetY || 0)
   };
 }
+
+
+/**
+ * Resolve the visual angle of a projectile from its actual trajectory tangent.
+ * Angles are degrees; Phaser rotation is applied by the caller.
+ */
+export function getProjectileTrajectoryAngle({
+  mode = "auto",
+  progress = 0,
+  fixedAngle = 0,
+  directionOffset = 0,
+  keyframes = [],
+  trajectory = {},
+  startX = 0,
+  startY = 0,
+  endX = 100,
+  endY = 0
+} = {}) {
+  const t = Math.min(1, Math.max(0, Number(progress) || 0));
+  const fixed = Number(fixedAngle) || 0;
+  if (mode === "fixed") return fixed;
+  if (mode === "keyframed") {
+    const frames = Array.isArray(keyframes) && keyframes.length
+      ? [...keyframes].filter(frame => Number.isFinite(Number(frame.progress)) && Number.isFinite(Number(frame.angle)))
+          .sort((a, b) => a.progress - b.progress)
+      : [];
+    if (!frames.length) return fixed;
+    if (t <= frames[0].progress) return Number(frames[0].angle) + (Number(directionOffset) || 0);
+    if (t >= frames[frames.length - 1].progress) return Number(frames[frames.length - 1].angle) + (Number(directionOffset) || 0);
+    const right = frames.findIndex(frame => frame.progress >= t);
+    const a = frames[right - 1], b = frames[right];
+    const span = Math.max(0.000001, Number(b.progress) - Number(a.progress));
+    let delta = ((Number(b.angle) - Number(a.angle) + 540) % 360) - 180;
+    return Number(a.angle) + delta * ((t - Number(a.progress)) / span) + (Number(directionOffset) || 0);
+  }
+  const sample = Math.min(1, Math.max(0.0001, t));
+  const before = Math.max(0, sample - 0.001);
+  const after = Math.min(1, sample + 0.001);
+  const pointAt = p => {
+    const offset = getProjectileTrajectoryOffset({ ...trajectory, progress: p });
+    return {
+      x: Number(startX) + (Number(endX) - Number(startX)) * p + offset.x,
+      y: Number(startY) + (Number(endY) - Number(startY)) * p - offset.y
+    };
+  };
+  const a = pointAt(before), b = pointAt(after);
+  const radians = Math.atan2(-(b.y - a.y), b.x - a.x);
+  return radians * 180 / Math.PI + (Number(directionOffset) || 0);
+}
