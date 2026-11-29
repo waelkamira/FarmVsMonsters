@@ -23,6 +23,10 @@ test("asset details mount the interaction lab for plants and monsters", () => {
   assert.match(lab, /getEffect\(id\)\?\.trigger === "damaged"/);
   assert.match(lab, /showAnchorEditor=\{false\}/);
   assert.match(picker, /showAnchorEditor = true/);
+  assert.match(picker, /triggerFilter = null/);
+  assert.match(lab, /triggerFilter="hit"/);
+  assert.match(lab, /triggerFilter="damaged"/);
+  assert.match(lab, /إعادة الضبط/);
 });
 
 test("Studio preview boots a real Phaser scene and keeps pointer anchor edits live", () => {
