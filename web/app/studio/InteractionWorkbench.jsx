@@ -45,7 +45,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
   const attackLabel = direction === "plant-attacks" ? "النبتة تضرب الوحش" : "الوحش يضرب النبتة";
   return <section className="studio-detail-panel studio-interaction-workbench" data-testid="interaction-workbench">
     <div className="studio-workbench-heading"><div><small>INTERACTION LAB</small><h2>مختبر التفاعلات المصغر</h2></div><span>معاينة أصلين من مكتبة Studio</span></div>
-    <p className="studio-detail-muted">اختر الطرف المقابل ثم اعرض اتجاه التفاعل. هذه معاينة تركيبية للأصول وليست تشغيل معركة Phaser كاملًا بعد.</p>
+    <p className="studio-detail-muted">معاينة Phaser مصغّرة تستخدم ملفات الشخصية ومؤثرات اللعبة ومسار المقذوف المشترك مع المعركة. لا تغيّر نقاط الصحة أو تقدم الموجات.</p>
     <label className="studio-interaction-select">الطرف المقابل
       <select value={selected?.id || ""} onChange={(event) => {setSelectedId(event.target.value);setPlaying(false);}} disabled={!candidates.length}>
         {candidates.map((item) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}
