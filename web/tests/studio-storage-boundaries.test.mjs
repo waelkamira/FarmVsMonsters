@@ -484,12 +484,16 @@ test("local multi-file deletion restores every touched file when a later step fa
   }
 });
 
-test("local asset deletion rolls back metadata and files without overwriting a concurrent registry update", () => {
-  assert.ok(assetsRoute.includes("withFileRollback(transactionPaths,async()=>{"));
+test("local asset deletion uses fingerprinted transactions covering registry and every catalog", () => {
+  assert.ok(assetsRoute.includes("withFileTransaction({"));
   assert.ok(assetsRoute.includes('"public/assets/asset-manifest.json"'));
   assert.ok(assetsRoute.includes('"public/assets/asset-audit.json"'));
-  assert.doesNotMatch(assetsRoute.slice(assetsRoute.indexOf("const transactionPaths=", assetsRoute.indexOf('if(operation==="delete"){')), assetsRoute.indexOf("await withFileRollback(transactionPaths", assetsRoute.indexOf('if(operation==="delete"){'))), /studioAssetRegistry[.]json/);
-  assert.ok(assetsRoute.includes("PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\\//,\"\""));
+  assert.ok(assetsRoute.includes('path.join(root,"game/data/studioAssetRegistry.json")'));
+  assert.ok(assetsRoute.includes('path.join(root,"public/assets/studio-plant-catalog.json")'));
+  assert.ok(assetsRoute.includes('path.join(root,"public/assets/studio-monster-catalog.json")'));
+  assert.ok(assetsRoute.includes('path.join(root,"public/assets/studio-background-catalog.json")'));
+  assert.ok(assetsRoute.includes("expectedFingerprints"));
+  assert.ok(assetsRoute.includes("backupRoot:path.join(root,\".studio-deletion-recovery\")"));
 });
 
 
