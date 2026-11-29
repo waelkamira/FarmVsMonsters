@@ -6,7 +6,7 @@ import {validateStagePlantReferences} from "../game/studio/stagePlantReferences.
 const root = new URL("..", import.meta.url);
 const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, root), "utf8"));
 
-test("stage plant references accept built-ins, legacy aliases, and active catalog assets", () => {
+test("stage plant references reject legacy built-ins and accept only Studio registry entries", () => {
   const config = { stages: {
     "1": { plants: [
       { id: "radish" },
@@ -17,10 +17,14 @@ test("stage plant references accept built-ins, legacy aliases, and active catalo
     ] }
   } };
   const assets = [
-    { id: "bamboo-throwing-level-1", type: "plant", status: "published" },
-    { id: "pepper-flamethrower-level-1", type: "plant", status: "testing" }
+    { id: "mushroom", type: "plant", status: "testing" },
+    { id: "bamboo-throwing-level-1", type: "plant", status: "draft" },
+    { id: "pepper-flamethrower-level-1", type: "plant", status: "published" }
   ];
-  assert.deepEqual(validateStagePlantReferences(config, assets), []);
+  assert.deepEqual(validateStagePlantReferences(config, assets), [
+    { stageId: "1", id: "radish", enabled: true },
+    { stageId: "1", id: "pumpkin-level-1", enabled: true }
+  ]);
 });
 
 test("stage plant references reject missing and archived assets even when disabled", () => {
@@ -39,11 +43,10 @@ test("stage plant references reject missing and archived assets even when disabl
   ]);
 });
 
-test("the committed stage plant roster resolves against built-ins and the published catalog", () => {
+test("the committed stage plant roster resolves only against Studio registry entries", () => {
   const config = readJson("game/data/stageEncounterConfig.json");
-  const catalog = readJson("public/assets/studio-plant-catalog.json");
-  const assets = (catalog.plants || []).map(asset => ({ ...asset, type: "plant", status: "published" }));
-  assert.deepEqual(validateStagePlantReferences(config, assets), []);
+  const registry = readJson("game/data/studioAssetRegistry.json");
+  assert.deepEqual(validateStagePlantReferences(config, registry.assets), []);
 });
 
 test("stage save validates plant and monster references before writing the shared config", () => {
