@@ -97,6 +97,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [rotationMode, setRotationMode] = useState(asset.combat?.projectileRotationMode || "auto");
+  const [rotationFixedAngle, setRotationFixedAngle] = useState(Number(asset.combat?.projectileRotation ?? 0));
   const [rotationOffset, setRotationOffset] = useState(Number(asset.combat?.projectileRotationOffset ?? 0));
   const [rotationSmoothing, setRotationSmoothing] = useState(Number(asset.combat?.projectileRotationSmoothing ?? 35));
   const [rotationKeyframes, setRotationKeyframes] = useState(asset.combat?.projectileRotationKeyframes || [{ progress: 0, angle: 0 }, { progress: 1, angle: 0 }]);
@@ -204,6 +205,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
       const form = new FormData();
       appendExistingCombat(form, asset);
       form.set("projectileRotationMode", rotationMode);
+      form.set("projectileRotation", String(rotationFixedAngle));
       form.set("projectileRotationOffset", String(rotationOffset));
       form.set("projectileRotationSmoothing", String(rotationSmoothing));
       form.set("projectileRotationKeyframes", JSON.stringify(rotationKeyframes));
@@ -259,6 +261,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
         <label>تصحيح اتجاه الصورة (درجة)<input type="number" min="-360" max="360" value={rotationOffset} onChange={event=>setRotationOffset(Math.max(-360,Math.min(360,Number(event.target.value)||0)))}/></label>
         <label>سلاسة الدوران<input type="range" min="0" max="100" value={rotationSmoothing} onChange={event=>setRotationSmoothing(Number(event.target.value))}/><small>{rotationSmoothing} · صفر يتبع المسار فوراً، والأعلى أكثر نعومة</small></label>
       </div>
+      {rotationMode==="fixed"&&<label>زاوية الدوران الثابتة (درجة)<input type="number" min="-360" max="360" value={rotationFixedAngle} onChange={event=>setRotationFixedAngle(Math.max(-360,Math.min(360,Number(event.target.value)||0)))}/></label>}
       {rotationMode==="keyframed"&&<div className="studio-state-grid-controls">
         <label>موضع المفتاح (%)<input type="range" min="0" max="100" value={rotationKeyProgress*100} onChange={event=>setRotationKeyProgress(Number(event.target.value)/100)}/><small>{Math.round(rotationKeyProgress*100)}%</small></label>
         <label>زاوية المفتاح (درجة)<input type="number" min="-360" max="360" value={rotationKeyAngle} onChange={event=>setRotationKeyAngle(Number(event.target.value)||0)}/></label>
