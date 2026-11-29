@@ -638,33 +638,7 @@ export async function PATCH(req){
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
-   if(operation==="delete"){
-    const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});
-    const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});
-    const remaining=registry.assets.filter((_,i)=>i!==index);
-    // A published catalog can retain a path even when its registry entry is
-    // missing or uses another ID. Treat those catalog records as live owners
-    // before unlinking files so deleting one record cannot break another.
-    const catalogRecords=[];
-    for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){
-     const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));
-     try{
-      const catalog=JSON.parse(await readFile(target,"utf8"));
-      if(Array.isArray(catalog[key]))catalogRecords.push(...catalog[key].filter(item=>item?.id!==id));
-     }catch(error){if(error.code!=="ENOENT")throw error;}
-    }
-    const pathReferences=[...remaining,...catalogRecords];
-    const candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(pathReferences,assetPath));
-    for(const assetPath of candidatePaths){const target=path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")),root=path.resolve(process.cwd(),"public")+path.sep;if(!target.startsWith(root))return NextResponse.json({error:"Asset path is outside public assets."},{status:409});}
-    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\//,""))];
-    await withFileRollback(transactionPaths,async()=>{
-     await removeLocalAssetManifestReferences(candidatePaths);
-     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
-     for(const assetPath of candidatePaths){try{await unlink(path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")));}catch(error){if(error.code!=="ENOENT")throw error;}}
-     registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry,registrySha);
-    });
-    return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
-   }
+   if(operation==="delete")return NextResponse.json({error:"Local deletion requires a dependency preview. Use plan-delete and confirm-delete.",code:"STUDIO_DELETE_PLAN_REQUIRED"},{status:409});
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
