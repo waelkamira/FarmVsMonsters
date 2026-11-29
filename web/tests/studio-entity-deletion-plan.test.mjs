@@ -158,3 +158,15 @@ test("an owned dependency retained by another entity blocks the full deletion cl
   assert.equal(plan.canDelete, false);
   assert.ok(plan.blockers.some((message) => message.includes("Retained entities depend")));
 });
+
+test("identifier-only manifest references are not treated as cleaned path indexes", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/asset-manifest.json": { assets: [{ key: root.id }] }
+    }
+  });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/asset-manifest.json"));
+});
