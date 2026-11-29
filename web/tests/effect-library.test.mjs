@@ -112,7 +112,8 @@ test("effectsForTrigger and listEffects filter by trigger and target type", () =
 
 test("the Studio exposes the picker and the library without touching gameplay stats", () => {
   const detail = fs.readFileSync("app/studio/assets/[id]/page.js", "utf8");
-  assert.match(detail, /EffectPicker/);
+  assert.match(detail, /InteractionWorkbench/);
+  assert.match(fs.readFileSync("app/studio/InteractionWorkbench.jsx", "utf8"), /EffectPicker/);
   assert.match(fs.readFileSync("app/studio/page.js", "utf8"), /\/studio\/effects/);
   // الواجهة تحفظ عبر عملية مخصصة فقط، ولا تلمس combat أو monsterProfile.
   const picker = fs.readFileSync("app/studio/EffectPicker.jsx", "utf8");
