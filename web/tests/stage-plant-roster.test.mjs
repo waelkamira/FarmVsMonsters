@@ -48,3 +48,19 @@ test("Studio plant manager guards the latest state and disables already-added pl
   assert.match(manager, /disabled=\{alreadyAdded\}/);
   assert.match(manager, /disabled=\{!isMonster&&hasStagePlant\(entries,a\.id\)\}/);
 });
+
+test("testing a stage prepares its staged local draft plants and monsters before opening Phaser", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, resolve } = await import("node:path");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const manager = await readFile(resolve(root, "app/studio/StageRosterManager.jsx"), "utf8");
+
+  assert.match(manager, /async function prepareStageDraftAssets\(\)/);
+  assert.match(manager, /stageSettings\.plants\|\|\[\]/);
+  assert.match(manager, /stageSettings\.monsters\|\|\[\]/);
+  assert.match(manager, /canonicalPlantId\(item\.id\)===canonicalPlantId\(entry\.id\)/);
+  assert.match(manager, /operation:"prepare-test"/);
+  assert.match(manager, /await prepareStageDraftAssets\(\)/);
+  assert.ok(manager.indexOf("await prepareStageDraftAssets()") < manager.indexOf('router.push("/stage/1/select?stage="+stage'));
+});
