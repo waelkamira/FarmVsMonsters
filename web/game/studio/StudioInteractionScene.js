@@ -196,9 +196,9 @@ export default class StudioInteractionScene extends Scene {
     }
     const hit = () => {
       if (!this.sys.isActive() || !defender.sprite?.active) return;
-      const effectPoint = { x: defender.sprite.x, y: defender.sprite.y - 34, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} };
-      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", effectPoint);
-      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", effectPoint);
+      const effectPoint = { x: defender.sprite.x, y: defender.sprite.y - 34, view: defender.sprite, depth: 8, effectAnchors: defender.asset.effectAnchors || {} };
+      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...effectPoint, facing: attacker.direction });
+      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...effectPoint, facing: defender.direction });
       if (defender.stateInfo) {
         defender.sprite.setVisible(false);
         const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(defender.direction < 0);
