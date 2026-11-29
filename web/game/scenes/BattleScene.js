@@ -1072,7 +1072,7 @@ export default class BattleScene extends Scene {
       { type: "hazelnut", title: "HAZELNUT L1", cost: HAZELNUT_CONFIG.cost, image: "hazelnut-level-1" },
       { type: "mango", title: "MANGO L1", cost: MANGO_CONFIG.cost, image: "mango-level-1" },
       { type: "snow-thrower", title: "SNOW L1", cost: SNOW_THROWER_CONFIG.cost, image: "snow-thrower-level-1" },
-    ];
+    ].filter((plant) => !this.studioPlantsByType?.[plant.type]);
     for (const studioPlant of this.studioPlants || []) {
       plantOptions.push({
         type: studioPlant.runtimeType || canonicalPlantId(studioPlant.id),
@@ -1084,7 +1084,7 @@ export default class BattleScene extends Scene {
     }
     let selectedTypes = ["mushroom", "pineapple"];
     try {
-      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.id)]);
+      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
       const stageAllowedTypes = this.stagePlantRosterConfigured
         ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
         : null;
@@ -1105,7 +1105,7 @@ export default class BattleScene extends Scene {
         // Apply the campaign six-packet limit and starter ordering as usual.
         const testingTypes = (this.studioPlants || [])
           .filter((plant) => plant.testOnly)
-          .map((plant) => plant.id)
+          .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
           .filter((type) => availableTypes.has(type));
         const preferredLoadout = PLAYTEST_ALL_PLANTS
           ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(Array.isArray(saved) ? saved : [])]
@@ -2057,7 +2057,7 @@ export default class BattleScene extends Scene {
       try {
         const campaignUnlocked = loadUnlockedPlantIds(window.localStorage);
         unlockedIds = this.isStudioPlaytest
-          ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS, ...(this.studioPlants || []).map((plant) => plant.id)])]
+          ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS, ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))])]
           : PLAYTEST_ALL_PLANTS
             ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS])]
             : campaignUnlocked;
