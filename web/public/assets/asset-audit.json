@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-28T14:06:35.150Z",
-  "assetCount": 145,
+  "assetCount": 142,
   "totalBytes": 20762774,
   "groups": {
     "audio": {
@@ -29,15 +29,15 @@
       "totalBytes": 3010548
     },
     "plant-icons": {
-      "assetCount": 9,
+      "assetCount": 8,
       "totalBytes": 5297
     },
     "plants": {
-      "assetCount": 16,
+      "assetCount": 14,
       "totalBytes": 9765764
     },
     "projectiles": {
-      "assetCount": 4,
+      "assetCount": 3,
       "totalBytes": 79184
     },
     "vfx-icons": {
@@ -50,11 +50,6 @@
       "file": "characters/farmer/farmer-uproot.png",
       "identicalTo": "characters/farmer/farmer-plant.png",
       "bytes": 632940
-    },
-    {
-      "file": "projectiles/plants/radish-level-1-projectile-eed33cde592cba25c165b1d53a277b765c129083e8a2984063c31876c6ce27de.png",
-      "identicalTo": "plants/radish-level-1-bomb.png",
-      "bytes": 5292
     }
   ],
   "largeFiles": [
