@@ -4,10 +4,62 @@
     "1": {
       "monsters": [
         {
-          "key": "entry-mx0ih22u-zvfh9",
+          "key": "entry-mx0ms65c-6rlbn",
           "id": "01",
           "count": 1,
           "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx0qh2j2-b0sdp",
+          "id": "01",
+          "count": 2,
+          "wave": 2,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx0qhgpi-ncnqz",
+          "id": "01",
+          "count": 1,
+          "wave": 3,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx0qhmwm-qtkfh",
+          "id": "01",
+          "count": 1,
+          "wave": 4,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx0qhs7p-661tg",
+          "id": "01",
+          "count": 1,
+          "wave": 5,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
           "hpMultiplier": 1,
@@ -19,29 +71,29 @@
       ],
       "plants": [
         {
-          "id": "pumpkin",
-          "count": 25,
+          "id": "mushroom",
+          "count": 20,
           "visible": true,
           "enabled": true,
-          "unlocked": false
+          "unlocked": true
         },
         {
-          "id": "radish",
-          "count": 25,
+          "id": "hazelnut",
+          "count": 20,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
+          "id": "slingshot-walnut-plant-level-1",
+          "count": 20,
           "visible": true,
           "enabled": true,
           "unlocked": true
         },
         {
           "id": "bamboo-throwing-level-1",
-          "count": 1,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
-        },
-        {
-          "id": "pepper-flamethrower-level-1",
-          "count": 1,
+          "count": 22,
           "visible": true,
           "enabled": true,
           "unlocked": true

@@ -6,7 +6,6 @@ import {
 } from "./phaseOneCombatContract.mjs";
 
 const PLANT_RULES = Object.freeze({
-  radish: PHASE_ONE_PLANTS.radish,
   mushroom: PHASE_ONE_PLANTS.energyMushroom,
   pumpkin: PHASE_ONE_PLANTS.pumpkin,
   pineapple: PHASE_ONE_PLANTS.pineapple,

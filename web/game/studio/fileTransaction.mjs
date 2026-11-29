@@ -1,5 +1,89 @@
-import { readFile, unlink } from "node:fs/promises";
+import { readFile, unlink, mkdir, rm } from "node:fs/promises";
 import { atomicWriteFile } from "./atomicFile.mjs";
+import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
+
+const hashBytes = (value) => createHash("sha256").update(value).digest("hex");
+
+async function readSnapshot(filePath, fsOps) {
+  try { return await fsOps.readFile(filePath); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+}
+
+/**
+ * A rollback-capable local file transaction. Expected hashes cover all inputs
+ * used to prepare the plan; mutation snapshots are durably backed up first.
+ */
+export async function withFileTransaction({
+  mutationPaths, expectedFingerprints = {}, backupRoot, transactionId = randomUUID(), operation,
+  fsOps = { readFile, unlink, mkdir, rm, atomicWriteFile }
+}) {
+  if (!Array.isArray(mutationPaths) || typeof operation !== "function" || !backupRoot) throw new TypeError("Mutation paths, backup root, and operation are required.");
+  const paths = [...new Set(mutationPaths.map((item) => path.resolve(item)))];
+  const mutationSet = new Set(paths);
+  const expected = expectedFingerprints instanceof Map ? [...expectedFingerprints] : Object.entries(expectedFingerprints);
+  const snapshots = new Map();
+  const stale = (filePath, expectedHash, actualHash) => Object.assign(new Error("Deletion plan is stale because a source file changed: " + filePath), {
+    code: "STUDIO_DELETE_PLAN_STALE", filePath, expectedHash, actualHash
+  });
+  for (const [filePath, expectedHash] of expected) {
+    const bytes = await readSnapshot(path.resolve(filePath), fsOps);
+    const actualHash = bytes === null ? null : hashBytes(bytes);
+    if (actualHash !== expectedHash) throw stale(filePath, expectedHash, actualHash);
+    if (mutationSet.has(path.resolve(filePath))) snapshots.set(path.resolve(filePath), bytes);
+  }
+  for (const filePath of paths) if (!snapshots.has(filePath)) snapshots.set(filePath, await readSnapshot(filePath, fsOps));
+
+  const base = path.resolve(backupRoot);
+  const backupDir = path.join(base, transactionId);
+  await fsOps.mkdir(base, { recursive: true });
+  await fsOps.mkdir(backupDir, { recursive: false });
+  const journalPath = path.join(backupDir, "transaction.json");
+  const entries = [...snapshots.entries()].map(([targetPath, bytes], index) => ({
+    targetPath, existed: bytes !== null, sha256: bytes === null ? null : hashBytes(bytes),
+    backupFile: bytes === null ? null : `${String(index).padStart(4, "0")}.backup`
+  }));
+  let backupComplete = false;
+  try {
+    for (const [index, [, bytes]] of [...snapshots.entries()].entries()) {
+      if (bytes !== null) await fsOps.atomicWriteFile(path.join(backupDir, `${String(index).padStart(4, "0")}.backup`), bytes);
+    }
+    await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "prepared", createdAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
+    backupComplete = true;
+  } catch (error) {
+    await fsOps.rm(backupDir, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+
+  try {
+    const result = await operation({ transactionId, backupDir, snapshots: new Map(snapshots) });
+    for (const [filePath, expectedHash] of expected) {
+      const resolved = path.resolve(filePath);
+      if (mutationSet.has(resolved)) continue;
+      const bytes = await readSnapshot(resolved, fsOps);
+      const actualHash = bytes === null ? null : hashBytes(bytes);
+      if (actualHash !== expectedHash) throw stale(filePath, expectedHash, actualHash);
+    }
+    await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "committed", committedAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
+    return { result, transactionId, backupDir, backedUpFiles: entries.length };
+  } catch (error) {
+    const rollbackErrors = [];
+    for (const [filePath, bytes] of [...snapshots.entries()].reverse()) {
+      try {
+        if (bytes === null) await fsOps.unlink(filePath).catch((restoreError) => { if (restoreError.code !== "ENOENT") throw restoreError; });
+        else await fsOps.atomicWriteFile(filePath, bytes);
+      } catch (restoreError) { rollbackErrors.push(restoreError); }
+    }
+    if (rollbackErrors.length) {
+      error.rollbackErrors = rollbackErrors;
+      error.recoveryBackupDir = backupDir;
+      await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "rollback-failed", files: entries, errors: rollbackErrors.map((item) => item.message) }, null, 2) + "\n").catch(() => {});
+    } else if (backupComplete) {
+      await fsOps.rm(backupDir, { recursive: true, force: true }).catch((cleanupError) => { error.backupCleanupError = cleanupError; });
+    }
+    throw error;
+  }
+}
 
 /**
  * Roll back a multi-file local mutation if any step fails. Snapshots are kept

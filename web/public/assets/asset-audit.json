@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T14:06:35.150Z",
-  "assetCount": 145,
-  "totalBytes": 20762774,
+  "generatedAt": "2026-11-28T23:09:52.899Z",
+  "assetCount": 144,
+  "totalBytes": 20851159,
   "groups": {
     "audio": {
       "assetCount": 47,
@@ -33,16 +33,16 @@
       "totalBytes": 5297
     },
     "plants": {
-      "assetCount": 16,
-      "totalBytes": 9765764
+      "assetCount": 15,
+      "totalBytes": 9857385
     },
     "projectiles": {
       "assetCount": 4,
-      "totalBytes": 79184
+      "totalBytes": 75990
     },
     "vfx-icons": {
       "assetCount": 33,
-      "totalBytes": 26636
+      "totalBytes": 26594
     }
   },
   "exactDuplicates": [
@@ -50,11 +50,6 @@
       "file": "characters/farmer/farmer-uproot.png",
       "identicalTo": "characters/farmer/farmer-plant.png",
       "bytes": 632940
-    },
-    {
-      "file": "projectiles/plants/radish-level-1-projectile-eed33cde592cba25c165b1d53a277b765c129083e8a2984063c31876c6ce27de.png",
-      "identicalTo": "plants/radish-level-1-bomb.png",
-      "bytes": 5292
     }
   ],
   "largeFiles": [
@@ -163,34 +158,6 @@
       "frameConfig": {
         "frameWidth": 170,
         "frameHeight": 170
-      }
-    },
-    {
-      "key": "plants-corn_monster",
-      "url": "/assets/plants/corn_monster.png",
-      "bytes": 546346,
-      "frameConfig": {
-        "frameWidth": 150,
-        "frameHeight": 150,
-        "margin": 0,
-        "spacing": 0
-      },
-      "sourceFormat": "phaser-atlas",
-      "atlasMetadataPath": "/assets/plants/corn_monster.json",
-      "frameCount": 24,
-      "atlasClips": {
-        "idle": {
-          "startFrame": 0,
-          "endFrame": 7
-        },
-        "attack": {
-          "startFrame": 8,
-          "endFrame": 17
-        },
-        "hurt": {
-          "startFrame": 18,
-          "endFrame": 23
-        }
       }
     },
     {

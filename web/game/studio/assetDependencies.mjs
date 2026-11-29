@@ -1,7 +1,55 @@
 function asList(value) { return Array.isArray(value) ? value : []; }
 function normalizePath(value) { return typeof value === "string" ? value.trim() : ""; }
+const OWNERSHIP = new Set(["owned", "shared", "external"]);
+const DEFAULT_DELETE_POLICY = Object.freeze({ owned: "delete-if-unreferenced", shared: "retain", external: "retain" });
+function normalizedRelation(owner, reference, byId, defaults = {}) {
+  const id = typeof reference === "string" ? reference : reference?.targetId || reference?.assetId || reference?.id;
+  const targetId = id == null ? "" : String(id);
+  const target = targetId ? byId.get(targetId) : null;
+  const ownership = OWNERSHIP.has(reference?.ownership) ? reference.ownership : (defaults.ownership || "shared");
+  return {
+    kind: reference?.kind || defaults.kind || "asset",
+    relation: String(reference?.relation || defaults.relation || "reference"),
+    targetId: targetId || null,
+    targetName: reference?.targetName || target?.name || targetId || reference?.path || "تبعية بلا معرّف",
+    targetType: reference?.targetType || target?.type || null,
+    path: normalizePath(reference?.path || target?.path),
+    resolved: Boolean(target || (reference?.path && (ownership === "external" || reference?.kind === "embedded-file" || defaults.kind === "embedded-file"))),
+    ownership,
+    source: String(reference?.source || defaults.source || "asset.dependencies"),
+    onDelete: String(reference?.onDelete || DEFAULT_DELETE_POLICY[ownership]),
+    restoreRequired: reference?.restoreRequired === true
+  };
+}
 function declaredDependencies(asset, byId) {
   const dependencies = [];
+  const effectIds = [
+    ...asList(asset?.effects),
+    ...asList(asset?.combat?.effects),
+    ...asList(asset?.vfx?.effects)
+  ];
+  for (const value of effectIds) {
+    const id = typeof value === "string" ? value : value?.id || value?.effectId;
+    if (!id) continue;
+    const relation = normalizedRelation(asset, { id: String(id), relation: "visual-effect", source: "effects", ownership: value?.ownership || "shared" }, byId);
+    if (!relation.resolved) {
+      relation.kind = "effect-library-reference";
+      relation.targetType = "effect";
+      relation.resolved = true;
+      relation.ownership = "external";
+      relation.onDelete = "retain";
+    }
+    dependencies.push(relation);
+  }
+  for (const value of [...asList(asset?.sounds), ...asList(asset?.soundAssignments)]) {
+    const id = typeof value === "string" ? value : value?.id || value?.key;
+    if (!id) continue;
+    dependencies.push(normalizedRelation(asset, { id: String(id), relation: "sound-event", source: "soundAssignments", ownership: value?.ownership || "shared" }, byId));
+  }
+  const sound = asset?.audio || asset?.sound;
+  if (sound?.id || sound?.key) {
+    dependencies.push(normalizedRelation(asset, { ...sound, id: sound.id || sound.key, relation: "sound-event", source: asset?.audio ? "audio" : "sound", ownership: sound.ownership || "shared" }, byId));
+  }
   const projectile = asset?.combat?.projectile;
   if (projectile && (projectile.id || projectile.path)) {
     const projectileId = projectile.id ? String(projectile.id) : "";
@@ -9,14 +57,14 @@ function declaredDependencies(asset, byId) {
     if (projectile.managed === true) {
       const validTarget = target?.type === "plantProjectile" && target.id !== asset.id ? target : null;
       dependencies.push(validTarget
-        ? { kind: "asset", relation: "projectile", targetId: validTarget.id, targetName: validTarget.name || validTarget.id, targetType: validTarget.type, path: normalizePath(projectile.path || validTarget.path), resolved: true }
-        : { kind: "asset", relation: "projectile", targetId: projectileId, targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: "plantProjectile", path: normalizePath(projectile.path), resolved: false });
+        ? { ...normalizedRelation(asset, { id: validTarget.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: validTarget.name || validTarget.id, targetType: validTarget.type, path: normalizePath(projectile.path || validTarget.path), resolved: true }
+        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: "plantProjectile", path: normalizePath(projectile.path), resolved: false });
     } else if (projectile.managed === false) {
-      dependencies.push({ kind: "embedded-file", relation: "projectile", targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", path: normalizePath(projectile.path), resolved: Boolean(projectile.path), managedWithOwner: true });
+      dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", managedWithOwner: true });
     } else {
       dependencies.push(target?.type === "plantProjectile" && target.id !== asset.id
-        ? { kind: "asset", relation: "projectile", targetId: target.id, targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
-        : { kind: "embedded-file", relation: "projectile", targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", path: normalizePath(projectile.path), resolved: Boolean(projectile.path), managedWithOwner: true });
+        ? { ...normalizedRelation(asset, { id: target.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
+        : { ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", managedWithOwner: true });
     }
   }
   for (const bone of asList(asset?.rigProfile?.bones)) {
@@ -24,15 +72,24 @@ function declaredDependencies(asset, byId) {
     if (!partId) continue;
     const target = byId.get(partId);
     dependencies.push(target && target.id !== asset.id && ["item", "plant", "monster", "effect"].includes(target.type) && target.status !== "archived"
-      ? { kind: "asset", relation: "rig-part", targetId: target.id, targetName: target.name || target.id, targetType: target.type, path: normalizePath(target.path), resolved: true }
-      : { kind: "asset", relation: "rig-part", targetId: partId, targetName: partId, targetType: null, path: "", resolved: false });
+      ? { ...normalizedRelation(asset, { id: target.id, relation: "rig-part", ownership: bone.part.ownership, source: "rigProfile.bones" }, byId, { ownership: "shared" }), targetName: target.name || target.id, targetType: target.type, path: normalizePath(target.path), resolved: true }
+      : { ...normalizedRelation(asset, { id: partId, relation: "rig-part", ownership: bone.part.ownership, source: "rigProfile.bones" }, byId, { ownership: "shared" }), targetName: partId, targetType: null, path: "", resolved: false });
   }
   for (const reference of asList(asset?.dependencies)) {
-    const id = typeof reference === "string" ? reference : reference?.id;
-    if (!id) continue;
-    const target = byId.get(String(id));
-    dependencies.push({ kind: "asset", relation: typeof reference === "object" && reference.relation ? String(reference.relation) : "reference", targetId: String(id), targetName: target?.name || String(id), targetType: target?.type || null, path: target?.path || "", resolved: Boolean(target) });
+    const id = typeof reference === "string" ? reference : reference?.targetId || reference?.assetId || reference?.id;
+    if (!id && !reference?.path) continue;
+    dependencies.push(normalizedRelation(asset, reference, byId, { ownership: "shared" }));
   }
+  for (const [relation, reference] of Object.entries(asset?.dependencyRefs || {})) {
+    for (const item of asList(reference).length ? asList(reference) : reference ? [reference] : []) {
+      dependencies.push(normalizedRelation(asset, typeof item === "string" ? { id: item } : item, byId, { relation, source: "dependencyRefs." + relation, ownership: "shared" }));
+    }
+  }
+  for (const [state, animation] of Object.entries(asset?.stateAnimations || {})) {
+    if (animation?.assetId || animation?.id) dependencies.push(normalizedRelation(asset, { ...animation, relation: "animation-frame", source: "stateAnimations." + state }, byId, { ownership: "shared" }));
+  }
+  if (asset?.atlas?.assetId || asset?.atlas?.id) dependencies.push(normalizedRelation(asset, { ...asset.atlas, relation: "atlas", source: "atlas" }, byId, { ownership: "shared" }));
+  if (asset?.audio?.assetId || asset?.audio?.id) dependencies.push(normalizedRelation(asset, { ...asset.audio, relation: "audio", source: "audio" }, byId, { ownership: "shared" }));
   return dependencies;
 }
 function collectFileUses(assets) {
@@ -50,7 +107,13 @@ function collectFileUses(assets) {
       add(asset, "primary", snapshot.path);
       add(asset, "atlas-metadata", snapshot.atlasMetadataPath);
       add(asset, "atlas-json", snapshot.atlas?.jsonPath);
+      add(asset, "atlas-image", snapshot.atlas?.imagePath);
       add(asset, "audio", snapshot.audio?.path);
+      for (const [state, animation] of Object.entries(snapshot.stateAnimations || {})) add(asset, "animation:" + state, animation?.path);
+      for (const dependency of asList(snapshot.dependencies)) add(asset, dependency?.relation || "dependency", dependency?.path);
+      for (const dependencyList of Object.values(snapshot.dependencyRefs || {})) {
+        for (const dependency of asList(dependencyList).length ? asList(dependencyList) : dependencyList ? [dependencyList] : []) add(asset, dependency?.relation || "dependency", dependency?.path);
+      }
       const projectile = snapshot.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
       const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === "plantProjectile");
@@ -73,14 +136,15 @@ export function buildAssetDependencyReport(assets, assetId) {
   for (const candidate of list) {
     if (candidate.id === assetId) continue;
     for (const dependency of graph.get(String(candidate.id)) || []) {
-      if (dependency.kind !== "asset" || dependency.targetId !== assetId) continue;
+      if (dependency.kind !== "asset" || dependency.targetId !== String(assetId)) continue;
       const key = String(candidate.id) + "\\u0000" + dependency.relation;
       if (!dependentRelations.has(key)) {
         dependentRelations.set(key, {
           assetId: candidate.id,
           assetName: candidate.name || candidate.id,
           assetType: candidate.type,
-          relation: dependency.relation
+          relation: dependency.relation,
+          ownership: dependency.ownership, source: dependency.source, onDelete: dependency.onDelete
         });
       }
     }

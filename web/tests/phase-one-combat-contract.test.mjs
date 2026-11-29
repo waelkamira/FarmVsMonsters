@@ -32,7 +32,6 @@ test("combat contract version, wave roster, and reward policy are explicit", () 
 
 test("active Stage 1 plant encyclopedia matches combat costs and available artwork", () => {
   const contractKeyByPlantId = {
-    radish: "radish",
     "energy-mushroom": "energyMushroom",
     "pumpkin-guard": "pumpkin",
     pineapple: "pineapple",
@@ -58,18 +57,8 @@ test("active Stage 1 plant encyclopedia matches combat costs and available artwo
   }
 });
 
-test("radish and mushroom combat values preserve the current tuning", () => {
-  assert.deepEqual(PHASE_ONE_PLANTS.radish, {
-    blocksMonsters: true,
-    projectileDamage: 25,
-    projectileSpeed: 320,
-    projectileCollisionRadius: 24,
-    plantingEnergyCost: 35,
-    seedPacketRechargeMs: 5000,
-    hp: 160,
-    cooldownMs: 1450,
-    range: 360
-  });
+test("removed Radish is absent and remaining plant combat values remain configured", () => {
+  assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "radish"), false);
   assert.equal(PHASE_ONE_PLANTS.pumpkin.blocksMonsters, true);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost, 50);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.hp, 85);

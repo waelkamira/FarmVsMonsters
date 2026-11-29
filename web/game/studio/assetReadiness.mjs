@@ -6,6 +6,7 @@ import { createStudioMonsterProfile } from "./monsterProfiles.mjs";
 import { buildAssetDependencyReport } from "./assetDependencies.mjs";
 import { validateCharacterStateAnimations } from "./characterStateAnimations.mjs";
 import { validateProjectileImpactAnchor } from "./projectileImpactAnchor.mjs";
+import { normalizeStudioLifecycleContext } from "./releaseLifecycle.mjs";
 
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;
@@ -59,8 +60,11 @@ export function applyStudioAssetFileAudit(report, assets, statusByPath = {}) {
 function addMessage(list, message) {
   if (!list.includes(message)) list.push(message);
 }
-export function auditStudioAssetRegistry(input) {
-  const assets = Array.isArray(input) ? input : [];
+export function auditStudioAssetRegistry(input, options = {}) {
+  const inputAssets = Array.isArray(input) ? input : [];
+  const context = normalizeStudioLifecycleContext(options);
+  const assets = context === "production-release" ? inputAssets.filter((asset) => asset?.status === "published") : inputAssets;
+  const dependencyAssets = assets;
   const idCounts = new Map();
   for (const asset of assets) {
     if (asset?.id) idCounts.set(String(asset.id), (idCounts.get(String(asset.id)) || 0) + 1);
@@ -147,7 +151,7 @@ export function auditStudioAssetRegistry(input) {
         if (!validation.valid) validation.errors.forEach((message) => errors.push("ملف الأنيميشن: " + message));
       }
     }
-    const dependencyReport = id ? buildAssetDependencyReport(assets, id) : null;
+    const dependencyReport = id ? buildAssetDependencyReport(dependencyAssets, id) : null;
     for (const dependency of dependencyReport?.unresolved || []) {
       errors.push("تبعية غير محلولة: " + dependency.targetName + ".");
     }
@@ -171,7 +175,8 @@ export function auditStudioAssetRegistry(input) {
       dependencyCount: dependencyReport?.dependencies?.length || 0,
       dependentCount: dependencyReport?.dependents?.length || 0,
       canArchive: dependencyReport?.canArchive ?? false,
-      canReplace: dependencyReport?.canReplace ?? false
+      canReplace: dependencyReport?.canReplace ?? false,
+      validationContext: context
     };
   });
   const count = (readiness) => reports.filter((report) => report.readiness === readiness).length;
@@ -181,6 +186,7 @@ export function auditStudioAssetRegistry(input) {
     warning: count("warning"),
     blocked: count("blocked"),
     excluded: count("excluded"),
-    assets: reports
+    assets: reports,
+    context
   };
 }

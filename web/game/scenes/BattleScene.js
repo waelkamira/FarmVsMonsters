@@ -21,12 +21,12 @@ import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectW
 // Campaign progression applies only when the current stage has no authoritative plant roster.
 const PLAYTEST_ALL_PLANTS = false;
 const STAGE_PLANT_ALIASES = Object.freeze({
-  "radish-level-1": "radish", "energy-mushroom": "mushroom",
+  "energy-mushroom": "mushroom",
   "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
   "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
   "snow-thrower-level-1": "snow-thrower", "electric-mushroom-level-1": "electric-mushroom"
 });
-const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["radish", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]);
+const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]);
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
@@ -42,7 +42,6 @@ import {
   PHASE_ONE_TOTAL_MONSTERS,
   INITIAL_ENERGY,
   MUSHROOM_PICKUP_TTL_MS,
-  RADISH_CONFIG,
   MUSHROOM_CONFIG,
   PUMPKIN_CONFIG,
   PINEAPPLE_CONFIG,
@@ -128,8 +127,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
-    this.load.image("radish-level-1", "/assets/plants/radish-level-1.png");
-    this.load.image("radish-level-1-bomb", "/assets/plants/radish-level-1-bomb.png");
     this.load.image("mushroom-character", "/assets/plants/mushroom.png");
     // Electric Mushroom artwork was intentionally removed; drawCatalogPlant uses its procedural fallback.
     this.load.image("pumpkin-character", "/assets/plants/pumpkin.png");
@@ -271,7 +268,6 @@ export default class BattleScene extends Scene {
     this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
     this.load.on("loaderror", (file) => {
       if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
-      if (file.key === "radish-level-1") this.radishAssetFailed = true;
       if (file.key === "mushroom-character") this.mushroomAssetFailed = true;
       if (file.key === "pumpkin-character") {
         this.optionalPlantAssetFailures = this.optionalPlantAssetFailures || [];
@@ -344,7 +340,6 @@ export default class BattleScene extends Scene {
     this.events.once("shutdown", () => { this.ambientFx?.destroy(); this.ambientFx = null; });
     // Uploaded 3×3 plant/monster sheets are cropped using source dimensions,
     // exactly like Mango: nine named Phaser frames, with no assumed cell size.
-    this.registerThreeByThreeSheet("radish-level-1");
     this.registerThreeByThreeSheet("mango-level-1");
     this.registerThreeByThreeSheet("electric-mushroom-level-1");
     this.registerThreeByThreeSheet("snow-thrower-level-1");
@@ -587,8 +582,6 @@ export default class BattleScene extends Scene {
     this.nextProjectileAim = "head";
     this.collectingEnergyToken = false;
     this.laneYs = Array.from({ length: LANES }, (_, row) => this.gridCellCenter(0, row).y);
-    this.emergencyMode = false;
-    this.hasPlantedDefender = false;
     this.facing = 1;
     this.plantingTarget = null;
     this.returnTarget = null;
@@ -596,23 +589,6 @@ export default class BattleScene extends Scene {
     this.storySequenceActive = false;
     this.gameOver = false;
     this.monster01AnimationsReady = this.createMonster01Animations();
-    if (this.textures.exists("radish-level-1")) {
-      const radishTexture = this.textures.get("radish-level-1");
-      const radishSource = radishTexture.getSourceImage();
-      // The uploaded Radish Level 1 sheet is 908×1079, arranged 3×3.
-      // Derive every crop edge from the real dimensions (302/303 × 359/360).
-      for (let index = 0; index < 9; index += 1) {
-        const column = index % 3;
-        const row = Math.floor(index / 3);
-        const frameX = Math.floor((column * radishSource.width) / 3);
-        const frameY = Math.floor((row * radishSource.height) / 3);
-        const nextFrameX = Math.floor(((column + 1) * radishSource.width) / 3);
-        const nextFrameY = Math.floor(((row + 1) * radishSource.height) / 3);
-        if (!radishTexture.has(String(index))) {
-          radishTexture.add(String(index), 0, frameX, frameY, nextFrameX - frameX, nextFrameY - frameY);
-        }
-      }
-    }
     if (this.textures.exists("mango-level-1") && !this.anims.exists("mango-level-1-throw")) {
       this.anims.create({ key: "mango-level-1-throw", frames: this.anims.generateFrameNumbers("mango-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
     }
@@ -627,9 +603,6 @@ export default class BattleScene extends Scene {
           repeat: 0
         });
       }
-    }
-    if (this.textures.exists("radish-level-1") && !this.anims.exists("radish-level-1-throw")) {
-      this.anims.create({ key: "radish-level-1-throw", frames: this.anims.generateFrameNumbers("radish-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
     }
     if (this.textures.exists("pineapple-level-1") && !this.anims.exists("pineapple-level-1-throw")) {
       this.anims.create({ key: "pineapple-level-1-throw", frames: this.anims.generateFrameNumbers("pineapple-level-1", { start: 0, end: 8 }), frameRate: 14.78, repeat: 0 });
@@ -675,7 +648,7 @@ export default class BattleScene extends Scene {
     });
     this.refreshHud();
     this.setMessage(this.textures.exists("farm-battlefield")
-      ? "Choose a plant card, then click an empty soil cell. Radish, Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
+      ? "Choose an available plant card, then click an empty soil cell to place it."
       : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
     this.showWaveAnnouncement(1);
   }
@@ -985,7 +958,7 @@ export default class BattleScene extends Scene {
     const polygon = this.cellPolygon(col, row);
     const occupied = this.plants.some((plant) => plant.alive && plant.col === col && plant.row === row);
     const configs = {
-      radish: RADISH_CONFIG, mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG,
+      mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG,
       pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG,
       "snow-thrower": SNOW_THROWER_CONFIG
     };
@@ -1109,7 +1082,6 @@ export default class BattleScene extends Scene {
 
     // Build the seed bank from the player's pre-battle loadout.
     const plantOptions = [
-      { type: "radish", title: "RADISH L1", cost: RADISH_CONFIG.cost, image: "radish-level-1" },
       { type: "mushroom", title: "MUSHROOM", cost: 50, image: "mushroom-character" },
       { type: "pumpkin", title: "PUMPKIN", cost: PUMPKIN_CONFIG.cost, image: "pumpkin-character" },
       { type: "pineapple", title: "PINEAPPLE L1", cost: PINEAPPLE_CONFIG.cost, image: "pineapple-level-1" },
@@ -1127,7 +1099,7 @@ export default class BattleScene extends Scene {
         studioPlant
       });
     }
-    let selectedTypes = ["radish", "mushroom"];
+    let selectedTypes = ["mushroom"];
     try {
       const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.id)]);
       const stageAllowedTypes = this.stagePlantRosterConfigured
@@ -1155,7 +1127,7 @@ export default class BattleScene extends Scene {
         const preferredLoadout = PLAYTEST_ALL_PLANTS
           ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(Array.isArray(saved) ? saved : [])]
           : Array.isArray(saved)
-            ? ["mushroom", "radish", ...testingTypes, ...saved.filter((type) => availableTypes.has(type))]
+            ? ["mushroom", ...testingTypes, ...saved.filter((type) => availableTypes.has(type))]
             : [...availableTypes];
         selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
       }
@@ -1165,11 +1137,10 @@ export default class BattleScene extends Scene {
         ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id).slice(0, MAX_SEED_PACKETS)
         : this.isStudioPlaytest
           ? plantOptions.map((plant) => plant.type).slice(0, MAX_SEED_PACKETS)
-          : ["radish", "mushroom"];
+          : ["mushroom"];
     }
     if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest) {
       if (!selectedTypes.includes("mushroom")) selectedTypes.unshift("mushroom");
-      if (!selectedTypes.includes("radish")) selectedTypes.push("radish");
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
@@ -1208,7 +1179,7 @@ export default class BattleScene extends Scene {
     let icon;
     let iconScale = 1;
     if (imageKey && this.textures.exists(imageKey)) {
-      const gridSheet = ["mango-level-1", "radish-level-1", "pineapple-level-1", "hazelnut-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"].includes(imageKey) || Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
+      const gridSheet = ["mango-level-1", "pineapple-level-1", "hazelnut-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"].includes(imageKey) || Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
       const frame = this.textures.getFrame(imageKey, gridSheet ? "0" : undefined);
       // Bound every seed icon by both dimensions using its frame rectangle.
       const frameWidth = Math.max(1, frame.cutWidth || frame.width || 1);
@@ -1243,7 +1214,7 @@ export default class BattleScene extends Scene {
       if (this.getSeedPacketCooldownRemaining(type) > 0) { this.setMessage("This seed packet is recharging. Wait for it to recover."); return; }
       this.selectedPlant = type;
       Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => plantCard.setAlpha(plantType === type ? 1 : 0.9));
-      const hints = { radish: "Radish Level 1 chosen. Launches miniature radish bombs down its lane.", mushroom: "Mushroom chosen. Collect its energy when it appears.", pumpkin: "Pumpkin chosen. A durable lane blocker.", hazelnut: "Hazelnut chosen. Fires hazelnut bombs in its lane.", mango: "Mango chosen. Launches a curved mango bomb onto monsters in its lane.", "snow-thrower": "Snow Thrower chosen. Freezes the first monster hit for 2.6 seconds.", "electric-mushroom": "Electric Mushroom chosen. Fires cyan electric bolts down its lane." };
+      const hints = { mushroom: "Mushroom chosen. Collect its energy when it appears.", pumpkin: "Pumpkin chosen. A durable lane blocker.", hazelnut: "Hazelnut chosen. Fires hazelnut bombs in its lane.", mango: "Mango chosen. Launches a curved mango bomb onto monsters in its lane.", "snow-thrower": "Snow Thrower chosen. Freezes the first monster hit for 2.6 seconds.", "electric-mushroom": "Electric Mushroom chosen. Fires cyan electric bolts down its lane." };
       this.setMessage(hints[type] || "Plant chosen."); this.refreshHud();
     });
     return card;
@@ -1951,9 +1922,7 @@ export default class BattleScene extends Scene {
     const addRow = (y, imageKey, title, detail, locked = false) => {
       content.add(this.add.rectangle(0, y, 660, 72, 0x9fe0a2, 0.16).setStrokeStyle(1, 0xf2fff1, 0.58));
       if (imageKey && this.textures.exists(imageKey)) {
-        const icon = imageKey === "radish-level-1"
-          ? this.add.sprite(-285, y, imageKey, 0).setDisplaySize(45.4, 54)
-          : this.add.image(-285, y, imageKey).setDisplaySize(54, 54);
+        const icon = this.add.image(-285, y, imageKey).setDisplaySize(54, 54);
         content.add(icon);
       } else {
         addLabel(-285, y, locked ? "🔒" : "❖", 27, "#ffffff");
@@ -1981,7 +1950,6 @@ export default class BattleScene extends Scene {
       addLabel(0, 435, locale === "ar" ? "ستُفتح المراحل التالية بعد إكمال المغامرات السابقة." : "Complete earlier adventures to unlock later stages.", 13, "#ffffff");
     } else if (this.collectionMenuTab === "plants") {
       addLabel(0, -8, locale === "ar" ? "النباتات المتاحة وأسعار الطاقة" : "Available plants and their energy costs", 17);
-      addRow(65, "radish-level-1", locale === "ar" ? "الفجل المستوى الأول" : "Radish Level 1", "35 " + (locale === "ar" ? "طاقة" : "ENERGY"));
       addRow(155, "mushroom-character", locale === "ar" ? "فطر الطاقة" : "Energy Mushroom", "50 " + (locale === "ar" ? "طاقة" : "ENERGY"));
       addLabel(0, 260, locale === "ar" ? "النباتات الجديدة ستظهر هنا لاحقاً مع سعر الشراء بالنقود." : "New plants and coin purchase prices will appear here later.", 14, "#ffffff");
       addLabel(0, 320, locale === "ar" ? "الشراء غير مفعّل حالياً؛ هذان النباتان متاحان للزراعة مباشرة." : "Purchases are not enabled yet; both plants are already available.", 13, "#ffffff");
@@ -2008,7 +1976,7 @@ export default class BattleScene extends Scene {
     if (this.collectionMenuOpen) this.closeCollectionMenu();
     this.inventoryOpen = true;
     this.inventoryTab = "plants";
-    this.inventorySelectedPlant = "radish";
+    this.inventorySelectedPlant = "mushroom";
     this.inventoryLayer = this.add.container(560, 340).setDepth(110);
     this.inventoryLayer.add(
       this.add.rectangle(0, 0, 1120, 680, 0x101a13, 0.68).setInteractive()
@@ -2100,8 +2068,8 @@ export default class BattleScene extends Scene {
     };
 
     if (this.inventoryTab === "plants") {
-      let unlockedIds = ["radish", "mushroom"];
-      let selectedTypes = ["radish", "mushroom"];
+      let unlockedIds = ["mushroom"];
+      let selectedTypes = ["mushroom"];
       try {
         const campaignUnlocked = loadUnlockedPlantIds(window.localStorage);
         unlockedIds = this.isStudioPlaytest
@@ -2116,7 +2084,6 @@ export default class BattleScene extends Scene {
         // Starter plants remain visible if browser storage is unavailable.
       }
       const catalog = [
-        { id: "radish", title: isArabic ? "الفجل" : "Radish", image: "radish-level-1", config: RADISH_CONFIG },
         { id: "mushroom", title: isArabic ? "فطر الطاقة" : "Energy Mushroom", image: "mushroom-character", config: MUSHROOM_CONFIG },
         { id: "pumpkin", title: isArabic ? "اليقطين" : "Pumpkin", image: "pumpkin-character", config: PUMPKIN_CONFIG },
         { id: "pineapple", title: isArabic ? "الأناناس" : "Pineapple", image: "pineapple-level-1", config: PINEAPPLE_CONFIG },
@@ -2145,7 +2112,7 @@ export default class BattleScene extends Scene {
           .setInteractive({ useHandCursor: true });
         content.add(card);
         if (unlocked && this.textures.exists(plant.image)) {
-          const sheet = ["radish-level-1", "pineapple-level-1", "hazelnut-level-1", "mango-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"].includes(plant.image);
+          const sheet = ["pineapple-level-1", "hazelnut-level-1", "mango-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"].includes(plant.image);
           const icon = sheet
             ? this.add.sprite(x, y - 12, plant.image, 0).setDisplaySize(48, 48)
             : this.add.image(x, y - 12, plant.image).setDisplaySize(48, 48);
@@ -2446,9 +2413,6 @@ export default class BattleScene extends Scene {
     );
     if (Input.Keyboard.JustDown(this.keys.space)) {
       if (this.farmerPlanting || this.plantingTarget || this.returnTarget) return;
-      if (this.livingPlantCount() > 0) this.setMessage("The radishes are alive and defending. The caveman cannot fight yet.");
-      else if (this.hasPlantedDefender) this.clubAttack();
-      else this.setMessage("Plant a radish first. The caveman's club is an emergency defense only.");
     }
   }
 
@@ -2468,7 +2432,7 @@ export default class BattleScene extends Scene {
       return;
     }
     if (!this.selectedPlant) { this.setMessage("Choose a plant card first."); return; }
-    const plantConfigs = { radish: RADISH_CONFIG, mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
+    const plantConfigs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
     const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
     const plantConfig = plantConfigs[this.selectedPlant] || (studioPlant ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null);
     if (this.getSeedPacketCooldownRemaining(this.selectedPlant) > 0) {
@@ -2575,7 +2539,7 @@ export default class BattleScene extends Scene {
   plantSelected(col, row, type, returnPosition = null) {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    if (!["radish", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type) && !studioPlant) return;
+    if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type) && !studioPlant) return;
     const stagePlantEntry = this.stagePlantEntries.find(entry => (STAGE_PLANT_ALIASES[entry.id] || entry.id) === type);
     if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
       this.setMessage(stagePlantEntry
@@ -2608,7 +2572,7 @@ export default class BattleScene extends Scene {
       return;
     }
     this.recordCombatEvent("plant_placed", { type, col, row });
-    const configs = { radish: RADISH_CONFIG, mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
+    const configs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
     const studioProfile = studioPlant?.combat;
     const config = configs[type] || (studioProfile ? {
       cost: studioProfile.energyCost,
@@ -2651,7 +2615,6 @@ export default class BattleScene extends Scene {
       productionCount: 0,
       ...(studioPlant ? { studioPlant } : {}),
       view: type === "mushroom" ? this.drawEnergyMushroom(x, y, row)
-        : type === "radish" ? this.drawRadish(x, y)
         : this.drawCatalogPlant(type, x, y, row)
     };
     const idleProfile = getPlantAnimationProfile(type)?.idle;
@@ -2663,9 +2626,7 @@ export default class BattleScene extends Scene {
     this.plants.push(plant);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
-    if (type === "radish") this.hasPlantedDefender = true;
     this.playPlantSound();
-    this.updateEmergencyMode();
 
     // The dedicated planting sprite sheet supplies the bend and recovery.
     // Do not scale the whole character container: that changes apparent body
@@ -2697,7 +2658,6 @@ export default class BattleScene extends Scene {
     }
 
     const plantedMessages = {
-      radish: "Radish Level 1 planted! It launches miniature radish bombs down this lane.",
       mushroom: "Energy Mushroom planted! It will produce collectible energy.",
       "snow-thrower": "Snow Thrower planted! Its snow bombs freeze monsters for 2.6 seconds.",
       pumpkin: "Pumpkin planted! It blocks and absorbs bites.",
@@ -2964,9 +2924,11 @@ export default class BattleScene extends Scene {
   drawCatalogPlant(type, x, y, row = 2) {
     const studioPlant = this.studioPlantsByType?.[type];
     if (studioPlant) return this.drawStudioCatalogPlant(studioPlant, x, y, row);
+    const textures = { pumpkin: "pumpkin-character", pineapple: "pineapple-level-1", hazelnut: "hazelnut-level-1", mango: "mango-level-1", "snow-thrower": "snow-thrower-level-1", "electric-mushroom": "electric-mushroom-level-1" };
+    const texture = textures[type];
+    if (!texture) return null;
     const plant = this.add.container(x, y).setDepth(11);
     const shadowWidths = { pumpkin: 72, pineapple: 82, hazelnut: 68, mango: 68, "snow-thrower": 60, "electric-mushroom": 66 };
-    const texture = type === "pumpkin" ? "pumpkin-character" : type === "pineapple" ? "pineapple-level-1" : type === "hazelnut" ? "hazelnut-level-1" : type === "mango" ? "mango-level-1" : type === "snow-thrower" ? "snow-thrower-level-1" : type === "electric-mushroom" ? "electric-mushroom-level-1" : "radish-level-1";
     const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
     const laneGap = rowIndex < LANES - 1
       ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
@@ -3001,38 +2963,6 @@ export default class BattleScene extends Scene {
       const fallback = this.add.ellipse(0, -24, 42, 48, type === "pumpkin" ? 0xf39b32 : 0xe8e5d7, 1);
       plant.add(fallback);
     }
-    return plant;
-  }
-
-  drawRadish(x, y) {
-    const plant = this.add.container(x, y).setDepth(11);
-    this.addGroundContactShadow(plant, 48, 15, 0.19);
-
-    if (this.textures.exists("radish-level-1")) {
-      const frame = this.textures.getFrame("radish-level-1", 0);
-      const displayHeight = 72;
-      const displayWidth = displayHeight * (frame.realWidth / frame.realHeight);
-      const character = this.add.sprite(0, -displayHeight / 2 + 2, "radish-level-1", 0)
-        .setDisplaySize(displayWidth, displayHeight)
-        .setData("radishThrowSprite", true);
-      plant.add(character);
-    } else {
-      // Keep a lightweight fallback if the uploaded character image cannot load.
-      const g = this.add.graphics();
-      g.fillStyle(0xe8d7b4, 1);
-      g.fillEllipse(0, -25, 31, 34);
-      g.fillStyle(0xf6e8cf, 1);
-      g.fillTriangle(-14, -37, 14, -37, 0, -1);
-      g.fillStyle(0x4f963f, 1);
-      g.fillEllipse(-10, -48, 18, 9);
-      g.fillEllipse(1, -54, 12, 18);
-      g.fillEllipse(11, -47, 17, 9);
-      g.fillStyle(0x302b29, 1);
-      g.fillCircle(-6, -25, 2);
-      g.fillCircle(6, -25, 2);
-      plant.add(g);
-    }
-
     return plant;
   }
 
@@ -3103,7 +3033,7 @@ export default class BattleScene extends Scene {
         }
         continue;
       }
-      const configs = { radish: RADISH_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
+      const configs = { pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
       const config = configs[plant.type] || (studioProfile ? {
         cooldownMs: studioProfile.cooldownMs,
         cooldown: studioProfile.cooldownMs,
@@ -3371,7 +3301,7 @@ export default class BattleScene extends Scene {
     }
     // Pineapple projectiles must not exist until the throw animation reaches
     // its final frame. This keeps the visual action and the actual launch in sync.
-    if (["radish", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(plant.type) && plant.view?.active) {
+    if (["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(plant.type) && plant.view?.active) {
       const animationType = plant.type;
       const throwingKey = `${animationType}Throwing`;
       if (plant[throwingKey]) return;
@@ -3484,8 +3414,6 @@ export default class BattleScene extends Scene {
       this.playThornSound();
       return;
     }
-    // Radish Level 1 launches its dedicated miniature radish bomb from the
-    // forward hand pose. Keep the canonical lane, speed, damage and collision rules.
     const lane = this.worldToLane(plant);
     const localX = lane.localX;
     const row = plant.row;
@@ -3500,14 +3428,7 @@ export default class BattleScene extends Scene {
       : this.lanePoint(localX, row);
     let launchOffsetX = 0;
     let launchOffsetY = 0;
-    if (plant.type === "radish") {
-      const frame = this.textures.getFrame("radish-level-1", 0);
-      const displayHeight = 72;
-      const displayWidth = displayHeight * (frame.realWidth / frame.realHeight);
-      // Launch from the radish's forward hand, not from the soil-cell center.
-      launchOffsetX = displayWidth * 0.32;
-      launchOffsetY = -(displayHeight * 0.48);
-    } else if (plant.type === "pineapple") {
+    if (plant.type === "pineapple") {
       const frame = this.textures.getFrame("pineapple-level-1");
       const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
       const displayHeight = 105.6 * perspectiveScale;
@@ -3563,18 +3484,20 @@ export default class BattleScene extends Scene {
     const innerGlow = this.add.circle(0, 0, 9, projectileTint, 0.28);
     view.add([halo, outerGlow, innerGlow]);
 
-    const projectileTexture = plant.type === "electric-mushroom" ? null : projectileVFX?.texture || (plant.type === "radish" ? "radish-level-1-bomb"
-      : plant.type === "pineapple" ? "pineapple-level-1-bomb"
-      : plant.type === "hazelnut" ? "hazelnut-level-1-bomb"
-      : plant.type === "snow-thrower" ? "snow-thrower-bomb-level-1"
-      : "mango-level-1-bomb");
+    const fallbackProjectileTextures = {
+      pineapple: "pineapple-level-1-bomb",
+      hazelnut: "hazelnut-level-1-bomb",
+      mango: "mango-level-1-bomb",
+      "snow-thrower": "snow-thrower-bomb-level-1"
+    };
+    const projectileTexture = plant.type === "electric-mushroom"
+      ? null
+      : projectileVFX?.texture || fallbackProjectileTextures[plant.type] || null;
     if (projectileTexture && this.textures.exists(projectileTexture)) {
       const plantProjectile = this.add.image(0, 0, projectileTexture);
       if (plant.type === "pineapple" || plant.type === "hazelnut" || plant.type === "mango") {
         const bombSize = plant.type === "hazelnut" ? 31 : plant.type === "mango" ? 30 : 34;
         plantProjectile.setDisplaySize(bombSize, plant.type === "hazelnut" ? 30 : plant.type === "mango" ? 30 : 21);
-      } else if (plant.type === "radish") {
-        plantProjectile.setDisplaySize(27, 31).setRotation(-Math.PI / 2);
       } else {
         plantProjectile.setDisplaySize(30, 30);
       }
@@ -3602,12 +3525,8 @@ export default class BattleScene extends Scene {
         stroke: "#e9fbff", strokeThickness: 1
       }).setOrigin(0.5);
       view.add([snowball, glint, snowflake]);
-    } else {
-      // Visible fallback only if the Radish artwork failed to load.
-      const fallback = this.add.ellipse(0, 0, 23, 13, 0xff7185, 1)
-        .setStrokeStyle(2, 0xffffff, 0.9);
-      const leaf = this.add.triangle(-8, -2, -3, 0, -12, -8, -12, 5, 0x65bd62);
-      view.add([fallback, leaf]);
+    } else if (projectileTexture) {
+      view.add(this.add.circle(0, 0, 12, projectileTint, 1).setStrokeStyle(2, 0xffffff, 0.9));
     }
 
     this.tweens.add({
@@ -3648,7 +3567,11 @@ export default class BattleScene extends Scene {
       : plant.type === "mango" ? MANGO_CONFIG
       : plant.type === "snow-thrower" ? SNOW_THROWER_CONFIG
       : plant.type === "electric-mushroom" ? ELECTRIC_MUSHROOM_CONFIG
-      : RADISH_CONFIG;
+      : null;
+    if (!projectileConfig || !Number.isFinite(projectileConfig.projectileSpeed) || projectileConfig.projectileSpeed <= 0) {
+      view.destroy();
+      return;
+    }
     this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchX, y: launchY, view: plant.view });
     this.projectiles.push({
       view, localX, row, startRow: row, targetRow, target, plantType: plant.type,
@@ -3779,7 +3702,7 @@ export default class BattleScene extends Scene {
     this.tweens.add({ targets: burst, scale: 1.8, alpha: 0, duration: 320, ease: "Cubic.easeOut", onComplete: () => burst.destroy() });
   }
 
-  createProjectileImpact(x, y, plantType = "radish", customTint = null) {
+  createProjectileImpact(x, y, plantType, customTint = null) {
     const effectId = getPlantVFXProfile(plantType)?.impact;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
@@ -3805,7 +3728,7 @@ export default class BattleScene extends Scene {
     }
   }
 
-  createProjectileTrail(x, y, plantType = "radish", customTint = null) {
+  createProjectileTrail(x, y, plantType, customTint = null) {
     const effectId = getPlantVFXProfile(plantType)?.trail;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
@@ -4904,7 +4827,7 @@ export default class BattleScene extends Scene {
       // do not let the legacy lane-radius collision detonate them against the torso.
       if (shot.studioPlantId) continue;
 
-      // A Radish projectile can damage monsters in its own lane only.
+      // Resolve lane projectiles against monsters in their own lane.
       let hit = null;
       let firstSnowHitLocalX = Infinity;
       const projectileCandidates = this.monsters.filter((monster) =>
@@ -4919,7 +4842,7 @@ export default class BattleScene extends Scene {
         // If it crosses more than one, freeze the first one along the path.
         for (const monster of projectileCandidates) {
           if (monster.freezeStage >= 5) continue;
-          const hitRadius = (shot.collisionRadius || PHASE_ONE_PLANTS.radish.projectileCollisionRadius) * (monster.widthScale || 1);
+          const hitRadius = (shot.collisionRadius ?? 24) * (monster.widthScale || 1);
           const sweptStart = previousShotLocalX - hitRadius;
           const sweptEnd = shot.localX + hitRadius;
           if (monster.localX < sweptStart || monster.localX > sweptEnd ||
@@ -4932,7 +4855,7 @@ export default class BattleScene extends Scene {
           monsters: projectileCandidates,
           row: shot.row,
           localX: shot.localX,
-          collisionRadius: shot.collisionRadius || PHASE_ONE_PLANTS.radish.projectileCollisionRadius
+          collisionRadius: shot.collisionRadius ?? 24
         });
       }
 
@@ -4975,7 +4898,7 @@ export default class BattleScene extends Scene {
         continue;
       }
 
-      if (shot.localX > shot.targetLocalX + (shot.collisionRadius || PHASE_ONE_PLANTS.radish.projectileCollisionRadius) ||
+      if (shot.localX > shot.targetLocalX + (shot.collisionRadius ?? 24) ||
           shot.localX > SPAWN_LOCAL_X + 80) {
         shot.alive = false;
         shot.view.destroy();
@@ -5064,7 +4987,7 @@ export default class BattleScene extends Scene {
     });
   }
 
-  flashMonsterOnHit(monster, plantType = "radish") {
+  flashMonsterOnHit(monster, plantType) {
     if (!monster || !monster.alive || monster.freezeStage > 0) return;
 
     // Keep the monster artwork unchanged. A restrained projectile-colored
@@ -5196,7 +5119,7 @@ export default class BattleScene extends Scene {
     return true;
   }
 
-  applyMonsterDamage(monster, amount, plantType = "radish") {
+  applyMonsterDamage(monster, amount, plantType) {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
@@ -5290,7 +5213,6 @@ export default class BattleScene extends Scene {
     // switch to an action sprite sheet or alter his locomotion animation.
     this.playUprootSound();
     this.setMessage("Plant uprooted. Its full energy cost was refunded; choose any empty soil cell to replant.");
-    this.updateEmergencyMode();
     this.refreshHud();
   }
 
@@ -5390,43 +5312,9 @@ export default class BattleScene extends Scene {
     if (plant.energyCounter) plant.energyCounter.destroy();
     const defeatedMessages = {
       mushroom: "An energy mushroom has been eaten!",
-      radish: "A radish defender has fallen!",
       pumpkin: "The pumpkin guard has been destroyed!",
     };
     this.setMessage(defeatedMessages[plant.type] || "A plant has been destroyed!");
-    this.updateEmergencyMode();
-  }
-
-  livingPlantCount() { return this.plants.filter((p) => p.alive && p.type === "radish").length; }
-
-  updateEmergencyMode() {
-    const active = this.hasPlantedDefender && this.livingPlantCount() === 0;
-    if (active && !this.emergencyMode) {
-      this.emergencyMode = true;
-      this.setMessage("EMERGENCY! The last radish has fallen. Move close and press SPACE to swing the club.");
-    } else if (!active && this.emergencyMode) {
-      this.emergencyMode = false;
-      this.setMessage("A new radish is planted. The caveman stops fighting; the plant defends again.");
-    }
-  }
-
-  clubAttack() {
-    if (!this.emergencyMode || this.livingPlantCount() > 0) return;
-    const target = selectFarmerMeleeTarget({
-      monsters: this.monsters,
-      row: this.nearestLane(this.caveman.y),
-      farmerX: this.caveman.x,
-      reach: PHASE_ONE_FARMER.clubReachPx
-    });
-    this.playFarmerAction("farmer-attack");
-    this.tweens.add({ targets: this.caveman, angle: this.facing * 22, duration: 100, yoyo: true });
-    if (target) {
-      this.applyMonsterDamage(
-        target, PHASE_ONE_FARMER.clubDamage * this.incomingMonsterDamageMultiplier(target)
-      );
-      this.setMessage("Club hit!");
-    }
-    else this.setMessage("No monster is close enough for the club.");
   }
 
   nearestLane(y) {
@@ -5667,7 +5555,6 @@ export default class BattleScene extends Scene {
     const values = [
       "🪙 " + this.coins,
       this.houseHealth + "%",
-      "🌱 " + this.livingPlantCount(),
       "👾 " + this.totalDefeatedMonsters + "/" + this.totalConfiguredMonsters,
     ];
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));

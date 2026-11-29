@@ -1,6 +1,10 @@
 import { safeAssetPath } from "./assetReadiness.mjs";
-import { getAssetDependents } from "./assetDependencies.mjs";
+import { buildAssetDependencyReport, getAssetDependents } from "./assetDependencies.mjs";
 import { getStageAssetReferences } from "./stageMonsterReferences.mjs";
+import { normalizeStudioLifecycleContext } from "./releaseLifecycle.mjs";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 function snapshotsFor(asset) {
   return [asset, ...(Array.isArray(asset?.versions) ? asset.versions : [])];
@@ -16,9 +20,12 @@ export function assetOwnedPaths(asset) {
     snapshot?.path,
     snapshot?.atlasMetadataPath,
     snapshot?.atlas?.jsonPath,
+    snapshot?.atlas?.imagePath,
     snapshot?.audio?.path,
     snapshot?.combat?.projectile?.path,
-    ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path)
+    ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
+    ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).filter((dependency) => dependency?.ownership === "owned").map((dependency) => dependency.path)),
+    ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object" && dependency.ownership === "owned").map((dependency) => dependency.path) : [])
   ]).filter((value) => typeof value === "string" && safeAssetPath(value)))];
 }
 
@@ -28,10 +35,252 @@ export function assetPathStillUsed(assets, assetPath) {
       snapshot?.path,
         snapshot?.atlasMetadataPath,
       snapshot?.atlas?.jsonPath,
+      snapshot?.atlas?.imagePath,
       snapshot?.audio?.path,
       snapshot?.combat?.projectile?.path,
-      ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path)
+      ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
+      ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path)),
+      ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object").map((dependency) => dependency.path) : [])
     ].includes(assetPath))
+  );
+}
+
+const getReferenceId = (value) => typeof value === "string" ? value : value?.id || value?.assetId || value?.targetId;
+
+export function findStaticCodeReferences(sourceFiles, entityId, paths = [], aliases = []) {
+  const id = String(entityId);
+  return (Array.isArray(sourceFiles) ? sourceFiles : []).flatMap((file) => {
+    const content = typeof file?.content === "string" ? file.content : "";
+    if (!content) return [];
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patterns = [...[id, ...aliases].map((value) => new RegExp(`(?<![a-zA-Z0-9_-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-zA-Z0-9_-])`, "g")), ...paths.filter(Boolean).map((path) => new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))];
+    const matches = patterns.flatMap((pattern) => [...content.matchAll(pattern)]).sort((a, b) => a.index - b.index);
+    const unique = matches.filter((match, index) => index === 0 || match.index !== matches[index - 1].index);
+    return unique.map((match) => ({
+      entityId: id,
+      file: String(file.path || "unknown"),
+      line: content.slice(0, match.index).split("\n").length,
+      source: "static-source-scan"
+    }));
+  });
+}
+
+function findDataReferences(data, entityId, source, paths = [], aliases = []) {
+  const found = [];
+  const seen = new Set();
+  const target = String(entityId);
+  const identities = new Set([target, ...aliases.map(String)]);
+  function walk(value, path = "$", parent = null) {
+    if (!value || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) { value.forEach((item, index) => walk(item, `${path}[${index}]`, parent)); return; }
+    for (const [key, item] of Object.entries(value)) {
+      const canonicalEntitySource = /studioAssetRegistry|studio-(?:plant|monster|background)-catalog/.test(source);
+      const entityDefinition = canonicalEntitySource && value.id != null && identities.has(String(value.id)) && (value.path || value.type);
+      const catalogEntityRecord = /studio-(?:plant|monster|background)-catalog/.test(source) && entityDefinition;
+      const stableIdMatch = identities.has(String(item)) && !(key === "id" && entityDefinition);
+      const pathMatch = ["path", "url", "src", "file", "image", "texture"].includes(key) && typeof item === "string" && paths.includes(item) && !(entityDefinition && key === "path");
+      if (stableIdMatch || pathMatch || (catalogEntityRecord && key === "id")) {
+        const matchPath = `${path}.${key}`;
+        const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
+        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: parent || value });
+      }
+      walk(item, `${path}.${key}`, value);
+    }
+  }
+  walk(data);
+  return found;
+}
+
+/**
+ * Read-only, context-aware deletion analysis. It intentionally reports static
+ * references supplied by the caller instead of trying to rewrite source files.
+ */
+function planDeletionFromSnapshot(entityId, context = {}) {
+  const allAssets = Array.isArray(context.assets) ? context.assets : Array.isArray(context.registry?.assets) ? context.registry.assets : [];
+  const mode = normalizeStudioLifecycleContext(context);
+  const entity = allAssets.find((item) => String(item?.id) === String(entityId));
+  const assets = mode === "production-release" ? allAssets.filter((item) => item?.status === "published") : allAssets;
+  if (!entity) return {
+    entityId: String(entityId), mode, entity: null, filesToDelete: [], sharedFilesToKeep: [],
+    codeReferences: [], dataReferences: [], affectedStages: [], unresolvedDependencies: context.discoveryUnresolved || [],
+    blockers: [context.discovery?.excludedTestingAssets?.includes(String(entityId))
+      ? "Entity exists only as a local testing asset and is absent from the production catalog."
+      : "Entity ID is not present in the supplied asset registry."],
+    cycles: [], readOnly: true, discovery: context.discovery || null
+  };
+
+  const byId = new Map(assets.map((item) => [String(item?.id), item]));
+  const included = new Set([String(entityId)]), visiting = new Set(), cycles = [];
+  const unresolvedDependencies = [], blockers = [];
+  function visit(id, trail = []) {
+    if (visiting.has(id)) { cycles.push([...trail, id]); return; }
+    if (included.has(id) && trail.length) return;
+    const asset = byId.get(id);
+    if (!asset) { unresolvedDependencies.push({ targetId: id, source: "dependency graph" }); return; }
+    included.add(id); visiting.add(id);
+    const report = buildAssetDependencyReport(assets, id);
+    for (const dependency of report?.dependencies || []) {
+      if (!dependency.resolved) { unresolvedDependencies.push({ ...dependency, ownerId: id }); continue; }
+      if (dependency.kind === "asset" && dependency.targetId && dependency.ownership === "owned" && dependency.onDelete !== "retain") {
+        if (visiting.has(dependency.targetId)) cycles.push([...trail, id, dependency.targetId]);
+        else if (!included.has(dependency.targetId)) visit(dependency.targetId, [...trail, id]);
+      }
+    }
+    visiting.delete(id);
+  }
+  visit(String(entityId));
+
+  const deletionIds = new Set(included);
+  const dependencyGraph = [], graphVisited = new Set(), graphActive = new Set();
+  function inspectAllRelations(id, trail = []) {
+    if (graphActive.has(id)) { cycles.push([...trail, id]); return; }
+    if (graphVisited.has(id)) return;
+    graphVisited.add(id); graphActive.add(id);
+    const report = buildAssetDependencyReport(assets, id);
+    for (const dependency of report?.dependencies || []) {
+      dependencyGraph.push({ ownerId: id, ...dependency });
+      if (!dependency.resolved) unresolvedDependencies.push({ ...dependency, ownerId: id });
+      if (dependency.kind === "asset" && dependency.targetId && byId.has(String(dependency.targetId))) {
+        if (graphActive.has(String(dependency.targetId))) cycles.push([...trail, id, String(dependency.targetId)]);
+        else inspectAllRelations(String(dependency.targetId), [...trail, id]);
+      }
+    }
+    graphActive.delete(id);
+  }
+  inspectAllRelations(String(entityId));
+  const closureDependencies = dependencyGraph;
+  const candidateFiles = [...new Set([
+    ...[...included].flatMap((id) => assetOwnedPaths(byId.get(id))),
+    ...closureDependencies.map((dependency) => dependency.path).filter(Boolean)
+  ])];
+  const retainedByPolicy = new Set(closureDependencies
+    .filter((dependency) => dependency.ownership !== "owned" || dependency.onDelete === "retain")
+    .map((dependency) => dependency.path).filter(Boolean));
+  const sharedFilesToKeep = [], filesToDelete = [], historicalFilesToKeep = [];
+  for (const assetId of included) {
+    const asset = byId.get(assetId);
+    for (const snapshot of asset?.versions || []) {
+      if (context.keepHistoricalVersions !== false) {
+        historicalFilesToKeep.push(...assetOwnedPaths({ ...snapshot, versions: [] }));
+      }
+    }
+  }
+  const historicalSet = new Set(historicalFilesToKeep);
+  for (const path of candidateFiles) {
+    const otherUse = assets.some((asset) => !deletionIds.has(String(asset?.id)) && assetPathStillUsed([asset], path));
+    if (otherUse) sharedFilesToKeep.push({ path, reason: "referenced-by-retained-entity" });
+    else if (retainedByPolicy.has(path)) sharedFilesToKeep.push({ path, reason: "dependency-policy-retain" });
+    else if (historicalSet.has(path)) sharedFilesToKeep.push({ path, reason: "retained-for-version-restore" });
+    else filesToDelete.push(path);
+  }
+  for (const path of [...new Set(historicalFilesToKeep)]) {
+    if (!candidateFiles.includes(path)) sharedFilesToKeep.push({ path, reason: "retained-for-version-restore" });
+  }
+
+  const stageConfig = context.stageConfig || {};
+  const stageEntries = [];
+  for (const [stageId, stage] of Object.entries(stageConfig?.stages || {})) {
+    for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
+      if (String(entry?.id || "") === String(entityId)) stageEntries.push({ stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
+    }
+    if (entity.type === "background" && stage?.background === entity.path) stageEntries.push({ stageId, kind: "background", enabled: true });
+  }
+  const explicitStageReferences = (context.stageReferences || []).filter((reference) => String(getReferenceId(reference) || reference?.entityId) === String(entityId));
+  const referencePaths = [...new Set([...candidateFiles, ...[...included].flatMap((id) => (buildAssetDependencyReport(assets, id)?.dependencies || []).map((dependency) => dependency.path).filter(Boolean))])];
+  const aliases = Array.isArray(context.identityAliases) ? context.identityAliases : [];
+  const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) => findDataReferences(data, entityId, source, referencePaths, aliases));
+  const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
+  const codeReferences = [...findStaticCodeReferences(context.sourceFiles, entityId, referencePaths, aliases), ...(context.codeReferences || []).filter((reference) =>
+    String(getReferenceId(reference) || reference?.entityId) === String(entityId)
+  )];
+  unresolvedDependencies.push(...codeReferences.filter((reference) => reference.unresolved));
+  const stageReferences = dataReferences.filter((reference) => reference.stageId != null);
+  const affectedStages = [...new Map(stageReferences.map((reference) => [String(reference.stageId), { stageId: reference.stageId, references: stageReferences.filter((item) => String(item.stageId) === String(reference.stageId)) }])).values()];
+  unresolvedDependencies.push(...(context.discoveryUnresolved || []));
+  const uniqueUnresolved = [...new Map(unresolvedDependencies.map((item) => [JSON.stringify([item.ownerId, item.targetId, item.relation, item.source, item.reason]), item])).values()];
+  if (unresolvedDependencies.length) blockers.push("Some dependencies cannot be resolved; deletion safety is unproven.");
+  if (cycles.length) blockers.push("A dependency cycle exists; ownership closure is ambiguous.");
+  if (codeReferences.length) blockers.push("Static code references require review or cleanup before deletion.");
+  const blockingDataReferences = mode === "local-draft"
+    ? dataReferences
+    : dataReferences.filter((reference) => !/asset-manifest|asset-audit|studio-(?:plant|monster|background)-catalog/.test(reference.source || ""));
+  if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
+  if (mode === "production-release" && (entity.status !== "published" || dataReferences.length)) {
+    blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
+  }
+  const directDependents = (buildAssetDependencyReport(assets, String(entityId))?.dependents || [])
+    .filter((dependent) => !deletionIds.has(String(dependent.assetId)));
+  if (directDependents.length) blockers.push("Retained entities depend on this entity.");
+  return {
+    entityId: String(entityId), entity, mode, context: mode,
+    entityIdsInDeletionClosure: [...included], candidateFiles, filesToDelete,
+    sharedFilesToKeep, dependencies: closureDependencies,
+    dependents: buildAssetDependencyReport(assets, String(entityId))?.dependents || [],
+    codeReferences, dataReferences, affectedStages,
+    blockingDataReferences,
+    unresolvedDependencies: uniqueUnresolved, cycles: [...new Map(cycles.map((cycle) => [cycle.join("->"), cycle])).values()], blockers: [...new Set(blockers)],
+    retainedHistoricalFiles: [...new Set(historicalFilesToKeep)],
+    canDelete: blockers.length === 0, readOnly: true,
+    discovery: context.discovery || null
+  };
+}
+
+export function planDeletion(entityId, context = {}) {
+  if (!context.projectRoot && !context.approvedSnapshotRoot && !context.productionRoot) return planDeletionFromSnapshot(entityId, context);
+  return import("./dependencyDiscovery.mjs").then(({ collectProjectDependencies }) =>
+    collectProjectDependencies(entityId, context).then(async (collected) => {
+      const plan = planDeletionFromSnapshot(entityId, {
+      ...collected, ...context,
+      assets: collected.assets,
+      dataSources: collected.dataSources,
+      sourceFiles: [],
+      codeReferences: collected.codeReferences,
+      identityAliases: collected.identityAliases || [],
+      discoveryUnresolved: collected.discoveryUnresolved
+      });
+      if (!plan.entity) return plan;
+      const fileFingerprints = {};
+      const root = collected.projectRoot;
+      for (const assetPath of plan.candidateFiles) {
+        if (!safeAssetPath(assetPath)) {
+          plan.unresolvedDependencies.push({ path: assetPath, source: "candidate-file", reason: "Unsafe asset path." });
+          continue;
+        }
+        const absolute = path.resolve(root, "public", assetPath.slice(1));
+        const publicRoot = path.resolve(root, "public") + path.sep;
+        if (!absolute.startsWith(publicRoot)) {
+          plan.unresolvedDependencies.push({ path: assetPath, source: "candidate-file", reason: "Asset path escapes the public root." });
+          continue;
+        }
+        try {
+          const bytes = await readFile(absolute);
+          fileFingerprints[assetPath] = createHash("sha256").update(bytes).digest("hex");
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          fileFingerprints[assetPath] = null;
+          plan.unresolvedDependencies.push({ path: assetPath, source: "candidate-file", reason: "Referenced asset file is missing." });
+        }
+      }
+      const sourceFingerprints = collected.sourceFingerprints || {};
+      const snapshotFingerprint = createHash("sha256").update(JSON.stringify({
+        entityId: String(entityId), mode: plan.mode,
+        sourceFingerprints: Object.entries(sourceFingerprints).sort(([a], [b]) => a.localeCompare(b)),
+        fileFingerprints: Object.entries(fileFingerprints).sort(([a], [b]) => a.localeCompare(b)),
+        filesToDelete: plan.filesToDelete.slice().sort(), entityIdsInDeletionClosure: plan.entityIdsInDeletionClosure.slice().sort()
+      })).digest("hex");
+      if (plan.unresolvedDependencies.length && !plan.blockers.some((message) => message.includes("unresolved"))) {
+        plan.blockers.push("Some source or asset files are unresolved; deletion safety is unproven.");
+      }
+      plan.canDelete = plan.blockers.length === 0;
+      plan.discovery = {
+        ...plan.discovery,
+        sourceFingerprints,
+        candidateFileFingerprints: fileFingerprints,
+        snapshotFingerprint
+      };
+      return plan;
+    })
   );
 }
 
@@ -98,11 +347,14 @@ export function createProductionAssetDeletionPlan({ registry, assetId, stageConf
   const dependencyConflict = getAssetDependencyConflict(assets, assetId);
   if (dependencyConflict) throw dependencyConflict;
 
+  const unifiedPlan = planDeletion(assetId, { assets, stageConfig, mode: "production-release", keepHistoricalVersions: false });
   const remainingAssets = assets.filter((item) => item.id !== assetId);
-  const candidatePaths = getAssetReleasePaths(assets, asset);
-  const remainingPaths = new Set(remainingAssets.flatMap((item) => getAssetReleasePaths(assets, item)));
-  const removablePaths = candidatePaths.filter((assetPath) => !remainingPaths.has(assetPath));
-  return { asset, remainingAssets, candidatePaths, removablePaths };
+  const candidatePaths = unifiedPlan.candidateFiles;
+  const removablePaths = unifiedPlan.filesToDelete;
+  if (unifiedPlan.unresolvedDependencies.length || unifiedPlan.cycles.length || unifiedPlan.codeReferences.length) {
+    throw Object.assign(new Error("Deletion plan has unresolved dependencies, cycles, or unreviewed code references."), { status: 409, plan: unifiedPlan });
+  }
+  return { ...unifiedPlan, asset, remainingAssets, candidatePaths, removablePaths };
 }
 
 export async function requestProductionAssetDeletion({ plan, baseBranch, beginRelease, removeReleaseFiles, finishRelease }) {

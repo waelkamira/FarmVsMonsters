@@ -36,18 +36,6 @@ export const PHASE_ONE_REWARDS = Object.freeze({
 });
 
 export const PHASE_ONE_PLANTS = Object.freeze({
-  radish: Object.freeze({
-    // Radish is both an attacker and a defensive lane blocker.
-    blocksMonsters: true,
-    projectileDamage: 25,
-    projectileSpeed: 320,
-    projectileCollisionRadius: 24,
-    plantingEnergyCost: 35,
-    seedPacketRechargeMs: 5000,
-    hp: 160,
-    cooldownMs: 1450,
-    range: 360
-  }),
   energyMushroom: Object.freeze({
     plantingEnergyCost: 50,
     seedPacketRechargeMs: 8000,
@@ -127,7 +115,7 @@ export function getMonsterCombatStats(archetype, wave) {
   }
 
   const hp = profile.hitsToDefeat
-    ? PHASE_ONE_PLANTS.radish.projectileDamage * profile.hitsToDefeat + (wave - 1) * 8
+    ? 25 * profile.hitsToDefeat + (wave - 1) * 8
     : Math.round((PHASE_ONE_MONSTER_SCALING.baseHp + Math.floor(wave * PHASE_ONE_MONSTER_SCALING.hpPerWave)) * profile.hpMultiplier);
   const baseSpeed = Math.min(PHASE_ONE_MONSTER_SCALING.maxBaseSpeed, PHASE_ONE_MONSTER_SCALING.baseSpeed + (wave - 1) * PHASE_ONE_MONSTER_SCALING.speedPerWave);
 
