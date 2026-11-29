@@ -44,7 +44,7 @@ test("Studio plant manager guards the latest state and disables already-added pl
   assert.match(manager, /selectedPlantAlreadyAdded/);
   assert.match(manager, /disabled=\{alreadyAdded\}/);
   assert.match(manager, /disabled=\{!isMonster&&hasStagePlant\(entries,a\.id\)\}/);
-  assert.match(manager, /BUILT_INS/); // no legacy plant/monster fallback should remain
+  assert.doesNotMatch(manager, /BUILT_INS|BUILTIN_IMAGES|BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS/);
   assert.match(manager, /mergePlantLibraryEntries\(\[\],available\)/);
 });
 
