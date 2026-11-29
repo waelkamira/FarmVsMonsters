@@ -1072,66 +1072,30 @@ export default class BattleScene extends Scene {
     this.waveBanner.add([bannerFrame, bannerInset, this.waveBannerTitle, this.waveBannerSubtitle]);
 
     // Build the seed bank from the player's pre-battle loadout.
-    const plantOptions = [
-      { type: "mushroom", title: "MUSHROOM", cost: 50, image: "mushroom-character" },
-      { type: "pumpkin", title: "PUMPKIN", cost: PUMPKIN_CONFIG.cost, image: "pumpkin-character" },
-      { type: "pineapple", title: "PINEAPPLE L1", cost: PINEAPPLE_CONFIG.cost, image: "pineapple-level-1" },
-      { type: "hazelnut", title: "HAZELNUT L1", cost: HAZELNUT_CONFIG.cost, image: "hazelnut-level-1" },
-      { type: "mango", title: "MANGO L1", cost: MANGO_CONFIG.cost, image: "mango-level-1" },
-      { type: "snow-thrower", title: "SNOW L1", cost: SNOW_THROWER_CONFIG.cost, image: "snow-thrower-level-1" },
-      { type: "electric-mushroom", title: "ELECTRIC MUSHROOM", cost: ELECTRIC_MUSHROOM_CONFIG.cost, image: "electric-mushroom-level-1" },
-    ];
-    for (const studioPlant of this.studioPlants || []) {
-      plantOptions.push({
+    const plantOptions = (this.studioPlants || [])
+      .filter((plant) => plant.combat?.mode)
+      .map((studioPlant) => ({
         type: studioPlant.id,
         title: String(studioPlant.name || studioPlant.id).toUpperCase().slice(0, 18),
         cost: studioPlant.combat.energyCost,
         image: studioPlant.textureKey,
         studioPlant
-      });
-    }
-    let selectedTypes = ["mushroom"];
+      }));
+    const stageAllowedTypes = this.stagePlantRosterConfigured
+      ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map(entry => entry.id))
+      : null;
+    const availableTypes = new Set(plantOptions.map(plant => plant.type).filter(type =>
+      !stageAllowedTypes || stageAllowedTypes.has(type)
+    ));
+    let selectedTypes = [];
     try {
-      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.id)]);
-      const stageAllowedTypes = this.stagePlantRosterConfigured
-        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id))
-        : null;
-      const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
-        stageAllowedTypes
-          ? stageAllowedTypes.has(type)
-          : this.isStudioPlaytest || PLAYTEST_ALL_PLANTS || unlocked.has(type)
-      ));
       const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
       const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
-      const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
-      if (this.stagePlantRosterConfigured) {
-        // A Studio stage roster is the source of truth for playtest availability,
-        // not campaign unlock progress or the built-in starter loadout.
-        const requestedLoadout = Array.isArray(saved) ? saved : [...availableTypes];
-        selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
-      } else {
-        // Apply the campaign six-packet limit and starter ordering as usual.
-        const testingTypes = (this.studioPlants || [])
-          .filter((plant) => plant.testOnly)
-          .map((plant) => plant.id)
-          .filter((type) => availableTypes.has(type));
-        const preferredLoadout = PLAYTEST_ALL_PLANTS
-          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(Array.isArray(saved) ? saved : [])]
-          : Array.isArray(saved)
-            ? ["mushroom", ...testingTypes, ...saved.filter((type) => availableTypes.has(type))]
-            : [...availableTypes];
-        selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
-      }
+      const saved = JSON.parse(savedStageLoadout || window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null");
+      const requested = Array.isArray(saved) ? saved : [...availableTypes];
+      selectedTypes = [...new Set(requested.filter(type => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
     } catch {
-      // Storage failures keep the configured stage roster playable when possible.
-      selectedTypes = this.stagePlantRosterConfigured
-        ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id).slice(0, MAX_SEED_PACKETS)
-        : this.isStudioPlaytest
-          ? plantOptions.map((plant) => plant.type).slice(0, MAX_SEED_PACKETS)
-          : ["mushroom"];
-    }
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest) {
-      if (!selectedTypes.includes("mushroom")) selectedTypes.unshift("mushroom");
+      selectedTypes = [...availableTypes].slice(0, MAX_SEED_PACKETS);
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
