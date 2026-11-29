@@ -137,3 +137,15 @@ test("a retained catalog record referencing the same file still blocks deletion"
   assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/studio-plant-catalog.json"));
   assert.equal(plan.canDelete, false);
 });
+
+test("stage references to owned dependency assets block deletion of the whole closure", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
+  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
+  const plan = planDeletion(root.id, {
+    assets: [root, projectile],
+    stageConfig: { stages: { stageTwo: { plants: [{ id: projectile.id }] } } }
+  });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
+  assert.ok(plan.blockingDataReferences.some((reference) => reference.entityId === projectile.id));
+});
