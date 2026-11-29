@@ -262,6 +262,9 @@ function readCombatForm(form,projectile,existing){
   projectileSizePercent:form.get("projectileSizePercent")??previous?.projectileSizePercent??100,
   energyAmount:form.get("energyAmount")??previous?.energyAmount??15,
   energyIntervalMs:form.get("energyIntervalMs")??previous?.energyIntervalMs??12000,
+  energyPickupTtlMs:form.get("energyPickupTtlMs")??previous?.energyPickupTtlMs??12000,
+  freezeProjectile:form.get("freezeProjectile")===null?previous?.freezeProjectile??false:form.get("freezeProjectile")==="true",
+  freezeDurationMs:form.get("freezeDurationMs")??previous?.freezeDurationMs??0,
   sizePercent:form.get("sizePercent")??previous?.sizePercent??100,
   flipX:form.get("flipX")==="true"
  });
