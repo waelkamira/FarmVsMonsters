@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { getProjectileTrajectoryOffset, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../../game/studio/projectileTrajectory.mjs";
+import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../../game/studio/projectileTrajectory.mjs";
 import gridCalibration from "../../game/data/farm-grid-calibration.json";
 
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||0));
@@ -52,14 +52,15 @@ export default function ProjectileTrajectoryEditor({
  const targetHead={x:end.x,y:end.y-10};
  const baseAt=t=>({x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t});
  const normalizedPoints=useMemo(()=>{const source=Array.isArray(points)&&points.length>=2?points:DEFAULT_POINTS;const origin=source[0]||{x:0,y:0};return source.map(item=>({...item,x:Number(item.x||0)-Number(origin.x||0),y:Number(item.y||0)-Number(origin.y||0)}));},[points]);
- const offsetAt=t=>getProjectileTrajectoryOffset({type:"custom",progress:t,points:normalizedPoints,height,targetX,targetY});
- const rawPointAt=t=>{const base=baseAt(t),offset=offsetAt(t);return{x:base.x+offset.x,y:base.y-offset.y};};
+ const trajectory={type:"custom",height,targetX,targetY,points:normalizedPoints};
+ const rawPointAt=t=>getProjectileTrajectoryPoint({progress:t,startX:start.x,startY:start.y,endX:end.x,endY:end.y,trajectory});
  const rawEnd=rawPointAt(1);
- const headCorrectionAt=t=>({x:(targetHead.x-rawEnd.x)*t,y:(targetHead.y-rawEnd.y)*t});
- const pointAt=t=>{const raw=rawPointAt(t),correction=headCorrectionAt(t);return{x:raw.x+correction.x,y:raw.y+correction.y};};
+ const headCorrection={x:targetHead.x-rawEnd.x,y:targetHead.y-rawEnd.y};
+ const headCorrectionAt=t=>({x:headCorrection.x*t,y:headCorrection.y*t});
+ const pointAt=t=>getProjectileTrajectoryPoint({progress:t,startX:start.x,startY:start.y,endX:end.x,endY:end.y,trajectory,correctionX:headCorrection.x,correctionY:headCorrection.y});
  const pathD=useMemo(()=>Array.from({length:101},(_,i)=>pointAt(i/100)).map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+","+p.y.toFixed(1)).join(" "),[normalizedPoints,launchX,launchY,height,targetX,targetY]);
  const current=pointAt(progress);
- const currentRotation=getProjectileTrajectoryAngle({mode:rotationMode,progress,fixedAngle:rotation,directionOffset:rotationOffset,keyframes:rotationKeyframes,trajectory:{type:"custom",height,targetX,targetY,points:normalizedPoints},startX:start.x,startY:start.y,endX:end.x,endY:end.y});
+ const currentRotation=getProjectileTrajectoryAngle({mode:rotationMode,progress,fixedAngle:rotation,directionOffset:rotationOffset,keyframes:rotationKeyframes,trajectory,startX:start.x,startY:start.y,endX:end.x,endY:end.y,correctionX:headCorrection.x,correctionY:headCorrection.y});
  const frameIndex=Math.min(Math.max(1,frameCount)-1,projectileFrame);
  const frameColumn=frameIndex%Math.max(1,columns),frameRow=Math.floor(frameIndex/Math.max(1,columns));
  const frameWidth=imageSize.width/Math.max(1,columns),frameHeight=imageSize.height/Math.max(1,rows);
