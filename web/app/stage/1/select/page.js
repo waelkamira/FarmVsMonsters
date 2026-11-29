@@ -197,9 +197,9 @@ export default function StageOneSeedSelectionPage() {
               >
                 <span className="seed-select-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
                 <span
-                  className={"seed-select-art" + ((["radish", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet) ? " is-sprite-sheet" : "")}
+                  className={"seed-select-art" + (plant.spriteSheet ? " is-sprite-sheet" : "")}
                   style={(["radish", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet)
-                    ? { aspectRatio: plant.id === "radish" ? "302 / 359" : "1 / 1" }
+                    ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
                   {(plant.spriteSheet && Number(plant.frameCount)>1) ? <span aria-hidden="true" className="seed-select-first-frame" style={{backgroundImage:"url("+JSON.stringify(plant.image)+")",backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%",backgroundPosition:"left top"}}/> : <img src={plant.image} alt="" />}
