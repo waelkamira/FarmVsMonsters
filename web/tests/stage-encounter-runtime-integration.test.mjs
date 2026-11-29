@@ -9,45 +9,23 @@ import { isWaveComplete } from "../game/rules/phaseOneRules.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (relativePath) => JSON.parse(readFileSync(path.join(root, relativePath), "utf8"));
 
-test("the committed stage-one roster resolves to the published Monster 01 runtime asset", () => {
+test("the committed stage-one roster is empty and ready for Studio-authored assets", () => {
   const stageConfig = readJson("game/data/stageEncounterConfig.json");
-  const monsterCatalog = readJson("public/assets/studio-monster-catalog.json");
   const battleScene = readFileSync(path.join(root, "game/scenes/BattleScene.js"), "utf8");
   const stageRoute = readFileSync(path.join(root, "app/api/studio/stage-encounters/route.js"), "utf8");
   const stage = stageConfig.stages["1"];
-  const roster = stage.monsters.filter((entry) => entry.enabled !== false);
-  const catalogMonster = monsterCatalog.monsters.find((entry) => entry.id === roster[0]?.id);
 
   assert.equal(stage.monstersConfigured, true);
+  assert.equal(stage.plantsConfigured, true);
   assert.equal(stage.published, false);
-  assert.equal(roster.length, 1);
-  assert.deepEqual(
-    { id: roster[0].id, wave: roster[0].wave, count: roster[0].count },
-    { id: "01", wave: 1, count: 1 }
-  );
-  assert.equal(findNextConfiguredMonsterWave(roster, 1, 5), 1);
-  assert.ok(catalogMonster, "the configured monster must exist in the published runtime catalog");
-  assert.equal(catalogMonster.path, "/assets/characters/monsters/01/01.png");
-  assert.equal(catalogMonster.spriteSheet, true);
-  assert.equal(catalogMonster.frameCount, 12);
-  assert.equal(catalogMonster.monsterProfile.baseArchetype, "monster-01");
+  assert.deepEqual(stage.monsters, []);
+  assert.deepEqual(stage.plants, []);
+  assert.equal(findNextConfiguredMonsterWave(stage.monsters, 1, 5), null);
   assert.match(stageRoute, /if\(driver==="local"\)[\s\S]*localPlaytest:true/);
   assert.match(battleScene, /this\.stageMonsterEntries = \(this\.stageEncounterConfig\?\.monsters \|\| \[\]\)\.filter/);
   assert.match(battleScene, /const studioMonster = stageEntry \? \(this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null\)/);
   assert.match(battleScene, /const customMonsterTexture = studioMonster\?\.textureKey/);
   assert.match(battleScene, /this\.spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
-
-  const scheduled = resolveStageMonsterGroupSpawnStep({
-    groups: roster,
-    progress: [{ spawned: 0 }],
-    elapsedMs: 0,
-    deltaMs: 0
-  });
-  assert.deepEqual(
-    scheduled.dueSpawns.map(({ groupIndex, spawnOrdinal }) => [groupIndex, spawnOrdinal]),
-    [[0, 0]]
-  );
-  assert.equal(scheduled.allScheduled, true);
 });
 
 test("repeated groups for the same monster stay independent and victory waits for every spawn and defeat", () => {
