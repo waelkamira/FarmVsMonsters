@@ -30,7 +30,7 @@ function validMonster(overrides = {}) {
   return {
     id: "cave-scout", name: "Cave Scout", type: "monster", status: "published",
     path: "/assets/monsters/cave-scout.png", rows: 3, columns: 3, spriteSheet: true,
-    monsterProfile: createStudioMonsterProfile(),
+    monsterProfile: createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150 }),
     animationProfile: createStudioAnimationProfile(null, 9),
     ...overrides
   };
@@ -69,7 +69,7 @@ test("blocks stale managed projectile paths and orphan projectile links", () => 
 });
 test("blocks invalid animation ranges and invalid monster profiles", () => {
   const plant = validPlant({ animationProfile: { idle: { startFrame: 0, endFrame: 12, fps: 6, loop: true } } });
-  const monster = validMonster({ monsterProfile: { hp: 0 } });
+  const monster = validMonster({ monsterProfile: { hp: 0, speed: 8, plantDamage: 16, attackIntervalMs: 1150 } });
   const report = auditStudioAssetRegistry([plant, monster]);
   assert.equal(report.blocked, 2);
 });
