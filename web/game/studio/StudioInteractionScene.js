@@ -76,6 +76,7 @@ export default class StudioInteractionScene extends Scene {
     }
     this.previewContainer = null;
     this.projectileSprite = null;
+    this.projectileAnimationKey = null;
     this.effectDirector?.destroy();
     this.effectDirector = new EffectDirector(this, { quality: "medium", reducedMotion: false });
   }
@@ -151,7 +152,7 @@ export default class StudioInteractionScene extends Scene {
         const frame = this.textures.getFrame(texture, projectileInfo?.firstFrame);
         const width = Math.min(38, 28 * (frame.realWidth / Math.max(1, frame.realHeight)));
         this.projectileSprite = this.add.sprite(190, 190, texture, projectileInfo?.firstFrame).setDisplaySize(width * projectileScale, 28 * projectileScale).setDepth(3).setVisible(false);
-        if (projectileInfo && this.anims.exists(projectileInfo.animationKey)) this.projectileSprite.play(projectileInfo.animationKey);
+        if (projectileInfo && this.anims.exists(projectileInfo.animationKey)) this.projectileAnimationKey = projectileInfo.animationKey;
       } else {
         const color = /^#[0-9a-f]{6}$/i.test(data.attacker.combat.projectileEffectColor || "") ? Number.parseInt(data.attacker.combat.projectileEffectColor.slice(1), 16) : 0xffc247;
         this.projectileSprite = this.add.circle(190, 190, 11 * projectileScale, color, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1).setDepth(3).setVisible(false);
@@ -216,6 +217,7 @@ export default class StudioInteractionScene extends Scene {
       const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
       if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: launch.x, y: launch.y, view: attacker.sprite, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.projectileSprite.setPosition(launch.x, launch.y).setVisible(true);
+      if (this.projectileAnimationKey && this.anims.exists(this.projectileAnimationKey)) this.projectileSprite.play(this.projectileAnimationKey);
       const state = { progress: 0 };
       const travelDistance = Math.abs(defender.sprite.x - launch.x);
       const travelDuration = clamp((travelDistance / Math.max(80, Number(profile.projectileSpeed) || 360)) * 1000, 320, 1800);
