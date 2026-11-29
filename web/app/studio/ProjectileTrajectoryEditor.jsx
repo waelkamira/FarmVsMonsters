@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../../game/studio/projectileTrajectory.mjs";
+import { getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../../game/studio/projectileTrajectory.mjs";
 import gridCalibration from "../../game/data/farm-grid-calibration.json";
 
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||0));
