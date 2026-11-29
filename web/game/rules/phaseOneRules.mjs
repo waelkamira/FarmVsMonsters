@@ -1,5 +1,5 @@
 import { PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY } from "./phaseOneCombatContract.mjs";
-import { resolveEnergyPickup, resolveMonsterArchetype } from "./combatSimulation.mjs";
+import { resolveEnergyPickup } from "./combatSimulation.mjs";
 
 // Thirty Monster 01 enemies across five guided onboarding waves.
 export { PHASE_ONE_WAVE_SIZES };
@@ -26,7 +26,6 @@ export function isPhaseOneVictory(wave, totalWaves, spawnedCount, waveSize, livi
   return wave === totalWaves && isWaveComplete(spawnedCount, waveSize, livingMonsterCount);
 }
 
-export const monsterArchetypeFor = resolveMonsterArchetype;
 
 
 export const PROGRESSION_STORAGE_KEY = "farmVsMonsters.progression.v1";
@@ -70,16 +69,15 @@ export function unlockNextStage(_storage, _completedStage) {
 }
 
 
-export const CAMPAIGN_MONSTER_IDS = Object.freeze(["monster-01"]);
-
 export function loadDiscoveredMonsterIds(storage) {
   const data = readCampaignProgress(storage);
   if (!Array.isArray(data.discoveredMonsterIds)) return [];
-  return [...new Set(data.discoveredMonsterIds.filter((id) => CAMPAIGN_MONSTER_IDS.includes(id)))];
+  return [...new Set(data.discoveredMonsterIds.filter(id => typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)))];
 }
 
 export function recordMonsterDiscovery(storage, monsterId) {
-  if (!CAMPAIGN_MONSTER_IDS.includes(monsterId) || !storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") return false;
+  if (typeof monsterId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monsterId) ||
+      !storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") return false;
   const current = readCampaignProgress(storage);
   const discoveredMonsterIds = [...new Set([...loadDiscoveredMonsterIds(storage), monsterId])];
   try {
