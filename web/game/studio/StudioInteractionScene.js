@@ -20,12 +20,12 @@ export default class StudioInteractionScene extends Scene {
   }
 
   create() {
-    this.background = this.add.graphics().setDepth(-10);
-    this.background.fillGradientStyle(0x263c28, 0x263c28, 0x17251a, 0x17251a, 1);
-    this.background.fillRoundedRect(8, 8, WIDTH - 16, HEIGHT - 16, 18);
-    this.background.lineStyle(2, 0x78975d, 0.45).strokeRoundedRect(8, 8, WIDTH - 16, HEIGHT - 16, 18);
-    this.add.ellipse(WIDTH / 2, 254, 590, 36, 0x000000, 0.22);
-    this.add.rectangle(WIDTH / 2, 270, WIDTH - 40, 2, 0x9ab878, 0.28);
+    this.backgroundContainer = this.add.container(0, 0).setDepth(-10);
+    const background = this.add.graphics();
+    background.fillGradientStyle(0x263c28, 0x263c28, 0x17251a, 0x17251a, 1);
+    background.fillRoundedRect(8, 8, WIDTH - 16, HEIGHT - 16, 18);
+    background.lineStyle(2, 0x78975d, 0.45).strokeRoundedRect(8, 8, WIDTH - 16, HEIGHT - 16, 18);
+    this.backgroundContainer.add([background, this.add.ellipse(WIDTH / 2, 254, 590, 36, 0x000000, 0.22), this.add.rectangle(WIDTH / 2, 270, WIDTH - 40, 2, 0x9ab878, 0.28)]);
     this.effectDirector = new EffectDirector(this, { quality: "medium", reducedMotion: false });
     this.events.emit("preview-ready");
     if (this.previewData) this.setPreviewData(this.previewData);
@@ -67,9 +67,13 @@ export default class StudioInteractionScene extends Scene {
   stopSequence() {
     this.time?.removeAllEvents();
     this.tweens?.killAll();
-    if (this.previewContainer?.active) this.previewContainer.destroy(true);
+    for (const child of [...(this.children?.list || [])]) {
+      if (child !== this.backgroundContainer && child.active) child.destroy(true);
+    }
     this.previewContainer = null;
     this.projectileSprite = null;
+    this.effectDirector?.destroy();
+    this.effectDirector = new EffectDirector(this, { quality: "medium", reducedMotion: false });
   }
 
   makeFrames(asset, clip, path, animationKey) {
@@ -124,9 +128,9 @@ export default class StudioInteractionScene extends Scene {
       if (!actor) continue;
       this.previewContainer.add([actor.sprite, actor.name]);
     }
-    this.add.text(WIDTH / 2, 32, data.direction === "monster-attacks" ? "MONSTER ATTACK" : "PLANT ATTACK", { fontFamily: "Arial", fontSize: "11px", color: "#cfe5a9", fontStyle: "bold", letterSpacing: 2 }).setOrigin(0.5).setDepth(5);
-    this.add.circle(WIDTH / 2, 218, 5, 0xf3d46f, 0.8).setDepth(1);
-    this.add.text(WIDTH / 2, 246, "IMPACT", { fontFamily: "Arial", fontSize: "9px", color: "#e9d99e" }).setOrigin(0.5).setDepth(3);
+    this.previewContainer.add(this.add.text(WIDTH / 2, 32, data.direction === "monster-attacks" ? "MONSTER ATTACK" : "PLANT ATTACK", { fontFamily: "Arial", fontSize: "11px", color: "#cfe5a9", fontStyle: "bold", letterSpacing: 2 }).setOrigin(0.5).setDepth(5));
+    this.previewContainer.add(this.add.circle(WIDTH / 2, 218, 5, 0xf3d46f, 0.8).setDepth(1));
+    this.previewContainer.add(this.add.text(WIDTH / 2, 246, "IMPACT", { fontFamily: "Arial", fontSize: "9px", color: "#e9d99e" }).setOrigin(0.5).setDepth(3));
     const projectile = data.projectile;
     if (projectile) {
       const path = projectile.previewUrl || projectile.path;
@@ -169,7 +173,7 @@ export default class StudioInteractionScene extends Scene {
       if (!this.sys.isActive() || !defender.sprite?.active) return;
       const bounds = defender.sprite.getBounds();
       const effectId = hitEffectIds[0] || damagedEffectIds[0];
-      const anchor = effectId ? defender.asset.effectAnchors?.[effectId] : null;
+      const anchor = data.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null);
       const point = resolveEffectAnchorPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, anchor || DEFAULT_EFFECT_ANCHOR) || { x: bounds.centerX, y: bounds.centerY };
       if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, depth: 8, facing: -1, effectAnchors: defender.asset.effectAnchors || {} });
       if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, depth: 8, facing: -1, effectAnchors: defender.asset.effectAnchors || {} });
