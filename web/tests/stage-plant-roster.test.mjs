@@ -57,10 +57,41 @@ test("testing a stage prepares its staged local draft plants and monsters before
   const manager = await readFile(resolve(root, "app/studio/StageRosterManager.jsx"), "utf8");
 
   assert.match(manager, /async function prepareStageDraftAssets\(\)/);
-  assert.match(manager, /stageSettings\.plants\|\|\[\]/);
-  assert.match(manager, /stageSettings\.monsters\|\|\[\]/);
-  assert.match(manager, /canonicalPlantId\(item\.id\)===canonicalPlantId\(entry\.id\)/);
+  assert.match(manager, /getStageDraftAssetsToPrepare\(stageSettings,assets\)/);
   assert.match(manager, /operation:"prepare-test"/);
+  const helper = await readFile(resolve(root, "game/studio/stageDraftAssets.mjs"), "utf8");
+  assert.match(helper, /entry\?\.enabled\s*!==\s*false\s*&&\s*entry\?\.visible\s*!==\s*false/);
+  assert.match(helper, /canonicalPlantId\(item\.id\)\s*===\s*canonicalPlantId\(entry\.id\)/);
   assert.match(manager, /await prepareStageDraftAssets\(\)/);
   assert.ok(manager.indexOf("await prepareStageDraftAssets()") < manager.indexOf('router.push("/stage/1/select?stage="+stage'));
+});
+
+import { getStageDraftAssetsToPrepare } from "../game/studio/stageDraftAssets.mjs";
+
+test("stage playtest preparation resolves custom plants and legacy aliases without duplicates", () => {
+  const custom = { id: "corn-monster", type: "plant", status: "draft" };
+  const hazelnut = { id: "hazelnut-level-1", type: "plant", status: "draft" };
+  const monster = { id: "01", type: "monster", status: "draft" };
+  const assets = [custom, hazelnut, monster, { id: "radish", type: "plant", status: "testing" }];
+  const stage = {
+    plants: [
+      { id: "corn-monster", enabled: true, visible: true },
+      { id: "hazelnut", enabled: true, visible: true },
+      { id: "radish", enabled: true, visible: true },
+      { id: "hidden-plant", enabled: true, visible: false },
+      { id: "disabled-plant", enabled: false, visible: true },
+    ],
+    monsters: [
+      { id: "01", enabled: true },
+      { id: "01", enabled: true },
+      { id: "disabled-monster", enabled: false },
+    ],
+  };
+
+  assert.deepEqual(getStageDraftAssetsToPrepare(stage, assets), [custom, hazelnut, monster]);
+});
+
+test("stage playtest preparation tolerates missing or malformed stage data", () => {
+  assert.deepEqual(getStageDraftAssetsToPrepare(null, null), []);
+  assert.deepEqual(getStageDraftAssetsToPrepare({ plants: "invalid", monsters: null }, []), []);
 });

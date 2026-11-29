@@ -7,6 +7,7 @@ import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
 import { canonicalPlantId, mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
+import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 
 const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
@@ -140,16 +141,8 @@ export default function StageRosterManager({kind}){
  }
  async function prepareStageDraftAssets(){
   if(storage!=="local")return;
-  const staged=[
-   ...(stageSettings.plants||[]).filter(entry=>entry.enabled!==false&&entry.visible!==false).map(entry=>({entry,type:"plant"})),
-   ...(stageSettings.monsters||[]).filter(entry=>entry.enabled!==false).map(entry=>({entry,type:"monster"}))
-  ];
-  const pending=new Map();
-  for(const {entry,type} of staged){
-   const asset=assets.find(item=>item.type===type&&(item.id===entry.id||(type==="plant"&&canonicalPlantId(item.id)===canonicalPlantId(entry.id))));
-   if(asset?.status==="draft")pending.set(type+":"+asset.id,asset);
-  }
-  for(const asset of pending.values()){
+  const pending=getStageDraftAssetsToPrepare(stageSettings,assets);
+  for(const asset of pending){
    const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"prepare-test"})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw Error("تعذر تجهيز «"+(asset.name||asset.id)+"» للاختبار: "+(data.error||"فشل تجهيز الأصل."));
