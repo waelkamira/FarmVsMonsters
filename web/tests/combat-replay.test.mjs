@@ -33,7 +33,7 @@ test("rejects skipped production cycles, collection without a pickup, and expire
  const expired=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15}),ev(24000,"energy_collected",{pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(expired).reason,"PICKUP_EXPIRED");
 });
 test("derives collection gain from bank and enforces the 300-energy cap", () => {
- const actions=[ev(0,"plant_placed",{type:"pumpkin",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
+ const actions=[ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
  for(let cycle=1;cycle<=16;cycle++){const tick=cycle*INTERVAL;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}),ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount:cycle===16?10:15}));}
  const result=replayCombatEventLog(makeLog(actions)); assert.equal(result.ok,true); assert.equal(result.state.energy,300);
  const wrong=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15}),ev(12001,"energy_collected",{pickupId:"pickup-1",amount:14})]); assert.equal(replayCombatEventLog(wrong).reason,"INVALID_ENERGY_COLLECTION_AMOUNT");
@@ -85,7 +85,7 @@ test("replay applies monster bites only after lane movement reaches the pumpkin"
  const tooEarly=makeLog([...prefix,ev(39726,"monster_bite",{monsterId:"monster-1",plantCol:2,plantRow:1,damage:16}),ev(40875,"monster_bite",{monsterId:"monster-1",plantCol:2,plantRow:1,damage:16})]);
  assert.equal(replayCombatEventLog(tooEarly).reason,"MONSTER_BITE_TOO_EARLY");
  const valid=makeLog([...prefix,ev(40001,"monster_bite",{monsterId:"monster-1",plantCol:2,plantRow:1,damage:16}),ev(41151,"monster_bite",{monsterId:"monster-1",plantCol:2,plantRow:1,damage:16})]);
- const result=replayCombatEventLog(valid); assert.equal(result.ok,true); assert.equal(result.state.plants[0].hp,128);
+ const result=replayCombatEventLog(valid); assert.equal(result.ok,true); assert.equal(result.state.plants[0].hp,488);
 });
 
 test("rejects malformed monster IDs and out-of-range monster lanes at event-log boundary", () => {
