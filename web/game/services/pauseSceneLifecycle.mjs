@@ -10,3 +10,11 @@ export function claimPauseSceneTransition(scene) {
   scene.pauseTransitioning = true;
   return true;
 }
+
+/**
+ * Resolve the initial overlay screen from data passed to Phaser Scene.launch.
+ * Unknown or missing modes always fall back to the normal pause menu.
+ */
+export function resolvePauseSceneMenuMode(data) {
+  return data?.menuMode === "settings" ? "settings" : "pause";
+}
