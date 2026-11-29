@@ -53,7 +53,7 @@ export default function StageRosterManager({kind}){
  const waveEntries=entries.filter(entry=>Number(entry.wave||1)===wave);
  const waveMonsterCount=waveEntries.filter(entry=>entry.enabled!==false).reduce((sum,entry)=>sum+(Number(entry.count)||0),0);
  const selectable=useMemo(()=>{
-  return assets.filter(asset=>asset.type===kind&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")))
+  return assets.filter(asset=>asset.type===kind&&asset.status!=="archived"&&(kind!=="plant"||Boolean(asset.combat?.mode))&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")) )
    .map(asset=>({...asset,builtin:false}));
  },[assets,kind,storage]);
  const assetById=useMemo(()=>{
