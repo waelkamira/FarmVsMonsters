@@ -225,8 +225,8 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     const source = String(reference?.source || "");
     const referencePath = String(reference?.path || "");
     if (/asset-manifest|asset-audit/.test(source)) {
-      return referencePath.endsWith(".url") &&
-        candidateFiles.includes(reference?.record?.url);
+      return candidateFiles.includes(reference?.record?.url) ||
+        candidateFiles.includes(reference?.record?.path);
     }
     if (source === "game/data/studioAssetRegistry.json") {
       const match = referencePath.match(/^\$\.assets\[(\d+)\]/);
