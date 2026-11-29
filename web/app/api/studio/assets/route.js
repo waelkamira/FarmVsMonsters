@@ -757,9 +757,10 @@ async function setAssetProjectileImpactAnchor(id,requested){
  if(!check.ok)return NextResponse.json({error:check.error},{status:400});
  const updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
  registry.assets[index]=updated;
+ const message=asset.status==="testing"?"تم حفظ نقطة وصول المقذوف، وتظهر الآن في مختبر الاختبار.":asset.status==="draft"?"تم حفظ نقطة وصول المقذوف، وستظهر عند اختبار الأصل.":"تم حفظ نقطة وصول المقذوف. لتصل للاعبين أعد تجهيز الأصل للاختبار ثم انشره.";
  try{
   await saveLocalRegistry(registry,registrySha);
-  return NextResponse.json({success:true,operation:"set-projectile-impact-anchor",asset:updated,message:"تم حفظ نقطة وصول المقذوف مستقلة عن مواضع التأثيرات."});
+  return NextResponse.json({success:true,operation:"set-projectile-impact-anchor",asset:updated,message});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ نقطة وصول المقذوف."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
