@@ -14,7 +14,7 @@ import {createStudioAnimationProfile} from "../../../../game/studio/animationPro
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
-import {assetOwnedPaths,assetPathStillUsed,getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
+import {getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
