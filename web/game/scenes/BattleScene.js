@@ -2491,7 +2491,9 @@ export default class BattleScene extends Scene {
       projectileSpeed: studioProfile.projectileSpeed,
       projectileCollisionRadius: studioProfile.projectileCollisionRadius,
       productionInterval: studioProfile.energyIntervalMs,
-      energy: studioProfile.energyAmount
+      energy: studioProfile.energyAmount,
+      blocksMonsters: studioProfile.mode === "blocker",
+      mode: studioProfile.mode
     };
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
