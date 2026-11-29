@@ -18,6 +18,9 @@ function bounded(value, field, fallback) {
 
 export function createStudioMonsterProfile(input = {}) {
   const p = input && typeof input === "object" ? input : {};
+  for (const field of ["hp", "speed", "plantDamage", "attackIntervalMs"]) {
+    if (p[field] === undefined || p[field] === null) throw new TypeError("Studio monster profile requires " + field + ".");
+  }
   const reaction = p.reactionProfile && typeof p.reactionProfile === "object" ? p.reactionProfile : {};
   return Object.freeze({
     hp: bounded(p.hp, "hp", 175),
