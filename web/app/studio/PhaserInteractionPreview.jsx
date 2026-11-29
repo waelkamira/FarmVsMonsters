@@ -5,11 +5,11 @@ const WIDTH = 760;
 const HEIGHT = 300;
 const TARGET = { plantAttacks: { x: 512, y: 160, width: 116, height: 116 }, monsterAttacks: { x: 132, y: 160, width: 116, height: 116 } };
 
-export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, projectileImpactAnchor, onProjectileImpactAnchorChange, showImpactAnchor = false }) {
+export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, anchorMode, projectileImpactAnchor, effectAnchorId, effectAnchor, onProjectileImpactAnchorChange, onEffectAnchorChange, showImpactAnchor = false, showEffectAnchor = false }) {
   const hostRef = useRef(null);
   const gameRef = useRef(null);
   const latestRef = useRef(null);
-  latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor };
+  latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor };
 
   useEffect(() => {
     let cancelled = false;
@@ -65,28 +65,39 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
     if (scene?.sys?.isActive?.()) scene.setProjectileImpactAnchor(projectileImpactAnchor);
   }, [projectileImpactAnchor]);
 
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    const scene = game.scene.getScene("StudioInteractionScene");
+    if (scene?.sys?.isActive?.()) scene.setEffectAnchor(effectAnchorId, effectAnchor);
+  }, [effectAnchorId, effectAnchor]);
+
   const targetBounds = direction === "monster-attacks" ? TARGET.monsterAttacks : TARGET.plantAttacks;
 
   function updateAnchor(event) {
-    if (!onProjectileImpactAnchorChange) return;
+    if (anchorMode === "projectile" && !onProjectileImpactAnchorChange) return;
+    if (anchorMode === "effect" && !onEffectAnchorChange) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
     const y = ((event.clientY - rect.top) / rect.height) * HEIGHT;
-    onProjectileImpactAnchorChange({
+    const nextAnchor = {
       x: Math.max(0, Math.min(1, (x - targetBounds.x) / targetBounds.width)),
       y: Math.max(0, Math.min(1, (y - targetBounds.y) / targetBounds.height))
-    });
+    };
+    if (anchorMode === "projectile") onProjectileImpactAnchorChange?.(nextAnchor);
+    else onEffectAnchorChange?.(nextAnchor);
   }
 
+  const activeAnchor = anchorMode === "projectile" ? projectileImpactAnchor : effectAnchor;
   const marker = {
-    left: (((targetBounds.x + targetBounds.width * (projectileImpactAnchor?.x ?? 0.5)) / WIDTH) * 100) + "%",
-    top: (((targetBounds.y + targetBounds.height * (projectileImpactAnchor?.y ?? 0.16)) / HEIGHT) * 100) + "%"
+    left: (((targetBounds.x + targetBounds.width * (activeAnchor?.x ?? 0.5)) / WIDTH) * 100) + "%",
+    top: (((targetBounds.y + targetBounds.height * (activeAnchor?.y ?? 0.16)) / HEIGHT) * 100) + "%"
   };
 
   return <div className="studio-phaser-preview-shell">
     <div ref={hostRef} className="studio-phaser-preview" aria-label="معاينة تفاعل Phaser" />
-    {defender && showImpactAnchor && <div className="studio-phaser-anchor-overlay" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); updateAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) updateAnchor(event); }} role="presentation">
-      <span className="studio-phaser-impact-marker" style={marker}>◉</span>
+    {defender && (showImpactAnchor || showEffectAnchor) && <div className="studio-phaser-anchor-overlay" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); updateAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) updateAnchor(event); }} role="presentation">
+      <span className="studio-phaser-impact-marker" style={marker}>{anchorMode === "projectile" ? "◉" : "✦"}</span>
     </div>}
   </div>;
 }
