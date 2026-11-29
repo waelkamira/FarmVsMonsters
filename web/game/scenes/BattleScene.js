@@ -3062,7 +3062,7 @@ export default class BattleScene extends Scene {
     );
   }
 
-  playMonster01Animation(monster, key, force = false) {
+  playStudioMonsterAnimation(monster, key, force = false) {
     const studioMonster = monster?.studioMonster;
     if (!studioMonster) return;
     const requested = key.endsWith("-death") ? "death"
@@ -3090,7 +3090,7 @@ export default class BattleScene extends Scene {
       }
       return;
     }
-    const sprite = monster.monster01Sprite;
+    const sprite = monster.monsterSprite;
     if (!sprite?.active) return;
     const profileAction = studioMonster.animationProfile?.[requested]
       ? requested
@@ -3188,7 +3188,7 @@ export default class BattleScene extends Scene {
     });
 
     let studioRig = null;
-    let monster01Sprite = null;
+    let monsterSprite = null;
     const graphics = this.add.graphics();
     if (studioMonster.rigProfile && studioMonster.rigPartTextures) {
       try {
@@ -3207,24 +3207,24 @@ export default class BattleScene extends Scene {
     }
     if (!studioRig) {
       const idleFrame = String(studioMonster.animationProfile?.idle?.startFrame ?? 0);
-      monster01Sprite = studioMonster.spriteSheet && studioMonster.frameCount > 1
+      monsterSprite = studioMonster.spriteSheet && studioMonster.frameCount > 1
         ? this.add.sprite(0, 0, studioMonster.textureKey, idleFrame)
         : this.add.image(0, 0, studioMonster.textureKey);
-      monster01Sprite.setOrigin(0.5, 1).setFlipX(Boolean(studioMonster.flipX)).setScale(0.918);
+      monsterSprite.setOrigin(0.5, 1).setFlipX(Boolean(studioMonster.flipX)).setScale(0.918);
       const idleKey = "studio-monster-" + studioMonster.id + "-idle";
-      if (this.anims.exists(idleKey) && typeof monster01Sprite.play === "function") monster01Sprite.play(idleKey);
-      monster01Sprite.on?.("animationcomplete", animation => {
+      if (this.anims.exists(idleKey) && typeof monsterSprite.play === "function") monsterSprite.play(idleKey);
+      monsterSprite.on?.("animationcomplete", animation => {
         if (monsterRecord?.alive && animation.key === "studio-monster-" + studioMonster.id + "-attack") {
-          this.playMonster01Animation(monsterRecord, "monster-01-idle", true);
+          this.playStudioMonsterAnimation(monsterRecord, "studio-action-idle", true);
         }
       });
-      view.add(monster01Sprite);
+      view.add(monsterSprite);
     }
     graphics.setVisible(false);
     view.add(graphics);
     const tintHex = String(studioMonster.monsterProfile.tint || "#ffffff").replace(/^#/, "");
     const tierTint = /^[0-9a-f]{6}$/i.test(tintHex) ? Number.parseInt(tintHex, 16) : 0xffffff;
-    if (monster01Sprite) monster01Sprite.setTint(tierTint);
+    if (monsterSprite) monsterSprite.setTint(tierTint);
 
     let monsterRecord = null;
     monsterRecord = {
@@ -3240,7 +3240,7 @@ export default class BattleScene extends Scene {
       jumpCooldown: 0, jumpDuration: 560, jumpElapsed: 0, isJumping: false,
       braced: false, braceCue: null, maxHp: hp, tierTint,
       hitFlashGraphic: graphics, hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null,
-      monster01Sprite, hitAnimUntil: 0, attackCooldown: 0,
+      monsterSprite, hitAnimUntil: 0, attackCooldown: 0,
       freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
       freezeFullHoldMs: 0, freezeRecoveryMs: 0,
       frozenTextureKey: null, frozenAnimationKey: null, frozenSpriteSize: null,
@@ -3303,7 +3303,7 @@ export default class BattleScene extends Scene {
             if (monster.freezeRecoveryMs <= 0) {
               // Thaw one atlas frame at a time, walking backwards from frame 9.
               monster.freezeFrameIndex = Math.max(0, (monster.freezeFrameIndex ?? 8) - 1);
-              if (monster.monster01Sprite?.active) monster.monster01Sprite.setFrame(String(monster.freezeFrameIndex));
+              if (monster.monsterSprite?.active) monster.monsterSprite.setFrame(String(monster.freezeFrameIndex));
               if (monster.freezeFrameIndex > 0) monster.freezeRecoveryMs = 10000;
               else {
                 monster.freezeStage = 0;
@@ -3315,7 +3315,7 @@ export default class BattleScene extends Scene {
         if (monster.freezeStage > 0) continue;
       }
       monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta);
-      if (monster.monster01Sprite && !this.gameOver) {
+      if (monster.monsterSprite && !this.gameOver) {
         monster.voiceCooldown -= delta;
         if (monster.voiceCooldown <= 0) {
           if (Math.random() < 0.42) this.playMonster01Voice(Math.random() < 0.58 ? "laugh" : "growl", 0.38);
@@ -3324,8 +3324,8 @@ export default class BattleScene extends Scene {
       }
       // Every living plant blocks monsters in its own lane. A monster must
       // finish eating that plant before it can continue toward the farmhouse.
-      const monsterHalfWidth = monster.monster01Sprite
-        ? monster.monster01Sprite.width * monster.monster01Sprite.scaleX * monster.view.scaleX * 0.5
+      const monsterHalfWidth = monster.monsterSprite
+        ? monster.monsterSprite.width * monster.monsterSprite.scaleX * monster.view.scaleX * 0.5
         : monster.view.getBounds().width * 0.5;
       const widestBlockingPlantHalfWidth = this.plants.reduce((widest, plant) => {
         if (!plant.alive || plant.row !== monster.row || !plant.view?.active) return widest;
@@ -3373,7 +3373,7 @@ export default class BattleScene extends Scene {
         // Snapping localX to the plant center here makes it appear to teleport
         // across the remaining gap when it first enters bite range.
         // Eating cancels any in-progress jump; keep the sprite grounded while biting.
-        if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+        if (monster.monsterSprite?.active) monster.monsterSprite.y = 0;
         monster.replayMoveElapsedMs += delta;
         const movementTick = Math.floor(this.combatClockMs);
         if (enteringBiteRange || monster.replayLastBlockerCol !== blocker.col || monster.replayMoveElapsedMs >= 500) {
@@ -3392,14 +3392,14 @@ export default class BattleScene extends Scene {
         if (monster.isJumping) {
           monster.isJumping = false;
           monster.jumpElapsed = 0;
-          if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+          if (monster.monsterSprite?.active) monster.monsterSprite.y = 0;
         }
         // Keep the monster 01 fixed at the plant while its authored bite cycle loops.
         // The bite sheet animates the mouth/body (including the legs); movement
         // coordinates are deliberately not advanced anywhere in this branch.
         if (!monster.isEating) monster.isEating = true;
-        if ((monster.monster01Sprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
-          this.playMonster01Animation(monster, "monster-01-bite");
+        if ((monster.monsterSprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
+          this.playStudioMonsterAnimation(monster, "studio-action-bite");
         }
         const bite = resolveBiteAttack({
           cooldownMs: monster.attackCooldown,
@@ -3478,12 +3478,12 @@ export default class BattleScene extends Scene {
           enableJump: true
         });
         if (jumpWillStart) {
-          this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+          this.applySquashStretch(monster.monsterSprite?.active ? monster.monsterSprite : monster.view, {
             preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
           });
         }
         if (jumpWillLand) {
-          this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+          this.applySquashStretch(monster.monsterSprite?.active ? monster.monsterSprite : monster.view, {
             preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
           });
           this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9);
@@ -3536,12 +3536,12 @@ export default class BattleScene extends Scene {
       monster.x = position.x; monster.y = position.y;
       monster.view.setPosition(position.x, position.y);
       this.ambientFx?.spawnFootstepDust(monster, position.x, position.y, delta);
-      if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
-      if ((monster.monster01Sprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
+      if (monster.monsterSprite?.active) monster.monsterSprite.y = 0;
+      if ((monster.monsterSprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
         // The corrected 15-frame run sheet belongs to the fast monster 01.
         // Keep it running for the full advance so its new crop can be tested
         // clearly in a normal battle, rather than only during a short burst.
-        this.playMonster01Animation(monster, "monster-01-walk");
+        this.playStudioMonsterAnimation(monster, "studio-action-walk");
       }
       monster.dustTimer -= dt * 1000;
       if (monster.dustTimer <= 0) {
@@ -3560,7 +3560,7 @@ export default class BattleScene extends Scene {
     monster.isEating = false;
     if (monster.view?.active) this.tweens.killTweensOf(monster.view);
     if (monster.braceCue?.active) monster.braceCue.setVisible(false);
-    const sprite = monster.monster01Sprite;
+    const sprite = monster.monsterSprite;
     if (monster.studioRig && !wasAlreadyFrozen) {
       const rig = monster.studioRig;
       monster.frozenAnimationKey = rig._activeClipId || "move";
@@ -3572,11 +3572,11 @@ export default class BattleScene extends Scene {
         const preferred = this.wave >= 4 ? "frozen-monster 01-level-2" : "frozen-monster 01-level-1";
         const fallback = preferred === "frozen-monster 01-level-2" ? "frozen-monster 01-level-1" : "frozen-monster 01-level-2";
         monster.frozenTextureKey = this.textures.exists(preferred) ? preferred : this.textures.exists(fallback) ? fallback : null;
-        monster.frozenAnimationKey = sprite.anims.currentAnim?.key || (false ? "monster-01-run" : "monster-01-walk");
+        monster.frozenAnimationKey = sprite.anims.currentAnim?.key || (false ? "studio-action-run" : "studio-action-walk");
         monster.frozenSpriteSize = { width: sprite.displayWidth, height: sprite.displayHeight };
       }
       if (monster.studioMonster && !monster.frozenAnimationKey) {
-        monster.frozenAnimationKey = "monster-01-idle";
+        monster.frozenAnimationKey = "studio-action-idle";
         monster.frozenSpriteSize = { width: sprite.displayWidth, height: sprite.displayHeight };
       }
       if (typeof sprite.stop === "function") sprite.stop();
@@ -3600,7 +3600,7 @@ export default class BattleScene extends Scene {
   }
 
   restoreMonsterAfterFreeze(monster) {
-    const sprite = monster?.monster01Sprite;
+    const sprite = monster?.monsterSprite;
     if (monster?.studioRig) {
       const rig = monster.studioRig;
       const restoreClip = rig.profile.clips.find((clip) => clip.id === monster.frozenAnimationKey)?.id
@@ -3613,7 +3613,7 @@ export default class BattleScene extends Scene {
       sprite.setTint(monster.tierTint ?? 0xffffff);
       sprite.setScale(0.918);
       sprite.setOrigin(0.5, 1);
-      this.playMonster01Animation(monster, monster.frozenAnimationKey || (false ? "monster-01-run" : "monster-01-walk"), true);
+      this.playStudioMonsterAnimation(monster, monster.frozenAnimationKey || (false ? "studio-action-run" : "studio-action-walk"), true);
     }
     if (true && monster.view?.active) {
       this.tweens.add({
@@ -3871,7 +3871,7 @@ export default class BattleScene extends Scene {
       monster.hitStopTimer = null;
     } else {
       const candidates = [
-        monster.monster01Sprite,
+        monster.monsterSprite,
         ...(monster.view?.list || []),
         ...(monster.studioRig?.root?.list || [])
       ];
@@ -3888,7 +3888,7 @@ export default class BattleScene extends Scene {
     monster.hitStopTimer = this.time.delayedCall(Math.max(16, durationMs), () => {
       for (const { target, wasPlaying } of monster.hitStopRestore || []) {
         if (!target?.active) continue;
-        if (target === monster.monster01Sprite && Number.isFinite(monster.tierTint) && monster.tierTint !== 0xffffff) {
+        if (target === monster.monsterSprite && Number.isFinite(monster.tierTint) && monster.tierTint !== 0xffffff) {
           target.setTint?.(monster.tierTint);
         } else {
           target.clearTint?.();
@@ -3905,12 +3905,12 @@ export default class BattleScene extends Scene {
 
     // Keep the monster artwork unchanged. A restrained projectile-colored
     // glow traces only its silhouette; recoil and squash are reduced by half.
-    const sprite = monster.monster01Sprite;
+    const sprite = monster.monsterSprite;
     const hitColor = Number.parseInt((this.studioPlantsByType?.[plantType]?.combat?.projectileEffectColor || "#9bdc72").replace(/^#/, ""), 16) || 0x9bdc72;
     const reaction = monster.combatProfile?.reactionProfile || { hitDurationMs: 180, glowRadius: 14, squashX: 1.16, squashY: 0.84, recoilPx: 6 };
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
-      this.playMonster01Animation(monster, "monster-01-hit", true);
+      this.playStudioMonsterAnimation(monster, "studio-action-hit", true);
       // Pause after switching to the impact clip so the new first-hit pose,
       // not the previous idle frame, is what gets held for 80ms.
       this.applyMonsterHitStop(monster, 80);
@@ -3969,7 +3969,7 @@ export default class BattleScene extends Scene {
     if (!target?.alive || !view?.active || !Number.isFinite(sourceX) || !Number.isFinite(sourceY)) return false;
 
     const sprite = targetKind === "monster"
-      ? (target.monster01Sprite?.active ? target.monster01Sprite : target.studioRig?.root?.list?.find((node) => node?.active && typeof node.setTintFill === "function"))
+      ? (target.monsterSprite?.active ? target.monsterSprite : target.studioRig?.root?.list?.find((node) => node?.active && typeof node.setTintFill === "function"))
       : (view.list || []).find((node) => node?.active && typeof node.setTintFill === "function");
     const bounds = view.getBounds?.();
     const endX = bounds?.centerX ?? view.x;
@@ -4043,7 +4043,7 @@ export default class BattleScene extends Scene {
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
     this.playMonsterHitSound();
-    if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.82);
+    if (monster.monsterSprite) this.playMonster01Voice("yelp", 0.82);
     this.flashMonsterOnHit(monster, plantType);
     if ((false || false) && monster.hp <= monster.maxHp * 0.3) {
       this.vfxManager?.play("dizzy-stars", monster.x, monster.y - 58, {
@@ -4074,13 +4074,13 @@ export default class BattleScene extends Scene {
     }
     this.playMonsterDefeatSound();
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });
-    if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.88);
+    if (monster.monsterSprite) this.playMonster01Voice("yelp", 0.88);
     // Play the authored death sequence before removing the creature.
     // Currency is intentionally not granted by client-side combat outcomes.
     if (monster.view && monster.view.active) {
       this.tweens.killTweensOf(monster.view);
-      if ((monster.monster01Sprite && monster.monster01Sprite.active) || monster.studioRig?.root?.active) {
-        this.playMonster01Animation(monster, "monster-01-death", true);
+      if ((monster.monsterSprite && monster.monsterSprite.active) || monster.studioRig?.root?.active) {
+        this.playStudioMonsterAnimation(monster, "studio-action-death", true);
         this.tweens.add({
           targets: monster.view,
           alpha: 0,
