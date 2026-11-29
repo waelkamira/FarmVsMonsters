@@ -405,9 +405,10 @@ test("spawn composition stays fixed and validates only campaign-wide spawn indic
 });
 
 
-test("Snow Thrower placement uses its approved cost, health and lane rules", () => {
+test("Studio plant placement uses its authored combat cost and health", () => {
   const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "snow-thrower", col: 2, row: 3, columns: 8, rows: 5
+    energy: 150, plants: [], type: "studio-projectile", col: 2, row: 3, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 90, hp: 150 }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 60);
@@ -421,12 +422,11 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
   assert.throws(() => resolveMonsterFreezeStep(100, -1), /INVALID_MONSTER_FREEZE_STEP/);
 });
 
-test("Phaser registers Snow Thrower assets and freezes monsters without HP damage", () => {
-  assert.match(scene, /snow-thrower-level-1/);
-  assert.match(scene, /Snow-thrower-bomb-level-1\.png/);
-  assert.match(scene, /characters\/monsters\/01\/01\.png/);
+test("Studio projectile profiles can freeze monsters without hardcoded plant IDs", () => {
+  assert.doesNotMatch(scene, /snow-thrower-level-1|Snow-thrower-bomb-level-1/);
+  assert.match(scene, /freeze: Number\(profile\.freezeDurationMs\) > 0/);
+  assert.match(scene, /freezeDurationMs: Math\.max\(0, Number\(profile\.freezeDurationMs\) \|\| 0\)/);
   assert.match(scene, /this\.freezeMonster\(hit\)/);
-  assert.match(scene, /monster\.freezeStage = Math\.min\(5, \(monster\.freezeStage \|\| 0\) \+ 1\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
 });
 
