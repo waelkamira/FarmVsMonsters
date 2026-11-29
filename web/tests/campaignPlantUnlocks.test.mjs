@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   CAMPAIGN_PROGRESS_KEY,
-  loadUnlockedPlantIds,
   unlockNextStage,
-  unlockPlantReward
+  loadUnlockedStage
 } from "../game/rules/phaseOneRules.mjs";
 
 function createStorage(initial = {}) {
@@ -15,20 +15,21 @@ function createStorage(initial = {}) {
   };
 }
 
-test("new campaign starts with only Energy Mushroom", () => {
-  const storage = createStorage();
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["mushroom"]);
+test("plant ownership and unlocks are no longer maintained by campaign progression", () => {
+  const rules = readFileSync(new URL("../game/rules/phaseOneRules.mjs", import.meta.url), "utf8");
+  const account = readFileSync(new URL("../game/services/playerAccount.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(rules, /STARTING_PLANT_IDS|CAMPAIGN_PLANT_REWARDS|loadUnlockedPlantIds|unlockPlantReward|purchasePlant/);
+  assert.doesNotMatch(account, /unlockedPlantIds|loadUnlockedPlantIds/);
 });
 
 test("browser-side victories cannot unlock stages or plant rewards", () => {
   const storage = createStorage();
   assert.equal(unlockNextStage(storage, 1), false);
-  assert.equal(unlockPlantReward(storage, 1), false);
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["mushroom"]);
+  assert.equal(loadUnlockedStage(storage), 1);
   assert.equal(storage.getItem(CAMPAIGN_PROGRESS_KEY), null);
 });
 
-test("forged and legacy browser saves cannot unlock future plant rewards", () => {
+test("legacy browser saves cannot create Studio plants or alter the Studio registry", () => {
   const storage = createStorage({
     [CAMPAIGN_PROGRESS_KEY]: JSON.stringify({
       version: 1,
@@ -37,15 +38,8 @@ test("forged and legacy browser saves cannot unlock future plant rewards", () =>
       unlockedPlantIds: ["pumpkin", "pineapple", "hazelnut", "mango"]
     })
   });
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["mushroom"]);
+  assert.equal(loadUnlockedStage(storage), 1);
   assert.equal(unlockNextStage(storage, 10), false);
-  assert.equal(unlockPlantReward(storage, 1), false);
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["mushroom"]);
-});
-
-test("locked future rewards are not granted by an invalid stage number", () => {
-  const storage = createStorage();
-  assert.equal(unlockPlantReward(storage, 0), false);
-  assert.equal(unlockPlantReward(storage, 99), false);
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["mushroom"]);
+  const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
+  assert.equal(registry.assets.some(asset => asset.id === "radish" || asset.id === "electric-mushroom"), false);
 });
