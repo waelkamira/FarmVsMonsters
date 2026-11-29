@@ -35,6 +35,11 @@ export default class StudioInteractionScene extends Scene {
     this.previewData = { ...(this.previewData || {}), projectileImpactAnchor: anchor };
   }
 
+  setEffectAnchor(effectId, anchor) {
+    if (!effectId || !anchor) return;
+    this.previewData = { ...(this.previewData || {}), effectAnchorId: effectId, effectAnchor: anchor, effectAnchorOverrides: { ...(this.previewData?.effectAnchorOverrides || {}), [effectId]: anchor } };
+  }
+
   setPreviewData(data) {
     this.previewData = data || {};
     const token = ++this.previewToken;
@@ -197,7 +202,9 @@ export default class StudioInteractionScene extends Scene {
     }
     const hit = () => {
       if (!this.sys.isActive() || !defender.sprite?.active) return;
-      const effectPoint = { x: defender.sprite.x, y: defender.sprite.y - 34, view: defender.sprite, depth: 8, effectAnchors: defender.asset.effectAnchors || {} };
+      const effectAnchors = { ...(defender.asset.effectAnchors || {}), ...(this.previewData?.effectAnchorOverrides || {}) };
+      if (this.previewData?.effectAnchorId && this.previewData.effectAnchor) effectAnchors[this.previewData.effectAnchorId] = this.previewData.effectAnchor;
+      const effectPoint = { x: defender.sprite.x, y: defender.sprite.y - 34, view: defender.sprite, depth: 8, effectAnchors };
       if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...effectPoint, facing: attacker.direction });
       if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...effectPoint, facing: defender.direction });
       if (defender.stateInfo) {
