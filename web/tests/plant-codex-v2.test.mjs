@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../app/plants/page.js", import.meta.url), "utf8");
+const thumb = readFileSync(new URL("../app/components/CatalogThumb.js", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../app/layout.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../app/plant-codex-v2.css", import.meta.url), "utf8");
 
@@ -19,11 +20,13 @@ test("dedicated plant codex stylesheet is loaded by the app layout", () => {
   assert.match(layout, /plant-codex-v2\.css/);
 });
 
-test("plant catalog retains implemented roster, artwork, energy, stats, and navigation", () => {
-  assert.match(page, /STAGE_ONE_PLANTS\.filter\(\(plant\) => plant\.implemented === true\)/);
-  assert.match(page, /<CatalogThumb id=\{plant\.id\}/);
-  assert.match(page, /plant\.energyCost/);
-  assert.match(page, /plant\.statsAr : plant\.stats/);
+test("plant codex reads published Studio plants and contains no manual plant catalog", () => {
+  assert.match(page, /fetch\("\/assets\/studio-plant-catalog\.json"/);
+  assert.match(page, /Array\.isArray\(data\.plants\) \? data\.plants : \[\]/);
+  assert.match(page, /<CatalogThumb id=\{plant\.id\} src=\{plant\.path\}/);
+  assert.match(page, /plant\.combat\?\.energyCost/);
   assert.match(page, /href="\/monsters"/);
   assert.match(page, /href="\/stage\/1\/select"/);
+  assert.doesNotMatch(page, /STAGE_ONE_PLANTS|radish|electric-mushroom|LOCAL_PLANT_ICONS/);
+  assert.doesNotMatch(thumb, /LOCAL_PLANT_ICONS|SPRITE_SHEET_PLANTS|radish|electric-mushroom/);
 });
