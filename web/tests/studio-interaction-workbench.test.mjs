@@ -11,7 +11,7 @@ test("asset details mount the interaction lab for plants and monsters",()=>{
  assert.match(lab,/EffectPicker key=/);
  assert.match(lab,/onAssetUpdated/);
  assert.match(lab,/AnimatedCharacter/);
- assert.match(lab,/stateAnimations\?\.hurt/);
+ assert.match(lab,/stateAnimations\?\.\[asset\.effects\?\.\[0\] \|\| "stun-stars"\]/);
  assert.match(lab,/animationProfile\?\.attack/);
  assert.match(lab,/onAnchorChange/);
  assert.match(lab,/operation:"set-effect-anchors"/);
