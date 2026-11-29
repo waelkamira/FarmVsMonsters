@@ -26,13 +26,6 @@
           "unlocked": false
         },
         {
-          "id": "radish",
-          "count": 25,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
-        },
-        {
           "id": "bamboo-throwing-level-1",
           "count": 1,
           "visible": true,
