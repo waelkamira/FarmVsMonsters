@@ -2853,47 +2853,7 @@ export default class BattleScene extends Scene {
 
   drawCatalogPlant(type, x, y, row = 2) {
     const studioPlant = this.studioPlantsByType?.[type];
-    if (studioPlant) return this.drawStudioCatalogPlant(studioPlant, x, y, row);
-    const textures = { pumpkin: "pumpkin-character", pineapple: "pineapple-level-1", hazelnut: "hazelnut-level-1", mango: "mango-level-1", "snow-thrower": "snow-thrower-level-1", "electric-mushroom": "electric-mushroom-level-1" };
-    const texture = textures[type];
-    if (!texture) return null;
-    const plant = this.add.container(x, y).setDepth(11);
-    const shadowWidths = { pumpkin: 72, pineapple: 82, hazelnut: 68, mango: 68, "snow-thrower": 60, "electric-mushroom": 66 };
-    const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-    const laneGap = rowIndex < LANES - 1
-      ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-      : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-    // The farthest row is smallest; each nearer row grows progressively.
-    // Apply the same perspective to Pineapple, Hazelnut and Mango so their projectiles
-    // can use the exact displayed plant scale when calculating launch offsets.
-    const pineapplePerspectiveScale = type === "pineapple" || type === "hazelnut" || type === "mango" || type === "snow-thrower" || type === "electric-mushroom"
-      ? PhaserMath.Clamp(0.8 + (rowIndex / Math.max(1, LANES - 1)) * 0.4, 0.8, 1.2)
-      : 1;
-    this.addGroundContactShadow(plant, (shadowWidths[type] || 48) * 0.9 * pineapplePerspectiveScale, 18 * pineapplePerspectiveScale, 0.2);
-    plant.setData("pineapplePerspectiveScale", pineapplePerspectiveScale);
-    if (this.textures.exists(texture)) {
-      // Pineapple Level 1 keeps its tuned base size; only its row perspective changes.
-      const baseHeight = type === "pumpkin" ? 70 : type === "pineapple" ? 132 : type === "hazelnut" ? 112 : type === "mango" ? 112 : type === "snow-thrower" ? 84 : type === "electric-mushroom" ? 96 : 64;
-      const height = baseHeight * pineapplePerspectiveScale;
-      const plantFrame = this.textures.getFrame(texture, ["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type) ? "0" : undefined);
-      const width = height * (plantFrame.realWidth / plantFrame.realHeight);
-      const maxWidth = (type === "pineapple" ? 152 : type === "hazelnut" ? 116 : type === "mango" ? 116 : type === "snow-thrower" ? 84 : type === "electric-mushroom" ? 104 : 76) * pineapplePerspectiveScale;
-      if (["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type)) {
-        const animatedPlant = this.add.sprite(0, -height / 2 + 2, texture, "0").setDisplaySize(Math.min(width, maxWidth), height);
-        const animationDataKey = type === "pineapple" ? "pineappleThrowSprite"
-          : type === "hazelnut" ? "hazelnutThrowSprite"
-          : type === "mango" ? "mangoThrowSprite"
-          : type === "electric-mushroom" ? "electric-mushroomThrowSprite" : "snow-throwerThrowSprite";
-        animatedPlant.setData(animationDataKey, true);
-        plant.add(animatedPlant);
-      } else {
-        plant.add(this.add.image(0, -height / 2 + 2, texture).setDisplaySize(Math.min(width, maxWidth), height));
-      }
-    } else {
-      const fallback = this.add.ellipse(0, -24, 42, 48, type === "pumpkin" ? 0xf39b32 : 0xe8e5d7, 1);
-      plant.add(fallback);
-    }
-    return plant;
+    return studioPlant ? this.drawStudioCatalogPlant(studioPlant, x, y, row) : null;
   }
 
   updatePlantIdleMotion(plant, deltaMs = 0) {
@@ -2944,64 +2904,41 @@ export default class BattleScene extends Scene {
     for (const plant of this.plants) {
       if (!plant.alive) continue;
       this.updatePlantIdleMotion(plant, deltaMs);
-      if (plant.type === "mushroom") {
-        plant.productionTimer -= delta;
+      const profile = plant.studioPlant?.combat;
+      if (!profile) continue;
+      if (profile.mode === "blocker") continue;
+      if (profile.mode === "energy") {
+        plant.productionTimer = Math.max(0, (plant.productionTimer ?? profile.energyIntervalMs) - deltaMs);
         if (plant.productionTimer <= 0) {
-          plant.productionTimer += MUSHROOM_CONFIG.productionInterval;
-          this.spawnMushroomEnergy(plant);
+          plant.productionTimer += profile.energyIntervalMs;
+          this.spawnStudioEnergy(plant, profile.energyAmount);
         }
         continue;
       }
-      if (plant.type === "pumpkin") continue;
-      const studioProfile = plant.studioPlant?.combat || null;
-      if (studioProfile?.mode === "blocker") continue;
-      if (studioProfile?.mode === "energy") {
-        plant.productionTimer = Math.max(0, (plant.productionTimer ?? studioProfile.energyIntervalMs) - deltaMs);
-        if (plant.productionTimer <= 0) {
-          plant.productionTimer += studioProfile.energyIntervalMs;
-          this.spawnStudioEnergy(plant, studioProfile.energyAmount);
-        }
-        continue;
-      }
-      const configs = { pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
-      const config = configs[plant.type] || (studioProfile ? {
-        cooldownMs: studioProfile.cooldownMs,
-        cooldown: studioProfile.cooldownMs,
-        range: studioProfile.range,
-        projectileDamage: studioProfile.damage
-      } : null);
-      if (!config) continue;
-      // Recover safely if a plant was created by an older or partial runtime
-      // state that did not initialize its firing timer.
-      const cooldownMs = Number.isFinite(plant.cooldown) ? plant.cooldown : 0;
-      plant.cooldown = advanceCooldown(cooldownMs, deltaMs);
+      plant.cooldown = advanceCooldown(Number.isFinite(plant.cooldown) ? plant.cooldown : 0, deltaMs);
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
-      // Every shooter is lane-locked: it never targets an adjacent row.
       const target = this.monsters
-        .filter((monster) => monster.alive && monster.row === plant.row &&
+        .filter(monster => monster.alive && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
-          monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
-          !(plant.type === "snow-thrower" && monster.freezeStage >= 5) &&
-          // Start firing the instant the monster crosses the lawn's far/right edge.
-          // Keep targeting only monsters ahead of this plant in the same lane.
+          monster.localX - plantLaneX <= profile.range &&
           monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
-        .sort((a, b) => a.localX - b.localX)[0];
+        .sort((left, right) => left.localX - right.localX)[0];
       if (!target) continue;
-      if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
-        if (studioProfile.mode === "contact" && !target.isEating) continue;
-        const attackSprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantSprite"));
+      if (profile.mode === "melee" || profile.mode === "contact") {
+        if (profile.mode === "contact" && !target.isEating) continue;
+        const attackSprite = plant.view?.list?.find(child => child?.getData?.("studioPlantSprite"));
         const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
-          if (!plant.alive || !target.alive || (studioProfile.mode === "contact" && !target.isEating) || this.gameOver) return;
+          if (!plant.alive || !target.alive || (profile.mode === "contact" && !target.isEating) || this.gameOver) return;
           if (skeletalRig && target.studioRig && !this.studioRigHitboxesOverlap(skeletalRig, plant.view, target.studioRig, target.view)) return;
           this.playEffects(this.effectIdsForPlantType(plant.type), "fire", this.effectPoint(plant.view));
-          this.applyMonsterDamage(target, studioProfile.damage, plant.type);
+          this.applyMonsterDamage(target, profile.damage, plant.type);
           this.createProjectileImpact(target.view?.x ?? plant.x, target.view?.y ?? plant.y - 22, plant.type);
           this.damageMonsterIfNeeded(target);
         };
-        if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
+        if (skeletalRig?.profile.clips.some(clip => clip.id === "attack")) {
           if (plant.studioAttacking) continue;
           plant.studioAttacking = true;
           this.playStudioSkeletalRig(skeletalRig, "attack", () => {
@@ -3015,17 +2952,19 @@ export default class BattleScene extends Scene {
           plant.studioAttacking = true;
           attackSprite.play(animationKey);
           attackSprite.once("animationcomplete", () => {
-            if (attackSprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
+            if (attackSprite.active) {
+              const idleKey = "studio-" + plant.studioPlant.id + "-idle";
+              if (this.anims.exists(idleKey)) attackSprite.play(idleKey);
+              else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0));
+            }
             plant.studioAttacking = false;
             applyStudioHit();
           });
-        } else {
-          applyStudioHit();
-        }
-      } else {
+        } else applyStudioHit();
+      } else if (profile.mode === "projectile") {
         this.fireThorn(plant, target);
       }
-      plant.cooldown = Number.isFinite(config.cooldownMs) ? config.cooldownMs : config.cooldown;
+      plant.cooldown = profile.cooldownMs;
     }
   }
 
