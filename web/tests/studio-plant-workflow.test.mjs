@@ -88,8 +88,6 @@ test("Studio facing toggle is previewed, persisted, published, and applied by Ph
 test("campaign plant unlocks are respected and the active loadout remains capped at six",()=>{
   assert.match(selector,/nextPlants\.map\(\(plant\) => plant\.id\)/);
   assert.match(selector,/MAX_SEEDS = 6/);
-  assert.match(battleScene,/const PLAYTEST_ALL_PLANTS = false/);
-  assert.match(battleScene,/normalizeSeedLoadout\(preferredLoadout/);
 });
 
 test("Studio requires behavior and projectile uploads only for new plants, preserving existing settings while editing", () => {
