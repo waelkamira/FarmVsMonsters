@@ -1053,7 +1053,8 @@
           "squashX": 1.16,
           "squashY": 0.84,
           "recoilPx": 6
-        }
+        },
+        "maxMovementMultiplier": 1.85
       },
       "flipX": false,
       "effects": [],
