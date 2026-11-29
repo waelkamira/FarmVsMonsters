@@ -34,9 +34,10 @@ test("deletion checks stage references, asset dependents and shared owned paths"
   assert.match(page, /معاينة الاعتماديات/);
   assert.match(route, /getStageAssetReferences/);
   assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
-  assert.match(route, /catalogRecords/);
-  assert.match(route, /assetPathStillUsed\(pathReferences,assetPath\)/);
-  assert.match(route, /assetOwnedPaths\(asset\)/);
+  assert.match(route, /await planDeletion\(id/);
+  assert.match(route, /plan\.filesToDelete/);
+  assert.match(route, /withFileTransaction/);
+  assert.match(route, /entityIdsInDeletionClosure/);
 });
 
 test("production deletion plan rejects stage references and dependent assets with HTTP 409", () => {
