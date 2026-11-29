@@ -17,6 +17,7 @@ import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
 import {assetOwnedPaths,assetPathStillUsed,getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
+import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
 import {validateCharacterStateAnimation} from "../../../../game/studio/characterStateAnimations.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
@@ -541,6 +542,7 @@ export async function PATCH(req){
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
+ if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver!=="github"){
@@ -740,6 +742,25 @@ async function setAssetEffectAnchors(id,requested){
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-effect-anchors",asset:result.asset,message:result.message});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ مواضع التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
+// حفظ نقطة وصول المقذوف على جسم الهدف، مستقلة عن مواضع ظهور المؤثرات البصرية.
+async function setAssetProjectileImpactAnchor(id,requested){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ نقطة وصول المقذوف من خادم الإنتاج معطّل؛ احفظها محلياً ثم اطلب نشر الأصل."},{status:403});
+ const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+ const index=registry.assets.findIndex(asset=>asset.id===id);
+ if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
+ const asset=registry.assets[index];
+ if(asset.type!=="monster"&&asset.type!=="plant")return NextResponse.json({error:"نقطة وصول المقذوف متاحة للنباتات والوحوش فقط."},{status:400});
+ if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل نقطة وصول أصل مؤرشف. استعده أولاً."},{status:409});
+ const check=validateProjectileImpactAnchor(requested);
+ if(!check.ok)return NextResponse.json({error:check.error},{status:400});
+ const updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ registry.assets[index]=updated;
+ try{
+  await saveLocalRegistry(registry,registrySha);
+  return NextResponse.json({success:true,operation:"set-projectile-impact-anchor",asset:updated,message:"تم حفظ نقطة وصول المقذوف مستقلة عن مواضع التأثيرات."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ نقطة وصول المقذوف."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
 // تعيين تأثيرات بصرية وصوتية لنبتة أو وحش (تجميلية فقط، لا تغيّر القتال).
