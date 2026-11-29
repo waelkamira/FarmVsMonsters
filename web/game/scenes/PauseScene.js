@@ -2,7 +2,7 @@ import { Scene } from "phaser";
 import { translate } from "../../app/LocaleProvider";
 import { readBrowserLocale, readStorageValue, writeStorageValue } from "../services/browserStorage.mjs";
 import { getPauseMenuControlIndex, isPauseMenuActivationKey } from "../services/pauseMenuNavigation.mjs";
-import { claimPauseSceneTransition } from "../services/pauseSceneLifecycle.mjs";
+import { claimPauseSceneTransition, resolvePauseSceneMenuMode } from "../services/pauseSceneLifecycle.mjs";
 
 const AUDIO_CHANNELS = [
   { key: "musicVolume", label: "Background music", initial: 70 },
@@ -26,7 +26,7 @@ export default class PauseScene extends Scene {
     super("PauseScene");
   }
 
-  create() {
+  create(data = {}) {
     // Reset the transition lock whenever Phaser launches this scene again.
     this.pauseTransitioning = false;
     this.languageChangeHandler = () => this.drawCurrentMenu();
@@ -44,7 +44,7 @@ export default class PauseScene extends Scene {
       this.activeKeyboardControlIndex = -1;
     });
 
-    this.menuMode = "pause";
+    this.menuMode = resolvePauseSceneMenuMode(data);
     this.drawCurrentMenu();
   }
 
