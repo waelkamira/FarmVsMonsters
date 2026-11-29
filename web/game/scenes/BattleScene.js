@@ -15,7 +15,7 @@ import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../s
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint } from "../studio/projectileTrajectory.mjs";
-import { resolveProjectileImpactPoint, DEFAULT_PROJECTILE_IMPACT_ANCHOR } from "../studio/projectileImpactAnchor.mjs";
+import { resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
@@ -4713,7 +4713,7 @@ export default class BattleScene extends Scene {
         // Follow the monster's live bounds while tracing a quadratic arc to
         // its authored impact point, regardless of the monster's rendered size.
         const bounds = shot.target.view.getBounds();
-        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor;
         const impactPoint = resolveProjectileImpactPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, impactAnchor) || { x: bounds.centerX, y: bounds.top - 0.5 };
         const endX = impactPoint.x;
         const endY = impactPoint.y;
