@@ -26,7 +26,7 @@
 - Use original hand-drawn 2D assets only. No 3D/low-poly pipeline is planned.
 
 ## Migration policy
-- Existing Unity scripts and documents remain as legacy reference material during the rebuild.
+- Unity and Godot project trees have been retired and removed from the repository.
 - Reimplement systems in small vertical slices and verify the browser build before marking a system complete.
-- Do not delete the Unity reference until the replacement feature has equivalent behavior and has passed its own checks.
+- Next.js + React + Phaser 3 in `web/` is the only supported game runtime and source of gameplay behavior.
 - Keep save data based on stable IDs and serializable values, not scene object references.
