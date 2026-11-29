@@ -224,15 +224,15 @@ function planDeletionFromSnapshot(entityId, context = {}) {
         candidateFiles.includes(reference?.record?.url);
     }
     if (source === "game/data/studioAssetRegistry.json") {
-      const match = referencePath.match(/^\\$\\.assets\\[(\\d+)\\]/);
+      const match = referencePath.match(/^\$\.assets\[(\d+)\]/);
       const registryAssets = context.dataSources?.[source]?.assets;
       const ownerId = match && Array.isArray(registryAssets)
         ? registryAssets[Number(match[1])]?.id
         : null;
       return ownerId != null && deletionIds.has(String(ownerId));
     }
-    if (/studio-(?:plant|monster|background)-catalog|studio-test\\/plant-catalog/.test(source)) {
-      const match = referencePath.match(/^\\$\\.(plants|monsters|backgrounds)\\[(\\d+)\\]/);
+    if (/studio-(?:plant|monster|background)-catalog|studio-test/.test(source)) {
+      const match = referencePath.match(/^\$\.(plants|monsters|backgrounds)\[(\d+)\]/);
       const collection = match?.[1];
       const rowIndex = match ? Number(match[2]) : -1;
       const rowId = collection && rowIndex >= 0
