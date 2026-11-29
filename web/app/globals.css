@@ -1449,9 +1449,7 @@ input[type=range] {accent-color:var(--ui-lime);}
   object-fit:contain;
   filter:drop-shadow(0 4px 3px rgba(16,58,36,.16));
 }
-.battlefield-plant-radish{left:8%;bottom:8%}
 .battlefield-plant-mushroom{left:43%;bottom:5%;width:clamp(52px,6vw,84px)}
-.battlefield-plant-radish-small{right:4%;bottom:7%;transform:scale(.8)}
 .battlefield-ground-glow{
   position:absolute;
   z-index:1;
@@ -1906,7 +1904,7 @@ select option {
 .seed-select-card small { min-height:30px; color:#614426; font-size:11px; font-weight:800; text-align:center; }
 .seed-select-art { display:grid; place-items:center; width:86px; height:80px; }
 /* Sprite-sheet cards show only the top-left (frame 0) cell. The frame
-   aspect ratio is supplied per asset so square sheets and Radish both fit. */
+   aspect ratio is supplied per asset so square sprite sheets fit. */
 .seed-select-art.is-sprite-sheet {
   display:block;
   overflow:hidden;
