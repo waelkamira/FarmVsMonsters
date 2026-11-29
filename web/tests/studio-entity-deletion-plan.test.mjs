@@ -105,3 +105,68 @@ test("deletion planning does not mutate supplied entities or stage data", () => 
   planDeletion(root.id, { assets });
   assert.deepEqual(assets, before);
 });
+
+test("managed manifest, audit, and the entity's own catalog record are cleanable indexes", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/studio-plant-catalog.json": { plants: [{ id: root.id, path: root.path }] },
+      "public/assets/asset-manifest.json": { assets: [{ url: root.path }] },
+      "public/assets/asset-audit.json": { largeFiles: [{ url: root.path }] }
+    }
+  });
+  assert.equal(plan.dataReferences.length, 3);
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
+test("a retained catalog record referencing the same file still blocks deletion", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/studio-plant-catalog.json": {
+        plants: [
+          { id: root.id, path: root.path },
+          { id: "another-plant", path: root.path }
+        ]
+      }
+    }
+  });
+  assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/studio-plant-catalog.json"));
+  assert.equal(plan.canDelete, false);
+});
+
+test("stage references to owned dependency assets block deletion of the whole closure", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
+  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
+  const plan = planDeletion(root.id, {
+    assets: [root, projectile],
+    stageConfig: { stages: { stageTwo: { plants: [{ id: projectile.id }] } } }
+  });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
+  assert.ok(plan.blockingDataReferences.some((reference) => reference.entityId === projectile.id));
+});
+
+test("an owned dependency retained by another entity blocks the full deletion closure", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
+  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
+  const consumer = plant({ id: "plant-two", combat: { projectile: { id: "shot-one", managed: true } } });
+  const plan = planDeletion(root.id, { assets: [root, projectile, consumer] });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.blockers.some((message) => message.includes("Retained entities depend")));
+});
+
+test("identifier-only manifest references are not treated as cleaned path indexes", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/asset-manifest.json": { assets: [{ key: root.id }] }
+    }
+  });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/asset-manifest.json"));
+});

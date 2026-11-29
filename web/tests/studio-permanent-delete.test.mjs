@@ -21,17 +21,23 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
   assert.match(page, /role="alertdialog"[^>]*aria-modal="true"/);
   assert.match(page, /storage==="github"\?"\u0637\u0644\u0628 \u0625\u0632\u0627\u0644\u0629/);
   assert.match(page, /\u0633\u062a\u0628\u0642\u0649 \u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0625\u0646\u062a\u0627\u062c/);
-  assert.match(page, /operation:"delete"/);
+  assert.match(page, /deletePlan\?"confirm-delete":"plan-delete"/);
   assert.match(css, /\.studio-delete-button/);
   assert.match(css, /\.studio-delete-confirm/);
 });
 
 test("deletion checks stage references, asset dependents and shared owned paths", () => {
+  assert.match(route, /operation==="plan-delete"\|\|operation==="confirm-delete"/);
+  assert.match(route, /createDeletionPlanToken/);
+  assert.match(route, /verifyDeletionPlanToken/);
+  assert.match(route, /withFileTransaction/);
+  assert.match(page, /معاينة الاعتماديات/);
   assert.match(route, /getStageAssetReferences/);
   assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
-  assert.match(route, /catalogRecords/);
-  assert.match(route, /assetPathStillUsed\(pathReferences,assetPath\)/);
-  assert.match(route, /assetOwnedPaths\(asset\)/);
+  assert.match(route, /await planDeletion\(id/);
+  assert.match(route, /plan\.filesToDelete/);
+  assert.match(route, /withFileTransaction/);
+  assert.match(route, /entityIdsInDeletionClosure/);
 });
 
 test("production deletion plan rejects stage references and dependent assets with HTTP 409", () => {
@@ -74,10 +80,16 @@ test("local deletion is idempotent and records a tombstone without requiring Git
   assert.ok(start >= 0 && end > start);
   const localBranch = route.slice(start, end);
   assert.match(localBranch, /alreadyDeleted:true/);
+  assert.match(localBranch, /operation==="plan-delete"\|\|operation==="confirm-delete"/);
+  assert.match(localBranch, /await planDeletion\(id/);
+  assert.match(localBranch, /createDeletionPlanToken/);
+  assert.match(localBranch, /verifyDeletionPlanToken/);
+  assert.match(localBranch, /withFileTransaction/);
+  assert.match(localBranch, /await removeLocalAssetManifestReferences\(plan\.filesToDelete\)/);
   assert.match(localBranch, /registry\.deletedAssetIds\.push/);
-  assert.match(localBranch, /await removeLocalAssetManifestReferences\(candidatePaths\)/);
   assert.match(localBranch, /await unlink\(/);
   assert.match(localBranch, /await saveLocalRegistry\(registry,registrySha\)/);
+  assert.match(localBranch, /STUDIO_DELETE_PLAN_REQUIRED/);
   assert.doesNotMatch(localBranch, /STUDIO_GITHUB_TOKEN|githubPut|githubGetBytes|fetch\(/);
 });
 

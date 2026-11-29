@@ -70,10 +70,10 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
   const seen = new Set();
   const target = String(entityId);
   const identities = new Set([target, ...aliases.map(String)]);
-  function walk(value, path = "$", parent = null) {
+  function walk(value, path = "$") {
     if (!value || typeof value !== "object" || seen.has(value)) return;
     seen.add(value);
-    if (Array.isArray(value)) { value.forEach((item, index) => walk(item, `${path}[${index}]`, parent)); return; }
+    if (Array.isArray(value)) { value.forEach((item, index) => walk(item, `${path}[${index}]`)); return; }
     for (const [key, item] of Object.entries(value)) {
       const canonicalEntitySource = /studioAssetRegistry|studio-(?:plant|monster|background)-catalog/.test(source);
       const entityDefinition = canonicalEntitySource && value.id != null && identities.has(String(value.id)) && (value.path || value.type);
@@ -83,9 +83,9 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
       if (stableIdMatch || pathMatch || (catalogEntityRecord && key === "id")) {
         const matchPath = `${path}.${key}`;
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
-        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: parent || value });
+        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: value });
       }
-      walk(item, `${path}.${key}`, value);
+      walk(item, `${path}.${key}`);
     }
   }
   walk(data);
@@ -179,21 +179,35 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   }
 
   const stageConfig = context.stageConfig || {};
+  const closureEntities = [...included].map((id) => byId.get(id)).filter(Boolean);
   const stageEntries = [];
   for (const [stageId, stage] of Object.entries(stageConfig?.stages || {})) {
     for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
-      if (String(entry?.id || "") === String(entityId)) stageEntries.push({ stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
+      if (deletionIds.has(String(entry?.id || ""))) stageEntries.push({ entityId: String(entry.id), stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
     }
-    if (entity.type === "background" && stage?.background === entity.path) stageEntries.push({ stageId, kind: "background", enabled: true });
+    for (const closureEntity of closureEntities) {
+      if (closureEntity.type === "background" && stage?.background === closureEntity.path) stageEntries.push({ entityId: String(closureEntity.id), stageId, kind: "background", enabled: true });
+    }
   }
-  const explicitStageReferences = (context.stageReferences || []).filter((reference) => String(getReferenceId(reference) || reference?.entityId) === String(entityId));
+  const explicitStageReferences = (context.stageReferences || []).filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)));
   const referencePaths = [...new Set([...candidateFiles, ...[...included].flatMap((id) => (buildAssetDependencyReport(assets, id)?.dependencies || []).map((dependency) => dependency.path).filter(Boolean))])];
-  const aliases = Array.isArray(context.identityAliases) ? context.identityAliases : [];
-  const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) => findDataReferences(data, entityId, source, referencePaths, aliases));
+  const aliasesForEntity = (asset) => [...new Set([
+    ...(Array.isArray(asset?.aliases) ? asset.aliases : []),
+    ...(Array.isArray(asset?.legacyIds) ? asset.legacyIds : []),
+    ...(Array.isArray(asset?.identity?.aliases) ? asset.identity.aliases : [])
+  ].filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim()))];
+  const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) =>
+    closureEntities.flatMap((closureEntity) => findDataReferences(
+      data, closureEntity.id, source, assetOwnedPaths(closureEntity), aliasesForEntity(closureEntity)
+    ))
+  );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
-  const codeReferences = [...findStaticCodeReferences(context.sourceFiles, entityId, referencePaths, aliases), ...(context.codeReferences || []).filter((reference) =>
-    String(getReferenceId(reference) || reference?.entityId) === String(entityId)
-  )];
+  const codeReferences = [
+    ...closureEntities.flatMap((closureEntity) => findStaticCodeReferences(
+      context.sourceFiles, closureEntity.id, assetOwnedPaths(closureEntity), aliasesForEntity(closureEntity)
+    )),
+    ...(context.codeReferences || []).filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)))
+  ];
   unresolvedDependencies.push(...codeReferences.filter((reference) => reference.unresolved));
   const stageReferences = dataReferences.filter((reference) => reference.stageId != null);
   const affectedStages = [...new Map(stageReferences.map((reference) => [String(reference.stageId), { stageId: reference.stageId, references: stageReferences.filter((item) => String(item.stageId) === String(reference.stageId)) }])).values()];
@@ -202,16 +216,30 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   if (unresolvedDependencies.length) blockers.push("Some dependencies cannot be resolved; deletion safety is unproven.");
   if (cycles.length) blockers.push("A dependency cycle exists; ownership closure is ambiguous.");
   if (codeReferences.length) blockers.push("Static code references require review or cleanup before deletion.");
-  const blockingDataReferences = mode === "local-draft"
-    ? dataReferences
-    : dataReferences.filter((reference) => !/asset-manifest|asset-audit|studio-(?:plant|monster|background)-catalog/.test(reference.source || ""));
+  const isAutomaticallyCleanableIndexReference = (reference) => {
+    const source = String(reference?.source || "");
+    if (/asset-manifest|asset-audit/.test(source)) {
+      return String(reference?.path || "").endsWith(".url") &&
+        candidateFiles.includes(reference?.record?.url);
+    }
+    return /studio-(?:plant|monster|background)-catalog/.test(source) &&
+      reference?.relation === "published-catalog-entity";
+  };
+  // Manifest/audit entries and the entity's own published catalog record are
+  // maintained indexes, not live gameplay dependencies. The delete transaction
+  // removes them atomically. References from stages, other catalog records, or
+  // arbitrary data remain blockers in both lifecycle contexts.
+  const blockingDataReferences = dataReferences.filter((reference) => !isAutomaticallyCleanableIndexReference(reference));
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
-  if (mode === "production-release" && (entity.status !== "published" || dataReferences.length)) {
+  if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
   }
-  const directDependents = (buildAssetDependencyReport(assets, String(entityId))?.dependents || [])
-    .filter((dependent) => !deletionIds.has(String(dependent.assetId)));
-  if (directDependents.length) blockers.push("Retained entities depend on this entity.");
+  const directDependents = [...included].flatMap((deletedId) =>
+    (buildAssetDependencyReport(assets, String(deletedId))?.dependents || [])
+      .filter((dependent) => !deletionIds.has(String(dependent.assetId)))
+      .map((dependent) => ({ ...dependent, targetId: String(deletedId) }))
+  );
+  if (directDependents.length) blockers.push("Retained entities depend on this entity or one of its owned dependencies.");
   return {
     entityId: String(entityId), entity, mode, context: mode,
     entityIdsInDeletionClosure: [...included], candidateFiles, filesToDelete,
@@ -234,7 +262,7 @@ export function planDeletion(entityId, context = {}) {
       ...collected, ...context,
       assets: collected.assets,
       dataSources: collected.dataSources,
-      sourceFiles: [],
+      sourceFiles: collected.sourceFiles,
       codeReferences: collected.codeReferences,
       identityAliases: collected.identityAliases || [],
       discoveryUnresolved: collected.discoveryUnresolved

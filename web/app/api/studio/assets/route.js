@@ -14,7 +14,7 @@ import {createStudioAnimationProfile} from "../../../../game/studio/animationPro
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
-import {assetOwnedPaths,assetPathStillUsed,getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages} from "../../../../game/studio/assetDeletion.mjs";
+import {getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
@@ -25,7 +25,8 @@ import {importManifestPlants} from "../../../../game/studio/assetLibraryImport.m
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
-import {withFileRollback} from "../../../../game/studio/fileTransaction.mjs";
+import {withFileRollback,withFileTransaction} from "../../../../game/studio/fileTransaction.mjs";
+import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/studio/deletionPlanToken.mjs";
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 export const runtime="nodejs";
@@ -547,8 +548,9 @@ export async function PATCH(req){
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
+ if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
   if(operation==="publish")return NextResponse.json({error:"Publishing requires a production release request."},{status:503});
   return withLocalRegistryLock(async()=>{
@@ -556,6 +558,74 @@ export async function PATCH(req){
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
    const asset=registry.assets[index];
+   if(operation==="plan-delete"||operation==="confirm-delete"){
+    const plan=await planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft"});
+    if(!plan.entity)return NextResponse.json({error:"Asset not found in the dependency snapshot."},{status:404});
+    if(operation==="plan-delete"){
+     const planToken=plan.canDelete?createDeletionPlanToken(plan,process.env.STUDIO_SESSION_SECRET||""):null;
+     return NextResponse.json({success:true,operation,canDelete:plan.canDelete,planToken,plan:{
+      entityId:plan.entityId,entityName:plan.entity.name||plan.entity.id,mode:plan.mode,
+      entityIdsInDeletionClosure:plan.entityIdsInDeletionClosure,
+      filesToDelete:plan.filesToDelete,sharedFilesToKeep:plan.sharedFilesToKeep,
+      retainedHistoricalFiles:plan.retainedHistoricalFiles,
+      affectedStages:plan.affectedStages,codeReferences:plan.codeReferences,
+      blockingDataReferences:plan.blockingDataReferences,
+      unresolvedDependencies:plan.unresolvedDependencies,cycles:plan.cycles,blockers:plan.blockers
+     },storage:"local"});
+    }
+    const tokenCheck=verifyDeletionPlanToken(body.planToken,plan,process.env.STUDIO_SESSION_SECRET||"");
+    if(!tokenCheck.valid)return NextResponse.json({error:"خطة الحذف انتهت أو تغيرت بياناتها. أعد إنشاء المعاينة قبل المتابعة.",code:"STUDIO_DELETE_PLAN_STALE",reason:tokenCheck.reason},{status:409});
+    if(!plan.canDelete)return NextResponse.json({error:"لم تعد خطة الحذف آمنة؛ أعد مراجعة الاعتماديات.",blockers:plan.blockers},{status:409});
+    const root=process.cwd(),closureIds=new Set(plan.entityIdsInDeletionClosure),removedRecords=new Map(registry.assets.map(item=>[String(item.id),item]));
+    const remaining=registry.assets.filter(item=>!closureIds.has(String(item.id)));
+    const publicRoot=path.resolve(root,"public")+path.sep;
+    const mutationPaths=[
+     ...plan.filesToDelete.map(assetPath=>path.resolve(root,"public",assetPath.slice(1))),
+     path.join(root,"game/data/studioAssetRegistry.json"),
+     path.join(root,"public/assets/asset-manifest.json"),
+     path.join(root,"public/assets/asset-audit.json"),
+     path.join(root,"public/assets/studio-plant-catalog.json"),
+     path.join(root,"public/assets/studio-monster-catalog.json"),
+     path.join(root,"public/assets/studio-background-catalog.json")
+    ];
+    for(const assetPath of plan.filesToDelete){
+     const target=path.resolve(root,"public",assetPath.slice(1));
+     if(!safeAssetPath(assetPath)||!target.startsWith(publicRoot))return NextResponse.json({error:"Deletion plan contains an unsafe asset path."},{status:409});
+    }
+    const expectedFingerprints={};
+    for(const [relative,digest] of Object.entries(plan.discovery?.sourceFingerprints||{}))expectedFingerprints[path.resolve(root,relative)]=digest;
+    for(const [assetPath,digest] of Object.entries(plan.discovery?.candidateFileFingerprints||{}))expectedFingerprints[path.resolve(root,"public",assetPath.slice(1))]=digest;
+    const transaction=await withFileTransaction({
+     mutationPaths,expectedFingerprints,
+     backupRoot:path.join(root,".studio-deletion-recovery"),
+     operation:async()=>{
+      await removeLocalAssetManifestReferences(plan.filesToDelete);
+      for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"]]){
+       const target=path.join(root,catalogPath);
+       try{
+        const catalog=JSON.parse(await readFile(target,"utf8"));
+        if(Array.isArray(catalog[key])){
+         const filtered=catalog[key].filter(item=>!closureIds.has(String(item?.id)));
+         if(filtered.length!==catalog[key].length){catalog[key]=filtered;await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}
+        }
+       }catch(error){if(error.code!=="ENOENT")throw error;}
+      }
+      for(const assetPath of plan.filesToDelete){
+       try{await unlink(path.resolve(root,"public",assetPath.slice(1)));}catch(error){if(error.code!=="ENOENT")throw error;}
+      }
+      registry.assets=remaining;
+      registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];
+      for(const deletedId of closureIds){
+       if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===deletedId:entry?.id===deletedId)){
+        const record=removedRecords.get(deletedId)||(deletedId===id?asset:{id:deletedId,type:"dependency"});
+        registry.deletedAssetIds.push({id:deletedId,type:record.type,path:record.path||null,filename:record.filename||null,deletedAt:new Date().toISOString()});
+       }
+      }
+      await saveLocalRegistry(registry,registrySha);
+     }
+    });
+    return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
+   }
    if(operation==="prepare-test"){
     if(asset.status==="testing")return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
     if(asset.status!=="draft")return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
@@ -568,38 +638,12 @@ export async function PATCH(req){
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
-   if(operation==="delete"){
-    const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});
-    const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});
-    const remaining=registry.assets.filter((_,i)=>i!==index);
-    // A published catalog can retain a path even when its registry entry is
-    // missing or uses another ID. Treat those catalog records as live owners
-    // before unlinking files so deleting one record cannot break another.
-    const catalogRecords=[];
-    for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){
-     const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));
-     try{
-      const catalog=JSON.parse(await readFile(target,"utf8"));
-      if(Array.isArray(catalog[key]))catalogRecords.push(...catalog[key].filter(item=>item?.id!==id));
-     }catch(error){if(error.code!=="ENOENT")throw error;}
-    }
-    const pathReferences=[...remaining,...catalogRecords];
-    const candidatePaths=assetOwnedPaths(asset).filter(assetPath=>!assetPathStillUsed(pathReferences,assetPath));
-    for(const assetPath of candidatePaths){const target=path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")),root=path.resolve(process.cwd(),"public")+path.sep;if(!target.startsWith(root))return NextResponse.json({error:"Asset path is outside public assets."},{status:409});}
-    const transactionPaths=[...candidatePaths.map(assetPath=>path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,""))),path.join(process.cwd(),"public/assets/asset-manifest.json"),path.join(process.cwd(),"public/assets/asset-audit.json"),path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_MONSTER_CATALOG_PATH.replace(/^web\//,"")),path.join(process.cwd(),PUBLISHED_BACKGROUND_CATALOG_PATH.replace(/^web\//,""))];
-    await withFileRollback(transactionPaths,async()=>{
-     await removeLocalAssetManifestReferences(candidatePaths);
-     for(const [catalogPath,key] of [[PUBLISHED_CATALOG_PATH,"plants"],[PUBLISHED_MONSTER_CATALOG_PATH,"monsters"],[PUBLISHED_BACKGROUND_CATALOG_PATH,"backgrounds"]]){const target=path.join(process.cwd(),catalogPath.replace(/^web\//,""));try{const catalog=JSON.parse(await readFile(target,"utf8"));if(Array.isArray(catalog[key])){catalog[key]=catalog[key].filter(item=>item.id!==id);await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}}catch(error){if(error.code!=="ENOENT")throw error;}}
-     for(const assetPath of candidatePaths){try{await unlink(path.resolve(process.cwd(),"public",assetPath.replace(/^\/+/,"")));}catch(error){if(error.code!=="ENOENT")throw error;}}
-     registry.assets=remaining;registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===id:entry?.id===id))registry.deletedAssetIds.push({id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:new Date().toISOString()});await saveLocalRegistry(registry,registrySha);
-    });
-    return NextResponse.json({success:true,operation,deletedId:id,storage:"local"});
-   }
+   if(operation==="delete")return NextResponse.json({error:"Local deletion requires a dependency preview. Use plan-delete and confirm-delete.",code:"STUDIO_DELETE_PLAN_REQUIRED"},{status:409});
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
-  }catch(error){return NextResponse.json({error:error.message||"Studio local action failed."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}  });
+  }catch(error){return NextResponse.json({error:error.message||"Studio local action failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,recoveryBackupDir:error.recoveryBackupDir||null,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"||error.code==="STUDIO_DELETE_PLAN_STALE"?409:500});}  });
  }
  const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main",storageBranch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN is required."},{status:503});
