@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../game/studio/monsterProfiles.mjs";
 
 test("Studio monster profile stores editable base stats and presentation values", () => {
-  const profile = createStudioMonsterProfile();
+  const profile = createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150 });
   assert.equal(profile.hp, 175);
   assert.equal(profile.speed, 8);
   assert.equal(profile.plantDamage, 16);
@@ -43,9 +43,9 @@ test("runtime stats come directly from the Studio profile without a static arche
 
 test("weighted spawn selection respects Studio weights and first wave", () => {
   const monsters = [
-    { id: "early", monsterProfile: createStudioMonsterProfile({ spawnWeight: 2, firstWave: 1 }) },
-    { id: "late", monsterProfile: createStudioMonsterProfile({ spawnWeight: 8, firstWave: 4 }) },
-    { id: "disabled", monsterProfile: createStudioMonsterProfile({ spawnWeight: 0 }) }
+    { id: "early", monsterProfile: createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150, spawnWeight: 2, firstWave: 1 }) },
+    { id: "late", monsterProfile: createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150, spawnWeight: 8, firstWave: 4 }) },
+    { id: "disabled", monsterProfile: createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150, spawnWeight: 0 }) }
   ];
   assert.equal(selectWeightedStudioMonster(monsters, 2, () => 1).id, "early");
   assert.equal(selectWeightedStudioMonster(monsters, 4, () => 3).id, "late");
