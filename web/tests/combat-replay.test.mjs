@@ -10,7 +10,7 @@ const PROFILES = {
   "studio-blocker": { mode: "blocker", energyCost: 75, hp: 520, cooldownMs: 20000 },
   "studio-projectile": { mode: "projectile", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 20, projectileSpeed: 300, projectileCollisionRadius: 18, range: 360 }
 };
-const DEFAULT_MONSTER_PROFILE = createStudioMonsterProfile();
+const DEFAULT_MONSTER_PROFILE = createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150 });
 function ev(tick, type, payload) {
   let eventPayload = payload;
   if (type === "plant_placed") {
