@@ -22,6 +22,8 @@ const LIMITS = Object.freeze({
   projectileSizePercent: [25, 200],
   energyAmount: [1, 100],
   energyIntervalMs: [1000, 120000],
+  energyPickupTtlMs: [1000, 60000],
+  freezeDurationMs: [0, 10000],
   sizePercent: [25, 200]
 });
 
@@ -62,6 +64,9 @@ export function createStudioPlantCombatProfile({
   projectileSizePercent = 100,
   energyAmount = 15,
   energyIntervalMs = 12000,
+  energyPickupTtlMs = 12000,
+  freezeProjectile = false,
+  freezeDurationMs = 0,
   sizePercent = 100
 } = {}) {
   const mode = behavior;
@@ -129,6 +134,9 @@ export function createStudioPlantCombatProfile({
     projectileSizePercent: boundedNumber(projectileSizePercent, "projectileSizePercent", 100),
     energyAmount: boundedNumber(energyAmount, "energyAmount", 15),
     energyIntervalMs: boundedNumber(energyIntervalMs, "energyIntervalMs", 12000),
+    energyPickupTtlMs: boundedNumber(energyPickupTtlMs, "energyPickupTtlMs", 12000),
+    freezeProjectile: freezeProjectile === true,
+    freezeDurationMs: boundedNumber(freezeDurationMs, "freezeDurationMs", 0),
     sizePercent: boundedNumber(sizePercent, "sizePercent", 100)
   });
 }
