@@ -147,6 +147,24 @@ test("a retained entity's registry reference is not hidden as a self-owned index
   assert.equal(plan.canDelete, false);
 });
 
+test("manifest and audit keys are cleanable when their record points to a file in the deletion set", () => {
+  const root = plant();
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "public/assets/asset-manifest.json": {
+        groups: { plants: [{ key: root.id, url: root.path }] },
+        assets: [{ key: root.id, url: root.path }]
+      },
+      "public/assets/asset-audit.json": {
+        spritesheets: [{ key: root.id, url: root.path }]
+      }
+    }
+  });
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
 test("a retained catalog record referencing the same file still blocks deletion", () => {
   const root = plant();
   const plan = planDeletion(root.id, {
