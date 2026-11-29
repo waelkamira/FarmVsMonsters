@@ -112,7 +112,9 @@ export default class StudioInteractionScene extends Scene {
     if (!path) return null;
     const idle = asset.animationProfile?.idle || { startFrame: 0, endFrame: 0, fps: 6, loop: true };
     const idleInfo = this.makeFrames(asset, idle, path, "studio-" + role + "-" + hash(asset.id) + "-idle");
-    const sprite = this.add.sprite(x, 218, idleInfo?.texture || this.texturesBySource.get(path), idleInfo?.firstFrame || 0);
+    const textureKey = idleInfo?.texture || this.texturesBySource.get(path);
+    if (!textureKey || !this.textures.exists(textureKey)) return null;
+    const sprite = this.add.sprite(x, 218, textureKey, idleInfo?.firstFrame || 0);
     sprite.setDepth(2).setDisplaySize(116, 116).setFlipX(direction < 0);
     const name = this.add.text(x, 282, asset.name || asset.id, { fontFamily: "Arial", fontSize: "13px", color: "#f4edcf", fontStyle: "bold", align: "center" }).setOrigin(0.5).setDepth(4);
     const attack = asset.animationProfile?.attack;
@@ -131,6 +133,10 @@ export default class StudioInteractionScene extends Scene {
     for (const actor of [this.attacker, this.defender]) {
       if (!actor) continue;
       this.previewContainer.add([actor.sprite, actor.name]);
+    }
+    if (!this.attacker || !this.defender) {
+      this.previewContainer.add(this.add.text(WIDTH / 2, 150, "تعذّر تحميل صورة أحد الطرفين. تحقق من ملف الأصل ومساره.", { fontFamily: "Arial", fontSize: "14px", color: "#ffd0a8", align: "center", wordWrap: { width: 500 } }).setOrigin(0.5));
+      return;
     }
     this.previewContainer.add(this.add.text(WIDTH / 2, 32, data.direction === "monster-attacks" ? "MONSTER ATTACK" : "PLANT ATTACK", { fontFamily: "Arial", fontSize: "11px", color: "#cfe5a9", fontStyle: "bold", letterSpacing: 2 }).setOrigin(0.5).setDepth(5));
     this.previewContainer.add(this.add.circle(WIDTH / 2, 218, 5, 0xf3d46f, 0.8).setDepth(1));
