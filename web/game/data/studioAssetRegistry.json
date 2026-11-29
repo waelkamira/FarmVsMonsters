@@ -1044,7 +1044,16 @@
         "widthScale": 1,
         "heightScale": 1.5,
         "spawnWeight": 100,
-        "firstWave": 1
+        "firstWave": 1,
+        "incomingDamageMultiplier": 1,
+        "tint": "#ffffff",
+        "reactionProfile": {
+          "hitDurationMs": 180,
+          "glowRadius": 14,
+          "squashX": 1.16,
+          "squashY": 0.84,
+          "recoilPx": 6
+        }
       },
       "flipX": false,
       "effects": [],
