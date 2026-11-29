@@ -3,7 +3,6 @@
 Keep original artwork supplied for Farm Vs Monsters in this directory, organized by subject:
 
 - `caveman/` — player animations
-- `plants/radish/` — radish plant animations
 - `monsters/` — monster animations
 - `princess/` — princess artwork
 - `effects/` — projectiles, impacts, particles
