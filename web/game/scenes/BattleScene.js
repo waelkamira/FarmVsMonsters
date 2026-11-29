@@ -49,8 +49,7 @@ import {
   resolveMonsterMovementEffectsStep,
   resolveWaveSpawnStep,
   resolveStageMonsterGroupSpawnStep,
-  findNextConfiguredMonsterWave,
-  resolveMonsterArchetype
+  findNextConfiguredMonsterWave
 } from "../rules/combatSimulation.mjs";
 import {
   PHASE_ONE_FARMER,
@@ -66,8 +65,6 @@ const GRID_CENTER_X = (GRID_NODES[0][0].x + GRID_NODES[LANES][COLUMNS].x) / 2;
 const GRID_CENTER_Y = (GRID_NODES[0][0].y + GRID_NODES[LANES][0].y) / 2;
 const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
-// Reversible visual rarity palette for the current monster 01 archetypes.
-// White is the baseline; stronger archetypes receive progressively richer tints.
 const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
