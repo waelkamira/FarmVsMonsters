@@ -957,25 +957,16 @@ export default class BattleScene extends Scene {
 
     const polygon = this.cellPolygon(col, row);
     const occupied = this.plants.some((plant) => plant.alive && plant.col === col && plant.row === row);
-    const configs = {
-      mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG,
-      pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG,
-      "snow-thrower": SNOW_THROWER_CONFIG
-    };
-    const config = configs[this.selectedPlant];
+    const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
+    const profile = studioPlant?.combat;
     const canPlant = Boolean(
-      !occupied &&
-      config &&
-      !this.gameOver &&
-      !this.isPaused &&
-      !this.collectionMenuOpen &&
-      !this.inventoryOpen &&
-      !this.storySequenceActive &&
-      !this.plantingTarget &&
-      !this.returnTarget &&
-      !this.farmerPlanting &&
+      !occupied && profile &&
+      !this.gameOver && !this.isPaused &&
+      !this.collectionMenuOpen && !this.inventoryOpen &&
+      !this.storySequenceActive && !this.plantingTarget &&
+      !this.returnTarget && !this.farmerPlanting &&
       this.getSeedPacketCooldownRemaining(this.selectedPlant) <= 0 &&
-      this.energy >= config.cost
+      this.energy >= profile.energyCost
     );
     const fill = occupied ? 0xe45b4f : canPlant ? 0x9be66b : 0xf3c66b;
     const stroke = occupied ? 0xffb1a6 : canPlant ? 0xe6ffc0 : 0xffedb2;
