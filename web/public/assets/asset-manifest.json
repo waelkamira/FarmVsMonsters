@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-28T23:09:52.899Z",
-  "assetCount": 144,
-  "totalBytes": 20851159,
+  "assetCount": 135,
+  "totalBytes": 20845862,
   "groups": {
     "audio": [
       {
@@ -794,98 +794,6 @@
         "sha256": "d60ae6ec308eb027e414a848a56372d8ecdf4614c4cbf1576a15eaacd0fa1f91",
         "width": 165,
         "height": 203
-      }
-    ],
-    "plant-icons": [
-      {
-        "key": "plant-icons-double-radish",
-        "url": "/assets/plant-icons/double-radish.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 752,
-        "sha256": "5d02ffcec5b3333c6ec7538dc331921e3050410c0a91b5663e1796209f600dd7",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-explosive-berry",
-        "url": "/assets/plant-icons/explosive-berry.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 667,
-        "sha256": "9653f388e1acd17f44ecde87da87ae4d179e5ec30719a36d131e16c7f065a4f6",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-ice-bloom",
-        "url": "/assets/plant-icons/ice-bloom.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 637,
-        "sha256": "bbb6538343cf51b25ea09bb9838a7856c7c430a13f2dd30adb77a649e388190e",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-mushroom",
-        "url": "/assets/plant-icons/mushroom.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 250,
-        "sha256": "4d344ec462b1d20f2df49dc4672d22a0bf9dd4ce9c9b5f0e7fabaf5ddb842938",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-pea-shooter",
-        "url": "/assets/plant-icons/pea-shooter.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 620,
-        "sha256": "95ce448cf1f486859b564ba7cb478e75c0a8da0e996a1a060f191bd0725e972e",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-pumpkin-guard",
-        "url": "/assets/plant-icons/pumpkin-guard.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 661,
-        "sha256": "bf0a9327b39593bb566001647a9a6898f1e555288afb924c86d55d41a146c045",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-radish",
-        "url": "/assets/plant-icons/radish.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 245,
-        "sha256": "5fce716a8e754487c9acb0dfdc222a0c823ccbf410543c951c7fa771d01ff14c",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-sunflower",
-        "url": "/assets/plant-icons/sunflower.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 965,
-        "sha256": "5a17f568061b4a3ce9bfb898b9aca68c23f9b4030d69aebec129b85083e61b03",
-        "width": 64,
-        "height": 64
-      },
-      {
-        "key": "plant-icons-thorn-wall",
-        "url": "/assets/plant-icons/thorn-wall.svg",
-        "type": "svg",
-        "group": "plant-icons",
-        "bytes": 500,
-        "sha256": "567d7c2c19dce9ef5116bb65d0b0735db6223a5eed8e654f4ffd1d144606559d",
-        "width": 64,
-        "height": 64
       }
     ],
     "plants": [
@@ -2207,96 +2115,6 @@
       "sha256": "d60ae6ec308eb027e414a848a56372d8ecdf4614c4cbf1576a15eaacd0fa1f91",
       "width": 165,
       "height": 203
-    },
-    {
-      "key": "plant-icons-double-radish",
-      "url": "/assets/plant-icons/double-radish.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 752,
-      "sha256": "5d02ffcec5b3333c6ec7538dc331921e3050410c0a91b5663e1796209f600dd7",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-explosive-berry",
-      "url": "/assets/plant-icons/explosive-berry.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 667,
-      "sha256": "9653f388e1acd17f44ecde87da87ae4d179e5ec30719a36d131e16c7f065a4f6",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-ice-bloom",
-      "url": "/assets/plant-icons/ice-bloom.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 637,
-      "sha256": "bbb6538343cf51b25ea09bb9838a7856c7c430a13f2dd30adb77a649e388190e",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-mushroom",
-      "url": "/assets/plant-icons/mushroom.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 250,
-      "sha256": "4d344ec462b1d20f2df49dc4672d22a0bf9dd4ce9c9b5f0e7fabaf5ddb842938",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-pea-shooter",
-      "url": "/assets/plant-icons/pea-shooter.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 620,
-      "sha256": "95ce448cf1f486859b564ba7cb478e75c0a8da0e996a1a060f191bd0725e972e",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-pumpkin-guard",
-      "url": "/assets/plant-icons/pumpkin-guard.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 661,
-      "sha256": "bf0a9327b39593bb566001647a9a6898f1e555288afb924c86d55d41a146c045",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-radish",
-      "url": "/assets/plant-icons/radish.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 245,
-      "sha256": "5fce716a8e754487c9acb0dfdc222a0c823ccbf410543c951c7fa771d01ff14c",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-sunflower",
-      "url": "/assets/plant-icons/sunflower.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 965,
-      "sha256": "5a17f568061b4a3ce9bfb898b9aca68c23f9b4030d69aebec129b85083e61b03",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-thorn-wall",
-      "url": "/assets/plant-icons/thorn-wall.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 500,
-      "sha256": "567d7c2c19dce9ef5116bb65d0b0735db6223a5eed8e654f4ffd1d144606559d",
-      "width": 64,
-      "height": 64
     },
     {
       "key": "plants-snow-thrower-bomb-level-1",
