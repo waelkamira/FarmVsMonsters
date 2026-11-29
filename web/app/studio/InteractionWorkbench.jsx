@@ -90,7 +90,8 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
       {attacker && <AnimatedCharacter key={attacker.id + "-attacker-" + playing} asset={attacker} playing={playing} attacking label={"حركة هجوم "+(attacker.name||attacker.id)} />}
-      {showProjectile && <span className={"studio-interaction-projectile " + (playing ? "moving" : "")} style={{backgroundImage:`url("${projectileSrc}")`}} aria-label="المقذوف المستخدم في هجوم النبتة" role="img" />}\n      <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
+      {showProjectile && <span className={"studio-interaction-projectile " + (playing ? "moving" : "")} style={{backgroundImage:`url("${projectileSrc}")`}} aria-label="المقذوف المستخدم في هجوم النبتة" role="img" />}
+      <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
       {target && <InteractionTargetPreview key={target.id + ":" + (target.effects?.[0] || "stun-stars")} target={target} playing={playing} onAssetUpdated={onAssetUpdated} />}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
