@@ -143,3 +143,7 @@
 .studio-character-canvas-wrap{display:inline-grid;width:fit-content;min-width:0;min-height:0;max-width:100%;touch-action:none}
 .studio-character-canvas-wrap canvas{display:block;max-width:100%;max-height:150px;width:auto;height:150px}
 .studio-interaction-character{justify-items:center;align-content:center}
+
+.studio-interaction-projectile{position:absolute;z-index:2;left:34%;top:46%;width:36px;height:36px;background-repeat:no-repeat;background-position:center;background-size:contain;opacity:0;filter:drop-shadow(0 0 7px #ffd45a)}
+.studio-interaction-projectile.moving{opacity:1;animation:studio-projectile-flight .7s cubic-bezier(.2,.65,.3,1) infinite}
+@keyframes studio-projectile-flight{0%{left:34%;top:46%;transform:scale(.75) rotate(0)}70%{left:66%;top:43%;transform:scale(1) rotate(160deg)}100%{left:70%;top:45%;transform:scale(.5) rotate(210deg);opacity:.2}}
