@@ -145,9 +145,16 @@ export default class StudioInteractionScene extends Scene {
     if (data.direction === "plant-attacks" && data.attacker?.combat?.mode === "projectile") {
       const path = projectile?.previewUrl || projectile?.path;
       const texture = path ? this.texturesBySource.get(path) : null;
-      this.projectileSprite = texture && this.textures.exists(texture)
-        ? this.add.image(190, 190, texture).setDisplaySize(30, 30).setDepth(3).setVisible(false)
-        : this.add.circle(190, 190, 8, Number(data.attacker.combat.projectileEffectColor) || 0xffc247, 1).setDepth(3).setVisible(false);
+      const projectileScale = clamp(Number(data.attacker.combat.projectileSizePercent ?? 100) / 100, 0.25, 2);
+      if (texture && this.textures.exists(texture)) {
+        const frame = this.textures.getFrame(texture);
+        const width = Math.min(38, 28 * (frame.realWidth / Math.max(1, frame.realHeight)));
+        this.projectileSprite = this.add.image(190, 190, texture).setDisplaySize(width * projectileScale, 28 * projectileScale).setDepth(3).setVisible(false);
+      } else {
+        const color = /^#[0-9a-f]{6}$/i.test(data.attacker.combat.projectileEffectColor || "") ? Number.parseInt(data.attacker.combat.projectileEffectColor.slice(1), 16) : 0xffc247;
+        this.projectileSprite = this.add.circle(190, 190, 11 * projectileScale, color, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1).setDepth(3).setVisible(false);
+      }
+      this.projectileSprite.setRotation((Number(data.attacker.combat.projectileRotation) || 0) * Math.PI / 180);
       this.previewContainer.add(this.projectileSprite);
     }
     this.applyIdle(this.attacker);
@@ -208,7 +215,9 @@ export default class StudioInteractionScene extends Scene {
       if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: launch.x, y: launch.y, view: attacker.sprite, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.projectileSprite.setPosition(launch.x, launch.y).setVisible(true);
       const state = { progress: 0 };
-      this.tweens.add({ targets: state, progress: 1, duration: clamp(65000 / Math.max(80, Number(profile.projectileSpeed) || 360), 360, 1200), ease: "Linear", onUpdate: () => {
+      const travelDistance = Math.abs(defender.sprite.x - launch.x);
+      const travelDuration = clamp((travelDistance / Math.max(80, Number(profile.projectileSpeed) || 360)) * 1000, 320, 1800);
+      this.tweens.add({ targets: state, progress: 1, duration: travelDuration, ease: "Linear", onUpdate: () => {
         const offset = getProjectileTrajectoryOffset({ type: profile.projectileTrajectoryType || "arc", progress: state.progress, height: profile.projectileHeight || 0, curveX: profile.projectileCurveX || 0, curveY: profile.projectileCurveY ?? 110, targetX: 0, targetY: 0, points: profile.projectilePathPoints || null });
         const targetBounds = defender.sprite.getBounds();
         const anchorEffectId = hitEffectIds[0] || damagedEffectIds[0];
