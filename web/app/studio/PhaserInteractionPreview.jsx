@@ -62,8 +62,8 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
     const game = gameRef.current;
     if (!game) return;
     const scene = game.scene.getScene("StudioInteractionScene");
-    if (scene?.sys?.isActive?.()) scene.setImpactAnchor(impactAnchor);
-  }, [impactAnchor]);
+    if (scene?.sys?.isActive?.()) scene.setProjectileImpactAnchor(projectileImpactAnchor);
+  }, [projectileImpactAnchor]);
 
   const targetBounds = direction === "monster-attacks" ? TARGET.monsterAttacks : TARGET.plantAttacks;
 
