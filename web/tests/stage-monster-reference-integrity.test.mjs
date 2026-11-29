@@ -11,7 +11,7 @@ const stages = {
     "2": { monsters: [{ key: "stage-two", id: "01", wave: 2, enabled: true }, { key: "custom-a", id: "forest-brute", wave: 3, enabled: true }, { key: "custom-b", id: "forest-brute", wave: 4, enabled: false }] }
   }
 };
-const profile = createStudioMonsterProfile();
+const profile = createStudioMonsterProfile({ hp: 175, speed: 8, plantDamage: 16, attackIntervalMs: 1150 });
 
 test("stage monster validation accepts only exact registered Studio monster IDs", () => {
   const assets = [
