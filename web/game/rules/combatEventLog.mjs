@@ -16,7 +16,8 @@ function normalizePayload(type, payload) {
         !["projectile", "blocker", "energy", "melee", "contact"].includes(profile.mode) ||
         !Number.isFinite(profile.energyCost) || profile.energyCost < 0 ||
         !Number.isFinite(profile.hp) || profile.hp <= 0 ||
-        !Number.isFinite(profile.cooldownMs) || profile.cooldownMs < 0) {
+        !Number.isFinite(profile.cooldownMs) || profile.cooldownMs < 0 ||
+        (profile.mode === "energy" && (!Number.isFinite(profile.energyAmount) || profile.energyAmount <= 0 || !Number.isFinite(profile.energyIntervalMs) || profile.energyIntervalMs <= 0))) {
       throw new RangeError("INVALID_STUDIO_PLANT_EVENT");
     }
     return Object.freeze({ type: payload.type, col: payload.col, row: payload.row, combatProfile: Object.freeze({ ...profile }) });
