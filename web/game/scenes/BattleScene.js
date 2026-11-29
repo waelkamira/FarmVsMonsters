@@ -2393,9 +2393,9 @@ export default class BattleScene extends Scene {
       return;
     }
     if (!this.selectedPlant) { this.setMessage("Choose a plant card first."); return; }
-    const plantConfigs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
     const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
-    const plantConfig = plantConfigs[this.selectedPlant] || (studioPlant ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null);
+    const plantConfig = studioPlant?.combat ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null;
+    if (!this.stagePlantRosterConfigured || !studioPlant) { this.setMessage("This plant is not managed by the Studio stage roster."); return; }
     if (this.getSeedPacketCooldownRemaining(this.selectedPlant) > 0) {
       this.setMessage("This seed packet is recharging. Wait for it to recover.");
       return;
@@ -2500,8 +2500,8 @@ export default class BattleScene extends Scene {
   plantSelected(col, row, type, returnPosition = null) {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type) && !studioPlant) return;
-    const stagePlantEntry = this.stagePlantEntries.find(entry => (STAGE_PLANT_ALIASES[entry.id] || entry.id) === type);
+    if (!this.stagePlantRosterConfigured || !studioPlant?.combat) return;
+    const stagePlantEntry = this.stagePlantEntries.find(entry => canonicalPlantId(entry.id) === canonicalPlantId(type));
     if (!stagePlantEntry || stagePlantEntry.unlocked === false) {
       this.setMessage(stagePlantEntry
         ? "هذه النبتة مقفولة في إعدادات المرحلة. افتحها من استديو إدارة نباتات المراحل."
@@ -2946,15 +2946,6 @@ export default class BattleScene extends Scene {
     for (const plant of this.plants) {
       if (!plant.alive) continue;
       this.updatePlantIdleMotion(plant, deltaMs);
-      if (plant.type === "mushroom") {
-        plant.productionTimer -= delta;
-        if (plant.productionTimer <= 0) {
-          plant.productionTimer += MUSHROOM_CONFIG.productionInterval;
-          this.spawnMushroomEnergy(plant);
-        }
-        continue;
-      }
-      if (plant.type === "pumpkin") continue;
       const studioProfile = plant.studioPlant?.combat || null;
       if (studioProfile?.mode === "blocker") continue;
       if (studioProfile?.mode === "energy") {
@@ -2965,13 +2956,11 @@ export default class BattleScene extends Scene {
         }
         continue;
       }
-      const configs = { pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
-      const config = configs[plant.type] || (studioProfile ? {
+      const config = studioProfile ? {
         cooldownMs: studioProfile.cooldownMs,
-        cooldown: studioProfile.cooldownMs,
         range: studioProfile.range,
         projectileDamage: studioProfile.damage
-      } : null);
+      } : null;
       if (!config) continue;
       // Recover safely if a plant was created by an older or partial runtime
       // state that did not initialize its firing timer.
@@ -2984,7 +2973,7 @@ export default class BattleScene extends Scene {
         .filter((monster) => monster.alive && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
           monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
-          !(plant.type === "snow-thrower" && monster.freezeStage >= 5) &&
+          !(studioProfile?.freezeProjectile && monster.freezeStage >= 5) &&
           // Start firing the instant the monster crosses the lawn's far/right edge.
           // Keep targeting only monsters ahead of this plant in the same lane.
           monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
@@ -3068,7 +3057,8 @@ export default class BattleScene extends Scene {
       this.refreshHud();
     });
     this.tweens.add({ targets: token, y: token.y - 9, duration: 700, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-    token.expiryTimer = this.time.delayedCall(MUSHROOM_PICKUP_TTL_MS, () => {
+    const pickupTtlMs = Math.max(1000, Number(plant.studioPlant?.combat?.energyPickupTtlMs) || MUSHROOM_PICKUP_TTL_MS);
+    token.expiryTimer = this.time.delayedCall(pickupTtlMs, () => {
       if (token.active) {
         this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
         this.recordCombatEvent("energy_discarded", { pickupId });
