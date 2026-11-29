@@ -35,8 +35,31 @@ function normalizePayload(type, payload) {
     return Object.freeze({ pickupId: payload.pickupId, amount: payload.amount });
   }
   if (type === "monster_spawned") {
-    if (typeof payload.monsterId !== "string" || !/^monster-\d+$/.test(payload.monsterId) || !Number.isInteger(payload.wave) || payload.wave < 1 || payload.wave > 5 || !Number.isInteger(payload.spawnIndex) || payload.spawnIndex < 0 || !Number.isInteger(payload.row) || payload.row < 0 || payload.row >= 5 || typeof payload.archetype !== "string" || !Number.isFinite(payload.hp) || payload.hp <= 0 || !Number.isFinite(payload.speed) || payload.speed <= 0 || !Number.isFinite(payload.localX)) throw new RangeError("INVALID_MONSTER_SPAWN_EVENT");
-    return Object.freeze({ monsterId: payload.monsterId, wave: payload.wave, spawnIndex: payload.spawnIndex, row: payload.row, archetype: payload.archetype, hp: payload.hp, speed: payload.speed, localX: payload.localX });
+    const baseProfile = payload.monsterProfile;
+    const combatProfile = payload.combatProfile;
+    if (typeof payload.monsterId !== "string" || !/^monster-\\d+$/.test(payload.monsterId) ||
+        typeof payload.studioMonsterId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(payload.studioMonsterId) ||
+        !Number.isInteger(payload.wave) || payload.wave < 1 || payload.wave > 5 ||
+        !Number.isInteger(payload.spawnIndex) || payload.spawnIndex < 0 ||
+        !Number.isInteger(payload.row) || payload.row < 0 || payload.row >= 5 ||
+        !baseProfile || !combatProfile ||
+        !Number.isFinite(baseProfile.hp) || baseProfile.hp <= 0 ||
+        !Number.isFinite(baseProfile.speed) || baseProfile.speed <= 0 ||
+        !Number.isFinite(baseProfile.plantDamage) || baseProfile.plantDamage <= 0 ||
+        !Number.isFinite(baseProfile.attackIntervalMs) || baseProfile.attackIntervalMs <= 0 ||
+        !Number.isFinite(combatProfile.hp) || combatProfile.hp <= 0 ||
+        !Number.isFinite(combatProfile.speed) || combatProfile.speed <= 0 ||
+        !Number.isFinite(combatProfile.plantDamage) || combatProfile.plantDamage <= 0 ||
+        !Number.isFinite(combatProfile.attackIntervalMs) || combatProfile.attackIntervalMs <= 0 ||
+        payload.hp !== combatProfile.hp || payload.speed !== combatProfile.speed ||
+        !Number.isFinite(payload.localX)) throw new RangeError("INVALID_STUDIO_MONSTER_SPAWN_EVENT");
+    return Object.freeze({
+      monsterId: payload.monsterId, studioMonsterId: payload.studioMonsterId,
+      wave: payload.wave, spawnIndex: payload.spawnIndex, row: payload.row,
+      monsterProfile: Object.freeze({ ...baseProfile }),
+      combatProfile: Object.freeze({ ...combatProfile }),
+      hp: payload.hp, speed: payload.speed, localX: payload.localX
+    });
   }
   if (type === "monster_moved") {
     if (typeof payload.monsterId !== "string" || !/^monster-\d+$/.test(payload.monsterId) || !Number.isFinite(payload.distance) || payload.distance < 0 || !Number.isInteger(payload.deltaMs) || payload.deltaMs < 0 || !(payload.blockerCol === null || (Number.isInteger(payload.blockerCol) && payload.blockerCol >= 0 && payload.blockerCol < 8)) || !Number.isFinite(payload.biteReach) || payload.biteReach < 0 || payload.biteReach > 1.5) throw new RangeError("INVALID_MONSTER_MOVEMENT_EVENT");
