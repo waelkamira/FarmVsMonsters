@@ -81,7 +81,9 @@ test("Studio detail cards crop frame zero while the editor retains full animatio
 test("battlefield plant rendering registers and selects first frames for remaining sprite sheets", () => {
   assert.doesNotMatch(battle, /radish-level-1|radish/);
   assert.match(battle, /drawCatalogPlant\(type, x, y, row = 2\)/);
-  assert.match(battle, /this\.textures\.getFrame\(texture, \["pineapple", "hazelnut", "mango", "snow-thrower"\]\.includes\(type\) \? "0" : undefined\)/);
+  assert.match(battle, /drawStudioCatalogPlant\(studioPlant, x, y, row\)/);
+  assert.match(battle, /canonicalPlantId\(type\)/);
+  assert.doesNotMatch(battle, /pineapple-level-1|hazelnut-level-1|mango-level-1|snow-thrower-level-1/);
 });
 
 test("Studio API preserves published 3x3 grids for stage plant artwork", () => {
