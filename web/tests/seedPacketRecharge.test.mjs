@@ -1,52 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PHASE_ONE_PLANTS } from "../game/rules/phaseOneCombatContract.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 
-test("every unlocked plant defines a positive seed packet recharge", () => {
-  const rechargeTimes = [
-    PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
-    PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs,
-    PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs,
-    PHASE_ONE_PLANTS.hazelnut.seedPacketRechargeMs,
-    PHASE_ONE_PLANTS.mango.seedPacketRechargeMs,
-    PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs
-  ];
+const here = dirname(fileURLToPath(import.meta.url));
+const registry = JSON.parse(readFileSync(resolve(here, "../game/data/studioAssetRegistry.json"), "utf8"));
 
-  assert.equal(rechargeTimes.length, 6);
-  for (const rechargeMs of rechargeTimes) {
-    assert.ok(Number.isInteger(rechargeMs));
-    assert.ok(rechargeMs > 0);
+test("every battle-ready Studio plant defines a positive seed packet recharge", () => {
+  const plants = registry.assets.filter(asset => asset.type === "plant" && asset.status !== "archived" && asset.combat?.mode);
+  assert.ok(plants.length > 0);
+  for (const plant of plants) {
+    assert.ok(Number.isInteger(plant.combat.cooldownMs), plant.id + " cooldown must be authored in Studio");
+    assert.ok(plant.combat.cooldownMs > 0, plant.id + " cooldown must be positive");
   }
 });
 
-test("durable defensive plants recharge more slowly than basic attackers", () => {
-  assert.ok(
-    PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs >
-    PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs
-  );
-  assert.ok(
-    PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs >
-    PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs
-  );
-});
-
-test("seed packet recharge values are explicit and stable for the stage-one roster", () => {
-  assert.deepEqual(
-    {
-      mushroom: PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
-      pumpkin: PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs,
-      pineapple: PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs,
-      hazelnut: PHASE_ONE_PLANTS.hazelnut.seedPacketRechargeMs,
-      mango: PHASE_ONE_PLANTS.mango.seedPacketRechargeMs,
-      snowThrower: PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs
-    },
-    {
-      mushroom: 8000,
-      pumpkin: 20000,
-      pineapple: 10000,
-      hazelnut: 9000,
-      mango: 12000,
-      snowThrower: 18000
-    }
-  );
+test("Studio plant combat profiles are the only source of seed packet recharge values", () => {
+  const contract = readFileSync(resolve(here, "../game/rules/phaseOneCombatContract.mjs"), "utf8");
+  const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
+  assert.doesNotMatch(contract, /PHASE_ONE_PLANTS|seedPacketRechargeMs/);
+  assert.doesNotMatch(rules, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
 });
