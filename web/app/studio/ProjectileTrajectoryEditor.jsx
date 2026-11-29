@@ -58,7 +58,8 @@ export default function ProjectileTrajectoryEditor({
  const headCorrectionAt=t=>({x:(targetHead.x-rawEnd.x)*t,y:(targetHead.y-rawEnd.y)*t});
  const pointAt=t=>{const raw=rawPointAt(t),correction=headCorrectionAt(t);return{x:raw.x+correction.x,y:raw.y+correction.y};};
  const pathD=useMemo(()=>Array.from({length:101},(_,i)=>pointAt(i/100)).map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+","+p.y.toFixed(1)).join(" "),[normalizedPoints,launchX,launchY,height,targetX,targetY]);
- const current=pointAt(progress);\n const currentRotation=getProjectileTrajectoryAngle({mode:rotationMode,progress,fixedAngle:rotation,directionOffset:rotationOffset,keyframes:rotationKeyframes,trajectory:{type:"custom",height,targetX,targetY,points:normalizedPoints},startX:start.x,startY:start.y,endX:end.x,endY:end.y});
+ const current=pointAt(progress);
+ const currentRotation=getProjectileTrajectoryAngle({mode:rotationMode,progress,fixedAngle:rotation,directionOffset:rotationOffset,keyframes:rotationKeyframes,trajectory:{type:"custom",height,targetX,targetY,points:normalizedPoints},startX:start.x,startY:start.y,endX:end.x,endY:end.y});
  const frameIndex=Math.min(Math.max(1,frameCount)-1,projectileFrame);
  const frameColumn=frameIndex%Math.max(1,columns),frameRow=Math.floor(frameIndex/Math.max(1,columns));
  const frameWidth=imageSize.width/Math.max(1,columns),frameHeight=imageSize.height/Math.max(1,rows);
