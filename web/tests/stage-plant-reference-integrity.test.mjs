@@ -6,12 +6,9 @@ import {validateStagePlantReferences} from "../game/studio/stagePlantReferences.
 const root = new URL("..", import.meta.url);
 const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, root), "utf8"));
 
-test("stage plant references accept built-ins, legacy aliases, and active catalog assets", () => {
+test("stage plant references accept only active Studio assets with exact IDs", () => {
   const config = { stages: {
     "1": { plants: [
-      { id: "pineapple" },
-      { id: "energy-mushroom" },
-      { id: "pumpkin-level-1" },
       { id: "bamboo-throwing-level-1" },
       { id: "pepper-flamethrower-level-1" }
     ] }
@@ -23,9 +20,10 @@ test("stage plant references accept built-ins, legacy aliases, and active catalo
   assert.deepEqual(validateStagePlantReferences(config, assets), []);
 });
 
-test("stage plant references reject missing and archived assets even when disabled", () => {
+test("stage plant references reject built-ins, missing and archived assets even when disabled", () => {
   const config = { stages: {
     "3": { plants: [
+      { id: "mushroom", enabled: true },
       { id: "deleted-plant", enabled: true },
       { id: "archived-plant", enabled: false }
     ] }
@@ -34,12 +32,13 @@ test("stage plant references reject missing and archived assets even when disabl
     { id: "archived-plant", type: "plant", status: "archived" }
   ]);
   assert.deepEqual(issues, [
+    { stageId: "3", id: "mushroom", enabled: true },
     { stageId: "3", id: "deleted-plant", enabled: true },
     { stageId: "3", id: "archived-plant", enabled: false }
   ]);
 });
 
-test("the committed stage plant roster resolves against built-ins and the published catalog", () => {
+test("the committed stage plant roster resolves against the published Studio catalog", () => {
   const config = readJson("game/data/stageEncounterConfig.json");
   const catalog = readJson("public/assets/studio-plant-catalog.json");
   const assets = (catalog.plants || []).map(asset => ({ ...asset, type: "plant", status: "published" }));
