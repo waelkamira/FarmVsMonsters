@@ -92,9 +92,13 @@ test("campaign plant unlocks are respected and the active loadout remains capped
   assert.match(battleScene,/normalizeSeedLoadout\(preferredLoadout/);
 });
 
-test("Studio requires manual behavior selection and only links a projectile in projectile mode", () => {
+test("Studio requires behavior and projectile uploads only for new plants, preserving existing settings while editing", () => {
   assert.match(studioPage, /projectileFile/);
-  assert.match(studioPage, /required value=\{behavior\}/);
+  assert.match(studioPage, /<select required=\{!editing\} value=\{behavior\}/);
+  assert.match(studioPage, /required=\{!editing&&\(!hasExistingProjectile/);
+  assert.match(studioPage, /setBehavior\(asset\.combat\?\.mode\|\|"melee"\)/);
+  assert.match(assetsRoute, /existing\?\.combat\?\.mode\|\|"melee"/);
+  assert.match(assetsRoute, /previous\?\.mode\|\|"melee"/);
   for (const behavior of ["projectile", "melee", "contact", "blocker", "energy"]) {
     assert.ok(studioPage.includes('value="' + behavior + '"'));
   }
