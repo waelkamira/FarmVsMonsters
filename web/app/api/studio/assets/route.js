@@ -25,7 +25,9 @@ import {importManifestPlants} from "../../../../game/studio/assetLibraryImport.m
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
-import {withFileRollback} from "../../../../game/studio/fileTransaction.mjs";
+import {withFileRollback,withFileTransaction} from "../../../../game/studio/fileTransaction.mjs";
+import {planDeletion} from "../../../../game/studio/assetDeletion.mjs";
+import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/studio/deletionPlanToken.mjs";
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 export const runtime="nodejs";
@@ -547,8 +549,9 @@ export async function PATCH(req){
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
+ if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
   if(operation==="publish")return NextResponse.json({error:"Publishing requires a production release request."},{status:503});
   return withLocalRegistryLock(async()=>{
@@ -556,6 +559,75 @@ export async function PATCH(req){
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
    const asset=registry.assets[index];
+   if(operation==="plan-delete"||operation==="confirm-delete"){
+    const plan=await planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft"});
+    if(!plan.entity)return NextResponse.json({error:"Asset not found in the dependency snapshot."},{status:404});
+    if(operation==="plan-delete"){
+     const planToken=plan.canDelete?createDeletionPlanToken(plan,process.env.STUDIO_SESSION_SECRET||""):null;
+     return NextResponse.json({success:true,operation,canDelete:plan.canDelete,planToken,plan:{
+      entityId:plan.entityId,entityName:plan.entity.name||plan.entity.id,mode:plan.mode,
+      entityIdsInDeletionClosure:plan.entityIdsInDeletionClosure,
+      filesToDelete:plan.filesToDelete,sharedFilesToKeep:plan.sharedFilesToKeep,
+      retainedHistoricalFiles:plan.retainedHistoricalFiles,
+      affectedStages:plan.affectedStages,codeReferences:plan.codeReferences,
+      blockingDataReferences:plan.blockingDataReferences,
+      unresolvedDependencies:plan.unresolvedDependencies,cycles:plan.cycles,blockers:plan.blockers
+     },storage:"local"});
+    }
+    const tokenCheck=verifyDeletionPlanToken(body.planToken,plan,process.env.STUDIO_SESSION_SECRET||"");
+    if(!tokenCheck.valid)return NextResponse.json({error:"خطة الحذف انتهت أو تغيرت بياناتها. أعد إنشاء المعاينة قبل المتابعة.",code:"STUDIO_DELETE_PLAN_STALE",reason:tokenCheck.reason},{status:409});
+    if(!plan.canDelete)return NextResponse.json({error:"لم تعد خطة الحذف آمنة؛ أعد مراجعة الاعتماديات.",blockers:plan.blockers},{status:409});
+    const root=process.cwd(),closureIds=new Set(plan.entityIdsInDeletionClosure);
+    const remaining=registry.assets.filter(item=>!closureIds.has(String(item.id)));
+    const publicRoot=path.resolve(root,"public")+path.sep;
+    const mutationPaths=[
+     ...plan.filesToDelete.map(assetPath=>path.resolve(root,"public",assetPath.slice(1))),
+     path.join(root,"game/data/studioAssetRegistry.json"),
+     path.join(root,"public/assets/asset-manifest.json"),
+     path.join(root,"public/assets/asset-audit.json"),
+     path.join(root,"public/assets/studio-plant-catalog.json"),
+     path.join(root,"public/assets/studio-monster-catalog.json"),
+     path.join(root,"public/assets/studio-background-catalog.json")
+    ];
+    for(const assetPath of plan.filesToDelete){
+     const target=path.resolve(root,"public",assetPath.slice(1));
+     if(!safeAssetPath(assetPath)||!target.startsWith(publicRoot))return NextResponse.json({error:"Deletion plan contains an unsafe asset path."},{status:409});
+    }
+    const expectedFingerprints={};
+    for(const [relative,digest] of Object.entries(plan.discovery?.sourceFingerprints||{}))expectedFingerprints[path.resolve(root,relative)]=digest;
+    for(const [assetPath,digest] of Object.entries(plan.discovery?.candidateFileFingerprints||{}))expectedFingerprints[path.resolve(root,"public",assetPath.slice(1))]=digest;
+    const transaction=await withFileTransaction({
+     mutationPaths,expectedFingerprints,
+     backupRoot:path.join(root,".studio-deletion-recovery"),
+     operation:async()=>{
+      await removeLocalAssetManifestReferences(plan.filesToDelete);
+      for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"]]){
+       const target=path.join(root,catalogPath);
+       try{
+        const catalog=JSON.parse(await readFile(target,"utf8"));
+        if(Array.isArray(catalog[key])){
+         const filtered=catalog[key].filter(item=>!closureIds.has(String(item?.id)));
+         if(filtered.length!==catalog[key].length){catalog[key]=filtered;await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\\n");}
+        }
+       }catch(error){if(error.code!=="ENOENT")throw error;}
+      }
+      for(const assetPath of plan.filesToDelete){
+       try{await unlink(path.resolve(root,"public",assetPath.slice(1)));}catch(error){if(error.code!=="ENOENT")throw error;}
+      }
+      registry.assets=remaining;
+      registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];
+      for(const deletedId of closureIds){
+       if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===deletedId:entry?.id===deletedId)){
+        const removed=registry.assets.find(item=>String(item.id)===deletedId)||plan.entityIdsInDeletionClosure.includes(deletedId)?(plan.entityIdsInDeletionClosure.includes(deletedId)?(plan.discovery?.assets||[]).find(item=>String(item.id)===deletedId):null):null;
+        const record=removed|| (deletedId===id?asset:{id:deletedId,type:"dependency",deletedAt:new Date().toISOString()});
+        registry.deletedAssetIds.push({id:deletedId,type:record.type,path:record.path||null,filename:record.filename||null,deletedAt:new Date().toISOString()});
+       }
+      }
+      await saveLocalRegistry(registry,registrySha);
+     }
+    });
+    return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
+   }
    if(operation==="prepare-test"){
     if(asset.status==="testing")return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
     if(asset.status!=="draft")return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
