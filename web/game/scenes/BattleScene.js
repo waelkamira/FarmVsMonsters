@@ -15,6 +15,7 @@ import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../s
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint } from "../studio/projectileTrajectory.mjs";
+import { resolveProjectileImpactPoint, DEFAULT_PROJECTILE_IMPACT_ANCHOR } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
@@ -4777,8 +4778,10 @@ export default class BattleScene extends Scene {
           continue;
         }
         const targetBounds = shot.target.view.getBounds();
-        const headX = targetBounds.centerX;
-        const headY = targetBounds.top + Math.min(24, targetBounds.height * 0.2);
+        const authoredImpactAnchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+        const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, authoredImpactAnchor) || { x: targetBounds.centerX, y: targetBounds.top + Math.min(24, targetBounds.height * 0.2) };
+        const headX = impactPoint.x;
+        const headY = impactPoint.y;
         const targetLanePosition = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType)
           ? this.pineappleLanePoint(shot.targetLocalX, shot.row)
           : this.lanePoint(shot.targetLocalX, shot.row);
