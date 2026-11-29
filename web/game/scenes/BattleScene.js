@@ -2860,7 +2860,7 @@ export default class BattleScene extends Scene {
       projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
       projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
       projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
-      damage: profile.damage, freeze: false, freezeDurationMs: 0,
+      damage: profile.damage, freeze: Number(profile.freezeDurationMs) > 0, freezeDurationMs: Math.max(0, Number(profile.freezeDurationMs) || 0),
       collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
       projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
       dropPhase: "horizontal", alive: true, trailTimer: 0,
