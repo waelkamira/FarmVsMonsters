@@ -50,7 +50,8 @@ function normalizePayload(type, payload) {
         !Number.isFinite(combatProfile.hp) || combatProfile.hp <= 0 ||
         !Number.isFinite(combatProfile.speed) || combatProfile.speed <= 0 ||
         !Number.isFinite(combatProfile.plantDamage) || combatProfile.plantDamage <= 0 ||
-        !Number.isFinite(combatProfile.attackIntervalMs) || combatProfile.attackIntervalMs <= 0 ||\n        !Number.isFinite(combatProfile.maxMovementMultiplier) || combatProfile.maxMovementMultiplier < 1 || combatProfile.maxMovementMultiplier > 3 ||
+        !Number.isFinite(combatProfile.attackIntervalMs) || combatProfile.attackIntervalMs <= 0 ||
+        !Number.isFinite(combatProfile.maxMovementMultiplier) || combatProfile.maxMovementMultiplier < 1 || combatProfile.maxMovementMultiplier > 3 ||
         payload.hp !== combatProfile.hp || payload.speed !== combatProfile.speed ||
         !Number.isFinite(payload.localX)) throw new RangeError("INVALID_STUDIO_MONSTER_SPAWN_EVENT");
     return Object.freeze({
