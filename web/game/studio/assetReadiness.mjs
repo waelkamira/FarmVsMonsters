@@ -5,6 +5,7 @@ import { validateSkeletalRigProfile } from "./skeletalAnimation.mjs";
 import { createStudioMonsterProfile } from "./monsterProfiles.mjs";
 import { buildAssetDependencyReport } from "./assetDependencies.mjs";
 import { validateCharacterStateAnimations } from "./characterStateAnimations.mjs";
+import { validateProjectileImpactAnchor } from "./projectileImpactAnchor.mjs";
 
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;
@@ -75,6 +76,10 @@ export function auditStudioAssetRegistry(input) {
     if ((idCounts.get(id) || 0) > 1) errors.push("يوجد أكثر من أصل يحمل المعرّف نفسه.");
     if (!safeAssetPath(asset?.path)) errors.push("مسار ملف الأصل غير صالح أو غير آمن.");
     if (asset?.assetAvailability === "awaiting-upload") errors.push("ملف الرسومات لم يُرفع بعد؛ لا يمكن اعتبار الأصل جاهزاً للاختبار أو النشر.");
+    if (asset?.projectileImpactAnchor != null) {
+      const impactAnchor = validateProjectileImpactAnchor(asset.projectileImpactAnchor);
+      if (!impactAnchor.ok) errors.push("نقطة وصول المقذوف: " + impactAnchor.error);
+    }
     const frameCount = Math.max(1, Number(asset?.rows || 1) * Number(asset?.columns || 1));
     if (config?.spriteSheet && (!Number.isInteger(Number(asset.rows)) || !Number.isInteger(Number(asset.columns)) ||
         Number(asset.rows) < 1 || Number(asset.columns) < 1 || frameCount > 100)) {
