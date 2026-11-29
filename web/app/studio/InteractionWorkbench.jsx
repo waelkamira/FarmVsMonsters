@@ -52,7 +52,8 @@ function InteractionTargetPreview({ target, playing, onAssetUpdated }) {
     <div className="studio-hit-anchor-controls"><p>انقر أو اسحب علامة ✦ فوق جسم الهدف لتحديد موضع الإصابة والتأثير.</p><button type="button" disabled={anchorSaving} onClick={saveHitAnchor}>{anchorSaving ? "جارٍ الحفظ…" : "حفظ نقطة الإصابة على " + (target.name || target.id)}</button>{anchorMessage && <small role="status">{anchorMessage}</small>}</div>
   </>;
 }
-\n/** Lightweight, asset-driven interaction preview shell for Studio asset details. */
+
+/** Lightweight, asset-driven interaction preview shell for Studio asset details. */
 export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) {
   const oppositeType = asset.type === "plant" ? "monster" : "plant";
   const candidates = useMemo(() => (assets || []).filter((item) => item.type === oppositeType && item.id !== asset.id && item.status !== "archived" && item.assetAvailability !== "awaiting-upload" && item.path), [assets, oppositeType, asset.id]);
@@ -86,7 +87,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
       {attacker && <AnimatedCharacter key={attacker.id + "-attacker-" + playing} asset={attacker} playing={playing} attacking label={"حركة هجوم "+(attacker.name||attacker.id)} />}
       <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
-      {target && <InteractionTargetPreview key={target.id + ":" + (target.effects?.[0] || "stun-stars") + ":" + playing} target={target} playing={playing} onAssetUpdated={onAssetUpdated} />}
+      {target && <InteractionTargetPreview key={target.id + ":" + (target.effects?.[0] || "stun-stars")} target={target} playing={playing} onAssetUpdated={onAssetUpdated} />}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
     {selected && <div className="studio-interaction-effects"><h3>تأثيرات الهدف ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المستهدفة دون مغادرة المختبر.</p><EffectPicker key={"target-effects-" + target.id} asset={target} onSaved={onAssetUpdated} showAnchorEditor={false} /></div>}
