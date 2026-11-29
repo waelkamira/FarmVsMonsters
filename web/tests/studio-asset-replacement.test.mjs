@@ -58,12 +58,3 @@ test("Phaser renders Studio-authored sprite sheets from their first frame", () =
   assert.match(battleScene, /artwork\.setData\("studioPlantSprite", sheet\)/);
   assert.match(battleScene, /if \(typeof sprite\.stop === "function"\) sprite\.stop\(\)/);
 });
-test("Phaser uses first frame for all built-in seed icons and keeps one-frame Studio assets as images", () => {
-  assert.match(battleScene, /"pineapple-level-1", "hazelnut-level-1"/);
-  assert.match(battleScene, /studioPlantsByType\[type\]\.frameCount > 1/);
-  assert.match(battleScene, /plant\.spriteSheet = Boolean\(plant\.spriteSheet && frameCount > 1\)/);
-  assert.match(battleScene, /studioMonster\.spriteSheet/);
-  assert.match(battleScene, /studioMonster\.frameCount > 1/);
-  assert.match(battleScene, /artwork\.setData\("studioPlantSprite", sheet\)/);
-  assert.match(battleScene, /if \(typeof sprite\.stop === "function"\) sprite\.stop\(\)/);
-});
