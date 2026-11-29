@@ -1870,10 +1870,7 @@ export default class BattleScene extends Scene {
     if (this.gameOver || this.isPaused || !this.scene.isActive()) return;
     this.isPaused = true;
     this.pauseGameAudio();
-    this.scene.launch("PauseScene");
-    const pauseScene = this.scene.get("PauseScene");
-    pauseScene.menuMode = "settings";
-    pauseScene.drawCurrentMenu();
+    this.scene.launch("PauseScene", { menuMode: "settings" });
     this.scene.pause();
   }
 
