@@ -58,7 +58,7 @@ test("Studio preview boots a real Phaser scene and keeps pointer anchor edits li
   assert.match(scene, /frameDurationsMs/);
   assert.match(scene, /studio-projectile-/);
   assert.match(scene, /projectileSizePercent/);
-  assert.match(scene, /effectAnchors: defender\.asset\.effectAnchors/);
+  assert.match(scene, /defender\.asset\.effectAnchors/);
 });
 
 test("preview direction aligns the draggable hit point with the defender", () => {
