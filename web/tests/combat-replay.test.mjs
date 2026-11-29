@@ -84,15 +84,14 @@ test("replay validates the five-wave roster using Studio monster profile snapsho
  const result=replayCombatEventLog(log); assert.equal(result.ok,true); assert.equal(result.state.monsters.length,4); assert.equal(result.state.currentWave,2); assert.equal(result.state.spawnedInWave,1);
 });
 test("replay accepts a new Studio monster ID when its profile is present", () => {
- const log=makeLog([ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:2,studioMonsterId:"unlisted-monster",hp:36,speed:13.6,localX:238.4115})]);
- assert.equal(replayCombatEventLog(log).reason,"INVALID_MONSTER_ARCHETYPE");
+ const log=makeLog([ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:2,studioMonsterId:"unlisted-monster",hp:175,speed:8,localX:238.4115})]);
+ assert.equal(replayCombatEventLog(log).ok,true);
 });
 
 test("rejects forged monster identity, wave order, Studio ID and health", () => {
  const wrongId=makeLog([ev(0,"monster_spawned",{monsterId:"monster-9",wave:1,spawnIndex:0,row:1,studioMonsterId:"01",hp:175,speed:8,localX:238.4115})]);
  assert.equal(replayCombatEventLog(wrongId).reason,"INVALID_MONSTER_WAVE_SEQUENCE");
- const wrongType=makeLog([ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,studioMonsterId:"unlisted-monster",hp:175,speed:8,localX:238.4115})]);
- assert.equal(replayCombatEventLog(wrongType).reason,"INVALID_MONSTER_ARCHETYPE");
+ assert.throws(() => makeLog([ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,studioMonsterId:"Unknown Monster!",hp:175,speed:8,localX:238.4115})]), /INVALID_STUDIO_MONSTER_SPAWN_EVENT/);
  const wrongStats=makeLog([ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,studioMonsterId:"01",hp:1,speed:8,localX:238.4115})]);
  assert.equal(replayCombatEventLog(wrongStats).reason,"MONSTER_STATS_MISMATCH");
 });
