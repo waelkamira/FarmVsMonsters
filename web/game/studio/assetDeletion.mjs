@@ -218,12 +218,29 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   if (codeReferences.length) blockers.push("Static code references require review or cleanup before deletion.");
   const isAutomaticallyCleanableIndexReference = (reference) => {
     const source = String(reference?.source || "");
+    const referencePath = String(reference?.path || "");
     if (/asset-manifest|asset-audit/.test(source)) {
-      return String(reference?.path || "").endsWith(".url") &&
+      return referencePath.endsWith(".url") &&
         candidateFiles.includes(reference?.record?.url);
     }
-    return /studio-(?:plant|monster|background)-catalog/.test(source) &&
-      reference?.relation === "published-catalog-entity";
+    if (source === "game/data/studioAssetRegistry.json") {
+      const match = referencePath.match(/^\\$\\.assets\\[(\\d+)\\]/);
+      const registryAssets = context.dataSources?.[source]?.assets;
+      const ownerId = match && Array.isArray(registryAssets)
+        ? registryAssets[Number(match[1])]?.id
+        : null;
+      return ownerId != null && deletionIds.has(String(ownerId));
+    }
+    if (/studio-(?:plant|monster|background)-catalog|studio-test\\/plant-catalog/.test(source)) {
+      const match = referencePath.match(/^\\$\\.(plants|monsters|backgrounds)\\[(\\d+)\\]/);
+      const collection = match?.[1];
+      const rowIndex = match ? Number(match[2]) : -1;
+      const rowId = collection && rowIndex >= 0
+        ? context.dataSources?.[source]?.[collection]?.[rowIndex]?.id
+        : null;
+      return rowId != null && deletionIds.has(String(rowId));
+    }
+    return false;
   };
   // Manifest/audit entries and the entity's own published catalog record are
   // maintained indexes, not live gameplay dependencies. The delete transaction
