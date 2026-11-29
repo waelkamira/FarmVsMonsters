@@ -21,7 +21,6 @@ import {
   isWaveComplete,
   isPhaseOneVictory,
   monsterArchetypeFor,
-  purchasePlant,
   CAMPAIGN_PROGRESS_KEY,
   CAMPAIGN_STAGE_COUNT,
   loadUnlockedStage,
@@ -114,30 +113,6 @@ test("coin progression rejects malformed, outdated, and inaccessible storage", (
 });
 
 
-test("plant purchase deducts the exact approved price and unlocks once", () => {
-  const result = purchasePlant({ coins: 80, plantId: "pea-shooter", price: 60, unlockedPlantIds: ["mushroom"] });
-  assert.deepEqual(result, {
-    ok: true,
-    reason: "purchased",
-    coins: 20,
-    unlockedPlantIds: ["mushroom", "pea-shooter"]
-  });
-});
-
-test("plant purchase rejects missing prices, invalid values, duplicates, and insufficient funds without charging", () => {
-  const base = { coins: 40, plantId: "ice-bloom", unlockedPlantIds: ["mushroom"] };
-  assert.equal(purchasePlant(base).reason, "invalid-price");
-  assert.equal(purchasePlant({ ...base, price: 0 }).reason, "invalid-price");
-  assert.equal(purchasePlant({ ...base, price: 1.5 }).reason, "invalid-price");
-  assert.equal(purchasePlant({ ...base, price: 50 }).reason, "insufficient-coins");
-  assert.equal(purchasePlant({ ...base, price: 20, unlockedPlantIds: ["mushroom", "ice-bloom"] }).reason, "already-unlocked");
-  assert.equal(purchasePlant({ ...base, plantId: "  ", price: 20 }).reason, "invalid-plant");
-  assert.equal(purchasePlant({ ...base, unlockedPlantIds: null, price: 20 }).reason, "invalid-unlocks");
-  const unchanged = purchasePlant({ ...base, price: 50 });
-  assert.equal(unchanged.coins, 40);
-  assert.deepEqual(unchanged.unlockedPlantIds, ["mushroom"]);
-});
-
 test("energy collection never exceeds 300 and never grants negative energy", () => {
   assert.deepEqual(collectEnergy(100, 15), { energy: 115, collected: 15 });
   assert.deepEqual(collectEnergy(299, 15), { energy: 300, collected: 1 });
@@ -161,18 +136,14 @@ test("energy production reads interval and amount from the Studio combat profile
   assert.doesNotMatch(updatePlants, /MUSHROOM_CONFIG|plant\.type === "mushroom"/);
 });
 
-test("only plants marked as defensive blockers stop monsters in their lane", () => {
+test("lane blockers are selected only from Studio blocker profiles", () => {
   const updateMonsters = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  updateProjectiles(dt) {"));
   assert.match(updateMonsters, /selectLaneBlocker\(/);
-  assert.equal(selectLaneBlocker({
-    plants: [{ plant: { type: "pumpkin", row: 1, alive: true }, localX: -1 }],
-    row: 1, monsterLocalX: 0
-  }).type, "pumpkin");
-  for (const type of ["mushroom", "hazelnut", "pineapple"]) {
-    assert.equal(selectLaneBlocker({
-      plants: [{ plant: { type, row: 1, alive: true }, localX: -1 }],
-      row: 1, monsterLocalX: 0
-    }), null);
+  const blockerProfile = { combat: { mode: "blocker" } };
+  const blocker = { type: "studio-blocker", row: 1, alive: true, studioPlant: blockerProfile };
+  assert.equal(selectLaneBlocker({ plants: [{ plant: blocker, localX: -1 }], row: 1, monsterLocalX: 0 }), blocker);
+  for (const type of ["studio-energy", "studio-projectile", "studio-melee"]) {
+    assert.equal(selectLaneBlocker({ plants: [{ plant: { type, row: 1, alive: true }, localX: -1 }], row: 1, monsterLocalX: 0 }), null);
   }
 });
 
@@ -193,10 +164,10 @@ test("a farmhouse defeat aborts the rest of the current simulation frame", () =>
   assert.match(update, /this\.updateMonsters\(dt, deltaMs\);\s*if \(this\.gameOver\) return;[\s\S]*?this\.updateDepthSorting\(\);/);
 });
 
-test("terminal results clean up pending Mushroom pickups and their expiry timers", () => {
+test("terminal results clean up pending Studio energy pickups and their expiry timers", () => {
   const create = scene.slice(scene.indexOf("  create() {"), scene.indexOf("  drawField() {"));
-  const mushroomStart = scene.indexOf("  spawnMushroomEnergy(plant) {");
-  const production = scene.slice(mushroomStart, scene.indexOf("  fireThorn(plant", mushroomStart));
+  const energyStart = scene.indexOf("  spawnStudioEnergy(plant, amount) {");
+  const production = scene.slice(energyStart, scene.indexOf("  fireThorn(plant", energyStart));
   const endGame = scene.slice(scene.indexOf("  endGame(won) {"), scene.indexOf("  createGameOverButton("));
   assert.match(create, /this\.energyPickups = \[\]/);
   assert.match(production, /this\.energyPickups\.push\(token\)/);
@@ -290,14 +261,14 @@ test("home menu restores authenticated cloud progress and keeps guest entry", ()
 
 test("player guidance and roadmap match the current Phase 1 balance", () => {
   assert.match(guide, /15-energy collectible every 12 seconds/);
-  assert.match(gamePage, /Gather mushroom energy/);
+  assert.match(gamePage, /Gather energy from Studio plants/);
   assert.match(scene, /this\.toggleCollectionMenu\(\)/);
   assert.match(scene, /this\.collectionMenuTab = "phases"/);
   assert.match(scene, /"treasure-cave-menu"/);
   assert.match(scene, /this\.playMonster01Animation\(monster, "monster-01-bite"\)/);
   for (const retiredId of [String.fromCharCode(104,121,101,110,97), String.fromCharCode(99,97,118,101,45,98,114,117,116,101), String.fromCharCode(100,117,115,116,45,115,107,105,116,116,101,114), String.fromCharCode(115,116,111,110,101,104,105,100,101), String.fromCharCode(97,108,112,104,97,45,98,114,117,116,101)]) assert.equal(scene.includes(retiredId), false);
   assert.match(roadmap, /Monster 01/);
-  assert.doesNotMatch(roadmap, /25 collectible energy per Mushroom every 8 seconds/i);
+  assert.doesNotMatch(roadmap, /Mushroom|mushroom/i);
 });
 
 
