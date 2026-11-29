@@ -27,12 +27,12 @@ const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "ut
 
 test("plant placement creates an authoritative plant record and deducts its exact cost", () => {
   const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "radish", col: 2, row: 3, columns: 8, rows: 5
+    energy: 150, plants: [], type: "pumpkin", col: 2, row: 3, columns: 8, rows: 5
   });
   assert.equal(result.ok, true);
-  assert.equal(result.energy, 115);
+  assert.equal(result.energy, 75);
   assert.deepEqual(result.plant, {
-    type: "radish", col: 2, row: 3, hp: 160, alive: true, energyCost: 35
+    type: "pumpkin", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
   });
 });
 
@@ -47,13 +47,13 @@ test("mushroom placement uses the shared plant cost and health", () => {
 });
 
 test("placement rejects unknown plants, occupied cells, invalid coordinates and insufficient energy", () => {
-  const occupied = [{ type: "radish", col: 1, row: 1, alive: true }];
+  const occupied = [{ type: "pumpkin", col: 1, row: 1, alive: true }];
   const cases = [
     [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5 }, "UNKNOWN_PLANT_TYPE"],
     [{ energy: 150, plants: occupied, type: "mushroom", col: 1, row: 1, columns: 8, rows: 5 }, "CELL_OCCUPIED"],
-    [{ energy: 150, plants: [], type: "radish", col: 8, row: 0, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 150, plants: [], type: "radish", col: 0, row: -1, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 34, plants: [], type: "radish", col: 0, row: 0, columns: 8, rows: 5 }, "INSUFFICIENT_ENERGY"]
+    [{ energy: 150, plants: [], type: "pumpkin", col: 8, row: 0, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 150, plants: [], type: "pumpkin", col: 0, row: -1, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 74, plants: [], type: "pumpkin", col: 0, row: 0, columns: 8, rows: 5 }, "INSUFFICIENT_ENERGY"]
   ];
   for (const [input, reason] of cases) {
     const result = resolvePlantPlacement(input);
@@ -63,18 +63,18 @@ test("placement rejects unknown plants, occupied cells, invalid coordinates and 
 });
 
 test("a destroyed plant does not occupy its cell for a later placement", () => {
-  const plants = [{ type: "radish", col: 2, row: 2, alive: false }];
+  const plants = [{ type: "pumpkin", col: 2, row: 2, alive: false }];
   const result = resolvePlantPlacement({
-    energy: 100, plants, type: "radish", col: 2, row: 2, columns: 8, rows: 5
+    energy: 100, plants, type: "pumpkin", col: 2, row: 2, columns: 8, rows: 5
   });
   assert.equal(result.ok, true);
 });
 
 test("manual uprooting refunds the recorded planting cost, including above the pickup cap", () => {
-  const plant = { type: "radish", alive: true, energyCost: 35 };
+  const plant = { type: "pumpkin", alive: true, energyCost: 75 };
   const result = resolvePlantUproot({ energy: 290, plant });
   assert.deepEqual(result, {
-    ok: true, reason: "PLANT_UPROOTED", energy: 325, refund: 35
+    ok: true, reason: "PLANT_UPROOTED", energy: 365, refund: 75
   });
 });
 
@@ -84,7 +84,7 @@ test("uproot rejects destroyed plants, forged refunds and does not mutate its in
   assert.equal(resolvePlantUproot({ energy: 100, plant }).reason, "INVALID_UPROOT_STATE");
   assert.deepEqual(plant, snapshot);
   assert.equal(
-    resolvePlantUproot({ energy: 100, plant: { type: "radish", alive: true, energyCost: 999 } }).reason,
+    resolvePlantUproot({ energy: 100, plant: { type: "pumpkin", alive: true, energyCost: 999 } }).reason,
     "PLANT_COST_MISMATCH"
   );
 });
@@ -157,17 +157,17 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
 });
 
 test("lane blocker selection honors explicit defensive capability and chooses the nearest blocker", () => {
-  const radish = { type: "radish", row: 2, alive: true, id: "radish" };
+  const radish = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
   const pumpkin = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
   const result = selectLaneBlocker({
     plants: [
-      { plant: { type: "radish", row: 2, alive: true, id: "far-radish" }, localX: -2 },
+      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-radish" }, localX: -2 },
       { plant: { type: "mushroom", row: 2, alive: true }, localX: -0.5 },
       { plant: { type: "hazelnut", row: 2, alive: true }, localX: -0.4 },
       { plant: { type: "pineapple", row: 2, alive: true }, localX: -0.3 },
-      { plant: { type: "radish", row: 1, alive: true }, localX: -0.25 },
+      { plant: { type: "pumpkin", row: 1, alive: true }, localX: -0.25 },
       { plant: { type: "pumpkin", row: 2, alive: false }, localX: -0.2 },
-      { plant: radish, localX: -0.25 },
+      { plant: pumpkin, localX: -0.25 },
       { plant: pumpkin, localX: -0.1 },
       { plant: { type: "pumpkin", row: 2, alive: true }, localX: 0.2 }
     ],
@@ -178,7 +178,7 @@ test("lane blocker selection honors explicit defensive capability and chooses th
   assert.equal(selectLaneBlocker({
     plants: [{ plant: radish, localX: -0.25 }],
     row: 2, monsterLocalX: 0
-  }), radish);
+  }), pumpkin);
   const justPassed = { type: "pumpkin", row: 2, alive: true, id: "overlapped" };
   assert.equal(selectLaneBlocker({
     plants: [{ plant: justPassed, localX: 3 }],
