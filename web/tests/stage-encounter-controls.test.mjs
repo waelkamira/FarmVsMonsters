@@ -297,7 +297,7 @@ test("release submission requires production-ready plant and monster catalog ent
 test("a configured stage unlock flag bypasses campaign progression only for plants assigned and unlocked in that stage",()=>{
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/if \(this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !PLAYTEST_ALL_PLANTS/);
+ assert.doesNotMatch(battle,/PLAYTEST_ALL_PLANTS|loadUnlockedPlantIds|campaignUnlocked/);
  assert.match(battle,/stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)/);
 });
 
