@@ -60,8 +60,8 @@ test("Studio projectile profiles reference separately registered managed project
 });
 
 test("Phaser consumes Studio profiles for planting, energy, blockers and projectiles", () => {
-  assert.match(scene, /this\.studioPlantsByType\?\.\[canonicalPlantId\(type\)\]/);
   assert.match(scene, /const plantOptions = \(this\.studioPlants \|\| \[\]\)/);
+  assert.match(scene, /this\.studioPlantsByType\?\.\[canonicalPlantId\(type\)\]/);
   assert.match(scene, /studioProfile\?\.mode === "energy"/);
   assert.match(scene, /studioProfile\?\.mode === "blocker"/);
   assert.match(scene, /profile\.freezeProjectile === true/);
