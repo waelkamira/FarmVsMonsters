@@ -4,7 +4,7 @@ import EffectPicker from "./EffectPicker.jsx";
 import PhaserInteractionPreview from "./PhaserInteractionPreview.jsx";
 import { getEffect } from "../../game/vfx/effects/effectLibrary.mjs";
 
-function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, onAssetUpdated }) {
+function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, resetToken, onAssetUpdated }) {
   const effectId = attacker?.effects?.find((id) => getEffect(id)?.trigger === "hit") || target?.effects?.find((id) => getEffect(id)?.trigger === "damaged") || "electric-shock";
   const [anchor, setAnchor] = useState(() => target?.effectAnchors?.[effectId] || { x: 0.5, y: 0.16 });
   const [saving, setSaving] = useState(false);
@@ -22,7 +22,7 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
     finally { setSaving(false); }
   }
   return <div className="studio-phaser-interaction-card">
-    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} impactAnchor={anchor} onImpactAnchorChange={setAnchor} />
+    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} resetToken={resetToken} impactAnchor={anchor} onImpactAnchorChange={setAnchor} />
     <div className="studio-hit-anchor-controls"><p>اسحب علامة ✦ داخل معاينة Phaser لتحديد موضع وصول الضربة على جسم الهدف، ثم احفظها.</p><button type="button" disabled={saving} onClick={saveAnchor}>{saving ? "جارٍ الحفظ…" : "حفظ نقطة الإصابة على " + (target.name || target.id)}</button>{message && <small role="status">{message}</small>}</div>
   </div>;
 }
@@ -34,6 +34,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
   const [selectedId, setSelectedId] = useState(candidates[0]?.id || "");
   const [direction, setDirection] = useState(asset.type === "plant" ? "plant-attacks" : "monster-attacks");
   const [playing, setPlaying] = useState(false);
+  const [resetToken, setResetToken] = useState(0);
   const selected = candidates.find((item) => item.id === selectedId) || candidates[0] || null;
   const attacker = direction === "plant-attacks" ? (asset.type === "plant" ? asset : selected) : (asset.type === "monster" ? asset : selected);
   const defender = direction === "plant-attacks" ? (asset.type === "monster" ? asset : selected) : (asset.type === "plant" ? asset : selected);
@@ -60,9 +61,10 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
       <button type="button" className={direction==="plant-attacks"?"active":""} onClick={()=>{setDirection("plant-attacks");setPlaying(false);}}>النبتة تضرب الوحش</button>
       <button type="button" className={direction==="monster-attacks"?"active":""} onClick={()=>{setDirection("monster-attacks");setPlaying(false);}}>الوحش يضرب النبتة</button>
       <button type="button" disabled={!selected} onClick={()=>setPlaying((v)=>!v)}>{playing?"إيقاف الحركة":"تشغيل حركة الاختبار"}</button>
+      <button type="button" disabled={!selected} onClick={()=>{setPlaying(false);setResetToken((value)=>value+1);}}>إعادة الضبط</button>
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
-      {attacker && defender ? <ImpactAnchorEditor key={defender.id + ":" + (attacker.effects || []).join(",") + ":" + (defender.effects || []).join(",")} attacker={attacker} target={defender} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
+      {attacker && defender ? <ImpactAnchorEditor key={defender.id + ":" + (attacker.effects || []).join(",") + ":" + (defender.effects || []).join(",")} attacker={attacker} target={defender} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} resetToken={resetToken} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
     {selected && attacker && defender && <div className="studio-interaction-effects"><h3>تأثيرات الهجوم والإصابة</h3><p className="studio-detail-muted">تأثيرات المهاجم التي تظهر عند إصابة الخصم، وتأثيرات الهدف عند تلقي الضرر، كلاهما من مكتبة اللعبة نفسها.</p><div className="studio-interaction-effect-editors"><section><h4>تأثيرات المهاجم: عند الإصابة</h4><EffectPicker key={"attacker-effects-" + attacker.id} asset={attacker} onSaved={onAssetUpdated} showAnchorEditor={false} /></section><section><h4>تأثيرات الهدف: عند تلقي الضرر</h4><EffectPicker key={"target-effects-" + defender.id} asset={defender} onSaved={onAssetUpdated} showAnchorEditor={false} /></section></div></div>}
