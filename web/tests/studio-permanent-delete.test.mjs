@@ -79,10 +79,16 @@ test("local deletion is idempotent and records a tombstone without requiring Git
   assert.ok(start >= 0 && end > start);
   const localBranch = route.slice(start, end);
   assert.match(localBranch, /alreadyDeleted:true/);
+  assert.match(localBranch, /operation==="plan-delete"\|\|operation==="confirm-delete"/);
+  assert.match(localBranch, /await planDeletion\(id/);
+  assert.match(localBranch, /createDeletionPlanToken/);
+  assert.match(localBranch, /verifyDeletionPlanToken/);
+  assert.match(localBranch, /withFileTransaction/);
+  assert.match(localBranch, /await removeLocalAssetManifestReferences\(plan\.filesToDelete\)/);
   assert.match(localBranch, /registry\.deletedAssetIds\.push/);
-  assert.match(localBranch, /await removeLocalAssetManifestReferences\(candidatePaths\)/);
   assert.match(localBranch, /await unlink\(/);
   assert.match(localBranch, /await saveLocalRegistry\(registry,registrySha\)/);
+  assert.match(localBranch, /STUDIO_DELETE_PLAN_REQUIRED/);
   assert.doesNotMatch(localBranch, /STUDIO_GITHUB_TOKEN|githubPut|githubGetBytes|fetch\(/);
 });
 
