@@ -2368,7 +2368,7 @@ export default class BattleScene extends Scene {
       this.setMessage("Planting cancelled: this cell is no longer available.");
       return;
     }
-    this.recordCombatEvent("plant_placed", { type, col, row });
+    this.recordCombatEvent("plant_placed", { type, col, row, combatProfile: studioProfile });
     const config = {
       cost: studioProfile.energyCost,
       seedPacketRechargeMs: studioProfile.cooldownMs,
