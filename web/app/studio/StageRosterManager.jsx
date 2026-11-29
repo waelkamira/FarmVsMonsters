@@ -138,6 +138,24 @@ export default function StageRosterManager({kind}){
    setMessage("تم حفظ إعدادات المرحلة "+stage+" بنجاح.");
   }catch(error){setMessage(error.message);}finally{setBusy(false);}
  }
+ async function prepareStageDraftAssets(){
+  if(storage!=="local")return;
+  const staged=[
+   ...(stageSettings.plants||[]).filter(entry=>entry.enabled!==false&&entry.visible!==false).map(entry=>({entry,type:"plant"})),
+   ...(stageSettings.monsters||[]).filter(entry=>entry.enabled!==false).map(entry=>({entry,type:"monster"}))
+  ];
+  const pending=new Map();
+  for(const {entry,type} of staged){
+   const asset=assets.find(item=>item.type===type&&(item.id===entry.id||(type==="plant"&&canonicalPlantId(item.id)===canonicalPlantId(entry.id))));
+   if(asset?.status==="draft")pending.set(type+":"+asset.id,asset);
+  }
+  for(const asset of pending.values()){
+   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"prepare-test"})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error("تعذر تجهيز «"+(asset.name||asset.id)+"» للاختبار: "+(data.error||"فشل تجهيز الأصل."));
+   setAssets(current=>current.map(item=>item.id===asset.id?data.asset:item));
+  }
+ }
  async function testStage(){
   setBusy(true);setMessage("");
   try{
@@ -145,6 +163,7 @@ export default function StageRosterManager({kind}){
     throw Error("لا يمكن اختبار المرحلة قبل إضافة مجموعة وحوش واحدة مفعّلة على الأقل.");
    }
    await persistConfig();
+   await prepareStageDraftAssets();
    router.push("/stage/1/select?stage="+stage+"&studioPlaytest=1");
   }catch(error){
    setMessage("تعذر بدء الاختبار. "+error.message);
