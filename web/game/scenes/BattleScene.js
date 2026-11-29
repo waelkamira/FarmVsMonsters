@@ -14,7 +14,7 @@ import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visua
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
-import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint } from "../studio/projectileTrajectory.mjs";
+import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
 import { resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 
@@ -3465,6 +3465,11 @@ export default class BattleScene extends Scene {
         projectileCurveX: Number(profile.projectileCurveX) || 0, projectileCurveY: Number(profile.projectileCurveY) || 110,
         projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0, projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
         projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
+        projectileRotationMode: profile.projectileRotationMode || "auto",
+        projectileRotation: Number(profile.projectileRotation) || 0,
+        projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
+        projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
+        projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
         damage: profile.damage, freeze: false, freezeDurationMs: 0,
         collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
         projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
@@ -4811,6 +4816,33 @@ export default class BattleScene extends Scene {
         projectileY += headCorrection.y;
         studioImpactTarget = { x: impactX, y: impactY, progress: studioProgress };
       }
+      const tangentAngle = getProjectileTrajectoryAngle({
+        mode: shot.projectileRotationMode,
+        progress: studioProgress,
+        fixedAngle: shot.projectileRotation,
+        directionOffset: shot.projectileRotationOffset,
+        keyframes: shot.projectileRotationKeyframes,
+        trajectory: {
+          type: shot.projectileTrajectoryType,
+          height: shot.projectileHeight,
+          curveX: shot.projectileCurveX,
+          curveY: shot.projectileCurveY,
+          targetX: shot.projectileTargetOffsetX,
+          targetY: shot.projectileTargetOffsetY,
+          points: shot.projectilePathPoints
+        },
+        startX: launchPoint.x,
+        startY: launchPoint.y,
+        endX: launchPoint.x + Math.max(1, shot.targetLocalX - shot.startLocalX),
+        endY: launchPoint.y
+      });
+      const smoothing = Math.max(0, Math.min(100, shot.projectileRotationSmoothing ?? 35));
+      const targetAngle = Phaser.Math.DegToRad(tangentAngle);
+      const currentAngle = Number.isFinite(shot.view.rotation) ? shot.view.rotation : targetAngle;
+      const angleDelta = Phaser.Math.Angle.Wrap(targetAngle - currentAngle);
+      const blend = smoothing <= 0 ? 1 : 1 - Math.exp(-Math.max(0, dt) / (smoothing * 2));
+      shot.view.setRotation(currentAngle + angleDelta * blend);
+
       let trailPositionY = projectileY;
 
       // Give the outgoing pineapple bomb a smooth launch arc. Progress is
