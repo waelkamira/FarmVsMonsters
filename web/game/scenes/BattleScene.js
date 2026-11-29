@@ -28,6 +28,7 @@ import { EffectDirector, detectEffectQuality } from "../vfx/effects/EffectDirect
 import { AmbientFX } from "../vfx/effects/AmbientFX.mjs";
 import { resolveAssignedEffectIds, effectsForTrigger } from "../vfx/effects/effectAssignments.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
+import { getEffect } from "../vfx/effects/effectLibrary.mjs";
 import {
   PHASE_ONE_WAVE_SIZES,
   PHASE_ONE_TOTAL_MONSTERS,
@@ -2990,31 +2991,113 @@ export default class BattleScene extends Scene {
         dropPhase: "horizontal", alive: true, trailTimer: 0,
         plantType: plant.type, studioPlantId: plant.studioPlant.id
       });
-      if (String(plant.type).includes("electric")) {
-        this.applySquashStretch(plant.view, {
-          preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
-        });
-      }
       this.playThornSound();
       return;
     }
     return;
   }
 
+  // Plant and monster effect assignments are resolved only from Studio records.
+  effectIdsForPlantType(type) {
+    const studioPlant = this.studioPlantsByType?.[canonicalPlantId(type)] || null;
+    return resolveAssignedEffectIds({ studioEntry: studioPlant });
+  }
+
+  effectIdsForMonster(monster) {
+    return resolveAssignedEffectIds({ studioEntry: monster?.studioMonster || null });
+  }
+
+  effectPoint(view, yOffset = -34) {
+    return view?.active ? { x: view.x, y: view.y + yOffset, view } : null;
+  }
+
+  applyCharacterStateFromEffects(effectIds, trigger, point) {
+    if (trigger !== "hit" && trigger !== "damaged") return;
+    const view = point?.view;
+    if (!view?.active) return;
+    const plantId = view.getData?.("studioPlantId");
+    const monsterId = view.getData?.("studioMonsterId");
+    const asset = plantId ? this.studioPlantsByType?.[canonicalPlantId(plantId)] : monsterId ? this.studioMonstersById?.[monsterId] : null;
+    if (!asset?.stateAnimations || !asset.stateAnimationTextureKeys) return;
+    const stateId = (effectIds || []).find(id => asset.stateAnimations[id] && asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]));
+    if (!stateId) return;
+    const kind = plantId ? "plant" : "monster";
+    const assetId = asset.assetId || asset.id;
+    const textureKey = asset.stateAnimationTextureKeys[stateId];
+    const animationKey = "studio-" + kind + "-" + assetId + "-state-" + stateId;
+    const rigRoot = view.getData("studioSkeletalRig")?.root || null;
+    const baseSprite = view.getData("studioStatusBaseSprite") || (view.list || []).find(child => child?.active && child.texture?.key === asset.textureKey) || null;
+    if (!baseSprite?.active && !rigRoot?.active) return;
+    const oldTimer = view.getData("studioStatusRestoreTimer");
+    if (oldTimer?.remove) oldTimer.remove(false);
+    const oldOverlay = view.getData("studioStatusOverlay");
+    if (oldOverlay?.active) oldOverlay.destroy();
+    if (baseSprite?.active) baseSprite.setVisible(false);
+    if (rigRoot?.active) rigRoot.setVisible(false);
+    const bounds = view.getData("studioCharacterBounds") || {};
+    const overlay = this.add.sprite(baseSprite?.x ?? bounds.x ?? 0, baseSprite?.y ?? bounds.y ?? 0, textureKey, 0)
+      .setOrigin(baseSprite?.originX ?? 0.5, baseSprite?.originY ?? 1)
+      .setScale(baseSprite?.scaleX ?? 1, baseSprite?.scaleY ?? 1)
+      .setFlipX(Boolean(baseSprite?.flipX)).setAlpha(baseSprite?.alpha ?? 1);
+    if (!baseSprite && bounds.width && bounds.height) overlay.setDisplaySize(bounds.width, bounds.height);
+    view.add(overlay);
+    if (this.anims.exists(animationKey)) overlay.play(animationKey);
+    view.setData("studioStatusBaseSprite", baseSprite);
+    view.setData("studioStatusRigRoot", rigRoot);
+    view.setData("studioStatusOverlay", overlay);
+    const definition = getEffect(stateId);
+    const duration = Math.max(350, ...(definition?.layers || []).map(layer => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
+    const timer = this.time.delayedCall(duration, () => {
+      if (baseSprite?.active) baseSprite.setVisible(true);
+      if (rigRoot?.active) rigRoot.setVisible(true);
+      if (overlay.active) overlay.destroy();
+      if (view.active) {
+        view.setData("studioStatusBaseSprite", null);
+        view.setData("studioStatusRigRoot", null);
+        view.setData("studioStatusOverlay", null);
+        view.setData("studioStatusRestoreTimer", null);
+      }
+    });
+    view.setData("studioStatusRestoreTimer", timer);
+  }
+
+  effectAnchorsForTarget(point) {
+    const view = point?.view;
+    if (!view?.active) return {};
+    const plantId = view.getData?.("studioPlantId");
+    const monsterId = view.getData?.("studioMonsterId");
+    const asset = monsterId ? this.studioMonstersById?.[monsterId] : plantId ? this.studioPlantsByType?.[canonicalPlantId(plantId)] : null;
+    return asset?.effectAnchors || {};
+  }
+
+  playEffects(effectIds, trigger, point, extra = {}) {
+    if (!this.effectDirector || !effectIds?.length || !point) return;
+    this.applyCharacterStateFromEffects(effectIds, trigger, point);
+    const depth = Number.isFinite(point.depth) ? point.depth : (Number(point.view?.depth) || 0) + 1;
+    this.effectDirector.playAssigned(effectIds, trigger, { ...point, ...extra, depth, effectAnchors: this.effectAnchorsForTarget(point) });
+  }
+
+  startEntityEffects(entity, effectIds, view, facing = 1) {
+    if (!this.effectDirector || !effectIds?.length) return;
+    this.playEffects(effectIds, "spawn", this.effectPoint(view), { facing });
+    this.effectDirector.startAuras(effectIds, () =>
+      (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing, depth: (Number(view.depth) || 0) + 1, effectAnchors: this.effectAnchorsForTarget({ view }) } : null));
+  }
+
+  createFreezeImpact(x, y, plantType = "snow-thrower") {
+    const effectIds = effectsForTrigger(this.effectIdsForPlantType(plantType), "hit");
+    this.playEffects(effectIds, "hit", { x, y }, { tint: 0xbcecff });
+  }
+
   createProjectileImpact(x, y, plantType, customTint = null) {
-    const studioPlant = this.studioPlantsByType?.[canonicalPlantId(plantType)];
-    const effectIds = effectsForTrigger(resolveAssignedEffectIds({ studioEntry: studioPlant }), "impact");
+    const effectIds = effectsForTrigger(this.effectIdsForPlantType(plantType), "hit");
     const tint = Number.isInteger(customTint) ? customTint : undefined;
-    if (effectIds.length) this.effectDirector?.playAssigned(effectIds, "impact", { x, y, ...(tint === undefined ? {} : { tint }) });
+    this.playEffects(effectIds, "hit", { x, y }, tint === undefined ? {} : { tint });
   }
 
-  createProjectileTrail(x, y, plantType, customTint = null) {
-    const studioPlant = this.studioPlantsByType?.[canonicalPlantId(plantType)];
-    const effectIds = effectsForTrigger(resolveAssignedEffectIds({ studioEntry: studioPlant }), "trail");
-    const tint = Number.isInteger(customTint) ? customTint : undefined;
-    if (effectIds.length) this.effectDirector?.playAssigned(effectIds, "trail", { x, y, ...(tint === undefined ? {} : { tint }) });
+  createProjectileTrail() {
+    // Studio "fire" effects are played once at launch; no static trail is attached.
   }
-
 
   createFootstepDust(x, y, scale = 1) {
     const puff = this.add.container(x, y).setDepth(12);
