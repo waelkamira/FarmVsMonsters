@@ -1775,13 +1775,19 @@ export default class BattleScene extends Scene {
         addLabel(0, 60, locale === "ar" ? "مغارة الكنز — بانتظار رسم المغارة" : "TREASURE CAVE — ARTWORK PENDING", 18);
       }
       addLabel(0, 185, (locale === "ar" ? "رصيدك الحالي: " : "CURRENT BALANCE: ") + this.coins.toLocaleString() + "  🪙", 25, "#ffffff");
-      addLabel(0, 270, locale === "ar" ? "كل وحش 01 مهزوم يمنحك 8 نقود. ستُضاف آلية شراء النباتات لاحقاً." : "Each defeated Monster 01 awards 8 coins. Plant content and availability are managed only in Studio.", 13, "#ffffff");
+      addLabel(0, 270, locale === "ar" ? "كل وحش مهزوم يمنحك 8 نقود. محتوى النباتات والوحوش يُدار حصرياً من Studio." : "Each defeated monster awards 8 coins. Plant and monster content are managed only in Studio.", 13, "#ffffff");
     } else {
-      addLabel(0, -8, locale === "ar" ? "دليل الوحوش — نقاط الصحة وقوة الهجوم" : "Monster field guide — health and attack strength", 17);
-      addRow(55, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 69 + 4 لكل موجة · الضرر: 16" : "HP: 69 + 4 per wave · Damage: 16"));
-      addRow(145, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "52% من صحة العادي · الضرر: 8" : "52% of brute HP · Damage: 8"));
-      addRow(235, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "220% من صحة العادي · الضرر: 23" : "220% of brute HP · Damage: 23"));
-      addRow(325, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 350 · ضرر النبات: 32" : "HP: 350 · Plant damage: 32"));
+      addLabel(0, -8, locale === "ar" ? "وحوش مكتبة Studio" : "Studio monster library", 17);
+      const monsters = (this.studioMonsters || []).filter(monster => monster.runtimeReady && monster.monsterProfile);
+      monsters.slice(0, 5).forEach((monster, index) => {
+        const profile = monster.monsterProfile;
+        const details = (locale === "ar" ? "الصحة " : "HP ") + profile.hp
+          + " · " + (locale === "ar" ? "السرعة " : "SPD ") + profile.speed
+          + " · " + (locale === "ar" ? "ضرر " : "DMG ") + profile.plantDamage;
+        addRow(45 + index * 82, monster.textureKey, locale === "ar" ? (monster.nameAr || monster.name || monster.id) : (monster.name || monster.id), details);
+      });
+      if (!monsters.length) addLabel(0, 155, locale === "ar" ? "لا توجد وحوش جاهزة منشورة من Studio." : "No battle-ready Studio monsters are published yet.", 15);
+      addLabel(0, 440, locale === "ar" ? "إحصاءات الوحوش ومراحل ظهورها تُدار حصرياً من Studio." : "Monster stats and stage appearances are managed only in Studio.", 12, "#ffffff");
     }
   }
 
@@ -1790,7 +1796,7 @@ export default class BattleScene extends Scene {
     if (this.collectionMenuOpen) this.closeCollectionMenu();
     this.inventoryOpen = true;
     this.inventoryTab = "plants";
-    this.inventorySelectedPlant = "mushroom";
+    this.inventorySelectedPlant = this.studioPlants?.find(plant => plant.combat?.mode)?.id || "";
     this.inventoryLayer = this.add.container(560, 340).setDepth(110);
     this.inventoryLayer.add(
       this.add.rectangle(0, 0, 1120, 680, 0x101a13, 0.68).setInteractive()
