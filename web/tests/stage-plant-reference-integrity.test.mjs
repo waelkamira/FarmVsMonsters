@@ -23,6 +23,7 @@ test("stage plant references reject legacy built-ins and accept only Studio regi
   ];
   assert.deepEqual(validateStagePlantReferences(config, assets), [
     { stageId: "1", id: "radish", enabled: true },
+    { stageId: "1", id: "energy-mushroom", enabled: true },
     { stageId: "1", id: "pumpkin-level-1", enabled: true }
   ]);
 });
