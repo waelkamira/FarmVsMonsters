@@ -86,7 +86,7 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
   return <div className="studio-phaser-preview-shell">
     <div ref={hostRef} className="studio-phaser-preview" aria-label="معاينة تفاعل Phaser" />
     {defender && showImpactAnchor && <div className="studio-phaser-anchor-overlay" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); updateAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) updateAnchor(event); }} role="presentation">
-      <span className="studio-phaser-impact-marker" style={marker}>✦</span>
+      <span className="studio-phaser-impact-marker" style={marker}>◉</span>
     </div>}
   </div>;
 }
