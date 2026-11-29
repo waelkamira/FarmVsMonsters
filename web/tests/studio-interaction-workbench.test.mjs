@@ -7,6 +7,9 @@ const lab = readFileSync(new URL("../app/studio/InteractionWorkbench.jsx", impor
 const picker = readFileSync(new URL("../app/studio/EffectPicker.jsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../app/studio/PhaserInteractionPreview.jsx", import.meta.url), "utf8");
 const scene = readFileSync(new URL("../game/studio/StudioInteractionScene.js", import.meta.url), "utf8");
+const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const impactAnchor = readFileSync(new URL("../game/studio/projectileImpactAnchor.mjs", import.meta.url), "utf8");
 
 test("asset details mount the interaction lab for plants and monsters", () => {
   assert.match(page, /InteractionWorkbench key=/);
@@ -18,7 +21,7 @@ test("asset details mount the interaction lab for plants and monsters", () => {
   assert.match(lab, /PhaserInteractionPreview/);
   assert.match(lab, /EffectPicker key=/);
   assert.match(lab, /onAssetUpdated/);
-  assert.match(lab, /operation:\s*"set-effect-anchors"/);
+  assert.match(lab, /operation:\s*"set-projectile-impact-anchor"/);
   assert.match(lab, /affectedIds/);
   assert.match(lab, /new Set\(affectedIds/);
   assert.match(lab, /getEffect\(id\)\?\.trigger === "hit"/);
@@ -44,12 +47,13 @@ test("Studio preview boots a real Phaser scene and keeps pointer anchor edits li
   assert.match(scene, /playAssigned\(fireEffects, "fire"/);
   assert.match(scene, /getProjectileTrajectoryOffset/);
   assert.match(scene, /getProjectileLaunchPoint/);
-  assert.match(scene, /resolveEffectAnchorPoint/);
+  assert.match(scene, /resolveProjectileImpactPoint/);
   assert.match(scene, /stateAnimations/);
-  assert.match(scene, /setImpactAnchor/);
+  assert.match(scene, /setProjectileImpactAnchor/);
   assert.match(scene, /frameDurationsMs/);
   assert.match(scene, /studio-projectile-/);
   assert.match(scene, /projectileSizePercent/);
+  assert.match(scene, /effectAnchors: defender\.asset\.effectAnchors/);
 });
 
 test("preview direction aligns the draggable hit point with the defender", () => {
@@ -57,4 +61,9 @@ test("preview direction aligns the draggable hit point with the defender", () =>
   assert.match(scene, /plantAttacks \? 570 : 190/);
   assert.match(preview, /TARGET\.monsterAttacks/);
   assert.match(preview, /TARGET\.plantAttacks/);
+  assert.match(api, /set-projectile-impact-anchor/);
+  assert.match(api, /validateProjectileImpactAnchor/);
+  assert.match(battle, /shot\.target\.studioMonster\?\.projectileImpactAnchor/);
+  assert.match(battle, /resolveProjectileImpactPoint/);
+  assert.match(impactAnchor, /validateProjectileImpactAnchor/);
 });
