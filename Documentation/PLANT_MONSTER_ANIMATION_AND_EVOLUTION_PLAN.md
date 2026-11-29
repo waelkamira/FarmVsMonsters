@@ -65,7 +65,6 @@ Three visual tiers for each implemented monster:
 | Hazelnut | compact and sturdy | piercing shot |
 | Mango | swinging and playful | radiant splash |
 | Snow Thrower | calm and precise | chained freeze |
-| Electric Mushroom | bright and sparky | branching electric impact and chain lightning |
 
 | Monster | Reaction personality | Evolution direction |
 |---|---|---|
@@ -73,15 +72,12 @@ Three visual tiers for each implemented monster:
 ## Implementation status
 
 ### Foundation slice — in progress
-- [x] Add data-driven animation personality profiles for all eight playable plants, including Electric Mushroom.
 - [x] Add archetype-specific hit-reaction profiles for all four implemented monsters.
-- [x] Define three-stage visual evolution paths for current plants and monsters, including Electric Mushroom.
 - [x] Add focused profile coverage tests.
 - [x] Wire monster reaction profiles into the live Phaser hit response.
 - [ ] Audit every current sprite sheet and map real frames to states.
 - [x] Add a subtle per-plant attack anticipation motion without changing approved artwork.\n- [x] Add staggered, profile-driven idle breathing for all living plants (runtime wiring complete; Chrome visual review pending).\n- [ ] Verify idle/attack/recovery coexistence and complete recovery behavior in Chrome.
 
-- [x] Register Electric Mushroom as a temporary eighth seed-bank playtest option with its 512×512 3×3 artwork. Reuse Mango's dimension-derived crop helper to register nine Phaser frames, render frame 0 while idle, and play frames 0–8 on each attack. Add it to the Stage 1 plant encyclopedia, combat rules, cyan projectile, and electric charge/trail/impact VFX profile. Visual tuning remains pending hands-on Chrome review.
 
 ### Next vertical slice
 
