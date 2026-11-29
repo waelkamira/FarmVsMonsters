@@ -159,8 +159,7 @@ export default class StudioInteractionScene extends Scene {
         this.projectileSprite = this.add.sprite(190, 190, texture, projectileInfo?.firstFrame).setDisplaySize(width * projectileScale, 28 * projectileScale).setDepth(3).setVisible(false);
         if (projectileInfo && this.anims.exists(projectileInfo.animationKey)) this.projectileAnimationKey = projectileInfo.animationKey;
       } else {
-        const color = /^#[0-9a-f]{6}$/i.test(data.attacker.combat.projectileEffectColor || "") ? Number.parseInt(data.attacker.combat.projectileEffectColor.slice(1), 16) : 0xffc247;
-        this.projectileSprite = this.add.circle(190, 190, 11 * projectileScale, color, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1).setDepth(3).setVisible(false);
+        this.projectileSprite = this.add.circle(190, 190, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1).setDepth(3).setVisible(false);
       }
       this.projectileSprite.setRotation((Number(data.attacker.combat.projectileRotation) || 0) * Math.PI / 180);
       this.previewContainer.add(this.projectileSprite);
@@ -220,7 +219,7 @@ export default class StudioInteractionScene extends Scene {
     };
     if (data.direction === "plant-attacks" && attacker.asset.combat?.mode === "projectile" && this.projectileSprite) {
       const profile = attacker.asset.combat || {};
-      const launch = getProjectileLaunchPoint({ laneX: attacker.sprite.x + 48, laneY: attacker.sprite.y - 20, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
+      const launch = getProjectileLaunchPoint({ laneX: attacker.sprite.x, laneY: attacker.sprite.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
       const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
       if (fireEffects.length) this.effectDirector?.playAssigned(fireEffects, "fire", { x: launch.x, y: launch.y, view: attacker.sprite, depth: 7, facing: attacker.direction, effectAnchors: attacker.asset.effectAnchors || {} });
       this.projectileSprite.setPosition(launch.x, launch.y).setVisible(true);
