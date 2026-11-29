@@ -31,6 +31,10 @@ export default class StudioInteractionScene extends Scene {
     if (this.previewData) this.setPreviewData(this.previewData);
   }
 
+  setImpactAnchor(anchor) {
+    this.previewData = { ...(this.previewData || {}), impactAnchor: anchor };
+  }
+
   setPreviewData(data) {
     this.previewData = data || {};
     const token = ++this.previewToken;
