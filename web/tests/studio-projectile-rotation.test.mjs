@@ -10,7 +10,7 @@ test("automatic projectile rotation follows a straight horizontal path", () => {
 
 test("automatic projectile rotation follows the tangent of an upward curve", () => {
   const angle = getProjectileTrajectoryAngle({
-    mode: "auto", progress: 0.5, startX: 0, startY: 0, endX: 300, endY: 0,
+    mode: "auto", progress: 0.25, startX: 0, startY: 0, endX: 300, endY: 0,
     trajectory: { type: "arc", height: 100 }
   });
   assert.ok(angle < -1, "an upward-moving projectile should rotate upward in Phaser screen coordinates");
