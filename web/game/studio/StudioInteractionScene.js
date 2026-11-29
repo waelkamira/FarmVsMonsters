@@ -168,7 +168,7 @@ export default class StudioInteractionScene extends Scene {
     if (!attacker || !defender) return;
     const attackDuration = Math.max(450, Number(attacker.asset.combat?.cooldownMs) || 900);
     if (attacker.attackInfo && this.anims.exists(attacker.attackInfo.animationKey)) attacker.sprite.play(attacker.attackInfo.animationKey);
-    else this.tweens.add({ targets: attacker.sprite, x: attacker.x + 30, duration: 180, yoyo: true, repeat: -1, hold: 240 });
+    else this.tweens.add({ targets: attacker.sprite, x: attacker.x + attacker.direction * 30, duration: 180, yoyo: true, repeat: -1, hold: 240 });
     const attackerEffects = Array.isArray(attacker.asset.effects) ? attacker.asset.effects : [];
     const defenderEffects = Array.isArray(defender.asset.effects) ? defender.asset.effects : [];
     const hitEffectIds = attackerEffects.filter((id) => getEffect(id)?.trigger === "hit");
@@ -208,8 +208,11 @@ export default class StudioInteractionScene extends Scene {
       this.tweens.add({ targets: state, progress: 1, duration: clamp(65000 / Math.max(80, Number(profile.projectileSpeed) || 360), 360, 1200), ease: "Linear", onUpdate: () => {
         const offset = getProjectileTrajectoryOffset({ type: profile.projectileTrajectoryType || "arc", progress: state.progress, height: profile.projectileHeight || 0, curveX: profile.projectileCurveX || 0, curveY: profile.projectileCurveY ?? 110, targetX: 0, targetY: 0, points: profile.projectilePathPoints || null });
         const targetBounds = defender.sprite.getBounds();
-        const targetX = targetBounds.centerX - 18;
-        const targetY = targetBounds.top + targetBounds.height * 0.2;
+        const anchorEffectId = hitEffectIds[0] || damagedEffectIds[0];
+        const impactAnchor = this.previewData?.impactAnchor || (anchorEffectId ? defender.asset.effectAnchors?.[anchorEffectId] : null) || DEFAULT_EFFECT_ANCHOR;
+        const impactPoint = resolveEffectAnchorPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, impactAnchor) || { x: targetBounds.centerX, y: targetBounds.centerY };
+        const targetX = impactPoint.x;
+        const targetY = impactPoint.y;
         this.projectileSprite.setPosition(launch.x + (targetX - launch.x) * state.progress + offset.x, launch.y + (targetY - launch.y) * state.progress - offset.y);
       }, onComplete: () => { this.projectileSprite?.setVisible(false); hit(); } });
     } else {
