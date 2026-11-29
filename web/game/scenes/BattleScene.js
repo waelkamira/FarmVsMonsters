@@ -3670,9 +3670,7 @@ export default class BattleScene extends Scene {
         const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, authoredImpactAnchor) || { x: targetBounds.centerX, y: targetBounds.top + Math.min(24, targetBounds.height * 0.2) };
         const impactX = impactPoint.x;
         const impactY = impactPoint.y;
-        const targetLanePosition = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType)
-          ? this.pineappleLanePoint(shot.targetLocalX, shot.row)
-          : this.lanePoint(shot.targetLocalX, shot.row);
+        const targetLanePosition = this.lanePoint(shot.targetLocalX, shot.row);
         const endOffset = getProjectileTrajectoryOffset({
           type: shot.projectileTrajectoryType,
           progress: 1,
