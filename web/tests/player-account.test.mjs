@@ -122,7 +122,7 @@ test("disabled Google OAuth endpoints never begin or complete an authorization f
 
 test("plant catalog includes implemented starters and a locked upcoming roster", () => {
   const catalog = readFileSync(resolve(here, "../game/data/stageOnePlants.mjs"), "utf8");
-  for (const id of ["radish", "energy-mushroom", "pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "double-radish", "pumpkin-guard", "explosive-berry", "fire-pepper"]) {
+  for (const id of ["energy-mushroom", "pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "pumpkin-guard", "explosive-berry", "fire-pepper", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.match(catalog, new RegExp('id: "' + id + '"'));
   }
   assert.match(catalog, /implemented: true/);
