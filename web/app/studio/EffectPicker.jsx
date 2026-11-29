@@ -11,14 +11,14 @@ import "./effects.css";
  * اختيار تأثيرات لنبتة أو وحش: اضغط على التأثير فيُحفظ ويُطبَّق مباشرة.
  * التأثيرات تجميلية (صورة + صوت) ولا تغيّر قوة الكائن.
  */
-export default function EffectPicker({ asset, onSaved, showAnchorEditor = true }) {
+export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, triggerFilter = null }) {
   const [selected, setSelected] = useState(() => (Array.isArray(asset.effects) ? asset.effects : []));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
   const [filter, setFilter] = useState("all");
 
   const kindLabel = asset.type === "monster" ? "الوحش" : "النبتة";
-  const available = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
+  const available = useMemo(() => listEffects({ appliesTo: asset.type }).filter((effect) => !triggerFilter || effect.trigger === triggerFilter), [asset.type, triggerFilter]);
   const shown = filter === "all" ? available : available.filter((effect) => effect.trigger === filter);
   const locked = asset.status === "archived";
 
@@ -84,7 +84,7 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true }
 
       <div className="fx-filters" role="tablist" aria-label="تصفية التأثيرات">
         <button type="button" className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>الكل ({available.length})</button>
-        {Object.values(EFFECT_TRIGGERS).map((trigger) => {
+        {Object.values(EFFECT_TRIGGERS).filter((trigger) => !triggerFilter || trigger.id === triggerFilter).map((trigger) => {
           const count = available.filter((effect) => effect.trigger === trigger.id).length;
           return count ? <button key={trigger.id} type="button" className={filter === trigger.id ? "on" : ""} onClick={() => setFilter(trigger.id)}>{trigger.label} ({count})</button> : null;
         })}
