@@ -48,6 +48,8 @@ export default function GamePage() {
   const [stageEncounter, setStageEncounter] = useState(null);
   const [stageEncounterReady, setStageEncounterReady] = useState(false);
   const [stageAssetRecords, setStageAssetRecords] = useState([]);
+  const [savedSelection, setSavedSelection] = useState([]);
+  const [loadoutReady, setLoadoutReady] = useState(false);
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
@@ -95,8 +97,6 @@ export default function GamePage() {
   }, [studioPlaytestRequested]);
   const authorizedStudioPlaytest = studioPlaytestRequested && studioSession.checked && studioSession.authenticated;
   const blockStudioPlaytest = studioPlaytestRequested && (!studioSession.checked || !studioSession.authenticated);
-  const [savedSelection, setSavedSelection] = useState([]);
-  const [loadoutReady, setLoadoutReady] = useState(false);
   const [selectedOverride, setSelectedOverride] = useState(null);
   const ready = loadoutReady && stageEncounterReady;
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
@@ -140,16 +140,12 @@ export default function GamePage() {
       const current = currentValue ?? initialStageSelection;
       if (current.includes(id)) return current.filter((item) => item !== id);
       if (current.length >= MAX_SEED_PACKETS) return current;
-      return stageRosterConfigured
-        ? normalizeStageSeedLoadout([...current, id], selectionUnlocked)
-        : normalizeStageSeedLoadout([...current, id], selectionUnlocked);
+      return normalizeStageSeedLoadout([...current, id], selectionUnlocked);
     });
   }
 
   function enterBattle() {
-    const safeLoadout = stageRosterConfigured
-      ? normalizeStageSeedLoadout(activeSelected, selectionUnlocked)
-      : normalizeStageSeedLoadout(activeSelected, selectionUnlocked);
+    const safeLoadout = normalizeStageSeedLoadout(activeSelected, selectionUnlocked);
     try {
       const storageKey = stageRosterConfigured
         ? "farmVsMonsters.selectedPlants.stage." + (stageParam === null ? 1 : Number(stageParam))
