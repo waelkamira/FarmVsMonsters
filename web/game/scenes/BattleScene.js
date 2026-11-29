@@ -2962,7 +2962,7 @@ export default class BattleScene extends Scene {
       (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing, depth: (Number(view.depth) || 0) + 1, effectAnchors: this.effectAnchorsForTarget({ view }) } : null));
   }
 
-  createFreezeImpact(x, y, plantType = "snow-thrower") {
+  createFreezeImpact(x, y, plantType = "plant") {
     const effectId = getPlantVFXProfile(plantType)?.impact;
     if (effectId && this.vfxManager?.play(effectId, x, y, { tint: 0xbcecff, count: 9, durationMs: 320, endScale: 1.8 })) return;
     const burst = this.add.container(x, y).setDepth(25);
@@ -2979,9 +2979,17 @@ export default class BattleScene extends Scene {
 
   createProjectileImpact(x, y, plantType, customTint = null) {
     const effectId = getPlantVFXProfile(plantType)?.impact;
-    const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
-
+    const tint = Number.isInteger(customTint) ? customTint : 0xffc247;
+    if (effectId && this.vfxManager?.play(effectId, x, y, { tint, count: 8, durationMs: 220, endScale: 2.1 })) return;
+    const burst = this.add.container(x, y).setDepth(24);
+    const ring = this.add.circle(0, 0, 9, tint, 0.28).setStrokeStyle(2, 0xffffff, 0.9);
+    const sparks = [];
+    for (let index = 0; index < 6; index += 1) {
+      const angle = index * Math.PI / 3;
+      sparks.push(this.add.circle(Math.cos(angle) * 7, Math.sin(angle) * 7, 2.5, tint, 0.95));
+    }
+    burst.add([ring, ...sparks]);
+    this.tweens.add({ targets: burst, scale: 2.1, alpha: 0, duration: 220, ease: "Cubic.easeOut", onComplete: () => burst.destroy() });
   }
 
   createProjectileTrail(x, y, plantType, customTint = null) {
