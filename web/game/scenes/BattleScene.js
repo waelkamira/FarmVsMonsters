@@ -4,8 +4,6 @@ import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
 import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
-import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
-import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
@@ -28,7 +26,7 @@ import soundAssets from "../data/sound-assets.json";
 import effectSoundAssets from "../data/effect-sound-assets.json";
 import { EffectDirector, detectEffectQuality } from "../vfx/effects/EffectDirector.mjs";
 import { AmbientFX } from "../vfx/effects/AmbientFX.mjs";
-import { resolveAssignedEffectIds } from "../vfx/effects/effectAssignments.mjs";
+import { resolveAssignedEffectIds, effectsForTrigger } from "../vfx/effects/effectAssignments.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
 import {
   PHASE_ONE_WAVE_SIZES,
@@ -3004,27 +3002,17 @@ export default class BattleScene extends Scene {
   }
 
   createProjectileImpact(x, y, plantType, customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.impact;
-    const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
+    const studioPlant = this.studioPlantsByType?.[canonicalPlantId(plantType)];
+    const effectIds = effectsForTrigger(resolveAssignedEffectIds({ studioEntry: studioPlant }), "impact");
+    const tint = Number.isInteger(customTint) ? customTint : undefined;
+    if (effectIds.length) this.effectDirector?.playAssigned(effectIds, "impact", { x, y, ...(tint === undefined ? {} : { tint }) });
   }
 
   createProjectileTrail(x, y, plantType, customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.trail;
-    const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
-    const fallbackTint = tint ?? getProjectileVFXProfile(plantType)?.tint ?? 0xffc247;
-    const spark = this.add.circle(x, y, PhaserMath.Between(2, 4), fallbackTint, 0.72).setDepth(14);
-    this.tweens.add({
-      targets: spark,
-      x: x - PhaserMath.Between(5, 12),
-      y: y + PhaserMath.Between(-5, 5),
-      alpha: 0,
-      scale: 0.15,
-      duration: 210,
-      ease: "Sine.easeOut",
-      onComplete: () => spark.destroy()
-    });
+    const studioPlant = this.studioPlantsByType?.[canonicalPlantId(plantType)];
+    const effectIds = effectsForTrigger(resolveAssignedEffectIds({ studioEntry: studioPlant }), "trail");
+    const tint = Number.isInteger(customTint) ? customTint : undefined;
+    if (effectIds.length) this.effectDirector?.playAssigned(effectIds, "trail", { x, y, ...(tint === undefined ? {} : { tint }) });
   }
 
 
@@ -4274,7 +4262,8 @@ export default class BattleScene extends Scene {
     // Keep the monster artwork unchanged. A restrained projectile-colored
     // glow traces only its silhouette; recoil and squash are reduced by half.
     const sprite = monster.monster01Sprite;
-    const hitColor = getProjectileVFXProfile(plantType)?.tint ?? 0x9bdc72;
+    const colorValue = this.studioPlantsByType?.[canonicalPlantId(plantType)]?.combat?.projectileEffectColor;
+    const hitColor = typeof colorValue === "string" && /^#[0-9a-f]{6}$/i.test(colorValue) ? Number.parseInt(colorValue.slice(1), 16) : 0x9bdc72;
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
