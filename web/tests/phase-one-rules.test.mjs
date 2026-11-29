@@ -155,7 +155,7 @@ test("energy collection never exceeds 300 and never grants negative energy", () 
   assert.deepEqual(collectEnergy(400, 15), { energy: 300, collected: 0 });
 });
 
-test("mushroom is resource-only and its pickups expire after 12 seconds", () => {
+test("pumpkin is the defensive blocker and mushroom pickups expire after 12 seconds", () => {
   assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && p\.type === "pineapple"\)\.length; \}/);
   assert.match(scene, /if \(type === "pineapple"\) this\.hasPlantedDefender = true/);
   assert.match(scene, /this\.hasPlantedDefender && this\.livingPlantCount\(\) === 0/);
