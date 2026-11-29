@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { STAGE_ONE_PLANTS } from "../game/data/stageOnePlants.mjs";
+import { canonicalPlantId } from "../game/studio/plantIdentity.mjs";
 import {
   PHASE_ONE_COMBAT_CONTRACT_VERSION,
   PHASE_ONE_WAVE_SIZES,
@@ -21,6 +21,8 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
+const stageConfig = JSON.parse(readFileSync(resolve(here, "../game/data/stageEncounterConfig.json"), "utf8"));
+const registry = JSON.parse(readFileSync(resolve(here, "../game/data/studioAssetRegistry.json"), "utf8"));
 
 test("combat contract version, wave roster, and reward policy are explicit", () => {
   assert.equal(PHASE_ONE_COMBAT_CONTRACT_VERSION, 1);
@@ -30,42 +32,24 @@ test("combat contract version, wave roster, and reward policy are explicit", () 
   assert.equal(PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins, 8);
 });
 
-test("active Stage 1 plant encyclopedia matches combat costs and available artwork", () => {
-  const contractKeyByPlantId = {
-    "energy-mushroom": "energyMushroom",
-    "pumpkin-guard": "pumpkin",
-    pineapple: "pineapple",
-    hazelnut: "hazelnut",
-    mango: "mango",
-    "snow-thrower": "snowThrower",
-    "electric-mushroom": "electric-mushroom"
-  };
-  const activePlants = STAGE_ONE_PLANTS.filter((plant) => plant.implemented);
-  assert.deepEqual(
-    activePlants.map((plant) => plant.id).sort(),
-    Object.keys(contractKeyByPlantId).sort()
-  );
-  for (const plant of activePlants) {
-    const contractPlant = PHASE_ONE_PLANTS[contractKeyByPlantId[plant.id]];
-    assert.equal(plant.energyCost, contractPlant.plantingEnergyCost, plant.id + " encyclopedia cost must match the combat contract");
-    if (plant.artworkStatus === "intentionally-removed") {
-      assert.equal(plant.assetPath, null, plant.id + " must not reference deleted artwork");
-    } else {
-      assert.ok(plant.assetPath, plant.id + " must declare its runtime artwork");
-      assert.ok(existsSync(resolve(here, "../public", plant.assetPath.slice(1))), plant.id + " art file must exist");
-    }
-  }
+test("the configured Stage 1 plant roster resolves only through Studio registry entries", () => {
+  const assets = new Set(registry.assets.filter(asset => asset.type === "plant" && asset.status !== "archived" && asset.tombstoned !== true).map(asset => canonicalPlantId(asset.id)));
+  const entries = stageConfig.stages["1"].plants || [];
+  assert.ok(entries.length > 0);
+  for (const entry of entries) assert.ok(assets.has(canonicalPlantId(entry.id)), entry.id + " must be present in Studio registry");
+  assert.equal(assets.has("radish"), false);
+  assert.equal(assets.has("electric-mushroom"), false);
 });
 
-test("removed Radish is absent and remaining plant combat values remain configured", () => {
+test("removed plants are absent and remaining legacy combat values remain configured", () => {
   assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "radish"), false);
+  assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "electric-mushroom"), false);
   assert.equal(PHASE_ONE_PLANTS.pumpkin.blocksMonsters, true);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost, 50);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.hp, 85);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.energyPerPickup, 15);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.productionIntervalMs, 12000);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.pickupTtlMs, 12000);
-
 });
 
 test("Monster 01 stats are the only approved ordinary enemy values", () => {
