@@ -1039,8 +1039,7 @@ export default class BattleScene extends Scene {
       if (this.getSeedPacketCooldownRemaining(type) > 0) { this.setMessage("This seed packet is recharging. Wait for it to recover."); return; }
       this.selectedPlant = type;
       Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => plantCard.setAlpha(plantType === type ? 1 : 0.9));
-      const hints = { mushroom: "Mushroom chosen. Collect its energy when it appears.", pumpkin: "Pumpkin chosen. A durable lane blocker.", hazelnut: "Hazelnut chosen. Fires hazelnut bombs in its lane.", mango: "Mango chosen. Launches a curved mango bomb onto monsters in its lane.", "snow-thrower": "Snow Thrower chosen. Freezes the first monster hit for 2.6 seconds.", "electric-mushroom": "Electric Mushroom chosen. Fires cyan electric bolts down its lane." };
-      this.setMessage(hints[type] || "Plant chosen."); this.refreshHud();
+      this.setMessage(title + " selected from Studio."); this.refreshHud();
     });
     return card;
   }
@@ -2432,16 +2431,7 @@ export default class BattleScene extends Scene {
       beginReturnSprint();
     }
 
-    const plantedMessages = {
-      mushroom: "Energy Mushroom planted! It will produce collectible energy.",
-      "snow-thrower": "Snow Thrower planted! Its snow bombs freeze monsters for 2.6 seconds.",
-      pumpkin: "Pumpkin planted! It blocks and absorbs bites.",
-      pineapple: "Pineapple Level 1 planted! It launches pineapple bombs down this lane.",
-      hazelnut: "Hazelnut Level 1 planted! It fires hazelnut bombs down this lane.",
-      mango: "Mango Level 1 planted! It launches curved mango bombs onto monsters in this lane.",
-      "electric-mushroom": "Electric Mushroom planted! It fires bright electric bolts down this lane.",
-    };
-    this.setMessage(plantedMessages[type] || "Plant planted.");
+    this.setMessage((studioPlant.name || type) + " planted.");
   }
 
   addGroundContactShadow(view, width = 64, height = 18, alpha = 0.2) {
