@@ -96,7 +96,7 @@ test("Studio requires behavior and projectile uploads only for new plants, prese
   assert.match(studioPage, /projectileFile/);
   assert.match(studioPage, /<select required=\{!editing\} value=\{behavior\}/);
   assert.match(studioPage, /required=\{!editing&&!hasExistingProjectile&&!projectileAssetId\}/);
-  assert.match(assetsRoute, /existing\.combat\.mode==="projectile"&&existing\.combat\.projectile/);
+  assert.match(assetsRoute, /existing\?\.combat\?\.mode==="projectile"&&existing\.combat\.projectile/);
   assert.match(studioPage, /setBehavior\(asset\.combat\?\.mode\|\|"melee"\)/);
   assert.match(assetsRoute, /existing\?\.combat\?\.mode\|\|"melee"/);
   assert.match(assetsRoute, /previous\?\.mode\|\|"melee"/);
