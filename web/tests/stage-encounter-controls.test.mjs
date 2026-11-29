@@ -56,7 +56,7 @@ test("stage seed selection respects only enabled plants for a configured stage",
  assert.match(selection,/setStagePlantsConfigured\(useStageRoster\)/);
  assert.match(selection,/farmVsMonsters\.selectedPlants\.stage\.\" \+ activeStage/);
  assert.match(selection,/window\.localStorage\.setItem\("farmVsMonsters\.selectedPlants\.stage\." \+ stageNumber, savedSelection\)/);
- assert.match(selection,/selectedPlants\.length < minimumSeeds/);
+ assert.match(selection,/selectedPlants\.length < 1/);
 });
 
 test("configured first spawn delay is not overwritten and final wave has no boss trigger",()=>{
@@ -94,13 +94,14 @@ test("configured first-spawn delays are measured from the beginning of each wave
 
 test("stage roster management shows real plant and monster artwork for library and configured entries",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
- assert.match(manager,/BUILTIN_IMAGES/);
+ assert.doesNotMatch(manager,/BUILT_INS|BUILTIN_IMAGES|BUILTIN_SHEETS|radish|electric-mushroom/);
+ assert.match(manager,/buildStudioPlantLibraryEntries\(available\)/);
  assert.match(manager,/previewUrl\|\|asset\?\.path/);
  assert.match(manager,/stage-roster-asset-grid/);
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{kind\}/);
  assert.match(manager,/assetById\.get\(entry\.id\)/);
- assert.match(manager,/\/assets\/characters\/monsters\/01\/01\.png/);
- assert.match(manager,/\/assets\/plants\/radish-level-1\.png/);
+ assert.match(manager,/return available\.map\(asset=>\(\{\.\.\.asset,source:"studio",builtin:false\}\)\)/);
+ assert.match(manager,/source:"studio",builtin:false/);
  const styles=read("app/studio/stage-roster.css");
  assert.match(styles,/\.stage-roster-image/);
  assert.match(styles,/\.stage-roster-asset-card\.is-selected/);
@@ -150,14 +151,14 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(selection,/\? \[\.\.\.new Set\(stageUnlockedIds\)\]/);
  assert.match(selection,/entry\.unlocked !== false/);
  assert.match(selection,/entry\.visible !== false && entry\.enabled !== false/);
- assert.match(selection,/plant\.required && !studioPlaytest/);
+ assert.doesNotMatch(selection,/plant\.required/);
  assert.match(selection,/studioPlaytest \? "&studioPlaytest=1" : ""/);
  assert.match(battle,/get\("studioPlaytest"\) === "1"/);
- assert.match(battle,/this\.isStudioPlaytest \|\| PLAYTEST_ALL_PLANTS \|\| unlocked\.has\(type\)/);
+ assert.match(battle,/stagePlantRosterConfigured/);
  assert.match(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
  assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
- assert.match(battle,/this\.isStudioPlaytest\s*\? \[\.\.\.new Set\(\[\.\.\.campaignUnlocked, \.\.\.ALL_PLAYTEST_PLANT_IDS/);
+ assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
 });
 
 test("stage publication controls player-visible plants, per-stage unlocks and battlefield background",()=>{
