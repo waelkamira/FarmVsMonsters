@@ -21,12 +21,17 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
   assert.match(page, /role="alertdialog"[^>]*aria-modal="true"/);
   assert.match(page, /storage==="github"\?"\u0637\u0644\u0628 \u0625\u0632\u0627\u0644\u0629/);
   assert.match(page, /\u0633\u062a\u0628\u0642\u0649 \u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0625\u0646\u062a\u0627\u062c/);
-  assert.match(page, /operation:"delete"/);
+  assert.match(page, /deletePlan\?"confirm-delete":"plan-delete"/);
   assert.match(css, /\.studio-delete-button/);
   assert.match(css, /\.studio-delete-confirm/);
 });
 
 test("deletion checks stage references, asset dependents and shared owned paths", () => {
+  assert.match(route, /operation==="plan-delete"\|\|operation==="confirm-delete"/);
+  assert.match(route, /createDeletionPlanToken/);
+  assert.match(route, /verifyDeletionPlanToken/);
+  assert.match(route, /withFileTransaction/);
+  assert.match(page, /معاينة الاعتماديات/);
   assert.match(route, /getStageAssetReferences/);
   assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
   assert.match(route, /catalogRecords/);
