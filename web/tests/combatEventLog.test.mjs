@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../game/studio/monsterProfiles.mjs";
 import {
   appendCombatEvent,
   createCombatEventLog,
@@ -56,4 +57,24 @@ test("energy plants must include a positive production amount and interval", () 
     }),
     { message: "INVALID_STUDIO_PLANT_EVENT" }
   );
+});
+
+test("monster spawn events require a Studio monster ID and combat profile snapshot", () => {
+  const base = createCombatEventLog({ seed: 1, rulesVersion: "studio-test" });
+  const monsterProfile = createStudioMonsterProfile({ hp: 240, speed: 10, plantDamage: 18, attackIntervalMs: 900 });
+  const combatProfile = resolveStudioMonsterRuntimeProfile(monsterProfile);
+  const event = appendCombatEvent(base, {
+    tick: 0, type: "monster_spawned",
+    payload: {
+      monsterId: "monster-1", studioMonsterId: "new-studio-monster",
+      wave: 1, spawnIndex: 0, row: 2,
+      monsterProfile, combatProfile, hp: combatProfile.hp, speed: combatProfile.speed, localX: 238.4115
+    }
+  });
+  assert.equal(validateCombatEventLog(event), true);
+  assert.equal(event.events[0].payload.studioMonsterId, "new-studio-monster");
+  assert.throws(() => appendCombatEvent(base, {
+    tick: 0, type: "monster_spawned",
+    payload: { monsterId: "monster-1", studioMonsterId: "bad id", wave: 1, spawnIndex: 0, row: 2, monsterProfile, combatProfile, hp: 240, speed: 10, localX: 238.4115 }
+  }), { message: "INVALID_STUDIO_MONSTER_SPAWN_EVENT" });
 });
