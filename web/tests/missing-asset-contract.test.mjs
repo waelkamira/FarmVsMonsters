@@ -3,44 +3,37 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { STAGE_ONE_PLANTS } from "../game/data/stageOnePlants.mjs";
 import { PLANT_PROJECTILE_DESIGNS } from "../game/data/projectileDesigns.mjs";
-
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicRoot = resolve(here, "../public");
 const catalogThumb = readFileSync(resolve(here, "../app/components/CatalogThumb.js"), "utf8");
+const plantsPage = readFileSync(resolve(here, "../app/plants/page.js"), "utf8");
 const battleScene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const storyAssets = JSON.parse(readFileSync(resolve(here, "../game/data/phase-one-story-assets.json"), "utf8"));
 const assetManifest = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-manifest.json"), "utf8"));
 const assetAudit = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-audit.json"), "utf8"));
+const studioRegistry = JSON.parse(readFileSync(resolve(here, "../game/data/studioAssetRegistry.json"), "utf8"));
 
 function publicAssetExists(path) {
   return existsSync(resolve(publicRoot, path.replace(/^\//, "")));
 }
 
-test("every plant runtime asset path exists and unimplemented concepts keep only planned paths", () => {
-  for (const plant of STAGE_ONE_PLANTS) {
-    if (plant.assetPath) assert.ok(publicAssetExists(plant.assetPath), plant.id + " runtime art must exist");
+test("all registered Studio plant assets point to existing public files", () => {
+  const plants = studioRegistry.assets.filter(asset => asset.type === "plant" && asset.status !== "archived" && asset.tombstoned !== true);
+  assert.ok(plants.length > 0);
+  for (const plant of plants) {
+    assert.ok(plant.path, plant.id + " must have a canonical Studio asset path");
+    assert.ok(publicAssetExists(plant.path), plant.id + " Studio art must exist");
   }
-  const planned = STAGE_ONE_PLANTS.filter((plant) => !plant.implemented && plant.plannedAssetPath);
-  assert.ok(planned.length >= 7);
-  for (const plant of planned) {
-    assert.equal(plant.assetPath, null, plant.id + " must not expose a missing runtime assetPath");
-    assert.equal(publicAssetExists(plant.plannedAssetPath), false, plant.id + " art remains a future design target");
-  }
+  assert.equal(plants.some(plant => /radish|electric-mushroom/i.test(plant.id)), false);
+  assert.match(plantsPage, /studio-plant-catalog\.json/);
+  assert.doesNotMatch(plantsPage, /STAGE_ONE_PLANTS|radish|electric-mushroom/);
 });
 
-test("planned plant encyclopedia thumbnails use committed local SVG artwork", () => {
-  const plannedIds = ["pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "double-radish", "explosive-berry"];
-  for (const id of plannedIds) {
-    const iconPath = "/assets/plant-icons/" + id + ".svg";
-    assert.ok(publicAssetExists(iconPath), "missing committed catalogue icon: " + iconPath);
-    const mappingLine = catalogThumb.split("\n").find((line) => line.includes(iconPath));
-    assert.ok(mappingLine && mappingLine.includes(id), "missing CatalogThumb mapping for " + id);
-  }
-  assert.doesNotMatch(catalogThumb, /plant-icons\/fire-pepper\.svg/);
-  assert.match(catalogThumb, /"fire-pepper":\s*\["1fad1",\s*"Hot pepper"\]/);
+test("plant codex has no fallback artwork for unregistered plant concepts", () => {
+  assert.doesNotMatch(catalogThumb, /LOCAL_PLANT_ICONS|plant-icons\/|radish|electric-mushroom|pea-shooter|thorn-wall|sunflower|ice-bloom|double-radish|explosive-berry/);
+  assert.match(plantsPage, /plants\.map\(\(plant, index\) =>/);
 });
 
 test("projectile design contracts separate available files from planned future art", () => {
@@ -70,7 +63,6 @@ test("missing Phase 1 story art remains documented but is not requested by the P
     assert.equal(preload.includes(asset.path), false);
   }
 });
-
 
 test("committed asset manifest contains no missing public files", () => {
   assert.equal(assetManifest.assetCount, assetManifest.assets.length);
