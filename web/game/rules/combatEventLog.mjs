@@ -37,7 +37,7 @@ function normalizePayload(type, payload) {
   if (type === "monster_spawned") {
     const baseProfile = payload.monsterProfile;
     const combatProfile = payload.combatProfile;
-    if (typeof payload.monsterId !== "string" || !/^monster-\\d+$/.test(payload.monsterId) ||
+    if (typeof payload.monsterId !== "string" || !/^monster-\d+$/.test(payload.monsterId) ||
         typeof payload.studioMonsterId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(payload.studioMonsterId) ||
         !Number.isInteger(payload.wave) || payload.wave < 1 || payload.wave > 5 ||
         !Number.isInteger(payload.spawnIndex) || payload.spawnIndex < 0 ||
