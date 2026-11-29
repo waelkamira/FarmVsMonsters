@@ -202,11 +202,19 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   if (unresolvedDependencies.length) blockers.push("Some dependencies cannot be resolved; deletion safety is unproven.");
   if (cycles.length) blockers.push("A dependency cycle exists; ownership closure is ambiguous.");
   if (codeReferences.length) blockers.push("Static code references require review or cleanup before deletion.");
-  const blockingDataReferences = mode === "local-draft"
-    ? dataReferences
-    : dataReferences.filter((reference) => !/asset-manifest|asset-audit|studio-(?:plant|monster|background)-catalog/.test(reference.source || ""));
+  const isAutomaticallyCleanableIndexReference = (reference) => {
+    const source = String(reference?.source || "");
+    if (/asset-manifest|asset-audit/.test(source)) return true;
+    return /studio-(?:plant|monster|background)-catalog/.test(source) &&
+      reference?.relation === "published-catalog-entity";
+  };
+  // Manifest/audit entries and the entity's own published catalog record are
+  // maintained indexes, not live gameplay dependencies. The delete transaction
+  // removes them atomically. References from stages, other catalog records, or
+  // arbitrary data remain blockers in both lifecycle contexts.
+  const blockingDataReferences = dataReferences.filter((reference) => !isAutomaticallyCleanableIndexReference(reference));
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
-  if (mode === "production-release" && (entity.status !== "published" || dataReferences.length)) {
+  if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
   }
   const directDependents = (buildAssetDependencyReport(assets, String(entityId))?.dependents || [])
