@@ -18,9 +18,10 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, 
   const [filter, setFilter] = useState("all");
 
   const kindLabel = asset.type === "monster" ? "الوحش" : "النبتة";
-  const available = useMemo(() => listEffects({ appliesTo: asset.type }).filter((effect) => !triggerFilter || effect.trigger === triggerFilter), [asset.type, triggerFilter]);
+  const allEffects = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
+  const available = useMemo(() => allEffects.filter((effect) => !triggerFilter || effect.trigger === triggerFilter), [allEffects, triggerFilter]);
   const shown = filter === "all" ? available : available.filter((effect) => effect.trigger === filter);
-  const anchorEffects = anchorTriggerFilter ? available.filter((effect) => effect.trigger === anchorTriggerFilter) : available;
+  const anchorEffects = allEffects.filter((effect) => !anchorTriggerFilter || (Array.isArray(anchorTriggerFilter) ? anchorTriggerFilter.includes(effect.trigger) : effect.trigger === anchorTriggerFilter));
   const locked = asset.status === "archived";
 
   async function save(next) {
