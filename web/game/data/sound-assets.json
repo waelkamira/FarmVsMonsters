@@ -103,7 +103,7 @@
       "sourcePack": "Kenney RPG Audio",
       "sourceUrl": "https://kenney.nl/assets/rpg-audio",
       "usedFor": [
-        "radish-projectile-launch"
+        "pineapple-projectile-launch"
       ]
     },
     {
@@ -113,7 +113,7 @@
       "sourcePack": "Kenney Impact Sounds",
       "sourceUrl": "https://kenney.nl/assets/impact-sounds",
       "usedFor": [
-        "radish-projectile-impact"
+        "pineapple-projectile-impact"
       ]
     },
     {

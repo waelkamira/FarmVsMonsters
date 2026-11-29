@@ -19,18 +19,25 @@
       ],
       "plants": [
         {
+          "id": "mushroom",
+          "count": 25,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
+          "id": "pineapple-level-1",
+          "count": 25,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
           "id": "pumpkin",
           "count": 25,
           "visible": true,
           "enabled": true,
           "unlocked": false
-        },
-        {
-          "id": "radish",
-          "count": 25,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
         },
         {
           "id": "bamboo-throwing-level-1",
