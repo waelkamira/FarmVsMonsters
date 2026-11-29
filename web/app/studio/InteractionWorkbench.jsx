@@ -13,9 +13,9 @@ function AnimatedCharacter({ asset, playing, attacking, label, anchor, onAnchorC
   const columns = Math.max(1, Number(stateClip?.columns || asset.columns) || 1);
   const start = stateClip ? 0 : Math.max(0, Number(source.startFrame) || 0);
   const count = Math.max(1, Number(stateClip?.frameCount) || (Number(source.endFrame) >= start ? Number(source.endFrame) - start + 1 : Number(asset.frameCount) || rows * columns));
-  const fps = Math.max(1, Math.min(30, Number(stateClip?.fps || source.fps) || 8));
+  const fps = Math.max(1, Math.min(30, Number(stateClip?.fps || source.fps) || 8));\n  const loop = stateClip?.loop !== false && source.loop !== false;
   const [frame, setFrame] = useState(0);
-  useEffect(() => { setFrame(0); if (!playing || count < 2) return; const timer=window.setInterval(()=>setFrame(value=>(value+1)%count),1000/fps); return ()=>window.clearInterval(timer); },[playing,count,fps,src]);
+  useEffect(() => { setFrame(0); if (!playing || count < 2) return; const timer=window.setInterval(()=>setFrame(value=>(value+1>=count?(loop?0:value):value+1)),1000/fps); return ()=>window.clearInterval(timer); },[playing,count,fps,src,loop]);
   useEffect(() => {
     const canvas=canvasRef.current; if(!canvas||!src)return; let active=true; const image=new Image();
     image.onload=()=>{if(!active)return;const w=Math.max(1,Math.floor(image.naturalWidth/columns));const h=Math.max(1,Math.floor(image.naturalHeight/rows));canvas.width=w;canvas.height=h;const context=canvas.getContext("2d");context?.clearRect(0,0,w,h);const absolute=start+frame;const x=(absolute%columns)*w;const y=Math.floor(absolute/columns)*h;if(y+h<=image.naturalHeight)context?.drawImage(image,x,y,w,h,0,0,w,h);};
