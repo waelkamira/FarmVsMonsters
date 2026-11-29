@@ -72,9 +72,6 @@ export default function GamePage() {
   const [selectedOverride, setSelectedOverride] = useState(null);
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
   const stagePlantEntries = (stageEncounter?.plants || []).filter((entry) => entry.enabled !== false && entry.visible !== false);
-  const stagePlantIds = stageRosterConfigured
-    ? [...new Set(stagePlantEntries.map((entry) => canonicalPlantId(entry.id)))]
-    : [];
   const stagePackets = stageRosterConfigured
     ? stagePlantEntries.map((entry) => {
         const asset = stageAssetRecords.find((item) => canonicalPlantId(item.id) === canonicalPlantId(entry.id));
