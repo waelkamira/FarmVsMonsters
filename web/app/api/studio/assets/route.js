@@ -234,7 +234,7 @@ function readCombatForm(form,projectile,existing){
  const previous=existing?.combat;
  return createStudioPlantCombatProfile({
   projectile:projectile||null,
-  behavior:String(form.get("behavior")||""),
+  behavior:String(form.get("behavior")||previous?.mode||"melee"),
   energyCost:form.get("energyCost")??previous?.energyCost??60,
   hp:form.get("hp")??previous?.hp??150,
   cooldownMs:form.get("cooldownMs")??previous?.cooldownMs??1800,
@@ -461,7 +461,7 @@ export async function POST(req){
  if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
  let combatProfile=null;
  if(type==="plant"){
-  const behavior=String(form.get("behavior")||"");
+  const behavior=String(form.get("behavior")||existing?.combat?.mode||"melee");
   if(!behavior)return NextResponse.json({error:"اختر نظام النبتة يدوياً قبل حفظها."},{status:400});
   if(hasProjectile&&behavior!=="projectile")return NextResponse.json({error:"اختر نظام إطلاق المقذوفات لاستخدام ملف القذيفة، أو أزل ملف القذيفة."},{status:400});
   if(projectileAssetId&&behavior!=="projectile")return NextResponse.json({error:"اختر نظام إطلاق المقذوفات لاستخدام قذيفة المكتبة."},{status:400});
