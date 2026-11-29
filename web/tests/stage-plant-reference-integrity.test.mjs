@@ -9,7 +9,7 @@ const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, root), 
 test("stage plant references accept built-ins, legacy aliases, and active catalog assets", () => {
   const config = { stages: {
     "1": { plants: [
-      { id: "radish" },
+      { id: "pineapple" },
       { id: "energy-mushroom" },
       { id: "pumpkin-level-1" },
       { id: "bamboo-throwing-level-1" },

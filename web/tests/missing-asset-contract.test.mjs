@@ -32,7 +32,7 @@ test("every plant runtime asset path exists and unimplemented concepts keep only
 });
 
 test("planned plant encyclopedia thumbnails use committed local SVG artwork", () => {
-  const plannedIds = ["pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "double-radish", "explosive-berry"];
+  const plannedIds = ["pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "explosive-berry"];
   for (const id of plannedIds) {
     const iconPath = "/assets/plant-icons/" + id + ".svg";
     assert.ok(publicAssetExists(iconPath), "missing committed catalogue icon: " + iconPath);

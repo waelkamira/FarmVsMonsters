@@ -15,16 +15,16 @@ function createStorage(initial = {}) {
   };
 }
 
-test("new campaign starts with only Radish and Energy Mushroom", () => {
+test("new campaign starts with only Pineapple and Energy Mushroom", () => {
   const storage = createStorage();
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["radish", "mushroom"]);
+  assert.deepEqual(loadUnlockedPlantIds(storage), ["pineapple", "mushroom"]);
 });
 
 test("browser-side victories cannot unlock stages or plant rewards", () => {
   const storage = createStorage();
   assert.equal(unlockNextStage(storage, 1), false);
   assert.equal(unlockPlantReward(storage, 1), false);
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["radish", "mushroom"]);
+  assert.deepEqual(loadUnlockedPlantIds(storage), ["pineapple", "mushroom"]);
   assert.equal(storage.getItem(CAMPAIGN_PROGRESS_KEY), null);
 });
 
@@ -37,15 +37,15 @@ test("forged and legacy browser saves cannot unlock future plant rewards", () =>
       unlockedPlantIds: ["pumpkin", "pineapple", "hazelnut", "mango"]
     })
   });
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["radish", "mushroom"]);
+  assert.deepEqual(loadUnlockedPlantIds(storage), ["pineapple", "mushroom"]);
   assert.equal(unlockNextStage(storage, 10), false);
   assert.equal(unlockPlantReward(storage, 1), false);
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["radish", "mushroom"]);
+  assert.deepEqual(loadUnlockedPlantIds(storage), ["pineapple", "mushroom"]);
 });
 
 test("locked future rewards are not granted by an invalid stage number", () => {
   const storage = createStorage();
   assert.equal(unlockPlantReward(storage, 0), false);
   assert.equal(unlockPlantReward(storage, 99), false);
-  assert.deepEqual(loadUnlockedPlantIds(storage), ["radish", "mushroom"]);
+  assert.deepEqual(loadUnlockedPlantIds(storage), ["pineapple", "mushroom"]);
 });
