@@ -39,7 +39,7 @@ This is an original game. Use the reference for broad visual qualities only; do 
 - The existing 3D battle controllers and generators are legacy prototypes, not the approved visual target.
 - New battle presentation code should use Physics2D, SpriteRenderer, and 2D-specific grid/placement/combat components.
 - Do not call the project visually complete until original sprite assets, animation frames, backgrounds, UI art, and effects have been created and reviewed.
-- Unity Editor compilation and Play Mode verification are required before calling the 2D prototype playable.
+- Verify the 2D game in the Phaser browser runtime and run the web test, lint, and production-build checks before calling a feature complete.
 
 
 ## Definitive motion constraints

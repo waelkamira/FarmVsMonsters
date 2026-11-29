@@ -8,7 +8,7 @@
 
 - Canonical runtime: Next.js + React + Phaser 3 in `web/`.
 - Local development target: Windows + Google Chrome using `web/OPEN_IN_CHROME.bat`.
-- `godot/` is a paused reference project. Preserve it; do not add active features there or migrate the game away from Phaser.
+- Phaser in `web/` is the only supported runtime; legacy engine folders have been removed.
 - Default integration branch: `main`.
 - Do not start Android packaging or public deployment before the browser game is stable and playtested.
 - Preserve existing artwork, animation keys, scene behavior, and approved gameplay decisions unless a verified defect requires a narrowly scoped correction.
@@ -87,7 +87,7 @@ Exit gate: release readiness, support processes, crash/performance monitoring, a
 - No large content catalogue before the first 10 plants and first biome are fun.
 - No paid user acquisition before retention and conversion are measured.
 - No pay-to-win economy.
-- No rewriting the active Phaser game in Unity or Godot.
+- No second engine or parallel gameplay implementation.
 - No destructive asset conversion, renaming, or deletion as part of inventory work.
 
 ## Engineering workflow
@@ -106,7 +106,7 @@ Prefer small, reviewable branches. Never report a source read-back as a successf
 ## Preserved project decisions
 
 - The Phaser 3 browser game in `web/` is the active project.
-- Keep `godot/` as a paused reference.
+- Keep all gameplay implementation in the Phaser project under `web/`.
 - Preserve existing asset files and stable Phaser asset keys.
 - The provisional 150×150 plant-frame convention is not a reason to override actual source-sheet dimensions. Inspect each sheet and use its real frame geometry.
 - Keep the existing approved battle rules and visual assets unless a verified defect or explicit product decision requires a change.

@@ -7,7 +7,7 @@
 - Shared gameplay rules should remain in framework-independent modules under `web/game/rules/` where practical.
 - Asset loading and lifecycle are coordinated through `web/game/services/assetManager.mjs`.
 - Combat presentation effects are orchestrated by `web/game/vfx/VFXManager.mjs`, with presets and adaptive quality profiles under `web/game/vfx/`.
-- Godot remains paused; it is not an implementation target for new features.
+- Legacy engine project files have been removed; Phaser in `web/` is the only supported runtime.
 
 ## System boundaries
 
