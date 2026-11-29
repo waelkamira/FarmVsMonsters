@@ -155,18 +155,18 @@ test("energy collection never exceeds 300 and never grants negative energy", () 
   assert.deepEqual(collectEnergy(400, 15), { energy: 300, collected: 0 });
 });
 
-test("mushroom is resource-only and its pickups expire after 12 seconds", () => {
+test("energy plants use Studio-authored profiles and collectible expiry", () => {
   assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
-  assert.match(scene, /selectLaneBlocker\(/);
-  assert.doesNotMatch(scene, /hasPlantedDefender|livingPlantCount/);
+  assert.match(scene, /spawnStudioEnergy\(plant, profile\.energyAmount\)/);
+  assert.doesNotMatch(scene, /spawnMushroomEnergy|drawEnergyMushroom/);
 });
 
-test("Mushroom production always creates a full collectible; the energy cap is applied at pickup", () => {
-  const mushroomStart = scene.indexOf("spawnMushroomEnergy(plant) {");
-  const production = scene.slice(mushroomStart, scene.indexOf("fireThorn(plant", mushroomStart));
-  assert.match(production, /const amount = MUSHROOM_CONFIG\.energy;/);
-  assert.doesNotMatch(production, /Math\.min\(MUSHROOM_CONFIG\.energy, MAX_ENERGY - this\.energy\)/);
-  assert.match(production, /collectEnergy\(this\.energy, amount\)/);
+test("energy production reads interval and amount from the Studio combat profile", () => {
+  const updatePlants = scene.slice(scene.indexOf("  updatePlants(delta) {"), scene.indexOf("  spawnStudioEnergy(plant, amount) {"));
+  assert.match(updatePlants, /profile\.mode === "energy"/);
+  assert.match(updatePlants, /profile\.energyIntervalMs/);
+  assert.match(updatePlants, /this\.spawnStudioEnergy\(plant, profile\.energyAmount\)/);
+  assert.doesNotMatch(updatePlants, /MUSHROOM_CONFIG|plant\.type === "mushroom"/);
 });
 
 test("only plants marked as defensive blockers stop monsters in their lane", () => {
@@ -229,11 +229,12 @@ test("the only implemented monster profile is Monster 01", () => {
   assert.equal(getMonsterIncomingDamageMultiplier(), 1);
 });
 
-test("requestPlant uses the imported centralized plant configs", () => {
+test("requestPlant requires a Studio-authored combat profile", () => {
   const requestPlant = scene.slice(scene.indexOf("requestPlant(col, row) {"), scene.indexOf("updatePlantingMovement(dt) {"));
-  assert.match(requestPlant, /const plantConfigs = \{/);
-  assert.match(requestPlant, /"electric-mushroom": ELECTRIC_MUSHROOM_CONFIG/);
-  assert.match(requestPlant, /const plantConfig = plantConfigs\[this\.selectedPlant\]/);
+  assert.match(requestPlant, /const studioPlant = this\.studioPlantsByType\?\.\[this\.selectedPlant\]/);
+  assert.match(requestPlant, /const profile = studioPlant\?\.combat/);
+  assert.match(requestPlant, /const plantConfig = profile \?/);
+  assert.doesNotMatch(requestPlant, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|ELECTRIC_MUSHROOM_CONFIG/);
 });
 
 test("planting validates occupancy and energy before charging", () => {
