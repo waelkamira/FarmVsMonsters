@@ -1,7 +1,8 @@
-const BUILTIN_MONSTER_IDS = new Set(["01", "monster-01"]);
-const canonicalMonsterId = (value) => {
+import { createStudioMonsterProfile } from "./monsterProfiles.mjs";
+
+export const canonicalMonsterId = value => {
   const id = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return id === "monster-01" ? "01" : id;
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) ? id : "";
 };
 
 export function getStageMonsterReferences(config, monsterId) {
@@ -14,10 +15,8 @@ export function getStageMonsterReferences(config, monsterId) {
     for (const entry of monsters) {
       if (canonicalMonsterId(entry?.id) !== targetId) continue;
       references.push({
-        stageId: String(stageId),
-        wave: Number(entry.wave) || 1,
-        key: String(entry.key || ""),
-        enabled: entry.enabled !== false
+        stageId: String(stageId), wave: Number(entry.wave) || 1,
+        key: String(entry.key || ""), enabled: entry.enabled !== false
       });
     }
   }
@@ -42,18 +41,20 @@ export function getStageAssetReferences(config, assetId) {
 }
 
 export function validateStageMonsterReferences(config, assets = []) {
-  const available = new Set([...BUILTIN_MONSTER_IDS].map(canonicalMonsterId));
+  const available = new Set();
   for (const asset of Array.isArray(assets) ? assets : []) {
-    if (asset?.type === "monster" && asset?.status !== "archived" && typeof asset.id === "string") {
+    if (asset?.type !== "monster" || asset?.status === "archived" || typeof asset.id !== "string") continue;
+    try {
+      createStudioMonsterProfile(asset.monsterProfile);
       available.add(canonicalMonsterId(asset.id));
-    }
+    } catch { /* An incomplete Studio draft cannot be used in a stage. */ }
   }
   const missing = [];
   const stages = config?.stages && typeof config.stages === "object" ? config.stages : {};
   for (const [stageId, stage] of Object.entries(stages)) {
     for (const entry of Array.isArray(stage?.monsters) ? stage.monsters : []) {
-      const id = String(entry?.id || "").trim().toLowerCase();
-      if (id && !available.has(canonicalMonsterId(id))) missing.push({ stageId: String(stageId), wave: Number(entry.wave) || 1, id, enabled: entry.enabled !== false });
+      const id = canonicalMonsterId(entry?.id);
+      if (id && !available.has(id)) missing.push({ stageId: String(stageId), wave: Number(entry.wave) || 1, id, enabled: entry.enabled !== false });
     }
   }
   return missing;
