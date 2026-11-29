@@ -22,10 +22,10 @@ export default function HowToPlayPage() {
         </p>
 
         <h2>{t("1. Choose your plant")}</h2>
-        <p>{t("Select the Radish card (35 energy) to plant an automatic lane defender, or the Energy Mushroom card (50 energy) to grow a resource producer. You begin with 150 energy, and each defeated monster rewards you with 8 coins.")}</p>
+        <p>{t("Select the Pineapple card (70 energy) to plant a lane attacker, or the Energy Mushroom card (50 energy) to grow a resource producer. You begin with 150 energy, and each defeated monster rewards you with 8 coins.")}</p>
 
         <h2>{t("2. Plant and collect")}</h2>
-        <p>{t("Choose an empty soil cell. The caveman runs there, plants your selected seed, and returns to his original position. Radishes stay rooted and automatically attack monsters. Every Energy Mushroom produces a 15-energy collectible every 12 seconds. Click the glowing mushroom pickup to collect it within 12 seconds before it disappears. If your energy is already full, the pickup cannot add more. Energy is capped at 300.")}</p>
+        <p>{t("Choose an empty soil cell. The caveman runs there, plants your selected seed, and returns to his original position. Pineapples stay rooted and launch bombs at monsters in their lane. Every Energy Mushroom produces a 15-energy collectible every 12 seconds. Click the glowing mushroom pickup to collect it within 12 seconds before it disappears. If your energy is already full, the pickup cannot add more. Energy is capped at 300.")}</p>
 
         <h2>{t("3. Protect the farmhouse")}</h2>
         <p>{t("Monsters stop to eat plants blocking their lane. If they break through, they attack the farmhouse over time. The battle is lost only when farmhouse health reaches zero.")}</p>
@@ -39,7 +39,7 @@ export default function HowToPlayPage() {
             "W A S D or Arrow keys: move the caveman.",
             "Space: use the club when emergency combat is active.",
             "P: pause or open the pause menu.",
-            "Mouse: select Radish or Energy Mushroom, then plant in an empty cell; click produced mushroom energy to collect it."
+            "Mouse: select Pineapple or Energy Mushroom, then plant in an empty cell; click produced mushroom energy to collect it."
           ].map((item) => <li key={item}>{t(item)}</li>)}
         </ul>
         <nav className="info-nav">

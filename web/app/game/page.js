@@ -14,22 +14,20 @@ import SpriteThumbnail from "../components/SpriteThumbnail.jsx";
 import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
 
 const PLANT_PACKETS = [
-  { id: "radish", image: "/assets/plants/radish-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Radish", ar: "الفجل", cost: 35, roleEn: "Lane attacker", roleAr: "مهاجم المسار" },
   { id: "mushroom", image: "/assets/plants/mushroom.png", en: "Energy Mushroom", ar: "فطر الطاقة", cost: 50, roleEn: "Produces energy", roleAr: "ينتج الطاقة" },
   { id: "pumpkin", image: "/assets/plants/pumpkin.png", en: "Pumpkin", ar: "اليقطين", cost: 75, roleEn: "Defensive wall", roleAr: "جدار دفاعي" },
   { id: "pineapple", image: "/assets/plants/pineapple-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Pineapple", ar: "الأناناس", cost: 70, roleEn: "Heavy projectile", roleAr: "قذيفة قوية" },
   { id: "hazelnut", image: "/assets/plants/hazelnut-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Hazelnut", ar: "البندق", cost: 65, roleEn: "Lane shooter", roleAr: "قاذف في المسار" },
   { id: "mango", image: "/assets/plants/mango-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Mango", ar: "المانجو", cost: 70, roleEn: "Curved projectile", roleAr: "قذيفة منحنية" },
   { id: "snow-thrower", image: "/assets/plants/Snow-thrower-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Snow Thrower", ar: "قاذف الثلج", cost: 90, roleEn: "Freezes monsters", roleAr: "يجمد الوحوش" },
-  { id: "electric-mushroom", image: "/assets/plants/Electric-mushroom-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Electric Mushroom", ar: "الفطر الكهربائي", cost: 80, roleEn: "Electric lane attacker", roleAr: "مهاجم كهربائي للمسار" }
 ];
 
-const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: ["radish", "mushroom"], selected: ["radish", "mushroom"] });
+const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: ["pineapple", "mushroom"], selected: ["pineapple", "mushroom"] });
 const STAGE_PLANT_ALIASES = Object.freeze({
-  "radish-level-1": "radish", "energy-mushroom": "mushroom",
+  "energy-mushroom": "mushroom",
   "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
   "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower", "electric-mushroom-level-1": "electric-mushroom"
+  "snow-thrower-level-1": "snow-thrower"
 });
 
 function subscribeToLocation(callback) {
@@ -47,7 +45,7 @@ function normalizeStageSeedLoadout(selectedIds, unlockedIds) {
 }
 
 function getLoadoutSnapshot() {
-  let unlocked = ["radish", "mushroom"];
+  let unlocked = ["pineapple", "mushroom"];
   try {
     unlocked = loadUnlockedPlantIds(window.localStorage);
     const raw = readStorageSnapshot(SEED_LOADOUT_STORAGE_KEY, null);
@@ -57,7 +55,7 @@ function getLoadoutSnapshot() {
       : createDefaultSeedLoadout(unlocked);
     return JSON.stringify({ ready: true, unlocked, selected });
   } catch {
-    return JSON.stringify({ ready: true, unlocked, selected: ["radish", "mushroom"] });
+    return JSON.stringify({ ready: true, unlocked, selected: ["pineapple", "mushroom"] });
   }
 }
 
@@ -163,7 +161,7 @@ export default function GamePage() {
 
 
   function togglePacket(id) {
-    if (!selectionUnlocked.includes(id) || (!stageRosterConfigured && (id === "radish" || id === "mushroom"))) return;
+    if (!selectionUnlocked.includes(id) || (!stageRosterConfigured && (id === "pineapple" || id === "mushroom"))) return;
     setSelectedOverride((currentValue) => {
       const current = currentValue ?? initialStageSelection;
       if (current.includes(id)) return current.filter((item) => item !== id);
@@ -209,7 +207,7 @@ export default function GamePage() {
         {!stageEncounterReady ? <p>{arabic ? "جارٍ تحميل نباتات المرحلة…" : "Loading stage plants…"}</p> : (stageRosterConfigured ? stagePackets : PLANT_PACKETS).map((plant) => {
           const isUnlocked = selectionUnlocked.includes(plant.id);
           const isSelected = activeSelected.includes(plant.id);
-          const isRequired = !stageRosterConfigured && (plant.id === "radish" || plant.id === "mushroom");
+          const isRequired = !stageRosterConfigured && (plant.id === "pineapple" || plant.id === "mushroom");
           return <button
             type="button"
             key={plant.id}
