@@ -4,8 +4,6 @@ import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
 import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
-import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
-import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
@@ -237,11 +235,6 @@ export default class BattleScene extends Scene {
     this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
     this.load.on("loaderror", (file) => {
       if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
-      if (file.key === "mushroom-character") this.mushroomAssetFailed = true;
-      if (file.key === "pumpkin-character") {
-        this.optionalPlantAssetFailures = this.optionalPlantAssetFailures || [];
-        this.optionalPlantAssetFailures.push(file.key);
-      }
       if (file.key.startsWith("farmer-")) this.farmerAssetFailed = true;
       
       if (file.key.startsWith("sfx-")) {
@@ -2872,7 +2865,7 @@ export default class BattleScene extends Scene {
   // ---- مكتبة التأثيرات: تحديد التأثيرات المعيّنة وتشغيلها ----
   effectIdsForPlantType(type) {
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    return resolveAssignedEffectIds({ studioEntry: studioPlant, builtinPlantType: studioPlant ? null : type });
+    return studioPlant ? resolveAssignedEffectIds({ studioEntry: studioPlant }) : [];
   }
 
   effectIdsForMonster(monster) {
@@ -2963,8 +2956,6 @@ export default class BattleScene extends Scene {
   }
 
   createFreezeImpact(x, y, plantType = "plant") {
-    const effectId = getPlantVFXProfile(plantType)?.impact;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { tint: 0xbcecff, count: 9, durationMs: 320, endScale: 1.8 })) return;
     const burst = this.add.container(x, y).setDepth(25);
     const core = this.add.circle(0, 0, 11, 0xe9fbff, 0.95);
     const ring = this.add.circle(0, 0, 22, 0x72d9ff, 0.72).setStrokeStyle(3, 0xe6fbff, 0.95);
@@ -2978,9 +2969,7 @@ export default class BattleScene extends Scene {
   }
 
   createProjectileImpact(x, y, plantType, customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.impact;
     const tint = Number.isInteger(customTint) ? customTint : 0xffc247;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { tint, count: 8, durationMs: 220, endScale: 2.1 })) return;
     const burst = this.add.container(x, y).setDepth(24);
     const ring = this.add.circle(0, 0, 9, tint, 0.28).setStrokeStyle(2, 0xffffff, 0.9);
     const sparks = [];
@@ -2993,10 +2982,8 @@ export default class BattleScene extends Scene {
   }
 
   createProjectileTrail(x, y, plantType, customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.trail;
-    const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
-    const fallbackTint = tint ?? getProjectileVFXProfile(plantType)?.tint ?? 0xffc247;
+    const tint = Number.isInteger(customTint) ? customTint : 0xffc247;
+    const fallbackTint = tint;
     const spark = this.add.circle(x, y, PhaserMath.Between(2, 4), fallbackTint, 0.72).setDepth(14);
     this.tweens.add({
       targets: spark,
@@ -4257,7 +4244,7 @@ export default class BattleScene extends Scene {
     // Keep the monster artwork unchanged. A restrained projectile-colored
     // glow traces only its silhouette; recoil and squash are reduced by half.
     const sprite = monster.monster01Sprite;
-    const hitColor = getProjectileVFXProfile(plantType)?.tint ?? 0x9bdc72;
+    const hitColor = Number.parseInt((this.studioPlantsByType?.[plantType]?.combat?.projectileEffectColor || "#9bdc72").replace(/^#/, ""), 16) || 0x9bdc72;
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
