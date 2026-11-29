@@ -17,7 +17,7 @@ const BUILT_INS={
 };
 const BUILTIN_IMAGES={
  plant:{
-  radish:"/assets/plants/radish-level-1.png",mushroom:"/assets/plants/mushroom.png",pumpkin:"/assets/plants/pumpkin.png",
+  mushroom:"/assets/plants/mushroom.png",pumpkin:"/assets/plants/pumpkin.png",
   pineapple:"/assets/plants/pineapple-level-1.png",hazelnut:"/assets/plants/hazelnut-level-1.png",mango:"/assets/plants/mango-level-1.png",
   "snow-thrower":"/assets/plants/Snow-thrower-level-1.png"
  },
