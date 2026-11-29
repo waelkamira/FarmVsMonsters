@@ -1,6 +1,3 @@
-import { PHASE_ONE_PLANT_EVENT_TYPES } from "./phaseOneCombatContract.mjs";
-
-const PLANT_EVENT_TYPES = new Set(PHASE_ONE_PLANT_EVENT_TYPES);
 const EVENT_TYPES = new Set(["plant_placed", "plant_uprooted", "energy_spawned", "energy_collected", "energy_discarded", "monster_spawned", "monster_bite", "monster_moved"]);
 const MAX_EVENTS = 10000;
 
@@ -8,13 +5,23 @@ function validCell(payload) {
   return Number.isInteger(payload?.col) && payload.col >= 0 && payload.col < 8 && Number.isInteger(payload?.row) && payload.row >= 0 && payload.row < 5;
 }
 function validPlantType(value) {
-  return PLANT_EVENT_TYPES.has(value) ||
-    (typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value));
+  return typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
 function validPickupId(value) { return typeof value === "string" && /^pickup-\d+$/.test(value); }
 function normalizePayload(type, payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("INVALID_COMBAT_EVENT_PAYLOAD");
-  if (type === "plant_placed" || type === "plant_uprooted") {
+  if (type === "plant_placed") {
+    const profile = payload.combatProfile;
+    if (!validPlantType(payload.type) || !validCell(payload) || !profile ||
+        !["projectile", "blocker", "energy", "melee", "contact"].includes(profile.mode) ||
+        !Number.isFinite(profile.energyCost) || profile.energyCost < 0 ||
+        !Number.isFinite(profile.hp) || profile.hp <= 0 ||
+        !Number.isFinite(profile.cooldownMs) || profile.cooldownMs < 0) {
+      throw new RangeError("INVALID_STUDIO_PLANT_EVENT");
+    }
+    return Object.freeze({ type: payload.type, col: payload.col, row: payload.row, combatProfile: Object.freeze({ ...profile }) });
+  }
+  if (type === "plant_uprooted") {
     if (!validPlantType(payload.type) || !validCell(payload)) throw new RangeError("INVALID_PLANT_EVENT");
     return Object.freeze({ type: payload.type, col: payload.col, row: payload.row });
   }
