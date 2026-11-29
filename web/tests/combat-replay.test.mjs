@@ -1,14 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCombatEventLog, appendCombatEvent, validateCombatEventLog } from "../game/rules/combatEventLog.mjs";
-import { replayCombatEventLog, PHASE_ONE_RULES_VERSION } from "../game/rules/combatReplay.mjs";
-import { PHASE_ONE_PLANT_EVENT_TYPES } from "../game/rules/phaseOneCombatContract.mjs";
-const INTERVAL = 12000;
+import { replayCombatEventLog as replayWithProfiles, PHASE_ONE_RULES_VERSION } from "../game/rules/combatReplay.mjs";
+import { readFileSync } from "node:fs";
+import { canonicalPlantId } from "../game/studio/plantIdentity.mjs";
+const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
+const studioPlants = registry.assets.filter(asset => asset.type === "plant" && asset.status !== "archived");
+const plantProfiles = Object.fromEntries(studioPlants.map(plant => [canonicalPlantId(plant.id), plant.combat]));
+const studioPlantIds = [...new Set(studioPlants.map(plant => canonicalPlantId(plant.id)))];
+const INTERVAL = plantProfiles.mushroom.energyIntervalMs;
+const replay = (log, options = {}) => replayWithProfiles(log, { ...options, plantProfiles });
 function makeLog(actions) { return actions.reduce((log, action) => appendCombatEvent(log, action), createCombatEventLog({ seed: 123, rulesVersion: PHASE_ONE_RULES_VERSION })); }
 function ev(tick, type, payload) { return { tick, type, payload }; }
 
 test("combat event log accepts every plant type supported by the battle scene", () => {
- const supported = PHASE_ONE_PLANT_EVENT_TYPES;
+ const supported = studioPlantIds;
  for (const type of supported) {
   const log = makeLog([ev(0, "plant_placed", { type, col: 1, row: 2 }), ev(1, "plant_uprooted", { type, col: 1, row: 2 })]);
   assert.equal(log.events.length, 2);
@@ -20,15 +26,15 @@ test("combat event log accepts every plant type supported by the battle scene", 
 
 test("mushroom produces a 15-energy collectible after its 12-second cycle and it can be collected once", () => {
  const log=makeLog([ev(0,"plant_placed",{type:"mushroom",col:1,row:2}),ev(INTERVAL,"energy_spawned",{sourceCol:1,sourceRow:2,pickupId:"pickup-1",amount:15}),ev(INTERVAL+100,"energy_collected",{pickupId:"pickup-1",amount:15})]);
- const r=replayCombatEventLog(log); assert.equal(r.ok,true); assert.equal(r.state.energy,115); assert.equal(r.state.pickups.length,0); assert.equal(r.state.plants[0].productionCount,1);
+ const r=replay(log); assert.equal(r.ok,true); assert.equal(r.state.energy,115); assert.equal(r.state.pickups.length,0); assert.equal(r.state.plants[0].productionCount,1);
 });
 test("rejects fabricated production, early production, and production from uprooted mushrooms", () => {
- const fabricated=makeLog([ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(fabricated).reason,"ENERGY_SOURCE_MUSHROOM_NOT_ALIVE");
- const early=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(11999,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(early).reason,"MUSHROOM_PRODUCTION_TOO_EARLY");
+ const fabricated=makeLog([ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(fabricated).reason,"ENERGY_SOURCE_PLANT_NOT_ALIVE");
+ const early=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(11999,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(early).reason,"PLANT_PRODUCTION_TOO_EARLY");
  const removed=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(100,"plant_uprooted",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(removed).reason,"ENERGY_SOURCE_MUSHROOM_NOT_ALIVE");
 });
 test("rejects skipped production cycles, collection without a pickup, and expired pickups", () => {
- const skipped=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(13000,"energy_collected",{pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(skipped).reason,"MISSING_MUSHROOM_PRODUCTION_EVENT");
+ const skipped=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(13000,"energy_collected",{pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(skipped).reason,"MISSING_PLANT_PRODUCTION_EVENT");
  const missing=makeLog([ev(100,"energy_collected",{pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(missing).reason,"PICKUP_NOT_AVAILABLE");
  const expired=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15}),ev(24000,"energy_collected",{pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(expired).reason,"PICKUP_EXPIRED");
 });
