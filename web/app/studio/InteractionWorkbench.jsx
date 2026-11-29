@@ -64,6 +64,10 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
   const attacker = direction === "plant-attacks" ? (asset.type === "plant" ? asset : selected) : (asset.type === "monster" ? asset : selected);
   const defender = direction === "plant-attacks" ? (asset.type === "monster" ? asset : selected) : (asset.type === "plant" ? asset : selected);
   const target = defender || asset;
+  const projectile = attacker?.type === "plant" ? attacker.combat?.projectile : null;
+  const managedProjectile = projectile?.id ? (assets || []).find((item) => item.id === projectile.id) : null;
+  const projectileSrc = managedProjectile?.previewUrl || managedProjectile?.path || projectile?.path || "";
+  const showProjectile = direction === "plant-attacks" && Boolean(projectileSrc) && attacker?.combat?.mode === "projectile";
   const attackLabel = direction === "plant-attacks" ? "النبتة تضرب الوحش" : "الوحش يضرب النبتة";
   return <section className="studio-detail-panel studio-interaction-workbench" data-testid="interaction-workbench">
     <div className="studio-workbench-heading"><div><small>INTERACTION LAB</small><h2>مختبر التفاعلات المصغر</h2></div><span>معاينة أصلين من مكتبة Studio</span></div>
@@ -86,7 +90,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
       {attacker && <AnimatedCharacter key={attacker.id + "-attacker-" + playing} asset={attacker} playing={playing} attacking label={"حركة هجوم "+(attacker.name||attacker.id)} />}
-      <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
+      {showProjectile && <span className={"studio-interaction-projectile " + (playing ? "moving" : "")} style={{backgroundImage:`url("${projectileSrc}")`}} aria-label="المقذوف المستخدم في هجوم النبتة" role="img" />}\n      <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
       {target && <InteractionTargetPreview key={target.id + ":" + (target.effects?.[0] || "stun-stars")} target={target} playing={playing} onAssetUpdated={onAssetUpdated} />}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
