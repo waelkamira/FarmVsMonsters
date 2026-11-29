@@ -11,6 +11,11 @@ const detailsPage = readFileSync(path.join(root, "app/studio/assets/[id]/page.js
 
 test("Studio monster profile controls and lifecycle are connected to the asset API", () => {
   assert.match(studioPage, /studio-monster-settings/);
+  assert.match(studioPage, /monsterProfile\.hp/);
+  assert.match(studioPage, /monsterProfile\.speed/);
+  assert.match(studioPage, /monsterProfile\.plantDamage/);
+  assert.match(studioPage, /monsterProfile\.attackIntervalMs/);
+  assert.doesNotMatch(studioPage, /baseArchetype|hpMultiplier|speedMultiplier|damageMultiplier|attackIntervalMultiplier/);
   assert.match(studioPage, /حركة التنقل/);
   assert.match(studioPage, /monsterProfile:JSON\.stringify\(monsterProfile\)/);
   assert.match(studioPage, /اختبار الوحش داخل اللعبة/);
@@ -32,6 +37,8 @@ test("Phaser loads Studio monster catalogs and uses saved profiles for real wave
   assert.match(battleScene, /studio-test-monster-catalog/);
   assert.match(battleScene, /selectWeightedStudioMonster/);
   assert.match(battleScene, /resolveStudioMonsterRuntimeProfile/);
+  assert.match(battleScene, /studioMonster\.monsterProfile/);
+  assert.doesNotMatch(battleScene, /getMonsterCombatStats|PHASE_ONE_MONSTERS|monster-01\.png|MONSTER_TIER_TINTS/);
   assert.match(battleScene, /customMonsterTexture/);
   assert.match(battleScene, /\["move", monster\.animationProfile\.move\]/);
   assert.match(battleScene, /const animationKey = "studio-monster-" \+ monster\.id \+ "-" \+ clipName/);
