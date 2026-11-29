@@ -30,7 +30,7 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "تعذر حفظ موضع الارتكاز.");
       onAssetUpdated?.(data.asset);
-      setMessage(anchorMode === "projectile" ? "تم حفظ نقطة وصول المقذوف على " + (target.name || target.id) : "تم حفظ موضع ظهور التأثير على " + (target.name || target.id));
+      setMessage(data.message || (anchorMode === "projectile" ? "تم حفظ نقطة وصول المقذوف على " + (target.name || target.id) : "تم حفظ موضع ظهور التأثير على " + (target.name || target.id)));
     } catch (error) { setMessage(error.message || "تعذر الحفظ."); }
     finally { setSaving(false); }
   }
