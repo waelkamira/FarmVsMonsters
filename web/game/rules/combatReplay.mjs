@@ -3,7 +3,7 @@ import { PHASE_ONE_ENERGY, PHASE_ONE_COMBAT_CONTRACT_VERSION, PHASE_ONE_WAVE_SIZ
 import { resolveMonsterArchetype } from "./combatSimulation.mjs";
 import { validateCombatEventLog } from "./combatEventLog.mjs";
 
-export const PHASE_ONE_RULES_VERSION = `phase-one-v${PHASE_ONE_COMBAT_CONTRACT_VERSION}`;
+export const PHASE_ONE_RULES_VERSION = `phase-one-studio-v2`;
 const ENERGY_PICKUP_TTL_MS = 12000;
 export function createCombatReplayState() {
   return Object.freeze({ energy: PHASE_ONE_ENERGY.initial, plants: Object.freeze([]), pickups: Object.freeze([]), monsters: Object.freeze([]), nextMonsterSequence: 1, currentWave: 1, spawnedInWave: 0, nextPickupSequence: 1, appliedEvents: 0, lastTick: 0 });
@@ -104,7 +104,7 @@ export function applyCombatReplayEvent(state, event) {
   if (event.type === "monster_bite") {
     const payload = event.payload ?? {};
     const monsterIndex = state.monsters.findIndex((monster) => monster.id === payload.monsterId && monster.alive);
-    const plantIndex = state.plants.findIndex((plant) => plant.alive && PHASE_ONE_PLANTS[plant.type]?.blocksMonsters && plant.col === payload.plantCol && plant.row === payload.plantRow);
+    const plantIndex = state.plants.findIndex((plant) => plant.alive && plant.combatProfile?.mode === "blocker" && plant.col === payload.plantCol && plant.row === payload.plantRow);
     if (monsterIndex < 0) return fail(state, "MONSTER_NOT_ALIVE", event);
     if (plantIndex < 0) return fail(state, "BITE_TARGET_NOT_ALIVE_BLOCKER", event);
     const monster = state.monsters[monsterIndex];
