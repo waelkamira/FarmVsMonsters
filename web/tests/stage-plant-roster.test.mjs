@@ -22,8 +22,8 @@ test("legacy aliases and canonical IDs are treated as the same plant", () => {
 
 test("different plants can still be added to the same stage", () => {
   const hazelnut = { id: "hazelnut", count: 1 };
-  const radish = { id: "pineapple", count: 1 };
-  const entries = addStagePlantOnce([hazelnut], radish);
+  const pineapple = { id: "pineapple", count: 1 };
+  const entries = addStagePlantOnce([hazelnut], pineapple);
 
   assert.equal(entries.length, 2);
   assert.equal(hasStagePlant(entries, "pineapple"), true);
