@@ -966,3 +966,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Radish projectiles travel horizontally within their firing lane; they no longer interpolate toward adjacent lanes.
 - Projectile collision is restricted to monsters whose lane exactly matches the projectile's lane, preventing cross-lane damage.
 - Verification: source updated on `main`; browser gameplay and build/tests have not been run in this change.
+
+## 2026-11-29 — Pause settings scene startup
+
+- Fixed the battle settings shortcut opening the wrong overlay state. The old code called `ScenePlugin.launch()` and immediately mutated/drew the PauseScene before Phaser had processed the queued launch; the scene's later `create()` then reset the mode to the standard pause menu.
+- Settings now travels as `Scene.launch("PauseScene", { menuMode: "settings" })` data and is resolved inside `PauseScene.create(data)`, when the scene is actually being created. Normal pause launches still default to the pause menu; unsupported modes also fall back safely.
+- Added regression coverage for default/valid/invalid launch modes and for passing the settings mode through the Phaser launch lifecycle.
+- Phaser 3.90 documents that `create(data)` receives the data passed to scene add/start operations. Browser verification remains required for the visible settings overlay.
