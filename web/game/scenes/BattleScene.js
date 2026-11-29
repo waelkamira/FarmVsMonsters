@@ -90,7 +90,6 @@ export default class BattleScene extends Scene {
     });
     this.load.image("farm-battlefield", "/assets/backgrounds/farm-battlefield-clean.svg");
     this.load.image("seed-card", "/assets/items/ui/ui-seed-card.png");
-    this.load.image("mushroom-card", "/assets/items/ui/ui-mushroom-card.png");
     this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
     // FarmVsMonsters top HUD artwork. The dedicated mushroom currency icon
@@ -853,18 +852,16 @@ export default class BattleScene extends Scene {
 
     // Mushroom energy counter: use the new carved-wood frame and keep
     // the live energy number as text so it remains crisp at every resolution.
-    this.mushroomBank = this.add.container(83, 31).setDepth(43);
-    const mushroomFrame = this.textures.exists("hud-currency-frame")
+    this.energyBank = this.add.container(83, 31).setDepth(43);
+    const energyFrame = this.textures.exists("hud-currency-frame")
       ? this.add.image(0, 0, "hud-currency-frame").setDisplaySize(150, 58)
-      : this.add.image(0, 0, "mushroom-card").setDisplaySize(112, 96);
-    const mushroomIcon = this.textures.exists("mushroom-character")
-      ? this.add.image(-48, 0, "mushroom-character").setDisplaySize(27, 27)
-      : this.add.text(-48, 0, "🍄", { fontFamily: "Arial", fontSize: "25px" }).setOrigin(0.5);
+      : this.add.rectangle(0, 0, 112, 54, 0x315b3c, 0.88).setStrokeStyle(2, 0xd9efb2, 0.9);
+    const energyIcon = this.add.text(-48, 0, "✦", { fontFamily: "Arial", fontSize: "27px", color: "#fff2a8" }).setOrigin(0.5);
     this.energyValueText = this.add.text(15, 0, String(this.energy), {
       fontFamily: "Arial", fontSize: "20px", color: "#fff2a8", fontStyle: "bold",
       stroke: "#39240f", strokeThickness: 3, resolution: 2
     }).setOrigin(0.5);
-    this.mushroomBank.add([mushroomFrame, mushroomIcon, this.energyValueText]);
+    this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
 
     // Compact secondary counters. The farmhouse health counter uses its
     // dedicated uploaded icon; all values remain live Phaser text objects.
@@ -1766,10 +1763,15 @@ export default class BattleScene extends Scene {
       }
       addLabel(0, 435, locale === "ar" ? "ستُفتح المراحل التالية بعد إكمال المغامرات السابقة." : "Complete earlier adventures to unlock later stages.", 13, "#ffffff");
     } else if (this.collectionMenuTab === "plants") {
-      addLabel(0, -8, locale === "ar" ? "النباتات المتاحة وأسعار الطاقة" : "Available plants and their energy costs", 17);
-      addRow(155, "mushroom-character", locale === "ar" ? "فطر الطاقة" : "Energy Mushroom", "50 " + (locale === "ar" ? "طاقة" : "ENERGY"));
-      addLabel(0, 260, locale === "ar" ? "النباتات الجديدة ستظهر هنا لاحقاً مع سعر الشراء بالنقود." : "New plants and coin purchase prices will appear here later.", 14, "#ffffff");
-      addLabel(0, 320, locale === "ar" ? "الشراء غير مفعّل حالياً؛ هذان النباتان متاحان للزراعة مباشرة." : "Purchases are not enabled yet; both plants are already available.", 13, "#ffffff");
+      addLabel(0, -8, locale === "ar" ? "نباتات مكتبة Studio" : "Studio plant library", 17);
+      const plants = (this.studioPlants || []).filter(plant => plant.combat?.mode);
+      plants.slice(0, 5).forEach((plant, index) => {
+        const mode = plant.combat.mode;
+        const detail = (plant.combat.energyCost + " " + (locale === "ar" ? "طاقة" : "ENERGY")) + " · " + mode.toUpperCase();
+        addRow(45 + index * 82, plant.textureKey, locale === "ar" ? (plant.nameAr || plant.name || plant.id) : (plant.name || plant.id), detail);
+      });
+      if (!plants.length) addLabel(0, 155, locale === "ar" ? "لا توجد نباتات جاهزة منشورة من Studio." : "No battle-ready Studio plants are published yet.", 15);
+      addLabel(0, 440, locale === "ar" ? "الهوية والقدرات والتكلفة والتوفر تُدار حصرياً من Studio." : "Plant identity, abilities, cost and availability are managed only in Studio.", 12, "#ffffff");
     } else if (this.collectionMenuTab === "coins") {
       if (this.textures.exists("treasure-cave-menu")) {
         content.add(this.add.image(0, 115, "treasure-cave-menu").setDisplaySize(610, 310));
@@ -1778,7 +1780,7 @@ export default class BattleScene extends Scene {
         addLabel(0, 60, locale === "ar" ? "مغارة الكنز — بانتظار رسم المغارة" : "TREASURE CAVE — ARTWORK PENDING", 18);
       }
       addLabel(0, 185, (locale === "ar" ? "رصيدك الحالي: " : "CURRENT BALANCE: ") + this.coins.toLocaleString() + "  🪙", 25, "#ffffff");
-      addLabel(0, 270, locale === "ar" ? "كل وحش 01 مهزوم يمنحك 8 نقود. ستُضاف آلية شراء النباتات لاحقاً." : "Each defeated Monster 01 awards 8 coins. Plant purchases will be added later.", 13, "#ffffff");
+      addLabel(0, 270, locale === "ar" ? "كل وحش 01 مهزوم يمنحك 8 نقود. ستُضاف آلية شراء النباتات لاحقاً." : "Each defeated Monster 01 awards 8 coins. Plant content and availability are managed only in Studio.", 13, "#ffffff");
     } else {
       addLabel(0, -8, locale === "ar" ? "دليل الوحوش — نقاط الصحة وقوة الهجوم" : "Monster field guide — health and attack strength", 17);
       addRow(55, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 69 + 4 لكل موجة · الضرر: 16" : "HP: 69 + 4 per wave · Damage: 16"));
