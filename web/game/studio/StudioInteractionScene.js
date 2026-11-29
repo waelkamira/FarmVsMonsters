@@ -97,7 +97,7 @@ export default class StudioInteractionScene extends Scene {
     for (let index = start; index <= end; index += 1) {
       const frameName = "studio-frame-" + hash(path + ":" + rows + ":" + columns + ":" + index);
       if (!texture.has(frameName)) texture.add(frameName, 0, (index % columns) * frameWidth, Math.floor(index / columns) * frameHeight, frameWidth, frameHeight);
-      frames.push({ key: source, frame: frameName });
+      frames.push({ key: source, frame: frameName, ...(Array.isArray(clip?.frameDurationsMs) && Number.isFinite(Number(clip.frameDurationsMs[index - start])) ? { duration: Number(clip.frameDurationsMs[index - start]) } : {}) });
     }
     if (!frames.length) return null;
     if (!this.anims.exists(animationKey)) {
@@ -146,9 +146,12 @@ export default class StudioInteractionScene extends Scene {
       const texture = path ? this.texturesBySource.get(path) : null;
       const projectileScale = clamp(Number(data.attacker.combat.projectileSizePercent ?? 100) / 100, 0.25, 2);
       if (texture && this.textures.exists(texture)) {
-        const frame = this.textures.getFrame(texture);
+        const projectileClip = { rows: projectile?.rows || 1, columns: projectile?.columns || 1, frameCount: projectile?.frameCount || 1, fps: projectile?.fps || 12, loop: true, startFrame: 0, endFrame: Math.max(0, Number(projectile?.frameCount || 1) - 1) };
+        const projectileInfo = this.makeFrames(projectile || {}, projectileClip, path, "studio-projectile-" + hash(data.attacker.id) + "-" + hash(path));
+        const frame = this.textures.getFrame(texture, projectileInfo?.firstFrame);
         const width = Math.min(38, 28 * (frame.realWidth / Math.max(1, frame.realHeight)));
-        this.projectileSprite = this.add.image(190, 190, texture).setDisplaySize(width * projectileScale, 28 * projectileScale).setDepth(3).setVisible(false);
+        this.projectileSprite = this.add.sprite(190, 190, texture, projectileInfo?.firstFrame).setDisplaySize(width * projectileScale, 28 * projectileScale).setDepth(3).setVisible(false);
+        if (projectileInfo && this.anims.exists(projectileInfo.animationKey)) this.projectileSprite.play(projectileInfo.animationKey);
       } else {
         const color = /^#[0-9a-f]{6}$/i.test(data.attacker.combat.projectileEffectColor || "") ? Number.parseInt(data.attacker.combat.projectileEffectColor.slice(1), 16) : 0xffc247;
         this.projectileSprite = this.add.circle(190, 190, 11 * projectileScale, color, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1).setDepth(3).setVisible(false);
@@ -172,7 +175,11 @@ export default class StudioInteractionScene extends Scene {
     const data = this.previewData || {};
     const attacker = this.attacker, defender = this.defender;
     if (!attacker || !defender) return;
-    const attackDuration = Math.max(450, Number(attacker.asset.combat?.cooldownMs) || 900);
+    const attackClip = attacker.asset.animationProfile?.attack;
+    const authoredAttackDuration = Array.isArray(attackClip?.frameDurationsMs)
+      ? attackClip.frameDurationsMs.reduce((sum, duration) => sum + Number(duration || 0), 0)
+      : ((Math.max(1, Number(attackClip?.endFrame ?? 0) - Number(attackClip?.startFrame || 0) + 1) / Math.max(1, Number(attackClip?.fps) || 12)) * 1000);
+    const attackDuration = Math.max(450, Number(attacker.asset.combat?.cooldownMs) || 0, authoredAttackDuration);
     if (attacker.attackInfo && this.anims.exists(attacker.attackInfo.animationKey)) attacker.sprite.play(attacker.attackInfo.animationKey);
     else this.tweens.add({ targets: attacker.sprite, x: attacker.x + attacker.direction * 30, duration: 180, yoyo: true, repeat: 0, hold: 240 });
     const attackerEffects = Array.isArray(attacker.asset.effects) ? attacker.asset.effects : [];
