@@ -2494,22 +2494,20 @@ export default class BattleScene extends Scene {
   plantSelected(col, row, type, returnPosition = null) {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type) && !studioPlant) return;
-    const stagePlantEntry = this.stagePlantEntries.find(entry => (STAGE_PLANT_ALIASES[entry.id] || entry.id) === type);
+    const studioProfile = studioPlant?.combat;
+    if (!studioProfile) {
+      this.setMessage("هذه النبتة غير مسجلة أو غير مكتملة في مكتبة Studio.");
+      return;
+    }
+    const stagePlantEntry = this.stagePlantEntries.find(entry => entry.id === type);
     if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
       this.setMessage(stagePlantEntry
-        ? "هذه النبتة مقفولة في إعدادات المرحلة. افتحها من استديو إدارة نباتات المراحل."
-        : "هذه النبتة غير موجودة في تشكيلة المرحلة. أضفها من استديو إدارة نباتات المراحل.");
+        ? "هذه النبتة مقفولة في إعدادات المرحلة. افتحها من Studio."
+        : "هذه النبتة غير موجودة في تشكيلة المرحلة. أضفها من Studio.");
       return;
     }
     if (stagePlantEntry && this.plants.filter(plant => plant.type === type).length >= stagePlantEntry.count) {
       this.setMessage("وصلت إلى الحد الأقصى لهذه النبتة في المرحلة: " + stagePlantEntry.count + ".");
-      return;
-    }
-    // A configured stage roster is authoritative: its per-stage unlocked flag
-    // replaces campaign progression for this stage, in both preview and release.
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
-      this.setMessage("This plant is locked. Complete its campaign stage to unlock it.");
       return;
     }
     const placement = resolvePlantPlacement({
@@ -2527,20 +2525,12 @@ export default class BattleScene extends Scene {
       return;
     }
     this.recordCombatEvent("plant_placed", { type, col, row });
-    const configs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG, "electric-mushroom": ELECTRIC_MUSHROOM_CONFIG };
-    const studioProfile = studioPlant?.combat;
-    const config = configs[type] || (studioProfile ? {
+    const config = {
       cost: studioProfile.energyCost,
-      plantingEnergyCost: studioProfile.energyCost,
       seedPacketRechargeMs: studioProfile.cooldownMs,
-      hp: studioProfile.hp,
-      cooldownMs: studioProfile.cooldownMs,
-      projectileDamage: studioProfile.damage,
-      projectileSpeed: studioProfile.projectileSpeed,
-      projectileCollisionRadius: studioProfile.projectileCollisionRadius,
       productionInterval: studioProfile.energyIntervalMs,
       energy: studioProfile.energyAmount
-    } : null);
+    };
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
