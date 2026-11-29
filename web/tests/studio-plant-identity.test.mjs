@@ -51,3 +51,14 @@ test("legacy stage entries using an asset alias still resolve to the canonical p
   assert.equal(byId.get("hazelnut-level-1").name, "البندق");
   assert.equal(byId.get("hazelnut-level-1").id, "hazelnut");
 });
+
+import { readFileSync } from "node:fs";
+const battleSceneSource = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+
+test("BattleScene resolves Studio asset IDs and stage roster aliases through the shared identity map", () => {
+  assert.match(battleSceneSource, /import \{ canonicalPlantId \} from "\.\.\/studio\/plantIdentity\.mjs"/);
+  assert.doesNotMatch(battleSceneSource, /STAGE_PLANT_ALIASES/);
+  assert.match(battleSceneSource, /studioPlantMap\.set\(runtimeType/);
+  assert.match(battleSceneSource, /canonicalPlantId\(entry\.id\)/);
+  assert.match(battleSceneSource, /plant\.runtimeType \|\| canonicalPlantId\(plant\.id\)/);
+});
