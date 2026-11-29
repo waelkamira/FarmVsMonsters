@@ -19,6 +19,8 @@ test("asset details mount the interaction lab for plants and monsters", () => {
   assert.match(lab, /EffectPicker key=/);
   assert.match(lab, /onAssetUpdated/);
   assert.match(lab, /operation:\s*"set-effect-anchors"/);
+  assert.match(lab, /affectedIds/);
+  assert.match(lab, /new Set\(affectedIds/);
   assert.match(lab, /getEffect\(id\)\?\.trigger === "hit"/);
   assert.match(lab, /getEffect\(id\)\?\.trigger === "damaged"/);
   assert.match(lab, /showAnchorEditor=\{false\}/);
