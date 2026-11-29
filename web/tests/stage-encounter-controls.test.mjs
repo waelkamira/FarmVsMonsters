@@ -130,10 +130,10 @@ test("battle seed bank uses the configured stage roster instead of campaign unlo
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
  assert.match(battle,/stageAllowedTypes\.has\(type\)/);
- assert.match(battle, /"hazelnut-level-1": "hazelnut"/);
+ assert.match(battle, /canonicalPlantId\(entry\.id\)/);
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
  assert.match(battle,/requestedLoadout\.filter\(\(type\) => availableTypes\.has\(type\)\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\) \{/);
+ assert.match(battle,/if \(!this\.stagePlantRosterConfigured \|\| !studioPlant\)/);
 });
 
 
@@ -155,9 +155,9 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(selection,/studioPlaytest \? "&studioPlaytest=1" : ""/);
  assert.match(battle,/get\("studioPlaytest"\) === "1"/);
  assert.match(battle,/stagePlantRosterConfigured/);
- assert.match(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant/);
- assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
+ assert.match(battle,/!this\.stagePlantRosterConfigured \|\| !studioPlant\?\.combat/);
+ assert.match(battle,/!stagePlantEntry \|\| stagePlantEntry\.unlocked === false/);
+ assert.match(battle,/if \(!this\.stagePlantRosterConfigured \|\| !studioPlant\?\.combat\)/);
  assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
 });
 
