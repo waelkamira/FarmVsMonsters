@@ -95,8 +95,6 @@ export default function StageOneSeedSelectionPage() {
         ? [...plantMap.values()].filter(plant => visibleStageEntries.some(entry => canonicalPlantId(entry.id) === canonicalPlantId(plant.id)))
         : [...plantMap.values()];
       setPlantCatalog(nextPlants);
-      const unlocked = [];
-      // Unlocks are authored by the Studio stage roster.
       const stageUnlockedIds = useStageRoster
         ? visibleStageEntries.filter(entry => entry.unlocked !== false).map(entry => canonicalPlantId(entry.id))
         : [];
@@ -118,11 +116,11 @@ export default function StageOneSeedSelectionPage() {
         const defaultStudioPlants = studioPlants.map((plant) => plant.id);
         const authoredDefaults = useStageRoster
           ? stageUnlockedIds.filter((id) => availableIds.has(id))
-          : [...[].filter((id) => availableIds.has(id)), ...defaultStudioPlants.filter((id) => availableIds.has(id))];
+          : defaultStudioPlants.filter((id) => availableIds.has(id));
         setSelected([...new Set([...authoredDefaults, ...validSaved])].slice(0, MAX_SEEDS));
       } catch {
         const availableIds = new Set(nextPlants.map((plant) => plant.id));
-        setSelected([...new Set([...(publishedStage ? stageUnlockedIds : []).filter((id) => availableIds.has(id)), ...(isStudioPlaytest ? studioPlants.map((plant) => plant.id).filter((id) => availableIds.has(id)) : [])])].slice(0, MAX_SEEDS));
+        setSelected([...new Set([...(useStageRoster ? stageUnlockedIds : studioPlants.map(plant => plant.id)).filter((id) => availableIds.has(id))])].slice(0, MAX_SEEDS));
       }
       } catch (error) {
         if (active) setStageSettingsError(error?.message || "تعذر تحميل إعدادات المرحلة. أعد المحاولة قبل بدء المعركة.");
@@ -209,7 +207,7 @@ export default function StageOneSeedSelectionPage() {
                 <strong>{ar ? plant.ar : plant.name}</strong>
                 <small>{ar ? plant.roleAr : plant.role}</small>
                 <span className="seed-select-cost">🍄 {plant.cost}</span>
-                {plant.required && !studioPlaytest && !stagePlantsConfigured && <em>{ar ? "أساسي" : "REQUIRED"}</em>}{plant.testing && <em className="seed-select-testing">{ar ? "اختبار محلي" : "LOCAL TEST"}</em>}
+                {plant.testing && <em className="seed-select-testing">{ar ? "اختبار محلي" : "LOCAL TEST"}</em>}
                 {!unlocked && <em className="seed-select-locked-label">{ar ? "مقفلة" : "LOCKED"}</em>}
               </button>
             );
