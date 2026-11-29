@@ -48,22 +48,21 @@ test("published plant and monster catalogs keep one unique canonical image per c
   assert.equal(monsterCatalog.monsters.find((item) => item.id === "01")?.path, "/assets/characters/monsters/01/01.png");
 });
 
-test("plant encyclopedia maps every current built-in plant sheet to its real art and first frame", () => {
-  for (const id of ["mango", "pineapple", "hazelnut", "snow-thrower", "electric-mushroom"]) {
-    assert.ok(catalog.includes(`"${id}"`), `missing catalog art mapping for ${id}`);
-  }
-  assert.match(catalog, /<SpriteThumbnail src=\{localIcon\} rows=\{3\} columns=\{3\} frameCount=\{9\}/);
+test("plant encyclopedia reads Studio image paths and crops frames from registry metadata", () => {
+  assert.match(read("../app/plants/page.js"), /fetch\("\\/assets\\/studio-plant-catalog\\.json"/);
+  assert.match(read("../app/plants/page.js"), /src=\{plant\.path\} rows=\{plant\.rows \|\| 1\}/);
+  assert.match(catalog, /<SpriteThumbnail src=\{image\} rows=\{rows\} columns=\{columns\} frameCount=\{frameCount\}/);
   assert.match(catalog, /SPRITE_SHEET_MONSTERS/);
-  assert.match(catalog, /rows=\{3\} columns=\{4\} frameCount=\{12\}/);
+  assert.doesNotMatch(catalog, /LOCAL_PLANT_ICONS|SPRITE_SHEET_PLANTS|electric-mushroom|radish/);
   assert.doesNotMatch(styles, /catalog-thumb-sprite-sheet/);
 });
 
-test("pre-battle seed packet cards use first-frame crops from the canonical image", () => {
-  for (const id of ["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]) {
-    assert.match(game, new RegExp(`id: "${id}".{0,180}frameCount: 9`));
-  }
+test("pre-battle seed packet cards use only stage assets from Studio", () => {
+  assert.match(game, /fetch\("\\/assets\\/studio-plant-catalog\\.json"/);
+  assert.match(game, /fetch\("\\/api\\/studio\\/assets\?catalog=testing"/);
+  assert.match(game, /canonicalPlantId\(item\.id\) === canonicalPlantId\(entry\.id\)/);
+  assert.doesNotMatch(game, /PLANT_PACKETS|STARTER_LOADOUT|radish|electric-mushroom/);
   assert.match(game, /<SpriteThumbnail src=\{plant\.image\}/);
-  assert.match(game, /image: asset\.path/);
   assert.match(stageSelect, /image: plant\.path/);
   assert.match(stageSelect, /spriteSheet: Boolean\(plant\.spriteSheet\)/);
   assert.match(styles, /\.seed-choice-art-media\.is-sprite-sheet\s*\{[^}]*background-repeat:no-repeat;[^}]*background-position:left top;/s);
@@ -82,7 +81,7 @@ test("Studio detail cards crop frame zero while the editor retains full animatio
 test("battlefield plant rendering registers and selects first frames for remaining sprite sheets", () => {
   assert.doesNotMatch(battle, /radish-level-1|radish/);
   assert.match(battle, /drawCatalogPlant\(type, x, y, row = 2\)/);
-  assert.match(battle, /this\.textures\.getFrame\(texture, \["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"\]\.includes\(type\) \? "0" : undefined\)/);
+  assert.match(battle, /this\.textures\.getFrame\(texture, \["pineapple", "hazelnut", "mango", "snow-thrower"\]\.includes\(type\) \? "0" : undefined\)/);
 });
 
 test("Studio API preserves published 3x3 grids for stage plant artwork", () => {
@@ -127,6 +126,7 @@ test("Studio roster falls back from the preview proxy to the same canonical sour
 });
 
 test("Studio roster resolves built-in image paths before proxy fallback", () => {
-  assert.match(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:assetImage\(asset,kind\)\}\)/);
-  assert.match(roster, /assetImage\(asset,kind\)/);
+  assert.match(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:assetImage\(asset\)\}\)/);
+  assert.match(roster, /assetImage\(asset\)/);
+  assert.doesNotMatch(roster, /BUILT_INS|BUILTIN_IMAGES|radish|electric-mushroom/);
 });
