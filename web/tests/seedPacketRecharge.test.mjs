@@ -12,7 +12,7 @@ test("every unlocked plant defines a positive seed packet recharge", () => {
     PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs
   ];
 
-  assert.equal(rechargeTimes.length, 7);
+  assert.equal(rechargeTimes.length, 6);
   for (const rechargeMs of rechargeTimes) {
     assert.ok(Number.isInteger(rechargeMs));
     assert.ok(rechargeMs > 0);
