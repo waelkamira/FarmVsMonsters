@@ -23,7 +23,7 @@ function AnimatedCharacter({ asset, playing, attacking, label }) {
   },[src,rows,columns,start,frame]);
   return <div className="studio-interaction-character"><canvas ref={canvasRef} role="img" aria-label={label} /><b>{asset.name||asset.id}</b></div>;
 }
-\n/** Lightweight, asset-driven interaction preview shell for Studio asset details. */
+/** Lightweight, asset-driven interaction preview shell for Studio asset details. */
 export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) {
   const oppositeType = asset.type === "plant" ? "monster" : "plant";
   const candidates = useMemo(() => (assets || []).filter((item) => item.type === oppositeType && item.id !== asset.id && item.status !== "archived" && item.assetAvailability !== "awaiting-upload" && item.path), [assets, oppositeType, asset.id]);
