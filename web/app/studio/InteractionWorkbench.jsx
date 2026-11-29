@@ -5,8 +5,8 @@ import EffectPicker from "./EffectPicker.jsx";
 
 function AnimatedCharacter({ asset, playing, attacking, label }) {
   const canvasRef = useRef(null);
-  const stateClip = attacking ? null : asset.stateAnimations?.hurt;
-  const baseClip = attacking ? (asset.animationProfile?.attack || asset.animationProfile?.idle) : (asset.animationProfile?.idle);
+  const stateClip = !attacking && playing ? asset.stateAnimations?.hurt : null;
+  const baseClip = attacking && playing ? (asset.animationProfile?.attack || asset.animationProfile?.idle) : (asset.animationProfile?.idle);
   const source = stateClip || baseClip || {};
   const src = stateClip?.previewUrl || stateClip?.path || asset.previewUrl || asset.path || "";
   const rows = Math.max(1, Number(stateClip?.rows || asset.rows) || 1);
