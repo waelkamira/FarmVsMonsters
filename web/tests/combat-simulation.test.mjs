@@ -179,7 +179,7 @@ test("lane blocker selection honors explicit defensive capability and chooses th
     plants: [{ plant: pumpkinBlocker, localX: -0.25 }],
     row: 2, monsterLocalX: 0
   }), pumpkinBlocker);
-  const justPassed = { type: "pumpkin", row: 2, alive: true, id: "overlapped" };
+  const justPassed = { type: "pumpkin", row: 2, alive: true, blocksMonsters: true, id: "overlapped" };
   assert.equal(selectLaneBlocker({
     plants: [{ plant: justPassed, localX: 3 }],
     row: 2, monsterLocalX: 0, maxOvershoot: 4
@@ -414,9 +414,10 @@ test("spawn composition stays fixed and validates only campaign-wide spawn indic
 });
 
 
-test("Snow Thrower placement uses its approved cost, health and lane rules", () => {
+test("Snow Thrower placement uses the Studio profile cost, health and lane rules", () => {
   const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "snow-thrower", col: 2, row: 3, columns: 8, rows: 5
+    energy: 150, plants: [], type: "snow-thrower", col: 2, row: 3, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 90, hp: 150, mode: "projectile" }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 60);
@@ -430,13 +431,16 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
   assert.throws(() => resolveMonsterFreezeStep(100, -1), /INVALID_MONSTER_FREEZE_STEP/);
 });
 
-test("Phaser registers Snow Thrower assets and freezes monsters without HP damage", () => {
-  assert.match(scene, /snow-thrower-level-1/);
-  assert.match(scene, /Snow-thrower-bomb-level-1\.png/);
-  assert.match(scene, /characters\/monsters\/01\/01\.png/);
+test("Phaser applies Studio-configured projectile freeze without a hardcoded Snow Thrower branch", () => {
+  const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
+  const snow = registry.assets.find(asset => asset.id === "snow-thrower-level-1");
+  assert.equal(snow.combat.freezeProjectile, true);
+  assert.equal(snow.combat.freezeDurationMs, 2600);
+  assert.equal(snow.combat.projectile.managed, true);
+  assert.match(scene, /profile\.freezeProjectile === true/);
   assert.match(scene, /this\.freezeMonster\(hit\)/);
-  assert.match(scene, /monster\.freezeStage = Math\.min\(5, \(monster\.freezeStage \|\| 0\) \+ 1\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
+  assert.doesNotMatch(scene, /snow-thrower-level-1|Snow-thrower-bomb-level-1\.png/);
 });
 
 test("Studio plant profiles allow a new plant to use configured placement and its recorded refund", () => {
@@ -449,7 +453,7 @@ test("Studio plant profiles allow a new plant to use configured placement and it
   assert.equal(placed.energy, 88);
   assert.deepEqual(placed.plant, {
     type: "bamboo-level-1", col: 3, row: 2, hp: 230,
-    alive: true, energyCost: 62
+    alive: true, energyCost: 62, blocksMonsters: false, combatMode: "projectile"
   });
   const uprooted = resolvePlantUproot({ energy: 88, plant: placed.plant });
   assert.deepEqual(uprooted, {
