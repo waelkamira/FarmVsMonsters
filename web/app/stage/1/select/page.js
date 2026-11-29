@@ -7,17 +7,15 @@ import { useLocale, LanguageToggle } from "../../../LocaleProvider";
 import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 
 const PLANTS = [
-  { id: "radish", name: "Radish Level 1", ar: "الفجل المستوى الأول", role: "Lane attacker", roleAr: "مهاجم للمسار", cost: 35, image: "/assets/plants/radish-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
   { id: "mushroom", name: "Energy Mushroom", ar: "فطر الطاقة", role: "Energy producer · Required", roleAr: "منتج الطاقة · أساسي", cost: 50, image: "/assets/plants/mushroom.png", required: true },
   { id: "pumpkin", name: "Pumpkin", ar: "اليقطين", role: "Heavy blocker", roleAr: "حاجز دفاعي", cost: 75, image: "/assets/plants/pumpkin.png" },
   { id: "pineapple", name: "Pineapple L1", ar: "الأناناس L1", role: "Arcing bomb attacker", roleAr: "قاذف قنابل مقوسة", cost: 70, image: "/assets/plants/pineapple-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
   { id: "hazelnut", name: "Hazelnut L1", ar: "البندق L1", role: "Arcing bomb attacker", roleAr: "قاذف قنابل مقوسة", cost: 65, image: "/assets/plants/hazelnut-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
   { id: "mango", name: "Mango L1", ar: "المانجو L1", role: "Arcing bomb attacker", roleAr: "قاذف قنابل مقوسة", cost: 70, image: "/assets/plants/mango-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
   { id: "snow-thrower", name: "Snow Thrower L1", ar: "قاذف الثلج L1", role: "Freeze support", roleAr: "دعم بالتجميد", cost: 90, image: "/assets/plants/Snow-thrower-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
-  { id: "electric-mushroom", name: "Electric Mushroom L1", ar: "الفطر الكهربائي L1", role: "Electric lane attacker", roleAr: "مهاجم كهربائي للمسار", cost: 85, image: "/assets/plants/Electric-mushroom-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
 ];
 
-const STARTER_LOADOUT = ["radish", "mushroom"];
+const STARTER_LOADOUT = ["mushroom", "pineapple"];
 const MAX_SEEDS = 6;
 
 export default function StageOneSeedSelectionPage() {
@@ -98,7 +96,7 @@ export default function StageOneSeedSelectionPage() {
       }));
       const plantMap = new Map([...PLANTS, ...studioPlants].map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
-      const plantAliases = {radish:["radish","radish-level-1"],mushroom:["mushroom","energy-mushroom"],pumpkin:["pumpkin","pumpkin-level-1"],pineapple:["pineapple","pineapple-level-1"],hazelnut:["hazelnut","hazelnut-level-1"],mango:["mango","mango-level-1"],"snow-thrower":["snow-thrower","snow-thrower-level-1"],"electric-mushroom":["electric-mushroom","electric-mushroom-level-1"]};
+      const plantAliases = {mushroom:["mushroom","energy-mushroom"],pumpkin:["pumpkin","pumpkin-level-1"],pineapple:["pineapple","pineapple-level-1"],hazelnut:["hazelnut","hazelnut-level-1"],mango:["mango","mango-level-1"],"snow-thrower":["snow-thrower","snow-thrower-level-1"]};
       const publishedStage = configuredStage?.published === true && configuredStage?.plantsConfigured === true;
       const stageRosterConfigured = configuredStage?.plantsConfigured === true;
       const useStageRoster = stageRosterConfigured && (publishedStage || isStudioPlaytest || stageSettings?.localPlaytest === true);
@@ -215,9 +213,9 @@ export default function StageOneSeedSelectionPage() {
               >
                 <span className="seed-select-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
                 <span
-                  className={"seed-select-art" + ((["radish", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet) ? " is-sprite-sheet" : "")}
+                  className={"seed-select-art" + ((["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet) ? " is-sprite-sheet" : "")}
                   style={(["radish", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet)
-                    ? { aspectRatio: plant.id === "radish" ? "302 / 359" : "1 / 1" }
+                    ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
                   {(plant.spriteSheet && Number(plant.frameCount)>1) ? <span aria-hidden="true" className="seed-select-first-frame" style={{backgroundImage:"url("+JSON.stringify(plant.image)+")",backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%",backgroundPosition:"left top"}}/> : <img src={plant.image} alt="" />}
