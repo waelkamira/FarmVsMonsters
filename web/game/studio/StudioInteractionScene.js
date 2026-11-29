@@ -124,7 +124,6 @@ export default class StudioInteractionScene extends Scene {
 
   buildPreview(token) {
     if (token !== this.previewToken || !this.sys.isActive()) return;
-    this.stopSequence();
     this.previewContainer = this.add.container(0, 0);
     const data = this.previewData || {};
     const plantAttacks = data.direction !== "monster-attacks";
