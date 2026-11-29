@@ -63,7 +63,7 @@ export default function StageOneSeedSelectionPage() {
       setStudioPlaytest(isStudioPlaytest);
       // Draft assets are visible only inside an authenticated Studio playtest.
       const testing = isStudioPlaytest ? testingCatalog : testingCatalog.filter(plant => plant.status === "testing");
-      const studioPlants = [...published, ...testing].map((plant) => ({
+      const studioPlants = [...published, ...testing].filter(plant => Boolean(plant.combat?.mode)).map((plant) => ({
         id: plant.id,
         name: plant.name || plant.id,
         ar: plant.nameAr || plant.name || plant.id,
