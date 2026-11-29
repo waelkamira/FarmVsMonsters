@@ -16,6 +16,8 @@ const LIMITS = Object.freeze({
   projectileSpeed: [60, 1200],
   projectileHeight: [-300, 300],
   projectileRotation: [-360, 360],
+  projectileRotationOffset: [-360, 360],
+  projectileRotationSmoothing: [0, 100],
   projectileCollisionRadius: [4, 100],
   projectileSizePercent: [25, 200],
   energyAmount: [1, 100],
@@ -44,6 +46,10 @@ export function createStudioPlantCombatProfile({
   projectileHeight = 0,
   projectileEffectColor = "#ffc247",
   projectileRotation = 0,
+  projectileRotationMode = "auto",
+  projectileRotationOffset = 0,
+  projectileRotationSmoothing = 35,
+  projectileRotationKeyframes = null,
   projectileTrajectoryType = "arc",
   projectilePathPoints = null,
   projectileCurveX = 0,
@@ -99,6 +105,18 @@ export function createStudioPlantCombatProfile({
     projectileHeight: boundedNumber(projectileHeight, "projectileHeight", 0),
     projectileEffectColor: (() => { const color = String(projectileEffectColor ?? "#ffc247").trim().toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(color)) throw new RangeError("Invalid plant setting: projectileEffectColor must be a six-digit hex color."); return color; })(),
     projectileRotation: boundedNumber(projectileRotation, "projectileRotation", 0),
+    projectileRotationMode: (() => { const value = String(projectileRotationMode || "auto"); if (!["fixed","auto","keyframed"].includes(value)) throw new RangeError("Invalid projectile rotation mode."); return value; })(),
+    projectileRotationOffset: boundedNumber(projectileRotationOffset, "projectileRotationOffset", 0),
+    projectileRotationSmoothing: boundedNumber(projectileRotationSmoothing, "projectileRotationSmoothing", 35),
+    projectileRotationKeyframes: (() => {
+      if (projectileRotationKeyframes == null) return [{ progress: 0, angle: 0 }, { progress: 1, angle: 0 }];
+      if (!Array.isArray(projectileRotationKeyframes) || projectileRotationKeyframes.length < 2 || projectileRotationKeyframes.length > 12) throw new RangeError("Projectile rotation needs 2–12 keyframes.");
+      const frames = projectileRotationKeyframes.map(frame => ({ progress: Number(frame.progress), angle: Number(frame.angle) }));
+      if (frames.some(frame => !Number.isFinite(frame.progress) || frame.progress < 0 || frame.progress > 1 || !Number.isFinite(frame.angle) || frame.angle < -360 || frame.angle > 360)) throw new RangeError("Invalid projectile rotation keyframe.");
+      frames.sort((a,b) => a.progress-b.progress);
+      if (frames[0].progress !== 0 || frames[frames.length-1].progress !== 1 || frames.some((frame,index)=>index>0 && frame.progress-frames[index-1].progress<0.001)) throw new RangeError("Projectile rotation keyframes must span 0 to 1 with unique progress values.");
+      return frames;
+    })(),
     projectileTrajectoryType: (() => { const value = String(projectileTrajectoryType || "arc"); if (!["straight","arc","sine","bezier","custom"].includes(value)) throw new RangeError("Invalid projectile trajectory type."); return value; })(),
     projectilePathPoints: projectilePathPoints == null ? null : normalizeProjectilePathPoints(projectilePathPoints),
     projectileCurveX: Math.max(-180, Math.min(180, Math.round(Number(projectileCurveX) || 0))),

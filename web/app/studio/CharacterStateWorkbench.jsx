@@ -60,6 +60,10 @@ function appendExistingCombat(form, asset) {
     projectileHeight: String(combat.projectileHeight ?? 0),
     projectileEffectColor: combat.projectileEffectColor || "#ffc247",
     projectileRotation: String(combat.projectileRotation ?? 0),
+    projectileRotationMode: combat.projectileRotationMode || "auto",
+    projectileRotationOffset: String(combat.projectileRotationOffset ?? 0),
+    projectileRotationSmoothing: String(combat.projectileRotationSmoothing ?? 35),
+    projectileRotationKeyframes: JSON.stringify(combat.projectileRotationKeyframes || [{ progress: 0, angle: 0 }, { progress: 1, angle: 0 }]),
     projectileTrajectoryType: combat.projectileTrajectoryType || "arc",
     projectilePathPoints: JSON.stringify(combat.projectilePathPoints || null),
     projectileCurveX: String(combat.projectileCurveX ?? 0),
@@ -92,6 +96,13 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const [loop, setLoop] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [rotationMode, setRotationMode] = useState(asset.combat?.projectileRotationMode || "auto");
+  const [rotationFixedAngle, setRotationFixedAngle] = useState(Number(asset.combat?.projectileRotation ?? 0));
+  const [rotationOffset, setRotationOffset] = useState(Number(asset.combat?.projectileRotationOffset ?? 0));
+  const [rotationSmoothing, setRotationSmoothing] = useState(Number(asset.combat?.projectileRotationSmoothing ?? 35));
+  const [rotationKeyframes, setRotationKeyframes] = useState(asset.combat?.projectileRotationKeyframes || [{ progress: 0, angle: 0 }, { progress: 1, angle: 0 }]);
+  const [rotationKeyProgress, setRotationKeyProgress] = useState(0.5);
+  const [rotationKeyAngle, setRotationKeyAngle] = useState(0);
   const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   const states = asset.stateAnimations || {};
   const selectedStateData = states[selectedState] || null;
@@ -187,6 +198,27 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
     return () => { active = false; };
   }, [file]);
 
+  async function saveProjectileRotation() {
+    if (asset.type !== "plant" || asset.combat?.mode !== "projectile") return;
+    setBusy(true); setMessage("");
+    try {
+      const form = new FormData();
+      appendExistingCombat(form, asset);
+      form.set("projectileRotationMode", rotationMode);
+      form.set("projectileRotation", String(rotationFixedAngle));
+      form.set("projectileRotationOffset", String(rotationOffset));
+      form.set("projectileRotationSmoothing", String(rotationSmoothing));
+      form.set("projectileRotationKeyframes", JSON.stringify(rotationKeyframes));
+      const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذر حفظ إعدادات دوران القذيفة.");
+      onSaved?.(data.asset);
+      setMessage("تم حفظ إعدادات دوران القذيفة وتطبيقها على بيانات الأصل.");
+    } catch (error) {
+      setMessage(error.message || "فشل حفظ إعدادات دوران القذيفة.");
+    } finally { setBusy(false); }
+  }
+
   async function saveStateAnimation() {
     if (!file) { setMessage("اختر Sprite Sheet لحالة الشخصية أولاً."); return; }
     if (grid.rows * grid.columns !== grid.frameCount) { setMessage("تقسيم الإطارات غير متطابق."); return; }
@@ -221,6 +253,23 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   return <section className="studio-detail-panel studio-character-workbench" data-testid="character-state-workbench">
     <div className="studio-workbench-heading"><div><small>CHARACTER ANIMATION LAB</small><h2>مختبر حركة وحالات الشخصية</h2></div><span>{asset.type === "monster" ? "مختبر الوحوش" : "مختبر النباتات"}</span></div>
     <p className="studio-detail-muted">اختبر إطارات الشخصية الأساسية أولاً، ثم جهّز Sprite Sheet منفصلاً لكل حالة وتأكّد من شكله وسرعته قبل اعتماد الأصل.</p>
+    {asset.type === "plant" && asset.combat?.mode === "projectile" && <section className="studio-state-stage" data-testid="projectile-rotation-controls">
+      <div className="studio-state-section-head"><h3>توجيه دوران القذيفة</h3><span>يُطبّق في Studio وPhaser</span></div>
+      <p className="studio-detail-muted">اجعل القذيفة تتبع اتجاه حركتها الفعلي أثناء الانحناء، أو استخدم زاوية ثابتة أو مفاتيح زاوية مخصصة على طول المسار.</p>
+      <div className="studio-state-grid-controls">
+        <label>طريقة الدوران<select value={rotationMode} onChange={event=>setRotationMode(event.target.value)}><option value="auto">تلقائي مع اتجاه الحركة</option><option value="fixed">زاوية ثابتة</option><option value="keyframed">زوايا مخصصة على المسار</option></select></label>
+        <label>تصحيح اتجاه الصورة (درجة)<input type="number" min="-360" max="360" value={rotationOffset} onChange={event=>setRotationOffset(Math.max(-360,Math.min(360,Number(event.target.value)||0)))}/></label>
+        <label>سلاسة الدوران<input type="range" min="0" max="100" value={rotationSmoothing} onChange={event=>setRotationSmoothing(Number(event.target.value))}/><small>{rotationSmoothing} · صفر يتبع المسار فوراً، والأعلى أكثر نعومة</small></label>
+      </div>
+      {rotationMode==="fixed"&&<label>زاوية الدوران الثابتة (درجة)<input type="number" min="-360" max="360" value={rotationFixedAngle} onChange={event=>setRotationFixedAngle(Math.max(-360,Math.min(360,Number(event.target.value)||0)))}/></label>}
+      {rotationMode==="keyframed"&&<div className="studio-state-grid-controls">
+        <label>موضع المفتاح (%)<input type="range" min="0" max="100" value={rotationKeyProgress*100} onChange={event=>setRotationKeyProgress(Number(event.target.value)/100)}/><small>{Math.round(rotationKeyProgress*100)}%</small></label>
+        <label>زاوية المفتاح (درجة)<input type="number" min="-360" max="360" value={rotationKeyAngle} onChange={event=>setRotationKeyAngle(Number(event.target.value)||0)}/></label>
+        <button type="button" onClick={()=>{const next=rotationKeyframes.filter(frame=>Math.abs(frame.progress-rotationKeyProgress)>.001);next.push({progress:Number(rotationKeyProgress.toFixed(3)),angle:Math.max(-360,Math.min(360,rotationKeyAngle))});if(!next.some(frame=>frame.progress===0))next.push({progress:0,angle:0});if(!next.some(frame=>frame.progress===1))next.push({progress:1,angle:0});setRotationKeyframes(next.sort((a,b)=>a.progress-b.progress));}}>إضافة / تحديث زاوية عند هذا الموضع</button>
+        <div>{rotationKeyframes.map((frame,index)=><div key={index}>{Math.round(frame.progress*100)}% · {frame.angle}° <button type="button" disabled={frame.progress===0||frame.progress===1} onClick={()=>setRotationKeyframes(rotationKeyframes.filter((_,i)=>i!==index))}>حذف</button></div>)}</div>
+      </div>}
+      <button type="button" className="studio-state-save" disabled={busy} onClick={saveProjectileRotation}>{busy?"جارٍ الحفظ…":"حفظ إعدادات دوران القذيفة"}</button>
+    </section>}
 
     <section className="studio-state-stage">
       <div className="studio-state-section-head"><h3>1 · اختبار الحركة الأساسية</h3><span>{baseFrameCount} إطار أساسي</span></div>
