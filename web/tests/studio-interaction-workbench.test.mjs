@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const page=readFileSync(new URL("../app/studio/assets/[id]/page.js",import.meta.url),"utf8");
 const lab=readFileSync(new URL("../app/studio/InteractionWorkbench.jsx",import.meta.url),"utf8");
+const picker=readFileSync(new URL("../app/studio/EffectPicker.jsx",import.meta.url),"utf8");
 test("asset details mount the interaction lab for plants and monsters",()=>{
  assert.match(page,/InteractionWorkbench key=/); assert.match(page,/assets=\{assets\}/);
  assert.match(lab,/data-testid="interaction-workbench"/); assert.match(lab,/النبتة تضرب الوحش/);
@@ -12,4 +13,9 @@ test("asset details mount the interaction lab for plants and monsters",()=>{
  assert.match(lab,/AnimatedCharacter/);
  assert.match(lab,/stateAnimations\?\.hurt/);
  assert.match(lab,/animationProfile\?\.attack/);
+ assert.match(lab,/onAnchorChange/);
+ assert.match(lab,/operation:"set-effect-anchors"/);
+ assert.match(lab,/saveHitAnchor/);
+ assert.match(lab,/showAnchorEditor=\{false\}/);
+ assert.match(picker,/showAnchorEditor = true/);
 });
