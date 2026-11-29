@@ -28,7 +28,7 @@ test("saved loadouts discard locked, unknown and duplicate plant IDs", () => {
 test("both starter packets are always retained", () => {
   const selected = normalizeSeedLoadout(["pumpkin", "pineapple"], ["mushroom", "pineapple", "pumpkin"]);
   assert.ok(selected.includes("mushroom"));
-  assert.ok(selected.includes("mushroom"));
+  assert.ok(selected.includes("pineapple"));
 });
 
 test("a loadout can never exceed six packets", () => {
