@@ -72,6 +72,12 @@ export const PHASE_ONE_PLANTS = Object.freeze({
     freezeDurationMs: 2600, plantingEnergyCost: 90, seedPacketRechargeMs: 18000, hp: 150,
     cooldownMs: 3600, range: 360
   }),
+  // Electric Mushroom is a visual/combat playtest prototype; tune after hands-on VFX review.
+  "electric-mushroom": Object.freeze({
+    projectileDamage: 22, projectileSpeed: 350, projectileCollisionRadius: 26,
+    plantingEnergyCost: 80, seedPacketRechargeMs: 11000, hp: 115,
+    cooldownMs: 1850, range: 360
+  }),
 });
 
 // Event-log plant IDs are derived from the canonical plant rules so adding a
