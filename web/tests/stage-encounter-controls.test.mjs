@@ -149,7 +149,7 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.doesNotMatch(battle,/loadUnlockedPlantIds|PLAYTEST_ALL_PLANTS/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
  assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
- assert.match(battle,/this\.isStudioPlaytest\s*\? \[\.\.\.new Set\(\[\.\.\.campaignUnlocked, \.\.\.ALL_PLAYTEST_PLANT_IDS/);
+ assert.doesNotMatch(battle,/campaignUnlocked|ALL_PLAYTEST_PLANT_IDS/);
 });
 
 test("stage publication controls player-visible plants, per-stage unlocks and battlefield background",()=>{
