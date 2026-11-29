@@ -4,7 +4,6 @@ import { PHASE_ONE_PLANTS } from "../game/rules/phaseOneCombatContract.mjs";
 
 test("every unlocked plant defines a positive seed packet recharge", () => {
   const rechargeTimes = [
-    PHASE_ONE_PLANTS.radish.seedPacketRechargeMs,
     PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
     PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs,
     PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs,
@@ -13,7 +12,7 @@ test("every unlocked plant defines a positive seed packet recharge", () => {
     PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs
   ];
 
-  assert.equal(rechargeTimes.length, 7);
+  assert.equal(rechargeTimes.length, 6);
   for (const rechargeMs of rechargeTimes) {
     assert.ok(Number.isInteger(rechargeMs));
     assert.ok(rechargeMs > 0);
@@ -23,18 +22,17 @@ test("every unlocked plant defines a positive seed packet recharge", () => {
 test("durable defensive plants recharge more slowly than basic attackers", () => {
   assert.ok(
     PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs >
-    PHASE_ONE_PLANTS.radish.seedPacketRechargeMs
+    PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs
   );
   assert.ok(
     PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs >
-    PHASE_ONE_PLANTS.radish.seedPacketRechargeMs
+    PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs
   );
 });
 
 test("seed packet recharge values are explicit and stable for the stage-one roster", () => {
   assert.deepEqual(
     {
-      radish: PHASE_ONE_PLANTS.radish.seedPacketRechargeMs,
       mushroom: PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
       pumpkin: PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs,
       pineapple: PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs,
@@ -43,7 +41,6 @@ test("seed packet recharge values are explicit and stable for the stage-one rost
       snowThrower: PHASE_ONE_PLANTS.snowThrower.seedPacketRechargeMs
     },
     {
-      radish: 5000,
       mushroom: 8000,
       pumpkin: 20000,
       pineapple: 10000,
