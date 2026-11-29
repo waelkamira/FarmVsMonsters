@@ -199,7 +199,7 @@ export default class StudioInteractionScene extends Scene {
       if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors });
       if (defender.stateInfo) {
         defender.sprite.setVisible(false);
-        const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(true);
+        const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(defender.direction < 0);
         this.previewContainer.add(overlay);
         if (this.anims.exists(defender.stateInfo.animationKey)) overlay.play(defender.stateInfo.animationKey);
         this.time.delayedCall(700, () => { if (overlay.active) overlay.destroy(); if (defender.sprite.active) defender.sprite.setVisible(true); });
