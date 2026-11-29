@@ -137,13 +137,13 @@ export default class StudioInteractionScene extends Scene {
     this.previewContainer.add(this.add.circle(WIDTH / 2, 218, 5, 0xf3d46f, 0.8).setDepth(1));
     this.previewContainer.add(this.add.text(WIDTH / 2, 246, "IMPACT", { fontFamily: "Arial", fontSize: "9px", color: "#e9d99e" }).setOrigin(0.5).setDepth(3));
     const projectile = data.projectile;
-    if (projectile) {
-      const path = projectile.previewUrl || projectile.path;
-      const texture = this.texturesBySource.get(path);
-      if (texture && this.textures.exists(texture)) {
-        this.projectileSprite = this.add.image(190, 190, texture).setDisplaySize(30, 30).setDepth(3).setVisible(false);
-        this.previewContainer.add(this.projectileSprite);
-      }
+    if (data.direction === "plant-attacks" && data.attacker?.combat?.mode === "projectile") {
+      const path = projectile?.previewUrl || projectile?.path;
+      const texture = path ? this.texturesBySource.get(path) : null;
+      this.projectileSprite = texture && this.textures.exists(texture)
+        ? this.add.image(190, 190, texture).setDisplaySize(30, 30).setDepth(3).setVisible(false)
+        : this.add.circle(190, 190, 8, Number(data.attacker.combat.projectileEffectColor) || 0xffc247, 1).setDepth(3).setVisible(false);
+      this.previewContainer.add(this.projectileSprite);
     }
     this.applyIdle(this.attacker);
     this.applyIdle(this.defender);
@@ -193,7 +193,7 @@ export default class StudioInteractionScene extends Scene {
         this.tweens.add({ targets: defender.sprite, alpha: 0.55, duration: 70, yoyo: true, repeat: 2 });
       }
     };
-    if (data.direction === "plant-attacks" && this.projectileSprite) {
+    if (data.direction === "plant-attacks" && attacker.asset.combat?.mode === "projectile" && this.projectileSprite) {
       const profile = attacker.asset.combat || {};
       const launch = getProjectileLaunchPoint({ laneX: attacker.sprite.x + 48, laneY: attacker.sprite.y - 20, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
       const fireEffects = attackerEffects.filter((id) => getEffect(id)?.trigger === "fire");
