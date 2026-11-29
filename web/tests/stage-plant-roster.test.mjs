@@ -57,9 +57,11 @@ test("testing a stage prepares its staged local draft plants and monsters before
   const manager = await readFile(resolve(root, "app/studio/StageRosterManager.jsx"), "utf8");
 
   assert.match(manager, /async function prepareStageDraftAssets\(\)/);
-  assert.match(manager, /stageSettings\.plants\|\|\[\]/);
-  assert.match(manager, /stageSettings\.monsters\|\|\[\]/);
-  assert.match(manager, /canonicalPlantId\(item\.id\)===canonicalPlantId\(entry\.id\)/);
+  assert.match(manager, /getStageDraftAssetsToPrepare\(stageSettings,assets\)/);
+  assert.match(manager, /operation:"prepare-test"/);
+  const helper = await readFile(resolve(root, "game/studio/stageDraftAssets.mjs"), "utf8");
+  assert.match(helper, /entry\?\.enabled!==false&&entry\?\.visible!==false/);
+  assert.match(helper, /canonicalPlantId\(item\.id\)===canonicalPlantId\(entry\.id\)/);
   assert.match(manager, /operation:"prepare-test"/);
   assert.match(manager, /await prepareStageDraftAssets\(\)/);
   assert.ok(manager.indexOf("await prepareStageDraftAssets()") < manager.indexOf('router.push("/stage/1/select?stage="+stage'));
