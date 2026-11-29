@@ -33,19 +33,19 @@ test("rejects skipped production cycles, collection without a pickup, and expire
  const expired=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15}),ev(24000,"energy_collected",{pickupId:"pickup-1",amount:15})]); assert.equal(replayCombatEventLog(expired).reason,"PICKUP_EXPIRED");
 });
 test("derives collection gain from bank and enforces the 300-energy cap", () => {
- const actions=[ev(0,"plant_placed",{type:"radish",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
+ const actions=[ev(0,"plant_placed",{type:"pumpkin",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
  for(let cycle=1;cycle<=16;cycle++){const tick=cycle*INTERVAL;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}),ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount:cycle===16?10:15}));}
  const result=replayCombatEventLog(makeLog(actions)); assert.equal(result.ok,true); assert.equal(result.state.energy,300);
  const wrong=makeLog([ev(0,"plant_placed",{type:"mushroom",col:0,row:0}),ev(12000,"energy_spawned",{sourceCol:0,sourceRow:0,pickupId:"pickup-1",amount:15}),ev(12001,"energy_collected",{pickupId:"pickup-1",amount:14})]); assert.equal(replayCombatEventLog(wrong).reason,"INVALID_ENERGY_COLLECTION_AMOUNT");
 });
 test("full-bank pickup discard consumes the collectible without creating energy", () => {
- const actions=[ev(0,"plant_placed",{type:"radish",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
+ const actions=[ev(0,"plant_placed",{type:"pumpkin",col:0,row:0}),ev(0,"plant_placed",{type:"mushroom",col:1,row:0})];
  for(let cycle=1;cycle<=16;cycle++){const tick=cycle*INTERVAL;actions.push(ev(tick,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:`pickup-${cycle}`,amount:15}));if(cycle<=16)actions.push(ev(tick+1,"energy_collected",{pickupId:`pickup-${cycle}`,amount:cycle===16?10:15}));}
  actions.push(ev(17*INTERVAL,"energy_spawned",{sourceCol:1,sourceRow:0,pickupId:"pickup-17",amount:15}),ev(17*INTERVAL+1,"energy_discarded",{pickupId:"pickup-17"}));
  const result=replayCombatEventLog(makeLog(actions)); assert.equal(result.ok,true); assert.equal(result.state.energy,300); assert.equal(result.state.pickups.length,0);
 });
 test("manual uprooting preserves full refund and unknown rules versions are rejected", () => {
- const log=makeLog([ev(0,"plant_placed",{type:"radish",col:1,row:2}),ev(10,"plant_uprooted",{type:"radish",col:1,row:2})]);
+ const log=makeLog([ev(0,"plant_placed",{type:"pumpkin",col:1,row:2}),ev(10,"plant_uprooted",{type:"pumpkin",col:1,row:2})]);
  assert.equal(replayCombatEventLog(log).state.energy,150);
  assert.equal(replayCombatEventLog({...log,rulesVersion:"future"}).reason,"RULES_VERSION_MISMATCH");
 });
@@ -72,13 +72,13 @@ test("rejects forged monster identity, wave order, archetype and health", () => 
  const wrongStats=makeLog([ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:1,speed:8,localX:238.4115})]);
  assert.equal(replayCombatEventLog(wrongStats).reason,"MONSTER_STATS_MISMATCH");
 });
-test("replay applies monster bites only after lane movement reaches the radish", () => {
+test("replay applies monster bites only after lane movement reaches the pumpkin", () => {
  const plantX = ((2.5 / 8) * 420.823) - (420.823 / 2);
  const biteReach = 0.3158125;
  const stopX = plantX + biteReach;
  const distance = 317;
  const prefix = [
-  ev(0,"plant_placed",{type:"radish",col:2,row:1}),
+  ev(0,"plant_placed",{type:"pumpkin",col:2,row:1}),
   ev(100,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:175,speed:8,localX:238.4115}),
   ev(39725,"monster_moved",{monsterId:"monster-1",distance,deltaMs:39625,blockerCol:2,biteReach})
  ];
@@ -94,20 +94,20 @@ test("rejects malformed monster IDs and out-of-range monster lanes at event-log 
  assert.throws(()=>appendCombatEvent(base,ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:5,archetype:"monster-01",hp:175,speed:8,localX:238.4115})),/INVALID_MONSTER_SPAWN_EVENT/);
 });
 
-test("monster movement replay advances along the calibrated lane and clamps at a living radish", () => {
+test("monster movement replay advances along the calibrated lane and clamps at a living pumpkin", () => {
  const plantX = ((2.5 / 8) * 420.823) - (420.823 / 2);
  const biteReach = 0.3158125;
  const stopX = plantX + biteReach;
  const distance = 317;
  const log=makeLog([
-  ev(0,"plant_placed",{type:"radish",col:2,row:1}),
+  ev(0,"plant_placed",{type:"pumpkin",col:2,row:1}),
   ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:175,speed:8,localX:238.4115}),
   ev(39625,"monster_moved",{monsterId:"monster-1",distance,deltaMs:39625,blockerCol:2,biteReach})
  ]);
  const result=replayCombatEventLog(log); assert.equal(result.ok,true); assert.ok(Math.abs(result.state.monsters[0].localX-stopX)<1e-8);
 });
 test("movement replay rejects forged speed, skipped movement time and an incorrect blocker", () => {
- const base=[ev(0,"plant_placed",{type:"radish",col:2,row:1}),ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:175,speed:8,localX:238.4115})];
+ const base=[ev(0,"plant_placed",{type:"pumpkin",col:2,row:1}),ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:175,speed:8,localX:238.4115})];
  const tooFast=makeLog([...base,ev(500,"monster_moved",{monsterId:"monster-1",distance:20,deltaMs:500,blockerCol:2,biteReach:0.25})]);
  assert.equal(replayCombatEventLog(tooFast).reason,"MONSTER_MOVEMENT_TOO_FAST");
  const wrongClock=makeLog([...base,ev(500,"monster_moved",{monsterId:"monster-1",distance:1,deltaMs:499,blockerCol:2,biteReach:0.25})]);
@@ -115,8 +115,8 @@ test("movement replay rejects forged speed, skipped movement time and an incorre
  const wrongBlocker=makeLog([...base,ev(500,"monster_moved",{monsterId:"monster-1",distance:4,deltaMs:500,blockerCol:1,biteReach:0.25})]);
  assert.equal(replayCombatEventLog(wrongBlocker).reason,"MONSTER_MOVEMENT_BLOCKER_MISMATCH");
 });
-test("movement replay rejects a claimed distance that tunnels through a radish", () => {
- const through=makeLog([ev(0,"plant_placed",{type:"radish",col:2,row:1}),ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:175,speed:8,localX:238.4115}),ev(40000,"monster_moved",{monsterId:"monster-1",distance:320,deltaMs:40000,blockerCol:2,biteReach:0.25})]);
+test("movement replay rejects a claimed distance that tunnels through a pumpkin", () => {
+ const through=makeLog([ev(0,"plant_placed",{type:"pumpkin",col:2,row:1}),ev(0,"monster_spawned",{monsterId:"monster-1",wave:1,spawnIndex:0,row:1,archetype:"monster-01",hp:175,speed:8,localX:238.4115}),ev(40000,"monster_moved",{monsterId:"monster-1",distance:320,deltaMs:40000,blockerCol:2,biteReach:0.25})]);
  assert.equal(replayCombatEventLog(through).reason,"MONSTER_MOVEMENT_DISTANCE_MISMATCH");
  const invalid=createCombatEventLog({seed:123,rulesVersion:PHASE_ONE_RULES_VERSION});
  assert.throws(()=>appendCombatEvent(invalid,ev(1,"monster_moved",{monsterId:"monster-1",distance:-1,deltaMs:1,blockerCol:null,biteReach:0})),/INVALID_MONSTER_MOVEMENT_EVENT/);
