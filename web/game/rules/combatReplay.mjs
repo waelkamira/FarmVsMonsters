@@ -72,7 +72,7 @@ export function applyCombatReplayEvent(state, event) {
     const monster = state.monsters[index];
     const elapsed = event.tick - monster.lastMovementTick;
     if (payload.deltaMs !== elapsed) return fail(state, "MONSTER_MOVEMENT_CLOCK_MISMATCH", event);
-    const blocker = state.plants.filter((plant) => plant.alive && plant.type === "radish" && plant.row === monster.row && getPlantLaneLocalX(plant.col) < monster.localX).sort((a,b) => getPlantLaneLocalX(b.col) - getPlantLaneLocalX(a.col))[0] ?? null;
+    const blocker = state.plants.filter((plant) => plant.alive && PHASE_ONE_PLANTS[plant.type]?.blocksMonsters === true && plant.row === monster.row && getPlantLaneLocalX(plant.col) < monster.localX).sort((a,b) => getPlantLaneLocalX(b.col) - getPlantLaneLocalX(a.col))[0] ?? null;
     if ((blocker?.col ?? null) !== payload.blockerCol) return fail(state, "MONSTER_MOVEMENT_BLOCKER_MISMATCH", event);
     if (!blocker && payload.biteReach !== 0) return fail(state, "INVALID_MONSTER_BITE_REACH", event);
     const maxSpeed = monster.speed * (monster.archetype === "monster-01" ? 1.848 : 1);
@@ -96,9 +96,9 @@ export function applyCombatReplayEvent(state, event) {
   if (event.type === "monster_bite") {
     const payload = event.payload ?? {};
     const monsterIndex = state.monsters.findIndex((monster) => monster.id === payload.monsterId && monster.alive);
-    const plantIndex = state.plants.findIndex((plant) => plant.alive && plant.type === "radish" && plant.col === payload.plantCol && plant.row === payload.plantRow);
+    const plantIndex = state.plants.findIndex((plant) => plant.alive && PHASE_ONE_PLANTS[plant.type]?.blocksMonsters === true && plant.col === payload.plantCol && plant.row === payload.plantRow);
     if (monsterIndex < 0) return fail(state, "MONSTER_NOT_ALIVE", event);
-    if (plantIndex < 0) return fail(state, "BITE_TARGET_NOT_ALIVE_RADISH", event);
+    if (plantIndex < 0) return fail(state, "BITE_TARGET_NOT_ALIVE_BLOCKER", event);
     const monster = state.monsters[monsterIndex];
     if (monster.row !== payload.plantRow || payload.damage !== monster.plantDamage || monster.localX > getPlantLaneLocalX(state.plants[plantIndex].col) + monster.biteReach) return fail(state, "INVALID_MONSTER_BITE_TARGET_OR_DAMAGE", event);
     if (monster.lastBiteAt !== null && event.tick - monster.lastBiteAt < monster.attackIntervalMs) return fail(state, "MONSTER_BITE_TOO_EARLY", event);

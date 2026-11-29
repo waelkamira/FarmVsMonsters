@@ -16,12 +16,6 @@ export const MAX_ENERGY = PHASE_ONE_ENERGY.maximum;
 export const MONSTER_KILL_COIN_REWARD = PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins;
 export const MUSHROOM_PICKUP_TTL_MS = PHASE_ONE_PLANTS.energyMushroom.pickupTtlMs;
 
-export const RADISH_CONFIG = Object.freeze({
-  label: "Radish Level 1",
-  ...PHASE_ONE_PLANTS.radish,
-  cost: PHASE_ONE_PLANTS.radish.plantingEnergyCost,
-  cooldown: PHASE_ONE_PLANTS.radish.cooldownMs
-});
 
 export const MUSHROOM_CONFIG = Object.freeze({
   label: "Energy Mushroom",
@@ -36,11 +30,6 @@ export const PINEAPPLE_CONFIG = Object.freeze({ label: "Pineapple", ...PHASE_ONE
 export const HAZELNUT_CONFIG = Object.freeze({ label: "Hazelnut", ...PHASE_ONE_PLANTS.hazelnut, cost: PHASE_ONE_PLANTS.hazelnut.plantingEnergyCost });
 export const MANGO_CONFIG = Object.freeze({ label: "Mango", ...PHASE_ONE_PLANTS.mango, cost: PHASE_ONE_PLANTS.mango.plantingEnergyCost });
 export const SNOW_THROWER_CONFIG = Object.freeze({ label: "Snow Thrower", ...PHASE_ONE_PLANTS.snowThrower, cost: PHASE_ONE_PLANTS.snowThrower.plantingEnergyCost });
-export const ELECTRIC_MUSHROOM_CONFIG = Object.freeze({
-  label: "Electric Mushroom",
-  ...PHASE_ONE_PLANTS["electric-mushroom"],
-  cost: PHASE_ONE_PLANTS["electric-mushroom"].plantingEnergyCost
-});
 
 export const collectEnergy = resolveEnergyPickup;
 export function isWaveComplete(spawnedCount, waveSize, livingMonsterCount) {
@@ -110,7 +99,7 @@ export function loadUnlockedStage(_storage) {
   return 1;
 }
 
-export const STARTING_PLANT_IDS = Object.freeze(["radish", "mushroom"]);
+export const STARTING_PLANT_IDS = Object.freeze(["pineapple", "mushroom"]);
 export const CAMPAIGN_PLANT_REWARDS = Object.freeze({
   1: "pumpkin",
   2: "pineapple",

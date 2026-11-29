@@ -36,18 +36,6 @@ export const PHASE_ONE_REWARDS = Object.freeze({
 });
 
 export const PHASE_ONE_PLANTS = Object.freeze({
-  radish: Object.freeze({
-    // Radish is both an attacker and a defensive lane blocker.
-    blocksMonsters: true,
-    projectileDamage: 25,
-    projectileSpeed: 320,
-    projectileCollisionRadius: 24,
-    plantingEnergyCost: 35,
-    seedPacketRechargeMs: 5000,
-    hp: 160,
-    cooldownMs: 1450,
-    range: 360
-  }),
   energyMushroom: Object.freeze({
     plantingEnergyCost: 50,
     seedPacketRechargeMs: 8000,
@@ -85,11 +73,6 @@ export const PHASE_ONE_PLANTS = Object.freeze({
     cooldownMs: 3600, range: 360
   }),
   // Electric Mushroom is a visual/combat playtest prototype; tune after hands-on VFX review.
-  "electric-mushroom": Object.freeze({
-    projectileDamage: 22, projectileSpeed: 350, projectileCollisionRadius: 26,
-    plantingEnergyCost: 80, seedPacketRechargeMs: 11000, hp: 115,
-    cooldownMs: 1850, range: 360
-  }),
 });
 
 // Event-log plant IDs are derived from the canonical plant rules so adding a
@@ -114,7 +97,7 @@ export const PHASE_ONE_MONSTER_SCALING = Object.freeze({
 
 export const PHASE_ONE_MONSTERS = Object.freeze({
   "monster-01": Object.freeze({
-    hitsToDefeat: 7, speedMultiplier: 1, maxSpeed: 30, plantDamage: 16,
+    baseHp: 175, speedMultiplier: 1, maxSpeed: 30, plantDamage: 16,
     attackIntervalMs: 1150, incomingDamageMultiplier: 1, widthScale: 1,
     heightScale: 1, wobbleDurationMs: 520
   })
@@ -126,8 +109,8 @@ export function getMonsterCombatStats(archetype, wave) {
     throw new RangeError("INVALID_MONSTER_COMBAT_INPUT");
   }
 
-  const hp = profile.hitsToDefeat
-    ? PHASE_ONE_PLANTS.radish.projectileDamage * profile.hitsToDefeat + (wave - 1) * 8
+  const hp = Number.isFinite(profile.baseHp)
+    ? profile.baseHp + (wave - 1) * 8
     : Math.round((PHASE_ONE_MONSTER_SCALING.baseHp + Math.floor(wave * PHASE_ONE_MONSTER_SCALING.hpPerWave)) * profile.hpMultiplier);
   const baseSpeed = Math.min(PHASE_ONE_MONSTER_SCALING.maxBaseSpeed, PHASE_ONE_MONSTER_SCALING.baseSpeed + (wave - 1) * PHASE_ONE_MONSTER_SCALING.speedPerWave);
 
