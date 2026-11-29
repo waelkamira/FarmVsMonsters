@@ -6,5 +6,5 @@ const lab=readFileSync(new URL("../app/studio/InteractionWorkbench.jsx",import.m
 test("asset details mount the interaction lab for plants and monsters",()=>{
  assert.match(page,/InteractionWorkbench key=/); assert.match(page,/assets=\{assets\}/);
  assert.match(lab,/data-testid="interaction-workbench"/); assert.match(lab,/النبتة تضرب الوحش/);
- assert.match(lab,/الوحش يضرب النبتة/); assert.match(lab,/studio-opponent-library/);
+ assert.match(lab,/الوحش يضرب النبتة/); assert.match(lab,/studio-opponent-library/);\n assert.match(lab,/EffectPicker key=/);\n assert.match(lab,/onAssetUpdated/);
 });
