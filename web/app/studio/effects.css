@@ -100,3 +100,31 @@
 .fx-anchor-actions .fx-anchor-save{background:linear-gradient(135deg,#547d3d,#31552e);border-color:#b5d77b;color:#fff}
 .fx-anchor-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:560px){.fx-anchor-controls{grid-template-columns:1fr}}
+
+/* Asset interaction lab preview */
+.studio-interaction-workbench{display:grid;gap:14px}
+.studio-interaction-select{display:grid;gap:6px;color:#e8e2cc;font-weight:800}
+.studio-interaction-select select{max-width:100%;padding:10px;border:1px solid rgba(208,188,143,.25);border-radius:10px;background:#172219;color:#fff}
+.studio-opponent-library{display:flex;gap:10px;overflow:auto;padding:6px 2px}
+.studio-opponent-library button{flex:0 0 110px;display:grid;gap:6px;align-content:start;padding:8px;border:1px solid rgba(190,214,145,.2);border-radius:12px;background:#152016;color:#eee;cursor:pointer}
+.studio-opponent-library button.selected{border-color:#b5d77b;box-shadow:0 0 0 2px #b5d77b44}
+.studio-opponent-library img{width:100%;height:88px;object-fit:contain;background:#101810;border-radius:8px}
+.studio-opponent-library span{font-size:12px;overflow-wrap:anywhere}
+.studio-interaction-controls{display:flex;gap:8px;flex-wrap:wrap}
+.studio-interaction-controls button{padding:9px 12px;border:1px solid rgba(208,188,143,.25);border-radius:10px;background:#202b20;color:#e8e2cc;cursor:pointer;font:inherit}
+.studio-interaction-controls button.active{border-color:#b5d77b;background:#526b36;color:white}
+.studio-interaction-controls button:disabled{opacity:.5}
+.studio-interaction-stage{min-height:240px;display:flex;align-items:center;justify-content:space-around;gap:10px;overflow:hidden;padding:18px;border:1px solid rgba(190,214,145,.2);border-radius:16px;background:radial-gradient(ellipse at center,#40533b,#172219);position:relative}
+.studio-interaction-character{width:42%;display:grid;justify-items:center;gap:8px;position:relative;z-index:1}
+.studio-interaction-character img{max-width:100%;height:150px;object-fit:contain;filter:drop-shadow(0 6px 10px #0008)}
+.studio-interaction-character b{font-size:12px;max-width:100%;overflow-wrap:anywhere;color:#f4e9ca;text-align:center}
+.studio-interaction-hit{font-size:28px;color:#ffe36a;text-shadow:0 0 16px #ffb900;position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);opacity:.45}
+.studio-interaction-stage[data-direction="monster-attacks"] .studio-interaction-hit{left:58%}
+.studio-interaction-stage.playing .studio-interaction-hit{opacity:1;animation:studio-hit-flash .5s ease-in-out infinite alternate}
+.studio-interaction-character.attacker.pulse{animation:studio-attacker-pulse .65s ease-in-out infinite alternate}
+.studio-interaction-character.defender.shake{animation:studio-defender-shake .16s linear infinite}
+.studio-interaction-status{margin:0;color:#d9e9c2;font-weight:800}
+@keyframes studio-hit-flash{to{transform:translate(-50%,-50%) scale(1.7);filter:brightness(1.5)}}
+@keyframes studio-attacker-pulse{to{transform:translateX(12px) scale(1.04)}}
+@keyframes studio-defender-shake{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){.studio-interaction-stage.playing *{animation:none!important}}
