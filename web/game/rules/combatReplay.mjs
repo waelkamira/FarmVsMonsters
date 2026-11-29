@@ -1,9 +1,9 @@
 import { resolvePlantPlacement, resolvePlantUproot, resolveEnergyPickup, resolveMonsterLaneStep } from "./combatSimulation.mjs";
-import { PHASE_ONE_ENERGY, PHASE_ONE_COMBAT_CONTRACT_VERSION, PHASE_ONE_WAVE_SIZES, PHASE_ONE_BOARD, getPlantLaneLocalX, getMonsterCombatStats } from "./phaseOneCombatContract.mjs";
-import { resolveMonsterArchetype } from "./combatSimulation.mjs";
+import { PHASE_ONE_ENERGY, PHASE_ONE_WAVE_SIZES, PHASE_ONE_BOARD, getPlantLaneLocalX } from "./phaseOneCombatContract.mjs";
+import { resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { validateCombatEventLog } from "./combatEventLog.mjs";
 
-export const PHASE_ONE_RULES_VERSION = `phase-one-studio-v2`;
+export const PHASE_ONE_RULES_VERSION = `phase-one-studio-v3`;
 const ENERGY_PICKUP_TTL_MS = 12000;
 export function createCombatReplayState() {
   return Object.freeze({ energy: PHASE_ONE_ENERGY.initial, plants: Object.freeze([]), pickups: Object.freeze([]), monsters: Object.freeze([]), nextMonsterSequence: 1, currentWave: 1, spawnedInWave: 0, nextPickupSequence: 1, appliedEvents: 0, lastTick: 0 });
@@ -62,16 +62,39 @@ export function applyCombatReplayEvent(state, event) {
   if (event.type === "monster_spawned") {
     const payload = event.payload ?? {};
     const waveSize = PHASE_ONE_WAVE_SIZES[state.currentWave - 1];
-    if (payload.monsterId !== `monster-${state.nextMonsterSequence}` || payload.wave !== state.currentWave || payload.spawnIndex !== state.spawnedInWave || payload.spawnIndex >= waveSize) return fail(state, "INVALID_MONSTER_WAVE_SEQUENCE", event);
-    const expectedArchetype = resolveMonsterArchetype(payload.wave, payload.spawnIndex);
-    if (payload.archetype !== expectedArchetype) return fail(state, "INVALID_MONSTER_ARCHETYPE", event);
-    let profile;
-    try { profile = getMonsterCombatStats(payload.archetype, payload.wave); } catch { return fail(state, "INVALID_MONSTER_PROFILE", event); }
-    if (payload.hp !== profile.hp || payload.speed !== profile.speed || payload.localX !== PHASE_ONE_BOARD.spawnLocalX) return fail(state, "MONSTER_STATS_MISMATCH", event);
-    const monster = Object.freeze({ id: payload.monsterId, wave: payload.wave, spawnIndex: payload.spawnIndex, row: payload.row, archetype: payload.archetype, hp: profile.hp, maxHp: profile.hp, speed: profile.speed, plantDamage: profile.plantDamage, attackIntervalMs: profile.attackIntervalMs, lastBiteAt: null, localX: payload.localX, lastMovementTick: event.tick, biteReach: 0, alive: true });
+    if (payload.monsterId !== `monster-${state.nextMonsterSequence}` ||
+        payload.wave !== state.currentWave || payload.spawnIndex !== state.spawnedInWave ||
+        payload.spawnIndex >= waveSize) return fail(state, "INVALID_MONSTER_WAVE_SEQUENCE", event);
+    let baseProfile;
+    try { baseProfile = resolveStudioMonsterRuntimeProfile(payload.monsterProfile); }
+    catch { return fail(state, "INVALID_STUDIO_MONSTER_PROFILE", event); }
+    const runtimeProfile = payload.combatProfile;
+    if (!runtimeProfile || payload.hp !== runtimeProfile.hp || payload.speed !== runtimeProfile.speed ||
+        !Number.isFinite(runtimeProfile.plantDamage) || runtimeProfile.plantDamage <= 0 ||
+        !Number.isFinite(runtimeProfile.attackIntervalMs) || runtimeProfile.attackIntervalMs <= 0 ||
+        !Number.isFinite(runtimeProfile.maxMovementMultiplier) || runtimeProfile.maxMovementMultiplier < 1 ||
+        runtimeProfile.maxMovementMultiplier > 3 || !Number.isFinite(payload.localX) ||
+        runtimeProfile.hp > baseProfile.hp * 4 || runtimeProfile.hp < baseProfile.hp * 0.25 ||
+        runtimeProfile.speed > baseProfile.speed * 3 || runtimeProfile.speed < baseProfile.speed * 0.25) {
+      return fail(state, "MONSTER_STATS_MISMATCH", event);
+    }
+    const monster = Object.freeze({
+      id: payload.monsterId, wave: payload.wave, spawnIndex: payload.spawnIndex,
+      row: payload.row, studioMonsterId: payload.studioMonsterId,
+      monsterProfile: payload.monsterProfile, combatProfile: runtimeProfile,
+      hp: runtimeProfile.hp, maxHp: runtimeProfile.hp, speed: runtimeProfile.speed,
+      plantDamage: runtimeProfile.plantDamage, attackIntervalMs: runtimeProfile.attackIntervalMs,
+      lastBiteAt: null, localX: payload.localX, lastMovementTick: event.tick,
+      biteReach: 0, alive: true
+    });
     const spawnedInWave = state.spawnedInWave + 1;
     const waveFinished = spawnedInWave === waveSize;
-    return nextState(state, event, { monsters: Object.freeze([...state.monsters, monster]), nextMonsterSequence: state.nextMonsterSequence + 1, currentWave: waveFinished ? state.currentWave + 1 : state.currentWave, spawnedInWave: waveFinished ? 0 : spawnedInWave });
+    return nextState(state, event, {
+      monsters: Object.freeze([...state.monsters, monster]),
+      nextMonsterSequence: state.nextMonsterSequence + 1,
+      currentWave: waveFinished ? state.currentWave + 1 : state.currentWave,
+      spawnedInWave: waveFinished ? 0 : spawnedInWave
+    });
   }
   if (event.type === "monster_moved") {
     const payload = event.payload ?? {};
@@ -83,7 +106,7 @@ export function applyCombatReplayEvent(state, event) {
     const blocker = state.plants.filter((plant) => plant.alive && plant.combatProfile?.mode === "blocker" && plant.row === monster.row && getPlantLaneLocalX(plant.col) < monster.localX).sort((a,b) => getPlantLaneLocalX(b.col) - getPlantLaneLocalX(a.col))[0] ?? null;
     if ((blocker?.col ?? null) !== payload.blockerCol) return fail(state, "MONSTER_MOVEMENT_BLOCKER_MISMATCH", event);
     if (!blocker && payload.biteReach !== 0) return fail(state, "INVALID_MONSTER_BITE_REACH", event);
-    const maxSpeed = monster.speed * (monster.archetype === "monster-01" ? 1.848 : 1);
+    const maxSpeed = monster.speed * (monster.combatProfile?.maxMovementMultiplier || 1.85);
     const seconds = elapsed / 1000;
     const effectiveSpeed = seconds > 0 ? payload.distance / seconds : 0;
     if (effectiveSpeed > maxSpeed + 0.05) return fail(state, "MONSTER_MOVEMENT_TOO_FAST", event);
@@ -92,11 +115,7 @@ export function applyCombatReplayEvent(state, event) {
     const expectedAtBaseSpeed = resolveMonsterLaneStep({ localX: monster.localX, speed: monster.speed, deltaSeconds: seconds, blockerLocalX, biteReach: payload.biteReach });
     const resolvedDistance = Math.max(0, monster.localX - expected.localX);
     if (Math.abs(resolvedDistance - payload.distance) > 0.05) return fail(state, "MONSTER_MOVEMENT_DISTANCE_MISMATCH", event);
-    if (monster.archetype === "monster-01") {
-      if (effectiveSpeed > 0 && effectiveSpeed < monster.speed - 0.05) return fail(state, "MONSTER_MOVEMENT_TOO_SLOW", event);
-    } else if (Math.abs(expected.localX - expectedAtBaseSpeed.localX) > 0.1) {
-      return fail(state, "MONSTER_MOVEMENT_SPEED_MISMATCH", event);
-    }
+    if (!blocker && seconds > 0 && effectiveSpeed > 0 && effectiveSpeed < monster.speed - 0.05) return fail(state, "MONSTER_MOVEMENT_TOO_SLOW", event);
     const monsters = state.monsters.slice();
     monsters[index] = Object.freeze({ ...monster, localX: expected.localX, lastMovementTick: event.tick, biteReach: payload.biteReach });
     return nextState(state, event, { monsters: Object.freeze(monsters) });
