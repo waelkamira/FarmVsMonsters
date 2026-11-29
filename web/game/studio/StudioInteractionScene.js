@@ -168,7 +168,7 @@ export default class StudioInteractionScene extends Scene {
     if (!attacker || !defender) return;
     const attackDuration = Math.max(450, Number(attacker.asset.combat?.cooldownMs) || 900);
     if (attacker.attackInfo && this.anims.exists(attacker.attackInfo.animationKey)) attacker.sprite.play(attacker.attackInfo.animationKey);
-    else this.tweens.add({ targets: attacker.sprite, x: attacker.x + attacker.direction * 30, duration: 180, yoyo: true, repeat: -1, hold: 240 });
+    else this.tweens.add({ targets: attacker.sprite, x: attacker.x + attacker.direction * 30, duration: 180, yoyo: true, repeat: 0, hold: 240 });
     const attackerEffects = Array.isArray(attacker.asset.effects) ? attacker.asset.effects : [];
     const defenderEffects = Array.isArray(defender.asset.effects) ? defender.asset.effects : [];
     const hitEffectIds = attackerEffects.filter((id) => getEffect(id)?.trigger === "hit");
