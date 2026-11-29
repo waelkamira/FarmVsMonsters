@@ -108,3 +108,18 @@ test("automatic discovery reports effect and sound assignments without deleting 
   assert.ok(plan.sharedFilesToKeep.some((entry) => entry.path === "/assets/audio/monster-hit.ogg"));
   assert.ok(!plan.filesToDelete.includes("/assets/audio/monster-hit.ogg"));
 });
+
+test("short numeric asset IDs ignore unrelated numeric literals but retain explicit identity references", async (t) => {
+  const { root } = fixture(t, { assets: [{ id: "01", type: "monster", status: "draft", path: "/assets/monsters/01.png" }] });
+  mkdirSync(path.join(root, "public/assets/monsters"), { recursive: true });
+  writeFileSync(path.join(root, "public/assets/monsters/01.png"), "test asset");
+  writeFileSync(path.join(root, "game/rules/unrelated.mjs"), 'const release = "01"; const month = "01"; const version = `01`;\n');
+  const unrelated = await planDeletion("01", { projectRoot: root });
+  assert.equal(unrelated.codeReferences.length, 0);
+  assert.equal(unrelated.canDelete, true);
+
+  writeFileSync(path.join(root, "game/rules/unrelated.mjs"), 'const monster = { id: "01" };\n');
+  const referenced = await planDeletion("01", { projectRoot: root });
+  assert.ok(referenced.codeReferences.some((reference) => reference.file === "game/rules/unrelated.mjs"));
+  assert.equal(referenced.canDelete, false);
+});

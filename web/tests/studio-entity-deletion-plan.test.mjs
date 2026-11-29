@@ -121,6 +121,32 @@ test("managed manifest, audit, and the entity's own catalog record are cleanable
   assert.equal(plan.canDelete, true);
 });
 
+test("an entity's own registry row and catalog row are cleanable indexes", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", path: "/assets/projectiles/shot.png", managed: false } } });
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    dataSources: {
+      "game/data/studioAssetRegistry.json": { assets: [root] },
+      "public/assets/studio-plant-catalog.json": { plants: [{ id: root.id, path: root.path }] }
+    }
+  });
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
+test("a retained entity's registry reference is not hidden as a self-owned index", () => {
+  const root = plant();
+  const retained = plant({ id: "plant-two", dependencies: [{ id: root.id, ownership: "external" }] });
+  const plan = planDeletion(root.id, {
+    assets: [root, retained],
+    dataSources: {
+      "game/data/studioAssetRegistry.json": { assets: [root, retained] }
+    }
+  });
+  assert.ok(plan.blockingDataReferences.some(reference => reference.source === "game/data/studioAssetRegistry.json"));
+  assert.equal(plan.canDelete, false);
+});
+
 test("a retained catalog record referencing the same file still blocks deletion", () => {
   const root = plant();
   const plan = planDeletion(root.id, {
