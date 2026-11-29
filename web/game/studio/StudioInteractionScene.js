@@ -1,7 +1,7 @@
 import { Scene } from "phaser";
 import { EffectDirector } from "../vfx/effects/EffectDirector.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
-import { resolveEffectAnchorPoint, DEFAULT_EFFECT_ANCHOR } from "../vfx/effects/effectAnchors.mjs";
+import { resolveProjectileImpactPoint, DEFAULT_PROJECTILE_IMPACT_ANCHOR } from "./projectileImpactAnchor.mjs";
 import { getProjectileTrajectoryOffset, getProjectileLaunchPoint } from "./projectileTrajectory.mjs";
 
 const WIDTH = 760;
@@ -31,8 +31,8 @@ export default class StudioInteractionScene extends Scene {
     if (this.previewData) this.setPreviewData(this.previewData);
   }
 
-  setImpactAnchor(anchor) {
-    this.previewData = { ...(this.previewData || {}), impactAnchor: anchor };
+  setProjectileImpactAnchor(anchor) {
+    this.previewData = { ...(this.previewData || {}), projectileImpactAnchor: anchor };
   }
 
   setPreviewData(data) {
@@ -196,15 +196,9 @@ export default class StudioInteractionScene extends Scene {
     }
     const hit = () => {
       if (!this.sys.isActive() || !defender.sprite?.active) return;
-      const bounds = defender.sprite.getBounds();
-      const effectId = hitEffectIds[0] || damagedEffectIds[0];
-      const anchor = this.previewData?.impactAnchor || (effectId ? defender.asset.effectAnchors?.[effectId] : null) || DEFAULT_EFFECT_ANCHOR;
-      const targetBounds = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
-      const point = resolveEffectAnchorPoint(targetBounds, anchor) || { x: bounds.centerX, y: bounds.centerY };
-      const effectAnchors = { ...(defender.asset.effectAnchors || {}) };
-      for (const id of [...hitEffectIds, ...damagedEffectIds]) effectAnchors[id] = anchor;
-      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", { ...point, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors });
-      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...point, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors });
+      const effectPoint = { x: defender.sprite.x, y: defender.sprite.y - 34, view: defender.sprite, depth: 8, facing: attacker.direction, effectAnchors: defender.asset.effectAnchors || {} };
+      if (hitEffectIds.length) this.effectDirector?.playAssigned(hitEffectIds, "hit", effectPoint);
+      if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", effectPoint);
       if (defender.stateInfo) {
         defender.sprite.setVisible(false);
         const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(defender.direction < 0);
@@ -228,9 +222,8 @@ export default class StudioInteractionScene extends Scene {
       this.tweens.add({ targets: state, progress: 1, duration: travelDuration, ease: "Linear", onUpdate: () => {
         const offset = getProjectileTrajectoryOffset({ type: profile.projectileTrajectoryType || "arc", progress: state.progress, height: profile.projectileHeight || 0, curveX: profile.projectileCurveX || 0, curveY: profile.projectileCurveY ?? 110, targetX: 0, targetY: 0, points: profile.projectilePathPoints || null });
         const targetBounds = defender.sprite.getBounds();
-        const anchorEffectId = hitEffectIds[0] || damagedEffectIds[0];
-        const impactAnchor = this.previewData?.impactAnchor || (anchorEffectId ? defender.asset.effectAnchors?.[anchorEffectId] : null) || DEFAULT_EFFECT_ANCHOR;
-        const impactPoint = resolveEffectAnchorPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, impactAnchor) || { x: targetBounds.centerX, y: targetBounds.centerY };
+        const impactAnchor = this.previewData?.projectileImpactAnchor || defender.asset.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+        const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, impactAnchor) || { x: targetBounds.centerX, y: targetBounds.centerY };
         const targetX = impactPoint.x;
         const targetY = impactPoint.y;
         this.projectileSprite.setPosition(launch.x + (targetX - launch.x) * state.progress + offset.x, launch.y + (targetY - launch.y) * state.progress - offset.y);
