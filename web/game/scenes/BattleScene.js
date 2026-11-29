@@ -15,6 +15,7 @@ import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../s
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint } from "../studio/projectileTrajectory.mjs";
+import { resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
@@ -4710,10 +4711,12 @@ export default class BattleScene extends Scene {
       }
       if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && pineappleTarget) {
         // Follow the monster's live bounds while tracing a quadratic arc to
-        // the top-center of its head, regardless of the monster's rendered size.
+        // its authored impact point, regardless of the monster's rendered size.
         const bounds = shot.target.view.getBounds();
-        const endX = bounds.centerX;
-        const endY = bounds.top - 0.5;
+        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor;
+        const impactPoint = resolveProjectileImpactPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, impactAnchor) || { x: bounds.centerX, y: bounds.top - 0.5 };
+        const endX = impactPoint.x;
+        const endY = impactPoint.y;
         const startX = shot.dropStartX;
         const startY = shot.dropStartY;
         const remainingDistance = Math.max(1, Math.hypot(endX - startX, endY - startY));
@@ -4768,8 +4771,8 @@ export default class BattleScene extends Scene {
 
       // Studio-authored trajectories terminate at the live monster's head.
       // Preserve the authored curve, then progressively correct its endpoint
-      // so the final frame lands exactly on the head instead of the lane center.
-      let studioHeadTarget = null;
+      // so the final frame lands exactly on the target-authored impact point.
+      let studioImpactTarget = null;
       if (shot.studioPlantId) {
         if (!shot.target?.alive || !shot.target.view?.active) {
           shot.alive = false;
@@ -4777,8 +4780,10 @@ export default class BattleScene extends Scene {
           continue;
         }
         const targetBounds = shot.target.view.getBounds();
-        const headX = targetBounds.centerX;
-        const headY = targetBounds.top + Math.min(24, targetBounds.height * 0.2);
+        const authoredImpactAnchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+        const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, authoredImpactAnchor) || { x: targetBounds.centerX, y: targetBounds.top + Math.min(24, targetBounds.height * 0.2) };
+        const impactX = impactPoint.x;
+        const impactY = impactPoint.y;
         const targetLanePosition = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType)
           ? this.pineappleLanePoint(shot.targetLocalX, shot.row)
           : this.lanePoint(shot.targetLocalX, shot.row);
@@ -4797,14 +4802,14 @@ export default class BattleScene extends Scene {
         const authoredEndY = targetLaunchPoint.y - endOffset.y;
         const headCorrection = getProjectileHeadCorrection({
           progress: studioProgress,
-          targetX: headX,
-          targetY: headY,
+          targetX: impactX,
+          targetY: impactY,
           trajectoryEndX: authoredEndX,
           trajectoryEndY: authoredEndY
         });
         projectileX += headCorrection.x;
         projectileY += headCorrection.y;
-        studioHeadTarget = { x: headX, y: headY, progress: studioProgress };
+        studioImpactTarget = { x: impactX, y: impactY, progress: studioProgress };
       }
       let trailPositionY = projectileY;
 
@@ -4820,7 +4825,7 @@ export default class BattleScene extends Scene {
         const arcHeight = Math.max(34, Math.min(90, Math.abs(targetBounds.centerX - launchScreenX) * 0.18));
         const arcedY = projectileY - Math.sin(Math.PI * arcProgress) * arcHeight;
         trailPositionY = arcedY;
-        if (projectileX >= targetBounds.centerX - 4) {
+        if (projectileX >= (studioImpactTarget?.x ?? targetBounds.centerX) - 4) {
           shot.dropPhase = "dropping";
           shot.dropStartX = projectileX;
           shot.dropStartY = arcedY;
@@ -4833,9 +4838,9 @@ export default class BattleScene extends Scene {
         shot.view.setPosition(projectileX, projectileY);
       }
 
-      if (studioHeadTarget && studioHeadTarget.progress >= 1) {
-        shot.view.setPosition(studioHeadTarget.x, studioHeadTarget.y);
-        this.createProjectileImpact(studioHeadTarget.x, studioHeadTarget.y, shot.plantType, shot.projectileEffectColor);
+      if (studioImpactTarget && studioImpactTarget.progress >= 1) {
+        shot.view.setPosition(studioImpactTarget.x, studioImpactTarget.y);
+        this.createProjectileImpact(studioImpactTarget.x, studioImpactTarget.y, shot.plantType, shot.projectileEffectColor);
         if (String(shot.plantType).includes("electric")) {
           const source = this.lanePoint(shot.startLocalX, shot.row);
           this.createElectricShockEffect(

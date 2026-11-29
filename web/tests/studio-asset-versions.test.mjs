@@ -45,7 +45,7 @@ test("rejects a version number that is not in the asset history", () => {
 });
 
 test("clones any registered asset as a clean draft while preserving its immutable source path", () => {
-  const source = { id: "fire-pepper", type: "plant", name: "Fire Pepper", path: "/assets/plants/fire-pepper-v1.png", revision: 4, versions: [{ versionNumber: 3 }], status: "published", releaseRequest: { number: 12 }, combat: { mode: "projectile", projectile: { id: "fire-pepper-projectile", path: "/assets/projectiles/fire-pepper.png" } }, animationProfile: { idle: { startFrame: 0, endFrame: 2, fps: 6, loop: true }, attack: { startFrame: 3, endFrame: 8, fps: 12, loop: false } }, monsterProfile: { baseArchetype: "monster-01", hpMultiplier: 1.5 }, dependencies: [{ id: "fire-pepper-projectile" }] };
+  const source = { id: "fire-pepper", type: "plant", name: "Fire Pepper", path: "/assets/plants/fire-pepper-v1.png", revision: 4, versions: [{ versionNumber: 3 }], status: "published", releaseRequest: { number: 12 }, combat: { mode: "projectile", projectile: { id: "fire-pepper-projectile", path: "/assets/projectiles/fire-pepper.png" } }, animationProfile: { idle: { startFrame: 0, endFrame: 2, fps: 6, loop: true }, attack: { startFrame: 3, endFrame: 8, fps: 12, loop: false } }, monsterProfile: { baseArchetype: "monster-01", hpMultiplier: 1.5 }, dependencies: [{ id: "fire-pepper-projectile" }], effects: ["burn"], effectAnchors: { burn: { x: 0.25, y: 0.35 } }, projectileImpactAnchor: { x: 0.8, y: 0.62 } };
   const clone = cloneStudioAsset(source, "ice-pepper", "Ice Pepper", "2026-11-21T15:00:00.000Z");
   assert.equal(clone.id, "ice-pepper");
   assert.equal(clone.name, "Ice Pepper");
@@ -59,10 +59,20 @@ test("clones any registered asset as a clean draft while preserving its immutabl
   assert.deepEqual(clone.monsterProfile, source.monsterProfile);
   assert.notEqual(clone.monsterProfile, source.monsterProfile);
   assert.deepEqual(clone.dependencies, source.dependencies);
+  assert.deepEqual(clone.effects, source.effects);
+  assert.notEqual(clone.effects, source.effects);
+  assert.deepEqual(clone.effectAnchors, source.effectAnchors);
+  assert.notEqual(clone.effectAnchors, source.effectAnchors);
+  assert.deepEqual(clone.projectileImpactAnchor, source.projectileImpactAnchor);
+  assert.notEqual(clone.projectileImpactAnchor, source.projectileImpactAnchor);
   clone.animationProfile.idle.startFrame = 1;
   clone.monsterProfile.hpMultiplier = 2;
+  clone.effectAnchors.burn.x = 0.9;
+  clone.projectileImpactAnchor.x = 0.1;
   assert.equal(source.animationProfile.idle.startFrame, 0);
   assert.equal(source.monsterProfile.hpMultiplier, 1.5);
+  assert.equal(source.effectAnchors.burn.x, 0.25);
+  assert.equal(source.projectileImpactAnchor.x, 0.8);
   assert.equal(clone.revision, 1);
   assert.deepEqual(clone.versions, []);
   assert.equal(clone.status, "draft");
@@ -141,4 +151,23 @@ test("clone, revision snapshots, and restore preserve independent skeletal rig p
   assert.deepEqual(restored.rigProfile, source.rigProfile);
   restored.rigProfile.bones[1].x = 50;
   assert.equal(edited.versions[0].rigProfile.bones[1].x, 10);
+});
+
+
+test("version snapshots and restore preserve effect anchors and projectile impact anchors independently", () => {
+  const source = {
+    id: "anchor-monster", type: "monster", path: "/assets/monsters/anchor-monster.png", revision: 1,
+    effectAnchors: { burn: { x: 0.25, y: 0.35 } },
+    projectileImpactAnchor: { x: 0.8, y: 0.62 }
+  };
+  const edited = createStudioAssetRevision(source, {
+    ...source, revision: 2,
+    effectAnchors: { burn: { x: 0.5, y: 0.5 } },
+    projectileImpactAnchor: { x: 0.2, y: 0.1 }
+  });
+  assert.deepEqual(edited.versions[0].effectAnchors, source.effectAnchors);
+  assert.deepEqual(edited.versions[0].projectileImpactAnchor, source.projectileImpactAnchor);
+  const restored = restoreStudioAssetRevision(edited, 1);
+  assert.deepEqual(restored.effectAnchors, source.effectAnchors);
+  assert.deepEqual(restored.projectileImpactAnchor, source.projectileImpactAnchor);
 });

@@ -23,6 +23,9 @@ export function snapshotStudioAsset(asset, versionNumber) {
     stateAnimations: copyJson(asset.stateAnimations),
     rigProfile: copyJson(asset.rigProfile),
     monsterProfile: copyJson(asset.monsterProfile),
+    effects: copyJson(asset.effects),
+    effectAnchors: copyJson(asset.effectAnchors),
+    projectileImpactAnchor: copyJson(asset.projectileImpactAnchor),
     dependencies: copyJson(asset.dependencies)
   };
 }
@@ -57,6 +60,9 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     stateAnimations: copyJson(target.stateAnimations),
     rigProfile: copyJson(target.rigProfile),
     monsterProfile: copyJson(target.monsterProfile),
+    effects: copyJson(target.effects),
+    effectAnchors: copyJson(target.effectAnchors !== undefined ? target.effectAnchors : asset.effectAnchors),
+    projectileImpactAnchor: copyJson(target.projectileImpactAnchor !== undefined ? target.projectileImpactAnchor : asset.projectileImpactAnchor),
     dependencies: copyJson(target.dependencies),
     revision: currentRevision + 1,
     versions: [...versions, currentSnapshot],
@@ -83,6 +89,9 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
     stateAnimations: copyJson(asset.stateAnimations),
     rigProfile: copyJson(asset.rigProfile),
     monsterProfile: copyJson(asset.monsterProfile),
+    effects: copyJson(asset.effects),
+    effectAnchors: copyJson(asset.effectAnchors),
+    projectileImpactAnchor: copyJson(asset.projectileImpactAnchor),
     dependencies: copyJson(asset.dependencies),
     id,
     name: String(newName || `${asset.name || asset.id} (نسخة)`).trim().slice(0, 80) || id,

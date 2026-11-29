@@ -11,15 +11,17 @@ import "./effects.css";
  * اختيار تأثيرات لنبتة أو وحش: اضغط على التأثير فيُحفظ ويُطبَّق مباشرة.
  * التأثيرات تجميلية (صورة + صوت) ولا تغيّر قوة الكائن.
  */
-export default function EffectPicker({ asset, onSaved, showAnchorEditor = true }) {
+export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, triggerFilter = null, anchorTriggerFilter = null }) {
   const [selected, setSelected] = useState(() => (Array.isArray(asset.effects) ? asset.effects : []));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
   const [filter, setFilter] = useState("all");
 
   const kindLabel = asset.type === "monster" ? "الوحش" : "النبتة";
-  const available = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
+  const allEffects = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
+  const available = useMemo(() => allEffects.filter((effect) => !triggerFilter || effect.trigger === triggerFilter), [allEffects, triggerFilter]);
   const shown = filter === "all" ? available : available.filter((effect) => effect.trigger === filter);
+  const anchorEffects = allEffects.filter((effect) => !anchorTriggerFilter || (Array.isArray(anchorTriggerFilter) ? anchorTriggerFilter.includes(effect.trigger) : effect.trigger === anchorTriggerFilter));
   const locked = asset.status === "archived";
 
   async function save(next) {
@@ -84,7 +86,7 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true }
 
       <div className="fx-filters" role="tablist" aria-label="تصفية التأثيرات">
         <button type="button" className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>الكل ({available.length})</button>
-        {Object.values(EFFECT_TRIGGERS).map((trigger) => {
+        {Object.values(EFFECT_TRIGGERS).filter((trigger) => !triggerFilter || trigger.id === triggerFilter).map((trigger) => {
           const count = available.filter((effect) => effect.trigger === trigger.id).length;
           return count ? <button key={trigger.id} type="button" className={filter === trigger.id ? "on" : ""} onClick={() => setFilter(trigger.id)}>{trigger.label} ({count})</button> : null;
         })}
@@ -95,7 +97,7 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true }
           <EffectCard key={effect.id} effect={effect} selected={selected.includes(effect.id)} onToggle={toggle} disabled={saving || locked} />
         ))}
       </div>
-      {showAnchorEditor && <EffectAnchorEditor asset={asset} effects={available} locked={locked || saving} onSaved={onSaved} />}
+      {showAnchorEditor && anchorEffects.length > 0 && <EffectAnchorEditor asset={asset} effects={anchorEffects} locked={locked || saving} onSaved={onSaved} />}
     </section>
   );
 }
