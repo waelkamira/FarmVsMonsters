@@ -6,43 +6,50 @@ import {validateStagePlantReferences} from "../game/studio/stagePlantReferences.
 const root = new URL("..", import.meta.url);
 const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, root), "utf8"));
 
-test("stage plant references accept built-ins, legacy aliases, and active catalog assets", () => {
+test("stage plant references require Studio registry entries and accept their canonical aliases", () => {
   const config = { stages: {
     "1": { plants: [
       { id: "radish" },
       { id: "energy-mushroom" },
-      { id: "pumpkin-level-1" },
-      { id: "bamboo-throwing-level-1" },
-      { id: "pepper-flamethrower-level-1" }
+      { id: "hazelnut" },
+      { id: "bamboo-throwing-level-1" }
     ] }
   } };
   const assets = [
-    { id: "bamboo-throwing-level-1", type: "plant", status: "published" },
-    { id: "pepper-flamethrower-level-1", type: "plant", status: "testing" }
+    { id: "mushroom", type: "plant", status: "testing" },
+    { id: "hazelnut-level-1", type: "plant", status: "testing" },
+    { id: "bamboo-throwing-level-1", type: "plant", status: "draft" }
   ];
-  assert.deepEqual(validateStagePlantReferences(config, assets), []);
+  assert.deepEqual(validateStagePlantReferences(config, assets), [
+    { stageId: "1", id: "radish", enabled: true }
+  ]);
 });
 
-test("stage plant references reject missing and archived assets even when disabled", () => {
+test("stage plant references reject missing, archived, tombstoned and non-Studio entities", () => {
   const config = { stages: {
     "3": { plants: [
       { id: "deleted-plant", enabled: true },
-      { id: "archived-plant", enabled: false }
+      { id: "archived-plant", enabled: false },
+      { id: "tombstoned-plant" },
+      { id: "electric-mushroom" }
     ] }
   } };
   const issues = validateStagePlantReferences(config, [
-    { id: "archived-plant", type: "plant", status: "archived" }
+    { id: "archived-plant", type: "plant", status: "archived" },
+    { id: "tombstoned-plant", type: "plant", status: "published", tombstoned: true }
   ]);
   assert.deepEqual(issues, [
     { stageId: "3", id: "deleted-plant", enabled: true },
-    { stageId: "3", id: "archived-plant", enabled: false }
+    { stageId: "3", id: "archived-plant", enabled: false },
+    { stageId: "3", id: "tombstoned-plant", enabled: true },
+    { stageId: "3", id: "electric-mushroom", enabled: true }
   ]);
 });
 
-test("the committed stage plant roster resolves against built-ins and the published catalog", () => {
+test("the committed stage plant roster resolves exclusively against the Studio registry", () => {
   const config = readJson("game/data/stageEncounterConfig.json");
-  const catalog = readJson("public/assets/studio-plant-catalog.json");
-  const assets = (catalog.plants || []).map(asset => ({ ...asset, type: "plant", status: "published" }));
+  const registry = readJson("game/data/studioAssetRegistry.json");
+  const assets = (registry.assets || []).map(asset => ({ ...asset, type: asset.type || "plant" }));
   assert.deepEqual(validateStagePlantReferences(config, assets), []);
 });
 
