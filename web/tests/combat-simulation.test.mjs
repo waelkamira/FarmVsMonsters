@@ -157,11 +157,11 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
 });
 
 test("lane blocker selection honors explicit defensive capability and chooses the nearest blocker", () => {
-  const radish = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
+  const otherPumpkin = { type: "pumpkin", row: 2, alive: true, id: "other-pumpkin" };
   const pumpkin = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
   const result = selectLaneBlocker({
     plants: [
-      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-radish" }, localX: -2 },
+      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-pumpkin" }, localX: -2 },
       { plant: { type: "mushroom", row: 2, alive: true }, localX: -0.5 },
       { plant: { type: "hazelnut", row: 2, alive: true }, localX: -0.4 },
       { plant: { type: "pineapple", row: 2, alive: true }, localX: -0.3 },
@@ -176,9 +176,9 @@ test("lane blocker selection honors explicit defensive capability and chooses th
   });
   assert.equal(result, pumpkin);
   assert.equal(selectLaneBlocker({
-    plants: [{ plant: radish, localX: -0.25 }],
+    plants: [{ plant: otherPumpkin, localX: -0.25 }],
     row: 2, monsterLocalX: 0
-  }), pumpkin);
+  }), otherPumpkin);
   const justPassed = { type: "pumpkin", row: 2, alive: true, id: "overlapped" };
   assert.equal(selectLaneBlocker({
     plants: [{ plant: justPassed, localX: 3 }],
