@@ -4846,7 +4846,7 @@ export default class BattleScene extends Scene {
 
       // Give the outgoing pineapple bomb a smooth launch arc. Progress is
       // measured along its lane, while the arc height adapts to travel distance.
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && pineappleTarget) {
+      if (!shot.studioPlantId && ["pineapple", "hazelnut", "mango"].includes(shot.plantType) && pineappleTarget) {
         const targetBounds = shot.target.view.getBounds();
         const travelSpan = Math.max(1, shot.targetLocalX - shot.startLocalX);
         const arcProgress = Phaser.Math.Clamp((shot.localX - shot.startLocalX) / travelSpan, 0, 1);
