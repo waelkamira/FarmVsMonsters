@@ -243,7 +243,7 @@ test("BattleScene adds lightweight contact shadows beneath built-in and Studio p
   assert.match(src, /addGroundContactShadow\(view, 82 \* profile\.widthScale, 24 \* profile\.heightScale, 0\.24\)/);
   assert.match(src, /addGroundContactShadow\(container, Math\.min\(92 \* perspective \* sizeFactor, 132\)/);
   assert.match(src, /addGroundContactShadow\(plant, \(shadowWidths\[type\] \|\| 48\) \* 0\.9 \* pineapplePerspectiveScale, 18 \* pineapplePerspectiveScale, 0\.2\)/);
-  assert.match(src, /addGroundContactShadow\(plant, 48, 15, 0\.19\)/);
+  assert.match(src, /const shadowWidths = \{ pumpkin: 72/);
   assert.match(src, /addGroundContactShadow\(plant, 44 \* perspectiveScale, 13 \* perspectiveScale, 0\.2\)/);
   assert.match(src, /addGroundContactShadow\(this\.caveman, 92, 20, 0\.18\)/);
   assert.match(src, /const shadow = this\.add\.ellipse\(0, 3, width \* 0\.78, height \* 0\.45, 0x20180f, alpha \* 0\.55\)/);

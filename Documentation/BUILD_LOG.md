@@ -1,3 +1,5 @@
+> **Historical archive:** entries below preserve the project's earlier development history. References to Unity, Godot, Radish, Electric Mushroom, or Dragon describe retired work only; none is part of the active game. The supported runtime is Next.js + React + Phaser 3 in `web/`.
+
 > **Current implementation — 2026-11-25:** Stage 1 contains five waves of Monster 01 only and ends when the waves are cleared. No separate boss encounter is active.
 
 # Build Log — Farm Vs Monsters

@@ -137,7 +137,7 @@ These are approved constraints unless the user explicitly changes them.
 - Battlefield grid: 5 lanes × 8 columns (40 cells), aligned to the approved perspective battlefield art. Cells are not assumed to be perfectly square.
 - Plants are rooted in cells; monsters travel along lanes.
 - The farmer physically travels to a selected cell to plant, performs the planting action, then returns as designed. Planting must not overlap other farmer actions.
-- A Radish is the first defensive plant. It stays rooted and attacks automatically.
+- A Pumpkin is the first defensive plant. It stays rooted and blocks monsters in its lane.
 - The Energy Mushroom is a resource producer, not a defensive blocker. It does not stop monsters or prevent emergency combat.
 - The farmer must not fight while a living defensive plant remains. Emergency club combat is available only after the last defender is destroyed; planting a new defender ends emergency combat.
 - Monster kills award Coins, not energy.
@@ -209,7 +209,7 @@ Scope:
 1. Main menu → How to Play → battle → pause → victory/defeat → retry/menu.
 2. Calibrate the 5×8 grid against the actual background at supported desktop resolutions.
 3. Verify farmer movement, planting, return-to-start, foot anchor, facing, scale, animation, and input locks.
-4. Verify Radish selection, valid placement, automatic attack, projectile, health, damage, death, and cell release.
+4. Verify Pumpkin selection, valid placement, blocking, health, damage, death, and cell release.
 5. Verify Energy Mushroom production, collectible appearance, collection, expiry, energy cap, and feedback.
 8. Verify monster variants and size/health/damage/speed relationships without unintended scale changes during animations.
 9. Verify emergency club combat starts only when no living defensive plant remains and stops immediately after a new defender is planted.
@@ -269,7 +269,7 @@ Work:
 - Design a plant roster document before coding. For every plant define: role, cost, health, range, target rules, attack/production interval, damage/effect, counters, upgrade path, animation states, sound, UI icon, unlock point, and balance limits.
 - Add one plant at a time and complete its entire lifecycle before adding the next.
 - Candidate roles (final roster to be approved): energy producer, rapid single-target attacker, heavy attacker, area attacker, slowing/support plant, durable blocker, trap or delayed-damage plant, and specialist counter.
-- Keep Radish as the original first defensive plant and Energy Mushroom as a resource producer.
+- Keep Pumpkin as the first lane blocker and Energy Mushroom as a resource producer.
 - Ensure every plant has a unique readable silhouette and behavior.
 - Add selection, placement rules, cooldowns, plant damage, death, replacement/removal rules, and any upgrade interactions.
 - Add a pre-battle loadout so players make a limited strategic choice rather than always carrying every plant.
@@ -576,7 +576,7 @@ Do not delay quality to maximize raw content count. A smaller set of excellent, 
 
 1. Inspect the current `main` branch and verify the exact state of the Phaser battle code and tests.
 3. Verify the farmer's movement, planting, and return sequence with the latest user-edited sheets.
-4. Verify Radish defense, Mushroom energy production/collection, monster damage, wave progression, home health, and victory/defeat.
+4. Verify Pumpkin blocking, Mushroom energy production/collection, monster damage, wave progression, home health, and victory/defeat.
 5. Run the production build and the available automated rules tests; resolve failures that block Phase 1.
 6. Complete the manual victory/defeat/restart/pause test matrix.
 7. Record the Phase 1 evidence and close its gate before starting Phase 2.

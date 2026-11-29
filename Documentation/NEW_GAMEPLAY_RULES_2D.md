@@ -5,8 +5,8 @@ These rules supersede conflicting earlier gameplay descriptions and must be appl
 ## Visual and platform direction
 - The game is 2D only. No 3D, low-poly, or 3D character pipeline is planned.
 - Approved art: original hand-drawn cartoon characters, readable outlines, expressive faces, painted shading, and a warm farm palette. The visual language may evoke classic lane-based cartoon tower defense, but all characters, sprites, animation, UI, and environments remain original.
-- The rebuilt browser game uses Next.js + React + JavaScript + Phaser 3. Windows PC is the first play target; mobile and packaged desktop support follow after the core loop is stable.
-- The old Unity implementation remains in the repository as a legacy reference during migration. Do not delete it until equivalent systems have been rebuilt and verified.
+- The rebuilt browser game uses Next.js + React + JavaScript + Phaser 3. Mobile web is the primary player target; desktop web supports development and playtesting. Android packaging follows after mobile browser validation.
+- Unity and Godot project trees have been retired and removed. Phaser 3 in `web/` is the only supported game runtime.
 
 ## Plants
 - A defensive plant is rooted to its selected soil cell for its entire life. It never walks, chases, dodges, or changes cells by itself.
@@ -45,4 +45,4 @@ These rules supersede conflicting earlier gameplay descriptions and must be appl
 
 
 ## Current prototype interaction scope (2026-11-14)
-The first web gameplay slice uses one defender only: the Radish. The player controls the caveman directly. Clicking the Radish card selects it; clicking a valid empty soil cell sends the caveman to that cell, where he performs the planting action. Do not implement instant remote planting from the HUD. The radish remains rooted and attacks independently after planting.
+The first web gameplay slice uses one defender only: the Pumpkin. The player controls the caveman directly. Clicking the Pumpkin card selects it; clicking a valid empty soil cell sends the caveman to that cell, where he performs the planting action. Do not implement instant remote planting from the HUD. The pumpkin remains rooted and attacks independently after planting.

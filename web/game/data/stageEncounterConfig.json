@@ -19,18 +19,18 @@
       ],
       "plants": [
         {
+          "id": "mushroom",
+          "count": 25,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
           "id": "pumpkin",
           "count": 25,
           "visible": true,
           "enabled": true,
           "unlocked": false
-        },
-        {
-          "id": "radish",
-          "count": 25,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
         },
         {
           "id": "bamboo-throwing-level-1",
@@ -41,6 +41,13 @@
         },
         {
           "id": "pepper-flamethrower-level-1",
+          "count": 1,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
+          "id": "pineapple",
           "count": 1,
           "visible": true,
           "enabled": true,

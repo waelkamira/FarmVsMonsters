@@ -1,24 +1,6 @@
 // Stage 1 plant roster. "implemented" means its gameplay behavior already exists in BattleScene.
 export const STAGE_ONE_PLANTS = Object.freeze([
   {
-    id: "radish",
-    assetPath: "/assets/plants/radish-level-1.png",
-    name: "Radish Level 1",
-    nameAr: "الفجل المستوى الأول",
-    role: "Lane defender",
-    roleAr: "مدافع المسار",
-    description: "Roots into a soil cell, performs its nine-frame attack animation, and launches miniature Radish Level 1 bombs at monsters in its lane.",
-    descriptionAr: "يثبت في خلية ترابية، وينفذ حركة هجوم من تسعة إطارات، ثم يطلق قذائف فجل صغيرة على الوحوش في مساره.",
-    energyCost: 35,
-    coinPrice: 0,
-    status: "active",
-    implemented: true,
-    purchasable: false,
-    image: null,
-    stats: ["160 HP", "1450 ms attack cooldown", "360 range"],
-    statsAr: ["١٦٠ صحة", "فاصل هجوم ١٤٥٠ مللي ثانية", "مدى ٣٦٠"]
-  },
-  {
     id: "energy-mushroom",
     assetPath: "/assets/plants/mushroom.png",
     name: "Energy Mushroom",
@@ -83,18 +65,6 @@ export const STAGE_ONE_PLANTS = Object.freeze([
     descriptionAr: "تطلق حبوباً جليدية تبطئ الوحش الذي تصيبه لفترة مؤقتة.",
     energyCost: 85, coinPrice: 190, status: "planned", implemented: false, purchasable: false, image: null,
     stats: ["Slow effect", "Single target"], statsAr: ["تأثير إبطاء", "هدف واحد"]
-  },
-  {
-    id: "double-radish",
-    assetPath: null, plannedAssetPath: "/assets/plants/double-radish.png",
-    name: "Twin Radish",
-    nameAr: "الفجل المزدوج",
-    role: "Double projectile attacker",
-    roleAr: "مهاجم بمقذوفين",
-    description: "Fires two thorn volleys in quick succession for stronger lane pressure.",
-    descriptionAr: "يطلق دفعتين من الأشواك بسرعة لزيادة قوة الدفاع في المسار.",
-    energyCost: 95, coinPrice: 230, status: "planned", implemented: false, purchasable: false, image: null,
-    stats: ["Double volley", "High damage"], statsAr: ["دفعة مزدوجة", "ضرر مرتفع"]
   },
   {
     id: "pumpkin-guard",
@@ -168,18 +138,6 @@ export const STAGE_ONE_PLANTS = Object.freeze([
     stats: ["130 HP", "40 damage", "2100 ms cooldown"], statsAr: ["١٣٠ صحة", "ضرر ٤٠", "فاصل هجوم ٢١٠٠ مللي ثانية"]
   },
 
-  {
-    id: "electric-mushroom",
-    assetPath: null, artworkStatus: "intentionally-removed",
-    name: "Electric Mushroom Level 1",
-    nameAr: "الفطر الكهربائي المستوى الأول",
-    role: "Electric lane attacker",
-    roleAr: "مهاجم كهربائي للمسار",
-    description: "Uses a nine-frame electric charge animation before firing a cyan lightning bolt at monsters in its lane.",
-    descriptionAr: "ينفذ حركة شحن كهربائية من تسعة إطارات قبل إطلاق صاعقة سماوية على الوحوش في مساره.",
-    energyCost: 80, coinPrice: 0, status: "active", implemented: true, purchasable: false, image: null,
-    stats: ["115 HP", "22 damage", "1850 ms cooldown"], statsAr: ["١١٥ صحة", "ضرر ٢٢", "فاصل هجوم ١٨٥٠ مللي ثانية"]
-  },
   {
     id: "fire-pepper",
     assetPath: null, plannedAssetPath: "/assets/plants/fire-pepper.png",

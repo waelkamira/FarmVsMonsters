@@ -44,7 +44,7 @@ Prepare the farm → collect resources → select and develop a plant team → d
 ## Technical guardrails
 
 - Active game: Next.js + React + Phaser 3 under `web/`.
-- `godot/` is paused and retained as reference; do not move active features there.
+- Unity and Godot project trees are retired and removed; all active game features belong to the Phaser runtime in `web/`.
 - Preserve approved art, sprite crops, animation settings, asset keys, and gameplay contracts unless a verified issue requires a deliberate change.
 - Load assets by need, release unused resources safely, and profile decoded texture memory rather than judging performance by PNG file count alone.
 - Every feature must have an owner, dependencies, acceptance criteria, and a verification record.

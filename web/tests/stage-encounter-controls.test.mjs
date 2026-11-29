@@ -100,7 +100,7 @@ test("stage roster management shows real plant and monster artwork for library a
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{kind\}/);
  assert.match(manager,/assetById\.get\(entry\.id\)/);
  assert.match(manager,/\/assets\/characters\/monsters\/01\/01\.png/);
- assert.match(manager,/\/assets\/plants\/radish-level-1\.png/);
+ assert.doesNotMatch(manager,/radish|electric-mushroom/);
  const styles=read("app/studio/stage-roster.css");
  assert.match(styles,/\.stage-roster-image/);
  assert.match(styles,/\.stage-roster-asset-card\.is-selected/);

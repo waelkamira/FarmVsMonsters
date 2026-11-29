@@ -12,21 +12,21 @@ import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets
 const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
 const BUILT_INS={
- plant:[["radish","الفجل"],["mushroom","فطر الطاقة"],["pumpkin","اليقطين"],["pineapple","الأناناس"],["hazelnut","البندق"],["mango","المانجو"],["snow-thrower","قاذف الثلج"],["electric-mushroom","الفطر الكهربائي"]],
+ plant:[["mushroom","فطر الطاقة"],["pumpkin","اليقطين"],["pineapple","الأناناس"],["hazelnut","البندق"],["mango","المانجو"],["snow-thrower","قاذف الثلج"]],
  monster:[["01","الوحش 01"]]
 };
 const BUILTIN_IMAGES={
  plant:{
-  radish:"/assets/plants/radish-level-1.png",mushroom:"/assets/plants/mushroom.png",pumpkin:"/assets/plants/pumpkin.png",
+  mushroom:"/assets/plants/mushroom.png",pumpkin:"/assets/plants/pumpkin.png",
   pineapple:"/assets/plants/pineapple-level-1.png",hazelnut:"/assets/plants/hazelnut-level-1.png",mango:"/assets/plants/mango-level-1.png",
   "snow-thrower":"/assets/plants/Snow-thrower-level-1.png"
  },
  monster:{"01":"/assets/characters/monsters/01/01.png"}
  };
-const BUILTIN_SHEETS=new Set(["radish","pineapple","hazelnut","mango","snow-thrower"]);
+const BUILTIN_SHEETS=new Set(["pineapple","hazelnut","mango","snow-thrower"]);
 const BUILTIN_MONSTER_SHEETS=new Set(["01"]);
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
-function assetImage(asset,kind){if(asset?.id==="electric-mushroom"&&/Electric-mushroom-level-1\.png/i.test(asset?.path||""))return asset?.previewUrl||"";return asset?.previewUrl||asset?.path||BUILTIN_IMAGES[kind]?.[asset?.id]||"";}
+function assetImage(asset,kind){return asset?.previewUrl||asset?.path||BUILTIN_IMAGES[kind]?.[asset?.id]||"";}
 function AssetImage({asset,kind,large=false}) {
  const {primarySrc,fallbackSrc}=resolveThumbnailSources({...asset,path:assetImage(asset,kind)});
  const [imageState,setImageState]=useState({source:primarySrc,src:primarySrc,failed:false});
@@ -49,7 +49,7 @@ function AssetImage({asset,kind,large=false}) {
  }
  const showImage=Boolean(src&&!failed);
  return <div className={"stage-roster-image"+(large?" is-large":"")}>
-  {showImage?(spriteSheet?<><img className="stage-roster-image-probe" src={src} alt="" aria-hidden="true" onError={handleImageError}/><div role="img" aria-label={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-first-frame" style={{backgroundImage:"url("+JSON.stringify(src)+")",backgroundSize:(columns*100)+"% "+(rows*100)+"%",backgroundPosition:"left top"}}/></>:<img src={src} alt={asset?.name||asset?.id||"صورة الأصل"} loading="lazy" onError={handleImageError}/>):<span aria-hidden="true">{asset?.id==="electric-mushroom"?"⚡🍄":kind==="monster"?"👾":"🌱"}</span>}
+  {showImage?(spriteSheet?<><img className="stage-roster-image-probe" src={src} alt="" aria-hidden="true" onError={handleImageError}/><div role="img" aria-label={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-first-frame" style={{backgroundImage:"url("+JSON.stringify(src)+")",backgroundSize:(columns*100)+"% "+(rows*100)+"%",backgroundPosition:"left top"}}/></>:<img src={src} alt={asset?.name||asset?.id||"صورة الأصل"} loading="lazy" onError={handleImageError}/>):<span aria-hidden="true">{kind==="monster"?"👾":"🌱"}</span>}
  </div>;
 }
 export default function StageRosterManager({kind}){

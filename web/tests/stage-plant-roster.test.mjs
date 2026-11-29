@@ -22,11 +22,11 @@ test("legacy aliases and canonical IDs are treated as the same plant", () => {
 
 test("different plants can still be added to the same stage", () => {
   const hazelnut = { id: "hazelnut", count: 1 };
-  const radish = { id: "radish", count: 1 };
-  const entries = addStagePlantOnce([hazelnut], radish);
+  const pineapple = { id: "pineapple", count: 1 };
+  const entries = addStagePlantOnce([hazelnut], pineapple);
 
   assert.equal(entries.length, 2);
-  assert.equal(hasStagePlant(entries, "radish"), true);
+  assert.equal(hasStagePlant(entries, "pineapple"), true);
 });
 
 test("the roster guard leaves an empty or invalid plant ID unchanged", () => {
@@ -72,12 +72,12 @@ test("stage playtest preparation resolves custom plants and legacy aliases witho
   const custom = { id: "corn-monster", type: "plant", status: "draft" };
   const hazelnut = { id: "hazelnut-level-1", type: "plant", status: "draft" };
   const monster = { id: "01", type: "monster", status: "draft" };
-  const assets = [custom, hazelnut, monster, { id: "radish", type: "plant", status: "testing" }];
+  const assets = [custom, hazelnut, monster, { id: "pineapple", type: "plant", status: "testing" }];
   const stage = {
     plants: [
       { id: "corn-monster", enabled: true, visible: true },
       { id: "hazelnut", enabled: true, visible: true },
-      { id: "radish", enabled: true, visible: true },
+      { id: "pineapple", enabled: true, visible: true },
       { id: "hidden-plant", enabled: true, visible: false },
       { id: "disabled-plant", enabled: false, visible: true },
     ],

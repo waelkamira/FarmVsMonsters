@@ -11,7 +11,7 @@
 
 
 1. A feature is not complete because code was committed. It is complete only after it runs and passes its acceptance checks.
-2. Keep the Radish as the only defensive plant in Phase 1; the Energy Mushroom is a resource producer and does not expand the defensive roster.
+2. Keep the Pumpkin as the only defensive plant in Phase 1; the Energy Mushroom is a resource producer and does not expand the defensive roster.
 3. Plants stay rooted in their cells. Monsters move through lanes. The caveman plants and tends the farm.
 4. The caveman cannot attack monsters while any living defensive plant remains. When the last defensive plant dies, emergency club combat becomes available. Planting a new defender immediately ends emergency combat.
 5. Keep art assets, animation, gameplay rules, UI, and persistence separated. Never hide a gameplay bug with a visual workaround.
@@ -35,7 +35,7 @@ BATTLE
 ### Required screens
 
 - **Main menu:** game logo, Play, How to Play, Settings, Credits; show a clear loading/error state if required assets fail.
-- **How to Play:** explain selecting either the Radish or Energy Mushroom card, choosing an empty cell, the caveman's planting trip, plant defense, collectible mushroom energy, monsters, and the farmhouse objective.
+- **How to Play:** explain selecting either the Pumpkin or Energy Mushroom card, choosing an empty cell, the caveman's planting trip, plant defense, collectible mushroom energy, monsters, and the farmhouse objective.
 - **Battle HUD:** wave number/progress, energy, coins, selected plant, pause, audio controls, objective/short guidance, and clear feedback for invalid actions.
 - **Pause:** freeze gameplay simulation (including movement, attacks, timers, spawns, and projectiles); offer Resume, Restart, Settings, Main Menu.
 - **Defeat:** explicit FARM LOST / DEFEAT title, cause of defeat, wave reached, elapsed time, defeated monsters, and Retry / Main Menu.
@@ -65,12 +65,12 @@ BATTLE
 
 ### Scope
 - Main menu, How to Play, battle, pause, victory, defeat, settings, and clean scene transitions.
-- Two complementary plants from the first campaign: Radish (lane defense) and Energy Mushroom (resource production).
+- Two complementary plants from the first campaign: Pumpkin (lane defense) and Energy Mushroom (resource production).
 - One 5-lane × 8-column battle grid, aligned to the approved battlefield art.
-- Caveman controls and pathing: select Radish, click a valid empty cell, walk/run to it, plant, and return to the original position/facing.
+- Caveman controls and pathing: select Pumpkin, click a valid empty cell, walk/run to it, plant, and return to the original position/facing.
 - Consistent farmer scale, foot anchor, correct depth behind the planted object, and clean idle/walk/run/plant/return/club/hurt/death states where used.
-- Radish remains fixed in its cell, has readable idle/hurt/death behavior, and automatically fires its own projectile/attack.
-- Health/damage/death rules for the Radish, monster, and farmhouse/princess objective.
+- Pumpkin remains fixed in its cell, has readable idle/hurt/death behavior, and blocks monsters while absorbing bites.
+- Health/damage/death rules for the Pumpkin, monster, and farmhouse/princess objective.
 - Emergency mode: club combat is enabled only after the last living defender dies; it is disabled as soon as a new defender is planted.
 - Starting energy, correct cost deduction at successful planting, and the complete Energy Mushroom loop: timed production, visible collectible energy, click-to-collect, collection feedback, and the energy cap.
 - Audio controls and basic sound feedback for planting, attacks, hits, eating, collection/feedback, victory, and defeat.
@@ -79,11 +79,11 @@ BATTLE
 ### Phase 1 acceptance gate — every item required
 - [ ] A clean browser load reaches the Main Menu without console/runtime errors.
 - [ ] New Game opens a fresh battle and the 5×8 grid aligns with the art.
-- [ ] Radish and Energy Mushroom selection and empty-cell validation work; occupied cells cannot be planted.
+- [ ] Pumpkin and Energy Mushroom selection and empty-cell validation work; occupied cells cannot be planted.
 - [ ] Mushroom energy pickups expire after 12 seconds, collect no more than the available energy capacity, and are counted accurately in the result summary.
 - [ ] The caveman physically travels to the chosen cell, plants there, and returns to the exact saved position and facing.
 - [ ] Planting animation bends and recovers; no squash, shrink, jump, foot sliding, or wrong depth.
-- [ ] Radish remains rooted and attacks automatically with correct targeting and projectile behavior.
+- [ ] Pumpkin remains rooted and attacks automatically with correct targeting and projectile behavior.
 - [ ] Monster follows the correct lane, stops to attack a defender, resumes after it is destroyed, and reaches the objective if the lane is clear.
 - [ ] Monster hurt is a visible flash; death removes it cleanly.
 - [ ] The last-defender transition enables club combat; planting a new defender disables it immediately.
@@ -166,7 +166,7 @@ The user will create and provide the cave artwork later. Do not invent final cav
 ## Current status at roadmap creation
 
 - The browser rebuild and core battle scene exist in `web/`.
-- Phase 1 now exposes both Radish and Energy Mushroom cards. The Mushroom produces a full 15-energy collectible every 12 seconds even when the energy bank is full; the player must click each pickup before its 12-second expiry, and the 300-energy cap is applied at collection. Mushrooms are resource plants, not defensive plants, and do not block emergency club combat. Browser verification is still required.
+- Phase 1 now exposes both Pumpkin and Energy Mushroom cards. The Mushroom produces a full 15-energy collectible every 12 seconds even when the energy bank is full; the player must click each pickup before its 12-second expiry, and the 300-energy cap is applied at collection. Mushrooms are resource plants, not defensive plants, and do not block emergency club combat. Browser verification is still required.
 - Farmer frame-count validation was added on 2026-11-14.
 - The battle HUD now tracks total campaign defeats out of 30 and the current wave's defeats out of that wave's target; the per-wave counter resets only when the previous wave is fully cleared.
 - Monsters that breach the farm now stop at the home boundary and damage farmhouse health on their attack cadence; defeat occurs only when home health reaches zero.
@@ -176,8 +176,8 @@ The user will create and provide the cave artwork later. Do not invent final cav
 - The farmer walk animation now requests the four frames present in the 2×2 walk sheet instead of eight nonexistent frames. Planting also has a safe return-to-start fallback when the farmer animation artwork is unavailable, so missing animation assets do not strand the planting flow.
 - The planting lifecycle now locks the caveman through travel, planting animation, and return travel. New planting requests, manual movement, and emergency club attacks cannot overlap an active planting/return action; game-over also cancels pending planting callbacks. Browser verification is still required.
 - Audio resume no longer triggers the opening soundtrack note twice after a suspended Web Audio context resumes.
-- Monsters now treat only living Radishes as defensive blockers; resource Mushrooms do not stop, delay, or redirect a monster lane. A farmhouse defeat also aborts the remainder of the current simulation frame immediately. Pending Mushroom pickups and their expiry timers are cleared when a victory or defeat result opens.
-- Therefore **Phase 1 remains IN PROGRESS**. Next: verify the Radish and Mushroom battle loops, all three monster archetypes, wave/result flow, objective breach/health behavior, pause/audio lifecycle, screen transitions, production build, and victory/defeat/restart playthrough matrix.
+- Monsters now treat only living Pumpkines as defensive blockers; resource Mushrooms do not stop, delay, or redirect a monster lane. A farmhouse defeat also aborts the remainder of the current simulation frame immediately. Pending Mushroom pickups and their expiry timers are cleared when a victory or defeat result opens.
+- Therefore **Phase 1 remains IN PROGRESS**. Next: verify the Pumpkin and Mushroom battle loops, all three monster archetypes, wave/result flow, objective breach/health behavior, pause/audio lifecycle, screen transitions, production build, and victory/defeat/restart playthrough matrix.
 
 ## Work order from here
 
@@ -195,7 +195,7 @@ The Node.js test suite in `web/tests/phase-one-rules.test.mjs` covers:
 - Regression tests now assert the approved 3 / 5 / 6 / 7 / 9 schedule and 30-monster total.
 - Starting energy, plant costs/health, Mushroom production interval and pickup lifetime.
 - Energy collection at the 300 cap, including full, negative, and out-of-range inputs.\n- Plant purchase transaction validation, exact coin deduction, duplicate-unlock protection, and missing/invalid-price rejection.
-- Radish-only defensive counting and the resource-only Mushroom rule.
+- Pumpkin-only defensive counting and the resource-only Mushroom rule.
 - Plant placement validation before charging energy.
 - Idempotent monster defeat rewards and defeat counters.
 - Wave-clear and final-victory gates.

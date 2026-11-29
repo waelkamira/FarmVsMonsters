@@ -8,7 +8,7 @@
 
 - Canonical runtime: Next.js + React + Phaser 3 in `web/`.
 - Local development target: Windows + Google Chrome using `web/OPEN_IN_CHROME.bat`.
-- `godot/` is a paused reference project. Preserve it; do not add active features there or migrate the game away from Phaser.
+- Unity and Godot project trees have been removed. Phaser 3 in `web/` is the sole supported game runtime.
 - Default integration branch: `main`.
 - Do not start Android packaging or public deployment before the browser game is stable and playtested.
 - Preserve existing artwork, animation keys, scene behavior, and approved gameplay decisions unless a verified defect requires a narrowly scoped correction.
@@ -106,7 +106,7 @@ Prefer small, reviewable branches. Never report a source read-back as a successf
 ## Preserved project decisions
 
 - The Phaser 3 browser game in `web/` is the active project.
-- Keep `godot/` as a paused reference.
+- Keep all gameplay implementation and content in the Phaser runtime; do not recreate retired engine projects.
 - Preserve existing asset files and stable Phaser asset keys.
 - The provisional 150×150 plant-frame convention is not a reason to override actual source-sheet dimensions. Inspect each sheet and use its real frame geometry.
 - Keep the existing approved battle rules and visual assets unless a verified defect or explicit product decision requires a change.

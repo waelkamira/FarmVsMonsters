@@ -19,10 +19,10 @@ test("VFXRegistry registers, retrieves, and rejects duplicate effect IDs", () =>
 });
 
 test("all supported plants have profiles and projectile plants have projectile profiles", () => {
-  for (const type of ["radish", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
+  for (const type of ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.ok(getPlantVFXProfile(type), type);
   }
-  for (const type of ["radish", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
+  for (const type of ["pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.ok(getProjectileVFXProfile(type), type);
   }
   assert.equal(getPlantVFXProfile("unknown"), null);
@@ -151,10 +151,10 @@ test("VFXManager accepts event-bus play requests and keeps the legacy play API",
   });
   const started = [];
   bus.on("vfx:started", (event) => started.push(event));
-  assert.equal(manager.dispatch({ effectId: "radish-impact", x: 12, y: 18 }), 1);
+  assert.equal(manager.dispatch({ effectId: "pineapple-impact", x: 12, y: 18 }), 1);
   assert.equal(manager.active.size, 1);
   assert.equal(started.length, 1);
-  assert.equal(started[0].effectId, "radish-impact");
+  assert.equal(started[0].effectId, "pineapple-impact");
   bus.emit("vfx:stop-all");
   assert.equal(manager.active.size, 0);
   manager.destroy();
@@ -167,7 +167,7 @@ test("VFXManager stops tracked tweens when stopAll or destroy is called", () => 
   const scene = createMockScene();
   const manager = new VFXManager(scene, { registry: createDefaultVFXRegistry() });
 
-  const first = manager.play("radish-impact", 10, 10);
+  const first = manager.play("pineapple-impact", 10, 10);
   const second = manager.play("mango-impact", 20, 20);
   assert.ok(first);
   assert.ok(second);
@@ -179,7 +179,7 @@ test("VFXManager stops tracked tweens when stopAll or destroy is called", () => 
   assert.equal(manager.active.size, 0);
   assert.equal(manager.activeTweens.size, 0);
 
-  const third = manager.play("radish-impact", 30, 30);
+  const third = manager.play("pineapple-impact", 30, 30);
   assert.ok(third);
   const thirdTween = scene.tweenRecords[2];
   manager.destroy();
@@ -191,7 +191,7 @@ test("VFXManager stops tracked tweens when stopAll or destroy is called", () => 
 test("VFXManager completion releases the visual without stopping a completed tween", () => {
   const scene = createMockScene();
   const manager = new VFXManager(scene, { registry: createDefaultVFXRegistry() });
-  const visual = manager.play("radish-impact", 10, 10);
+  const visual = manager.play("pineapple-impact", 10, 10);
   const tween = scene.tweenRecords[0];
 
   tween.config.onComplete();
@@ -260,7 +260,7 @@ test("VFXObjectPool isolates reset and destroy failures and rejects work after d
 test("VFXManager reuses pooled texture visuals after completion and destroys idle visuals on teardown", () => {
   const scene = createMockScene();
   const manager = new VFXManager(scene, { registry: createDefaultVFXRegistry() });
-  const first = manager.play("radish-projectile", 10, 10);
+  const first = manager.play("pineapple-projectile", 10, 10);
   const firstTween = scene.tweenRecords[0];
   assert.ok(first);
   assert.equal(first.visible, true);
@@ -271,7 +271,7 @@ test("VFXManager reuses pooled texture visuals after completion and destroys idl
   assert.equal(first.active, false);
   assert.equal(manager.pool.getStats().idle, 1);
 
-  const second = manager.play("radish-projectile", 30, 40);
+  const second = manager.play("pineapple-projectile", 30, 40);
   assert.equal(second, first);
   assert.equal(second.x, 30);
   assert.equal(second.y, 40);
@@ -287,7 +287,7 @@ test("VFXManager reuses pooled texture visuals after completion and destroys idl
 test("VFXManager pools procedural container visuals and resets their children before reuse", () => {
   const scene = createMockScene();
   const manager = new VFXManager(scene, { registry: createDefaultVFXRegistry() });
-  const first = manager.play("radish-impact", 10, 10, { tint: 0xff0000, count: 4 });
+  const first = manager.play("pineapple-impact", 10, 10, { tint: 0xff0000, count: 4 });
   const firstTween = scene.tweenRecords[0];
 
   assert.ok(first);
@@ -300,7 +300,7 @@ test("VFXManager pools procedural container visuals and resets their children be
   assert.equal(first.list.every((child) => child.visible === false && child.active === false), true);
   assert.equal(manager.pool.getStats().idle, 1);
 
-  const second = manager.play("radish-impact", 30, 40, { tint: 0x00ff00, count: 4 });
+  const second = manager.play("pineapple-impact", 30, 40, { tint: 0x00ff00, count: 4 });
   assert.equal(second, first);
   assert.equal(second.x, 30);
   assert.equal(second.y, 40);
@@ -316,7 +316,7 @@ test("VFXRenderer creates and resets texture and procedural visuals", () => {
   const scene = createMockScene();
   const renderer = new VFXRenderer(scene);
 
-  const image = renderer.createTextureVisual(12, 18, "radish", { scale: 0.5, tint: 0xff0000, depth: 9 });
+  const image = renderer.createTextureVisual(12, 18, "pineapple", { scale: 0.5, tint: 0xff0000, depth: 9 });
   assert.equal(image.x, 12);
   assert.equal(image.y, 18);
   assert.equal(image.scale, 0.5);
@@ -349,14 +349,14 @@ test("VFXRenderer creates and resets texture and procedural visuals", () => {
   assert.equal(burst.list.every((dot) => dot.color === 0xabcdef && dot.active && dot.visible), true);
 
   renderer.destroy();
-  assert.equal(renderer.createTextureVisual(0, 0, "radish"), null);
+  assert.equal(renderer.createTextureVisual(0, 0, "pineapple"), null);
 });
 
 
 test("VFXManager applies quality-aware burst concurrency at startup and during adaptive changes", () => {
   const high = new VFXManager(createMockScene(), { registry: createDefaultVFXRegistry() });
   assert.equal(high.limits.maxActiveBursts, 24);
-  assert.equal(high.play("radish-impact", 10, 10) !== null, true);
+  assert.equal(high.play("pineapple-impact", 10, 10) !== null, true);
   assert.equal(high.setQuality("low"), true);
   assert.equal(high.quality, "low");
   assert.equal(high.config.quality, "low");

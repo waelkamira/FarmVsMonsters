@@ -24,7 +24,7 @@ test("every plant runtime asset path exists and unimplemented concepts keep only
     if (plant.assetPath) assert.ok(publicAssetExists(plant.assetPath), plant.id + " runtime art must exist");
   }
   const planned = STAGE_ONE_PLANTS.filter((plant) => !plant.implemented && plant.plannedAssetPath);
-  assert.ok(planned.length >= 7);
+  assert.ok(planned.length >= 6);
   for (const plant of planned) {
     assert.equal(plant.assetPath, null, plant.id + " must not expose a missing runtime assetPath");
     assert.equal(publicAssetExists(plant.plannedAssetPath), false, plant.id + " art remains a future design target");
@@ -32,7 +32,7 @@ test("every plant runtime asset path exists and unimplemented concepts keep only
 });
 
 test("planned plant encyclopedia thumbnails use committed local SVG artwork", () => {
-  const plannedIds = ["pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "double-radish", "explosive-berry"];
+  const plannedIds = ["pea-shooter", "thorn-wall", "sunflower", "ice-bloom",  "explosive-berry"];
   for (const id of plannedIds) {
     const iconPath = "/assets/plant-icons/" + id + ".svg";
     assert.ok(publicAssetExists(iconPath), "missing committed catalogue icon: " + iconPath);

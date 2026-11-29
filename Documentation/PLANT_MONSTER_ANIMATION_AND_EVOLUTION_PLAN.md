@@ -10,7 +10,7 @@ This plan is additive. Preserve approved artwork, the current Phaser 3 runtime, 
 
 - The active game is Phaser 3 in `web/`; Godot is archived/experimental.
 - The hybrid VFX runtime is in `web/game/vfx/`, with a registry, event bus, renderer, object pool, and plant/projectile profiles.
-- Current playtest plant set: radish, energy mushroom, electric mushroom, pumpkin, pineapple, hazelnut, mango, snow-thrower.
+- Current playtest plant set: energy mushroom, pumpkin, pineapple, hazelnut, mango, snow-thrower.
 - Monster hit response already uses a restrained projectile-colored edge glow and reduced recoil. Preserve this approved treatment; do not restore large white flashes or oversized death explosions.
 
 ## Six delivery tracks
@@ -59,14 +59,12 @@ Three visual tiers for each implemented monster:
 
 | Plant | Motion personality | Evolution direction |
 |---|---|---|
-| Radish | quick and bouncy | charged volley |
 | Mushroom | soft and magical | spreading spore field |
 | Pumpkin | steady and protective | defensive pulse and staged shell wear |
 | Pineapple | heavy and proud | area impact artillery |
 | Hazelnut | compact and sturdy | piercing shot |
 | Mango | swinging and playful | radiant splash |
 | Snow Thrower | calm and precise | chained freeze |
-| Electric Mushroom | bright and sparky | branching electric impact and chain lightning |
 
 | Monster | Reaction personality | Evolution direction |
 |---|---|---|
@@ -74,15 +72,12 @@ Three visual tiers for each implemented monster:
 ## Implementation status
 
 ### Foundation slice — in progress
-- [x] Add data-driven animation personality profiles for all eight playable plants, including Electric Mushroom.
 - [x] Add archetype-specific hit-reaction profiles for all four implemented monsters.
-- [x] Define three-stage visual evolution paths for current plants and monsters, including Electric Mushroom.
 - [x] Add focused profile coverage tests.
 - [x] Wire monster reaction profiles into the live Phaser hit response.
 - [ ] Audit every current sprite sheet and map real frames to states.
 - [x] Add a subtle per-plant attack anticipation motion without changing approved artwork.\n- [x] Add staggered, profile-driven idle breathing for all living plants (runtime wiring complete; Chrome visual review pending).\n- [ ] Verify idle/attack/recovery coexistence and complete recovery behavior in Chrome.
 
-- [x] Register Electric Mushroom as a temporary eighth seed-bank playtest option with its 512×512 3×3 artwork. Reuse Mango's dimension-derived crop helper to register nine Phaser frames, render frame 0 while idle, and play frames 0–8 on each attack. Add it to the Stage 1 plant encyclopedia, combat rules, cyan projectile, and electric charge/trail/impact VFX profile. Visual tuning remains pending hands-on Chrome review.
 
 ### Next vertical slice
 
