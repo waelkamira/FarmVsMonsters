@@ -64,3 +64,12 @@ test("BattleScene passes settings as launch data without mutating an uncreated o
   assert.ok(openSettings.indexOf('this.scene.launch("PauseScene", { menuMode: "settings" })') < openSettings.indexOf("this.scene.pause()"));
   assert.doesNotMatch(openSettings, /pauseScene\.menuMode|pauseScene\.drawCurrentMenu/);
 });
+
+test("normal pause flow launches the overlay without a mode override", () => {
+  const pause = battleScene.slice(
+    battleScene.indexOf("  pauseGame() {"),
+    battleScene.indexOf("  pauseGameAudio() {")
+  );
+  assert.match(pause, /this\\.scene\\.launch\\("PauseScene"\\)/);
+  assert.doesNotMatch(pause, /menuMode/);
+});
