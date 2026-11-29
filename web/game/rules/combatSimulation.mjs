@@ -64,8 +64,8 @@ export function resolvePlantUproot({ energy, plant } = {}) {
   if (!validEnergy(energy) || !plant || plant.alive !== true) {
     return { ok: false, reason: "INVALID_UPROOT_STATE" };
   }
-  const configuredCost = Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null;
-  if (!Number.isFinite(configuredCost)) {
+  const configuredCost = plant.studioPlant?.combat?.energyCost ?? plant.combatProfile?.energyCost ?? null;
+  if (!Number.isFinite(configuredCost) || configuredCost < 0) {
     return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
   }
   if (plant.energyCost !== undefined && plant.energyCost !== configuredCost) {
