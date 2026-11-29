@@ -288,3 +288,11 @@ test("readiness blocks Studio placeholders until artwork has been uploaded", () 
   assert.equal(report.ready, 0);
   assert.ok(report.assets[0].errors.some((message) => message.includes("لم يُرفع بعد")));
 });
+
+
+test("readiness rejects invalid projectile impact anchor coordinates", () => {
+  const invalid = validMonster({ projectileImpactAnchor: { x: 1.2, y: -0.1 } });
+  const report = auditStudioAssetRegistry([invalid]);
+  assert.equal(report.blocked, 1);
+  assert.ok(report.assets[0].errors.some((message) => message.includes("نقطة وصول المقذوف")));
+});
