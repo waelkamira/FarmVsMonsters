@@ -32,7 +32,7 @@ test("plant placement creates an authoritative plant record and deducts its exac
   assert.equal(result.ok, true);
   assert.equal(result.energy, 75);
   assert.deepEqual(result.plant, {
-    type: "pumpkin", col: 2, row: 3, hp: 160, alive: true, energyCost: 35
+    type: "pumpkin", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
   });
 });
 
@@ -71,10 +71,10 @@ test("a destroyed plant does not occupy its cell for a later placement", () => {
 });
 
 test("manual uprooting refunds the recorded planting cost, including above the pickup cap", () => {
-  const plant = { type: "pumpkin", alive: true, energyCost: 35 };
+  const plant = { type: "pumpkin", alive: true, energyCost: 75 };
   const result = resolvePlantUproot({ energy: 290, plant });
   assert.deepEqual(result, {
-    ok: true, reason: "PLANT_UPROOTED", energy: 325, refund: 35
+    ok: true, reason: "PLANT_UPROOTED", energy: 365, refund: 75
   });
 });
 
