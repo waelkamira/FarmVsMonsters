@@ -26,7 +26,8 @@ export function createStudioMonsterProfile(input = {}) {
     attackIntervalMs: bounded(p.attackIntervalMs, "attackIntervalMs", 1150),
     widthScale: bounded(p.widthScale, "widthScale", 1),
     heightScale: bounded(p.heightScale, "heightScale", 1),
-    incomingDamageMultiplier: bounded(p.incomingDamageMultiplier, "incomingDamageMultiplier", 1),\n    maxMovementMultiplier: bounded(p.maxMovementMultiplier, "maxMovementMultiplier", 1.85),
+    incomingDamageMultiplier: bounded(p.incomingDamageMultiplier, "incomingDamageMultiplier", 1),
+    maxMovementMultiplier: bounded(p.maxMovementMultiplier, "maxMovementMultiplier", 1.85),
     tint: /^#[0-9a-f]{6}$/i.test(String(p.tint || "")) ? String(p.tint) : "#ffffff",
     reactionProfile: Object.freeze({
       hitDurationMs: bounded(reaction.hitDurationMs, "hitDurationMs", 180),
@@ -50,7 +51,8 @@ export function resolveStudioMonsterRuntimeProfile(profile) {
     attackIntervalMs: profile.attackIntervalMs,
     widthScale: profile.widthScale,
     heightScale: profile.heightScale,
-    incomingDamageMultiplier: profile.incomingDamageMultiplier ?? 1,\n    maxMovementMultiplier: profile.maxMovementMultiplier ?? 1.85,
+    incomingDamageMultiplier: profile.incomingDamageMultiplier ?? 1,
+    maxMovementMultiplier: profile.maxMovementMultiplier ?? 1.85,
     tint: profile.tint || "#ffffff",
     reactionProfile: profile.reactionProfile || null
   });
