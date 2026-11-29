@@ -2736,6 +2736,7 @@ export default class BattleScene extends Scene {
       this.add.text(0, 0, "+" + amount, { fontFamily: "Arial", fontSize: "13px", color: "#fff8d7", fontStyle: "bold", stroke: "#38502b", strokeThickness: 3 }).setOrigin(0.5)
     ]);
     token.studioPickupId = pickupId;
+    this.recordCombatEvent("energy_spawned", { pickupId, amount, sourceCol: plant.col, sourceRow: plant.row });
     this.energyPickups.push(token);
     token.on("pointerdown", () => {
       if (!token.active || token.studioConsumed) return;
