@@ -1096,10 +1096,11 @@ export default class BattleScene extends Scene {
       const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
       const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
       const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
+      const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
       if (this.stagePlantRosterConfigured) {
         // A Studio stage roster is the source of truth for playtest availability,
         // not campaign unlock progress or the built-in starter loadout.
-        const requestedLoadout = Array.isArray(saved) ? saved : [...availableTypes];
+        const requestedLoadout = savedPlantTypes || [...availableTypes];
         selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
       } else {
         // Apply the campaign six-packet limit and starter ordering as usual.
@@ -1108,9 +1109,9 @@ export default class BattleScene extends Scene {
           .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
           .filter((type) => availableTypes.has(type));
         const preferredLoadout = PLAYTEST_ALL_PLANTS
-          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(Array.isArray(saved) ? saved : [])]
-          : Array.isArray(saved)
-            ? ["mushroom", "pineapple", ...testingTypes, ...saved.filter((type) => availableTypes.has(type))]
+          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(savedPlantTypes || [])]
+          : savedPlantTypes
+            ? ["mushroom", "pineapple", ...testingTypes, ...savedPlantTypes.filter((type) => availableTypes.has(type))]
             : [...availableTypes];
         selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
       }
