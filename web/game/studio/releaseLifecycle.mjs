@@ -1,6 +1,11 @@
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SUFFIX = /^[a-f0-9]{8}$/;
 
+export function normalizeStudioLifecycleContext(value) {
+  const mode = typeof value === "string" ? value : value?.mode;
+  return mode === "production-release" ? "production-release" : "local-draft";
+}
+
 export function createStudioReleaseBranchName(plantId, suffix) {
   if (!SLUG.test(String(plantId || "")) || !SUFFIX.test(String(suffix || ""))) {
     throw new TypeError("Invalid Studio release branch identity.");
