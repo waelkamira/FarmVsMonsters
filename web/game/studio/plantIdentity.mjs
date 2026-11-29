@@ -1,40 +1,18 @@
-const PLANT_ID_ALIASES = Object.freeze({
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin",
-  "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut",
-  "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower",
-});
-
 export function canonicalPlantId(id) {
-  const value = String(id || "").trim().toLowerCase();
-  return PLANT_ID_ALIASES[value] || value;
+  return String(id || "").trim().toLowerCase();
 }
 
-export function mergePlantLibraryEntries(builtIns, assets) {
-  const entries = new Map(
-    builtIns.map(item => {
-      const builtin = Array.isArray(item)
-        ? { id: item[0], name: item[1] }
-        : item;
-      return [builtin.id, { ...builtin, type: "plant", builtin: true }];
-    }),
-  );
-
-  for (const asset of assets) {
+/**
+ * Stage rosters contain only assets owned by Studio. The first argument is
+ * retained for call-site compatibility but built-in entries are intentionally
+ * ignored so legacy plants cannot reappear after deletion.
+ */
+export function mergePlantLibraryEntries(_builtIns, assets) {
+  const entries = new Map();
+  for (const asset of Array.isArray(assets) ? assets : []) {
     if (!asset || asset.type !== "plant" || !asset.id) continue;
     const id = canonicalPlantId(asset.id);
-    const existing = entries.get(id);
-    entries.set(id, {
-      ...(existing || {}),
-      ...asset,
-      id,
-      name: existing?.builtin ? existing.name : (asset.name || id),
-      type: "plant",
-      builtin: Boolean(existing?.builtin),
-    });
+    entries.set(id, { ...asset, id, type: "plant", builtin: false });
   }
-
   return [...entries.values()];
 }
