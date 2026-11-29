@@ -5,21 +5,6 @@ import {
   getMonsterSpawnIntervalMs
 } from "./phaseOneCombatContract.mjs";
 
-const PLANT_RULES = Object.freeze({
-  mushroom: PHASE_ONE_PLANTS.energyMushroom,
-  pumpkin: PHASE_ONE_PLANTS.pumpkin,
-  pineapple: PHASE_ONE_PLANTS.pineapple,
-  hazelnut: PHASE_ONE_PLANTS.hazelnut,
-  mango: PHASE_ONE_PLANTS.mango,
-  "snow-thrower": PHASE_ONE_PLANTS.snowThrower,
-  "electric-mushroom": PHASE_ONE_PLANTS["electric-mushroom"],
-  "fire-pepper": PHASE_ONE_PLANTS["fire-pepper"]
-});
-
-function validEnergy(value) {
-  return Number.isFinite(value) && value >= 0;
-}
-
 export function resolvePlantPlacement({
   energy,
   plants,
@@ -33,14 +18,12 @@ export function resolvePlantPlacement({
   if (!validEnergy(energy) || !Array.isArray(plants)) {
     return { ok: false, reason: "INVALID_PLACEMENT_STATE" };
   }
-  const config = PLANT_RULES[type] || (
-    Number.isFinite(customConfig?.plantingEnergyCost) &&
+  const config = Number.isFinite(customConfig?.plantingEnergyCost) &&
     customConfig.plantingEnergyCost >= 0 &&
     Number.isFinite(customConfig?.hp) &&
     customConfig.hp > 0
       ? customConfig
-      : null
-  );
+      : null;
   if (!config) return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
   if (
     !Number.isInteger(col) || !Number.isInteger(row) ||
@@ -67,7 +50,9 @@ export function resolvePlantPlacement({
       row,
       hp: config.hp,
       alive: true,
-      energyCost: config.plantingEnergyCost
+      energyCost: config.plantingEnergyCost,
+      blocksMonsters: config.blocksMonsters === true,
+      combatMode: typeof config.mode === "string" ? config.mode : "projectile"
     })
   };
 }
@@ -76,8 +61,7 @@ export function resolvePlantUproot({ energy, plant } = {}) {
   if (!validEnergy(energy) || !plant || plant.alive !== true) {
     return { ok: false, reason: "INVALID_UPROOT_STATE" };
   }
-  const configuredCost = PLANT_RULES[plant.type]?.plantingEnergyCost ??
-    (Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null);
+  const configuredCost = Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null;
   if (!Number.isFinite(configuredCost)) {
     return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
   }
@@ -186,7 +170,7 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
-      PLANT_RULES[candidate.plant.type]?.blocksMonsters !== true ||
+      candidate.plant.blocksMonsters !== true ||
       candidate.plant.row !== row ||
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
