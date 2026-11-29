@@ -17,7 +17,7 @@ import {
   normalizeCoins,
   loadSavedCoins,
   saveCoins,
-  RADISH_CONFIG,
+  PUMPKIN_CONFIG,
   MUSHROOM_CONFIG,
   collectEnergy,
   isWaveComplete,
@@ -85,8 +85,8 @@ test("initial energy, plant costs, HP and mushroom production are centralized", 
   assert.equal(MAX_ENERGY, 300);
   assert.equal(MONSTER_KILL_COIN_REWARD, 8);
   assert.deepEqual(
-    { cost: RADISH_CONFIG.cost, hp: RADISH_CONFIG.hp },
-    { cost: 35, hp: 160 }
+    { cost: PUMPKIN_CONFIG.cost, hp: PUMPKIN_CONFIG.hp },
+    { cost: 75, hp: 520 }
   );
   assert.deepEqual(
     { cost: MUSHROOM_CONFIG.cost, hp: MUSHROOM_CONFIG.hp, energy: MUSHROOM_CONFIG.energy, interval: MUSHROOM_CONFIG.productionInterval },
@@ -123,27 +123,27 @@ test("coin progression rejects malformed, outdated, and inaccessible storage", (
 
 
 test("plant purchase deducts the exact approved price and unlocks once", () => {
-  const result = purchasePlant({ coins: 80, plantId: "pea-shooter", price: 60, unlockedPlantIds: ["radish", "mushroom"] });
+  const result = purchasePlant({ coins: 80, plantId: "pea-shooter", price: 60, unlockedPlantIds: ["pineapple", "mushroom"] });
   assert.deepEqual(result, {
     ok: true,
     reason: "purchased",
     coins: 20,
-    unlockedPlantIds: ["radish", "mushroom", "pea-shooter"]
+    unlockedPlantIds: ["pineapple", "mushroom", "pea-shooter"]
   });
 });
 
 test("plant purchase rejects missing prices, invalid values, duplicates, and insufficient funds without charging", () => {
-  const base = { coins: 40, plantId: "ice-bloom", unlockedPlantIds: ["radish"] };
+  const base = { coins: 40, plantId: "ice-bloom", unlockedPlantIds: ["pineapple"] };
   assert.equal(purchasePlant(base).reason, "invalid-price");
   assert.equal(purchasePlant({ ...base, price: 0 }).reason, "invalid-price");
   assert.equal(purchasePlant({ ...base, price: 1.5 }).reason, "invalid-price");
   assert.equal(purchasePlant({ ...base, price: 50 }).reason, "insufficient-coins");
-  assert.equal(purchasePlant({ ...base, price: 20, unlockedPlantIds: ["radish", "ice-bloom"] }).reason, "already-unlocked");
+  assert.equal(purchasePlant({ ...base, price: 20, unlockedPlantIds: ["pineapple", "ice-bloom"] }).reason, "already-unlocked");
   assert.equal(purchasePlant({ ...base, plantId: "  ", price: 20 }).reason, "invalid-plant");
   assert.equal(purchasePlant({ ...base, unlockedPlantIds: null, price: 20 }).reason, "invalid-unlocks");
   const unchanged = purchasePlant({ ...base, price: 50 });
   assert.equal(unchanged.coins, 40);
-  assert.deepEqual(unchanged.unlockedPlantIds, ["radish"]);
+  assert.deepEqual(unchanged.unlockedPlantIds, ["pineapple"]);
 });
 
 test("energy collection never exceeds 300 and never grants negative energy", () => {
@@ -156,8 +156,8 @@ test("energy collection never exceeds 300 and never grants negative energy", () 
 });
 
 test("mushroom is resource-only and its pickups expire after 12 seconds", () => {
-  assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && p\.type === "radish"\)\.length; \}/);
-  assert.match(scene, /if \(type === "radish"\) this\.hasPlantedDefender = true/);
+  assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && p\.type === "pineapple"\)\.length; \}/);
+  assert.match(scene, /if \(type === "pineapple"\) this\.hasPlantedDefender = true/);
   assert.match(scene, /this\.hasPlantedDefender && this\.livingPlantCount\(\) === 0/);
   assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
 });
@@ -173,7 +173,7 @@ test("Mushroom production always creates a full collectible; the energy cap is a
 test("only plants marked as defensive blockers stop monsters in their lane", () => {
   const updateMonsters = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  updateProjectiles(dt) {"));
   assert.match(updateMonsters, /selectLaneBlocker\(/);
-  for (const type of ["radish", "pumpkin"]) {
+  for (const type of ["pumpkin"]) {
     assert.equal(selectLaneBlocker({
       plants: [{ plant: { type, row: 1, alive: true }, localX: -1 }],
       row: 1, monsterLocalX: 0
@@ -235,7 +235,7 @@ test("the only implemented monster profile is Monster 01", () => {
 test("requestPlant uses the imported centralized plant configs", () => {
   const requestPlant = scene.slice(scene.indexOf("requestPlant(col, row) {"), scene.indexOf("updatePlantingMovement(dt) {"));
   assert.match(requestPlant, /const plantConfigs = \{/);
-  assert.match(requestPlant, /"electric-mushroom": ELECTRIC_MUSHROOM_CONFIG/);
+  assert.doesNotMatch(requestPlant, /electric-mushroom|ELECTRIC_MUSHROOM_CONFIG/);
   assert.match(requestPlant, /const plantConfig = plantConfigs\[this\.selectedPlant\]/);
 });
 
