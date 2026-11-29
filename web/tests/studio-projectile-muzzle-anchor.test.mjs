@@ -20,4 +20,5 @@ test("projectile impact anchor validates normalized coordinates and resolves aga
   assert.equal(validateProjectileImpactAnchor({ x: 1.1, y: 0.25 }).ok, false);
   assert.deepEqual(resolveProjectileImpactPoint({ x: 100, y: 50, width: 200, height: 100 }, { x: 0.75, y: 0.25 }), { x: 250, y: 75 });
   assert.deepEqual(DEFAULT_PROJECTILE_IMPACT_ANCHOR, { x: 0.5, y: 0.2 });
+  assert.deepEqual(resolveProjectileImpactPoint({ x: 20, y: 10, width: 100, height: 160 }), { x: 70, y: 34 });
 });
