@@ -119,7 +119,7 @@ export default class StudioInteractionScene extends Scene {
     const name = this.add.text(x, 282, asset.name || asset.id, { fontFamily: "Arial", fontSize: "13px", color: "#f4edcf", fontStyle: "bold", align: "center" }).setOrigin(0.5).setDepth(4);
     const attack = asset.animationProfile?.attack;
     const attackInfo = attack ? this.makeFrames(asset, attack, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path) + "-attack") : null;
-    return { asset, sprite, name, bounds, idleInfo, attackInfo, stateInfo: null, x, direction, role, baseFrame: idleInfo?.firstFrame || 0 };
+    return { asset, sprite, name, idleInfo, attackInfo, stateInfo: null, x, direction, role, baseFrame: idleInfo?.firstFrame || 0 };
   }
 
   buildPreview(token) {
