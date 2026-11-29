@@ -13,9 +13,9 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
     try {
       const response = await fetch("/api/studio/assets", { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id: target.id, operation: "set-projectile-impact-anchor", projectileImpactAnchor: anchor }) });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "تعذر حفظ موضع الإصابة.");
+      if (!response.ok) throw new Error(data.error || "تعذر حفظ نقطة وصول المقذوف.");
       onAssetUpdated?.(data.asset);
-      setMessage("تم حفظ نقطة الإصابة على " + (target.name || target.id));
+      setMessage("تم حفظ نقطة وصول المقذوف على " + (target.name || target.id));
     } catch (error) { setMessage(error.message || "تعذر الحفظ."); }
     finally { setSaving(false); }
   }
