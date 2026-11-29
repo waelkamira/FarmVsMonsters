@@ -1,59 +1,59 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PHASE_ONE_PLANT_EVENT_TYPES
-} from "../game/rules/phaseOneCombatContract.mjs";
-import {
   appendCombatEvent,
   createCombatEventLog,
   validateCombatEventLog
 } from "../game/rules/combatEventLog.mjs";
 
-test("every canonical plant type supports placement and uproot events", () => {
-  for (const plantType of PHASE_ONE_PLANT_EVENT_TYPES) {
-    for (const eventType of ["plant_placed", "plant_uprooted"]) {
-      const log = appendCombatEvent(
-        createCombatEventLog({ seed: 1, rulesVersion: "test" }),
-        { tick: 0, type: eventType, payload: { type: plantType, col: 0, row: 0 } }
-      );
-      assert.equal(log.events[0].payload.type, plantType);
-      assert.equal(validateCombatEventLog(log), true);
-    }
+const profile = { mode: "projectile", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 20, projectileSpeed: 300, projectileCollisionRadius: 18 };
+
+test("Studio plant IDs support placement and uproot events when the combat profile is recorded", () => {
+  for (const plantType of ["bamboo-level-1", "slingshot-walnut-plant-level-1", "custom-studio-plant"]) {
+    const placed = appendCombatEvent(
+      createCombatEventLog({ seed: 1, rulesVersion: "test" }),
+      { tick: 0, type: "plant_placed", payload: { type: plantType, col: 0, row: 0, combatProfile: profile } }
+    );
+    const uprooted = appendCombatEvent(placed, {
+      tick: 1, type: "plant_uprooted", payload: { type: plantType, col: 0, row: 0 }
+    });
+    assert.equal(uprooted.events[0].payload.type, plantType);
+    assert.equal(validateCombatEventLog(uprooted), true);
   }
 });
 
-test("plant events reject unknown plant IDs and invalid board cells", () => {
+test("plant events reject invalid IDs, missing combat profiles, and invalid board cells", () => {
   const base = createCombatEventLog({ seed: 1, rulesVersion: "test" });
   assert.throws(
     () => appendCombatEvent(base, {
-      tick: 0,
-      type: "plant_placed",
-      payload: { type: "Unknown Plant!", col: 0, row: 0 }
+      tick: 0, type: "plant_placed",
+      payload: { type: "Unknown Plant!", col: 0, row: 0, combatProfile: profile }
     }),
-    { message: "INVALID_PLANT_EVENT" }
+    { message: "INVALID_STUDIO_PLANT_EVENT" }
   );
   assert.throws(
     () => appendCombatEvent(base, {
-      tick: 0,
-      type: "plant_placed",
-      payload: { type: "mango", col: 8, row: 0 }
+      tick: 0, type: "plant_placed",
+      payload: { type: "bamboo-level-1", col: 0, row: 0 }
     }),
-    { message: "INVALID_PLANT_EVENT" }
+    { message: "INVALID_STUDIO_PLANT_EVENT" }
+  );
+  assert.throws(
+    () => appendCombatEvent(base, {
+      tick: 0, type: "plant_placed",
+      payload: { type: "bamboo-level-1", col: 8, row: 0, combatProfile: profile }
+    }),
+    { message: "INVALID_STUDIO_PLANT_EVENT" }
   );
 });
 
-test("Studio plant slugs support placement and uproot events without changing built-in IDs", () => {
+test("energy plants must include a positive production amount and interval", () => {
   const base = createCombatEventLog({ seed: 7, rulesVersion: "studio-test" });
-  const placed = appendCombatEvent(base, {
-    tick: 0,
-    type: "plant_placed",
-    payload: { type: "bamboo-level-1", col: 3, row: 2 }
-  });
-  const uprooted = appendCombatEvent(placed, {
-    tick: 1,
-    type: "plant_uprooted",
-    payload: { type: "bamboo-level-1", col: 3, row: 2 }
-  });
-  assert.equal(validateCombatEventLog(uprooted), true);
-  assert.equal(uprooted.events[0].payload.type, "bamboo-level-1");
+  assert.throws(
+    () => appendCombatEvent(base, {
+      tick: 0, type: "plant_placed",
+      payload: { type: "energy-plant", col: 3, row: 2, combatProfile: { mode: "energy", energyCost: 50, hp: 80, cooldownMs: 8000 } }
+    }),
+    { message: "INVALID_STUDIO_PLANT_EVENT" }
+  );
 });
