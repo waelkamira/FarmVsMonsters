@@ -10,8 +10,8 @@ test("the uploaded wood frame is loaded and used by a dedicated inventory contro
   assert.match(hud, /function createInventoryControl\(\)/);
   assert.match(hud, /this\.add\.container\(920, 27\)\.setDepth\(52\)/);
   assert.match(scene, /this\.add\.image\(0, 0, "inventory-wood-frame"\)\.setDisplaySize\(570, 620\)/);
-  assert.match(scene, /const sheet = \["radish-level-1", "pineapple-level-1", "hazelnut-level-1", "mango-level-1", "snow-thrower-level-1", "electric-mushroom-level-1"\]\.includes\(plant\.image\)/);
-  assert.match(scene, /this\.add\.sprite\(x, y - 12, plant\.image, 0\)/);
+  assert.match(scene, /const sheet = Boolean\(plant\.studioPlant\.spriteSheet && plant\.studioPlant\.frameCount > 1\)/);
+  assert.match(scene, /this\.add\.sprite\(x, y - 12, plant\.image, "0"\)/);
 });
 
 test("all battle action buttons are positioned by the centralized right-column layout", () => {
@@ -26,9 +26,10 @@ test("all battle action buttons are positioned by the centralized right-column l
   assert.doesNotMatch(scene, /quickCollectionDock|0x6b4929/);
 });
 
-test("inventory shows saved plant unlocks, seed-bar membership, field counts, and live resources", () => {
-  assert.match(scene, /unlockedIds = this\.isStudioPlaytest[\s\S]*?loadUnlockedPlantIds\(window\.localStorage\)/);
-  assert.match(scene, /farmVsMonsters\.selectedPlants/);
+test("inventory shows the Studio registry, stage roster membership, and field counts", () => {
+  assert.match(scene, /const catalog = \(this\.studioPlants \|\| \[\]\)\.map/);
+  assert.match(scene, /const selectedTypes = this\.stagePlantEntries/);
+  assert.doesNotMatch(scene, /loadUnlockedPlantIds|STARTING_PLANT_IDS|CAMPAIGN_PLANT_REWARDS/);
   assert.match(scene, /this\.plants\.filter\(\(item\) => item\.alive && item\.type === plant\.id\)/);
   assert.match(scene, /this\.coins\.toLocaleString\(\)/);
   assert.match(scene, /this\.totalDefeatedMonsters/);
@@ -57,9 +58,9 @@ test("battle plant cards render without outer frame artwork while retaining glas
   assert.match(scene, /panel\.on\("pointerdown"/);
 });
 
-test("locked seed-card artwork remains available to collection entries", () => {
-  assert.match(scene, /seed-card-locked", "\/assets\/items\/ui\/ui-seed-card-locked\.png"/);
-  assert.match(scene, /!unlocked && this\.textures\.exists\("seed-card-locked"\)/);
+test("battle seed bar contains no hardcoded starter or campaign-locked plants", () => {
+  assert.match(scene, /const stageAllowedTypes = new Set/);
+  assert.doesNotMatch(scene, /STARTER_LOADOUT|REQUIRED_STARTER_SEEDS|loadUnlockedPlantIds|radish|electric-mushroom/);
 });
 
 test("the battle seed bar renders only equipped plant cards without empty placeholder cards", () => {
