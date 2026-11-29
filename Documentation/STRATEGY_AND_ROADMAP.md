@@ -8,7 +8,7 @@
 
 - Canonical runtime: Next.js + React + Phaser 3 in `web/`.
 - Local development target: Windows + Google Chrome using `web/OPEN_IN_CHROME.bat`.
-- `godot/` is a paused reference project. Preserve it; do not add active features there or migrate the game away from Phaser.
+- Unity and Godot project trees have been removed. Phaser 3 in `web/` is the sole supported game runtime.
 - Default integration branch: `main`.
 - Do not start Android packaging or public deployment before the browser game is stable and playtested.
 - Preserve existing artwork, animation keys, scene behavior, and approved gameplay decisions unless a verified defect requires a narrowly scoped correction.
