@@ -45,4 +45,4 @@ These rules supersede conflicting earlier gameplay descriptions and must be appl
 
 
 ## Current prototype interaction scope (2026-11-14)
-The first web gameplay slice uses one defender only: the Radish. The player controls the caveman directly. Clicking the Radish card selects it; clicking a valid empty soil cell sends the caveman to that cell, where he performs the planting action. Do not implement instant remote planting from the HUD. The radish remains rooted and attacks independently after planting.
+The first web gameplay slice uses one defender only: the Pumpkin. The player controls the caveman directly. Clicking the Pumpkin card selects it; clicking a valid empty soil cell sends the caveman to that cell, where he performs the planting action. Do not implement instant remote planting from the HUD. The pumpkin remains rooted and attacks independently after planting.
