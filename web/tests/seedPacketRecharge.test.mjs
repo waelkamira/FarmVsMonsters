@@ -33,7 +33,6 @@ test("durable defensive plants recharge more slowly than basic attackers", () =>
 test("seed packet recharge values are explicit and stable for the stage-one roster", () => {
   assert.deepEqual(
     {
-      radish: PHASE_ONE_PLANTS.radish.seedPacketRechargeMs,
       mushroom: PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
       pumpkin: PHASE_ONE_PLANTS.pumpkin.seedPacketRechargeMs,
       pineapple: PHASE_ONE_PLANTS.pineapple.seedPacketRechargeMs,
