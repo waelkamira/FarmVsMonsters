@@ -81,7 +81,7 @@ test("Studio detail cards crop frame zero while the editor retains full animatio
 
 test("battlefield built-in projectile plants register their actual sheet grid before selecting frame zero", () => {
   assert.match(battle, /drawCatalogPlant\(type, x, y, row = 2\)/);
-  assert.match(battle, /this\.textures\.getFrame\(texture, \["pineapple", "hazelnut", "mango", "snow-thrower",\]\.includes\(type\) \? "0" : undefined\)/);
+  assert.match(battle, /this\.textures\.getFrame\(texture, \["pineapple", "hazelnut", "mango", "snow-thrower"\]\.includes\(type\) \? "0" : undefined\)/);
 });
 
 test("Studio API preserves published 3x3 grids for stage plant artwork", () => {
