@@ -2936,7 +2936,7 @@ export default class BattleScene extends Scene {
       const plantFrame = this.textures.getFrame(texture, ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) ? "0" : undefined);
       const width = height * (plantFrame.realWidth / plantFrame.realHeight);
       const maxWidth = (type === "pineapple" ? 152 : type === "hazelnut" ? 116 : type === "mango" ? 116 : type === "snow-thrower" ? 84 : 76) * pineapplePerspectiveScale;
-      if (["pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"].includes(type)) {
+      if (["pineapple", "hazelnut", "mango", "snow-thrower"].includes(type)) {
         const animatedPlant = this.add.sprite(0, -height / 2 + 2, texture, "0").setDisplaySize(Math.min(width, maxWidth), height);
         const animationDataKey = type === "pineapple" ? "pineappleThrowSprite"
           : type === "hazelnut" ? "hazelnutThrowSprite"
@@ -2951,38 +2951,6 @@ export default class BattleScene extends Scene {
       const fallback = this.add.ellipse(0, -24, 42, 48, type === "pumpkin" ? 0xf39b32 : 0xe8e5d7, 1);
       plant.add(fallback);
     }
-    return plant;
-  }
-
-  drawRadish(x, y) {
-    const plant = this.add.container(x, y).setDepth(11);
-    this.addGroundContactShadow(plant, 48, 15, 0.19);
-
-    if (this.textures.exists("radish-level-1")) {
-      const frame = this.textures.getFrame("radish-level-1", 0);
-      const displayHeight = 72;
-      const displayWidth = displayHeight * (frame.realWidth / frame.realHeight);
-      const character = this.add.sprite(0, -displayHeight / 2 + 2, "radish-level-1", 0)
-        .setDisplaySize(displayWidth, displayHeight)
-        .setData("radishThrowSprite", true);
-      plant.add(character);
-    } else {
-      // Keep a lightweight fallback if the uploaded character image cannot load.
-      const g = this.add.graphics();
-      g.fillStyle(0xe8d7b4, 1);
-      g.fillEllipse(0, -25, 31, 34);
-      g.fillStyle(0xf6e8cf, 1);
-      g.fillTriangle(-14, -37, 14, -37, 0, -1);
-      g.fillStyle(0x4f963f, 1);
-      g.fillEllipse(-10, -48, 18, 9);
-      g.fillEllipse(1, -54, 12, 18);
-      g.fillEllipse(11, -47, 17, 9);
-      g.fillStyle(0x302b29, 1);
-      g.fillCircle(-6, -25, 2);
-      g.fillCircle(6, -25, 2);
-      plant.add(g);
-    }
-
     return plant;
   }
 
