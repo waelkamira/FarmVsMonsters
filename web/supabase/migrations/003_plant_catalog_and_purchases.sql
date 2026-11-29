@@ -23,13 +23,11 @@ insert into public.stage_one_plant_catalog
   (plant_key, display_name, display_name_ar, description, description_ar, role, role_ar,
    planting_energy_cost, coin_price, required_stage, is_implemented, is_available, is_purchasable)
 values
-  ('radish','Radish Defender','الفجل المدافع','Rooted lane defender that fires thorns automatically.','مدافع ثابت يطلق الأشواك تلقائياً في مساره.','Lane defender','مدافع المسار',35,0,1,true,true,false),
   ('energy-mushroom','Energy Mushroom','فطر الطاقة','Produces a collectible energy pickup every 12 seconds.','ينتج طاقة قابلة للجمع كل ١٢ ثانية.','Energy producer','منتج للطاقة',50,0,1,true,true,false),
   ('pea-shooter','Pea Shooter','قاذف البازلاء','Rapid single-target seed shooter.','قاذف بذور سريع يستهدف وحشاً واحداً.','Ranged attacker','مهاجم بعيد',65,120,1,false,false,false),
   ('thorn-wall','Thorn Wall','جدار الأشواك','Heavy blocker that damages monsters while bitten.','حاجز صلب يؤذي الوحوش أثناء التهامه.','Heavy blocker','حاجز ثقيل',75,140,1,false,false,false),
   ('sunflower','Sunflower','عباد الشمس','Generates larger energy pickups at slower intervals.','ينتج كميات أكبر من الطاقة على فترات أطول.','Energy generator','مولد للطاقة',55,160,1,false,false,false),
   ('ice-bloom','Ice Bloom','زهرة الصقيع','Launches pollen that temporarily slows a target.','تطلق حبوباً تبطئ الهدف مؤقتاً.','Slowing support','نبتة إبطاء',85,190,1,false,false,false),
-  ('double-radish','Twin Radish','الفجل المزدوج','Fires two thorn volleys in quick succession.','يطلق دفعتين من الأشواك بسرعة.','Double attacker','مهاجم مزدوج',95,230,1,false,false,false),
   ('pumpkin-guard','Pumpkin Guard','حارس اليقطين','Armored plant designed to absorb repeated bites.','نبتة مدرعة لامتصاص العضات المتكررة.','Armored blocker','حاجز مدرع',90,250,1,false,false,false),
   ('explosive-berry','Blast Berry','توتة متفجرة','Explodes near monsters and damages a small area.','تنفجر قرب الوحوش وتسبب ضرراً جماعياً.','Area damage','ضرر جماعي',110,300,1,false,false,false),
   ('fire-pepper','Fire Pepper','فلفل النار','Creates a line of fire across its lane.','ينشئ خطاً نارياً على امتداد المسار.','Lane-clearing special','هجوم خاص للمسار',130,360,1,false,false,false)
