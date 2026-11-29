@@ -4,7 +4,6 @@ import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
 import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
-import { getMonsterReactionProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
@@ -56,8 +55,6 @@ import {
 import {
   PHASE_ONE_FARMER,
   PHASE_ONE_TIMING,
-  getMonsterCombatStats,
-  getMonsterIncomingDamageMultiplier
 } from "../rules/phaseOneCombatContract.mjs";
 
 const LANES = gridCalibration.grid.rows;
@@ -71,7 +68,6 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
-const MONSTER_TIER_TINTS = { "monster-01": 0xffffff };
 const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
@@ -127,7 +123,6 @@ export default class BattleScene extends Scene {
     // the authored files are committed (avoids guaranteed Phaser loaderror events).
 
     // The approved ordinary enemy is the single authored Monster 01 image.
-    this.load.image("monster-01", "/assets/characters/monsters/01/01.png");
     for (const asset of soundAssets.assets) {
       this.load.audio(asset.key, asset.path);
     }
