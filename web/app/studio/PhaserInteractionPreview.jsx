@@ -5,11 +5,11 @@ const WIDTH = 760;
 const HEIGHT = 300;
 const TARGET = { plantAttacks: { x: 512, y: 160, width: 116, height: 116 }, monsterAttacks: { x: 132, y: 160, width: 116, height: 116 } };
 
-export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, impactAnchor, onImpactAnchorChange }) {
+export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, projectileImpactAnchor, onProjectileImpactAnchorChange, showImpactAnchor = false }) {
   const hostRef = useRef(null);
   const gameRef = useRef(null);
   const latestRef = useRef(null);
-  latestRef.current = { attacker, defender, projectile, direction, playing, impactAnchor };
+  latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor };
 
   useEffect(() => {
     let cancelled = false;
@@ -68,24 +68,24 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
   const targetBounds = direction === "monster-attacks" ? TARGET.monsterAttacks : TARGET.plantAttacks;
 
   function updateAnchor(event) {
-    if (!onImpactAnchorChange) return;
+    if (!onProjectileImpactAnchorChange) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
     const y = ((event.clientY - rect.top) / rect.height) * HEIGHT;
-    onImpactAnchorChange({
+    onProjectileImpactAnchorChange({
       x: Math.max(0, Math.min(1, (x - targetBounds.x) / targetBounds.width)),
       y: Math.max(0, Math.min(1, (y - targetBounds.y) / targetBounds.height))
     });
   }
 
   const marker = {
-    left: (((targetBounds.x + targetBounds.width * (impactAnchor?.x ?? 0.5)) / WIDTH) * 100) + "%",
-    top: (((targetBounds.y + targetBounds.height * (impactAnchor?.y ?? 0.5)) / HEIGHT) * 100) + "%"
+    left: (((targetBounds.x + targetBounds.width * (projectileImpactAnchor?.x ?? 0.5)) / WIDTH) * 100) + "%",
+    top: (((targetBounds.y + targetBounds.height * (projectileImpactAnchor?.y ?? 0.16)) / HEIGHT) * 100) + "%"
   };
 
   return <div className="studio-phaser-preview-shell">
     <div ref={hostRef} className="studio-phaser-preview" aria-label="معاينة تفاعل Phaser" />
-    {defender && <div className="studio-phaser-anchor-overlay" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); updateAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) updateAnchor(event); }} role="presentation">
+    {defender && showImpactAnchor && <div className="studio-phaser-anchor-overlay" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); updateAnchor(event); }} onPointerMove={(event) => { if (event.buttons === 1) updateAnchor(event); }} role="presentation">
       <span className="studio-phaser-impact-marker" style={marker}>✦</span>
     </div>}
   </div>;
