@@ -6,14 +6,12 @@ import "./review.css";
 
 const BUILT_INS={
  plants:{
-  radish:{name:"الفجل",path:"/assets/plants/radish-level-1.png",combat:{mode:"projectile",hp:150,damage:30,energyCost:60,cooldownMs:1800,range:180}},
   mushroom:{name:"فطر الطاقة",path:"/assets/plants/mushroom.png",combat:{mode:"resource",hp:150,energyAmount:15,energyIntervalMs:12000}},
   pineapple:{name:"الأناناس",path:"/assets/plants/pineapple-level-1.png"},
   pumpkin:{name:"اليقطين",path:"/assets/plants/pumpkin.png"},
   hazelnut:{name:"البندق",path:"/assets/plants/hazelnut-level-1.png"},
   mango:{name:"المانجو",path:"/assets/plants/mango-level-1.png"},
-  "snow-thrower":{name:"قاذف الثلج",path:"/assets/plants/Snow-thrower-level-1.png"},
-  "electric-mushroom":{name:"الفطر الكهربائي",path:"/assets/plants/Electric-mushroom-level-1.png"}
+  "snow-thrower":{name:"قاذف الثلج",path:"/assets/plants/Snow-thrower-level-1.png"}
  },
  monsters:{"01":{name:"الوحش 01",path:"/assets/characters/monsters/01/01.png"}}
 };
