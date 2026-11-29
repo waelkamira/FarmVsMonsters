@@ -1,4 +1,4 @@
-import { PHASE_ONE_PLANTS, PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY } from "./phaseOneCombatContract.mjs";
+import { PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY } from "./phaseOneCombatContract.mjs";
 import { resolveEnergyPickup, resolveMonsterArchetype } from "./combatSimulation.mjs";
 
 // Thirty Monster 01 enemies across five guided onboarding waves.
@@ -14,27 +14,8 @@ export const ordinaryMonsterCountForStage = (stage) =>
 export const INITIAL_ENERGY = PHASE_ONE_ENERGY.initial;
 export const MAX_ENERGY = PHASE_ONE_ENERGY.maximum;
 export const MONSTER_KILL_COIN_REWARD = PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins;
-export const MUSHROOM_PICKUP_TTL_MS = PHASE_ONE_PLANTS.energyMushroom.pickupTtlMs;
+export const ENERGY_PICKUP_TTL_MS = 12_000;
 
-
-export const MUSHROOM_CONFIG = Object.freeze({
-  label: "Energy Mushroom",
-  cost: PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost,
-  seedPacketRechargeMs: PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
-  hp: PHASE_ONE_PLANTS.energyMushroom.hp,
-  energy: PHASE_ONE_PLANTS.energyMushroom.energyPerPickup,
-  productionInterval: PHASE_ONE_PLANTS.energyMushroom.productionIntervalMs
-});
-export const PUMPKIN_CONFIG = Object.freeze({ label: "Pumpkin", ...PHASE_ONE_PLANTS.pumpkin, cost: PHASE_ONE_PLANTS.pumpkin.plantingEnergyCost });
-export const PINEAPPLE_CONFIG = Object.freeze({ label: "Pineapple", ...PHASE_ONE_PLANTS.pineapple, cost: PHASE_ONE_PLANTS.pineapple.plantingEnergyCost });
-export const HAZELNUT_CONFIG = Object.freeze({ label: "Hazelnut", ...PHASE_ONE_PLANTS.hazelnut, cost: PHASE_ONE_PLANTS.hazelnut.plantingEnergyCost });
-export const MANGO_CONFIG = Object.freeze({ label: "Mango", ...PHASE_ONE_PLANTS.mango, cost: PHASE_ONE_PLANTS.mango.plantingEnergyCost });
-export const SNOW_THROWER_CONFIG = Object.freeze({ label: "Snow Thrower", ...PHASE_ONE_PLANTS.snowThrower, cost: PHASE_ONE_PLANTS.snowThrower.plantingEnergyCost });
-export const ELECTRIC_MUSHROOM_CONFIG = Object.freeze({
-  label: "Electric Mushroom",
-  ...PHASE_ONE_PLANTS["electric-mushroom"],
-  cost: PHASE_ONE_PLANTS["electric-mushroom"].plantingEnergyCost
-});
 
 export const collectEnergy = resolveEnergyPickup;
 export function isWaveComplete(spawnedCount, waveSize, livingMonsterCount) {
@@ -104,15 +85,6 @@ export function loadUnlockedStage(_storage) {
   return 1;
 }
 
-export const STARTING_PLANT_IDS = Object.freeze(["mushroom"]);
-export const CAMPAIGN_PLANT_REWARDS = Object.freeze({
-  1: "pumpkin",
-  2: "pineapple",
-  3: "hazelnut",
-  4: "mango",
-  5: "snow-thrower"
-});
-
 function readCampaignProgress(storage) {
   if (!storage || typeof storage.getItem !== "function") return {};
   try {
@@ -121,17 +93,6 @@ function readCampaignProgress(storage) {
   } catch {
     return {};
   }
-}
-
-// Only starter plants are available until unlocks are granted by a trusted
-// server-side completion flow. Browser storage is never proof of ownership.
-export function loadUnlockedPlantIds(_storage) {
-  return [...STARTING_PLANT_IDS];
-}
-
-// Client-side victory claims are not authoritative and cannot unlock rewards.
-export function unlockPlantReward(_storage, _completedStage) {
-  return false;
 }
 
 // A browser-reported victory cannot authorize campaign progression.
