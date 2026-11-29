@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getProjectileTrajectoryAngle } from "../game/studio/projectileTrajectory.mjs";
 import { createStudioPlantCombatProfile } from "../game/studio/plantProfiles.mjs";
+import { readFileSync } from "node:fs";
 
 test("automatic projectile rotation follows a straight horizontal path", () => {
   assert.ok(Math.abs(getProjectileTrajectoryAngle({ mode: "auto", progress: 0.4, startX: 0, startY: 0, endX: 300, endY: 0 })) < 0.01);
@@ -47,4 +48,15 @@ test("plant combat profile persists and validates rotation settings", () => {
     projectile: { id: "seed", path: "/assets/seed.png" },
     projectileRotationKeyframes: [{ progress: 0.2, angle: 0 }, { progress: 1, angle: 90 }]
   }), /span 0 to 1/);
+});
+
+test("Studio saves rotation settings and Phaser consumes them per projectile", () => {
+  const workbench = readFileSync(new URL("../app/studio/CharacterStateWorkbench.jsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+  const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(workbench, /projectileRotationMode/);
+  assert.match(workbench, /saveProjectileRotation/);
+  assert.match(api, /projectileRotationKeyframes/);
+  assert.match(battle, /getProjectileTrajectoryAngle/);
+  assert.match(battle, /shot\.view\.setRotation/);
 });
