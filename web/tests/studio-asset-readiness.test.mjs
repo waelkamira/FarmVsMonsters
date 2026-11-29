@@ -69,7 +69,7 @@ test("blocks stale managed projectile paths and orphan projectile links", () => 
 });
 test("blocks invalid animation ranges and invalid monster profiles", () => {
   const plant = validPlant({ animationProfile: { idle: { startFrame: 0, endFrame: 12, fps: 6, loop: true } } });
-  const monster = validMonster({ monsterProfile: { baseArchetype: "not-a-monster" } });
+  const monster = validMonster({ monsterProfile: { hp: 0 } });
   const report = auditStudioAssetRegistry([plant, monster]);
   assert.equal(report.blocked, 2);
 });
