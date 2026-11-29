@@ -20,10 +20,10 @@ test("dedicated plant codex stylesheet is loaded by the app layout", () => {
 });
 
 test("plant catalog retains implemented roster, artwork, energy, stats, and navigation", () => {
-  assert.match(page, /STAGE_ONE_PLANTS\.filter\(\(plant\) => plant\.implemented === true\)/);
-  assert.match(page, /<CatalogThumb id=\{plant\.id\}/);
+  assert.match(page, /fetch\("\/assets\/studio-plant-catalog\.json"/);
+  assert.match(page, /<SpriteThumbnail src=\{plant\.image\}/);
   assert.match(page, /plant\.energyCost/);
-  assert.match(page, /plant\.statsAr : plant\.stats/);
+  assert.match(page, /plant\.statsAr/);
   assert.match(page, /href="\/monsters"/);
   assert.match(page, /href="\/stage\/1\/select"/);
 });
