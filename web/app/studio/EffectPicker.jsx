@@ -11,7 +11,7 @@ import "./effects.css";
  * اختيار تأثيرات لنبتة أو وحش: اضغط على التأثير فيُحفظ ويُطبَّق مباشرة.
  * التأثيرات تجميلية (صورة + صوت) ولا تغيّر قوة الكائن.
  */
-export default function EffectPicker({ asset, onSaved }) {
+export default function EffectPicker({ asset, onSaved, showAnchorEditor = true }) {
   const [selected, setSelected] = useState(() => (Array.isArray(asset.effects) ? asset.effects : []));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
@@ -95,7 +95,7 @@ export default function EffectPicker({ asset, onSaved }) {
           <EffectCard key={effect.id} effect={effect} selected={selected.includes(effect.id)} onToggle={toggle} disabled={saving || locked} />
         ))}
       </div>
-      <EffectAnchorEditor asset={asset} effects={available} locked={locked || saving} onSaved={onSaved} />
+      {showAnchorEditor && <EffectAnchorEditor asset={asset} effects={available} locked={locked || saving} onSaved={onSaved} />}
     </section>
   );
 }
