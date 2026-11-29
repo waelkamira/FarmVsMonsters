@@ -11,7 +11,7 @@ import "./effects.css";
  * اختيار تأثيرات لنبتة أو وحش: اضغط على التأثير فيُحفظ ويُطبَّق مباشرة.
  * التأثيرات تجميلية (صورة + صوت) ولا تغيّر قوة الكائن.
  */
-export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, triggerFilter = null }) {
+export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, triggerFilter = null, anchorTriggerFilter = null }) {
   const [selected, setSelected] = useState(() => (Array.isArray(asset.effects) ? asset.effects : []));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
@@ -20,6 +20,7 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, 
   const kindLabel = asset.type === "monster" ? "الوحش" : "النبتة";
   const available = useMemo(() => listEffects({ appliesTo: asset.type }).filter((effect) => !triggerFilter || effect.trigger === triggerFilter), [asset.type, triggerFilter]);
   const shown = filter === "all" ? available : available.filter((effect) => effect.trigger === filter);
+  const anchorEffects = anchorTriggerFilter ? available.filter((effect) => effect.trigger === anchorTriggerFilter) : available;
   const locked = asset.status === "archived";
 
   async function save(next) {
@@ -95,7 +96,7 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, 
           <EffectCard key={effect.id} effect={effect} selected={selected.includes(effect.id)} onToggle={toggle} disabled={saving || locked} />
         ))}
       </div>
-      {showAnchorEditor && <EffectAnchorEditor asset={asset} effects={available} locked={locked || saving} onSaved={onSaved} />}
+      {showAnchorEditor && anchorEffects.length > 0 && <EffectAnchorEditor asset={asset} effects={anchorEffects} locked={locked || saving} onSaved={onSaved} />}
     </section>
   );
 }
