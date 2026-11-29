@@ -2535,32 +2535,17 @@ export default class BattleScene extends Scene {
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
     this.playFarmerAction("farmer-plant");
-    // Pineapples sit slightly forward within their own cell. Measure the
-    // actual perspective cell width from its left/right edges, then advance
-    // the plant anchor by 20% of that width along the positive X axis.
-    const pineappleCell = type === "pineapple" ? this.cellPolygon(col, row) : null;
-    const pineappleCellWidth = pineappleCell
-      ? ((pineappleCell[1].x - pineappleCell[0].x) +
-         (pineappleCell[2].x - pineappleCell[3].x)) / 2
-      : 0;
-    const cellCenter = type === "pineapple"
-      ? this.gridCellCenter(col, row)
-      : this.plantingCellCenter(col, row);
-    const pineappleCellHeight = pineappleCell
-      ? (Math.abs(pineappleCell[3].y - pineappleCell[0].y) +
-         Math.abs(pineappleCell[2].y - pineappleCell[1].y)) / 2
-      : 0;
-    const x = cellCenter.x + (type === "pineapple" ? pineappleCellWidth * 0.2 : 0);
-    const y = cellCenter.y + (type === "pineapple" ? pineappleCellHeight * 0.1 : 0);
+    const cellCenter = this.plantingCellCenter(col, row);
+    const x = cellCenter.x;
+    const y = cellCenter.y;
     const plant = {
       ...placement.plant,
       x, y,
       cooldown: 0,
-      productionTimer: type === "mushroom" || studioProfile?.mode === "energy" ? config.productionInterval : undefined,
+      productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
-      ...(studioPlant ? { studioPlant } : {}),
-      view: type === "mushroom" ? this.drawEnergyMushroom(x, y, row)
-        : this.drawCatalogPlant(type, x, y, row)
+      studioPlant,
+      view: this.drawCatalogPlant(type, x, y, row)
     };
     const idleProfile = getPlantAnimationProfile(type)?.idle;
     if (plant.view?.active && idleProfile?.loop) {
