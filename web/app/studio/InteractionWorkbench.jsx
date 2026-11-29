@@ -2,20 +2,16 @@
 import { useMemo, useState } from "react";
 import EffectPicker from "./EffectPicker.jsx";
 import PhaserInteractionPreview from "./PhaserInteractionPreview.jsx";
-import { getEffect } from "../../game/vfx/effects/effectLibrary.mjs";
+import { DEFAULT_PROJECTILE_IMPACT_ANCHOR } from "../../game/studio/projectileImpactAnchor.mjs";
 
-function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, resetToken, onAssetUpdated }) {
-  const effectId = attacker?.effects?.find((id) => getEffect(id)?.trigger === "hit") || target?.effects?.find((id) => getEffect(id)?.trigger === "damaged") || "electric-shock";
-  const [anchor, setAnchor] = useState(() => target?.effectAnchors?.[effectId] || { x: 0.5, y: 0.16 });
+function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, resetToken, isProjectileAttack, onAssetUpdated }) {
+  const [anchor, setAnchor] = useState(() => target?.projectileImpactAnchor || { ...DEFAULT_PROJECTILE_IMPACT_ANCHOR });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   async function saveAnchor() {
     setSaving(true); setMessage("");
     try {
-      const effectAnchors = { ...(target.effectAnchors || {}) };
-      const affectedIds = [...(attacker?.effects || []).filter((id) => getEffect(id)?.trigger === "hit"), ...(target.effects || []).filter((id) => getEffect(id)?.trigger === "damaged")];
-      for (const id of new Set(affectedIds.length ? affectedIds : [effectId])) effectAnchors[id] = anchor;
-      const response = await fetch("/api/studio/assets", { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id: target.id, operation: "set-effect-anchors", effectAnchors }) });
+      const response = await fetch("/api/studio/assets", { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id: target.id, operation: "set-projectile-impact-anchor", projectileImpactAnchor: anchor }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "تعذر حفظ موضع الإصابة.");
       onAssetUpdated?.(data.asset);
@@ -24,8 +20,8 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
     finally { setSaving(false); }
   }
   return <div className="studio-phaser-interaction-card">
-    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} resetToken={resetToken} impactAnchor={anchor} onImpactAnchorChange={setAnchor} />
-    <div className="studio-hit-anchor-controls"><p>اسحب علامة ✦ داخل معاينة Phaser لتحديد موضع وصول الضربة على جسم الهدف، ثم احفظها.</p><button type="button" disabled={saving} onClick={saveAnchor}>{saving ? "جارٍ الحفظ…" : "حفظ نقطة الإصابة على " + (target.name || target.id)}</button>{message && <small role="status">{message}</small>}</div>
+    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} resetToken={resetToken} projectileImpactAnchor={anchor} onProjectileImpactAnchorChange={setAnchor} showImpactAnchor={isProjectileAttack} />
+    {isProjectileAttack ? <div className="studio-hit-anchor-controls"><p>اسحب علامة ◉ داخل معاينة Phaser لتحديد نقطة وصول المقذوف. هذه النقطة مستقلة عن مواضع ظهور التأثيرات التي تضبطها في محرر التأثيرات أدناه.</p><button type="button" disabled={saving || target.status === "archived"} onClick={saveAnchor}>{saving ? "جارٍ الحفظ…" : "حفظ نقطة وصول المقذوف على " + (target.name || target.id)}</button>{message && <small role="status">{message}</small>}</div> : <p className="studio-detail-muted">هذا هجوم قريب/تماسي؛ تُضبط مواضع ظهور مؤثراته بشكل مستقل في محرر الهدف أدناه.</p>}
   </div>;
 }
 
@@ -43,7 +39,8 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
   const projectile = attacker?.type === "plant" ? attacker.combat?.projectile : null;
   const managedProjectile = projectile?.id ? (assets || []).find((item) => item.id === projectile.id) : null;
   const projectileSrc = managedProjectile?.previewUrl || managedProjectile?.path || projectile?.path || "";
-  const showProjectile = direction === "plant-attacks" && Boolean(projectileSrc) && attacker?.combat?.mode === "projectile";
+  const isProjectileAttack = direction === "plant-attacks" && attacker?.type === "plant" && attacker?.combat?.mode === "projectile";
+  const showProjectile = isProjectileAttack && Boolean(projectileSrc);
   const attackLabel = direction === "plant-attacks" ? "النبتة تضرب الوحش" : "الوحش يضرب النبتة";
   return <section className="studio-detail-panel studio-interaction-workbench" data-testid="interaction-workbench">
     <div className="studio-workbench-heading"><div><small>INTERACTION LAB</small><h2>مختبر التفاعلات المصغر</h2></div><span>معاينة أصلين من مكتبة Studio</span></div>
@@ -66,7 +63,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
       <button type="button" disabled={!selected} onClick={()=>{setPlaying(false);setResetToken((value)=>value+1);}}>إعادة الضبط</button>
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
-      {attacker && defender ? <ImpactAnchorEditor key={defender.id + ":" + (attacker.effects || []).join(",") + ":" + (defender.effects || []).join(",")} attacker={attacker} target={defender} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} resetToken={resetToken} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
+      {attacker && defender ? <ImpactAnchorEditor key={defender.id + ":" + (defender.projectileImpactAnchor?.x ?? "default") + ":" + (defender.projectileImpactAnchor?.y ?? "default")} attacker={attacker} target={defender} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} resetToken={resetToken} isProjectileAttack={isProjectileAttack} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
     {selected && attacker && defender && <div className="studio-interaction-effects"><h3>تأثيرات الهجوم والإصابة</h3><p className="studio-detail-muted">تأثيرات المهاجم التي تظهر عند إصابة الخصم، وتأثيرات الهدف عند تلقي الضرر، كلاهما من مكتبة اللعبة نفسها.</p><div className="studio-interaction-effect-editors"><section><h4>تأثيرات المهاجم: الإطلاق والإصابة</h4><EffectPicker key={"attacker-effects-" + attacker.id} asset={attacker} onSaved={onAssetUpdated} showAnchorEditor anchorTriggerFilter="fire" /></section><section><h4>تأثيرات الهدف: عند تلقي الضرر</h4><EffectPicker key={"target-effects-" + defender.id} asset={defender} onSaved={onAssetUpdated} showAnchorEditor anchorTriggerFilter={["hit", "damaged"]} triggerFilter="damaged" /></section></div></div>}
