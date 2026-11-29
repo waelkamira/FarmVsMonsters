@@ -191,7 +191,7 @@ test("projectile trajectory preview supports a full 0–500 speed range and a sl
 test("published Studio plants are included in the default six-slot loadout",()=>{
   assert.match(selector,/defaultStudioPlants = studioPlants\.map/);
   assert.match(selector,/const availableIds = new Set\(nextPlants\.map\(\(plant\) => plant\.id\)\)/);
-  assert.match(selector,/STARTER_LOADOUT\.filter\(\(id\) => availableIds\.has\(id\)\)/);
+  assert.match(selector,/defaultStudioPlants\.filter\(\(id\) => availableIds\.has\(id\)\)/);\n  assert.doesNotMatch(selector,/STARTER_LOADOUT|const PLANTS =/);
   assert.match(selector,/defaultStudioPlants\.filter\(\(id\) => availableIds\.has\(id\)\)/);
   assert.match(selector,/MAX_SEEDS = 6/);
 });
