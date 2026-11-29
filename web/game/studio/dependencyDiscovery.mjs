@@ -100,6 +100,17 @@ function propertyName(node) {
   return node.type;
 }
 
+function hasNumericIdentityContext(ancestors) {
+  const identityProperties = new Set(["id", "assetid", "monsterid", "plantid", "entityid", "targetid", "sourceid"]);
+  const property = [...ancestors].reverse().find((node) => node.type === "Property");
+  const propertyKey = property ? String(propertyName(property)).toLowerCase() : "";
+  if (identityProperties.has(propertyKey)) return true;
+  const declaration = [...ancestors].reverse().find((node) => node.type === "VariableDeclarator");
+  if (/(asset|monster|plant|entity|stage|roster).*id/i.test(declaration?.id?.name || "")) return true;
+  const call = [...ancestors].reverse().find((node) => node.type === "CallExpression");
+  return /(asset|monster|plant|entity|stage|roster)/i.test(propertyName(call));
+}
+
 function scanAstReferences(ast, source, entityId, identityValues, paths) {
   const references = [];
   const identitySet = new Set(identityValues);
@@ -107,7 +118,9 @@ function scanAstReferences(ast, source, entityId, identityValues, paths) {
   function visit(node, ancestors = []) {
     if (!node || typeof node !== "object") return;
     if (node.type === "Literal" && typeof node.value === "string") {
-      const isIdentity = identitySet.has(node.value);
+      const shortNumericId = /^\\d{1,3}$/.test(String(entityId));
+      const isIdentity = identitySet.has(node.value) &&
+        (!shortNumericId || node.value !== String(entityId) || hasNumericIdentityContext(ancestors));
       const isPath = pathSet.has(node.value);
       if (isIdentity || isPath) {
         const owner = [...ancestors].reverse().find((item) => ["Property", "VariableDeclarator", "ImportDeclaration", "CallExpression", "ArrayExpression"].includes(item.type));
@@ -120,9 +133,15 @@ function scanAstReferences(ast, source, entityId, identityValues, paths) {
     }
     if (node.type === "TemplateLiteral") {
       const quasiText = node.quasis?.map((part) => part.value?.cooked || "").join("") || "";
-      if (!node.expressions?.length && (identitySet.has(quasiText) || pathSet.has(quasiText))) {
+      const shortNumericId = /^\\d{1,3}$/.test(String(entityId));
+      const exactIdentityMatch = identitySet.has(quasiText) &&
+        (!shortNumericId || quasiText !== String(entityId) || hasNumericIdentityContext(ancestors));
+      const dynamicIdentityMatch = identityValues.some((value) =>
+        quasiText.includes(value) && (!shortNumericId || value !== String(entityId) || hasNumericIdentityContext(ancestors))
+      );
+      if (!node.expressions?.length && (exactIdentityMatch || pathSet.has(quasiText))) {
         references.push({ entityId: String(entityId), matchedValue: quasiText, relation: "static-template-reference", source: "code-ast:" + source, file: source, line: node.loc?.start?.line || null });
-      } else if (identityValues.some((value) => quasiText.includes(value)) || paths.some((value) => quasiText.includes(value))) {
+      } else if (dynamicIdentityMatch || paths.some((value) => quasiText.includes(value))) {
         references.push({ entityId: String(entityId), relation: "dynamic-template-reference", source: "unresolved-code-ast:" + source, file: source, line: node.loc?.start?.line || null, unresolved: true });
       }
     }
