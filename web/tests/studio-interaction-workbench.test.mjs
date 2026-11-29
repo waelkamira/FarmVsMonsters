@@ -23,7 +23,8 @@ test("asset details mount the interaction lab for plants and monsters", () => {
   assert.match(lab, /onAssetUpdated/);
   assert.match(lab, /operation:\s*"set-projectile-impact-anchor"/);
   assert.match(lab, /DEFAULT_PROJECTILE_IMPACT_ANCHOR/);
-  assert.match(lab, /anchorTriggerFilter=\{\["hit", "damaged"\]\}/);
+  assert.match(lab, /showAnchorEditor=\{false\} triggerFilter="damaged"/);
+  assert.match(lab, /set-effect-anchors/);
   assert.match(lab, /anchorTriggerFilter="fire"/);
   assert.match(lab, /triggerFilter="damaged"/);
   assert.match(lab, /showAnchorEditor/);
@@ -39,6 +40,8 @@ test("Studio preview boots a real Phaser scene and keeps pointer anchor edits li
   assert.match(preview, /import\("phaser"\)/);
   assert.match(preview, /StudioInteractionScene/);
   assert.match(preview, /onProjectileImpactAnchorChange/);
+  assert.match(preview, /onEffectAnchorChange/);
+  assert.match(preview, /showEffectAnchor/);
   assert.match(preview, /studio-phaser-anchor-overlay/);
   assert.match(scene, /extends Scene/);
   assert.match(scene, /new EffectDirector\(this/);
@@ -50,6 +53,8 @@ test("Studio preview boots a real Phaser scene and keeps pointer anchor edits li
   assert.match(scene, /resolveProjectileImpactPoint/);
   assert.match(scene, /stateAnimations/);
   assert.match(scene, /setProjectileImpactAnchor/);
+  assert.match(scene, /setEffectAnchor/);
+  assert.match(scene, /effectAnchorOverrides/);
   assert.match(scene, /frameDurationsMs/);
   assert.match(scene, /studio-projectile-/);
   assert.match(scene, /projectileSizePercent/);
