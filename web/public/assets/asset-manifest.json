@@ -2245,16 +2245,6 @@
       "height": 203
     },
     {
-      "key": "plant-icons-double-radish",
-      "url": "/assets/plant-icons/double-radish.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 752,
-      "sha256": "5d02ffcec5b3333c6ec7538dc331921e3050410c0a91b5663e1796209f600dd7",
-      "width": 64,
-      "height": 64
-    },
-    {
       "key": "plant-icons-explosive-berry",
       "url": "/assets/plant-icons/explosive-berry.svg",
       "type": "svg",
@@ -2301,16 +2291,6 @@
       "group": "plant-icons",
       "bytes": 661,
       "sha256": "bf0a9327b39593bb566001647a9a6898f1e555288afb924c86d55d41a146c045",
-      "width": 64,
-      "height": 64
-    },
-    {
-      "key": "plant-icons-radish",
-      "url": "/assets/plant-icons/radish.svg",
-      "type": "svg",
-      "group": "plant-icons",
-      "bytes": 245,
-      "sha256": "5fce716a8e754487c9acb0dfdc222a0c823ccbf410543c951c7fa771d01ff14c",
       "width": 64,
       "height": 64
     },
@@ -2513,26 +2493,6 @@
       "height": 500
     },
     {
-      "key": "plants-radish-level-1-bomb",
-      "url": "/assets/plants/radish-level-1-bomb.png",
-      "type": "image",
-      "group": "plants",
-      "bytes": 5292,
-      "sha256": "eed33cde592cba25c165b1d53a277b765c129083e8a2984063c31876c6ce27de",
-      "width": 70,
-      "height": 63
-    },
-    {
-      "key": "plants-radish-level-1",
-      "url": "/assets/plants/radish-level-1.png",
-      "type": "image",
-      "group": "plants",
-      "bytes": 622722,
-      "sha256": "e346e54712f6b219411977f1b6804f2a422de4712aff0d033fbab32f057d310b",
-      "width": 908,
-      "height": 1079
-    },
-    {
       "key": "projectiles-plants-bamboo-throwing-level-1-projectile-cbedc31ec96279864eaf335cd3f9594a067d085445f913348b6a7475e97fc27c",
       "url": "/assets/projectiles/plants/bamboo-throwing-level-1-projectile-cbedc31ec96279864eaf335cd3f9594a067d085445f913348b6a7475e97fc27c.png",
       "type": "image",
@@ -2561,16 +2521,6 @@
       "sha256": "30572f40a67eec42f4ceec6b79ed9017a0313f2a524dcf916a2226301990a207",
       "width": 213,
       "height": 114
-    },
-    {
-      "key": "projectiles-plants-radish-level-1-projectile-eed33cde592cba25c165b1d53a277b765c129083e8a2984063c31876c6ce27de",
-      "url": "/assets/projectiles/plants/radish-level-1-projectile-eed33cde592cba25c165b1d53a277b765c129083e8a2984063c31876c6ce27de.png",
-      "type": "image",
-      "group": "projectiles",
-      "bytes": 5292,
-      "sha256": "eed33cde592cba25c165b1d53a277b765c129083e8a2984063c31876c6ce27de",
-      "width": 70,
-      "height": 63
     },
     {
       "key": "vfx-icons-bubble-pop-death",
