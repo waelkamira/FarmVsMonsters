@@ -1,32 +1,31 @@
-# Technical Architecture — 2D Web Rebuild
+# Technical Architecture — Farm Vs Monsters
 
-## Primary stack
-- Next.js App Router for the application shell, navigation, account-facing UI, and web delivery.
-- React for interface components.
-- JavaScript (ES modules) for the new application and gameplay integration.
-- Phaser 3 as the dedicated 2D real-time game engine.
-- PostgreSQL is the planned persistence layer for accounts, player progress, inventory, unlocks, and economy when backend integration begins.
+## Active stack
+- Next.js 16 and React 19 provide the web application and Studio UI.
+- Phaser 3.90 runs the 2D battle gameplay.
+- JavaScript modules under `web/game/` contain renderer-independent rules, stage data, asset resolution, and combat simulation.
+- Studio is the content factory and the source of truth for stage, plant, monster, animation, and effect data.
 
 ## Runtime boundaries
-- `web/app`: Next.js routes and page-level UI.
-- `web/game`: Phaser bootstrap and scenes.
-- `web/game/scenes`: battle, farm hub, menus, and future world-map scenes.
-- `web/game/entities`: plants, monsters, caveman, princess, and animals.
-- `web/game/systems`: grid, planting, combat, projectiles, waves, buildings, farming, progression, and save adapters.
-- `web/public/assets`: approved 2D sprite sheets, backgrounds, UI art, sound, and effects.
+- Studio edits the same structured data consumed by Phaser; avoid parallel configuration stores.
+- Local development reads and writes local files under `web/game/data/`.
+- Production is read-only for direct file writes. Publishing is performed through a reviewed change to the production branch.
+- Asset catalogs and the asset manifest must agree with the files actually present under `web/public/assets/`.
 
-## Core architectural rules
-- Keep gameplay simulation separate from React presentation.
-- Phaser owns the real-time update loop, input, 2D rendering, animations, and collision/gameplay timing.
-- Next.js owns navigation, account UI, settings, and non-real-time application surfaces.
-- Plants are stationary entities; only their idle/attack/hurt/death visual states animate.
-- Monster movement is slow in early waves and scales gradually with progression.
-- Caveman damage output is gated by the emergency state: zero living defensive plants after the player has planted at least one defender.
-- Planting a new living defender exits emergency combat immediately.
-- Use original hand-drawn 2D assets only. No 3D/low-poly pipeline is planned.
+## Gameplay data flow
+1. Studio edits stage rosters and content definitions.
+2. Stage validation checks references against published plant, monster, and background catalogs.
+3. Phaser loads the active stage configuration and only exposes enabled stage content.
+4. The shared combat contract and simulation modules define authoritative gameplay values.
+5. Tests verify data contracts, stage preparation, and runtime behavior.
 
-## Migration policy
-- Existing Unity scripts and documents remain as legacy reference material during the rebuild.
-- Reimplement systems in small vertical slices and verify the browser build before marking a system complete.
-- Do not delete the Unity reference until the replacement feature has equivalent behavior and has passed its own checks.
-- Keep save data based on stable IDs and serializable values, not scene object references.
+## Asset and animation pipeline
+- Character artwork is stored as PNG sprite sheets or Phaser atlases.
+- Animation state metadata and effect profiles are authored through Studio and consumed by Phaser.
+- First-frame thumbnails are derived from canonical source assets; no duplicate thumbnail files are required.
+- Generic visual effects remain reusable and are not tied to a single plant identity.
+
+## Repository policy
+- The supported game runtime is Phaser in `web/`.
+- Legacy Unity and Godot project folders, source files, and engine-specific CI workflows are removed.
+- Do not introduce a second game engine or duplicate gameplay implementation.

@@ -52,7 +52,7 @@ Damage is per projectile. Cooldown is the minimum time between attacks; the thro
 
 | Plant | Role | Damage / effect | Cooldown | Energy cost |
 |---|---|---:|---:|---:|
-| Radish L1 | Starter shooter | 25 damage | 1,450 ms | 35 |
+| Pineapple L1 | Starter shooter | 42 damage | 2,100 ms | 70 |
 | Pineapple L1 | Heavy projectile | 42 damage | 2,100 ms | 70 |
 | Hazelnut L1 | Balanced projectile | 38 damage | 1,950 ms | 65 |
 | Mango L1 | Heavy projectile | 40 damage | 2,100 ms | 70 |
@@ -94,7 +94,7 @@ These counts are ordinary enemies per stage; they are pacing targets for the 10-
 ## Playtest acceptance criteria
 
 - A first-time player can understand the core loop before the first wave becomes threatening.
-- Stage 1 waves 1–3 can be won with the starter Radish and sensible placement.
+- Stage 1 waves 1–3 can be won with the starter Pineapple and sensible placement.
 - A failed attempt feels recoverable: the player can identify what to improve rather than feeling overwhelmed.
 - Do not raise monster HP, movement speed, and spawn frequency together in one stage.
 - Tune after real playtests; the numeric targets above are a starting balance, not a substitute for observed win rates and player comprehension.
@@ -102,14 +102,14 @@ These counts are ordinary enemies per stage; they are pacing targets for the 10-
 
 ## Plant unlocks and stage rewards (PARTIALLY IMPLEMENTED)
 
-Stage 1 → Pumpkin is now wired to the victory path and persisted in `CAMPAIGN_PROGRESS_KEY`. The battle seed bank filters the saved loadout against unlocked plant IDs, and the planting function independently rejects locked IDs. New saves start with Radish and Energy Mushroom. Existing saves that already unlocked Stage 2 are treated as having completed Stage 1 and receive Pumpkin through backward-compatible unlock resolution.
+Stage 1 → Pumpkin is now wired to the victory path and persisted in `CAMPAIGN_PROGRESS_KEY`. The battle seed bank filters the saved loadout against unlocked plant IDs, and the planting function independently rejects locked IDs. New saves start with Pineapple and Energy Mushroom; Pumpkin is the defensive blocker. Existing saves that already unlocked Stage 2 are treated as having completed Stage 1 and receive Pumpkin through backward-compatible unlock resolution.
 
 The later reward schedule remains a design plan until the corresponding stages and rewards are implemented. The seed bank no longer forces Snow Thrower into the starting loadout.
 
 ### Starting loadout
 
 Available from the beginning:
-- **Radish Level 1** — the basic lane shooter; the player learns the core attack loop with it.
+- **Pineapple Level 1** — the basic lane shooter; the player learns the core attack loop with it.
 - **Energy Mushroom** — the basic resource generator; teach the player to collect its energy.
 - Keep the first stage's tutorial loadout intentionally small. Do not require the player to understand every advanced plant before the first win.
 

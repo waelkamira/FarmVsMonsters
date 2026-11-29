@@ -4,13 +4,13 @@
 
 FarmVsMonsters should feel like a living, expressive farm battlefield. Plants and monsters must communicate personality through motion, readable combat reactions, and visible progression. The goal is to learn from the clarity and charm of the Plants vs. Zombies genre while building original FarmVsMonsters characters, animation language, and effects.
 
-This plan is additive. Preserve approved artwork, the current Phaser 3 runtime, existing combat rules, and the VFX Engine. Godot remains out of scope.
+This plan is additive. Preserve approved artwork, the current Phaser 3 runtime, existing combat rules, and the VFX Engine. Phaser is the only active game runtime.
 
 ## Existing foundation audited
 
-- The active game is Phaser 3 in `web/`; Godot is archived/experimental.
+- The active game is Phaser 3 in `web/`; legacy engine project files have been removed.
 - The hybrid VFX runtime is in `web/game/vfx/`, with a registry, event bus, renderer, object pool, and plant/projectile profiles.
-- Current playtest plant set: radish, energy mushroom, electric mushroom, pumpkin, pineapple, hazelnut, mango, snow-thrower.
+- Current plant set: energy mushroom, pumpkin, pineapple, hazelnut, mango, and snow-thrower.
 - Monster hit response already uses a restrained projectile-colored edge glow and reduced recoil. Preserve this approved treatment; do not restore large white flashes or oversized death explosions.
 
 ## Six delivery tracks
@@ -59,7 +59,7 @@ Three visual tiers for each implemented monster:
 
 | Plant | Motion personality | Evolution direction |
 |---|---|---|
-| Radish | quick and bouncy | charged volley |
+| Pineapple | weighty and playful | heavy bomb volley |
 | Mushroom | soft and magical | spreading spore field |
 | Pumpkin | steady and protective | defensive pulse and staged shell wear |
 | Pineapple | heavy and proud | area impact artillery |
