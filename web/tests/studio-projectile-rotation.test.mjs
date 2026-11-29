@@ -79,3 +79,9 @@ test("Studio preview and Phaser runtime both use the shared world-space trajecto
   assert.match(battle, /studioPathStart/);
   assert.match(battle, /studioCorrection/);
 });
+
+
+test("Studio-authored pineapple-family projectiles bypass the legacy second arc", () => {
+  const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(battle, /if \(!shot\.studioPlantId && \["pineapple", "hazelnut", "mango"\]\.includes\(shot\.plantType\) && pineappleTarget\)/);
+});
