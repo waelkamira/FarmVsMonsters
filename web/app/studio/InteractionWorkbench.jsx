@@ -68,6 +68,6 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
     {target && <div className="studio-hit-anchor-controls"><p>انقر أو اسحب علامة ✦ فوق جسم الهدف لتحديد موضع الإصابة والتأثير.</p><button type="button" disabled={anchorSaving} onClick={saveHitAnchor}>{anchorSaving?"جارٍ الحفظ…":"حفظ نقطة الإصابة على "+(target.name||target.id)}</button>{anchorMessage&&<small role="status">{anchorMessage}</small>}</div>}
-    {selected && <div className="studio-interaction-effects"><h3>تأثيرات الطرف المقابل ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المختارة دون مغادرة المختبر.</p><EffectPicker key={"opponent-effects-" + selected.id} asset={selected} onSaved={onAssetUpdated} showAnchorEditor={false} /></div>}
+    {selected && <div className="studio-interaction-effects"><h3>تأثيرات الهدف ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المستهدفة دون مغادرة المختبر.</p><EffectPicker key={"target-effects-" + target.id} asset={target} onSaved={onAssetUpdated} showAnchorEditor={false} /></div>}
   </section>;
 }
