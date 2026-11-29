@@ -46,7 +46,6 @@ import {
   selectFarmerMeleeTarget,
   advanceCooldown,
   resolveBiteAttack,
-  resolveMonsterMovementEffectsStep,
   resolveWaveSpawnStep,
   resolveStageMonsterGroupSpawnStep,
   findNextConfiguredMonsterWave
@@ -3235,10 +3234,8 @@ export default class BattleScene extends Scene {
       widthScale: profile.widthScale, heightScale: profile.heightScale, speed,
       plantDamage: profile.plantDamage, attackInterval: profile.attackIntervalMs,
       incomingDamageMultiplier: profile.incomingDamageMultiplier,
-      burstCooldown: 0, burstRemaining: 0,
       combatProfile: profile, studioMonster, studioRig,
-      jumpCooldown: 0, jumpDuration: 560, jumpElapsed: 0, isJumping: false,
-      braced: false, braceCue: null, maxHp: hp, tierTint,
+      maxHp: hp, tierTint,
       hitFlashGraphic: graphics, hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null,
       monsterSprite, hitAnimUntil: 0, attackCooldown: 0,
       freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
@@ -3358,17 +3355,7 @@ export default class BattleScene extends Scene {
         : 0;
       const withinBiteRange = Boolean(blocker && monster.localX - blockerLocalX <= biteReach);
 
-      // A Monster 01 locks its shale plates into place while chewing a plant.
-      // This state also changes how much damage incoming hits can inflict.
-      if (false) {
-        monster.braced = withinBiteRange;
-        if (monster.braceCue && monster.braceCue.visible !== monster.braced) {
-          monster.braceCue.setVisible(monster.braced);
-        }
-      }
-
-      if (withinBiteRange) {
-        const enteringBiteRange = !monster.isEating;
+      const enteringBiteRange = !monster.isEating;
         // Keep the monster exactly where its normal movement step stopped.
         // Snapping localX to the plant center here makes it appear to teleport
         // across the remaining gap when it first enters bite range.
@@ -3446,62 +3433,7 @@ export default class BattleScene extends Scene {
         return;
       }
 
-      let movementSpeed = monster.speed;
-      let jumpOffset = 0;
-      if (false) {
-        const profile = monster.combatProfile;
-        const jumpWillStart = !monster.isJumping && monster.jumpCooldown - delta <= 0;
-        const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
-        const burstWillStart = monster.burstCooldown - delta <= 0 && monster.burstRemaining <= 0;
-        const motion = resolveMonsterMovementEffectsStep({
-          isJumping: monster.isJumping,
-          jumpCooldownMs: monster.jumpCooldown,
-          jumpElapsedMs: monster.jumpElapsed,
-          jumpDurationMs: monster.jumpDuration,
-          deltaMs: delta,
-          jumpSpeedMultiplier: profile.jumpSpeedMultiplier,
-          jumpVisualHeight: 34,
-          visualScale: monster.view.scaleY,
-          nextJumpDurationMs: jumpWillStart
-            ? this.simulationRandom.nextInt(profile.jumpDurationMinMs, profile.jumpDurationMaxMs)
-            : null,
-          nextJumpResetCooldownMs: jumpWillLand
-            ? this.simulationRandom.nextInt(profile.jumpResetCooldownMinMs, profile.jumpResetCooldownMaxMs)
-            : null,
-          burstCooldownMs: monster.burstCooldown,
-          burstRemainingMs: monster.burstRemaining,
-          burstDurationMs: profile.burstDurationMs,
-          burstSpeedMultiplier: profile.burstSpeedMultiplier,
-          nextBurstCooldownMs: burstWillStart
-            ? this.simulationRandom.nextInt(profile.burstCooldownMinMs, profile.burstCooldownMaxMs)
-            : null,
-          enableJump: true
-        });
-        if (jumpWillStart) {
-          this.applySquashStretch(monster.monsterSprite?.active ? monster.monsterSprite : monster.view, {
-            preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
-          });
-        }
-        if (jumpWillLand) {
-          this.applySquashStretch(monster.monsterSprite?.active ? monster.monsterSprite : monster.view, {
-            preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
-          });
-          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9);
-        }
-        monster.isJumping = motion.isJumping;
-        monster.jumpCooldown = motion.jumpCooldownMs;
-        monster.jumpElapsed = motion.jumpElapsedMs;
-        monster.jumpDuration = motion.jumpDurationMs;
-        monster.burstCooldown = motion.burstCooldownMs;
-        monster.burstRemaining = motion.burstRemainingMs;
-        jumpOffset = motion.jumpOffset;
-        movementSpeed *= motion.movementMultiplier;
-        if (motion.burstStarted) {
-          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15);
-          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY);
-        }
-      }
-
+      const movementSpeed = monster.speed;
       // Stop just outside the plant's bite reach. Clamp the step so even a
       // fast skitter cannot tunnel through a plant between two update frames.
       const laneStep = resolveMonsterLaneStep({
@@ -3556,10 +3488,8 @@ export default class BattleScene extends Scene {
     if (!monster?.alive || monster.freezeStage >= 5) return false;
     const wasAlreadyFrozen = (monster.freezeStage || 0) > 0;
     monster.freezeStage = Math.min(5, (monster.freezeStage || 0) + 1);
-    monster.braced = false;
     monster.isEating = false;
     if (monster.view?.active) this.tweens.killTweensOf(monster.view);
-    if (monster.braceCue?.active) monster.braceCue.setVisible(false);
     const sprite = monster.monsterSprite;
     if (monster.studioRig && !wasAlreadyFrozen) {
       const rig = monster.studioRig;
