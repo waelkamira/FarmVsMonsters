@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 
 const WIDTH = 760;
 const HEIGHT = 300;
-const TARGET = { x: 512, y: 160, width: 116, height: 116 };
+const TARGET = { plantAttacks: { x: 512, y: 160, width: 116, height: 116 }, monsterAttacks: { x: 132, y: 160, width: 116, height: 116 } };
 
 export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, impactAnchor, onImpactAnchorChange }) {
   const hostRef = useRef(null);
@@ -58,20 +58,22 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
     if (scene?.sys?.isActive?.()) scene.setPreviewData(latestRef.current);
   }, [attacker, defender, projectile, direction, playing, impactAnchor]);
 
+  const targetBounds = direction === "monster-attacks" ? TARGET.monsterAttacks : TARGET.plantAttacks;
+
   function updateAnchor(event) {
     if (!onImpactAnchorChange) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
     const y = ((event.clientY - rect.top) / rect.height) * HEIGHT;
     onImpactAnchorChange({
-      x: Math.max(0, Math.min(1, (x - TARGET.x) / TARGET.width)),
-      y: Math.max(0, Math.min(1, (y - TARGET.y) / TARGET.height))
+      x: Math.max(0, Math.min(1, (x - targetBounds.x) / targetBounds.width)),
+      y: Math.max(0, Math.min(1, (y - targetBounds.y) / targetBounds.height))
     });
   }
 
   const marker = {
-    left: (((TARGET.x + TARGET.width * (impactAnchor?.x ?? 0.5)) / WIDTH) * 100) + "%",
-    top: (((TARGET.y + TARGET.height * (impactAnchor?.y ?? 0.5)) / HEIGHT) * 100) + "%"
+    left: (((targetBounds.x + targetBounds.width * (impactAnchor?.x ?? 0.5)) / WIDTH) * 100) + "%",
+    top: (((targetBounds.y + targetBounds.height * (impactAnchor?.y ?? 0.5)) / HEIGHT) * 100) + "%"
   };
 
   return <div className="studio-phaser-preview-shell">
