@@ -6,10 +6,10 @@ const selectionPage = readFileSync(new URL("../app/stage/1/select/page.js", impo
 const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("pre-battle seed cards use the first frame of every current plant sprite sheet", () => {
-  for (const plantId of ["radish", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]) {
+  for (const plantId of ["pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.ok(selectionPage.includes('"'+plantId+'"'), `missing sprite-sheet card mapping for ${plantId}`);
   }
-  assert.match(selectionPage, /plant\.id === "radish" \? "302 \/ 359" : "1 \/ 1"/);
+  assert.match(selectionPage, /plant\.spriteSheet && Number\(plant\.frameCount\)>1/);
 });
 
 test("single-image plants are not routed through the sprite-sheet crop", () => {

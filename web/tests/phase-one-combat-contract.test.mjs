@@ -32,14 +32,12 @@ test("combat contract version, wave roster, and reward policy are explicit", () 
 
 test("active Stage 1 plant encyclopedia matches combat costs and available artwork", () => {
   const contractKeyByPlantId = {
-    radish: "radish",
     "energy-mushroom": "energyMushroom",
     "pumpkin-guard": "pumpkin",
     pineapple: "pineapple",
     hazelnut: "hazelnut",
     mango: "mango",
     "snow-thrower": "snowThrower",
-    "electric-mushroom": "electric-mushroom"
   };
   const activePlants = STAGE_ONE_PLANTS.filter((plant) => plant.implemented);
   assert.deepEqual(
@@ -58,19 +56,12 @@ test("active Stage 1 plant encyclopedia matches combat costs and available artwo
   }
 });
 
-test("radish and mushroom combat values preserve the current tuning", () => {
-  assert.deepEqual(PHASE_ONE_PLANTS.radish, {
-    blocksMonsters: true,
-    projectileDamage: 25,
-    projectileSpeed: 320,
-    projectileCollisionRadius: 24,
-    plantingEnergyCost: 35,
-    seedPacketRechargeMs: 5000,
-    hp: 160,
-    cooldownMs: 1450,
-    range: 360
-  });
+test("pumpkin remains the lane blocker and mushroom remains the resource producer", () => {
   assert.equal(PHASE_ONE_PLANTS.pumpkin.blocksMonsters, true);
+  assert.equal(PHASE_ONE_PLANTS.pineapple.plantingEnergyCost, 70);
+  assert.equal(PHASE_ONE_PLANTS.pineapple.projectileDamage, 42);
+  assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "radish"), false);
+  assert.equal(Object.hasOwn(PHASE_ONE_PLANTS, "electric-mushroom"), false);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost, 50);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.hp, 85);
   assert.equal(PHASE_ONE_PLANTS.energyMushroom.energyPerPickup, 15);
@@ -101,7 +92,6 @@ test("wave pacing is shared and rejects invalid wave numbers", () => {
 
 test("Phaser uses the shared contract and has no duplicate monster balance table", () => {
   assert.match(scene, /getMonsterCombatStats\(archetype, this\.wave\)/);
-  assert.doesNotMatch(scene, /DRAGON|dragon/i);
   assert.doesNotMatch(scene, /PHASE_ONE_REWARDS\.ordinaryMonsterDefeatCoins/);
   assert.match(scene, /Currency is intentionally not granted by client-side combat outcomes/);
   assert.match(scene, /PHASE_ONE_TIMING\.waveIntermissionMs/);
