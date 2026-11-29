@@ -147,3 +147,22 @@
 .studio-interaction-projectile{position:absolute;z-index:2;left:34%;top:46%;width:36px;height:36px;background-repeat:no-repeat;background-position:center;background-size:contain;opacity:0;filter:drop-shadow(0 0 7px #ffd45a)}
 .studio-interaction-projectile.moving{opacity:1;animation:studio-projectile-flight .7s cubic-bezier(.2,.65,.3,1) infinite}
 @keyframes studio-projectile-flight{0%{left:34%;top:46%;transform:scale(.75) rotate(0)}70%{left:66%;top:43%;transform:scale(1) rotate(160deg)}100%{left:70%;top:45%;transform:scale(.5) rotate(210deg);opacity:.2}}
+
+/* Phaser-backed interaction preview and normalized hit-point overlay. */
+.studio-phaser-interaction-card{display:grid;gap:12px;width:100%;min-width:0}
+.studio-phaser-preview-shell{position:relative;width:min(100%,760px);aspect-ratio:760/300;margin-inline:auto;overflow:hidden;border:1px solid rgba(190,214,145,.24);border-radius:16px;background:#17251a;touch-action:pan-y}
+.studio-phaser-preview{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.studio-phaser-preview canvas{display:block!important;width:100%!important;height:100%!important;object-fit:contain}
+.studio-phaser-anchor-overlay{position:absolute;inset:0;touch-action:none;cursor:crosshair;user-select:none}
+.studio-phaser-impact-marker{position:absolute;display:grid;place-items:center;width:30px;height:30px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:#ffdf4d55;color:#ffe36a;font-size:23px;line-height:1;text-shadow:0 2px 4px #151515;box-shadow:0 0 0 3px #162414,0 0 16px #ffe066;pointer-events:none}
+.studio-phaser-preview-error{margin:0;padding:16px;color:#ffc9c9;text-align:center}
+.studio-hit-anchor-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.studio-hit-anchor-controls p{margin:0;flex:1 1 260px;color:#cdbb92;line-height:1.7}
+.studio-hit-anchor-controls button{padding:9px 13px;border:1px solid #b5d77b;border-radius:10px;background:linear-gradient(135deg,#547d3d,#31552e);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.studio-hit-anchor-controls button:disabled{opacity:.55;cursor:wait}
+.studio-hit-anchor-controls small{flex-basis:100%;color:#cce9b2}
+.studio-interaction-effect-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.studio-interaction-effect-editors>section{min-width:0}
+.studio-interaction-effect-editors h4{margin:0 0 10px;color:#f4e9ca}
+.studio-interaction-effects .fx-picker{margin-top:0}
+@media(max-width:760px){.studio-interaction-effect-editors{grid-template-columns:1fr}.studio-phaser-preview-shell{border-radius:12px}}
