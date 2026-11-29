@@ -111,6 +111,8 @@ test("automatic discovery reports effect and sound assignments without deleting 
 
 test("short numeric asset IDs ignore unrelated numeric literals but retain explicit identity references", async (t) => {
   const { root } = fixture(t, { assets: [{ id: "01", type: "monster", status: "draft", path: "/assets/monsters/01.png" }] });
+  mkdirSync(path.join(root, "public/assets/monsters"), { recursive: true });
+  writeFileSync(path.join(root, "public/assets/monsters/01.png"), "test asset");
   writeFileSync(path.join(root, "game/rules/unrelated.mjs"), 'const release = "01"; const month = "01"; const version = `01`;\n');
   const unrelated = await planDeletion("01", { projectRoot: root });
   assert.equal(unrelated.codeReferences.length, 0);
