@@ -1,17 +1,8 @@
-import { DEFAULT_PLANT_EFFECTS, getEffect, normalizeEffectIds } from "./effectLibrary.mjs";
+import { getEffect, normalizeEffectIds } from "./effectLibrary.mjs";
 
-/**
- * يحدد التأثيرات المعيّنة لكائن:
- *  - كائن من الاستوديو: القائمة المحفوظة في بياناته (effects).
- *  - نبتة أساسية مدمجة: القائمة الافتراضية في DEFAULT_PLANT_EFFECTS.
- *  - غير ذلك: لا شيء.
- */
-export function resolveAssignedEffectIds({ studioEntry = null, builtinPlantType = null } = {}) {
-  if (studioEntry && Array.isArray(studioEntry.effects)) return normalizeEffectIds(studioEntry.effects);
-  if (!studioEntry && builtinPlantType && DEFAULT_PLANT_EFFECTS[builtinPlantType]) {
-    return normalizeEffectIds([...DEFAULT_PLANT_EFFECTS[builtinPlantType]]);
-  }
-  return [];
+/** Effect assignments are authored and stored on Studio assets only. */
+export function resolveAssignedEffectIds({ studioEntry = null } = {}) {
+  return studioEntry && Array.isArray(studioEntry.effects) ? normalizeEffectIds(studioEntry.effects) : [];
 }
 
 export function effectsForTrigger(effectIds, trigger) {
