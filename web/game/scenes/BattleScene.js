@@ -3081,88 +3081,61 @@ export default class BattleScene extends Scene {
     return null;
   }
 
-  monsterArchetypeFor(spawnIndex) {
-    return resolveMonsterArchetype(this.wave, spawnIndex);
-  }
-
   selectStudioMonsterForSpawn() {
     return selectWeightedStudioMonster(
-      (this.studioMonsters || []).filter((monster) => monster.runtimeReady && this.textures.exists(monster.textureKey)),
+      (this.studioMonsters || []).filter(monster => monster.runtimeReady && this.textures.exists(monster.textureKey)),
       this.wave,
       (min, max) => this.simulationRandom.nextInt(min, max)
     );
   }
 
-  createMonster01Animations() {
-    if (!this.textures.exists("monster-01") || !this.registerStudioGridSheet("monster-01", 3, 4)) return false;
-    const sheetFrames = Array.from({ length: 12 }, (_, index) => ({ key: "monster-01", frame: String(index) }));
-    const frameRates = { idle: 6, walk: 10, run: 10, bite: 12, hit: 10, death: 10 };
-    for (const action of ["idle", "walk", "run", "bite", "hit", "death"]) {
-      const key = "monster-01-" + action;
-      if (this.anims.exists(key)) this.anims.remove(key);
-      const loops = ["idle", "walk", "run"].includes(action);
-      this.anims.create({ key, frames: sheetFrames, frameRate: frameRates[action], repeat: loops ? -1 : 0 });
-    }
-    return true;
-  }
-
   playMonster01Animation(monster, key, force = false) {
-    if (monster?.studioMonster?.rigProfile && monster.studioRig) {
-      const action = key === "monster-01-death" ? "death"
-        : key === "monster-01-hit" ? "hit"
-        : key === "monster-01-bite" ? "attack"
-        : ["monster-01-walk", "monster-01-run"].includes(key) ? "move" : "idle";
-      if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
+    const studioMonster = monster?.studioMonster;
+    if (!studioMonster) return;
+    const requested = key.endsWith("-death") ? "death"
+      : key.endsWith("-hit") ? "hurt"
+      : key.endsWith("-bite") ? "attack"
+      : key.endsWith("-run") ? "run"
+      : key.endsWith("-walk") ? "walk" : "idle";
+    if (studioMonster.rigProfile && monster.studioRig) {
       const rig = monster.studioRig;
+      const action = requested === "run" && !rig.profile.clips.some(clip => clip.id === "run") ? "walk" : requested;
       const activeId = rig._activeClipId;
-      const protectedAction = (activeId === "death" && action !== "death")
-        || (activeId === "frozen" && !["frozen", "death"].includes(action))
-        || ((monster.freezeStage || 0) > 0 && !["frozen", "death"].includes(action))
-        || (["attack", "hit"].includes(activeId) && ["idle", "move"].includes(action));
-      if (protectedAction && (activeId === "death" || activeId === "frozen" || (monster.freezeStage || 0) > 0 || !force)) return;
-      const clip = rig.profile.clips.find((entry) => entry.id === action)
-        || (action === "hit" ? rig.profile.clips.find((entry) => entry.id === "attack") : null)
+      if (activeId === "death" && action !== "death") return;
+      if ((monster.freezeStage || 0) > 0 && !["frozen", "death"].includes(action)) return;
+      const clip = rig.profile.clips.find(entry => entry.id === action)
+        || (action === "hurt" ? rig.profile.clips.find(entry => entry.id === "hit" || entry.id === "attack") : null)
+        || (action === "walk" || action === "run" ? rig.profile.clips.find(entry => entry.id === "move") : null)
         || resolveSkeletalIdleClip(rig.profile);
-      if (clip && !force && activeId === clip.id) return;
-      if (clip) {
-        const returnsToIdle = ["attack", "hit"].includes(action);
-        const onComplete = returnsToIdle ? () => {
-          if (!monster.alive || (monster.freezeStage || 0) > 0 || rig._activeClipId !== null) return;
+      if (clip && (force || activeId !== clip.id)) {
+        const returnToIdle = ["attack", "hurt"].includes(action);
+        this.playStudioSkeletalRig(rig, clip.id, returnToIdle ? () => {
+          if (!monster.alive || rig._activeClipId !== null) return;
           const idle = resolveSkeletalIdleClip(rig.profile);
           if (idle) this.playStudioSkeletalRig(rig, idle.id);
-        } : null;
-        this.playStudioSkeletalRig(rig, clip.id, onComplete);
+        } : null);
       }
       return;
     }
-    const sprite = monster && monster.monster01Sprite;
-    if (!sprite || !sprite.active) return;
-    if (monster.studioMonster) {
-      const action = ["monster-01-bite", "monster-01-hit", "monster-01-death"].includes(key) ? "attack" : ["monster-01-walk", "monster-01-run"].includes(key) ? "move" : "idle";
-      const animationKey = "studio-monster-" + monster.studioMonster.id + "-" + action;
-      if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
-      if (this.anims.exists(animationKey)) {
-        const currentKey = sprite.anims.currentAnim?.key;
-        if (force || currentKey !== animationKey || !sprite.anims.isPlaying) sprite.play(animationKey);
-      } else if (action === "move" && this.anims.exists("studio-monster-" + monster.studioMonster.id + "-idle")) {
-        sprite.play("studio-monster-" + monster.studioMonster.id + "-idle");
-      } else if (action === "idle" && monster.studioMonster.spriteSheet && monster.studioMonster.frameCount > 1) {
-        sprite.setFrame(String(monster.studioMonster.animationProfile?.idle?.startFrame ?? 0));
-      }
-      return;
+    const sprite = monster.monster01Sprite;
+    if (!sprite?.active) return;
+    const profileAction = studioMonster.animationProfile?.[requested]
+      ? requested
+      : requested === "hurt" && studioMonster.animationProfile?.hit ? "hit"
+      : requested === "run" && studioMonster.animationProfile?.walk ? "walk"
+      : "idle";
+    const animationKey = "studio-monster-" + studioMonster.id + "-" + profileAction;
+    if (this.anims.exists(animationKey)) {
+      if (!force && sprite.anims?.currentAnim?.key === animationKey) return;
+      sprite.play(animationKey);
+    } else {
+      const frame = studioMonster.animationProfile?.[profileAction]?.startFrame ?? 0;
+      sprite.setFrame(String(frame));
     }
-    if (!this.monster01AnimationsReady || !this.anims.exists(key)) return;
-    if (!force && monster.hitAnimUntil > this.time.now && key !== "monster-01-hit") return;
-    const currentKey = sprite.anims.currentAnim?.key;
-    if (!force && currentKey === key && sprite.anims.isPlaying) return;
-    sprite.play(key);
   }
 
-  createMonsterArrivalEffect(spawn, laneGap, archetype) {
-    const accent = false ? 0x8fb9ff
-      : false ? 0xb9e7f4
-      : false ? 0xffc45e
-      : 0xd6b27a;
+  createMonsterArrivalEffect(spawn, laneGap) {
+    const accent = 0xffe39b;
     const scale = PhaserMath.Clamp(laneGap / 108, 0.28, 0.62);
     const cue = this.add.container(spawn.x + 4, spawn.y + 2).setDepth(9 + spawn.y / 1000);
     const shadow = this.add.ellipse(0, 0, 54 * scale, 16 * scale, 0x20180f, 0.36);
@@ -3172,31 +3145,17 @@ export default class BattleScene extends Scene {
     inner.setStrokeStyle(Math.max(1, 2 * scale), 0xfff0c7, 0.8);
     cue.add([shadow, outer, inner]);
     cue.setAlpha(0.95).setScale(0.45);
-    this.tweens.add({
-      targets: cue,
-      scale: 1.5,
-      alpha: 0,
-      duration: false ? 280 : 420,
-      ease: "Cubic.easeOut",
-      onComplete: () => cue.destroy()
-    });
-
-    // A few inexpensive dust puffs sell the arrival without loading new art.
-    for (let i = 0; i < 3; i += 1) {
+    this.tweens.add({ targets: cue, scale: 1.5, alpha: 0, duration: 420, ease: "Cubic.easeOut", onComplete: () => cue.destroy() });
+    for (let index = 0; index < 3; index += 1) {
       const puff = this.add.ellipse(
         spawn.x + PhaserMath.Between(-12, 12) * scale,
         spawn.y - PhaserMath.Between(0, 8) * scale,
         10 * scale, 6 * scale, accent, 0.5
       ).setDepth(9 + spawn.y / 1000);
       this.tweens.add({
-        targets: puff,
-        x: puff.x + PhaserMath.Between(-22, 22) * scale,
-        y: puff.y - PhaserMath.Between(10, 24) * scale,
-        alpha: 0,
-        scale: 0.2,
-        duration: 300 + i * 45,
-        ease: "Quad.easeOut",
-        onComplete: () => puff.destroy()
+        targets: puff, x: puff.x + PhaserMath.Between(-22, 22) * scale,
+        y: puff.y - PhaserMath.Between(10, 24) * scale, alpha: 0, scale: 0.2,
+        duration: 300 + index * 45, ease: "Quad.easeOut", onComplete: () => puff.destroy()
       });
     }
   }
