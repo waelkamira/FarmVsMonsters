@@ -106,7 +106,7 @@ Prefer small, reviewable branches. Never report a source read-back as a successf
 ## Preserved project decisions
 
 - The Phaser 3 browser game in `web/` is the active project.
-- Keep `godot/` as a paused reference.
+- Keep all gameplay implementation and content in the Phaser runtime; do not recreate retired engine projects.
 - Preserve existing asset files and stable Phaser asset keys.
 - The provisional 150×150 plant-frame convention is not a reason to override actual source-sheet dimensions. Inspect each sheet and use its real frame geometry.
 - Keep the existing approved battle rules and visual assets unless a verified defect or explicit product decision requires a change.
