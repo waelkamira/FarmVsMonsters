@@ -14,7 +14,7 @@ import {createStudioAnimationProfile} from "../../../../game/studio/animationPro
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
-import {assetOwnedPaths,assetPathStillUsed,getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages} from "../../../../game/studio/assetDeletion.mjs";
+import {assetOwnedPaths,assetPathStillUsed,getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
@@ -26,7 +26,6 @@ import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLife
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import {withFileRollback,withFileTransaction} from "../../../../game/studio/fileTransaction.mjs";
-import {planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/studio/deletionPlanToken.mjs";
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
