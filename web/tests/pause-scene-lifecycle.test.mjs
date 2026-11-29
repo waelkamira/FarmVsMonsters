@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { claimPauseSceneTransition } from "../game/services/pauseSceneLifecycle.mjs";
+import { claimPauseSceneTransition, resolvePauseSceneMenuMode } from "../game/services/pauseSceneLifecycle.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pauseScene = readFileSync(resolve(here, "../game/scenes/PauseScene.js"), "utf8");
+const battleScene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 
 test("a pause scene can claim only one queued resume or restart transition", () => {
   const scene = {};
@@ -37,4 +38,29 @@ test("resume and restart claim the transition before queuing Phaser scene operat
   assert.ok(restart.indexOf("claimPauseSceneTransition(this)") >= 0);
   assert.ok(restart.indexOf("claimPauseSceneTransition(this)") < restart.indexOf("battle.scene.stop()"));
   assert.match(pauseScene, /this\.pauseTransitioning = false;/);
+});
+
+
+test("pause scene startup defaults safely and accepts only the settings mode", () => {
+  assert.equal(resolvePauseSceneMenuMode(undefined), "pause");
+  assert.equal(resolvePauseSceneMenuMode(null), "pause");
+  assert.equal(resolvePauseSceneMenuMode({}), "pause");
+  assert.equal(resolvePauseSceneMenuMode({ menuMode: "settings" }), "settings");
+  assert.equal(resolvePauseSceneMenuMode({ menuMode: "unknown" }), "pause");
+});
+
+test("PauseScene resolves launch data before drawing its initial menu", () => {
+  const create = pauseScene.slice(pauseScene.indexOf("  create(data = {}) {"), pauseScene.indexOf("  locale() {"));
+  assert.ok(create.indexOf("resolvePauseSceneMenuMode(data)") >= 0);
+  assert.ok(create.indexOf("resolvePauseSceneMenuMode(data)") < create.indexOf("this.drawCurrentMenu()"));
+});
+
+test("BattleScene passes settings as launch data without mutating an uncreated overlay", () => {
+  const openSettings = battleScene.slice(
+    battleScene.indexOf("  openSettingsMenu() {"),
+    battleScene.indexOf("  pauseGame() {")
+  );
+  assert.match(openSettings, /this\.scene\.launch\("PauseScene", \{ menuMode: "settings" \}\)/);
+  assert.ok(openSettings.indexOf('this.scene.launch("PauseScene", { menuMode: "settings" })') < openSettings.indexOf("this.scene.pause()"));
+  assert.doesNotMatch(openSettings, /pauseScene\.menuMode|pauseScene\.drawCurrentMenu/);
 });
