@@ -12,7 +12,9 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
   async function saveAnchor() {
     setSaving(true); setMessage("");
     try {
-      const effectAnchors = { ...(target.effectAnchors || {}), [effectId]: anchor };
+      const effectAnchors = { ...(target.effectAnchors || {}) };
+      const affectedIds = [...(attacker?.effects || []).filter((id) => getEffect(id)?.trigger === "hit"), ...(target.effects || []).filter((id) => getEffect(id)?.trigger === "damaged")];
+      for (const id of new Set(affectedIds.length ? affectedIds : [effectId])) effectAnchors[id] = anchor;
       const response = await fetch("/api/studio/assets", { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id: target.id, operation: "set-effect-anchors", effectAnchors }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "تعذر حفظ موضع الإصابة.");
