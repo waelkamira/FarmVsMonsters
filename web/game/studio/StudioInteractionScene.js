@@ -117,14 +117,14 @@ export default class StudioInteractionScene extends Scene {
     const path = asset.previewUrl || asset.path;
     if (!path) return null;
     const idle = asset.animationProfile?.idle || { startFrame: 0, endFrame: 0, fps: 6, loop: true };
-    const idleInfo = this.makeFrames(asset, idle, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path) + "-idle");
+    const idleInfo = this.makeFrames(asset, idle, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path + JSON.stringify(idle)) + "-idle");
     const textureKey = idleInfo?.texture || this.texturesBySource.get(path);
     if (!textureKey || !this.textures.exists(textureKey)) return null;
     const sprite = this.add.sprite(x, 218, textureKey, idleInfo?.firstFrame || 0);
     sprite.setDepth(2).setDisplaySize(116, 116).setFlipX(direction < 0);
     const name = this.add.text(x, 282, asset.name || asset.id, { fontFamily: "Arial", fontSize: "13px", color: "#f4edcf", fontStyle: "bold", align: "center" }).setOrigin(0.5).setDepth(4);
     const attack = asset.animationProfile?.attack;
-    const attackInfo = attack ? this.makeFrames(asset, attack, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path) + "-attack") : null;
+    const attackInfo = attack ? this.makeFrames(asset, attack, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path + JSON.stringify(attack)) + "-attack") : null;
     return { asset, sprite, name, idleInfo, attackInfo, stateInfo: null, x, direction, role, baseFrame: idleInfo?.firstFrame || 0 };
   }
 
@@ -153,7 +153,7 @@ export default class StudioInteractionScene extends Scene {
       const projectileScale = clamp(Number(data.attacker.combat.projectileSizePercent ?? 100) / 100, 0.25, 2);
       if (texture && this.textures.exists(texture)) {
         const projectileClip = { rows: projectile?.rows || 1, columns: projectile?.columns || 1, frameCount: projectile?.frameCount || 1, fps: projectile?.fps || 12, loop: true, startFrame: 0, endFrame: Math.max(0, Number(projectile?.frameCount || 1) - 1) };
-        const projectileInfo = this.makeFrames(projectile || {}, projectileClip, path, "studio-projectile-" + hash(data.attacker.id) + "-" + hash(path));
+        const projectileInfo = this.makeFrames(projectile || {}, projectileClip, path, "studio-projectile-" + hash(data.attacker.id) + "-" + hash(path + JSON.stringify(projectileClip)));
         const frame = this.textures.getFrame(texture, projectileInfo?.firstFrame);
         const width = Math.min(38, 28 * (frame.realWidth / Math.max(1, frame.realHeight)));
         this.projectileSprite = this.add.sprite(190, 190, texture, projectileInfo?.firstFrame).setDisplaySize(width * projectileScale, 28 * projectileScale).setDepth(3).setVisible(false);
@@ -196,7 +196,7 @@ export default class StudioInteractionScene extends Scene {
     const stateDefinition = targetStateId ? getEffect(targetStateId) : null;
     const stateDuration = Math.max(350, ...(stateDefinition?.layers || []).map((layer) => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
     if (stateClip?.path) {
-      const stateInfo = this.makeFrames(defender.asset, stateClip, stateClip.path, "studio-defender-" + hash(defender.asset.id) + "-" + hash(stateClip.path) + "-state-" + targetStateId);
+      const stateInfo = this.makeFrames(defender.asset, stateClip, stateClip.path, "studio-defender-" + hash(defender.asset.id) + "-" + hash(stateClip.path + JSON.stringify(stateClip)) + "-state-" + targetStateId);
       if (stateInfo) defender.stateInfo = stateInfo;
     }
     const hit = () => {
