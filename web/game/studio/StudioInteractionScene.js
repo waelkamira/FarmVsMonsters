@@ -181,6 +181,8 @@ export default class StudioInteractionScene extends Scene {
     const damagedEffectIds = defenderEffects.filter((id) => getEffect(id)?.trigger === "damaged");
     const targetStateId = hitEffectIds.find((id) => defender.asset.stateAnimations?.[id]) || damagedEffectIds.find((id) => defender.asset.stateAnimations?.[id]);
     const stateClip = targetStateId ? defender.asset.stateAnimations[targetStateId] : null;
+    const stateDefinition = targetStateId ? getEffect(targetStateId) : null;
+    const stateDuration = Math.max(350, ...(stateDefinition?.layers || []).map((layer) => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
     if (stateClip?.path) {
       const stateInfo = this.makeFrames(defender.asset, stateClip, stateClip.path, "studio-defender-" + hash(defender.asset.id) + "-" + hash(stateClip.path) + "-state-" + targetStateId);
       if (stateInfo) defender.stateInfo = stateInfo;
@@ -201,7 +203,7 @@ export default class StudioInteractionScene extends Scene {
         const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(defender.direction < 0);
         this.previewContainer.add(overlay);
         if (this.anims.exists(defender.stateInfo.animationKey)) overlay.play(defender.stateInfo.animationKey);
-        this.time.delayedCall(700, () => { if (overlay.active) overlay.destroy(); if (defender.sprite.active) defender.sprite.setVisible(true); });
+        this.time.delayedCall(stateDuration, () => { if (overlay.active) overlay.destroy(); if (defender.sprite.active) defender.sprite.setVisible(true); });
       } else {
         this.tweens.add({ targets: defender.sprite, x: defender.sprite.x + 5, duration: 55, yoyo: true, repeat: 3 });
         this.tweens.add({ targets: defender.sprite, alpha: 0.55, duration: 70, yoyo: true, repeat: 2 });
