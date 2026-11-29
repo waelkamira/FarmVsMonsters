@@ -97,26 +97,6 @@
       ]
     },
     {
-      "key": "sfx-thorn-launch",
-      "path": "/assets/audio/sfx/thorn-launch.ogg",
-      "sourceName": "Knife Slice",
-      "sourcePack": "Kenney RPG Audio",
-      "sourceUrl": "https://kenney.nl/assets/rpg-audio",
-      "usedFor": [
-        "radish-projectile-launch"
-      ]
-    },
-    {
-      "key": "sfx-thorn-impact",
-      "path": "/assets/audio/sfx/thorn-impact.ogg",
-      "sourceName": "Impactgeneric Light 000",
-      "sourcePack": "Kenney Impact Sounds",
-      "sourceUrl": "https://kenney.nl/assets/impact-sounds",
-      "usedFor": [
-        "radish-projectile-impact"
-      ]
-    },
-    {
       "key": "sfx-victory",
       "path": "/assets/audio/sfx/victory.ogg",
       "sourceName": "confirmation_002",
