@@ -179,21 +179,35 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   }
 
   const stageConfig = context.stageConfig || {};
+  const closureEntities = [...included].map((id) => byId.get(id)).filter(Boolean);
   const stageEntries = [];
   for (const [stageId, stage] of Object.entries(stageConfig?.stages || {})) {
     for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
-      if (String(entry?.id || "") === String(entityId)) stageEntries.push({ stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
+      if (deletionIds.has(String(entry?.id || ""))) stageEntries.push({ entityId: String(entry.id), stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
     }
-    if (entity.type === "background" && stage?.background === entity.path) stageEntries.push({ stageId, kind: "background", enabled: true });
+    for (const closureEntity of closureEntities) {
+      if (closureEntity.type === "background" && stage?.background === closureEntity.path) stageEntries.push({ entityId: String(closureEntity.id), stageId, kind: "background", enabled: true });
+    }
   }
-  const explicitStageReferences = (context.stageReferences || []).filter((reference) => String(getReferenceId(reference) || reference?.entityId) === String(entityId));
+  const explicitStageReferences = (context.stageReferences || []).filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)));
   const referencePaths = [...new Set([...candidateFiles, ...[...included].flatMap((id) => (buildAssetDependencyReport(assets, id)?.dependencies || []).map((dependency) => dependency.path).filter(Boolean))])];
-  const aliases = Array.isArray(context.identityAliases) ? context.identityAliases : [];
-  const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) => findDataReferences(data, entityId, source, referencePaths, aliases));
+  const aliasesForEntity = (asset) => [...new Set([
+    ...(Array.isArray(asset?.aliases) ? asset.aliases : []),
+    ...(Array.isArray(asset?.legacyIds) ? asset.legacyIds : []),
+    ...(Array.isArray(asset?.identity?.aliases) ? asset.identity.aliases : [])
+  ].filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim()))];
+  const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) =>
+    closureEntities.flatMap((closureEntity) => findDataReferences(
+      data, closureEntity.id, source, assetOwnedPaths(closureEntity), aliasesForEntity(closureEntity)
+    ))
+  );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
-  const codeReferences = [...findStaticCodeReferences(context.sourceFiles, entityId, referencePaths, aliases), ...(context.codeReferences || []).filter((reference) =>
-    String(getReferenceId(reference) || reference?.entityId) === String(entityId)
-  )];
+  const codeReferences = [
+    ...closureEntities.flatMap((closureEntity) => findStaticCodeReferences(
+      context.sourceFiles, closureEntity.id, assetOwnedPaths(closureEntity), aliasesForEntity(closureEntity)
+    )),
+    ...(context.codeReferences || []).filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)))
+  ];
   unresolvedDependencies.push(...codeReferences.filter((reference) => reference.unresolved));
   const stageReferences = dataReferences.filter((reference) => reference.stageId != null);
   const affectedStages = [...new Map(stageReferences.map((reference) => [String(reference.stageId), { stageId: reference.stageId, references: stageReferences.filter((item) => String(item.stageId) === String(reference.stageId)) }])).values()];
@@ -217,9 +231,12 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
   }
-  const directDependents = (buildAssetDependencyReport(assets, String(entityId))?.dependents || [])
-    .filter((dependent) => !deletionIds.has(String(dependent.assetId)));
-  if (directDependents.length) blockers.push("Retained entities depend on this entity.");
+  const directDependents = [...included].flatMap((deletedId) =>
+    (buildAssetDependencyReport(assets, String(deletedId))?.dependents || [])
+      .filter((dependent) => !deletionIds.has(String(dependent.assetId)))
+      .map((dependent) => ({ ...dependent, targetId: String(deletedId) }))
+  );
+  if (directDependents.length) blockers.push("Retained entities depend on this entity or one of its owned dependencies.");
   return {
     entityId: String(entityId), entity, mode, context: mode,
     entityIdsInDeletionClosure: [...included], candidateFiles, filesToDelete,
@@ -242,7 +259,7 @@ export function planDeletion(entityId, context = {}) {
       ...collected, ...context,
       assets: collected.assets,
       dataSources: collected.dataSources,
-      sourceFiles: [],
+      sourceFiles: collected.sourceFiles,
       codeReferences: collected.codeReferences,
       identityAliases: collected.identityAliases || [],
       discoveryUnresolved: collected.discoveryUnresolved
