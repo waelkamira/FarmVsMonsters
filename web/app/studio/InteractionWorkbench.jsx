@@ -5,7 +5,7 @@ import EffectPicker from "./EffectPicker.jsx";
 
 function AnimatedCharacter({ asset, playing, attacking, label, anchor, onAnchorChange }) {
   const canvasRef = useRef(null);
-  const stateClip = !attacking && playing ? asset.stateAnimations?.hurt : null;
+  const stateClip = !attacking && playing ? asset.stateAnimations?.[asset.effects?.[0] || "stun-stars"] : null;
   const baseClip = attacking && playing ? (asset.animationProfile?.attack || asset.animationProfile?.idle) : (asset.animationProfile?.idle);
   const source = stateClip || baseClip || {};
   const src = stateClip?.previewUrl || stateClip?.path || asset.previewUrl || asset.path || "";
