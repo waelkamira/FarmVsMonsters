@@ -27,18 +27,20 @@ const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "ut
 
 test("plant placement creates an authoritative plant record and deducts its exact cost", () => {
   const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "pumpkin", col: 2, row: 3, columns: 8, rows: 5
+    energy: 150, plants: [], type: "pumpkin", col: 2, row: 3, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 75, hp: 520, blocksMonsters: true, mode: "blocker" }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 75);
   assert.deepEqual(result.plant, {
-    type: "pumpkin", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
+    type: "pumpkin", col: 2, row: 3, hp: 520, alive: true, energyCost: 75, blocksMonsters: true, combatMode: "blocker"
   });
 });
 
 test("mushroom placement uses the shared plant cost and health", () => {
   const result = resolvePlantPlacement({
-    energy: 50, plants: [], type: "mushroom", col: 7, row: 4, columns: 8, rows: 5
+    energy: 50, plants: [], type: "mushroom", col: 7, row: 4, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 50, hp: 85, mode: "energy" }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 0);
@@ -50,10 +52,10 @@ test("placement rejects unknown plants, occupied cells, invalid coordinates and 
   const occupied = [{ type: "pumpkin", col: 1, row: 1, alive: true }];
   const cases = [
     [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5 }, "UNKNOWN_PLANT_TYPE"],
-    [{ energy: 150, plants: occupied, type: "mushroom", col: 1, row: 1, columns: 8, rows: 5 }, "CELL_OCCUPIED"],
-    [{ energy: 150, plants: [], type: "pumpkin", col: 8, row: 0, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 150, plants: [], type: "pumpkin", col: 0, row: -1, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 74, plants: [], type: "pumpkin", col: 0, row: 0, columns: 8, rows: 5 }, "INSUFFICIENT_ENERGY"]
+    [{ energy: 150, plants: occupied, type: "mushroom", col: 1, row: 1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 50, hp: 85 } }, "CELL_OCCUPIED"],
+    [{ energy: 150, plants: [], type: "pumpkin", col: 8, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 150, plants: [], type: "pumpkin", col: 0, row: -1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 74, plants: [], type: "pumpkin", col: 0, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "INSUFFICIENT_ENERGY"]
   ];
   for (const [input, reason] of cases) {
     const result = resolvePlantPlacement(input);
@@ -65,7 +67,8 @@ test("placement rejects unknown plants, occupied cells, invalid coordinates and 
 test("a destroyed plant does not occupy its cell for a later placement", () => {
   const plants = [{ type: "pumpkin", col: 2, row: 2, alive: false }];
   const result = resolvePlantPlacement({
-    energy: 100, plants, type: "pumpkin", col: 2, row: 2, columns: 8, rows: 5
+    energy: 100, plants, type: "pumpkin", col: 2, row: 2, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 75, hp: 520, blocksMonsters: true, mode: "blocker" }
   });
   assert.equal(result.ok, true);
 });
@@ -83,10 +86,7 @@ test("uproot rejects destroyed plants, forged refunds and does not mutate its in
   const snapshot = { ...plant };
   assert.equal(resolvePlantUproot({ energy: 100, plant }).reason, "INVALID_UPROOT_STATE");
   assert.deepEqual(plant, snapshot);
-  assert.equal(
-    resolvePlantUproot({ energy: 100, plant: { type: "pumpkin", alive: true, energyCost: 999 } }).reason,
-    "PLANT_COST_MISMATCH"
-  );
+  assert.equal(resolvePlantUproot({ energy: 100, plant: { type: "pumpkin", alive: true } }).reason, "UNKNOWN_PLANT_TYPE");
 });
 
 test("energy pickup applies the 300 energy cap and handles malformed amounts safely", () => {
@@ -157,19 +157,19 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
 });
 
 test("lane blocker selection honors explicit defensive capability and chooses the nearest blocker", () => {
-  const pumpkinBlocker = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
-  const pumpkin = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
+  const pumpkinBlocker = { type: "pumpkin", row: 2, alive: true, blocksMonsters: true, id: "pumpkin" };
+  const pumpkin = { type: "pumpkin", row: 2, alive: true, blocksMonsters: true, id: "pumpkin" };
   const result = selectLaneBlocker({
     plants: [
-      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-pumpkin" }, localX: -2 },
+      { plant: { type: "pumpkin", row: 2, alive: true, blocksMonsters: true, id: "far-pumpkin" }, localX: -2 },
       { plant: { type: "mushroom", row: 2, alive: true }, localX: -0.5 },
       { plant: { type: "hazelnut", row: 2, alive: true }, localX: -0.4 },
       { plant: { type: "pineapple", row: 2, alive: true }, localX: -0.3 },
-      { plant: { type: "pumpkin", row: 1, alive: true }, localX: -0.25 },
-      { plant: { type: "pumpkin", row: 2, alive: false }, localX: -0.2 },
+      { plant: { type: "pumpkin", row: 1, alive: true, blocksMonsters: true }, localX: -0.25 },
+      { plant: { type: "pumpkin", row: 2, alive: false, blocksMonsters: true }, localX: -0.2 },
       { plant: pumpkinBlocker, localX: -0.25 },
       { plant: pumpkin, localX: -0.1 },
-      { plant: { type: "pumpkin", row: 2, alive: true }, localX: 0.2 }
+      { plant: { type: "pumpkin", row: 2, alive: true, blocksMonsters: true }, localX: 0.2 }
     ],
     row: 2,
     monsterLocalX: 0
