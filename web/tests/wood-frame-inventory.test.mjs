@@ -26,8 +26,10 @@ test("all battle action buttons are positioned by the centralized right-column l
   assert.doesNotMatch(scene, /quickCollectionDock|0x6b4929/);
 });
 
-test("inventory shows saved plant unlocks, seed-bar membership, field counts, and live resources", () => {
-  assert.match(scene, /unlockedIds = this\.isStudioPlaytest[\s\S]*?loadUnlockedPlantIds\(window\.localStorage\)/);
+test("inventory shows Studio plants, seed-bar membership, field counts, and live resources", () => {
+  assert.match(scene, /const catalog = \(this\.studioPlants \|\| \[\]\)\.filter\(plant => plant\.combat\?\.mode\)/);
+  assert.match(scene, /const unlockedIds = catalog\.map\(plant => plant\.id\)/);
+  assert.doesNotMatch(scene, /loadUnlockedPlantIds|PLANT_PACKETS|radish-level-1|electric-mushroom/);
   assert.match(scene, /farmVsMonsters\.selectedPlants/);
   assert.match(scene, /this\.plants\.filter\(\(item\) => item\.alive && item\.type === plant\.id\)/);
   assert.match(scene, /this\.coins\.toLocaleString\(\)/);
