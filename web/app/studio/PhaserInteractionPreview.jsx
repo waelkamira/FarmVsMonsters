@@ -9,7 +9,10 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
   const hostRef = useRef(null);
   const gameRef = useRef(null);
   const latestRef = useRef(null);
-  latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor };
+
+  useEffect(() => {
+    latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor };
+  }, [attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor]);
 
   useEffect(() => {
     let cancelled = false;
