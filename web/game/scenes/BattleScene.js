@@ -17,15 +17,10 @@ import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/s
 import { getProjectileTrajectoryOffset, getProjectileHeadCorrection, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
+import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
 const PLAYTEST_ALL_PLANTS = false;
-const STAGE_PLANT_ALIASES = Object.freeze({
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower", "electric-mushroom-level-1": "electric-mushroom"
-});
 const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "electric-mushroom"]);
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
@@ -304,7 +299,7 @@ export default class BattleScene extends Scene {
       : PHASE_ONE_TOTAL_MONSTERS;
     this.stagePlantRosterConfigured = this.stageEncounterConfig?.plantsConfigured === true &&
       (this.stageEncounterConfig?.published === true || this.isStudioPlaytest || this.isLocalStagePlaytest);
-    this.stagePlantEntries = (this.stageEncounterConfig?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false);
+    this.stagePlantEntries = (this.stageEncounterConfig?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false).map(entry => ({ ...entry, id: canonicalPlantId(entry.id) }));
     // Keep every battle VFX subsystem on the same hardware-aware quality budget.
     this.graphicsQuality = detectEffectQuality(this);
     this.vfxManager = new VFXManager(this, {
@@ -356,8 +351,11 @@ export default class BattleScene extends Scene {
             !entry.combat?.mode) continue;
         const variant = testOnly ? "testing" : "published";
         const plantFrameCount = Math.max(1, Number(entry.frameCount) || ((Number(entry.rows) || 1) * (Number(entry.columns) || 1)));
-        studioPlantMap.set(entry.id, {
+        const entityId = canonicalPlantId(entry.id);
+        studioPlantMap.set(entityId, {
           ...entry,
+          id: entityId,
+          assetId: entry.id,
           frameCount: plantFrameCount,
           spriteSheet: Boolean(entry.spriteSheet && plantFrameCount > 1),
           testOnly,
@@ -1103,7 +1101,7 @@ export default class BattleScene extends Scene {
     try {
       const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.id)]);
       const stageAllowedTypes = this.stagePlantRosterConfigured
-        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id))
+        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
         : null;
       const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
         stageAllowedTypes
