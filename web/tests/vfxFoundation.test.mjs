@@ -19,10 +19,10 @@ test("VFXRegistry registers, retrieves, and rejects duplicate effect IDs", () =>
 });
 
 test("all supported plants have profiles and projectile plants have projectile profiles", () => {
-  for (const type of ["pineapple", "mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
+  for (const type of ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.ok(getPlantVFXProfile(type), type);
   }
-  for (const type of ["pineapple", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
+  for (const type of ["pineapple", "hazelnut", "mango", "snow-thrower"]) {
     assert.ok(getProjectileVFXProfile(type), type);
   }
   assert.equal(getPlantVFXProfile("unknown"), null);
