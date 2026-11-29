@@ -15,7 +15,7 @@ export function validateProjectileImpactAnchor(value) {
   return { ok: true, anchor: { x, y } };
 }
 
-export function resolveProjectileImpactPoint(bounds, anchor = DEFAULT_PROJECTILE_IMPACT_ANCHOR) {
+export function resolveProjectileImpactPoint(bounds, anchor) {
   const resolvedAnchor = anchor || (Number(bounds?.height) > 0 ? { x: 0.5, y: Math.min(24, Number(bounds.height) * 0.2) / Number(bounds.height) } : DEFAULT_PROJECTILE_IMPACT_ANCHOR);
   return resolveEffectAnchorPoint(bounds, resolvedAnchor);
 }
