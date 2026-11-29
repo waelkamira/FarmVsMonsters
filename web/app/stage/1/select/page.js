@@ -15,7 +15,7 @@ export default function StageOneSeedSelectionPage() {
   const [stageNumber, setStageNumber] = useState(1);
   const [unlockedIds, setUnlockedIds] = useState([]);
   const [selected, setSelected] = useState([]);
-  const [plantCatalog, setPlantCatalog] = useState(PLANTS);
+  const [plantCatalog, setPlantCatalog] = useState([]);
   const [stagePlantsConfigured, setStagePlantsConfigured] = useState(false);
   const [stageSettingsReady, setStageSettingsReady] = useState(false);
   const [stageSettingsError, setStageSettingsError] = useState("");
@@ -149,7 +149,7 @@ export default function StageOneSeedSelectionPage() {
 
   function beginBattle() {
     if (selectedPlants.length < 1) {
-      setNotice(ar ? "اختر نباتاً متاحاً واحداً على الأقل، واحتفظ بفطر الطاقة إذا كان ضمن نباتات هذه المرحلة." : "Choose at least one available plant, and keep the Energy Mushroom if it is part of this stage.");
+      setNotice(ar ? "اختر نباتاً واحداً على الأقل من نباتات Studio المتاحة لهذه المرحلة." : "Choose at least one available Studio plant for this stage.");
       return;
     }
     try {
