@@ -577,7 +577,7 @@ export async function PATCH(req){
     const tokenCheck=verifyDeletionPlanToken(body.planToken,plan,process.env.STUDIO_SESSION_SECRET||"");
     if(!tokenCheck.valid)return NextResponse.json({error:"خطة الحذف انتهت أو تغيرت بياناتها. أعد إنشاء المعاينة قبل المتابعة.",code:"STUDIO_DELETE_PLAN_STALE",reason:tokenCheck.reason},{status:409});
     if(!plan.canDelete)return NextResponse.json({error:"لم تعد خطة الحذف آمنة؛ أعد مراجعة الاعتماديات.",blockers:plan.blockers},{status:409});
-    const root=process.cwd(),closureIds=new Set(plan.entityIdsInDeletionClosure);
+    const root=process.cwd(),closureIds=new Set(plan.entityIdsInDeletionClosure),removedRecords=new Map(registry.assets.map(item=>[String(item.id),item]));
     const remaining=registry.assets.filter(item=>!closureIds.has(String(item.id)));
     const publicRoot=path.resolve(root,"public")+path.sep;
     const mutationPaths=[
@@ -607,7 +607,7 @@ export async function PATCH(req){
         const catalog=JSON.parse(await readFile(target,"utf8"));
         if(Array.isArray(catalog[key])){
          const filtered=catalog[key].filter(item=>!closureIds.has(String(item?.id)));
-         if(filtered.length!==catalog[key].length){catalog[key]=filtered;await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\\n");}
+         if(filtered.length!==catalog[key].length){catalog[key]=filtered;await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}
         }
        }catch(error){if(error.code!=="ENOENT")throw error;}
       }
@@ -618,8 +618,7 @@ export async function PATCH(req){
       registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];
       for(const deletedId of closureIds){
        if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===deletedId:entry?.id===deletedId)){
-        const removed=registry.assets.find(item=>String(item.id)===deletedId)||plan.entityIdsInDeletionClosure.includes(deletedId)?(plan.entityIdsInDeletionClosure.includes(deletedId)?(plan.discovery?.assets||[]).find(item=>String(item.id)===deletedId):null):null;
-        const record=removed|| (deletedId===id?asset:{id:deletedId,type:"dependency",deletedAt:new Date().toISOString()});
+        const record=removedRecords.get(deletedId)||(deletedId===id?asset:{id:deletedId,type:"dependency"});
         registry.deletedAssetIds.push({id:deletedId,type:record.type,path:record.path||null,filename:record.filename||null,deletedAt:new Date().toISOString()});
        }
       }
