@@ -149,3 +149,12 @@ test("stage references to owned dependency assets block deletion of the whole cl
   assert.ok(plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
   assert.ok(plan.blockingDataReferences.some((reference) => reference.entityId === projectile.id));
 });
+
+test("an owned dependency retained by another entity blocks the full deletion closure", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
+  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
+  const consumer = plant({ id: "plant-two", combat: { projectile: { id: "shot-one", managed: true } } });
+  const plan = planDeletion(root.id, { assets: [root, projectile, consumer] });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.blockers.some((message) => message.includes("Retained entities depend")));
+});
