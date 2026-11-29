@@ -13,7 +13,8 @@ function AnimatedCharacter({ asset, playing, attacking, label, anchor, onAnchorC
   const columns = Math.max(1, Number(stateClip?.columns || asset.columns) || 1);
   const start = stateClip ? 0 : Math.max(0, Number(source.startFrame) || 0);
   const count = Math.max(1, Number(stateClip?.frameCount) || (Number(source.endFrame) >= start ? Number(source.endFrame) - start + 1 : Number(asset.frameCount) || rows * columns));
-  const fps = Math.max(1, Math.min(30, Number(stateClip?.fps || source.fps) || 8));\n  const loop = stateClip?.loop !== false && source.loop !== false;
+  const fps = Math.max(1, Math.min(30, Number(stateClip?.fps || source.fps) || 8));
+  const loop = stateClip?.loop !== false && source.loop !== false;
   const [frame, setFrame] = useState(0);
   useEffect(() => { setFrame(0); if (!playing || count < 2) return; const timer=window.setInterval(()=>setFrame(value=>(value+1>=count?(loop?0:value):value+1)),1000/fps); return ()=>window.clearInterval(timer); },[playing,count,fps,src,loop]);
   useEffect(() => {
