@@ -111,14 +111,14 @@ export default class StudioInteractionScene extends Scene {
     const path = asset.previewUrl || asset.path;
     if (!path) return null;
     const idle = asset.animationProfile?.idle || { startFrame: 0, endFrame: 0, fps: 6, loop: true };
-    const idleInfo = this.makeFrames(asset, idle, path, "studio-" + role + "-" + hash(asset.id) + "-idle");
+    const idleInfo = this.makeFrames(asset, idle, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path) + "-idle");
     const textureKey = idleInfo?.texture || this.texturesBySource.get(path);
     if (!textureKey || !this.textures.exists(textureKey)) return null;
     const sprite = this.add.sprite(x, 218, textureKey, idleInfo?.firstFrame || 0);
     sprite.setDepth(2).setDisplaySize(116, 116).setFlipX(direction < 0);
     const name = this.add.text(x, 282, asset.name || asset.id, { fontFamily: "Arial", fontSize: "13px", color: "#f4edcf", fontStyle: "bold", align: "center" }).setOrigin(0.5).setDepth(4);
     const attack = asset.animationProfile?.attack;
-    const attackInfo = attack ? this.makeFrames(asset, attack, path, "studio-" + role + "-" + hash(asset.id) + "-attack") : null;
+    const attackInfo = attack ? this.makeFrames(asset, attack, path, "studio-" + role + "-" + hash(asset.id) + "-" + hash(path) + "-attack") : null;
     return { asset, sprite, name, bounds, idleInfo, attackInfo, stateInfo: null, x, direction, role, baseFrame: idleInfo?.firstFrame || 0 };
   }
 
@@ -176,7 +176,7 @@ export default class StudioInteractionScene extends Scene {
     const targetStateId = hitEffectIds.find((id) => defender.asset.stateAnimations?.[id]) || damagedEffectIds.find((id) => defender.asset.stateAnimations?.[id]);
     const stateClip = targetStateId ? defender.asset.stateAnimations[targetStateId] : null;
     if (stateClip?.path) {
-      const stateInfo = this.makeFrames(defender.asset, stateClip, stateClip.path, "studio-defender-" + hash(defender.asset.id) + "-state-" + targetStateId);
+      const stateInfo = this.makeFrames(defender.asset, stateClip, stateClip.path, "studio-defender-" + hash(defender.asset.id) + "-" + hash(stateClip.path) + "-state-" + targetStateId);
       if (stateInfo) defender.stateInfo = stateInfo;
     }
     const hit = () => {
