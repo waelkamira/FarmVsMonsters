@@ -70,10 +70,10 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
   const seen = new Set();
   const target = String(entityId);
   const identities = new Set([target, ...aliases.map(String)]);
-  function walk(value, path = "$", parent = null) {
+  function walk(value, path = "$") {
     if (!value || typeof value !== "object" || seen.has(value)) return;
     seen.add(value);
-    if (Array.isArray(value)) { value.forEach((item, index) => walk(item, `${path}[${index}]`, parent)); return; }
+    if (Array.isArray(value)) { value.forEach((item, index) => walk(item, `${path}[${index}]`)); return; }
     for (const [key, item] of Object.entries(value)) {
       const canonicalEntitySource = /studioAssetRegistry|studio-(?:plant|monster|background)-catalog/.test(source);
       const entityDefinition = canonicalEntitySource && value.id != null && identities.has(String(value.id)) && (value.path || value.type);
@@ -85,7 +85,7 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
         found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: value });
       }
-      walk(item, `${path}.${key}`, value);
+      walk(item, `${path}.${key}`);
     }
   }
   walk(data);
