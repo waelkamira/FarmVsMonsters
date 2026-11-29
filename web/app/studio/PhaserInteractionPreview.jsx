@@ -5,7 +5,7 @@ const WIDTH = 760;
 const HEIGHT = 300;
 const TARGET = { plantAttacks: { x: 512, y: 160, width: 116, height: 116 }, monsterAttacks: { x: 132, y: 160, width: 116, height: 116 } };
 
-export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, impactAnchor, onImpactAnchorChange }) {
+export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, impactAnchor, onImpactAnchorChange }) {
   const hostRef = useRef(null);
   const gameRef = useRef(null);
   const latestRef = useRef(null);
@@ -56,7 +56,7 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
     if (!game) return;
     const scene = game.scene.getScene("StudioInteractionScene");
     if (scene?.sys?.isActive?.()) scene.setPreviewData(latestRef.current);
-  }, [attacker, defender, projectile, direction, playing]);
+  }, [attacker, defender, projectile, direction, playing, resetToken]);
 
   useEffect(() => {
     const game = gameRef.current;
