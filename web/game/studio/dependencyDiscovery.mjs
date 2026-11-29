@@ -118,7 +118,7 @@ function scanAstReferences(ast, source, entityId, identityValues, paths) {
   function visit(node, ancestors = []) {
     if (!node || typeof node !== "object") return;
     if (node.type === "Literal" && typeof node.value === "string") {
-      const shortNumericId = /^\\d{1,3}$/.test(String(entityId));
+      const shortNumericId = /^\d{1,3}$/.test(String(entityId));
       const isIdentity = identitySet.has(node.value) &&
         (!shortNumericId || node.value !== String(entityId) || hasNumericIdentityContext(ancestors));
       const isPath = pathSet.has(node.value);
@@ -133,7 +133,7 @@ function scanAstReferences(ast, source, entityId, identityValues, paths) {
     }
     if (node.type === "TemplateLiteral") {
       const quasiText = node.quasis?.map((part) => part.value?.cooked || "").join("") || "";
-      const shortNumericId = /^\\d{1,3}$/.test(String(entityId));
+      const shortNumericId = /^\d{1,3}$/.test(String(entityId));
       const exactIdentityMatch = identitySet.has(quasiText) &&
         (!shortNumericId || quasiText !== String(entityId) || hasNumericIdentityContext(ancestors));
       const dynamicIdentityMatch = identityValues.some((value) =>
