@@ -3310,44 +3310,6 @@ export default class BattleScene extends Scene {
   }
 
   updateMonsters(dt, delta) {
-    // A living monster 01 directly behind a fully frozen friend stops to chew the
-    // ice. Each bite removes one freeze layer at the Snow Thrower's 3.6s rate.
-    const iceEaters = new Map();
-    for (const frozen of this.monsters) {
-      if (!frozen.alive || frozen.freezeStage < 1) continue;
-      const eater = this.monsters
-        .filter((candidate) => candidate.alive && candidate !== frozen &&
-          candidate.freezeStage === 0 && candidate.row === frozen.row &&
-          candidate.localX > frozen.localX &&
-          candidate.localX - frozen.localX <= 92)
-        .sort((a, b) => a.localX - b.localX)[0];
-      if (eater) iceEaters.set(eater, frozen);
-    }
-
-    for (const [eater, frozen] of iceEaters) {
-      eater.isEatingIce = true;
-      eater.iceTargetId = frozen.combatId;
-      eater.attackCooldown = 0;
-      if (eater.monster01Sprite?.active || eater.studioRig) this.playMonster01Animation(eater, "monster-01-bite");
-      frozen.iceBiteCooldownMs = (frozen.iceBiteCooldownMs ?? 0) - delta;
-      if (frozen.iceBiteCooldownMs <= 0) {
-        frozen.freezeStage = Math.max(0, frozen.freezeStage - 1);
-        frozen.freezeFrameIndex = frozen.freezeStage > 0 ? (frozen.freezeStage - 1) * 2 : 0;
-        if (frozen.monster01Sprite?.active && frozen.frozenTextureKey) {
-          frozen.monster01Sprite.setFrame(String(frozen.freezeFrameIndex));
-        }
-        frozen.iceBiteCooldownMs = 3600;
-        if (frozen.freezeStage === 0) {
-          this.restoreMonsterAfterFreeze(frozen);
-          frozen.iceBiteCooldownMs = 0;
-        } else {
-          // Friend-assisted thawing replaces the normal 30s hold and slow melt.
-          frozen.freezeFullHoldMs = 0;
-          frozen.freezeRecoveryMs = 0;
-        }
-      }
-    }
-
     for (const monster of this.monsters) {
       if (!monster.alive) continue;
       // Hold this creature's position and attack state for the brief impact
@@ -3984,7 +3946,7 @@ export default class BattleScene extends Scene {
     const armorMultiplier = monster.incomingDamageMultiplier || 1;
     // Bracing cuts a further 45% from incoming hits, but only while the
     // Monster 01 is stationary and actively biting a plant.
-    return armorMultiplier * getMonsterIncomingDamageMultiplier();
+    return armorMultiplier;
   }
 
   createMonsterDefeatMotes(monster) {
@@ -4067,10 +4029,10 @@ export default class BattleScene extends Scene {
     // glow traces only its silhouette; recoil and squash are reduced by half.
     const sprite = monster.monster01Sprite;
     const hitColor = Number.parseInt((this.studioPlantsByType?.[plantType]?.combat?.projectileEffectColor || "#9bdc72").replace(/^#/, ""), 16) || 0x9bdc72;
-    const reaction = getMonsterReactionProfile(monster.kind);
+    const reaction = monster.combatProfile?.reactionProfile || { hitDurationMs: 180, glowRadius: 14, squashX: 1.16, squashY: 0.84, recoilPx: 6 };
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
-      this.playMonster01Animation(monster, monster.studioRig ? "monster-01-hit" : "monster-01-idle", true);
+      this.playMonster01Animation(monster, "monster-01-hit", true);
       // Pause after switching to the impact clip so the new first-hit pose,
       // not the previous idle frame, is what gets held for 80ms.
       this.applyMonsterHitStop(monster, 80);
