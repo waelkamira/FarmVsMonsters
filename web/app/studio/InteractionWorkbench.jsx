@@ -1,56 +1,30 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import EffectPicker from "./EffectPicker.jsx";
+import PhaserInteractionPreview from "./PhaserInteractionPreview.jsx";
+import { getEffect } from "../../game/vfx/effects/effectLibrary.mjs";
 
-
-function AnimatedCharacter({ asset, playing, attacking, label, anchor, onAnchorChange }) {
-  const canvasRef = useRef(null);
-  const stateClip = !attacking && playing ? asset.stateAnimations?.[asset.effects?.[0] || "stun-stars"] : null;
-  const baseClip = attacking && playing ? (asset.animationProfile?.attack || asset.animationProfile?.idle) : (asset.animationProfile?.idle);
-  const source = stateClip || baseClip || {};
-  const src = stateClip?.previewUrl || stateClip?.path || asset.previewUrl || asset.path || "";
-  const rows = Math.max(1, Number(stateClip?.rows || asset.rows) || 1);
-  const columns = Math.max(1, Number(stateClip?.columns || asset.columns) || 1);
-  const start = stateClip ? 0 : Math.max(0, Number(source.startFrame) || 0);
-  const count = Math.max(1, Number(stateClip?.frameCount) || (Number(source.endFrame) >= start ? Number(source.endFrame) - start + 1 : Number(asset.frameCount) || rows * columns));
-  const fps = Math.max(1, Math.min(30, Number(stateClip?.fps || source.fps) || 8));
-  const loop = stateClip?.loop !== false && source.loop !== false;
-  const [frame, setFrame] = useState(0);
-  useEffect(() => { if (!playing || count < 2) return; const timer=window.setInterval(()=>setFrame(value=>(value+1>=count?(loop?0:value):value+1)),1000/fps); return ()=>window.clearInterval(timer); },[playing,count,fps,src,loop]);
-  useEffect(() => {
-    const canvas=canvasRef.current; if(!canvas||!src)return; let active=true; const image=new Image();
-    image.onload=()=>{if(!active)return;const w=Math.max(1,Math.floor(image.naturalWidth/columns));const h=Math.max(1,Math.floor(image.naturalHeight/rows));canvas.width=w;canvas.height=h;const context=canvas.getContext("2d");context?.clearRect(0,0,w,h);const absolute=start+frame;const x=(absolute%columns)*w;const y=Math.floor(absolute/columns)*h;if(y+h<=image.naturalHeight)context?.drawImage(image,x,y,w,h,0,0,w,h);};
-    image.src=src;return()=>{active=false;image.onload=null;};
-  },[src,rows,columns,start,frame]);
-  function moveAnchor(event) { if (!onAnchorChange) return; const rect=event.currentTarget.getBoundingClientRect(); onAnchorChange({x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))}); }
-  return <div className="studio-interaction-character"><div className="studio-character-canvas-wrap" onPointerDown={(event)=>{event.currentTarget.setPointerCapture?.(event.pointerId);moveAnchor(event);}} onPointerMove={(event)=>{if(event.buttons===1)moveAnchor(event);}}><canvas ref={canvasRef} role="img" aria-label={label} />{anchor && <span className="studio-hit-anchor" style={{left:(anchor.x*100)+"%",top:(anchor.y*100)+"%"}}>✦</span>}</div><b>{asset.name||asset.id}</b></div>;
-}
-
-function InteractionTargetPreview({ target, playing, onAssetUpdated }) {
-  const impactEffectId = target.effects?.[0] || "stun-stars";
-  const [hitAnchor, setHitAnchor] = useState(() => target.effectAnchors?.[impactEffectId] || { x: 0.5, y: 0.5 });
-  const [anchorSaving, setAnchorSaving] = useState(false);
-  const [anchorMessage, setAnchorMessage] = useState("");
-  async function saveHitAnchor() {
-    setAnchorSaving(true);
-    setAnchorMessage("");
+function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, onAssetUpdated }) {
+  const effectId = attacker?.effects?.find((id) => getEffect(id)?.trigger === "hit") || target?.effects?.find((id) => getEffect(id)?.trigger === "damaged") || "electric-shock";
+  const [anchor, setAnchor] = useState(() => target?.effectAnchors?.[effectId] || { x: 0.5, y: 0.16 });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  async function saveAnchor() {
+    setSaving(true); setMessage("");
     try {
-      const effectAnchors = { ...(target.effectAnchors || {}), [impactEffectId]: hitAnchor };
+      const effectAnchors = { ...(target.effectAnchors || {}), [effectId]: anchor };
       const response = await fetch("/api/studio/assets", { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id: target.id, operation: "set-effect-anchors", effectAnchors }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "تعذر حفظ موضع الإصابة.");
       onAssetUpdated?.(data.asset);
-      setAnchorMessage("تم حفظ نقطة الإصابة على " + (target.name || target.id));
-    } catch (error) {
-      setAnchorMessage(error.message || "تعذر الحفظ.");
-    } finally {
-      setAnchorSaving(false);
-    }
+      setMessage("تم حفظ نقطة الإصابة على " + (target.name || target.id));
+    } catch (error) { setMessage(error.message || "تعذر الحفظ."); }
+    finally { setSaving(false); }
   }
-  return <>
-    <AnimatedCharacter key={target.id + "-target-" + playing} asset={target} playing={playing} attacking={false} label={"حالة إصابة " + (target.name || target.id)} anchor={hitAnchor} onAnchorChange={setHitAnchor} />
-    <div className="studio-hit-anchor-controls"><p>انقر أو اسحب علامة ✦ فوق جسم الهدف لتحديد موضع الإصابة والتأثير.</p><button type="button" disabled={anchorSaving} onClick={saveHitAnchor}>{anchorSaving ? "جارٍ الحفظ…" : "حفظ نقطة الإصابة على " + (target.name || target.id)}</button>{anchorMessage && <small role="status">{anchorMessage}</small>}</div>
-  </>;
+  return <div className="studio-phaser-interaction-card">
+    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} impactAnchor={anchor} onImpactAnchorChange={setAnchor} />
+    <div className="studio-hit-anchor-controls"><p>اسحب علامة ✦ داخل معاينة Phaser لتحديد موضع وصول الضربة على جسم الهدف، ثم احفظها.</p><button type="button" disabled={saving} onClick={saveAnchor}>{saving ? "جارٍ الحفظ…" : "حفظ نقطة الإصابة على " + (target.name || target.id)}</button>{message && <small role="status">{message}</small>}</div>
+  </div>;
 }
 
 /** Lightweight, asset-driven interaction preview shell for Studio asset details. */
@@ -89,12 +63,9 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
       <button type="button" disabled={!selected} onClick={()=>setPlaying((v)=>!v)}>{playing?"إيقاف الحركة":"تشغيل حركة الاختبار"}</button>
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
-      {attacker && <AnimatedCharacter key={attacker.id + "-attacker-" + playing} asset={attacker} playing={playing} attacking label={"حركة هجوم "+(attacker.name||attacker.id)} />}
-      {showProjectile && <span className={"studio-interaction-projectile " + (playing ? "moving" : "")} style={{backgroundImage:`url("${projectileSrc}")`}} aria-label="المقذوف المستخدم في هجوم النبتة" role="img" />}
-      <span className="studio-interaction-hit" aria-label="نقطة تصادم تجريبية">✦</span>
-      {target && <InteractionTargetPreview key={target.id + ":" + (target.effects?.[0] || "stun-stars")} target={target} playing={playing} onAssetUpdated={onAssetUpdated} />}
+      {attacker && target ? <ImpactAnchorEditor key={target.id + ":" + (attacker.effects || []).join(",") + ":" + (target.effects || []).join(",")} attacker={attacker} target={target} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
-    {selected && <div className="studio-interaction-effects"><h3>تأثيرات الهدف ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المستهدفة دون مغادرة المختبر.</p><EffectPicker key={"target-effects-" + target.id} asset={target} onSaved={onAssetUpdated} showAnchorEditor={false} /></div>}
+    {selected && attacker && target && <div className="studio-interaction-effects"><h3>تأثيرات الهجوم والإصابة</h3><p className="studio-detail-muted">تأثيرات المهاجم التي تظهر عند إصابة الخصم، وتأثيرات الهدف عند تلقي الضرر، كلاهما من مكتبة اللعبة نفسها.</p><div className="studio-interaction-effect-editors"><section><h4>تأثيرات المهاجم: عند الإصابة</h4><EffectPicker key={"attacker-effects-" + attacker.id} asset={attacker} onSaved={onAssetUpdated} showAnchorEditor={false} /></section><section><h4>تأثيرات الهدف: عند تلقي الضرر</h4><EffectPicker key={"target-effects-" + target.id} asset={target} onSaved={onAssetUpdated} showAnchorEditor={false} /></section></div></div>}
   </section>;
 }
