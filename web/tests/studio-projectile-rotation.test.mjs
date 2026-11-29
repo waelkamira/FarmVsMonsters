@@ -58,5 +58,5 @@ test("Studio saves rotation settings and Phaser consumes them per projectile", (
   assert.match(workbench, /saveProjectileRotation/);
   assert.match(api, /projectileRotationKeyframes/);
   assert.match(battle, /getProjectileTrajectoryAngle/);
-  assert.match(battle, /shot\.view\.setRotation/);
+  assert.ok(battle.includes("shot.view.setRotation"));
 });
