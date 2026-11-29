@@ -177,7 +177,7 @@
           "id": "bamboo-throwing-level-1-projectile",
           "path": "/assets/projectiles/plants/bamboo-throwing-level-1-projectile-cbedc31ec96279864eaf335cd3f9594a067d085445f913348b6a7475e97fc27c.png",
           "filename": "bamboo-throwing-level-1-projectile.png",
-          "managed": false,
+          "managed": true,
           "frameCount": 1,
           "rows": 1,
           "columns": 1
@@ -994,7 +994,7 @@
           "id": "pepper-flamethrower-level-1-projectile",
           "path": "/assets/projectiles/plants/pepper-flamethrower-level-1-projectile-30572f40a67eec42f4ceec6b79ed9017a0313f2a524dcf916a2226301990a207.png",
           "filename": "pepper-flamethrower-level-1-projectile.png",
-          "managed": false,
+          "managed": true,
           "frameCount": 1,
           "rows": 1,
           "columns": 1
@@ -1414,7 +1414,7 @@
           "id": "slingshot-walnut-plant-level-1-projectile",
           "path": "/assets/projectiles/plants/slingshot-walnut-plant-level-1-projectile-9716a823cbe8e32b997df944a5fbe34c7b530fb7d5951e4df19b044fdbbc2ffe.png",
           "filename": "slingshot-walnut-plant-level-1-projectile.png",
-          "managed": false,
+          "managed": true,
           "frameCount": 1,
           "rows": 1,
           "columns": 1
