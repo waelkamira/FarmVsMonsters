@@ -38,5 +38,6 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
       <div className={"studio-interaction-character defender "+(playing?"shake":"")}><img src={defender?.previewUrl||defender?.path||""} alt={defender?.name||defender?.id||"الهدف"}/><b>{defender?.name||defender?.id||"—"}</b></div>
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
+    {selected && <div className="studio-interaction-effects"><h3>تأثيرات الطرف المقابل ونقطة ظهورها</h3><p className="studio-detail-muted">اضبط التأثيرات ومواضع ظهورها على جسم الشخصية المختارة دون مغادرة المختبر.</p><EffectPicker key={"opponent-effects-" + selected.id} asset={selected} onSaved={onAssetUpdated} /></div>}
   </section>;
 }
