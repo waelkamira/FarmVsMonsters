@@ -1,7 +1,7 @@
 import { Scene } from "phaser";
 import { EffectDirector } from "../vfx/effects/EffectDirector.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
-import { resolveProjectileImpactPoint, DEFAULT_PROJECTILE_IMPACT_ANCHOR } from "./projectileImpactAnchor.mjs";
+import { resolveProjectileImpactPoint } from "./projectileImpactAnchor.mjs";
 import { getProjectileTrajectoryOffset, getProjectileLaunchPoint } from "./projectileTrajectory.mjs";
 
 const WIDTH = 760;
@@ -230,7 +230,7 @@ export default class StudioInteractionScene extends Scene {
       this.tweens.add({ targets: state, progress: 1, duration: travelDuration, ease: "Linear", onUpdate: () => {
         const offset = getProjectileTrajectoryOffset({ type: profile.projectileTrajectoryType || "arc", progress: state.progress, height: profile.projectileHeight || 0, curveX: profile.projectileCurveX || 0, curveY: profile.projectileCurveY ?? 110, targetX: 0, targetY: 0, points: profile.projectilePathPoints || null });
         const targetBounds = defender.sprite.getBounds();
-        const impactAnchor = this.previewData?.projectileImpactAnchor || defender.asset.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+        const impactAnchor = this.previewData?.projectileImpactAnchor || defender.asset.projectileImpactAnchor;
         const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, impactAnchor) || { x: targetBounds.centerX, y: targetBounds.centerY };
         const targetX = impactPoint.x;
         const targetY = impactPoint.y;
