@@ -11,7 +11,7 @@ const battleScene = readFileSync(path.join(root, "game/scenes/BattleScene.js"), 
 const detailsPage = readFileSync(path.join(root, "app/studio/assets/[id]/page.js"), "utf8");
 
 test("new Studio monsters use the supported standard combat baseline", () => {
-  assert.match(studioPage, /function defaultStudioMonsterProfile\\(\\)\\{return \\{baseArchetype:"standard"/);
+  assert.ok(studioPage.includes('function defaultStudioMonsterProfile(){return {baseArchetype:"standard"'));
   assert.equal(createStudioMonsterProfile().baseArchetype, "standard");
   assert.equal(createStudioMonsterProfile({ baseArchetype: "generic" }).baseArchetype, "standard");
 });
