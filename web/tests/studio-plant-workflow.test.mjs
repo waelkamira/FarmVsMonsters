@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { importManifestPlants } from "../game/studio/assetLibraryImport.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = new URL(".", import.meta.url);
 const read = (relative) => readFileSync(new URL(relative, here), "utf8");
@@ -14,6 +15,28 @@ const selector = read("../app/stage/1/select/page.js");
 const syncScript = read("../scripts/sync-studio-test-assets.mjs");
 const sourceSyncScript = read("../scripts/sync-studio-source-assets.mjs");
 const catalogRecords = read("../game/studio/catalogRecords.mjs");
+
+test("source-branch catalog records preserve Studio-authored plant, monster, rig, and state metadata", () => {
+  const part = { id: "oak-head", name: "Oak Head", path: "/assets/parts/oak-head.png", spriteSheet: true, rows: 1, columns: 3, frameCount: 3 };
+  const plant = {
+    id: "oak", type: "plant", name: "Oak", path: "/assets/plants/oak.png",
+    rows: 2, columns: 4, spriteSheet: true, animationProfile: { idle: { startFrame: 0, endFrame: 2, fps: 8 } },
+    rigProfile: { bones: [{ id: "head", part: { assetId: "oak-head", frame: 2 } }] },
+    combat: { mode: "projectile", projectile: { path: "/assets/projectiles/oak.png" } },
+    flipX: true, effects: ["burn"], effectAnchors: { burn: { x: 0.4, y: 0.5 } },
+    projectileImpactAnchor: { x: 0.6, y: 0.3 }, stateAnimations: { burn: { path: "/assets/plants/states/oak-burn.png" } }
+  };
+  const plantRecord = createStudioCatalogRecord(plant, [plant, part], "2026-11-30T00:00:00.000Z");
+  assert.equal(plantRecord.flipX, true);
+  assert.deepEqual(plantRecord.rigParts, [{ id: "oak-head", name: "Oak Head", path: "/assets/parts/oak-head.png", rows: 1, columns: 3, frameCount: 3, spriteSheet: true }]);
+  assert.deepEqual(plantRecord.projectileImpactAnchor, plant.projectileImpactAnchor);
+  assert.deepEqual(plantRecord.stateAnimations, plant.stateAnimations);
+  assert.deepEqual(plantRecord.animationProfile, plant.animationProfile);
+  const monsterRecord = createStudioCatalogRecord({ id: "brute", type: "monster", path: "/assets/monsters/brute.png", monsterProfile: { baseArchetype: "standard" } });
+  assert.deepEqual(monsterRecord.monsterProfile, { baseArchetype: "standard" });
+  const backgroundRecord = createStudioCatalogRecord({ id: "field", type: "background", path: "/assets/backgrounds/field.png", filename: "field.png" });
+  assert.equal(backgroundRecord.filename, "field.png");
+});
 
 test("Studio supports safe duplication for every registered asset type",()=>{
   assert.match(studioPage,/function beginCloneAsset\(asset\)/);
