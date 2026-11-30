@@ -238,13 +238,15 @@ test("BattleScene wires AmbientFX to stage atmosphere, walking dust and the fina
 });
 
 
-test("BattleScene adds lightweight contact shadows beneath built-in and Studio plants and monsters", () => {
+test("BattleScene adds lightweight contact shadows beneath Studio plants and monsters", () => {
   const src = fs.readFileSync("game/scenes/BattleScene.js", "utf8");
   assert.match(src, /addGroundContactShadow\(view, 82 \* profile\.widthScale, 24 \* profile\.heightScale, 0\.24\)/);
   assert.match(src, /addGroundContactShadow\(container, Math\.min\(92 \* perspective \* sizeFactor, 132\)/);
-  assert.match(src, /addGroundContactShadow\(plant, \(shadowWidths\[type\] \|\| 48\) \* 0\.9 \* pineapplePerspectiveScale, 18 \* pineapplePerspectiveScale, 0\.2\)/);
-  assert.match(src, /const shadowWidths = \{ pumpkin: 72/);
-  assert.match(src, /addGroundContactShadow\(plant, 44 \* perspectiveScale, 13 \* perspectiveScale, 0\.2\)/);
+  const drawStart = src.indexOf("  drawCatalogPlant(type, x, y, row = 2) {");
+  const drawEnd = src.indexOf("  updatePlantIdleMotion(", drawStart);
+  const draw = src.slice(drawStart, drawEnd);
+  assert.ok(draw.includes("drawStudioCatalogPlant(studioPlant, x, y, row)"));
+  assert.doesNotMatch(draw, /shadowWidths|pumpkin|pineapple|hazelnut|mango|snow-thrower/);
   assert.match(src, /addGroundContactShadow\(this\.caveman, 92, 20, 0\.18\)/);
   assert.match(src, /const shadow = this\.add\.ellipse\(0, 3, width \* 0\.78, height \* 0\.45, 0x20180f, alpha \* 0\.55\)/);
   assert.match(src, /view\.add\(shadow\)/);
