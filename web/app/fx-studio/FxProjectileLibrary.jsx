@@ -68,6 +68,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  async function uploadAsset(id,name,blob){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,"projectile.png");const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
  async function saveLoadout(projectileId,presetKey,anchorValue,scaleValue){
   const selectedPreset=PRESETS.find(item=>item.id===presetKey)||PRESETS[0];
+  const characterEffects=[...new Set([...selectedPreset.effects,...(asset.effects||[])])].slice(0,4);
   const lob=["explosive-shell","incendiary-shell","rocket","bomb","fireball","cannonball"].includes(presetKey);
   const impactType=["ice-shard","crystal","energy-bolt"].includes(presetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(presetKey)?"splash":lob?"puff":"spark";
   const previous=asset.fxProfile?.profile||{};
@@ -77,7 +78,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
     trail:{...(previous.projectile?.trail||{}),enabled:true,rate:lob?34:18,color:selectedPreset.color,size:lob?[.025,.06]:[.012,.035],life:lob?[220,420]:[120,260],alpha:[.72,0]},
     impact:{...(previous.projectile?.impact||{}),enabled:true,type:impactType,count:lob?22:12,color:selectedPreset.color,size:lob?[.04,.11]:[.02,.06],life:lob?[260,560]:[150,320],speed:lob?1:.75}},
    projectileAttachment:{assetId:projectileId,presetId:presetKey,anchor:anchorValue,scale:scaleValue,effects:selectedPreset.effects,kind}};
-  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:selectedPreset.effects})});
+  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
   onSaved?.(d.asset);return d.asset;
  }
