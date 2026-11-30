@@ -24,7 +24,7 @@ test("stage review retains the Studio visual system and complete asset details",
 test("stage review compares the local draft against studio/assets, not production main",()=>{
  const api=read("app/api/studio/stage-release/route.js");
  assert.match(api,/STUDIO_GITHUB_BRANCH\|\|"studio\/assets"/);
- assert.match(api,/publishedConfig\(token,SOURCE_BRANCH\)/);
+ assert.match(api,/publishedConfig\(token,"main"\)/);
  assert.doesNotMatch(api,/STUDIO_PUBLISH_BRANCH/);
  assert.doesNotMatch(api,/branch:RELEASE_BRANCH/);
 });
@@ -35,12 +35,15 @@ test("stage review sync action validates Studio registry references and runs the
  assert.match(api,/studio\/assets/);
  assert.match(api,/studioAssetRegistry\.json/);
  assert.match(api,/scripts\/sync-studio-source-assets\.mjs/);
+ assert.match(api,/studio-release\.yml\/dispatches/);
+ assert.match(api,/source_sha:source\.sha/);
+ assert.match(api,/تمت مزامنة تعديلات Studio وبدأ التحقق التلقائي/);
  assert.match(api,/missingPlants/);
  assert.match(api,/missingMonsters/);
  assert.doesNotMatch(api,/production catalog/);
  assert.doesNotMatch(api,/method:"PUT"/);
- assert.match(page,/مزامنة المرحلة إلى Studio/);
- assert.match(page,/لن يتغير main/);
+ assert.match(page,/نشر المرحلة للاعبين/);
+ assert.match(page,/لن تتغير نسخة اللاعبين/);
  assert.match(page,/confirmedTested:tested,confirmedReport:reviewed/);
  assert.doesNotMatch(page,/expectedReleaseSha/);
 });
