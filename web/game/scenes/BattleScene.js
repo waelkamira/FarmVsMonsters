@@ -2800,7 +2800,7 @@ export default class BattleScene extends Scene {
       };
     }
     state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
-    const amplitude = 1;
+    const amplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
     const offset = moveOffsets(move, state.phase, amplitude);
     const height = state.referenceHeight;
     sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
