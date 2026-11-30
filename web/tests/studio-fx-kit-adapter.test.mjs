@@ -61,3 +61,13 @@ test("Studio importer validates profile objects and exposes a conversion preview
   assert.match(importer, /معاينة التحويل/);
   assert.match(importer, /!preview\.rig/);
 });
+
+test("FX Studio importer provides a live Phaser skeletal preview before save", () => {
+  const importer = fs.readFileSync("app/studio/FxKitProfileImporter.jsx", "utf8");
+  const preview = fs.readFileSync("app/studio/FxKitLivePreview.jsx", "utf8");
+  assert.match(importer, /FxKitLivePreview/);
+  assert.match(preview, /createPhaserSkeletalRig/);
+  assert.match(preview, /setPlayback/);
+  assert.match(preview, /تحديد إطار الحركة/);
+  assert.match(preview, /معاينة غير محفوظة/);
+});
