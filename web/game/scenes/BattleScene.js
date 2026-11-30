@@ -451,7 +451,7 @@ export default class BattleScene extends Scene {
             animationProfile,
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
-             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
+            fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
             stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
           });
         } catch (error) {
@@ -3062,11 +3062,11 @@ export default class BattleScene extends Scene {
       const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
       const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
         ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
-      if (skeletalRig && !muzzle) {
-        console.error("Rigged projectile plant has no valid muzzle attachment:", plant.studioPlant.id);
+      const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
+      if (skeletalRig && !muzzle && !attachment?.anchor) {
+        console.error("Rigged projectile plant has no valid muzzle or saved FX launch anchor:", plant.studioPlant.id);
         return;
       }
-      const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
       const bodyBounds = plant.view?.getBounds?.();
       const authoredAnchor = attachment?.anchor && bodyBounds?.width > 0 && bodyBounds?.height > 0
         ? { x: bodyBounds.left + bodyBounds.width * attachment.anchor.x, y: bodyBounds.top + bodyBounds.height * attachment.anchor.y }
