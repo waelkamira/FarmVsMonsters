@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { sampleKeys, ATTACK, moveOffsets, Spring, texToWorld, normToWorld, worldToNorm, muzzleWorld, projectileAt, NEUTRAL, scalePose, ParticleSim, Rate, spawnDust, spawnSmoke, spawnBurst, spawnTrail, defaultsFor, merge, mulberry32, BASE, hex, jitterColor } from "../game/fxkit/index.mjs";
+import { sampleKeys, ATTACK, moveOffsets, Spring, texToWorld, normToWorld, worldToNorm, muzzleWorld, projectileAt, NEUTRAL, scalePose, ParticleSim, Rate, spawnDust, spawnSmoke, spawnBurst, defaultsFor, merge, mulberry32, BASE, hex, jitterColor } from "../game/fxkit/index.mjs";
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
 for (const p of Object.values(ATTACK)) for (const pw of [0.3, 1, 2.5]) { const a = scalePose(sampleKeys(p.keys, 0), pw), b = scalePose(sampleKeys(p.keys, 1), pw); for (const k of ["x","y","r"]) { near(a[k],0); near(b[k],0);} near(a.sx,1); near(b.sx,1); }
 const m = defaultsFor({ move: "foot" }).move;
