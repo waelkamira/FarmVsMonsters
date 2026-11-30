@@ -17,5 +17,5 @@ test("BattleScene declares each class method exactly once", () => {
 
 test("Studio energy pickups retain one event-recording implementation", () => {
   assert.equal((source.match(/^  spawnStudioEnergy\(plant, amount\) \{/gm) || []).length, 1);
-  assert.match(source, /spawnMushroomEnergy\(plant\) \{/);
+  assert.doesNotMatch(source, /spawnMushroomEnergy\(plant\)/);
 });
