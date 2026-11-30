@@ -44,6 +44,7 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 <header>
 <h1>استديو المؤثرات والحركة</h1>
 <select id="unitSel" aria-label="الوحدة"></select>
+<label id="frameControls" class="note" hidden>الإطار <button id="framePrev" type="button" class="mini" aria-label="الإطار السابق">‹</button> <select id="frameSel" aria-label="إطار الحركة"></select> <button id="frameNext" type="button" class="mini" aria-label="الإطار التالي">›</button></label>
 <label class="note">فتح ملفات (atlas.webp + atlas.json + units.json)</label><input type="file" id="files" multiple accept="image/*,.json">
 <button id="bImp">استيراد إعدادات</button><button class="primary" id="bExp">تصدير الإعدادات</button>
 </header>
@@ -810,7 +811,7 @@ class Unit {
 function __boot() {
   const W = 960, H = 540, GY = 400;
   const $ = (s, r = document) => r.querySelector(s);
-  let UNITS = JSON.parse(JSON.stringify(SAMPLE_UNITS)), ATLAS_JSON = SAMPLE_ATLAS_JSON, ATLAS_IMG = null;
+  let UNITS = JSON.parse(JSON.stringify(SAMPLE_UNITS)), ATLAS_JSON = SAMPLE_ATLAS_JSON, ATLAS_IMG = null, FRAME_OPTIONS = [];
   let saved = {}; try { saved = JSON.parse(localStorage.getItem("fxstudio.v1") || "{}"); } catch (e) {}
   const profiles = {}; let scene = null, unit = null, curId = null;
   const S = { vel: 120, scale: 0.45, dir: 1, bg: "grass", markers: true, scroll: true };
@@ -855,6 +856,7 @@ function __boot() {
       ATLAS_IMG = image;
       ATLAS_JSON = data.atlasJson;
       UNITS = data.units;
+      FRAME_OPTIONS = Array.isArray(data.frameOptions) ? data.frameOptions : [];
       saved = {};
       if (data.profile) saved[data.assetId] = data.profile;
       delete profiles[data.assetId];
@@ -862,6 +864,7 @@ function __boot() {
       scene.addAtlas();
       fill();
       scene.selectUnit(data.assetId);
+      renderFrameOptions();
       touch();
     };
     image.onerror = () => window.parent.postMessage({ type: "FVM_FX_PROFILE_ERROR", message: "تعذر تحميل صورة الأصل داخل FX Studio." }, window.location.origin);
@@ -967,7 +970,28 @@ function __boot() {
   const modal = $("#modal"), ta = $("#ta");
   const fill = () => { const sel = $("#unitSel"); sel.innerHTML = ""; for (const [id, c] of Object.entries(UNITS)) { const o = document.createElement("option"); o.value = id; o.textContent = id + " — " + c.name; sel.appendChild(o); } };
   const exportJSON = () => JSON.stringify({ version: 1, profiles }, null, 1);
-  $("#unitSel").onchange = (e) => scene.selectUnit(e.target.value);
+  const renderFrameOptions = () => {
+    const controls = $("#frameControls"), select = $("#frameSel");
+    select.innerHTML = "";
+    for (const frame of FRAME_OPTIONS) { const option = document.createElement("option"); option.value = frame.id; option.textContent = frame.label; select.appendChild(option); }
+    controls.hidden = FRAME_OPTIONS.length < 2;
+    if (FRAME_OPTIONS.length) select.value = UNITS[curId]?.frame || FRAME_OPTIONS[0].id;
+  };
+  const chooseFrame = (frameId) => {
+    const frame = FRAME_OPTIONS.find((item) => item.id === frameId);
+    const cfg = UNITS[curId];
+    const rect = ATLAS_JSON?.frames?.[frameId]?.frame;
+    if (!frame || !cfg || !rect) return;
+    cfg.frame = frameId; cfg.width = rect.w; cfg.height = rect.h;
+    cfg.pivot = cfg.pivot || { x: 0.5, y: 1 };
+    cfg.muzzle = { x: Math.round(rect.w * 0.75), y: Math.round(rect.h * 0.4) };
+    scene.selectUnit(curId);
+    $("#frameSel").value = frameId;
+  };
+  $("#unitSel").onchange = (e) => { scene.selectUnit(e.target.value); renderFrameOptions(); };
+  $("#frameSel").onchange = (e) => chooseFrame(e.target.value);
+  $("#framePrev").onclick = () => { const i = FRAME_OPTIONS.findIndex((f) => f.id === $("#frameSel").value); if (i > 0) chooseFrame(FRAME_OPTIONS[i - 1].id); };
+  $("#frameNext").onclick = () => { const i = FRAME_OPTIONS.findIndex((f) => f.id === $("#frameSel").value); if (i >= 0 && i < FRAME_OPTIONS.length - 1) chooseFrame(FRAME_OPTIONS[i + 1].id); };
   $("#bAtk").onclick = () => { const tx = scene.target.x, ty = GY - 70; unit.attack(tx, ty, () => scene.tweens.add({ targets: scene.target, scaleX: 1.12, scaleY: 0.92, duration: 70, yoyo: true })); };
   $("#bHit").onclick = () => unit.hit(10); $("#bDie").onclick = () => { if (unit.dead) { unit.revive(); $("#bDie").textContent = "موت"; } else { unit.die(); $("#bDie").textContent = "إحياء"; } };
   $("#bFlip").onclick = () => { S.dir *= -1; unit.setFacing(S.dir); unit.setPosition(S.dir > 0 ? 360 : 600, GY); scene.target.setX(S.dir > 0 ? 830 : 130); };
