@@ -89,9 +89,8 @@ export default class BattleScene extends Scene {
     this.load.image("seed-card", "/assets/items/ui/ui-seed-card.png");
     this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
-    // FarmVsMonsters top HUD artwork. The dedicated mushroom currency icon
-    // was not included in the uploaded files, so the existing mushroom plant
-    // artwork remains the icon until that separate asset is added.
+    // FarmVsMonsters top HUD artwork. Energy is represented by a neutral glyph;
+    // no plant artwork is bundled into the currency counter.
     this.load.image("hud-currency-frame", "/assets/items/ui/Mushroom currency counter frame.png");
     this.load.image("hud-wave-frame", "/assets/items/ui/Wooden attack-wave progress bar frame.png");
     this.load.image("hud-wave-fill", "/assets/items/ui/Golden-orange progress fill segment.png");
@@ -938,10 +937,8 @@ export default class BattleScene extends Scene {
     this.mushroomBank = this.add.container(83, 31).setDepth(43);
     const mushroomFrame = this.textures.exists("hud-currency-frame")
       ? this.add.image(0, 0, "hud-currency-frame").setDisplaySize(150, 58)
-      : this.add.image(0, 0, "mushroom-card").setDisplaySize(112, 96);
-    const mushroomIcon = this.textures.exists("mushroom-character")
-      ? this.add.image(-48, 0, "mushroom-character").setDisplaySize(27, 27)
-      : this.add.text(-48, 0, "🍄", { fontFamily: "Arial", fontSize: "25px" }).setOrigin(0.5);
+      : this.add.rectangle(0, 0, 150, 58, 0x4d713e, 0.9).setStrokeStyle(2, 0xf0d58c, 1);
+    const mushroomIcon = this.add.text(-48, 0, "✦", { fontFamily: "Arial", fontSize: "27px", color: "#fff2a8" }).setOrigin(0.5);
     this.energyValueText = this.add.text(15, 0, String(this.energy), {
       fontFamily: "Arial", fontSize: "20px", color: "#fff2a8", fontStyle: "bold",
       stroke: "#39240f", strokeThickness: 3, resolution: 2
@@ -1016,73 +1013,31 @@ export default class BattleScene extends Scene {
     }).setOrigin(0.5);
     this.waveBanner.add([bannerFrame, bannerInset, this.waveBannerTitle, this.waveBannerSubtitle]);
 
-    // Build the seed bank from the player's pre-battle loadout.
-    const plantOptions = [
-      { type: "mushroom", title: "MUSHROOM", cost: 50, image: "mushroom-character" },
-      { type: "pumpkin", title: "PUMPKIN", cost: PUMPKIN_CONFIG.cost, image: "pumpkin-character" },
-      { type: "pineapple", title: "PINEAPPLE L1", cost: PINEAPPLE_CONFIG.cost, image: "pineapple-level-1" },
-      { type: "hazelnut", title: "HAZELNUT L1", cost: HAZELNUT_CONFIG.cost, image: "hazelnut-level-1" },
-      { type: "mango", title: "MANGO L1", cost: MANGO_CONFIG.cost, image: "mango-level-1" },
-      { type: "snow-thrower", title: "SNOW L1", cost: SNOW_THROWER_CONFIG.cost, image: "snow-thrower-level-1" },
-    ].filter((plant) => !this.studioPlantsByType?.[plant.type]);
-    for (const studioPlant of this.studioPlants || []) {
-      plantOptions.push({
-        type: studioPlant.runtimeType || canonicalPlantId(studioPlant.id),
-        title: String(studioPlant.name || studioPlant.id).toUpperCase().slice(0, 18),
-        cost: studioPlant.combat.energyCost,
-        image: studioPlant.textureKey,
-        studioPlant
-      });
-    }
-    let selectedTypes = ["mushroom", "pineapple"];
+    // The seed bank is built exclusively from the published/testing Studio catalog.
+    const plantOptions = (this.studioPlants || []).map((studioPlant) => ({
+      type: studioPlant.runtimeType || canonicalPlantId(studioPlant.id),
+      title: String(studioPlant.name || studioPlant.id).toUpperCase().slice(0, 18),
+      cost: Math.max(0, Number(studioPlant.combat?.energyCost) || 0),
+      image: studioPlant.textureKey,
+      studioPlant
+    }));
+    const availableTypes = [...new Set(plantOptions.map(plant => plant.type))];
+    let selectedTypes = this.stagePlantRosterConfigured
+      ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map(entry => canonicalPlantId(entry.id)).filter(id => availableTypes.includes(id))
+      : availableTypes.slice(0, MAX_SEED_PACKETS);
     try {
-      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
-      const stageAllowedTypes = this.stagePlantRosterConfigured
-        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
-        : null;
-      const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
-        stageAllowedTypes
-          ? stageAllowedTypes.has(type)
-          : this.isStudioPlaytest || PLAYTEST_ALL_PLANTS || unlocked.has(type)
-      ));
       const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
       const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
       const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
-      const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
-      if (this.stagePlantRosterConfigured) {
-        // A Studio stage roster is the source of truth for playtest availability,
-        // not campaign unlock progress or the built-in starter loadout.
-        const requestedLoadout = savedPlantTypes || [...availableTypes];
-        selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
-      } else {
-        // Apply the campaign six-packet limit and starter ordering as usual.
-        const testingTypes = (this.studioPlants || [])
-          .filter((plant) => plant.testOnly)
-          .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
-          .filter((type) => availableTypes.has(type));
-        const preferredLoadout = PLAYTEST_ALL_PLANTS
-          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(savedPlantTypes || [])]
-          : savedPlantTypes
-            ? ["mushroom", "pineapple", ...testingTypes, ...savedPlantTypes.filter((type) => availableTypes.has(type))]
-            : [...availableTypes];
-        selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
-      }
+      if (Array.isArray(saved)) selectedTypes = normalizeSeedLoadout(saved.map(canonicalPlantId), availableTypes, availableTypes);
     } catch {
-      // Storage failures keep the configured stage roster playable when possible.
-      selectedTypes = this.stagePlantRosterConfigured
-        ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)).slice(0, MAX_SEED_PACKETS)
-        : this.isStudioPlaytest
-          ? plantOptions.map((plant) => plant.type).slice(0, MAX_SEED_PACKETS)
-          : ["mushroom", "pineapple"];
+      // The stage roster remains authoritative when browser storage is unavailable.
     }
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest) {
-      if (!selectedTypes.includes("mushroom")) selectedTypes.unshift("mushroom");
-      if (!selectedTypes.includes("pineapple")) selectedTypes.push("pineapple");
-    }
+    selectedTypes = [...new Set(selectedTypes)].slice(0, MAX_SEED_PACKETS);
     this.plantCardsByType = {};
     const packetStartX = 164;
     const packetGap = selectedTypes.length > 5 ? 78 : 90;
-    plantOptions.filter((plant) => selectedTypes.includes(plant.type)).forEach((plant, index) => {
+    plantOptions.filter(plant => selectedTypes.includes(plant.type)).forEach((plant, index) => {
       this.plantCardsByType[plant.type] = this.createPlantCard(
         packetStartX + index * packetGap,
         plant.title,
