@@ -2750,7 +2750,7 @@ export default class BattleScene extends Scene {
     if (!target?.active || !move) return;
     let state = entity.fxKitRootMotion;
     if (!state || state.target !== target) {
-      const base = { x: target.x, y: target.y, rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
+      const base = { rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
       state = entity.fxKitRootMotion = {
         target, phase: 0, base,
         referenceHeight: Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * Math.abs(base.scaleY || 1))
@@ -2758,7 +2758,9 @@ export default class BattleScene extends Scene {
     }
     state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
     const offset = moveOffsets(move, state.phase, Math.max(0, Math.min(1.6, amplitude)));
-    target.setPosition(state.base.x + offset.x * state.referenceHeight, state.base.y + offset.y * state.referenceHeight);
+    const worldX = Number.isFinite(entity.x) ? entity.x : target.x;
+    const worldY = Number.isFinite(entity.y) ? entity.y : target.y;
+    target.setPosition(worldX + offset.x * state.referenceHeight, worldY + offset.y * state.referenceHeight);
     target.setRotation(state.base.rotation + offset.r * Math.PI / 180);
     target.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
   }
