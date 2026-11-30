@@ -445,15 +445,7 @@ export function normalizeEffectIds(value, { max = MAX_EFFECTS_PER_ASSET } = {}) 
   return out;
 }
 
-/**
- * تأثيرات افتراضية للنباتات الأساسية المدمجة في اللعبة (غير المرفوعة من الاستوديو).
- * تُضاف فوق مؤثراتها القديمة. عدّلها هنا لتغيير شكل النباتات الأساسية.
- */
-export const DEFAULT_PLANT_EFFECTS = Object.freeze({
-  "snow-thrower": Object.freeze(["freeze"]),
-  mango: Object.freeze(["juice-splat"]),
-  hazelnut: Object.freeze(["stone-shatter"]),
-  pineapple: Object.freeze(["heavy-smash"])
-});
+/** Built-in plant defaults are intentionally empty; Studio owns every plant effect assignment. */
+export const DEFAULT_PLANT_EFFECTS = Object.freeze({});
 
 export default EFFECT_LIBRARY;
