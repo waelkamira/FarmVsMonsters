@@ -719,3 +719,11 @@
 .fx-studio-workspace-info p{margin:0;color:#c3c6b3;font-size:12px;line-height:1.7}
 .fx-studio-workspace-frame{display:block;width:100%;height:calc(100vh - 230px);min-height:680px;border:1px solid rgba(220,190,125,.22);border-radius:14px;background:#f4f1ea}
 @media(max-width:700px){.fx-studio-workspace-frame{height:calc(100vh - 300px);min-height:760px;border-radius:10px}}
+
+.fx-studio-frame-shell{display:grid;gap:8px;min-width:0}
+.fx-studio-frame-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid rgba(220,190,125,.2);border-radius:10px;background:rgba(0,0,0,.14)}
+.fx-studio-frame-status p{margin:0;color:#d9d5bf;font-size:12px;line-height:1.6}
+.fx-studio-frame-status span{flex:0 0 auto;color:#cfe4bf;font-size:11px}
+.fx-studio-frame-status span[data-state="error"]{color:#ffb6a9}
+.fx-studio-workspace-frame{display:block;width:100%;height:calc(100vh - 245px);min-height:680px;border:1px solid rgba(220,190,125,.22);border-radius:14px;background:#f4f1ea}
+@media(max-width:700px){.fx-studio-frame-status{align-items:flex-start;flex-direction:column}.fx-studio-workspace-frame{height:calc(100vh - 320px);min-height:760px;border-radius:10px}}
