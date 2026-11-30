@@ -3092,6 +3092,8 @@ export default class BattleScene extends Scene {
     if (!this.effectDirector || !point) return;
     const fxAsset = this.fxKitAssetForTarget(point);
     if (trigger === "fire") this.playFxKitProfileEffect(fxAsset, "fire", { ...point, ...extra });
+    if (trigger === "damaged" || trigger === "hit") this.playFxKitProfileEffect(fxAsset, "hit", { ...point, ...extra });
+    if (trigger === "death") this.playFxKitProfileEffect(fxAsset, "death", { ...point, ...extra });
     if (!effectIds?.length) return;
     this.applyCharacterStateFromEffects(effectIds, trigger, point);
     const depth = Number.isFinite(point.depth) ? point.depth : (Number(point.view?.depth) || 0) + 1;
