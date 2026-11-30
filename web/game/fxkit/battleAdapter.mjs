@@ -59,10 +59,11 @@ export function createFxKitEffectDefinition(profile, channel, { height = 80, id 
   hex = color(source.color, 0xcdb88f);
   size = range(source.size, [.05, .1]).map(v => clamp(v * height / 32, .05, 1));
   life = averageLife(source.life, [300, 650]);
-  speed = [Math.max(1, source.rise * height * .4), Math.max(2, source.rise * height * 1.2)];
-  spreadX = Math.max(1, (Number(source.spread) || .28) * height * .5);
+  const riseSpeed = Number(source.rise ?? .1);
+  speed = [Math.max(1, riseSpeed * height * .4), Math.max(2, riseSpeed * height * 1.2)];
+  spreadX = Math.max(0, Number(source.spread ?? .28) * height * .5);
   jitterY = height * .015; driftX = -(Number(source.drift) || 0) * height;
-  grow = Number(source.grow) || 1.9; alpha = range(source.alpha, [.55, 0]);
+  grow = Number(source.grow ?? 1.9); alpha = range(source.alpha, [.55, 0]);
   colorVar = clamp(source.colorVar, 0, 1); depthOffset = source.front === false ? -.5 : .5;
  } else if (channel === "smoke") {
   source = profile.smoke;
@@ -71,10 +72,11 @@ export function createFxKitEffectDefinition(profile, channel, { height = 80, id 
   hex = color(source.color, 0xe6e6e6);
   size = range(source.size, [.04, .08]).map(v => clamp(v * height / 32, .05, 1.2));
   life = averageLife(source.life, [700, 1300]);
-  speed = [Math.max(1, source.rise * height * .5), Math.max(2, source.rise * height * 1.3)];
-  spreadX = Math.max(1, (Number(source.jitter) || .04) * height);
-  jitterY = spreadX * .5; driftX = -(Number(source.drift) || 0) * height;
-  wobble = (Number(source.wobble) || .05) * height; grow = Number(source.grow) || 3;
+  const riseSpeed = Number(source.rise ?? .25);
+  speed = [Math.max(1, riseSpeed * height * .5), Math.max(2, riseSpeed * height * 1.3)];
+  spreadX = Math.max(0, Number(source.jitter ?? .04) * height);
+  jitterY = spreadX * .5; driftX = -Number(source.drift ?? .25) * height;
+  wobble = Number(source.wobble ?? .05) * height; grow = Number(source.grow ?? 3);
   alpha = range(source.alpha, [.55, 0]); colorVar = clamp(source.colorVar, 0, 1);
   depthOffset = source.behind === false ? .5 : -.5;
  } else return null;
