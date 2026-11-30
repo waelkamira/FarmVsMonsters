@@ -2955,7 +2955,71 @@ export default class BattleScene extends Scene {
 
   fireThornProjectile(plant, target) {
     if (plant.studioPlant?.combat?.mode === "projectile") {
+      const lane = this.worldToLane(plant);
+      const localX = lane.localX;
+      const row = plant.row;
+      const profile = plant.studioPlant.combat;
+      const laneOrigin = this.lanePoint(localX, row);
+      const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
+      const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
+        ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
+      if (skeletalRig && !muzzle) {
+        console.error("Rigged projectile plant has no valid muzzle attachment:", plant.studioPlant.id);
+        return;
+      }
+      const launchPoint = muzzle
+        ? { x: muzzle.x, y: muzzle.y }
+        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
+      const launchOffsetX = launchPoint.x - laneOrigin.x;
+      const launchOffsetY = launchPoint.y - laneOrigin.y;
+      const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
+      const textureKey = plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
+      if (this.textures.exists(textureKey)) {
+        const projectile = plant.studioPlant.combat.projectile || {};
+        const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
+        const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
+        const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
+        const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
+        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
+        if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
+        view.add(sprite);
+      } else {
+        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
+      }
+      const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
+        ? Number.parseInt(profile.projectileEffectColor.slice(1), 16)
+        : 0xffc247;
+      view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
+      this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
+      this.projectiles.push({
+        view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
+        launchOffsetX, launchOffsetY, speed: profile.projectileSpeed,
+        projectileTrajectoryType: profile.projectileTrajectoryType || "arc",
+        projectileCurveX: Number(profile.projectileCurveX) || 0, projectileCurveY: Number(profile.projectileCurveY) || 110,
+        projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0, projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
+        projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
+        projectileRotationMode: profile.projectileRotationMode || "auto",
+        projectileRotation: Number(profile.projectileRotation) || 0,
+        projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
+        projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
+        projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
+        damage: profile.damage, freeze: false, freezeDurationMs: 0,
+        collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
+        projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
+        dropPhase: "horizontal", alive: true, trailTimer: 0,
+        plantType: plant.type, studioPlantId: plant.studioPlant.id
+      });
+      if (String(plant.type).includes("electric")) {
+        this.applySquashStretch(plant.view, {
+          preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
+        });
+      }
+      this.playThornSound();
+      return;
     }
+  }
 
   effectIdsForPlantType(type) {
     const studioPlant = this.studioPlantsByType?.[type] || null;
