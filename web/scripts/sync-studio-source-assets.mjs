@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assetOwnedPaths } from "../game/studio/assetDeletion.mjs";
 import { safeAssetPath } from "../game/studio/assetReadiness.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(scriptDir, "..");
@@ -29,7 +30,8 @@ function fingerprint(asset) {
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, flipX: asset?.flipX,
-    effects: asset?.effects, stateAnimations: asset?.stateAnimations
+    effects: asset?.effects, effectAnchors: asset?.effectAnchors,
+    projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations
   };
   return identity;
 }
@@ -75,7 +77,7 @@ function validateDeclaredPaths(asset) {
 function sync() {
   const localRegistry = readJson(localRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
   const roots = (localRegistry.assets || []).filter((asset) =>
-    ["plant", "monster"].includes(asset.type) && asset.status === "testing"
+    ["plant", "monster", "background"].includes(asset.type) && asset.status === "testing"
   );
   const localStageConfig = readJson(localStageConfigPath, null);
   if (!localStageConfig || localStageConfig.version !== 1 || !localStageConfig.stages || typeof localStageConfig.stages !== "object") {
@@ -169,24 +171,49 @@ function sync() {
       }
     }
 
+    const catalogDefinitions = {
+      plant: { path: "web/public/assets/studio-plant-catalog.json", key: "plants" },
+      monster: { path: "web/public/assets/studio-monster-catalog.json", key: "monsters" },
+      background: { path: "web/public/assets/studio-background-catalog.json", key: "backgrounds" }
+    };
+    const catalogChangedPaths = new Set();
+    for (const asset of roots) {
+      const definition = catalogDefinitions[asset.type];
+      const catalogPath = path.join(worktreePath, definition.path);
+      const catalog = readJson(catalogPath, { version: 1, [definition.key]: [] });
+      const collection = Array.isArray(catalog[definition.key]) ? catalog[definition.key] : [];
+      const previous = collection.find((item) => item.id === asset.id);
+      const pathConflict = collection.find((item) => item.id !== asset.id && item.path === asset.path);
+      if (pathConflict) throw new Error("Asset path " + asset.path + " is already owned by " + pathConflict.id + " in " + definition.path + ".");
+      const record = createStudioCatalogRecord(asset, closure, asset.updatedAt || previous?.publishedAt || new Date().toISOString());
+      const nextCollection = [...collection.filter((item) => item.id !== asset.id), record];
+      if (JSON.stringify(collection) !== JSON.stringify(nextCollection) || catalog.version !== 1) {
+        catalog[definition.key] = nextCollection;
+        catalog.version = 1;
+        writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + "\n", "utf8");
+        catalogChangedPaths.add(definition.path);
+      }
+    }
+
     if (registryChanged) {
       writeFileSync(branchRegistryPath, JSON.stringify(branchRegistry, null, 2) + "\n", "utf8");
     }
     const pathsToStage = [
       ...(stageConfigChanged ? ["web/game/data/stageEncounterConfig.json"] : []),
       ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
+      ...[...catalogChangedPaths],
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
     ];
     if (pathsToStage.length) git(["add", "--", ...pathsToStage], worktreePath);
     const staged = git(["status", "--porcelain"], worktreePath);
     if (!staged) {
-      process.stdout.write("All tested assets and dependencies are already present on " + sourceBranch + ".\n");
+      process.stdout.write("All tested assets, catalogs, dependencies, and stage configuration are already present on " + sourceBranch + ".\n");
       return;
     }
 
     git(["commit", "-m", "studio: sync tested assets and stage config to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
-    process.stdout.write("Synced " + roots.length + " tested character(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + " to origin/" + sourceBranch + ".\n");
+    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + " to origin/" + sourceBranch + ".\n");
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktreePath], repoRoot, true);
     if (branchCreated) git(["branch", "-D", tempBranch], repoRoot, true);

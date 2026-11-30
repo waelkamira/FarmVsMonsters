@@ -11,6 +11,8 @@ const routeSource = readFileSync(path.join(here, "../app/api/studio/assets/route
 const detailsSource = readFileSync(path.join(here, "../app/studio/assets/[id]/page.js"), "utf8");
 const studioSource = readFileSync(path.join(here, "../app/studio/page.js"), "utf8");
 const battleSceneSource = readFileSync(path.join(here, "../game/scenes/BattleScene.js"), "utf8");
+const catalogRecordsSource = readFileSync(path.join(here, "../game/studio/catalogRecords.mjs"), "utf8");
+const sourceSyncScript = readFileSync(path.join(here, "../scripts/sync-studio-source-assets.mjs"), "utf8");
 
 
 test("explicit inline projectile remains an inline file even when its id matches a library projectile", () => {
@@ -181,10 +183,13 @@ test("rig part references are reported as dependencies and block source-part arc
   assert.equal(buildAssetDependencyReport(assets, "head-part").canArchive, false);
 });
 
-test("Studio asset API validates and publishes the rig profile with plant and monster catalogs", () => {
+test("Studio saves rig profiles and source sync exports referenced parts into game catalogs", () => {
   assert.match(routeSource, /createSkeletalRigProfile/);
   assert.match(routeSource, /form\.get\("rigProfile"\)/);
-  assert.match(routeSource, /rigProfile:asset\.rigProfile\|\|null/);
+  assert.match(routeSource, /\{animationProfile,rigProfile\}/);
+  assert.match(catalogRecordsSource, /rigProfile: asset\.rigProfile \|\| null/);
+  assert.match(catalogRecordsSource, /rigParts: rigPartsFor\(asset, relatedAssets\)/);
+  assert.match(sourceSyncScript, /createStudioCatalogRecord/);
 });
 
 test("release staging includes every referenced skeletal bitmap part", () => {
@@ -198,14 +203,14 @@ test("release staging includes every referenced skeletal bitmap part", () => {
   assert.ok(releasePaths.includes("/assets/parts/head.json"));
 });
 
-test("rejects archived rig part assets during Studio save and release", () => {
+test("rejects archived rig part assets during Studio save and source sync", () => {
   assert.match(routeSource, /partAsset\.status==="archived"/);
-  assert.match(routeSource, /part\.status==="archived"/);
+  assert.match(sourceSyncScript, /asset\.status === "archived"/);
 });
 
-test("Studio API validates skeletal part frame indices at save and release time", () => {
+test("Studio API validates skeletal part frame indices before saving", () => {
   assert.match(routeSource, /partFrameCount/);
-  assert.match(routeSource, /invalidRigFrame/);
+  assert.match(routeSource, /bone\.part\.frame>=partFrameCount/);
 });
 
 test("BattleScene loads rig bitmap parts and uses skeletal plant and monster renderers", () => {

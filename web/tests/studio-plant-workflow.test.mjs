@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { importManifestPlants } from "../game/studio/assetLibraryImport.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = new URL(".", import.meta.url);
 const read = (relative) => readFileSync(new URL(relative, here), "utf8");
@@ -12,6 +13,30 @@ const releaseLifecycle = read("../game/studio/releaseLifecycle.mjs");
 const battleScene = read("../game/scenes/BattleScene.js");
 const selector = read("../app/stage/1/select/page.js");
 const syncScript = read("../scripts/sync-studio-test-assets.mjs");
+const sourceSyncScript = read("../scripts/sync-studio-source-assets.mjs");
+const catalogRecords = read("../game/studio/catalogRecords.mjs");
+
+test("source-branch catalog records preserve Studio-authored plant, monster, rig, and state metadata", () => {
+  const part = { id: "oak-head", name: "Oak Head", path: "/assets/parts/oak-head.png", spriteSheet: true, rows: 1, columns: 3, frameCount: 3 };
+  const plant = {
+    id: "oak", type: "plant", name: "Oak", path: "/assets/plants/oak.png",
+    rows: 2, columns: 4, spriteSheet: true, animationProfile: { idle: { startFrame: 0, endFrame: 2, fps: 8 } },
+    rigProfile: { bones: [{ id: "head", part: { assetId: "oak-head", frame: 2 } }] },
+    combat: { mode: "projectile", projectile: { path: "/assets/projectiles/oak.png" } },
+    flipX: true, effects: ["burn"], effectAnchors: { burn: { x: 0.4, y: 0.5 } },
+    projectileImpactAnchor: { x: 0.6, y: 0.3 }, stateAnimations: { burn: { path: "/assets/plants/states/oak-burn.png" } }
+  };
+  const plantRecord = createStudioCatalogRecord(plant, [plant, part], "2026-11-30T00:00:00.000Z");
+  assert.equal(plantRecord.flipX, true);
+  assert.deepEqual(plantRecord.rigParts, [{ id: "oak-head", name: "Oak Head", path: "/assets/parts/oak-head.png", rows: 1, columns: 3, frameCount: 3, spriteSheet: true }]);
+  assert.deepEqual(plantRecord.projectileImpactAnchor, plant.projectileImpactAnchor);
+  assert.deepEqual(plantRecord.stateAnimations, plant.stateAnimations);
+  assert.deepEqual(plantRecord.animationProfile, plant.animationProfile);
+  const monsterRecord = createStudioCatalogRecord({ id: "brute", type: "monster", path: "/assets/monsters/brute.png", monsterProfile: { baseArchetype: "standard" } });
+  assert.deepEqual(monsterRecord.monsterProfile, { baseArchetype: "standard" });
+  const backgroundRecord = createStudioCatalogRecord({ id: "field", type: "background", path: "/assets/backgrounds/field.png", filename: "field.png" });
+  assert.equal(backgroundRecord.filename, "field.png");
+});
 
 test("Studio supports safe duplication for every registered asset type",()=>{
   assert.match(studioPage,/function beginCloneAsset\(asset\)/);
@@ -78,7 +103,8 @@ test("Studio facing toggle is previewed, persisted, published, and applied by Ph
   assert.match(studioPage,/scaleX\(\$\{flipX\?-1:1\}\)/);
   assert.match(studioPage,/flipX:String\(flipX\)/);
   assert.match(assetsRoute,/flipX:form\.get\("flipX"\)==="true"/);
-  assert.match(assetsRoute,/flipX:Boolean\(asset\.flipX\)/);
+  assert.match(catalogRecords,/flipX: Boolean\(asset\.flipX\)/);
+  assert.match(sourceSyncScript,/createStudioCatalogRecord/);
   assert.match(battleScene,/container\.setScale\(studioPlant\.flipX \? -1 : 1, 1\)/);
   assert.match(battleScene,/studioMonster\.flipX \? -1 : 1/);
   assert.match(battleScene,/monster01Sprite\.setFlipX\(Boolean\(studioMonster\.flipX\)\)/);
@@ -109,16 +135,16 @@ test("Studio requires behavior and projectile uploads only for new plants, prese
   assert.match(assetsRoute, /removeProjectile/);
 });
 
-test("Studio enforces draft-to-testing-to-published and publishes the catalog only after testing", () => {
-  assert.match(assetsRoute, /"prepare-test","publish"/);
-  assert.match(assetsRoute, /asset\.status!=="testing"/);
+test("Studio gates source-branch catalog generation on successful local testing", () => {
+  assert.match(assetsRoute, /if\(asset\.status!==\"draft\"\)return NextResponse\.json/);
   assert.match(releaseLifecycle, /status: "testing"/);
-  assert.match(releaseLifecycle, /status: "published"/);
-  assert.match(assetsRoute, /PUBLISHED_CATALOG_PATH/);
-  assert.match(assetsRoute, /beginProductionRelease\(token,id,"publish",targetBranch,asset\)/);
-  assert.match(assetsRoute, /githubCreateReleasePullRequest/);
-  assert.match(assetsRoute, /status:"approved"/);
-  assert.match(assetsRoute, /published:false/);
+  assert.match(sourceSyncScript, /asset\.status === "testing"/);
+  assert.match(sourceSyncScript, /createStudioCatalogRecord/);
+  assert.match(sourceSyncScript, /studio-plant-catalog\.json/);
+  assert.match(sourceSyncScript, /studio-monster-catalog\.json/);
+  assert.match(sourceSyncScript, /studio-background-catalog\.json/);
+  assert.doesNotMatch(assetsRoute, /beginProductionRelease\(token,id,"publish"/);
+  assert.doesNotMatch(assetsRoute, /operation:"publish-requested"/);
 });
 
 test("local sync downloads only testing plants and writes the exact local runtime catalog path", () => {
@@ -204,7 +230,7 @@ test("Studio persists validated idle and attack animation profiles into Phaser r
   assert.match(studioPage,/أول إطار للهجوم/);
   assert.match(assetsRoute,/createStudioAnimationProfile/);
   assert.match(assetsRoute,/config\.spriteSheet&&\(type==="plant"\|\|type==="monster"\)/);
-  assert.match(assetsRoute,/animationProfile:asset\.animationProfile/);
+  assert.match(catalogRecords,/animationProfile: asset\.animationProfile \|\| null/);
   assert.match(battleScene,/createStudioAnimationProfile\(plant\.animationProfile,\s*frameCount\)/);
   assert.match(battleScene,/clip\.fps/);
   assert.match(battleScene,/studioPlant\.id \+ "-idle"/);

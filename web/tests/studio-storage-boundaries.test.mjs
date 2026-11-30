@@ -194,20 +194,13 @@ test("stage reference checks cover both plant and monster rosters", () => {
   assert.equal(getStageAssetReferences({ stages: { "1": { monsters: [{ id: "cave-brute", wave: 2 }] } } }, "cave-brute")[0].wave, 2);
 });
 
-test("production publish and delete use a release branch and PR before recording request state", () => {
+test("production deletion uses a reviewed release branch", () => {
   assert.match(assetsRoute, /githubCreateReleaseBranch/);
   assert.match(assetsRoute, /githubCreateReleasePullRequest/);
-  assert.match(assetsRoute, /draft:true/);
-  assert.match(assetsRoute, /githubMarkPullRequestReady/);
-  assert.match(assetsRoute, /releaseAssetFingerprint/);
-  assert.match(assetsRoute, /beginProductionRelease\(token,id,"publish",targetBranch,asset\)/);
-  assert.match(assetsRoute, /for\(const assetPath of releasePaths\)[\s\S]*?githubPutImmutable\(filePath,bytes,[\s\S]*?releaseBranch\)/);
-  assert.match(assetsRoute, /operation:"publish-requested"/);
-  assert.match(assetsRoute, /published:false/);
-  assert.match(assetsRoute, /writeProductionRegistryRelease\(token,pr\.branch/);
-  assert.match(assetsRoute, /findAssetDeletionTombstone\(productionRegistry,id\)/);
+  assert.match(assetsRoute, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
   assert.match(assetsRoute, /if\(operation==="delete"&&deletionTombstone\)return NextResponse\.json/);
-  assert.doesNotMatch(assetsRoute, /githubPutImmutable\(artworkPath,artworkBytes,[\s\S]{0,100}token,targetBranch\)/);
+  assert.doesNotMatch(assetsRoute, /beginProductionRelease\(token,id,"publish"/);
+  assert.doesNotMatch(assetsRoute, /operation:"publish-requested"/);
 });
 
 test("GitHub failures cannot mark a release successful and retries reuse the matching open PR", () => {
@@ -307,12 +300,13 @@ test("production deletion planning includes production-only shared assets", () =
   assert.match(assetsRoute, /createProductionAssetDeletionPlan\(\{registry:deletionRegistry,assetId:id/);
 });
 
-test("publish rejects assets outside supported Studio catalogs", () => {
-  const productionStart = assetsRoute.indexOf("const token=process.env.STUDIO_GITHUB_TOKEN");
-  const publishIndex = assetsRoute.indexOf('if(operation!=="publish")return', productionStart);
-  assert.ok(publishIndex > productionStart, "locate the production publish guard, not the local storage branch");
-  const publishBranch = assetsRoute.slice(publishIndex, publishIndex + 900);
-  assert.match(publishBranch, /asset\.type!=="plant"&&asset\.type!=="monster"&&asset\.type!=="background"/);
+test("Studio asset API no longer exposes the legacy publish-to-main operation", () => {
+  assert.doesNotMatch(assetsRoute, /"prepare-test","publish","archive"/);
+  assert.doesNotMatch(assetsRoute, /beginProductionRelease\(token,id,"publish"/);
+  assert.doesNotMatch(assetsRoute, /sync-studio-source-assets\.mjs/);
+  const sourceSync = readFileSync(new URL("../app/api/studio/source-sync/route.js", import.meta.url), "utf8");
+  assert.match(sourceSync, /sync-studio-source-assets\.mjs/);
+  assert.match(sourceSync, /if\s*\(!canWriteStudioStorage\(\)\)/);
 });
 
 test("Studio source sync is local-only, authenticated, and uses Git pull/push", () => {
@@ -332,6 +326,9 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
+  assert.match(syncScript, /effectAnchors: asset\?\.effectAnchors/);
+  assert.match(syncScript, /projectileImpactAnchor: asset\?\.projectileImpactAnchor/);
+  assert.match(syncScript, /createStudioCatalogRecord/);
   assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
 });
 
@@ -517,17 +514,11 @@ test("Studio asset creation and replacement roll back uploaded files while the r
 });
 
 
-test("background asset release uses its own catalog and deletion is blocked by stage path references", () => {
-  const publishStart = assetsRoute.indexOf('if(operation!=="publish")');
-  const deleteStart = assetsRoute.indexOf('if(operation==="delete"){', assetsRoute.indexOf("const productionRegistry="));
-  assert.ok(publishStart >= 0);
-  assert.match(assetsRoute.slice(publishStart), /asset\.type!=="background"/);
+test("background assets remain protected by stage path references during production deletion", () => {
   assert.match(assetsRoute, /PUBLISHED_BACKGROUND_CATALOG_PATH/);
-  assert.match(assetsRoute, /".jpg":"image\/jpeg"/);
-  assert.match(assetsRoute, /isBackground\?PUBLISHED_BACKGROUND_CATALOG_PATH/);
   assert.match(assetsRoute, /backgroundStages/);
   assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\),asset\.path\)/);
-  assert.ok(deleteStart >= 0);
+  assert.match(assetsRoute, /createProductionAssetDeletionPlan\(\{registry:deletionRegistry,assetId:id/);
 });
 
 

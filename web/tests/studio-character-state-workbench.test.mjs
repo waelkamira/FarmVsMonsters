@@ -75,8 +75,10 @@ test("Studio exposes the workbench before effect assignment and persists status 
   assert.match(route, /createImmutableAssetPath\(config\.folder\+"\/states"/);
   assert.ok(route.includes('const stateTarget=path.join(process.cwd(),"public/assets",stateRelative);await mkdir(path.dirname(stateTarget),{recursive:true});await atomicWriteFile(stateTarget,stateAnimationBytes)'));
   assert.match(route, /stateAnimations/);
-  assert.match(route, /stateAnimations:asset\.stateAnimations\|\|\{\}/);
-  assert.match(route, /state frames/);
+  assert.match(route, /stateAnimations/);
+  const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
+  assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
+  assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
   assert.match(route, /addStatePreviewUrls/);
   assert.match(deletion, /stateAnimations/);
   assert.match(battle, /queueCharacterStateTextures/);
