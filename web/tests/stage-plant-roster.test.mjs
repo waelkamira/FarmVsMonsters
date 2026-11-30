@@ -3,28 +3,28 @@ import assert from "node:assert/strict";
 import { addStagePlantOnce, hasStagePlant } from "../game/studio/stagePlantRoster.mjs";
 
 test("a Studio plant asset can be added only once to a stage", () => {
-  const first = { id: "hazelnut-level-1", count: 1, enabled: true };
+  const first = { id: "fern-a", count: 1, enabled: true };
   const once = addStagePlantOnce([], first);
-  const twice = addStagePlantOnce(once, { id: "hazelnut-level-1", count: 1, enabled: true });
-  const threeTimes = addStagePlantOnce(twice, { id: "hazelnut-level-1", count: 1, enabled: true });
+  const twice = addStagePlantOnce(once, { id: "fern-a", count: 1, enabled: true });
+  const threeTimes = addStagePlantOnce(twice, { id: "fern-a", count: 1, enabled: true });
   assert.equal(once.length, 1);
   assert.equal(twice, once);
   assert.equal(threeTimes, once);
-  assert.equal(hasStagePlant(threeTimes, "hazelnut-level-1"), true);
+  assert.equal(hasStagePlant(threeTimes, "fern-a"), true);
 });
 
 test("different Studio asset IDs are never merged as legacy aliases", () => {
-  const existing = [{ id: "hazelnut-level-1", count: 1 }];
-  assert.equal(hasStagePlant(existing, "hazelnut"), false);
-  assert.notEqual(addStagePlantOnce(existing, { id: "hazelnut", count: 1 }), existing);
+  const existing = [{ id: "fern-a", count: 1 }];
+  assert.equal(hasStagePlant(existing, "fern-a"), false);
+  assert.notEqual(addStagePlantOnce(existing, { id: "fern-a", count: 1 }), existing);
 });
 
 test("different plants can still be added to the same stage", () => {
-  const hazelnut = { id: "hazelnut-level-1", count: 1 };
-  const pineapple = { id: "pineapple-level-1", count: 1 };
-  const entries = addStagePlantOnce([hazelnut], pineapple);
+  const fern-a = { id: "fern-a", count: 1 };
+  const fern-b = { id: "fern-b", count: 1 };
+  const entries = addStagePlantOnce([fern-a], fern-b);
   assert.equal(entries.length, 2);
-  assert.equal(hasStagePlant(entries, "pineapple-level-1"), true);
+  assert.equal(hasStagePlant(entries, "fern-b"), true);
 });
 
 test("the roster guard leaves an empty or invalid plant ID unchanged", () => {
@@ -66,10 +66,10 @@ test("testing a stage prepares its staged local draft plants and monsters before
 
 import { getStageDraftAssetsToPrepare } from "../game/studio/stageDraftAssets.mjs";
 test("stage playtest preparation resolves exact Studio IDs without legacy aliases", () => {
-  const plant = { id: "hazelnut-level-1", type: "plant", status: "draft" };
+  const plant = { id: "fern-a", type: "plant", status: "draft" };
   const monster = { id: "01", type: "monster", status: "draft" };
   const assets = [plant, monster];
-  const stage = { plants: [{ id: "hazelnut-level-1", enabled: true, visible: true }], monsters: [{ id: "01", enabled: true }] };
+  const stage = { plants: [{ id: "fern-a", enabled: true, visible: true }], monsters: [{ id: "01", enabled: true }] };
   assert.deepEqual(getStageDraftAssetsToPrepare(stage, assets), [plant, monster]);
 });
 
