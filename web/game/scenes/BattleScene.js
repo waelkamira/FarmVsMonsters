@@ -3336,23 +3336,21 @@ export default class BattleScene extends Scene {
     const row = this.simulationRandom.nextInt(0, LANES - 1);
     const archetype = studioMonster.monsterProfile.baseArchetype;
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
-    const resolvedProfile = studioMonster
-      ? resolveStudioMonsterRuntimeProfile(baseProfile, studioMonster.monsterProfile)
-      : baseProfile;
-    const profile = stageEntry ? {
+    const resolvedProfile = resolveStudioMonsterRuntimeProfile(baseProfile, studioMonster.monsterProfile);
+    const profile = {
       ...resolvedProfile,
       hp: Math.max(1, Math.round(resolvedProfile.hp * (Number(stageEntry.hpMultiplier) || 1))),
       maxHp: Math.max(1, Math.round(resolvedProfile.maxHp * (Number(stageEntry.hpMultiplier) || 1))),
       speed: resolvedProfile.speed * (Number(stageEntry.speedMultiplier) || 1),
       plantDamage: Math.max(1, Math.round(resolvedProfile.plantDamage * (Number(stageEntry.damageMultiplier) || 1))),
       attackIntervalMs: Math.max(100, Math.round(resolvedProfile.attackIntervalMs * (Number(stageEntry.attackIntervalMultiplier) || 1)))
-    } : resolvedProfile;
+    };
     const hp = profile.hp;
     const speed = profile.speed;
     const spawn = this.monsterLanePoint(SPAWN_LOCAL_X, row);
     const view = this.add.container(spawn.x, spawn.y).setDepth(10 + spawn.y / 1000);
     this.addGroundContactShadow(view, 82 * profile.widthScale, 24 * profile.heightScale, 0.24);
-    if (studioMonster?.id) {
+    if (studioMonster.id) {
       view.setData("studioMonsterId", studioMonster.id);
       view.setData("studioCharacterBounds", { x: 0, y: 0, width: 360, height: 298 });
     }
@@ -3389,7 +3387,7 @@ export default class BattleScene extends Scene {
 
     let monsterRecord = null;
     let studioRig = null;
-    if (studioMonster?.rigProfile && studioMonster.rigPartTextures) {
+    if (studioMonster.rigProfile && studioMonster.rigPartTextures) {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
