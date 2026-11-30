@@ -63,6 +63,9 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline)"));
  assert.ok(battle.includes("entry.fxProfile?.profile?.timeline"));
  assert.ok(battle.includes("sampleKeys(attackTuning.keys, tween.getValue())"));
+ assert.ok(battle.includes("sampleKeys(HIT_KEYS, tween.getValue())"));
+ assert.ok(battle.includes("attackTuning.fireAt"));
+ assert.ok(battle.includes("fireProjectile();"));
  assert.ok(battle.includes("scalePose(sampleKeys(attackTuning.keys"));
  assert.ok(battle.includes("applyFxKitPlantIdleMotion"));
  assert.ok(battle.includes("applyFxKitMonsterMotion"));
@@ -92,7 +95,7 @@ test("FX frame timeline overrides native per-frame animation durations",()=>{
 });
 
 test("original FX attack presets resolve to bounded native timing, power and trajectory",()=>{
- const lob=resolveFxKitAttackRuntime({attack:{preset:"lob",power:1.5,durScale:1.2}});
+ const lob=resolveFxKitAttackRuntime({attack:{preset:"lob",power:1.5,durScale:1.2,shake:.012}});
  assert.equal(lob.preset,"lob");
  assert.equal(lob.durationMs,1080);
  assert.equal(lob.power,1.5);
@@ -101,6 +104,7 @@ test("original FX attack presets resolve to bounded native timing, power and tra
  assert.equal(lob.keys.length,7);
  assert.equal(lob.keys[2].t,0.38);
  assert.equal(lob.dash,false);
+ assert.equal(lob.shake,.012);
  const ram=resolveFxKitAttackRuntime({attack:{preset:"ram",power:9,durScale:0.1}});
  assert.equal(ram.durationMs,500);
  assert.equal(ram.power,2.5);
