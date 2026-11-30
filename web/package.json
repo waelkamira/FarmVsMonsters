@@ -8,9 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test tests/*.test.mjs",
-    "assets:manifest": "node scripts/build-asset-manifest.mjs",
-    "studio:sync": "node scripts/sync-studio-test-assets.mjs",
-    "studio:sync-source": "node scripts/sync-studio-source-assets.mjs"
+    "assets:manifest": "node scripts/build-asset-manifest.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
