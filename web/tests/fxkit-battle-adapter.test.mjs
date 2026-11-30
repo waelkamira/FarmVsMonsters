@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createFxKitEffectDefinition} from "../game/fxkit/battleAdapter.mjs";
+import {createStudioCatalogRecord} from "../game/studio/catalogRecords.mjs";
+import {snapshotStudioAsset,restoreStudioAssetRevision,cloneStudioAsset} from "../game/studio/assetVersions.mjs";
+
+const profile={muzzleFx:{enabled:true,type:"spark",count:7,color:"#ffcc44",size:[.03,.06],life:[200,400],speed:.6},projectile:{impact:{enabled:true,type:"puff",count:9,color:"#aabbcc",size:[.03,.07],life:[200,500],speed:.5},trail:{enabled:true,rate:30,color:"#ffffff",size:[.015,.035],life:[200,420],alpha:[.6,0]}},hit:{flashColor:"#ff7070",flash:120,deathPuff:8,deathColor:"#dddddd"}};
+
+test("FX profile maps to native battle burst and trail layers",()=>{
+ const fire=createFxKitEffectDefinition(profile,"fire",{height:90,id:"plant-a"});
+ const impact=createFxKitEffectDefinition(profile,"impact",{height:90,id:"plant-a"});
+ const trail=createFxKitEffectDefinition(profile,"trail",{height:90,id:"plant-a"});
+ assert.equal(fire.layers[0].type,"burst");
+ assert.equal(fire.layers[0].shape,"spark");
+ assert.equal(impact.layers[0].count,9);
+ assert.equal(trail.layers[0].type,"rise");
+ assert.equal(createFxKitEffectDefinition({muzzleFx:{enabled:false}},"fire"),null);
+});
+
+test("FX profile is included in game catalog records",()=>{
+ const record=createStudioCatalogRecord({id:"plant-a",type:"plant",path:"/assets/plant.png",fxProfile:{version:1,profile}});
+ assert.deepEqual(record.fxProfile,{version:1,profile});
+});
+
+test("FX profile survives asset snapshots, restoration and cloning",()=>{
+ const asset={id:"plant-a",type:"plant",path:"/assets/plant.png",fxProfile:{version:1,profile},revision:2,versions:[]};
+ const snapshot=snapshotStudioAsset(asset,2);
+ assert.deepEqual(snapshot.fxProfile,asset.fxProfile);
+ const restored=restoreStudioAssetRevision({...asset,versions:[snapshot]},2);
+ assert.deepEqual(restored.fxProfile,asset.fxProfile);
+ const cloned=cloneStudioAsset(asset,"plant-b","Plant B");
+ assert.deepEqual(cloned.fxProfile,asset.fxProfile);
+});
