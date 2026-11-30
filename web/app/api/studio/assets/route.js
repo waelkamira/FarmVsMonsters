@@ -815,7 +815,9 @@ async function setAssetFxProfile(id,requested){
   const asset=registry.assets[index];
   if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
-  const updated={...asset,fxProfile:{version:1,profile:requested,updatedAt:new Date().toISOString()},updatedAt:new Date().toISOString()};
+  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized)return NextResponse.json({success:true,operation:"set-fx-profile",asset,message:"إعدادات FX لم تتغير."});
+  const now=new Date().toISOString();
+  const updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-fx-profile",asset:updated,message:"تم حفظ إعدادات FX Studio في مسودة الأصل."});
