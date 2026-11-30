@@ -1,3 +1,4 @@
+import { ATTACK } from "./anim.mjs";
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number(value)||0));
 const color=(value,fallback=0xffffff)=>{const parsed=Number.parseInt(String(value||"" ).replace("#",""),16);return Number.isFinite(parsed)?parsed:fallback;};
 const range=(value,fallback)=>Array.isArray(value)&&value.length===2?value:fallback;
@@ -25,4 +26,21 @@ export function playFxKitProfileEffect(effectDirector,profile,channel,context={}
  const effect=createFxKitEffectDefinition(profile,channel,{height:context.height||80,id:context.assetId||"fxkit"});
  if(!effect||!effectDirector?.play)return false;
  return Boolean(effectDirector.play(effect,context));
+}
+
+const PRESET_ARC = Object.freeze({ lob: 0.35, shoot: 0, thrust: 0.04, whip: 0.08, swing: 0.1, smash: 0.14, ram: 0 });
+/** Resolve original attack timing and power into bounded native battle tuning. */
+export function resolveFxKitAttackRuntime(profile) {
+ const attack = profile?.attack || {};
+ const preset = Object.hasOwn(ATTACK, attack.preset) ? attack.preset : null;
+ if (!preset) return { preset: null, durationMs: null, power: 1, arc: null, fireAt: null };
+ const definition = ATTACK[preset];
+ const durationScale = clamp(attack.durScale ?? 1, 0.5, 2);
+ return {
+  preset,
+  durationMs: clamp(definition.dur * durationScale, 250, 2200),
+  power: clamp(attack.power ?? 1, 0, 2.5),
+  arc: PRESET_ARC[preset],
+  fireAt: clamp(definition.fireAt, 0, 1)
+ };
 }
