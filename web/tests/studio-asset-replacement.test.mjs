@@ -51,7 +51,7 @@ test("stage roster plant and monster thumbnails crop sprite sheets to frame zero
 });
 
 test("Phaser uses first frame for multi-frame Studio assets and keeps one-frame assets as images", () => {
-  assert.match(battleScene, /studioPlantsByType\?\.\[type\]\.spriteSheet/);
+  assert.match(battleScene, /studioPlantsByType\\?\\.\\[type\\]\\?\\.spriteSheet/);
   assert.match(battleScene, /studioPlantsByType\[type\]\.frameCount > 1/);
   assert.match(battleScene, /plant\.spriteSheet = Boolean\(plant\.spriteSheet && frameCount > 1\)/);
   assert.match(battleScene, /studioMonster\.spriteSheet/);
