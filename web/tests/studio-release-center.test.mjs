@@ -12,15 +12,15 @@ test("Release Center compares Studio source with production and dispatches a gat
  assert.match(route,/verifyStudioSession/);
  assert.match(route,/resolveReleaseCommit/);
  assert.match(page,/ماذا سيتغير للاعبين/);
- assert.match(page,/تحقق ثم إصدار للاعبين/);
+ assert.match(page,/نشر آخر التعديلات للاعبين/);
  assert.match(page,/استعادة هذا الإصدار/);
 });
 
-test("production release workflow validates exact source, runs tests lint and build before fast-forward promotion",()=>{
+test("production release workflow merges the exact Studio source onto current production and validates before promotion",()=>{
  const workflow=read("../.github/workflows/studio-release.yml");
  assert.match(workflow,/workflow_dispatch:/);
  assert.match(workflow,/CURRENT_SOURCE/);
- assert.match(workflow,/merge-base --is-ancestor/);
+ assert.match(workflow,/git merge --no-ff --no-edit/);\n assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$CURRENT_MAIN"/);
  assert.match(workflow,/npm test/);
  assert.match(workflow,/npm run lint/);
  assert.match(workflow,/npm run build/);
