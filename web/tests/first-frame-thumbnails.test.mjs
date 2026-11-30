@@ -123,7 +123,8 @@ test("Studio roster falls back from the preview proxy to the same canonical sour
   });
 });
 
-test("Studio roster resolves built-in image paths before proxy fallback", () => {
-  assert.match(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:assetImage\(asset,kind\)\}\)/);
-  assert.match(roster, /assetImage\(asset,kind\)/);
+test("Studio roster resolves image paths only from the selected Studio asset", () => {
+  assert.match(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:assetImage\(asset\)\}\)/);
+  assert.match(roster, /function assetImage\(asset\)\{return asset\?\.previewUrl\|\|asset\?\.path\|\|"";\}/);
+  assert.doesNotMatch(roster, /BUILTIN_IMAGES|BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS/);
 });

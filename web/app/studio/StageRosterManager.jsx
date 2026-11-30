@@ -5,30 +5,16 @@ import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
-import { canonicalPlantId, mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
+import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 
 const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
-const BUILT_INS={
- plant:[["mushroom","فطر الطاقة"],["pumpkin","اليقطين"],["pineapple","الأناناس"],["hazelnut","البندق"],["mango","المانجو"],["snow-thrower","قاذف الثلج"]],
- monster:[["01","الوحش 01"]]
-};
-const BUILTIN_IMAGES={
- plant:{
-  mushroom:"/assets/plants/mushroom.png",pumpkin:"/assets/plants/pumpkin.png",
-  pineapple:"/assets/plants/pineapple-level-1.png",hazelnut:"/assets/plants/hazelnut-level-1.png",mango:"/assets/plants/mango-level-1.png",
-  "snow-thrower":"/assets/plants/Snow-thrower-level-1.png"
- },
- monster:{"01":"/assets/characters/monsters/01/01.png"}
- };
-const BUILTIN_SHEETS=new Set(["pineapple","hazelnut","mango","snow-thrower"]);
-const BUILTIN_MONSTER_SHEETS=new Set(["01"]);
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
-function assetImage(asset,kind){return asset?.previewUrl||asset?.path||BUILTIN_IMAGES[kind]?.[asset?.id]||"";}
+function assetImage(asset){return asset?.previewUrl||asset?.path||"";}
 function AssetImage({asset,kind,large=false}) {
- const {primarySrc,fallbackSrc}=resolveThumbnailSources({...asset,path:assetImage(asset,kind)});
+ const {primarySrc,fallbackSrc}=resolveThumbnailSources({...asset,path:assetImage(asset)});
  const [imageState,setImageState]=useState({source:primarySrc,src:primarySrc,failed:false});
  const currentState=imageState.source===primarySrc?imageState:{source:primarySrc,src:primarySrc,failed:false};
  const src=currentState.src;
@@ -37,7 +23,7 @@ function AssetImage({asset,kind,large=false}) {
  // Any multi-frame plant/monster artwork is a sprite sheet for thumbnail purposes,
  // even when older registry entries are missing the explicit spriteSheet flag.
  const spriteSheet=frameCount>1;
- const fallbackGrid=BUILTIN_SHEETS.has(asset?.id)?{rows:3,columns:3}:{rows:1,columns:1};
+ const fallbackGrid={rows:1,columns:1};
  const {rows,columns}=resolveSpriteThumbnailGrid(
   frameCount,
   Number(asset?.rows)||fallbackGrid.rows,
@@ -56,7 +42,7 @@ export default function StageRosterManager({kind}){
  const router=useRouter();
  const isMonster=kind==="monster";
  const [stage,setStage]=useState(1),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
- const [selectedId,setSelectedId]=useState(BUILT_INS[kind][0][0]),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
+ const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
  const [interval,setInterval]=useState(5000),[delay,setDelay]=useState(0);
  const [hp,setHp]=useState(1),[speed,setSpeed]=useState(1),[damage,setDamage]=useState(1),[attack,setAttack]=useState(1);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[storage,setStorage]=useState("local");
@@ -67,21 +53,11 @@ export default function StageRosterManager({kind}){
  const waveEntries=entries.filter(entry=>Number(entry.wave||1)===wave);
  const waveMonsterCount=waveEntries.filter(entry=>entry.enabled!==false).reduce((sum,entry)=>sum+(Number(entry.count)||0),0);
  const selectable=useMemo(()=>{
-  const builtIns=BUILT_INS[kind].map(([id,name])=>({id,name,type:kind,builtin:true,...(BUILTIN_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:3,frameCount:9}:BUILTIN_MONSTER_SHEETS.has(id)?{spriteSheet:true,rows:3,columns:4,frameCount:12}:{})}));
   const available=assets.filter(a=>a.type===kind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
-  if(kind==="plant")return mergePlantLibraryEntries(builtIns,available);
-  const byId=new Map(builtIns.map(item=>[item.id,item]));
-  for(const asset of available)byId.set(asset.id,{...byId.get(asset.id),...asset,id:asset.id});
-  return [...byId.values()];
+  if(kind==="plant")return mergePlantLibraryEntries([],available);
+  return available;
  },[assets,kind,storage]);
- const assetById=useMemo(()=>{
-  const byId=new Map(selectable.map(asset=>[asset.id,asset]));
-  if(kind==="plant")for(const asset of assets.filter(item=>item.type==="plant")){
-   const canonical=canonicalPlantId(asset.id);
-   if(byId.has(canonical))byId.set(asset.id,byId.get(canonical));
-  }
-  return byId;
- },[assets,kind,selectable]);
+ const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
 
  const backgroundChoices=useMemo(()=>[...BUILTIN_BACKGROUNDS,...assets.filter(asset=>asset.type==="background"&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft"))).map(asset=>({id:asset.id,name:asset.name||asset.id,path:asset.path,previewUrl:asset.previewUrl,status:asset.status,asset}))],[assets,storage]);
  const selectedBackground=backgroundChoices.find(item=>item.path===(stageSettings.background||BUILTIN_BACKGROUNDS[0].path))||null;
@@ -94,9 +70,12 @@ export default function StageRosterManager({kind}){
    const ad=await a.json(),cd=await c.json();
    if(!a.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
    if(!c.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
-   setAssets(ad.assets||[]);setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setMessage("");
+   const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
+   setAssets(nextAssets);
+   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===kind&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===kind&&asset.status!=="archived")?.id||""));
+   setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setMessage("");
   }catch(error){setMessage(error.message);}finally{setLoading(false);}
- },[]);
+ },[kind]);
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  function updateEntries(next){
   setConfig(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));

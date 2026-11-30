@@ -6,44 +6,42 @@ import {getStageMonsterReferences,getStageAssetReferences,validateStageMonsterRe
 const stages = {
   version: 1,
   stages: {
-    "1": {monsters: [{key:"builtin",id:"01",wave:1,enabled:true}]},
-    "2": {monsters: [{key:"legacy-builtin",id:"monster-01",wave:2,enabled:true},{key:"custom-a",id:"forest-brute",wave:3,enabled:true},{key:"custom-b",id:"forest-brute",wave:4,enabled:false}]}
+    "1": {monsters: [{key:"entry-a",id:"forest-brute",wave:1,enabled:true}]},
+    "2": {monsters: [{key:"entry-b",id:"monster-01",wave:2,enabled:true},{key:"entry-c",id:"forest-brute",wave:3,enabled:true},{key:"entry-d",id:"forest-brute",wave:4,enabled:false}]}
   }
 };
 
-test("stage monster validation accepts canonical and legacy Monster 01 IDs plus registered active Studio monsters",()=>{
-  const assets=[{id:"forest-brute",type:"monster",status:"draft"}];
+test("stage monster validation accepts only exact registered Studio monster IDs",()=>{
+  const assets=[{id:"forest-brute",type:"monster",status:"draft"},{id:"monster-01",type:"monster",status:"testing"}];
   assert.deepEqual(validateStageMonsterReferences(stages,assets),[]);
 });
 
 test("stage monster validation rejects missing and archived monsters, including disabled entries",()=>{
-  const invalid={version:1,stages:{
-    "4":{monsters:[
-      {id:"deleted-monster",wave:2,enabled:true},
-      {id:"archived-monster",wave:3,enabled:false}
-    ]}
-  }};
+  const invalid={version:1,stages:{"4":{monsters:[
+    {id:"01",wave:1,enabled:true},
+    {id:"deleted-monster",wave:2,enabled:true},
+    {id:"archived-monster",wave:3,enabled:false}
+  ]}}};
   const issues=validateStageMonsterReferences(invalid,[{id:"archived-monster",type:"monster",status:"archived"}]);
   assert.deepEqual(issues.map(item=>[item.stageId,item.wave,item.id,item.enabled]),[
-    ["4",2,"deleted-monster",true],
-    ["4",3,"archived-monster",false]
+    ["4",1,"01",true],["4",2,"deleted-monster",true],["4",3,"archived-monster",false]
   ]);
 });
 
-test("Monster 01 reference lookup treats 01 and legacy monster-01 as the same stage identity",()=>{
-  const references=getStageMonsterReferences(stages,"01");
-  assert.deepEqual(references.map(item=>[item.stageId,item.wave,item.enabled]),[["1",1,true],["2",2,true]]);
-  assert.deepEqual(getStageMonsterReferences(stages,"monster-01"),references);
-  assert.deepEqual(getStageAssetReferences(stages,"01").map(item=>[item.stageId,item.kind,item.wave]),[
-    ["1","monster",1],["2","monster",2]
+test("monster reference lookup treats different IDs as distinct Studio entities",()=>{
+  assert.deepEqual(getStageMonsterReferences(stages,"forest-brute").map(item=>[item.stageId,item.wave,item.enabled]),[
+    ["1",1,true],["2",3,true],["2",4,false]
+  ]);
+  assert.deepEqual(getStageMonsterReferences(stages,"monster-01").map(item=>[item.stageId,item.wave,item.enabled]),[["2",2,true]]);
+  assert.deepEqual(getStageAssetReferences(stages,"forest-brute").map(item=>[item.stageId,item.kind,item.wave]),[
+    ["1","monster",1],["2","monster",3],["2","monster",4]
   ]);
 });
 
 test("monster deletion dependency lookup finds every stage and wave even when a reference is disabled",()=>{
   const references=getStageMonsterReferences(stages,"FOREST-BRUTE");
   assert.deepEqual(references.map(item=>[item.stageId,item.wave,item.enabled]),[
-    ["2",3,true],
-    ["2",4,false]
+    ["1",1,true],["2",3,true],["2",4,false]
   ]);
 });
 
@@ -59,7 +57,4 @@ test("Studio stage save validates references and asset deletion checks stage dep
   assert.match(assetRoute,/getStageAssetReferences\(config,id\)/);
   assert.match(assetRoute,/asset\.type==="monster"/);
   assert.match(assetRoute,/backgroundStages/);
-  const catalog=JSON.parse(readFileSync(new URL("../public/assets/studio-monster-catalog.json",import.meta.url),"utf8"));
-  assert.equal(catalog.monsters[0].id,"01");
-  assert.equal(catalog.monsters[0].path,"/assets/characters/monsters/01/01.png");
 });

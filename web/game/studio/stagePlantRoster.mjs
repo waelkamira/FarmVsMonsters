@@ -1,9 +1,6 @@
 import { canonicalPlantId } from "./plantIdentity.mjs";
 
-/**
- * Plant roster entries are unique by canonical plant identity within one stage.
- * Legacy aliases such as "hazelnut-level-1" and "hazelnut" count as the same plant.
- */
+/** Plant roster entries are unique by their exact Studio asset identity. */
 export function hasStagePlant(entries, plantId) {
   const identity = canonicalPlantId(plantId);
   if (!identity) return false;
@@ -12,11 +9,7 @@ export function hasStagePlant(entries, plantId) {
   );
 }
 
-/**
- * Add a plant only when its canonical identity is not already in this stage.
- * Returns the original array when the plant is already present, making this
- * safe to call inside a functional React state update.
- */
+/** Add a plant only when its Studio asset ID is not already in this stage. */
 export function addStagePlantOnce(entries, plantEntry) {
   const current = Array.isArray(entries) ? entries : [];
   if (!plantEntry?.id || hasStagePlant(current, plantEntry.id)) return current;
