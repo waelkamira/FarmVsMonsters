@@ -16,7 +16,6 @@ import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks
 const PLANT_PACKETS = [];
 
 const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: [], selected: [] });
-const STAGE_PLANT_ALIASES = Object.freeze({});
 
 function subscribeToLocation(callback) {
   window.addEventListener("popstate", callback);
@@ -97,13 +96,13 @@ export default function GamePage() {
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
   const stagePlantEntries = (stageEncounter?.plants || []).filter((entry) => entry.enabled !== false && entry.visible !== false);
   const stagePlantIds = stageRosterConfigured
-    ? [...new Set(stagePlantEntries.map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id))]
+    ? [...new Set(stagePlantEntries.map((entry) => entry.id))]
     : [];
   const stagePackets = stageRosterConfigured
     ? [
         ...PLANT_PACKETS.filter((plant) => stagePlantIds.includes(plant.id)),
         ...stagePlantEntries
-          .filter((entry) => !PLANT_PACKETS.some((plant) => plant.id === (STAGE_PLANT_ALIASES[entry.id] || entry.id)))
+          .filter((entry) => !PLANT_PACKETS.some((plant) => plant.id === entry.id))
           .map((entry) => {
             const asset = stageAssetRecords.find((item) => item.id === entry.id);
             return asset ? {
@@ -123,7 +122,7 @@ export default function GamePage() {
       ]
     : PLANT_PACKETS;
   const stageUnlocked = stageRosterConfigured
-    ? stagePlantEntries.filter((entry) => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id)
+    ? stagePlantEntries.filter((entry) => entry.unlocked !== false).map((entry) => entry.id)
     : unlocked;
   const selectionUnlocked = stageRosterConfigured ? stageUnlocked : unlocked;
   const selectionUnlockedKey = selectionUnlocked.join("|");
@@ -149,7 +148,7 @@ export default function GamePage() {
 
 
   function togglePacket(id) {
-    if (!selectionUnlocked.includes(id) || (!stageRosterConfigured && (id === "mushroom" || id === "pineapple"))) return;
+    if (!selectionUnlocked.includes(id)) return;
     setSelectedOverride((currentValue) => {
       const current = currentValue ?? initialStageSelection;
       if (current.includes(id)) return current.filter((item) => item !== id);
@@ -195,7 +194,7 @@ export default function GamePage() {
         {!stageEncounterReady ? <p>{arabic ? "جارٍ تحميل نباتات المرحلة…" : "Loading stage plants…"}</p> : (stageRosterConfigured ? stagePackets : PLANT_PACKETS).map((plant) => {
           const isUnlocked = selectionUnlocked.includes(plant.id);
           const isSelected = activeSelected.includes(plant.id);
-          const isRequired = !stageRosterConfigured && (plant.id === "mushroom" || plant.id === "pineapple");
+          const isRequired = false;
           return <button
             type="button"
             key={plant.id}
@@ -227,7 +226,7 @@ export default function GamePage() {
       </div>
     </section> : <>
       <section className="game-panel" aria-label={t("Stone age battle arena")}><PhaserGame /></section>
-      <p className="prototype-note">{t("A prehistoric farm-defense battle. Gather mushroom energy, raise living defenders, and keep the tribe's home safe.")}</p>
+      <p className="prototype-note">{t("A prehistoric farm-defense battle. Prepare Studio-authored defenders and protect the tribe's home.")}</p>
     </>}
     <style jsx global>{`
       .game-shell-seed-entry { min-height: 100dvh; padding: clamp(10px, 2vw, 24px); }
