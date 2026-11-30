@@ -70,6 +70,10 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("this.load.image(fxProjectileTextureKey, fxProjectile.custom)"));
  assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
+ assert.ok(battle.includes("profile.muzzle.x"));
+ assert.ok(battle.includes("dust.ax"));
+ assert.ok(battle.includes("emitter.x ?? 0.5"));
+ assert.ok(battle.includes("applyFxKitMonsterMotion"));
 });
 
 test("FX frame timeline overrides native per-frame animation durations",()=>{
