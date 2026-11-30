@@ -133,7 +133,7 @@ test("battle seed bank uses the configured stage roster instead of campaign unlo
  assert.match(battle,/canonicalPlantId\(entry\.id\)/);
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
  assert.match(battle,/requestedLoadout\.filter\(\(type\) => availableTypes\.has\(type\)\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\) \{/);
+ assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\) \{/);
 });
 
 
@@ -157,8 +157,8 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(battle,/this\.isStudioPlaytest \|\| PLAYTEST_ALL_PLANTS \|\| unlocked\.has\(type\)/);
  assert.match(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
- assert.match(battle,/this\.isStudioPlaytest\s*\? \[\.\.\.new Set\(\[\.\.\.campaignUnlocked, \.\.\.ALL_PLAYTEST_PLANT_IDS/);
+ assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
+ assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
 });
 
 test("stage publication controls player-visible plants, per-stage unlocks and battlefield background",()=>{
@@ -219,7 +219,7 @@ test("stage seed selection blocks battle start when authoritative stage settings
  assert.match(selection,/const \[stageSettingsError, setStageSettingsError\] = useState\("".*\)/);
  assert.match(selection,/if \(!response\.ok\) \{[\s\S]*throw new Error/);
  assert.match(selection,/setStageSettingsError\(error\?\.message/);
- assert.match(selection,/disabled=\{!stageSettingsReady \|\| Boolean\(stageSettingsError\)\}/);
+ assert.match(selection,/disabled=\{!stageSettingsReady \|\| Boolean\(stageSettingsError\) \|\| plantCatalog\.length === 0 \|\| selectedPlants\.length === 0\}/);
 });
 
 
@@ -264,7 +264,7 @@ test("stage editing remains a local draft and publishes directly after the dedic
 test("stage playtest is restricted to the configured visible roster instead of every catalog plant",()=>{
  const selection=read("app/stage/1/select/page.js");
  const battle=read("game/scenes/BattleScene.js");
- assert.match(selection,/const useStageRoster = stageRosterConfigured && \(publishedStage \|\| isStudioPlaytest \|\| stageSettings\?\.localPlaytest === true\)/);
+ assert.match(selection,/const useStageRoster = stageRosterConfigured;/);
  assert.match(selection,/const nextPlants = useStageRoster/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured/);
@@ -342,24 +342,18 @@ test("local development battle consumes unpublished stage drafts while productio
  assert.match(battle,/this\.isLocalStagePlaytest = stageConfigPayload\.localPlaytest === true/);
  assert.match(battle,/this\.stageMonsterRosterConfigured = this\.stageEncounterConfig\?\.monstersConfigured === true[\s\S]*this\.isLocalStagePlaytest/);
  assert.match(battle,/this\.stagePlantRosterConfigured = this\.stageEncounterConfig\?\.plantsConfigured === true[\s\S]*this\.isLocalStagePlaytest/);
- assert.match(selection,/stageSettings\?\.localPlaytest === true/);
+ assert.match(selection,/const useStageRoster = stageRosterConfigured;/);
 });
 
-test("Monster 01 is registered in the Studio library under its canonical ID and has first-frame-safe battle animations",()=>{
- const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
- const monsters=registry.assets.filter(asset=>asset.type==="monster");
- assert.deepEqual(monsters.map(asset=>asset.id),["01"]);
- const monster=monsters[0];
- assert.equal(monster.status,"published");
- assert.equal(monster.path,"/assets/characters/monsters/01/01.png");
- assert.equal(monster.rows,3);
- assert.equal(monster.columns,4);
- assert.equal(monster.frameCount,12);
- const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/registerStudioGridSheet\("monster-01", 3, 4\)/);
- assert.match(battle,/frame: String\(index\)/);
+test("the Studio monster registry starts empty and has no Monster 01 asset fallback",()=>{
+  const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
+  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"),[]);
+  const catalog=JSON.parse(read("public/assets/studio-monster-catalog.json"));
+  assert.deepEqual(catalog.monsters,[]);
+  const battle=read("game/scenes/BattleScene.js");
+  assert.doesNotMatch(battle,/this\.load\.image\("monster-01"/);
+  assert.match(battle,/studioMonster\.flipX/);
 });
-
 
 test("an empty or not-yet-loaded wave cannot trigger instant victory",()=>{
  const battle=read("game/scenes/BattleScene.js");
