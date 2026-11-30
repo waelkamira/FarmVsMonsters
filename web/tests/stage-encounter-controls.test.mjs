@@ -561,3 +561,26 @@ test("projectile plants use Studio combat profiles without built-in plant projec
  assert.match(battle,/const legacyBomb = !shot\.studioPlantId/);
  assert.match(battle,/const usesRaisedProjectileLane = !shot\.studioPlantId/);
 });
+
+test("battle journal and plant rendering use Studio catalogs without built-in content", () => {
+  const scene = read("game/scenes/BattleScene.js");
+  const journalStart = scene.indexOf("renderCollectionMenu() {");
+  const journalEnd = scene.indexOf("openInventory() {", journalStart);
+  const journal = scene.slice(journalStart, journalEnd);
+  assert.ok(journal.includes("this.studioPlants"));
+  assert.ok(journal.includes("this.studioMonsters"));
+  assert.doesNotMatch(journal, /Energy Mushroom|Monster 01|monster-01|pumpkin|pineapple|hazelnut|mango|snow-thrower/i);
+
+  const inventoryStart = scene.indexOf("openInventory() {");
+  const inventoryEnd = scene.indexOf("renderInventory() {", inventoryStart);
+  const inventory = scene.slice(inventoryStart, inventoryEnd);
+  assert.match(inventory, /firstStudioPlant/);
+  assert.doesNotMatch(inventory, /inventorySelectedPlant = "mushroom"/);
+
+  const plantRendererStart = scene.indexOf("drawCatalogPlant(type, x, y, row = 2) {");
+  const plantRendererEnd = scene.indexOf("updatePlantIdleMotion(plant, deltaMs = 0) {", plantRendererStart);
+  const plantRenderer = scene.slice(plantRendererStart, plantRendererEnd);
+  assert.match(plantRenderer, /if \(!studioPlant\) return null/);
+  assert.match(plantRenderer, /drawStudioCatalogPlant\(studioPlant, x, y, row\)/);
+  assert.doesNotMatch(plantRenderer, /mushroom-character|pumpkin-character|pineapple-character|hazelnut-character/);
+});
