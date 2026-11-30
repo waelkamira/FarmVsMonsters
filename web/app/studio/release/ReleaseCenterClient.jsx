@@ -7,7 +7,7 @@ const categoryOrder=["محتوى Studio","المراحل","الواجهة","مل
 function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—";}
 export default function ReleaseCenterClient(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
- const load=useCallback(async()=>{setLoading(true);setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
+ const load=useCallback(async()=>{setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
  useEffect(()=>{load();},[load]);
  async function start(operation,targetSha=""){
   if(busy)return;
