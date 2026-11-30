@@ -1,4 +1,7 @@
 import {NextResponse} from "next/server";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+const execFileAsync=promisify(execFile);
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
@@ -552,9 +555,14 @@ export async function PATCH(req){
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
+ if(driver!=="github"&&operation==="publish"){
+  if(!canWriteStudioStorage())return NextResponse.json({error:"Publishing from local Studio is available only in local development."},{status:403});
+  try{await execFileAsync(process.execPath,[path.join(process.cwd(),"scripts","sync-studio-source-assets.mjs")],{cwd:process.cwd(),encoding:"utf8",timeout:120000,maxBuffer:1024*1024,windowsHide:true});}
+  catch(error){const detail=String(error.stderr||error.message||"").trim();return NextResponse.json({error:detail||"تعذرت مزامنة الأصل المختبَر إلى studio/assets."},{status:409});}
+ }
  if(driver!=="github"){
-  if(operation==="publish")return NextResponse.json({error:"Publishing requires a production release request."},{status:503});
-  return withLocalRegistryLock(async()=>{
+  if(operation!=="publish"){
+   return withLocalRegistryLock(async()=>{
   try{
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
@@ -661,6 +669,7 @@ export async function PATCH(req){
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"Studio local action failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,recoveryBackupDir:error.recoveryBackupDir||null,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"||error.code==="STUDIO_DELETE_PLAN_STALE"?409:500});}  });
+  }
  }
  const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main",storageBranch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN is required."},{status:503});
