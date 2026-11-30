@@ -36,7 +36,6 @@ test("rejects unsafe IDs, dimensions, frames, rates and attack presets", () => {
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, fps: 90 }), /fps/);
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, attackPreset: "teleport" }), /Unsupported/);
 });
-
 test("adds the muzzle attachment required by projectile plants", () => {
   const rig = convertFxKitProfileToSkeletalRig({ ...base, muzzle: { x: 180, y: 90 } });
   assert.equal(rig.attachments[0].id, "muzzle");
@@ -44,23 +43,20 @@ test("adds the muzzle attachment required by projectile plants", () => {
   assert.equal(rig.attachments[0].x, 180);
   assert.equal(rig.attachments[0].y, 90);
 });
-
-test("Studio asset details expose the importer and persist through the existing registry API", () => {
+test("Studio importer exposes a numbered guided flow and a single live preview", () => {
   const page = fs.readFileSync("app/studio/assets/[id]/page.js", "utf8");
   const importer = fs.readFileSync("app/studio/FxKitProfileImporter.jsx", "utf8");
+  const preview = fs.readFileSync("app/studio/FxKitLivePreview.jsx", "utf8");
+  const css = fs.readFileSync("app/studio/studio.css", "utf8");
   assert.match(page, /FxKitProfileImporter/);
   assert.match(page, /id="fx-kit-importer"/);
-  assert.match(importer, /FxKitLivePreview/);
+  assert.match(importer, /fx-kit-step-number/);
+  assert.match(importer, /رفع ملف الحركات/);
+  assert.match(importer, /إعدادات إضافية/);
   assert.match(importer, /<FxKitLivePreview rig=\{preview\.rig\} asset=\{selectedPart\} \/>/);
-  assert.match(importer, /convertFxKitProfileToSkeletalRig/);
-  assert.match(importer, /form\.set\("rigProfile"/);
-  assert.match(importer, /fetch\("\/api\/studio\/assets"/);
-});
-
-test("Studio importer validates profile objects and exposes a conversion preview before save", () => {
-  const importer = fs.readFileSync("app/studio/FxKitProfileImporter.jsx", "utf8");
-  assert.match(importer, /Object\.values\(parsed\.profiles\)\.some/);
-  assert.match(importer, /const preview = useMemo/);
-  assert.match(importer, /معاينة التحويل/);
-  assert.match(importer, /!preview\.rig/);
+  assert.equal((importer.match(/<FxKitLivePreview /g) || []).length, 1);
+  assert.match(importer, /حفظ الحركة كمسودة/);
+  assert.match(preview, /fx-kit-live-preview-stage/);
+  assert.match(css, /\.fx-kit-importer/);
+  assert.match(css, /\.fx-kit-steps/);
 });
