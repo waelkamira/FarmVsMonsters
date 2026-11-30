@@ -92,7 +92,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
    <button type="button" disabled={busy||!selectedId} onClick={saveCurrent}>حفظ الربط</button>
   </div>
   <div className="fx-projectile-anchor">
-   <div className="fx-projectile-character" style={{backgroundImage:imageUrl?'url("'+imageUrl+'")':"none"}} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);moveAnchor(e);}} onPointerMove={e=>{if(e.buttons===1)moveAnchor(e);}} role="application" aria-label="اسحب نقطة إطلاق القذيفة على الشخصية">
+   <div className="fx-projectile-character" style={{backgroundImage:imageUrl?'url("'+imageUrl+'")':"none",backgroundSize:(Math.max(1,Number(asset.columns)||1)*100)+"% "+(Math.max(1,Number(asset.rows)||1)*100)+"%",backgroundPosition:"left top"}} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);moveAnchor(e);}} onPointerMove={e=>{if(e.buttons===1)moveAnchor(e);}} role="application" aria-label="اسحب نقطة إطلاق القذيفة على الشخصية">
     <i style={{left:(anchor.x*100)+"%",top:(anchor.y*100)+"%"}}>✦</i><span>اسحب نقطة الإطلاق إلى يد الشخصية أو فوهة السلاح</span>
    </div>
    <div><b>{PRESETS.find(p=>p.id===presetId)?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
