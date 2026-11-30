@@ -6,16 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../../LocaleProvider";
 import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 
-const PLANTS = [
-  { id: "mushroom", name: "Energy Mushroom", ar: "فطر الطاقة", role: "Energy producer · Required", roleAr: "منتج الطاقة · أساسي", cost: 50, image: "/assets/plants/mushroom.png", required: true },
-  { id: "pumpkin", name: "Pumpkin", ar: "اليقطين", role: "Heavy blocker", roleAr: "حاجز دفاعي", cost: 75, image: "/assets/plants/pumpkin.png" },
-  { id: "pineapple", name: "Pineapple L1", ar: "الأناناس L1", role: "Arcing bomb attacker", roleAr: "قاذف قنابل مقوسة", cost: 70, image: "/assets/plants/pineapple-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
-  { id: "hazelnut", name: "Hazelnut L1", ar: "البندق L1", role: "Arcing bomb attacker", roleAr: "قاذف قنابل مقوسة", cost: 65, image: "/assets/plants/hazelnut-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
-  { id: "mango", name: "Mango L1", ar: "المانجو L1", role: "Arcing bomb attacker", roleAr: "قاذف قنابل مقوسة", cost: 70, image: "/assets/plants/mango-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
-  { id: "snow-thrower", name: "Snow Thrower L1", ar: "قاذف الثلج L1", role: "Freeze support", roleAr: "دعم بالتجميد", cost: 90, image: "/assets/plants/Snow-thrower-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
-];
-
-const STARTER_LOADOUT = ["mushroom", "pineapple"];
+const STARTER_LOADOUT = [];
 const MAX_SEEDS = 6;
 
 export default function StageOneSeedSelectionPage() {
@@ -23,9 +14,9 @@ export default function StageOneSeedSelectionPage() {
   const ar = locale === "ar";
   const router = useRouter();
   const [stageNumber, setStageNumber] = useState(1);
-  const [unlockedIds, setUnlockedIds] = useState(STARTER_LOADOUT);
-  const [selected, setSelected] = useState(STARTER_LOADOUT);
-  const [plantCatalog, setPlantCatalog] = useState(PLANTS);
+  const [unlockedIds, setUnlockedIds] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [plantCatalog, setPlantCatalog] = useState([]);
   const [stagePlantsConfigured, setStagePlantsConfigured] = useState(false);
   const [stageSettingsReady, setStageSettingsReady] = useState(false);
   const [stageSettingsError, setStageSettingsError] = useState("");
@@ -94,20 +85,20 @@ export default function StageOneSeedSelectionPage() {
         studio: true,
         testing: testing.some((candidate) => candidate.id === plant.id)
       }));
-      const plantMap = new Map([...PLANTS, ...studioPlants].map((plant) => [plant.id, plant]));
+      const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
-      const plantAliases = {mushroom:["mushroom","energy-mushroom"],pumpkin:["pumpkin","pumpkin-level-1"],pineapple:["pineapple","pineapple-level-1"],hazelnut:["hazelnut","hazelnut-level-1"],mango:["mango","mango-level-1"],"snow-thrower":["snow-thrower","snow-thrower-level-1"]};
+      const plantAliases = {};
       const publishedStage = configuredStage?.published === true && configuredStage?.plantsConfigured === true;
       const stageRosterConfigured = configuredStage?.plantsConfigured === true;
-      const useStageRoster = stageRosterConfigured && (publishedStage || isStudioPlaytest || stageSettings?.localPlaytest === true);
+      const useStageRoster = stageRosterConfigured;
       setStagePlantsConfigured(useStageRoster);
       const visibleStageEntries = (configuredStage?.plants || []).filter(entry => entry.visible !== false && entry.enabled !== false);
       const nextPlants = useStageRoster
         ? [...plantMap.values()].filter(plant => visibleStageEntries.some(entry => entry.id === plant.id || (plantAliases[plant.id] || []).includes(entry.id)))
         : [...plantMap.values()];
       setPlantCatalog(nextPlants);
-      let unlocked = STARTER_LOADOUT;
-      try { unlocked = loadUnlockedPlantIds(window.localStorage); } catch { /* Starter seeds remain available. */ }
+      let unlocked = [];
+      try { unlocked = loadUnlockedPlantIds(window.localStorage); } catch { /* No built-in seed fallback: Studio owns the plant roster. */ }
       const stageUnlockedIds = useStageRoster
         ? visibleStageEntries.filter(entry => entry.unlocked !== false).map(entry => Object.entries(plantAliases).find(([, aliases]) => aliases.includes(entry.id))?.[0] || entry.id)
         : [];
@@ -117,7 +108,7 @@ export default function StageOneSeedSelectionPage() {
       // Preview grants no campaign-wide unlocks and does not silently unlock stage entries.
       const safeUnlocked = useStageRoster
         ? [...new Set(stageUnlockedIds)]
-        : [...new Set([...STARTER_LOADOUT, ...unlocked])];
+        : [...new Set(unlocked)];
       setUnlockedIds(safeUnlocked);
       try {
         const stageSelectionKey = "farmVsMonsters.selectedPlants.stage." + activeStage;
@@ -129,11 +120,11 @@ export default function StageOneSeedSelectionPage() {
         const defaultStudioPlants = studioPlants.map((plant) => plant.id);
         const authoredDefaults = useStageRoster
           ? stageUnlockedIds.filter((id) => availableIds.has(id))
-          : [...STARTER_LOADOUT.filter((id) => availableIds.has(id)), ...defaultStudioPlants.filter((id) => availableIds.has(id))];
+          : defaultStudioPlants.filter((id) => availableIds.has(id));
         setSelected([...new Set([...authoredDefaults, ...validSaved])].slice(0, MAX_SEEDS));
       } catch {
         const availableIds = new Set(nextPlants.map((plant) => plant.id));
-        setSelected([...new Set([...(publishedStage ? stageUnlockedIds : STARTER_LOADOUT).filter((id) => availableIds.has(id)), ...(isStudioPlaytest ? studioPlants.map((plant) => plant.id).filter((id) => availableIds.has(id)) : [])])].slice(0, MAX_SEEDS));
+        setSelected([...new Set([...stageUnlockedIds.filter((id) => availableIds.has(id)), ...(isStudioPlaytest ? studioPlants.map((plant) => plant.id).filter((id) => availableIds.has(id)) : [])])].slice(0, MAX_SEEDS));
       }
       } catch (error) {
         if (active) setStageSettingsError(error?.message || "تعذر تحميل إعدادات المرحلة. أعد المحاولة قبل بدء المعركة.");
@@ -162,7 +153,7 @@ export default function StageOneSeedSelectionPage() {
 
   function beginBattle() {
     const hasMushroom = selectedPlants.some((plant) => plant.id === "mushroom");
-    const minimumSeeds = studioPlaytest || stagePlantsConfigured ? 1 : 2;
+    const minimumSeeds = 1;
     const mustKeepMushroom = !studioPlaytest && !stagePlantsConfigured;
     if (selectedPlants.length < minimumSeeds || (mustKeepMushroom && !hasMushroom)) {
       setNotice(ar ? "اختر نباتاً متاحاً واحداً على الأقل، واحتفظ بفطر الطاقة إذا كان ضمن نباتات هذه المرحلة." : "Choose at least one available plant, and keep the Energy Mushroom if it is part of this stage.");
@@ -213,8 +204,8 @@ export default function StageOneSeedSelectionPage() {
               >
                 <span className="seed-select-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
                 <span
-                  className={"seed-select-art" + ((["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet) ? " is-sprite-sheet" : "")}
-                  style={(["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet)
+                  className={"seed-select-art" + ((plant.spriteSheet) ? " is-sprite-sheet" : "")}
+                  style={(plant.spriteSheet)
                     ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
@@ -239,7 +230,7 @@ export default function StageOneSeedSelectionPage() {
         {notice && <p className="seed-select-notice" role="alert">{notice}</p>}
         <footer className="seed-select-actions">
           <Link href="/stage/1" className="seed-select-secondary">{ar ? "رجوع" : "Back"}</Link>
-          <button type="button" className="seed-select-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError)}>{ar ? "ابدأ المعركة ←" : "Start Battle →"}</button>
+          <button type="button" className="seed-select-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}>{ar ? "ابدأ المعركة ←" : "Start Battle →"}</button>
         </footer>
       </section>
     </main>
