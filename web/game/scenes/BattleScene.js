@@ -2744,6 +2744,47 @@ export default class BattleScene extends Scene {
     return this.drawStudioCatalogPlant(studioPlant, x, y, row);
   }
 
+  applyFxKitRootMotion(entity, asset, deltaMs = 0, amplitude = 0.25) {
+    const target = entity?.view;
+    const move = asset?.fxProfile?.profile?.move;
+    if (!target?.active || !move) return;
+    let state = entity.fxKitRootMotion;
+    if (!state || state.target !== target) {
+      const base = { x: target.x, y: target.y, rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
+      state = entity.fxKitRootMotion = {
+        target, phase: 0, base,
+        referenceHeight: Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * Math.abs(base.scaleY || 1))
+      };
+    }
+    state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
+    const offset = moveOffsets(move, state.phase, Math.max(0, Math.min(1.6, amplitude)));
+    target.setPosition(state.base.x + offset.x * state.referenceHeight, state.base.y + offset.y * state.referenceHeight);
+    target.setRotation(state.base.rotation + offset.r * Math.PI / 180);
+    target.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
+  }
+
+  playFxKitAttackPose(target, tuning, referenceHeight = 100) {
+    if (!target?.active || !Array.isArray(tuning?.keys) || tuning.keys.length < 2 || !tuning.durationMs) return null;
+    const base = { x: target.x, y: target.y, rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
+    const token = (target.__fxKitAttackPoseToken || 0) + 1;
+    target.__fxKitAttackPoseToken = token;
+    return this.tweens.addCounter({
+      from: 0, to: 1, duration: tuning.durationMs, ease: "Linear",
+      onUpdate: (tween) => {
+        if (!target.active || target.__fxKitAttackPoseToken !== token) return;
+        const pose = scalePose(sampleKeys(tuning.keys, tween.getValue()), tuning.power);
+        target.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+        target.setRotation(base.rotation + pose.r * Math.PI / 180);
+        target.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+      },
+      onComplete: () => {
+        if (target.active && target.__fxKitAttackPoseToken === token) {
+          target.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+        }
+      }
+    });
+  }
+
   applyFxKitPlantIdleMotion(plant, sprite, deltaMs = 0) {
     const move = plant?.studioPlant?.fxProfile?.profile?.move;
     if (!move || !sprite?.active) return;
@@ -2776,6 +2817,7 @@ export default class BattleScene extends Scene {
       if (skeletalRig) {
         const idleClip = resolveSkeletalIdleClip(skeletalRig.profile);
         if (idleClip && skeletalRig._activeClipId !== idleClip.id) this.playStudioSkeletalRig(skeletalRig, idleClip.id);
+        this.applyFxKitRootMotion(plant, studioPlant, deltaMs, Number(studioPlant.fxProfile?.profile?.move?.idleAmp ?? 0.25));
         return;
       }
       const sprite = plant.view.list?.find((child) =>
@@ -3700,11 +3742,16 @@ export default class BattleScene extends Scene {
 
   applyFxKitMonsterMotion(monster, deltaMs = 0) {
     const asset = monster?.studioMonster;
+    const move = asset?.fxProfile?.profile?.move;
+    if (!asset || !move || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    if (monster.studioRig) {
+      this.applyFxKitRootMotion(monster, asset, deltaMs, 1);
+      return;
+    }
     const sprite = monster?.monster01Sprite || monster?.view?.list?.find((child) =>
       child?.active && child.getData?.("studioMonsterSprite")
     );
-    const move = asset?.fxProfile?.profile?.move;
-    if (!asset || !move || !sprite?.active || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    if (!sprite?.active) return;
     let state = monster.fxKitMotion;
     if (!state || state.sprite !== sprite) {
       state = monster.fxKitMotion = {
