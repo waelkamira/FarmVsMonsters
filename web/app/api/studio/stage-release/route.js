@@ -35,7 +35,6 @@ function normalize(value){
  }
  return {version:1,stages};
 }
-const canonicalAssetId=id=>String(id||"").toLowerCase().replace(/-level-\d+$/,"");
 async function readJson(relativePath,fallback){
  try{return JSON.parse(await readFile(path.join(process.cwd(),relativePath),"utf8"));}
  catch(error){if(fallback!==undefined)return fallback;throw error;}
@@ -73,7 +72,7 @@ export async function GET(req){
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
    monsterCatalog:{version:monsterCatalog.version||1,monsters:monsterRecords},
    background:{path:backgroundPath,name:backgroundRecord?.name||null,published:backgroundPublished},
-   catalogCoverage:{plants:stage?.plants?.map(x=>({id:x.id,found:plantIds.has(canonicalAssetId(x.id))}))||[],monsters:stage?.monsters?.map(x=>({id:x.id,found:monsterIds.has(canonicalAssetId(x.id))}))||[]},
+   catalogCoverage:{plants:stage?.plants?.map(x=>({id:x.id,found:plantIds.has(String(x.id||"").toLowerCase())}))||[],monsters:stage?.monsters?.map(x=>({id:x.id,found:monsterIds.has(String(x.id||"").toLowerCase())}))||[]},
    reportGeneratedAt:new Date().toISOString()
   },{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"Could not load release comparison."},{status:502});}
