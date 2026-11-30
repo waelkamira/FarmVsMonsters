@@ -55,7 +55,7 @@ function sampleLoop(move, phase, amplitude) {
 }
 
 /** Adapt FX Studio whole-sprite motion to the game's native Phaser 3.90 skeletal-rig format. */
-export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 0, pivot = null, profile = {}, attackPreset = null, fps = 24 }) {
+export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 0, pivot = null, profile = {}, attackPreset = null, fps = 24, muzzle = null }) {
   if (typeof partAssetId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(partAssetId)) throw new TypeError("partAssetId must be a stable Studio asset ID different from the rig owner asset.");
   const width = finite(canvas?.width, 256, 1, 4096, "canvas.width");
   const height = finite(canvas?.height, 256, 1, 4096, "canvas.height");
@@ -97,6 +97,12 @@ export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 
     }, Math.round(entry.t * attackDuration), height);
   });
   const makeClip = (id, durationMs, loop, keyframes) => ({ id, name: id, durationMs, fps: rate, loop, tracks: [{ boneId: "root", keyframes }] });
+  const attachments = muzzle ? [{
+    id: "muzzle", name: "Projectile launch point", boneId: "root",
+    x: finite(muzzle.x, width * .75, 0, width, "muzzle.x"),
+    y: finite(muzzle.y, height * .4, 0, height, "muzzle.y"),
+    rotation: 0, scaleX: 1, scaleY: 1
+  }] : [];
   return createSkeletalRigProfile({
     version: 1,
     canvas: { width: Math.round(width), height: Math.round(height) },
@@ -106,7 +112,7 @@ export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 
       pivot: pivot || { x: width / 2, y: height },
       part: { assetId: partAssetId, frame: frameIndex }
     }],
-    attachments: [], hitboxes: [],
+    attachments, hitboxes: [],
     clips: [
       makeClip("idle", moveDuration, true, loopKeys(idleAmplitude)),
       makeClip("move", moveDuration, true, loopKeys(1)),

@@ -11,6 +11,7 @@ test("converts FX Studio motion into the native skeletal rig contract", () => {
   assert.equal(rig.clips.find((clip) => clip.id === "idle").loop, true);
   assert.equal(rig.clips.find((clip) => clip.id === "attack").loop, false);
   assert.ok(rig.clips.every((clip) => clip.tracks[0].keyframes.length >= 2));
+  assert.deepEqual(rig.attachments, []);
 });
 test("supports all supplied attack presets and scales the attack duration", () => {
   for (const preset of Object.keys(FX_KIT_ATTACK_PRESETS)) {
@@ -31,4 +32,12 @@ test("rejects unsafe IDs, dimensions, frames, rates and attack presets", () => {
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, frame: 1.5 }), /frame/);
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, fps: 90 }), /fps/);
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, attackPreset: "teleport" }), /Unsupported/);
+});
+
+test("adds the muzzle attachment required by projectile plants", () => {
+  const rig = convertFxKitProfileToSkeletalRig({ ...base, muzzle: { x: 180, y: 90 } });
+  assert.equal(rig.attachments[0].id, "muzzle");
+  assert.equal(rig.attachments[0].boneId, "root");
+  assert.equal(rig.attachments[0].x, 180);
+  assert.equal(rig.attachments[0].y, 90);
 });
