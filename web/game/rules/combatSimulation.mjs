@@ -5,15 +5,7 @@ import {
   getMonsterSpawnIntervalMs
 } from "./phaseOneCombatContract.mjs";
 
-const PLANT_RULES = Object.freeze({
-  mushroom: PHASE_ONE_PLANTS.energyMushroom,
-  pumpkin: PHASE_ONE_PLANTS.pumpkin,
-  pineapple: PHASE_ONE_PLANTS.pineapple,
-  hazelnut: PHASE_ONE_PLANTS.hazelnut,
-  mango: PHASE_ONE_PLANTS.mango,
-  "snow-thrower": PHASE_ONE_PLANTS.snowThrower,
-  "fire-pepper": PHASE_ONE_PLANTS["fire-pepper"]
-});
+const PLANT_RULES = Object.freeze({});
 
 function validEnergy(value) {
   return Number.isFinite(value) && value >= 0;
@@ -185,7 +177,7 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
-      PLANT_RULES[candidate.plant.type]?.blocksMonsters !== true ||
+      candidate.plant.blocksMonsters !== true ||
       candidate.plant.row !== row ||
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
@@ -360,7 +352,7 @@ export function resolveMonsterArchetype(wave, spawnIndex) {
       spawnIndex >= PHASE_ONE_WAVE_SIZES.reduce((sum, count) => sum + count, 0)) {
     throw new RangeError("INVALID_MONSTER_SPAWN_INDEX");
   }
-  return "monster-01";
+  return "basic";
 }
 
 export function findNextConfiguredMonsterWave(groups, fromWave = 1, maxWave = 10) {
