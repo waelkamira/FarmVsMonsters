@@ -188,6 +188,12 @@ export default class BattleScene extends Scene {
             clearStudioAnimation("studio-projectile-" + entry.id);
             this.load.image(projectileTextureKey, entry.combat.projectile.path);
           }
+          const attachment = entry.fxProfile?.profile?.projectileAttachment;
+          if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
+            const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
+            clearStudioTexture(attachmentKey);
+            this.load.image(attachmentKey, attachment.path);
+          }
           const fxProjectile = entry.fxProfile?.profile?.projectile;
           if (fxProjectile?.source === "custom" && typeof fxProjectile.custom === "string" && /^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(fxProjectile.custom)) {
             const fxProjectileTextureKey = "studio-fx-projectile-" + variant + "-" + entry.id;
@@ -210,6 +216,12 @@ export default class BattleScene extends Scene {
           clearStudioAnimation("studio-monster-" + entry.id + "-move");
           clearStudioAnimation("studio-monster-" + entry.id + "-attack");
           this.load.image(monsterTextureKey, entry.path);
+          const attachment = entry.fxProfile?.profile?.projectileAttachment;
+          if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
+            const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
+            clearStudioTexture(attachmentKey);
+            this.load.image(attachmentKey, attachment.path);
+          }
           queueRigPartTextures(entry, variant);
           queueCharacterStateTextures(entry, variant, "monster");
         }
@@ -323,6 +335,7 @@ export default class BattleScene extends Scene {
           testOnly,
           textureKey: "studio-plant-" + variant + "-" + entry.id,
           projectileTextureKey: "studio-projectile-" + variant + "-" + entry.id,
+          fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
           stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId]))
         });
       }
@@ -438,6 +451,7 @@ export default class BattleScene extends Scene {
             animationProfile,
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
+             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
             stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
           });
         } catch (error) {
@@ -3052,9 +3066,14 @@ export default class BattleScene extends Scene {
         console.error("Rigged projectile plant has no valid muzzle attachment:", plant.studioPlant.id);
         return;
       }
-      const launchPoint = muzzle
+      const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
+      const bodyBounds = plant.view?.getBounds?.();
+      const authoredAnchor = attachment?.anchor && bodyBounds?.width > 0 && bodyBounds?.height > 0
+        ? { x: bodyBounds.left + bodyBounds.width * attachment.anchor.x, y: bodyBounds.top + bodyBounds.height * attachment.anchor.y }
+        : null;
+      const launchPoint = authoredAnchor || (muzzle
         ? { x: muzzle.x, y: muzzle.y }
-        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
+        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY }));
       const launchOffsetX = launchPoint.x - laneOrigin.x;
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
@@ -3065,10 +3084,13 @@ export default class BattleScene extends Scene {
       const customFxTextureKey = ["studio-fx-projectile-published-" + plant.studioPlant.id, "studio-fx-projectile-testing-" + plant.studioPlant.id].find((key) => this.textures.exists(key));
       const useFrameAtlas = fxProjectile.source === "frame" && Boolean(fxProjectile.frame) &&
         this.textures.exists("fxkit-sample-atlas") && Boolean(this.textures.getFrame("fxkit-sample-atlas", fxProjectile.frame));
-      const textureKey = fxProjectile.source === "custom" && customFxTextureKey
-        ? customFxTextureKey
-        : useFrameAtlas ? "fxkit-sample-atlas"
-        : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
+      const attachedTextureKey = plant.studioPlant.fxLoadoutProjectileTextureKey;
+      const textureKey = attachedTextureKey && this.textures.exists(attachedTextureKey)
+        ? attachedTextureKey
+        : fxProjectile.source === "custom" && customFxTextureKey
+          ? customFxTextureKey
+          : useFrameAtlas ? "fxkit-sample-atlas"
+          : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
       if (fxProjectile.source !== "none" && this.textures.exists(textureKey)) {
         const projectile = plant.studioPlant.combat.projectile || {};
         const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
@@ -3077,7 +3099,8 @@ export default class BattleScene extends Scene {
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
-        const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale));
+        const attachmentScale = attachedTextureKey && this.textures.exists(attachedTextureKey) ? Number(attachment?.scale ?? 1) : 1;
+        const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale * attachmentScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
         view.add(sprite);
@@ -3091,6 +3114,8 @@ export default class BattleScene extends Scene {
         : 0xffc247;
       view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
+      const projectileEffects = Array.isArray(attachment?.effects) ? attachment.effects : [];
+      this.effectDirector?.playAssigned(projectileEffects, "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
         launchOffsetX, launchOffsetY,
@@ -3115,7 +3140,7 @@ export default class BattleScene extends Scene {
         dropSpeed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)) * fxPowerScale * 1.5,
         projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
         dropPhase: "horizontal", alive: true, trailTimer: 0,
-        plantType: plant.type, studioPlantId: plant.studioPlant.id
+        plantType: plant.type, studioPlantId: plant.studioPlant.id, projectileEffects
       });
       if (String(plant.type).includes("electric")) {
         this.applySquashStretch(plant.view, {
@@ -4272,6 +4297,7 @@ export default class BattleScene extends Scene {
       if (studioImpactTarget && studioImpactTarget.progress >= 1) {
         shot.view.setPosition(studioImpactTarget.x, studioImpactTarget.y);
         this.createProjectileImpact(studioImpactTarget.x, studioImpactTarget.y, shot.plantType, shot.projectileEffectColor);
+        this.effectDirector?.playAssigned(shot.projectileEffects || [], "hit", { x: studioImpactTarget.x, y: studioImpactTarget.y, view: shot.target?.view });
         if (String(shot.plantType).includes("electric")) {
           const source = this.lanePoint(shot.startLocalX, shot.row);
           this.createElectricShockEffect(
