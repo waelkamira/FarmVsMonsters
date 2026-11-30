@@ -7,7 +7,7 @@ test("Studio plant identity preserves the exact authored asset ID", () => {
   for (const id of ["energy-flower", "fern-a", "corn-bloom", "custom-plant"]) {
     assert.equal(canonicalPlantId(id), id);
   }
-  assert.equal(canonicalPlantId(" Hazelnut-Level-1 "), "fern-a");
+  assert.equal(canonicalPlantId(" Fern-A "), "fern-a");
 });
 
 test("Studio plant library ignores built-in entries and exposes only registered Studio assets", () => {
