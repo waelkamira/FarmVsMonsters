@@ -56,7 +56,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (!response.ok) throw new Error(registry.error || "تعذر قراءة مكتبة Studio.");
         const asset = (registry.assets || []).find((item) => item.id === assetId);
         if (!asset) throw new Error("الأصل المحدد غير موجود في مكتبة Studio.");
-        if (!asset.spriteSheet || !asset.path) throw new Error("هذا الأصل لا يحتوي على ورقة إطارات قابلة للتحرير.");
+        if (!asset.path || !["plant", "monster"].includes(asset.type)) throw new Error("اختر أصلاً مصوراً من نوع نبات أو وحش.");
         const imageResponse = await fetch(asset.previewUrl || asset.path, { credentials: "same-origin" });
         if (!imageResponse.ok) throw new Error("تعذر تحميل صورة الأصل.");
         const blob = await imageResponse.blob();
