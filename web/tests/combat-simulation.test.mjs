@@ -25,20 +25,22 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
 
-test("plant placement creates an authoritative plant record and deducts its exact cost", () => {
+test("Studio plant placement creates an authoritative record using only its supplied combat profile", () => {
   const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "pumpkin", col: 2, row: 3, columns: 8, rows: 5
+    energy: 150, plants: [], type: "studio-guard", col: 2, row: 3, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 75, hp: 520 }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 75);
   assert.deepEqual(result.plant, {
-    type: "pumpkin", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
+    type: "studio-guard", col: 2, row: 3, hp: 520, alive: true, energyCost: 75
   });
 });
 
-test("mushroom placement uses the shared plant cost and health", () => {
+test("Studio energy-plant placement uses its authored cost and health", () => {
   const result = resolvePlantPlacement({
-    energy: 50, plants: [], type: "mushroom", col: 7, row: 4, columns: 8, rows: 5
+    energy: 50, plants: [], type: "studio-energy", col: 7, row: 4, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 50, hp: 85 }
   });
   assert.equal(result.ok, true);
   assert.equal(result.energy, 0);
@@ -47,13 +49,13 @@ test("mushroom placement uses the shared plant cost and health", () => {
 });
 
 test("placement rejects unknown plants, occupied cells, invalid coordinates and insufficient energy", () => {
-  const occupied = [{ type: "pumpkin", col: 1, row: 1, alive: true }];
+  const occupied = [{ type: "studio-guard", col: 1, row: 1, alive: true }];
   const cases = [
-    [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5 }, "UNKNOWN_PLANT_TYPE"],
-    [{ energy: 150, plants: occupied, type: "mushroom", col: 1, row: 1, columns: 8, rows: 5 }, "CELL_OCCUPIED"],
-    [{ energy: 150, plants: [], type: "pumpkin", col: 8, row: 0, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 150, plants: [], type: "pumpkin", col: 0, row: -1, columns: 8, rows: 5 }, "CELL_OUT_OF_BOUNDS"],
-    [{ energy: 74, plants: [], type: "pumpkin", col: 0, row: 0, columns: 8, rows: 5 }, "INSUFFICIENT_ENERGY"]
+    [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 1, hp: 1 } }, "UNKNOWN_PLANT_TYPE"],
+    [{ energy: 150, plants: occupied, type: "studio-energy", col: 1, row: 1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 50, hp: 85 } }, "CELL_OCCUPIED"],
+    [{ energy: 150, plants: [], type: "studio-guard", col: 8, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 150, plants: [], type: "studio-guard", col: 0, row: -1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
+    [{ energy: 74, plants: [], type: "studio-guard", col: 0, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "INSUFFICIENT_ENERGY"]
   ];
   for (const [input, reason] of cases) {
     const result = resolvePlantPlacement(input);
@@ -63,15 +65,16 @@ test("placement rejects unknown plants, occupied cells, invalid coordinates and 
 });
 
 test("a destroyed plant does not occupy its cell for a later placement", () => {
-  const plants = [{ type: "pumpkin", col: 2, row: 2, alive: false }];
+  const plants = [{ type: "studio-guard", col: 2, row: 2, alive: false }];
   const result = resolvePlantPlacement({
-    energy: 100, plants, type: "pumpkin", col: 2, row: 2, columns: 8, rows: 5
+    energy: 100, plants, type: "studio-guard", col: 2, row: 2, columns: 8, rows: 5,
+    customConfig: { plantingEnergyCost: 75, hp: 520 }
   });
   assert.equal(result.ok, true);
 });
 
 test("manual uprooting refunds the recorded planting cost, including above the pickup cap", () => {
-  const plant = { type: "pumpkin", alive: true, energyCost: 75 };
+  const plant = { type: "studio-guard", alive: true, energyCost: 75 };
   const result = resolvePlantUproot({ energy: 290, plant });
   assert.deepEqual(result, {
     ok: true, reason: "PLANT_UPROOTED", energy: 365, refund: 75
@@ -79,12 +82,12 @@ test("manual uprooting refunds the recorded planting cost, including above the p
 });
 
 test("uproot rejects destroyed plants, forged refunds and does not mutate its input", () => {
-  const plant = { type: "mushroom", alive: false, energyCost: 50 };
+  const plant = { type: "studio-energy", alive: false, energyCost: 50 };
   const snapshot = { ...plant };
   assert.equal(resolvePlantUproot({ energy: 100, plant }).reason, "INVALID_UPROOT_STATE");
   assert.deepEqual(plant, snapshot);
   assert.equal(
-    resolvePlantUproot({ energy: 100, plant: { type: "pumpkin", alive: true, energyCost: 999 } }).reason,
+    resolvePlantUproot({ energy: 100, plant: { type: "studio-guard", alive: true, energyCost: 999 } }).reason,
     "PLANT_COST_MISMATCH"
   );
 });
@@ -156,30 +159,30 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
   assert.match(scene, /resolveBiteAttack\(/);
 });
 
-test("lane blocker selection honors explicit defensive capability and chooses the nearest blocker", () => {
-  const otherPumpkin = { type: "pumpkin", row: 2, alive: true, id: "other-pumpkin" };
-  const pumpkin = { type: "pumpkin", row: 2, alive: true, id: "pumpkin" };
+test("lane blocker selection uses only Studio-authored defensive capability and chooses the nearest blocker", () => {
+  const otherGuard = { type: "studio-guard", row: 2, alive: true, id: "other-guard", studioPlant: { combat: { mode: "blocker" } } };
+  const guard = { type: "studio-guard", row: 2, alive: true, id: "guard", studioPlant: { combat: { mode: "blocker" } } };
   const result = selectLaneBlocker({
     plants: [
-      { plant: { type: "pumpkin", row: 2, alive: true, id: "far-pumpkin" }, localX: -2 },
-      { plant: { type: "mushroom", row: 2, alive: true }, localX: -0.5 },
-      { plant: { type: "hazelnut", row: 2, alive: true }, localX: -0.4 },
-      { plant: { type: "pineapple", row: 2, alive: true }, localX: -0.3 },
-      { plant: { type: "pumpkin", row: 1, alive: true }, localX: -0.25 },
-      { plant: { type: "pumpkin", row: 2, alive: false }, localX: -0.2 },
-      { plant: pumpkin, localX: -0.25 },
-      { plant: pumpkin, localX: -0.1 },
-      { plant: { type: "pumpkin", row: 2, alive: true }, localX: 0.2 }
+      { plant: { ...guard, id: "far-guard" }, localX: -2 },
+      { plant: { type: "studio-energy", row: 2, alive: true, studioPlant: { combat: { mode: "energy" } } }, localX: -0.5 },
+      { plant: { type: "studio-attacker", row: 2, alive: true, studioPlant: { combat: { mode: "projectile" } } }, localX: -0.4 },
+      { plant: { type: "unconfigured", row: 2, alive: true }, localX: -0.3 },
+      { plant: { type: "studio-guard", row: 1, alive: true, studioPlant: { combat: { mode: "blocker" } } }, localX: -0.25 },
+      { plant: { ...guard, alive: false }, localX: -0.2 },
+      { plant: guard, localX: -0.25 },
+      { plant: guard, localX: -0.1 },
+      { plant: { ...guard }, localX: 0.2 }
     ],
     row: 2,
     monsterLocalX: 0
   });
-  assert.equal(result, pumpkin);
+  assert.equal(result, guard);
   assert.equal(selectLaneBlocker({
-    plants: [{ plant: otherPumpkin, localX: -0.25 }],
+    plants: [{ plant: otherGuard, localX: -0.25 }],
     row: 2, monsterLocalX: 0
-  }), otherPumpkin);
-  const justPassed = { type: "pumpkin", row: 2, alive: true, id: "overlapped" };
+  }), otherGuard);
+  const justPassed = { ...guard, id: "overlapped" };
   assert.equal(selectLaneBlocker({
     plants: [{ plant: justPassed, localX: 3 }],
     row: 2, monsterLocalX: 0, maxOvershoot: 4
@@ -450,6 +453,12 @@ test("Studio plant profiles allow a new plant to use configured placement and it
   assert.deepEqual(uprooted, {
     ok: true, reason: "PLANT_UPROOTED", energy: 150, refund: 62
   });
+});
+
+test("the simulation kernel contains no built-in plant roster or plant-specific balance fallback", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(resolve(here, "../game/rules/combatSimulation.mjs"), "utf8");
+  assert.doesNotMatch(source, /PLANT_RULES|energyMushroom|pumpkin|pineapple|hazelnut|mango|snowThrower|fire-pepper/);
 });
 
 test("Studio placement rejects a missing or malformed custom combat profile", () => {
