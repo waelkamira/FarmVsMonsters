@@ -223,10 +223,8 @@ test("BattleScene uses rig muzzle attachments and skeletal attack/hurt hitboxes 
   assert.match(battleSceneSource, /studioProjectileHitsMonster/);
   assert.match(battleSceneSource, /getStudioRigHitboxWorld/);
 });
-test("Studio asset form persists the visual rig profile", () => {
-  assert.match(studioSource, /import RigEditor from "\.\/RigEditor\.jsx"/);
-  assert.match(studioSource, /rigProfile:JSON\.stringify\(rigProfile\)/);
-  assert.match(studioSource, /<RigEditor profile=\{rigProfile\}/);
+test("Studio no longer exposes the Cutout Rig editor or submits rig profiles", () => {
+  assert.doesNotMatch(studioSource, /RigEditor|rigProfile:JSON\.stringify/);
 });
 test("testing catalogs include the referenced rig bitmap assets", () => {
   assert.match(routeSource, /serializeRigParts/);
