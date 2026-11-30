@@ -31,3 +31,13 @@ test("FX profile survives asset snapshots, restoration and cloning",()=>{
  const cloned=cloneStudioAsset(asset,"plant-b","Plant B");
  assert.deepEqual(cloned.fxProfile,asset.fxProfile);
 });
+
+test("BattleScene consumes saved FX profiles on combat and projectile events",()=>{
+ const battle=readFileSync(new URL("../game/scenes/BattleScene.js",import.meta.url),"utf8");
+ assert.ok(battle.includes('import { playFxKitProfileEffect } from "../fxkit/battleAdapter.mjs"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "fire"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "hit"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "death"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "impact"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "trail"'));
+});
