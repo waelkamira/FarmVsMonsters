@@ -58,8 +58,8 @@ export default function StageReleaseReviewPage(){
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  const draft=data?.draft||{},published=data?.published||{};
  const plants=draft.plants||[],monsters=draft.monsters||[];
- const plantCatalog=useMemo(()=>new Map((data?.plantCatalog?.plants||[]).flatMap(x=>[[x.id,x],[String(x.id).replace(/-level-\d+$/,""),x]])),[data]);
- const monsterCatalog=useMemo(()=>new Map((data?.monsterCatalog?.monsters||[]).flatMap(x=>[[x.id,x],[String(x.id).replace(/-level-\d+$/,""),x]])),[data]);
+ const plantCatalog=useMemo(()=>new Map((data?.plantCatalog?.plants||[]).map(x=>[x.id,x])),[data]);
+ const monsterCatalog=useMemo(()=>new Map((data?.monsterCatalog?.monsters||[]).map(x=>[x.id,x])),[data]);
  const visiblePlants=plants.filter(x=>x.visible!==false&&x.enabled!==false),activeMonsters=monsters.filter(x=>x.enabled!==false);
  const waves=useMemo(()=>[...new Set(monsters.map(x=>Number(x.wave)||1))].sort((a,b)=>a-b),[monsters]);
  const changes=useMemo(()=>{
