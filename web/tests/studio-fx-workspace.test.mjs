@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../app/studio/fx-kit/page.js", import.meta.url), "utf8");
+const standalonePage = readFileSync(new URL("../app/fx-studio/page.js", import.meta.url), "utf8");
+const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const frame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 const assetPage = readFileSync(new URL("../app/studio/assets/[id]/page.js", import.meta.url), "utf8");
@@ -17,7 +19,9 @@ const sourceProfilesData = readFileSync(new URL("../game/fxkit/data/fx_profiles.
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
   assert.ok(studio.includes('href="/fx-studio"'));
-  assert.ok(page.includes("FxStudioFrame"));
+  assert.ok(page.includes("redirect(\"/fx-studio\""));
+  assert.ok(standalonePage.includes("FxStudioWorkspace"));
+  assert.ok(workspace.includes("رفع شخصية جديدة"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
   assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
   assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
@@ -25,6 +29,8 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(assetPage.includes("/fx-studio?asset="));
   assert.ok(workspace.includes("رفع شخصية جديدة"));
   assert.ok(workspace.includes("طلب نشر الشخصية"));
+  assert.ok(workspace.includes("prepare-test"));
+  assert.ok(workspace.includes("set-fx-profile") || frame.includes("set-fx-profile"));
 });
 
 test("the original authoring surface keeps all primary controls and profile features", () => {
