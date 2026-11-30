@@ -3174,7 +3174,7 @@ export default class BattleScene extends Scene {
     const view = point.view;
     const sprite = view?.list?.find((child) =>
       child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
-    );
+    ) || view?.list?.find((child) => child?.active && child.anims);
     const frameWidth = Math.max(1, Number(sprite?.frame?.realWidth || sprite?.width) || Number(asset.rigProfile?.canvas?.width) || 160);
     const frameHeight = Math.max(1, Number(sprite?.frame?.realHeight || sprite?.height) || Number(asset.rigProfile?.canvas?.height) || 160);
     const scaleX = Math.abs((Number(sprite?.scaleX) || 1) * (Number(view?.scaleX) || 1));
@@ -3249,7 +3249,7 @@ export default class BattleScene extends Scene {
           if (isIdle && Math.random() > idleFactor) return;
           const sprite = view.list?.find((child) =>
             child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
-          );
+          ) || view.list?.find((child) => child?.active && child.anims);
           const frameWidth = Math.max(1, Number(sprite?.frame?.realWidth || sprite?.width) || Number(asset.rigProfile?.canvas?.width) || 160);
           const frameHeight = Math.max(1, Number(sprite?.frame?.realHeight || sprite?.height) || Number(asset.rigProfile?.canvas?.height) || 160);
           const scaleX = Math.abs((Number(sprite?.scaleX) || 1) * (Number(view.scaleX) || 0.5));
