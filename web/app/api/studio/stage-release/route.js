@@ -62,12 +62,12 @@ export async function GET(req){
   const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
   const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||null;
   const backgroundPublished=BUILTIN_BACKGROUND_PATHS.includes(backgroundPath)||Boolean(backgroundRecord);
-  const stagePlantIds=new Set((stage?.plants||[]).map(x=>canonicalAssetId(x.id)));
-  const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>canonicalAssetId(x.id)));
-  const plantRecords=(plantCatalog.plants||[]).filter(x=>stagePlantIds.has(canonicalAssetId(x.id)));
-  const monsterRecords=(monsterCatalog.monsters||[]).filter(x=>stageMonsterIds.has(canonicalAssetId(x.id)));
-  const plantIds=new Set((plantCatalog.plants||[]).map(x=>canonicalAssetId(x.id)));
-  const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>canonicalAssetId(x.id)));
+  const stagePlantIds=new Set((stage?.plants||[]).map(x=>String(x.id||"").toLowerCase()));
+  const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>String(x.id||"").toLowerCase()));
+  const plantRecords=(plantCatalog.plants||[]).filter(x=>stagePlantIds.has(String(x.id||"").toLowerCase()));
+  const monsterRecords=(monsterCatalog.monsters||[]).filter(x=>stageMonsterIds.has(String(x.id||"").toLowerCase()));
+  const plantIds=new Set((plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase()));
+  const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>String(x.id||"").toLowerCase()));
   return NextResponse.json({
    stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:RELEASE_BRANCH,
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
@@ -101,7 +101,7 @@ export async function POST(req){
   if(!monsters.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا وحوش مفعلة."},{status:409});
   const plantCatalog=await readJson("public/assets/studio-plant-catalog.json",{plants:[]});
   const monsterCatalog=await readJson("public/assets/studio-monster-catalog.json",{monsters:[]});
-  const plantIds=new Set(["mushroom","energy-mushroom","pumpkin","pumpkin-level-1","pineapple","pineapple-level-1","hazelnut","hazelnut-level-1","mango","mango-level-1","snow-thrower","snow-thrower-level-1",...(plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase())]);
+  const plantIds=new Set((plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase()));
   const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>String(x.id||"").toLowerCase()));
   const missingPlants=plants.map(x=>x.id).filter(id=>!plantIds.has(id));
   const missingMonsters=monsters.map(x=>x.id).filter(id=>!monsterIds.has(id));
