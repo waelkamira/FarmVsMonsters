@@ -19,7 +19,7 @@ import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
-import { sampleKeys, scalePose, moveOffsets } from "../fxkit/anim.mjs";
+import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3184,6 +3184,23 @@ export default class BattleScene extends Scene {
     const height = Math.max(32, frameHeight * scaleY);
     if (channel === "hit" && Number(profile.hit?.shake) > 0) {
       this.cameras.main.shake(140, Math.max(0, Math.min(0.03, Number(profile.hit.shake))));
+    }
+    if (channel === "hit" && sprite?.active && Number(profile.hit?.knockback) > 0) {
+      const base = { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY };
+      const referenceHeight = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+      this.tweens.addCounter({
+        from: 0, to: 1, duration: 260, ease: "Linear",
+        onUpdate: (tween) => {
+          if (!sprite.active) return;
+          const pose = scalePose(sampleKeys(HIT_KEYS, tween.getValue()), Math.max(0, Math.min(3, Number(profile.hit.knockback))));
+          sprite.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+          sprite.setRotation(base.rotation + pose.r * Math.PI / 180);
+          sprite.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+        },
+        onComplete: () => {
+          if (sprite.active) sprite.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+        }
+      });
     }
     return playFxKitProfileEffect(this.effectDirector, profile, channel, {
       ...point, x, y,
