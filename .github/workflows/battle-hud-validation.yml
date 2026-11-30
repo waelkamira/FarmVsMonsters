@@ -39,7 +39,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Lint changed gameplay and Studio files
-        run: npx eslint game/scenes/BattleScene.js game/scenes/BattleHudButtons.js tests/battle-hud-buttons-layout.test.mjs tests/wood-frame-inventory.test.mjs app/studio/ProjectileTrajectoryEditor.jsx app/studio/RigEditor.jsx app/studio/page.js app/studio/assets/[id]/page.js game/studio/plantProfiles.mjs tests/studio-ui-layout.test.mjs tests/studio-plant-projectile-profile.test.mjs tests/studio-asset-detail-actions.test.mjs
+        run: npx eslint game/scenes/BattleScene.js game/scenes/BattleHudButtons.js tests/battle-hud-buttons-layout.test.mjs tests/wood-frame-inventory.test.mjs app/studio/ProjectileTrajectoryEditor.jsx app/studio/page.js app/studio/assets/[id]/page.js game/studio/plantProfiles.mjs tests/studio-ui-layout.test.mjs tests/studio-plant-projectile-profile.test.mjs tests/studio-asset-detail-actions.test.mjs
       - name: Verify centralized battle HUD layout
         run: node --test tests/battle-hud-buttons-layout.test.mjs
       - name: Verify battle HUD integration regressions
