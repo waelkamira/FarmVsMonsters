@@ -998,7 +998,7 @@ function __boot() {
 (function(){
   function go(){ try { __boot(); } catch (e) { document.getElementById("err").style.display = "block"; document.getElementById("err").textContent = "خطأ: " + e.message; console.error(e); } }
   if (typeof Phaser !== "undefined") return go();
-  var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"; s.onload = go;
+  var s = document.createElement("script"); s.src = "/api/fx-kit/phaser"; s.onload = go;
   s.onerror = function(){ document.getElementById("err").style.display = "block"; }; document.head.appendChild(s);
 })();
 </script>
