@@ -32,14 +32,11 @@ export function resolvePlantPlacement({
   if (!validEnergy(energy) || !Array.isArray(plants)) {
     return { ok: false, reason: "INVALID_PLACEMENT_STATE" };
   }
-  const config = PLANT_RULES[type] || (
-    Number.isFinite(customConfig?.plantingEnergyCost) &&
+  const validCustomConfig = Number.isFinite(customConfig?.plantingEnergyCost) &&
     customConfig.plantingEnergyCost >= 0 &&
     Number.isFinite(customConfig?.hp) &&
-    customConfig.hp > 0
-      ? customConfig
-      : null
-  );
+    customConfig.hp > 0;
+  const config = validCustomConfig ? customConfig : (PLANT_RULES[type] || null);
   if (!config) return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
   if (
     !Number.isInteger(col) || !Number.isInteger(row) ||
@@ -75,8 +72,11 @@ export function resolvePlantUproot({ energy, plant } = {}) {
   if (!validEnergy(energy) || !plant || plant.alive !== true) {
     return { ok: false, reason: "INVALID_UPROOT_STATE" };
   }
-  const configuredCost = PLANT_RULES[plant.type]?.plantingEnergyCost ??
-    (Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null);
+  const studioCost = plant.combatConfig?.plantingEnergyCost;
+  const configuredCost = Number.isFinite(studioCost) && studioCost >= 0
+    ? studioCost
+    : PLANT_RULES[plant.type]?.plantingEnergyCost ??
+      (Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null);
   if (!Number.isFinite(configuredCost)) {
     return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
   }
