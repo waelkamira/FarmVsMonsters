@@ -43,5 +43,8 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "trail"'));
  assert.ok(battle.includes('"studio-fx-projectile-" + variant + "-" + entry.id'));
  assert.ok(battle.includes("fxProjectile.speed"));
- assert.ok(battle.includes("fxProjectile.arc"));\n assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));\n assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
+ assert.ok(battle.includes("fxProjectile.arc"));
+ assert.ok(battle.includes("projectileSpin: Number(fxProjectile.spin) || 0"));
+ assert.ok(battle.includes('fxProjectile.source !== "none"'));
+ assert.ok(battle.includes("this.load.image(fxProjectileTextureKey, fxProjectile.custom)"));\n assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));\n assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
 });
