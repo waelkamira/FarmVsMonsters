@@ -3440,6 +3440,7 @@ export default class BattleScene extends Scene {
         sprite.play(animationKey);
         if (key === "monster-01-bite") {
           const attackTuning = resolveFxKitAttackRuntime(monster.studioMonster.fxProfile?.profile);
+          if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
           const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
           if (attackTuning.durationMs && baseAnimationDuration > 0) {
             sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
