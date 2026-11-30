@@ -901,12 +901,8 @@ export default class BattleScene extends Scene {
 
     const polygon = this.cellPolygon(col, row);
     const occupied = this.plants.some((plant) => plant.alive && plant.col === col && plant.row === row);
-    const configs = {
-      mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG,
-      pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG,
-      "snow-thrower": SNOW_THROWER_CONFIG
-    };
-    const config = configs[this.selectedPlant];
+    const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
+    const config = studioPlant ? { cost: Number(studioPlant.combat?.energyCost) || 0 } : null;
     const canPlant = Boolean(
       !occupied &&
       config &&
@@ -2364,9 +2360,11 @@ export default class BattleScene extends Scene {
       return;
     }
     if (!this.selectedPlant) { this.setMessage("Choose a plant card first."); return; }
-    const plantConfigs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
     const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
-    const plantConfig = plantConfigs[this.selectedPlant] || (studioPlant ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null);
+    const plantConfig = studioPlant ? {
+      cost: Number(studioPlant.combat?.energyCost) || 0,
+      seedPacketRechargeMs: Number(studioPlant.combat?.cooldownMs) || 0
+    } : null;
     if (this.getSeedPacketCooldownRemaining(this.selectedPlant) > 0) {
       this.setMessage("This seed packet is recharging. Wait for it to recover.");
       return;
@@ -2471,7 +2469,7 @@ export default class BattleScene extends Scene {
   plantSelected(col, row, type, returnPosition = null) {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) && !studioPlant) return;
+    if (!studioPlant) return;
     const stagePlantEntry = this.stagePlantEntries.find(entry => (canonicalPlantId(entry.id)) === type);
     if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
       this.setMessage(stagePlantEntry
@@ -2504,20 +2502,19 @@ export default class BattleScene extends Scene {
       return;
     }
     this.recordCombatEvent("plant_placed", { type, col, row });
-    const configs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
-    const studioProfile = studioPlant?.combat;
-    const config = configs[type] || (studioProfile ? {
-      cost: studioProfile.energyCost,
-      plantingEnergyCost: studioProfile.energyCost,
-      seedPacketRechargeMs: studioProfile.cooldownMs,
-      hp: studioProfile.hp,
-      cooldownMs: studioProfile.cooldownMs,
-      projectileDamage: studioProfile.damage,
-      projectileSpeed: studioProfile.projectileSpeed,
-      projectileCollisionRadius: studioProfile.projectileCollisionRadius,
-      productionInterval: studioProfile.energyIntervalMs,
-      energy: studioProfile.energyAmount
-    } : null);
+    const studioProfile = studioPlant.combat;
+    const config = {
+      cost: Number(studioProfile.energyCost) || 0,
+      plantingEnergyCost: Number(studioProfile.energyCost) || 0,
+      seedPacketRechargeMs: Number(studioProfile.cooldownMs) || 0,
+      hp: Number(studioProfile.hp) || 1,
+      cooldownMs: Number(studioProfile.cooldownMs) || 0,
+      projectileDamage: Number(studioProfile.damage) || 0,
+      projectileSpeed: Number(studioProfile.projectileSpeed) || 0,
+      projectileCollisionRadius: Number(studioProfile.projectileCollisionRadius) || 24,
+      productionInterval: Number(studioProfile.energyIntervalMs) || 0,
+      energy: Number(studioProfile.energyAmount) || 0
+    };
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
@@ -2543,11 +2540,10 @@ export default class BattleScene extends Scene {
       ...placement.plant,
       x, y,
       cooldown: 0,
-      productionTimer: type === "mushroom" || studioProfile?.mode === "energy" ? config.productionInterval : undefined,
+      productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
-      ...(studioPlant ? { studioPlant } : {}),
-      view: type === "mushroom" ? this.drawEnergyMushroom(x, y, row)
-        : this.drawCatalogPlant(type, x, y, row)
+      studioPlant,
+      view: this.drawCatalogPlant(type, x, y, row)
     };
     const idleProfile = getPlantAnimationProfile(type)?.idle;
     if (plant.view?.active && idleProfile?.loop) {
@@ -2558,7 +2554,7 @@ export default class BattleScene extends Scene {
     this.plants.push(plant);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
-    if (type === "pumpkin") this.hasPlantedDefender = true;
+    if (studioProfile.mode === "blocker" || studioProfile.blocksMonsters === true) this.hasPlantedDefender = true;
     this.playPlantSound();
     this.updateEmergencyMode();
 
@@ -2945,15 +2941,6 @@ export default class BattleScene extends Scene {
     for (const plant of this.plants) {
       if (!plant.alive) continue;
       this.updatePlantIdleMotion(plant, deltaMs);
-      if (plant.type === "mushroom") {
-        plant.productionTimer -= delta;
-        if (plant.productionTimer <= 0) {
-          plant.productionTimer += MUSHROOM_CONFIG.productionInterval;
-          this.spawnMushroomEnergy(plant);
-        }
-        continue;
-      }
-      if (plant.type === "pumpkin") continue;
       const studioProfile = plant.studioPlant?.combat || null;
       if (studioProfile?.mode === "blocker") continue;
       if (studioProfile?.mode === "energy") {
@@ -2964,13 +2951,11 @@ export default class BattleScene extends Scene {
         }
         continue;
       }
-      const configs = { pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
-      const config = configs[plant.type] || (studioProfile ? {
-        cooldownMs: studioProfile.cooldownMs,
-        cooldown: studioProfile.cooldownMs,
-        range: studioProfile.range,
-        projectileDamage: studioProfile.damage
-      } : null);
+      const config = studioProfile ? {
+        cooldownMs: Number(studioProfile.cooldownMs) || 0,
+        range: Number(studioProfile.range) || GRID_WIDTH,
+        projectileDamage: Number(studioProfile.damage) || 0
+      } : null;
       if (!config) continue;
       // Recover safely if a plant was created by an older or partial runtime
       // state that did not initialize its firing timer.
@@ -5172,7 +5157,7 @@ export default class BattleScene extends Scene {
     this.updateEmergencyMode();
   }
 
-  livingPlantCount() { return this.plants.filter((p) => p.alive && p.type === "pumpkin").length; }
+  livingPlantCount() { return this.plants.filter((p) => p.alive && (p.studioPlant?.combat?.mode === "blocker" || p.studioPlant?.combat?.blocksMonsters === true)).length; }
 
   updateEmergencyMode() {
     const active = this.hasPlantedDefender && this.livingPlantCount() === 0;
