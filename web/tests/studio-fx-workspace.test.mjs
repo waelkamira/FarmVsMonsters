@@ -13,6 +13,7 @@ const atlasRoute = readFileSync(new URL("../app/api/fx-kit/sample-atlas/route.js
 const unitsData = readFileSync(new URL("../public/fx-kit/data/units.json", import.meta.url), "utf8");
 const atlasData = readFileSync(new URL("../public/fx-kit/data/atlas.json", import.meta.url), "utf8");
 const profilesData = readFileSync(new URL("../public/fx-kit/data/fx_profiles.json", import.meta.url), "utf8");
+const sourceProfilesData = readFileSync(new URL("../game/fxkit/data/fx_profiles.json", import.meta.url), "utf8");
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
   assert.ok(studio.includes('href="/studio/fx-kit"'));
@@ -39,6 +40,8 @@ test("the editor uses the app-bundled Phaser runtime, not a second Phaser 4 bund
   assert.ok(unitsData.includes("Froglet Bubble Popper"));
   assert.ok(atlasData.includes("u001_01_froglet_bubble_popper"));
   assert.equal(JSON.parse(profilesData).version, 1);
+  assert.equal(Object.keys(JSON.parse(profilesData).profiles).length, 10);
+  assert.deepEqual(JSON.parse(sourceProfilesData), JSON.parse(profilesData));
 });
 
 test("FX profiles are persisted to the authenticated Studio asset draft", () => {
