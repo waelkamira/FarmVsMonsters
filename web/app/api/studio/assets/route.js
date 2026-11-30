@@ -143,52 +143,42 @@ async function beginProductionRelease(token,id,operation,baseBranch,asset){
  await githubCreateReleaseBranch(token,baseBranch,releaseBranch);
  return {branch:releaseBranch,marker,fingerprint,pr:null};
 }
-async function finishProductionRelease(token,release,{baseBranch,title,body,asset,operation}){
+async function finishProductionRelease(token,release,{baseBranch,title,body,asset}){
  const pr=release.pr||await githubCreateReleasePullRequest(token,{branch:release.branch,base:baseBranch,title,body:body+String.fromCharCode(10)+String.fromCharCode(10)+release.marker,marker:release.marker});
  if(!pr.branch||pr.branch!==release.branch)throw Object.assign(new Error("Release PR head does not match the prepared release branch; no registry state was recorded."),{code:"STUDIO_RELEASE_BRANCH_MISMATCH"});
  if(pr.merged){
   const productionDocument=await githubGetDocument(REGISTRY_PATH,token,baseBranch);
   const productionRegistry=productionDocument?JSON.parse(productionDocument.content):{assets:[],deletedAssetIds:[]};
-  const verified=operation==="delete"
-   ?findAssetDeletionTombstone(productionRegistry,asset.id)?.releaseRequest?.number===pr.number
-   :Boolean(productionRegistry.assets?.some((item)=>item.id===asset.id&&releaseAssetFingerprint(item)===release.fingerprint));
+  const verified=findAssetDeletionTombstone(productionRegistry,asset.id)?.releaseRequest?.number===pr.number;
   if(!verified)throw Error("A previous release PR was merged without its matching registry state. Automatic finalization was blocked; manual repair is required.");
-  return {number:pr.number,url:pr.url,branch:pr.branch,state:"merged",operation,fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
+  return {number:pr.number,url:pr.url,branch:pr.branch,state:"merged",operation:"delete",fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
  }
  if(pr.state!=="open")throw Error("The release PR is not open; registry state was not finalized.");
  let nodeId=pr.nodeId,draft=pr.draft;
  if(!nodeId){const detail=await githubGetPullRequest(pr.number,token);nodeId=detail?.nodeId;draft=detail?.draft;}
  if(!nodeId)throw Error("GitHub did not return the release PR node ID.");
  if(!draft){await githubConvertPullRequestToDraft(token,nodeId);draft=true;}
- const releaseRequest={number:pr.number,url:pr.url,branch:pr.branch,state:"open",operation,fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
- await writeProductionRegistryRelease(token,pr.branch,asset,releaseRequest,operation);
+ const releaseRequest={number:pr.number,url:pr.url,branch:pr.branch,state:"open",operation:"delete",fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
+ await writeProductionRegistryRelease(token,pr.branch,asset,releaseRequest);
  const stagedDocument=await githubGetDocument(REGISTRY_PATH,token,pr.branch);
  const stagedRegistry=stagedDocument?JSON.parse(stagedDocument.content):{assets:[],deletedAssetIds:[]};
- const staged=operation==="delete"
-  ?findAssetDeletionTombstone(stagedRegistry,asset.id)?.releaseRequest?.number===pr.number
-  :stagedRegistry.assets?.some((item)=>item.id===asset.id&&item.releaseRequest?.number===pr.number&&releaseAssetFingerprint(item)===release.fingerprint);
+ const staged=findAssetDeletionTombstone(stagedRegistry,asset.id)?.releaseRequest?.number===pr.number;
  if(!staged)throw Error("The release registry change could not be verified on the PR head; the PR remains draft and cannot be merged.");
  if(draft)await githubMarkPullRequestReady(token,nodeId);
  return releaseRequest;
 }
-async function writeProductionRegistryRelease(token,branch,asset,releaseRequest,operation){
+async function writeProductionRegistryRelease(token,branch,asset,releaseRequest){
  const document=await githubGetDocument(REGISTRY_PATH,token,branch);
  const registry=document?JSON.parse(document.content):{version:1,assets:[],deletedAssetIds:[]};
  registry.assets=Array.isArray(registry.assets)?registry.assets:[];
  registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];
- const index=registry.assets.findIndex((item)=>item.id===asset.id);
- if(operation==="delete"){
-  registry.assets=registry.assets.filter((item)=>item.id!==asset.id);
-  const tombstone={id:asset.id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:asset.deletedAt||releaseRequest.requestedAt||new Date().toISOString(),releaseRequest:{...releaseRequest,operation:"delete"}};
-  const oldIndex=registry.deletedAssetIds.findIndex((entry)=>typeof entry==="string"?entry===asset.id:entry?.id===asset.id);
-  if(oldIndex>=0)registry.deletedAssetIds[oldIndex]=tombstone;else registry.deletedAssetIds.push(tombstone);
- }else{
-  const pending={...asset,status:"approved",releaseRequest:{...releaseRequest,operation:"publish",state:"open"}};
-  if(index>=0)registry.assets[index]={...registry.assets[index],...pending};else registry.assets.push(pending);
- }
+ registry.assets=registry.assets.filter((item)=>item.id!==asset.id);
+ const tombstone={id:asset.id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:asset.deletedAt||releaseRequest.requestedAt||new Date().toISOString(),releaseRequest:{...releaseRequest,operation:"delete"}};
+ const oldIndex=registry.deletedAssetIds.findIndex((entry)=>typeof entry==="string"?entry===asset.id:entry?.id===asset.id);
+ if(oldIndex>=0)registry.deletedAssetIds[oldIndex]=tombstone;else registry.deletedAssetIds.push(tombstone);
  const content=JSON.stringify(registry,null,2)+"\n";
  if(document?.content===content)return;
- await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record "+operation+" request for "+asset.id,token,branch,document?.sha??null);
+ await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record delete request for "+asset.id,token,branch,document?.sha??null);
 }
 async function removeLocalAssetManifestReferences(assetPaths){
   const target=path.join(process.cwd(),"public/assets/asset-manifest.json");
@@ -716,7 +706,6 @@ export async function PATCH(req){
      title:"Remove Studio asset "+id,
      body:"Remove the published Studio asset and its unshared dependencies after stage and asset reference checks.",
      asset:deletionPlan.asset,
-     operation:"delete"
     })
    });
    return NextResponse.json({success:true,operation:result.operation,deletedId:id,finalized:result.finalized,alreadyDeleted:result.alreadyDeleted,status:result.finalized?"archived":"published",releaseRequest:result.releaseRequest,message:result.finalized?productionDeletionMessages.finalized:productionDeletionMessages.requestAccepted},{status:result.finalized?200:202});
