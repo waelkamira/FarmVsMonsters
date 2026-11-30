@@ -3160,14 +3160,33 @@ export default class BattleScene extends Scene {
   playFxKitProfileEffect(asset, channel, point = {}) {
     const profile = asset?.fxProfile?.profile;
     if (!profile || !this.effectDirector) return false;
-    const scale = Number(point.view?.scaleY) || 0.5;
-    const height = Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * scale);
+    const view = point.view;
+    const sprite = view?.list?.find((child) =>
+      child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
+    );
+    const frameWidth = Math.max(1, Number(sprite?.frame?.realWidth || sprite?.width) || Number(asset.rigProfile?.canvas?.width) || 160);
+    const frameHeight = Math.max(1, Number(sprite?.frame?.realHeight || sprite?.height) || Number(asset.rigProfile?.canvas?.height) || 160);
+    const scaleX = Math.abs((Number(sprite?.scaleX) || 1) * (Number(view?.scaleX) || 1));
+    const scaleY = Math.abs((Number(sprite?.scaleY) || 1) * (Number(view?.scaleY) || 0.5));
+    const originX = Number.isFinite(sprite?.originX) ? sprite.originX : 0.5;
+    const originY = Number.isFinite(sprite?.originY) ? sprite.originY : 1;
+    let x = point.x, y = point.y;
+    if (view?.active && channel === "fire" && Number.isFinite(profile.muzzle?.x) && Number.isFinite(profile.muzzle?.y)) {
+      x = view.x + (profile.muzzle.x - originX * frameWidth) * scaleX;
+      y = view.y + (profile.muzzle.y - originY * frameHeight) * scaleY;
+    } else if (view?.active && channel === "dust") {
+      const dust = profile.dust || {};
+      const anchorX = Number.isFinite(dust.ax) ? dust.ax : originX;
+      const anchorY = Number.isFinite(dust.ay) ? dust.ay : originY;
+      x = view.x + (anchorX - originX) * frameWidth * scaleX;
+      y = view.y + (anchorY - originY) * frameHeight * scaleY;
+    }
+    const height = Math.max(32, frameHeight * scaleY);
     return playFxKitProfileEffect(this.effectDirector, profile, channel, {
-      ...point,
-      depth: Number.isFinite(point.depth) ? point.depth : (Number(point.view?.depth) || 0) + 1,
+      ...point, x, y,
+      depth: Number.isFinite(point.depth) ? point.depth : (Number(view?.depth) || 0) + 1,
       facing: point.facing === -1 ? -1 : 1,
-      height,
-      assetId: asset.id
+      height, assetId: asset.id
     });
   }
 
@@ -3194,11 +3213,23 @@ export default class BattleScene extends Scene {
         loop: true,
         callback: () => {
           if (!entity?.alive || !view?.active) { event.remove(); return; }
-          const height = Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * (Number(view.scaleY) || 0.5));
+          const sprite = view.list?.find((child) =>
+            child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
+          );
+          const frameWidth = Math.max(1, Number(sprite?.frame?.realWidth || sprite?.width) || Number(asset.rigProfile?.canvas?.width) || 160);
+          const frameHeight = Math.max(1, Number(sprite?.frame?.realHeight || sprite?.height) || Number(asset.rigProfile?.canvas?.height) || 160);
+          const scaleX = Math.abs((Number(sprite?.scaleX) || 1) * (Number(view.scaleX) || 0.5));
+          const scaleY = Math.abs((Number(sprite?.scaleY) || 1) * (Number(view.scaleY) || 0.5));
+          const originX = Number.isFinite(sprite?.originX) ? sprite.originX : 0.5;
+          const originY = Number.isFinite(sprite?.originY) ? sprite.originY : 1;
+          const height = Math.max(32, frameHeight * scaleY);
           for (const emitter of smoke.emitters.slice(0, 6)) {
-            const x = view.x + (Number(emitter.x || 0.5) - 0.5) * height * 0.5;
-            const y = view.y - (1 - Number(emitter.y || 0.8)) * height;
-            this.playFxKitProfileEffect(asset, "smoke", { x, y, view, facing, depth: (Number(view.depth) || 0) + 1 });
+            const localX = (Number(emitter.x ?? 0.5) - originX) * frameWidth * scaleX;
+            const localY = (Number(emitter.y ?? 0.8) - originY) * frameHeight * scaleY;
+            const angle = Number(view.rotation) || 0;
+            const x = view.x + localX * Math.cos(angle) - localY * Math.sin(angle);
+            const y = view.y + localX * Math.sin(angle) + localY * Math.cos(angle);
+            this.playFxKitProfileEffect(asset, "smoke", { x, y, view, facing, depth: (Number(view.depth) || 0) + 1, height });
           }
         }
       });
