@@ -251,7 +251,7 @@ test("Studio reads drafts from the working branch while players read the release
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
 });
 
-test("stage editing remains a local draft and publishes directly after the dedicated review gate",()=>{
+test("stage editing remains a local draft and review syncs only to the Studio source branch",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const manager=read("app/studio/StageRosterManager.jsx");
  const release=read("app/api/studio/stage-release/route.js");
@@ -259,19 +259,17 @@ test("stage editing remains a local draft and publishes directly after the dedic
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
- assert.doesNotMatch(manager,/إنشاء طلب إصدار ثم اعتماده/);
- assert.doesNotMatch(manager,/onClick=\{publishStage\}/);
  assert.match(manager,/حفظ مسودة محلية/);
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
- assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
- assert.match(release,/method:"PUT"/);
- assert.match(release,/branch:RELEASE_BRANCH/);
- assert.match(release,/body\.expectedReleaseSha/);
- assert.match(release,/release\.sha!==body\.expectedReleaseSha/);
+ assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
+ assert.ok(release.includes('branch:"studio/assets"'));
+ assert.doesNotMatch(release,/method:"PUT"/);
+ assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
+ assert.doesNotMatch(release,/expectedReleaseSha/);
  assert.doesNotMatch(release,/refs\/heads\//);
  assert.doesNotMatch(release,/\/pulls/);
- assert.match(review,/لا تضغط زر النشر إلا بعد حفظ التعديلات ولعب المرحلة بنفسك/);
+ assert.match(review,/لا تزامن المرحلة إلا بعد حفظ التعديلات ولعبها بنفسك/);
  assert.match(reviewPage,/<Suspense/);
  assert.match(review,/لقد لعبت المرحلة بنفسي/);
  assert.match(review,/راجعت كل البيانات والتغييرات أعلاه/);
@@ -289,13 +287,14 @@ test("stage playtest is restricted to the configured visible roster instead of e
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured[\s\S]*?this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)\.map/);
 });
 
-test("stage draft saves are separate from release catalog validation",()=>{
+test("stage draft saves are separate from Studio source sync validation",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
- assert.match(release,/studio-plant-catalog\.json/);
+ assert.ok(release.includes("studioAssetRegistry.json"));
  assert.match(release,/missingPlants/);
+ assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
 });
 
 
@@ -311,10 +310,12 @@ test("stage preview and player battle use the same stage-specific seed loadout a
  assert.doesNotMatch(battle,/stagePlantEntries\.filter\(entry => this\.isStudioPlaytest \|\| entry\.unlocked !== false\)/);
 });
 
-test("release submission requires production-ready plant and monster catalog entries",()=>{
+test("stage source sync validates Studio registry plant and monster entries",()=>{
  const route=read("app/api/studio/stage-release/route.js");
- assert.match(route,/studio-plant-catalog\.json/);
- assert.match(route,/studio-monster-catalog\.json/);
+ assert.ok(route.includes("studioAssetRegistry.json"));
+ const post=route.slice(route.indexOf("export async function POST(req)"));
+ assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(route,/missingPlants/);
  assert.match(route,/missingMonsters/);
 });
@@ -339,14 +340,18 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 });
 
 
-test("stage release API verifies production catalog references before direct publication",()=>{
+test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
- assert.match(release,/studio-plant-catalog\.json/);
- assert.match(release,/studio-monster-catalog\.json/);
+ assert.ok(release.includes("studioAssetRegistry.json"));
+ const post=release.slice(release.indexOf("export async function POST(req)"));
+ assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
- assert.match(release,/published:true/);
  assert.match(release,/confirmedTested/);
+ assert.ok(release.includes("studio/assets"));
+ assert.doesNotMatch(release,/published:true/);
+ assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
 });
 
 
