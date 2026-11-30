@@ -323,10 +323,13 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 });
 
 
-test("stage release API verifies production catalog references before direct publication",()=>{
+test("stage release validates plants and monsters only against their Studio catalogs",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(release,/studio-plant-catalog\.json/);
  assert.match(release,/studio-monster-catalog\.json/);
+ assert.match(release,/const plantIds=new Set\(\(plantCatalog\.plants\|\|\[\]\)\.map\(x=>canonicalAssetId\(x\.id\)\)\)/);
+ assert.match(release,/const monsterIds=new Set\(\(monsterCatalog\.monsters\|\|\[\]\)\.map\(x=>canonicalAssetId\(x\.id\)\)\)/);
+ assert.doesNotMatch(release,/new Set\(\["mushroom"|"energy-mushroom"|"pumpkin-level-1"|"snow-thrower-level-1"/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
  assert.match(release,/published:true/);
