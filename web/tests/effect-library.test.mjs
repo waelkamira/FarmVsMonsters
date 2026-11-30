@@ -94,13 +94,13 @@ test("validateEffectSelection accepts good input and rejects bad input with an A
   }
 });
 
-test("studio entries use their own list; built-in plants use defaults; others get none", () => {
+test("only Studio entries supply plant and monster effect assignments", () => {
   assert.deepEqual(resolveAssignedEffectIds({ studioEntry: { effects: ["burn", "ghost"] } }), ["burn"]);
   assert.deepEqual(resolveAssignedEffectIds({ studioEntry: { effects: [] }, builtinPlantType: "snow-thrower" }), []);
-  assert.deepEqual(resolveAssignedEffectIds({ builtinPlantType: "snow-thrower" }), ["freeze"]);
+  assert.deepEqual(resolveAssignedEffectIds({ builtinPlantType: "snow-thrower" }), []);
   assert.deepEqual(resolveAssignedEffectIds({ studioEntry: {} }), []);
   assert.deepEqual(resolveAssignedEffectIds({ builtinPlantType: "mushroom" }), []);
-  for (const ids of Object.values(DEFAULT_PLANT_EFFECTS)) for (const id of ids) assert.ok(getEffect(id));
+  assert.deepEqual(DEFAULT_PLANT_EFFECTS, {});
 });
 
 test("effectsForTrigger and listEffects filter by trigger and target type", () => {
