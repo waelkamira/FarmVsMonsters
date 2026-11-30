@@ -225,7 +225,7 @@ function drawTarget(ctx, cx, cy, effect, elapsed) {
  * ينشئ معاينة. يعيد { start, stop, replay }.
  * options: { loop = true, loopGapMs = 700, seed = 7, targetRenderer }
  */
-export function createEffectPreview(canvas, effect, { loop = true, loopGapMs = 700, seed = 7, targetRenderer = null } = {}) {
+export function createEffectPreview(canvas, effect, { loop = true, loopGapMs = 700, seed = 7, targetRenderer = null, effectOrigin = null } = {}) {
   const ctx = canvas.getContext("2d");
   let raf = 0;
   let startedAt = 0;
@@ -234,8 +234,9 @@ export function createEffectPreview(canvas, effect, { loop = true, loopGapMs = 7
 
   const prepare = (runSeed) => {
     const rnd = seeded(runSeed);
-    const cx = canvas.width / 2;
-    const cy = canvas.height * 0.58;
+    const origin = typeof effectOrigin === "function" ? effectOrigin(canvas) : effectOrigin;
+    const cx = Number.isFinite(origin?.x) ? origin.x : canvas.width / 2;
+    const cy = Number.isFinite(origin?.y) ? origin.y : canvas.height * 0.58;
     instances = effect.layers.map((layer) => buildLayerInstance(layer, rnd, cx, cy)).filter(Boolean);
     total = Math.max(...effect.layers.map((l) => (l.delay || 0) + (l.life || l.ms || 0)), 400);
   };
@@ -251,8 +252,11 @@ export function createEffectPreview(canvas, effect, { loop = true, loopGapMs = 7
     bg.addColorStop(1, "#1d2a1c");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (typeof targetRenderer === "function") targetRenderer(ctx, cx, cy, effect, elapsed);
-    else drawTarget(ctx, cx, cy, effect, elapsed);
+    const origin = typeof effectOrigin === "function" ? effectOrigin(canvas) : effectOrigin;
+    const effectX = Number.isFinite(origin?.x) ? origin.x : cx;
+    const effectY = Number.isFinite(origin?.y) ? origin.y : cy;
+    if (typeof targetRenderer === "function") targetRenderer(ctx, cx, cy, effect, elapsed, { x: effectX, y: effectY });
+    else drawTarget(ctx, effectX, effectY, effect, elapsed);
     for (const inst of instances) {
       const t = (elapsed - inst.delay) / inst.life;
       if (t >= 0 && t <= 1) inst.draw(ctx, t);
