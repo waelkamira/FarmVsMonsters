@@ -44,13 +44,6 @@ export const CAMPAIGN_PROGRESS_KEY = "farmVsMonsters.campaignProgress.v1";
 export function loadUnlockedStage(_storage) { return 1; }
 export const STARTING_PLANT_IDS = Object.freeze([]);
 export const CAMPAIGN_PLANT_REWARDS = Object.freeze({});
-function readCampaignProgress(storage) {
-  if (!storage || typeof storage.getItem !== "function") return {};
-  try {
-    const data = JSON.parse(storage.getItem(CAMPAIGN_PROGRESS_KEY) || "{}");
-    return data && data.version === 1 ? data : {};
-  } catch { return {}; }
-}
 export function loadUnlockedPlantIds(_storage) { return []; }
 export function unlockPlantReward(_storage, _completedStage) { return false; }
 export function unlockNextStage(_storage, _completedStage) { return false; }
