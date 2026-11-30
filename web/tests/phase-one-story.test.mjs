@@ -10,9 +10,11 @@ const assets = JSON.parse(readFileSync(resolve(here, "../game/data/phase-one-sto
 const manifest = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-manifest.json"), "utf8"));
 const worlds = readFileSync(resolve(here, "../game/data/campaignWorlds.mjs"), "utf8");
 
-test("Stage 1 ends after all five ordinary Monster 01 waves without a boss encounter", () => {
+test("Stage 1 victory is driven by Studio-configured waves without a boss encounter", () => {
   assert.match(scene, /if \(isPhaseOneVictory\(this\.wave, this\.totalWaves, this\.spawnedThisWave, this\.waveSize, this\.monsters\.length\)\) \{\s*this\.endGame\(true\)/);
-  assert.doesNotMatch(scene, /dragon|princessActor|beginPrincessRescue|PHASE_ONE_DRAGON/i);
+  assert.match(scene, /this\.stageMonsterRosterConfigured = true;/);
+  assert.match(scene, /this\.stagePlantRosterConfigured = true;/);
+  assert.doesNotMatch(scene, /PHASE_ONE_WAVE_SIZES|PHASE_ONE_TOTAL_MONSTERS|dragon|princessActor|beginPrincessRescue|PHASE_ONE_DRAGON/i);
 });
 
 test("retired dragon and rescue art are absent from the story asset contract", () => {
