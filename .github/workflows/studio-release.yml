@@ -63,6 +63,7 @@ jobs:
             git revert --no-edit "$TARGET_SHA..$CURRENT_MAIN"
             RELEASE_SHA="$(git rev-parse HEAD)"
           fi
+          git checkout --detach "$RELEASE_SHA"
           echo "current_main=$CURRENT_MAIN" >> "$GITHUB_OUTPUT"
           echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
           echo "operation=$OPERATION" >> "$GITHUB_OUTPUT"
