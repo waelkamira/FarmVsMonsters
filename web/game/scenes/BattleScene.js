@@ -550,6 +550,7 @@ export default class BattleScene extends Scene {
     this.seedPacketCooldowns = new Map();
     this.monsters = [];
     this.projectiles = [];
+    this.monsterProjectiles = [];
     this.energyPickups = [];
     this.nextEnergyPickupId = 1;
     this.sfxCooldowns = new Map();
@@ -2204,6 +2205,7 @@ export default class BattleScene extends Scene {
     if (this.gameOver) return;
     this.updateDepthSorting();
     this.updateProjectiles(dt);
+    this.updateMonsterProjectiles(dt);
     this.checkWaveProgress();
     this.refreshHud();
   }
@@ -3923,6 +3925,27 @@ export default class BattleScene extends Scene {
         ? (monsterHalfWidth + plantHalfWidth + 10) / Math.max(0.01, lanePixelStep)
         : 0;
       const withinBiteRange = Boolean(blocker && monster.localX - blockerLocalX <= biteReach);
+      const monsterAttachment = monster.studioMonster?.fxProfile?.profile?.projectileAttachment;
+      const monsterProjectileKey = monster.studioMonster?.fxLoadoutProjectileTextureKey;
+      const hasMonsterRangedLoadout = Boolean(
+        monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)
+      );
+      const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
+      // Assigning a saved projectile is the explicit opt-in for ranged behavior.
+      // All monsters without a valid saved projectile keep the original bite AI.
+      if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= 170) {
+        monster.isEating = false;
+        if (monster.isJumping) {
+          monster.isJumping = false;
+          monster.jumpElapsed = 0;
+          if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+        }
+        if (monster.attackCooldown <= 0) {
+          this.fireMonsterLoadoutProjectile(monster, blocker);
+          monster.attackCooldown = monster.attackInterval;
+        }
+        continue;
+      }
 
       if (withinBiteRange) {
         const enteringBiteRange = !monster.isEating;
@@ -4194,6 +4217,87 @@ export default class BattleScene extends Scene {
     monster.freezeRecoveryMs = 0;
     monster.freezeFrameIndex = 0;
     monster.freezeRemainingMs = 0;
+  }
+
+  fireMonsterLoadoutProjectile(monster, target) {
+    const asset = monster?.studioMonster;
+    const attachment = asset?.fxProfile?.profile?.projectileAttachment;
+    const textureKey = asset?.fxLoadoutProjectileTextureKey;
+    if (!monster?.alive || !target?.alive || !attachment?.assetId ||
+        !textureKey || !this.textures.exists(textureKey)) return false;
+
+    const bounds = monster.view?.getBounds?.();
+    const launchPoint = attachment.anchor && bounds?.width > 0 && bounds?.height > 0
+      ? {
+          x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(attachment.anchor.x) || 0)),
+          y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(attachment.anchor.y) || 0))
+        }
+      : { x: bounds?.left + (bounds?.width || 0) * 0.28 || monster.view.x, y: bounds?.centerY || monster.view.y };
+    const targetBounds = target.view?.getBounds?.();
+    const impactPoint = {
+      x: targetBounds?.centerX ?? target.view.x,
+      y: targetBounds?.centerY ?? target.view.y
+    };
+    const frame = this.textures.getFrame(textureKey);
+    const scale = Math.max(0.25, Math.min(2.5, Number(attachment.scale) || 1));
+    const height = 28 * scale;
+    const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
+    const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
+      .setDisplaySize(width, height)
+      .setDepth(16 + launchPoint.y / 1000);
+    const effects = Array.isArray(attachment.effects) ? attachment.effects.slice(0, 4) : [];
+    this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
+    this.monsterProjectiles.push({
+      view: sprite, target, targetPoint: impactPoint, x: launchPoint.x, y: launchPoint.y,
+      speed: 460, damage: monster.plantDamage, effects, alive: true,
+      monsterId: monster.combatId, row: monster.row
+    });
+    this.recordCombatEvent("monster_projectile_fired", {
+      monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
+      damage: monster.plantDamage
+    });
+    return true;
+  }
+
+  updateMonsterProjectiles(dt) {
+    if (!this.monsterProjectiles?.length) return;
+    const step = Math.max(0, Number(dt) || 0) * 460;
+    for (const shot of this.monsterProjectiles) {
+      if (!shot.alive) continue;
+      if (!shot.target?.alive || !shot.target.view?.active) {
+        shot.alive = false;
+        shot.view?.destroy();
+        continue;
+      }
+      const bounds = shot.target.view.getBounds?.();
+      const targetX = bounds?.centerX ?? shot.target.view.x;
+      const targetY = bounds?.centerY ?? shot.target.view.y;
+      const dx = targetX - shot.x;
+      const dy = targetY - shot.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance <= step || distance < 8) {
+        shot.x = targetX;
+        shot.y = targetY;
+        shot.view?.setPosition(targetX, targetY);
+        shot.alive = false;
+        shot.view?.destroy();
+        shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
+        this.effectDirector?.playAssigned(shot.effects, "hit", { x: targetX, y: targetY, view: shot.target.view });
+        this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
+        this.recordCombatEvent("monster_projectile_hit", {
+          monsterId: shot.monsterId, plantCol: shot.target.col, plantRow: shot.target.row,
+          damage: shot.damage
+        });
+        if (shot.target.hp <= 0) this.destroyPlant(shot.target);
+        continue;
+      }
+      const ratio = step / Math.max(1, distance);
+      shot.x += dx * ratio;
+      shot.y += dy * ratio;
+      shot.view?.setPosition(shot.x, shot.y);
+      shot.view?.setRotation(Math.atan2(dy, dx));
+    }
+    this.monsterProjectiles = this.monsterProjectiles.filter((shot) => shot.alive);
   }
 
   updateProjectiles(dt) {
