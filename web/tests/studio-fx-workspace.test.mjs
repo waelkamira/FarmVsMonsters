@@ -19,14 +19,17 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(studio.includes('href="/studio/fx-kit"'));
   assert.ok(page.includes("FxStudioFrame"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
+  assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
+  assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
+  assert.ok(frame.includes("atlasCanvas.getContext"));
   assert.ok(assetPage.includes("/studio/fx-kit?asset="));
 });
 
 test("the original authoring surface keeps all primary controls and profile features", () => {
-  for (const id of ["unitSel", "bAtk", "bHit", "bDie", "bFlip", "bWalk", "vel", "scl", "bReset", "bKind", "bImp", "bExp", "files"]) {
+  for (const id of ["unitSel", "frameSel", "framePrev", "frameNext", "bAtk", "bHit", "bDie", "bFlip", "bWalk", "vel", "scl", "bReset", "bKind", "bImp", "bExp", "files"]) {
     assert.ok(editor.includes('id="' + id + '"'), "missing editor control: " + id);
   }
-  for (const feature of ["dust", "smoke", "projectile", "muzzle", "localStorage", "fx_profiles.json", "FVM_FX_STUDIO_LOAD", "FVM_FX_PROFILE_CHANGE", "FVM_FX_STUDIO_READY"]) {
+  for (const feature of ["dust", "smoke", "projectile", "muzzle", "localStorage", "fx_profiles.json", "FVM_FX_STUDIO_LOAD", "FVM_FX_PROFILE_CHANGE", "FVM_FX_STUDIO_READY", "chooseFrame", "FRAME_OPTIONS"]) {
     assert.ok(editor.toLowerCase().includes(feature.toLowerCase()), "missing FX Studio feature: " + feature);
   }
 });
