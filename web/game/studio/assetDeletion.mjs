@@ -188,7 +188,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   const stageEntries = [];
   for (const [stageId, stage] of Object.entries(stageConfig?.stages || {})) {
     for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
-      if (deletionIds.has(String(entry?.id || ""))) stageEntries.push({ entityId: String(entry.id), stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
+      if (deletionIds.has(String(entry?.id || ""))) { const referencedAsset = byId.get(String(entry.id)); stageEntries.push({ entityId: String(entry.id), stageId, kind: referencedAsset?.type || (field === "plants" ? "plant" : "monster"), enabled: entry.enabled !== false, entry }); }
     }
     for (const closureEntity of closureEntities) {
       if (closureEntity.type === "background" && stage?.background === closureEntity.path) stageEntries.push({ entityId: String(closureEntity.id), stageId, kind: "background", enabled: true });
@@ -251,7 +251,12 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   // maintained indexes, not live gameplay dependencies. The delete transaction
   // removes them atomically. References from stages, other catalog records, or
   // arbitrary data remain blockers in both lifecycle contexts.
-  const blockingDataReferences = dataReferences.filter((reference) => !isAutomaticallyCleanableIndexReference(reference));
+  const isManagedStageReference = (reference) =>
+    ["plant", "monster"].includes(reference?.kind) && reference?.stageId != null;
+  const blockingDataReferences = dataReferences.filter((reference) =>
+    !isAutomaticallyCleanableIndexReference(reference) &&
+    !isManagedStageReference(reference)
+  );
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
@@ -308,8 +313,9 @@ export function planDeletion(entityId, context = {}) {
           fileFingerprints[assetPath] = createHash("sha256").update(bytes).digest("hex");
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
+          // Missing owned files are already absent; retain the null fingerprint
+          // so confirmation can detect if a file appears before the transaction.
           fileFingerprints[assetPath] = null;
-          plan.unresolvedDependencies.push({ path: assetPath, source: "candidate-file", reason: "Referenced asset file is missing." });
         }
       }
       const sourceFingerprints = collected.sourceFingerprints || {};

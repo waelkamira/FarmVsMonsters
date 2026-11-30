@@ -586,7 +586,8 @@ export async function PATCH(req){
      path.join(root,"public/assets/asset-audit.json"),
      path.join(root,"public/assets/studio-plant-catalog.json"),
      path.join(root,"public/assets/studio-monster-catalog.json"),
-     path.join(root,"public/assets/studio-background-catalog.json")
+     path.join(root,"public/assets/studio-background-catalog.json"),
+     path.join(root,"game/data/stageEncounterConfig.json")
     ];
     for(const assetPath of plan.filesToDelete){
      const target=path.resolve(root,"public",assetPath.slice(1));
@@ -600,6 +601,21 @@ export async function PATCH(req){
      backupRoot:path.join(root,".studio-deletion-recovery"),
      operation:async()=>{
       await removeLocalAssetManifestReferences(plan.filesToDelete);
+      const stageConfigPath=path.join(root,"game/data/stageEncounterConfig.json");
+      try{
+       const stageConfig=JSON.parse(await readFile(stageConfigPath,"utf8"));
+       let changed=false;
+       for(const stage of Object.values(stageConfig.stages||{})){
+        for(const field of ["plants","monsters"]){
+         if(!Array.isArray(stage[field]))continue;
+         const filtered=stage[field].filter(entry=>!closureIds.has(String(entry?.id||"")));
+         if(filtered.length!==stage[field].length){stage[field]=filtered;changed=true;}
+        }
+        const deletedBackground=[...closureIds].map(deletedId=>removedRecords.get(deletedId)).find(record=>record?.type==="background"&&stage.background===record.path);
+        if(deletedBackground){delete stage.background;changed=true;}
+       }
+       if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"\n");
+      }catch(error){if(error.code!=="ENOENT")throw error;}
       for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"]]){
        const target=path.join(root,catalogPath);
        try{
