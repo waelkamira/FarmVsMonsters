@@ -1,7 +1,7 @@
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
-import {createFxKitEffectDefinition,resolveFxKitAttackRuntime} from "../game/fxkit/battleAdapter.mjs";
+import {createFxKitEffectDefinition,resolveFxKitAttackRuntime,applyFxKitTimelineToAnimationProfile} from "../game/fxkit/battleAdapter.mjs";
 import {createStudioCatalogRecord} from "../game/studio/catalogRecords.mjs";
 import {snapshotStudioAsset,restoreStudioAssetRevision,cloneStudioAsset} from "../game/studio/assetVersions.mjs";
 
@@ -56,6 +56,8 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("fxProjectile.arc"));
  assert.ok(battle.includes("resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile)"));
  assert.ok(battle.includes("sprite.anims.timeScale"));
+ assert.ok(battle.includes("applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline)"));
+ assert.ok(battle.includes("entry.fxProfile?.profile?.timeline"));
  assert.ok(battle.includes("sampleKeys(attackTuning.keys, tween.getValue())"));
  assert.ok(battle.includes("scalePose(sampleKeys(attackTuning.keys"));
  assert.ok(battle.includes("applyFxKitPlantIdleMotion"));
@@ -68,6 +70,16 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("this.load.image(fxProjectileTextureKey, fxProjectile.custom)"));
  assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
+});
+
+test("FX frame timeline overrides native per-frame animation durations",()=>{
+ const profile={idle:{startFrame:0,endFrame:2,fps:10},attack:{startFrame:3,endFrame:4,fps:5}};
+ const timeline={frameOrder:["plant-a__frame_0","plant-a__frame_1","plant-a__frame_2","plant-a__frame_3","plant-a__frame_4"],frameDurations:{"plant-a__frame_0":120,"plant-a__frame_1":80,"plant-a__frame_4":250}};
+ const resolved=applyFxKitTimelineToAnimationProfile(profile,timeline);
+ assert.deepEqual(resolved.idle.frameDurationsMs,[120,80,100]);
+ assert.deepEqual(resolved.attack.frameDurationsMs,[200,250]);
+ assert.equal(profile.idle.frameDurationsMs,undefined);
+ assert.equal(applyFxKitTimelineToAnimationProfile(profile,{}),profile);
 });
 
 test("original FX attack presets resolve to bounded native timing, power and trajectory",()=>{
