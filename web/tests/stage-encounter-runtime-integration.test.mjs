@@ -24,7 +24,7 @@ test("the committed stage-one roster is empty and ready for Studio-authored asse
   assert.match(stageRoute, /if\(driver==="local"\)[\s\S]*localPlaytest:true/);
   assert.match(battleScene, /this\.stageMonsterEntries = \(this\.stageEncounterConfig\?\.monsters \|\| \[\]\)\.filter/);
   assert.match(battleScene, /const studioMonster = stageEntry \? \(this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null\)/);
-  assert.match(battleScene, /const customMonsterTexture = studioMonster\?\.textureKey/);
+  assert.match(battleScene, /const customMonsterTexture = studioMonster\.textureKey/);\n  assert.match(battleScene, /if \(!studioMonster \|\| !studioMonster\.textureKey \|\| !this\.textures\.exists\(studioMonster\.textureKey\)\)/);\n  assert.doesNotMatch(battleScene, /this\.monster01AnimationsReady\s*\?\s*this\.add\.sprite/);
   assert.match(battleScene, /this\.spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
 
