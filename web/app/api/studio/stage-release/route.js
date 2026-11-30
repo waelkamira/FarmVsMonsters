@@ -11,7 +11,7 @@ export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
 const execFileAsync=promisify(execFile);
 const REPOSITORY=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
-const RELEASE_BRANCH=process.env.STUDIO_PUBLISH_BRANCH||"main";
+const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
 const BACKGROUND_CATALOG_PATH="public/assets/studio-background-catalog.json";
 const BUILTIN_BACKGROUND_PATHS=["/assets/backgrounds/farm-battlefield-clean.svg","/assets/backgrounds/farm-battlefield.jpeg"];
@@ -55,7 +55,7 @@ export async function GET(req){
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(new URL(req.url).searchParams.get("stage"))||1))));
   const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog,registry]=await Promise.all([
-   localConfig(),publishedConfig(token),
+   localConfig(),publishedConfig(token,SOURCE_BRANCH),
    readJson("public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
    readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
    readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
@@ -76,7 +76,7 @@ export async function GET(req){
   const plantIds=new Set([...(plantCatalog.plants||[]),...localPlants].map(x=>canonicalAssetId(x.id)));
   const monsterIds=new Set([...(monsterCatalog.monsters||[]),...localMonsters].map(x=>canonicalAssetId(x.id)));
   return NextResponse.json({
-   stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:RELEASE_BRANCH,
+   stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:SOURCE_BRANCH,
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
    monsterCatalog:{version:monsterCatalog.version||1,monsters:monsterRecords},
    background:{path:backgroundPath,name:backgroundRecord?.name||null,published:backgroundPublished},
