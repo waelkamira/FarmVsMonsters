@@ -73,7 +73,8 @@ test("automatically reports the same plant in multiple stage rosters", async (t)
   });
   const plan = await planDeletion("stage-plant", { projectRoot: root });
   assert.deepEqual(plan.affectedStages.map((stage) => stage.stageId).sort(), ["one", "two"]);
-  assert.equal(plan.canDelete, false);
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
 });
 
 test("unparseable relevant source is recorded as unresolved rather than ignored", async (t) => {
