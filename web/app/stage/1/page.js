@@ -15,10 +15,10 @@ export default function StageOneIntroPage() {
         <p className="stage-story">
           {ar
             ? "تتعرض المزرعة لهجوم من موجات الوحش 01. على المزارع حماية أرضه والتصدي للمهاجمين حتى تنتهي المعركة."
-            : "The farm is under attack by waves of Monster 01. The farmer must defend the land and stop the attackers until the battle is won."}
+            : "The farm is under attack by the monsters assigned to this stage in Studio. The farmer must defend the land until the battle is won."}
         </p>
         <div className="stage-briefing">
-          <div><strong>{ar ? "الأعداء" : "ENEMIES"}</strong><span>{ar ? "٣٠ وحشاً من Monster 01 فقط" : "30 Monster 01 enemies"}</span></div>
+          <div><strong>{ar ? "الأعداء" : "ENEMIES"}</strong><span>{ar ? "الوحوش المخصصة للمرحلة من Studio" : "Studio-assigned monsters"}</span></div>
           <div><strong>{ar ? "الموجات" : "WAVES"}</strong><span>{ar ? "٥ موجات متصاعدة الصعوبة" : "5 increasingly difficult waves"}</span></div>
           <div><strong>{ar ? "المهمة" : "OBJECTIVE"}</strong><span>{ar ? "احمِ المزرعة وأنقذ الأميرة" : "Defend the farm and rescue the princess"}</span></div>
         </div>
