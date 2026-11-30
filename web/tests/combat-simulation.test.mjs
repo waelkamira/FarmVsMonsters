@@ -112,17 +112,16 @@ test("hit point damage clamps at zero and reports defeat exactly at zero", () =>
   assert.throws(() => applyHitPointsDamage(10, -1), /INVALID_HIT_POINTS_DAMAGE/);
 });
 
-test("Studio plant combat values are carried into runtime projectiles without legacy plant defaults", () => {
-  assert.match(scene, /combatConfig: config/);
-  assert.match(scene, /const projectileConfig = plant\.combatConfig \|\| \{\}/);
-  assert.match(scene, /speed: projectileConfig\.projectileSpeed/);
-  assert.match(scene, /damage: projectileConfig\.projectileDamage/);
-  assert.match(scene, /collisionRadius: projectileConfig\.projectileCollisionRadius/);
+test("Studio plant projectiles use authored combat values without built-in plant defaults", () => {
+  assert.match(scene, /const profile = plant\.studioPlant\.combat/);
+  assert.match(scene, /speed: profile\.projectileSpeed/);
+  assert.match(scene, /damage: profile\.damage/);
+  assert.match(scene, /collisionRadius: profile\.projectileCollisionRadius/);
+  assert.match(scene, /studioPlantId: plant\.studioPlant\.id/);
   assert.doesNotMatch(scene, /PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
-  assert.doesNotMatch(scene, /PHASE_ONE_PLANTS\.pineapple\.projectileCollisionRadius/);
   assert.doesNotMatch(scene, /PHASE_ONE_PLANTS/);
+  assert.doesNotMatch(scene, /combatConfig: config/);
 });
-
 test("Phaser delegates player plant actions and HP changes to the pure simulation kernel", () => {
   assert.match(scene, /resolvePlantPlacement\(/);
   assert.match(scene, /resolvePlantUproot\(/);
