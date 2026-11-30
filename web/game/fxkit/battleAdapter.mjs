@@ -13,9 +13,10 @@ export function createFxKitEffectDefinition(profile,channel,{height=80,id="fxkit
  else if(channel==="hit"){source=profile.hit;if(!source)return null;shape="spark";count=5;hex=color(source.flashColor,0xff7070);size=[.18,.42];life=clamp(source.flash,80,500);speed=[24,80];}
  else if(channel==="death"){source=profile.hit;if(!source||!source.deathPuff)return null;shape="puff";count=clamp(source.deathPuff,1,24);hex=color(source.deathColor,0xd8d8d8);size=[.25,.65];life=650;speed=[16,52];}
  else if(channel==="dust"){source=profile.dust;if(!source?.enabled)return null;shape="puff";count=clamp(source.stepBurst,1,10);hex=color(source.color,0xcdb88f);size=range(source.size,[.05,.1]).map(v=>clamp(v*height/32,.05,1));life=Math.round((range(source.life,[300,650])[0]+range(source.life,[300,650])[1])/2);speed=[8,30];gravity=12;}
+ else if(channel==="smoke"){source=profile.smoke;if(!source?.enabled)return null;mode="rise";shape="puff";count=clamp(Math.round(source.rate/8),1,6);hex=color(source.color,0xe6e6e6);size=range(source.size,[.04,.08]).map(v=>clamp(v*height/32,.05,1.2));life=Math.round((range(source.life,[700,1300])[0]+range(source.life,[700,1300])[1])/2);speed=[Math.max(4,source.rise*height*.2),Math.max(8,source.rise*height*.8)];}
  else return null;
  const layer=mode==="rise"
-  ?{type:"rise",shape,count,colors:[hex],speed,size,life,spreadX:Math.max(2,height*.04),additive:false}
+  ?{type:"rise",shape,count,colors:[hex],speed,size,life,spreadX:Math.max(2,height*(channel==="smoke"?(source.jitter||.04):.04)),additive:false}
   :{type:"burst",shape,count,colors:[hex],speed,gravity,life,size,spread,additive:channel==="trail"};
  return {id:id+"-"+channel,trigger:channel,layers:[layer]};
 }
