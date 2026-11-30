@@ -39,6 +39,7 @@ test("the original authoring surface keeps all primary controls and profile feat
   }
   for (const feature of ["dust", "smoke", "projectile", "muzzle", "localStorage", "fx_profiles.json", "FVM_FX_STUDIO_LOAD", "FVM_FX_PROFILE_CHANGE", "FVM_FX_STUDIO_READY", "chooseFrame", "FRAME_OPTIONS", "frameDurations", "frameOrder", "walkFrames", "getWalkFrames", "renderWalkSequence", "defaultDurationMs", "renderTimelineControls", "timelinePlayback"]) {
     assert.ok(editor.toLowerCase().includes(feature.toLowerCase()), "missing FX Studio feature: " + feature);
+  for (const feature of ["drawLegRig", "rigGraphics", "rig.enabled", "الهيكل العظمي للأرجل", "تفعيل رسم الأرجل المفصلية"]) assert.ok(editor.includes(feature), "missing articulated leg rig feature: " + feature);
   assert.match(editor, /profile\.timeline\.walkFrames[\s\S]{0,220}: \[\]/, "walk cycle must start empty so attack/hit/death frames are not played as walking");
   }
 });
