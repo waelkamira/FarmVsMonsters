@@ -85,7 +85,7 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
-const MONSTER_TIER_TINTS = { "monster-01": 0xffffff };
+const MONSTER_TIER_TINTS = { standard: 0xffffff };
 const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
@@ -3791,7 +3791,7 @@ export default class BattleScene extends Scene {
     const row = this.simulationRandom.nextInt(0, LANES - 1);
     const stageEntry = stageEntryOverride || this.getStageMonsterEntry(spawnIndex);
     const studioMonster = stageEntry ? (this.studioMonstersById?.[stageEntry.id] || null) : this.selectStudioMonsterForSpawn();
-    const knownArchetypes = ["monster-01"];
+    const knownArchetypes = ["standard"];
     const archetype = studioMonster?.monsterProfile?.baseArchetype || (knownArchetypes.includes(stageEntry?.id) ? stageEntry.id : this.monsterArchetypeFor(spawnIndex));
     try { recordMonsterDiscovery(window.localStorage, archetype); } catch { /* Bestiary tracking must never interrupt battle. */ }
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
