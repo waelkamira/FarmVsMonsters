@@ -854,8 +854,9 @@ function __boot() {
       saved = {};
       if (data.profile) saved[data.assetId] = data.profile;
       delete profiles[data.assetId];
-      fill();
+      if (unit) { unit.destroy(); unit = null; }
       scene.addAtlas();
+      fill();
       scene.selectUnit(data.assetId);
       touch();
     };
