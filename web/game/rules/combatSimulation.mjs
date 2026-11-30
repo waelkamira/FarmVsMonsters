@@ -1,8 +1,4 @@
-import {
-  PHASE_ONE_ENERGY,
-  PHASE_ONE_WAVE_SIZES,
-  getMonsterSpawnIntervalMs
-} from "./phaseOneCombatContract.mjs";
+import { PHASE_ONE_ENERGY } from "./phaseOneCombatContract.mjs";
 
 function validEnergy(value) {
   return Number.isFinite(value) && value >= 0;
@@ -343,15 +339,6 @@ export function resolveMonsterMovementEffectsStep({
   });
 }
 
-export function resolveMonsterArchetype(wave, spawnIndex) {
-  if (!Number.isInteger(wave) || wave < 1 || wave > PHASE_ONE_WAVE_SIZES.length ||
-      !Number.isInteger(spawnIndex) || spawnIndex < 0 ||
-      spawnIndex >= PHASE_ONE_WAVE_SIZES.reduce((sum, count) => sum + count, 0)) {
-    throw new RangeError("INVALID_MONSTER_SPAWN_INDEX");
-  }
-  return "standard";
-}
-
 export function findNextConfiguredMonsterWave(groups, fromWave = 1, maxWave = 10) {
   if (!Array.isArray(groups) || !Number.isInteger(fromWave) || fromWave < 1 ||
       !Number.isInteger(maxWave) || maxWave < 1 || maxWave > 100) {
@@ -410,50 +397,5 @@ export function resolveStageMonsterGroupSpawnStep({
     progress: Object.freeze(nextProgress.map((item) => Object.freeze(item))),
     dueSpawns: Object.freeze(dueSpawns.map((item) => Object.freeze(item))),
     allScheduled: nextProgress.every((item, index) => item.spawned >= groups[index].count)
-  });
-}
-
-export function resolveWaveSpawnStep({
-  wave,
-  totalWaves = PHASE_ONE_WAVE_SIZES.length,
-  waveSize,
-  spawnedThisWave,
-  intermissionMs,
-  spawnTimerMs,
-  spawnIntervalMs,
-  deltaMs
-} = {}) {
-  if (
-    !Number.isInteger(totalWaves) || totalWaves < 1 || totalWaves > 10 ||
-    !Number.isInteger(wave) || wave < 1 || wave > totalWaves ||
-    !Number.isInteger(waveSize) || waveSize < 0 || waveSize > 500 ||
-    !Number.isInteger(spawnedThisWave) || spawnedThisWave < 0 || spawnedThisWave > waveSize ||
-    !Number.isFinite(intermissionMs) || intermissionMs < 0 ||
-    !Number.isFinite(spawnTimerMs) ||
-    !Number.isFinite(deltaMs) || deltaMs < 0
-  ) throw new RangeError("INVALID_WAVE_SPAWN_STATE");
-
-  const nextIntermissionMs = intermissionMs > 0
-    ? Math.max(0, intermissionMs - deltaMs)
-    : 0;
-  let nextSpawnTimerMs = spawnTimerMs;
-  let nextSpawnedThisWave = spawnedThisWave;
-  let shouldSpawn = false;
-
-  if (nextIntermissionMs <= 0 && wave <= totalWaves && spawnedThisWave < waveSize) {
-    nextSpawnTimerMs -= deltaMs;
-    if (nextSpawnTimerMs <= 0) {
-      shouldSpawn = true;
-      nextSpawnedThisWave += 1;
-      nextSpawnTimerMs = Number.isFinite(spawnIntervalMs) ? Math.max(100, spawnIntervalMs) : getMonsterSpawnIntervalMs(wave);
-    }
-  }
-
-  return Object.freeze({
-    shouldSpawn,
-    spawnedThisWave: nextSpawnedThisWave,
-    intermissionMs: nextIntermissionMs,
-    spawnTimerMs: nextSpawnTimerMs,
-    remainingIntermissionSecond: Math.ceil(nextIntermissionMs / 1000)
   });
 }
