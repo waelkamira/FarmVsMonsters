@@ -12,6 +12,7 @@ export default function FxStudioFrame({ assetId = "" }) {
     let active = true;
     let saveTimer = null;
     let latest = null;
+    let assetLoadStarted = false;
     const frame = frameRef.current;
     const onMessage = async (event) => {
       if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
@@ -51,6 +52,8 @@ export default function FxStudioFrame({ assetId = "" }) {
     window.addEventListener("message", onMessage);
 
     async function loadAsset() {
+      if (assetLoadStarted) return;
+      assetLoadStarted = true;
       if (!assetId) {
         setMessage("وضع العرض التجريبي: اختر أصلاً من مكتبة Studio لربط المحرر به وحفظ إعداداته.");
         return;
