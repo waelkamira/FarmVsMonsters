@@ -36,7 +36,6 @@ export default function ReleaseCenterClient(){
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
     <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
     {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
-    {data.behind>0&&<small className="rc-hint">فرع Studio متأخر عن main؛ حدّثه أولاً لتجنب إصدار تاريخ قديم.</small>}
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>03 · RELEASE HISTORY</small><h2>آخر إصدار والاستعادة</h2></div></div>
     {data.releases.length?data.releases.map((release,index)=><div className="rc-release" key={release.id}><div><b>{release.name}</b><span>{release.tag} · {date(release.publishedAt)}</span></div>{index>0&&release.target&&<button className="rc-secondary" disabled={busy} onClick={()=>start("rollback",release.target)}>استعادة هذا الإصدار</button>}<a href={release.url} target="_blank" rel="noreferrer">التفاصيل</a></div>):<p className="rc-empty">لا توجد إصدارات مسجلة بعد. سيُنشأ سجل إصدار تلقائياً بعد أول نشر ناجح.</p>}
