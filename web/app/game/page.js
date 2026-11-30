@@ -13,22 +13,27 @@ import { useLocale } from "../LocaleProvider";
 import SpriteThumbnail from "../components/SpriteThumbnail.jsx";
 import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
 
-const PLANT_PACKETS = [
-  { id: "mushroom", image: "/assets/plants/mushroom.png", en: "Energy Mushroom", ar: "فطر الطاقة", cost: 50, roleEn: "Produces energy", roleAr: "ينتج الطاقة" },
-  { id: "pumpkin", image: "/assets/plants/pumpkin.png", en: "Pumpkin", ar: "اليقطين", cost: 75, roleEn: "Defensive wall", roleAr: "جدار دفاعي" },
-  { id: "pineapple", image: "/assets/plants/pineapple-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Pineapple", ar: "الأناناس", cost: 70, roleEn: "Heavy projectile", roleAr: "قذيفة قوية" },
-  { id: "hazelnut", image: "/assets/plants/hazelnut-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Hazelnut", ar: "البندق", cost: 65, roleEn: "Lane shooter", roleAr: "قاذف في المسار" },
-  { id: "mango", image: "/assets/plants/mango-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Mango", ar: "المانجو", cost: 70, roleEn: "Curved projectile", roleAr: "قذيفة منحنية" },
-  { id: "snow-thrower", image: "/assets/plants/Snow-thrower-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Snow Thrower", ar: "قاذف الثلج", cost: 90, roleEn: "Freezes monsters", roleAr: "يجمد الوحوش" },
-];
+const PLANT_PACKETS = [];
+const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: [], selected: [] });
 
-const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: ["mushroom", "pineapple"], selected: ["mushroom", "pineapple"] });
-const STAGE_PLANT_ALIASES = Object.freeze({
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower"
-});
+function toPlantPacket(asset) {
+  if (!asset?.id || !asset.path) return null;
+  const rows = Math.max(1, Number(asset.rows) || 1);
+  const columns = Math.max(1, Number(asset.columns) || 1);
+  const combat = asset.combat || {};
+  return {
+    id: asset.id,
+    image: asset.path,
+    rows,
+    columns,
+    frameCount: Math.max(1, Number(asset.frameCount) || rows * columns),
+    en: asset.name || asset.id,
+    ar: asset.nameAr || asset.name || asset.id,
+    cost: Math.max(0, Number(combat.energyCost) || 0),
+    roleEn: combat.mode ? String(combat.mode) : "Stage plant",
+    roleAr: combat.mode ? String(combat.mode) : "نبتة المرحلة"
+  };
+}
 
 function subscribeToLocation(callback) {
   window.addEventListener("popstate", callback);
@@ -45,7 +50,7 @@ function normalizeStageSeedLoadout(selectedIds, unlockedIds) {
 }
 
 function getLoadoutSnapshot() {
-  let unlocked = ["mushroom", "pineapple"];
+  let unlocked = [];
   try {
     unlocked = loadUnlockedPlantIds(window.localStorage);
     const raw = readStorageSnapshot(SEED_LOADOUT_STORAGE_KEY, null);
@@ -55,7 +60,7 @@ function getLoadoutSnapshot() {
       : createDefaultSeedLoadout(unlocked);
     return JSON.stringify({ ready: true, unlocked, selected });
   } catch {
-    return JSON.stringify({ ready: true, unlocked, selected: ["mushroom", "pineapple"] });
+    return JSON.stringify({ ready: true, unlocked, selected: [] });
   }
 }
 
@@ -108,34 +113,11 @@ export default function GamePage() {
   const [selectedOverride, setSelectedOverride] = useState(null);
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
   const stagePlantEntries = (stageEncounter?.plants || []).filter((entry) => entry.enabled !== false && entry.visible !== false);
-  const stagePlantIds = stageRosterConfigured
-    ? [...new Set(stagePlantEntries.map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id))]
-    : [];
   const stagePackets = stageRosterConfigured
-    ? [
-        ...PLANT_PACKETS.filter((plant) => stagePlantIds.includes(plant.id)),
-        ...stagePlantEntries
-          .filter((entry) => !PLANT_PACKETS.some((plant) => plant.id === (STAGE_PLANT_ALIASES[entry.id] || entry.id)))
-          .map((entry) => {
-            const asset = stageAssetRecords.find((item) => item.id === entry.id);
-            return asset ? {
-              id: entry.id,
-              image: asset.path || "",
-              rows: asset.rows || 1,
-              columns: asset.columns || 1,
-              frameCount: asset.frameCount || (Number(asset.rows || 1) * Number(asset.columns || 1)),
-              en: asset.name || entry.id,
-              ar: asset.name || entry.id,
-              cost: Math.max(0, Number(asset.combat?.energyCost) || 0),
-              roleEn: "Stage plant",
-              roleAr: "نبتة المرحلة"
-            } : null;
-          })
-          .filter(Boolean)
-      ]
-    : PLANT_PACKETS;
+    ? stagePlantEntries.map((entry) => toPlantPacket(stageAssetRecords.find((asset) => asset.id === entry.id))).filter(Boolean)
+    : stageAssetRecords.map(toPlantPacket).filter(Boolean);
   const stageUnlocked = stageRosterConfigured
-    ? stagePlantEntries.filter((entry) => entry.unlocked !== false).map((entry) => STAGE_PLANT_ALIASES[entry.id] || entry.id)
+    ? stagePlantEntries.filter((entry) => entry.unlocked !== false).map((entry) => entry.id)
     : unlocked;
   const selectionUnlocked = stageRosterConfigured ? stageUnlocked : unlocked;
   const selectionUnlockedKey = selectionUnlocked.join("|");
@@ -161,7 +143,7 @@ export default function GamePage() {
 
 
   function togglePacket(id) {
-    if (!selectionUnlocked.includes(id) || (!stageRosterConfigured && (id === "mushroom" || id === "pineapple"))) return;
+    if (!selectionUnlocked.includes(id)) return;
     setSelectedOverride((currentValue) => {
       const current = currentValue ?? initialStageSelection;
       if (current.includes(id)) return current.filter((item) => item !== id);
@@ -195,7 +177,7 @@ export default function GamePage() {
       <div className="seed-selection-heading">
         <span className="seed-selection-eyebrow">{t("BEFORE THE BATTLE")}</span>
         <h1 id="seed-selection-title">{t("Choose your seed packets")}</h1>
-        <p>{stageRosterConfigured ? (arabic ? "اختر من نباتات هذه المرحلة فقط. كل نبات أضفته مفتوح تلقائياً، وتظهر علامة القفل فقط على ما أغلقته من الاستديو." : "Choose from this stage’s plants only. Added plants are unlocked by default; a lock appears only on plants you locked in Studio.") : t("Build your battle loadout. You can bring up to six plants, and your two starter packets must stay selected.")}</p>
+        <p>{stageRosterConfigured ? (arabic ? "اختر من نباتات هذه المرحلة فقط. كل نبات أضفته مفتوح تلقائياً، وتظهر علامة القفل فقط على ما أغلقته من الاستديو." : "Choose from this stage’s plants only. Added plants are unlocked by default; a lock appears only on plants you locked in Studio.") : t("Choose from the plants published for this stage in Studio.")}</p>
       </div>
 
       <div className="seed-selection-status">
@@ -204,16 +186,16 @@ export default function GamePage() {
       </div>
 
       <div className="seed-packet-grid">
-        {!stageEncounterReady ? <p>{arabic ? "جارٍ تحميل نباتات المرحلة…" : "Loading stage plants…"}</p> : (stageRosterConfigured ? stagePackets : PLANT_PACKETS).map((plant) => {
+        {!stageEncounterReady ? <p>{arabic ? "جارٍ تحميل نباتات المرحلة…" : "Loading stage plants…"}</p> : stagePackets.length === 0 ? <p className="seed-empty-state">{arabic ? "لا توجد نباتات منشورة لهذه المرحلة. أضف النباتات من Studio ثم عيّنها للمرحلة." : "No plants are published for this stage yet. Add plants in Studio and assign them to this stage."}</p> : stagePackets.map((plant) => {
           const isUnlocked = selectionUnlocked.includes(plant.id);
           const isSelected = activeSelected.includes(plant.id);
-          const isRequired = !stageRosterConfigured && (plant.id === "mushroom" || plant.id === "pineapple");
+          
           return <button
             type="button"
             key={plant.id}
             className={`seed-choice-card ${isSelected ? "is-selected" : ""} ${!isUnlocked ? "is-locked" : ""}`}
             onClick={() => togglePacket(plant.id)}
-            disabled={!ready || !isUnlocked || isRequired}
+            disabled={!ready || !isUnlocked}
             aria-pressed={isSelected}
             aria-label={`${arabic ? plant.ar : plant.en}: ${isSelected ? t("Selected") : t("Not selected")}`}
           >
@@ -222,16 +204,16 @@ export default function GamePage() {
             <strong>{arabic ? plant.ar : plant.en}</strong>
             <small>{arabic ? plant.roleAr : plant.roleEn}</small>
             <span className="seed-choice-cost">🍄 {plant.cost}</span>
-            {isRequired && <span className="seed-required-label">{t("STARTER")}</span>}
+            
             {!isUnlocked && <span className="seed-locked-label">{stageRosterConfigured ? (arabic ? "مقفولة في إعدادات المرحلة" : "Locked in stage settings") : t("Unlock through campaign")}</span>}
           </button>;
         })}
       </div>
 
       <div className="seed-selection-footer">
-        <div className="seed-selection-tip"><span>🌱</span>{t("Tip: bring an attacker, an energy producer, and a mix of support plants.")}</div>
+        <div className="seed-selection-tip"><span>🌱</span>{t("Only plants assigned to this stage in Studio can be selected.")}</div>
         <div className="seed-selection-actions">
-          <button type="button" className="seed-start-button seed-start-button-clay" onClick={enterBattle} disabled={!ready || activeSelected.length < 2}>
+          <button type="button" className="seed-start-button seed-start-button-clay" onClick={enterBattle} disabled={!ready || activeSelected.length < 1}>
             <span aria-hidden="true">⚔️</span>{t("Enter the battlefield")}
           </button>
         </div>
@@ -239,7 +221,7 @@ export default function GamePage() {
       </div>
     </section> : <>
       <section className="game-panel" aria-label={t("Stone age battle arena")}><PhaserGame /></section>
-      <p className="prototype-note">{t("A prehistoric farm-defense battle. Gather mushroom energy, raise living defenders, and keep the tribe's home safe.")}</p>
+      <p className="prototype-note">{t("A prehistoric farm-defense battle powered by the plants and monsters configured in Studio.")}</p>
     </>}
     <style jsx global>{`
       .game-shell-seed-entry { min-height: 100dvh; padding: clamp(10px, 2vw, 24px); }
