@@ -5,23 +5,84 @@ const range=(value,fallback)=>Array.isArray(value)&&value.length===2?value:fallb
 const shapeFor=(type)=>type==="spark"?"spark":type==="splash"?"drop":type==="flash"?"dot":"puff";
 
 /** Adapt original FX Studio particle settings to the game's pooled EffectDirector. */
-export function createFxKitEffectDefinition(profile,channel,{height=80,id="fxkit"}={}){
- if(!profile||typeof profile!=="object")return null;
- let source=null,mode="burst",shape="puff",count=0,hex=0xffffff,size=[.25,.55],life=360,speed=[30,90],spread=[0,360],gravity=0;
- if(channel==="fire"){source=profile.muzzleFx;if(!source?.enabled)return null;shape=shapeFor(source.type);count=clamp(source.count,1,24);hex=color(source.color,0xffe9a8);size=range(source.size,[.03,.06]).map(v=>clamp(v*height/32,.05,1.8));life=Math.round((range(source.life,[200,420])[0]+range(source.life,[200,420])[1])/2);const velocity=clamp(source.speed,.05,2)*height;speed=[velocity*.35,velocity*1.1];}
- else if(channel==="impact"){source=profile.projectile?.impact;if(!source?.enabled)return null;shape=shapeFor(source.type);count=clamp(source.count,1,28);hex=color(source.color,0xcdb88f);size=range(source.size,[.03,.07]).map(v=>clamp(v*height/32,.05,1.8));life=Math.round((range(source.life,[250,500])[0]+range(source.life,[250,500])[1])/2);const velocity=clamp(source.speed,.05,2)*height;speed=[velocity*.35,velocity*1.15];}
- else if(channel==="trail"){source=profile.projectile?.trail;if(!source?.enabled)return null;mode="rise";shape="spark";count=clamp(Math.round(source.rate/12),1,8);hex=color(source.color,0xffffff);size=range(source.size,[.015,.035]).map(v=>clamp(v*height/32,.04,.8));life=Math.round((range(source.life,[200,420])[0]+range(source.life,[200,420])[1])/2);speed=[8,24];}
- else if(channel==="hit"){source=profile.hit;if(!source)return null;shape="spark";count=5;hex=color(source.flashColor,0xff7070);size=[.18,.42];life=clamp(source.flash,80,500);speed=[24,80];}
- else if(channel==="death"){source=profile.hit;if(!source||!source.deathPuff)return null;shape="puff";count=clamp(source.deathPuff,1,24);hex=color(source.deathColor,0xd8d8d8);size=[.25,.65];life=650;speed=[16,52];}
- else if(channel==="dust"){source=profile.dust;if(!source?.enabled)return null;shape="puff";count=clamp(source.stepBurst,1,10);hex=color(source.color,0xcdb88f);size=range(source.size,[.05,.1]).map(v=>clamp(v*height/32,.05,1));life=Math.round((range(source.life,[300,650])[0]+range(source.life,[300,650])[1])/2);speed=[8,30];gravity=12;}
- else if(channel==="smoke"){source=profile.smoke;if(!source?.enabled)return null;mode="rise";shape="puff";count=clamp(Math.round(source.rate/8),1,6);hex=color(source.color,0xe6e6e6);size=range(source.size,[.04,.08]).map(v=>clamp(v*height/32,.05,1.2));life=Math.round((range(source.life,[700,1300])[0]+range(source.life,[700,1300])[1])/2);speed=[Math.max(4,source.rise*height*.2),Math.max(8,source.rise*height*.8)];}
- else return null;
- const layer=mode==="rise"
-  ?{type:"rise",shape,count,colors:[hex],speed,size,life,spreadX:Math.max(2,height*(channel==="smoke"?(source.jitter||.04):.04)),additive:false}
-  :{type:"burst",shape,count,colors:[hex],speed,gravity,life,size,spread,additive:channel==="trail"};
- return {id:id+"-"+channel,trigger:channel,layers:[layer]};
+export function createFxKitEffectDefinition(profile, channel, { height = 80, id = "fxkit" } = {}) {
+ if (!profile || typeof profile !== "object") return null;
+ let source = null, mode = "burst", shape = "puff", count = 0, hex = 0xffffff;
+ let size = [.25, .55], life = 360, speed = [30, 90], spread = [0, 360], gravity = 0;
+ let alpha = [1, 0], grow = null, colorVar = 0, spreadX = 0, jitterY = 0;
+ let driftX = 0, wobble = 6, depthOffset = 0, spin = false;
+ const averageLife = (value, fallback) => {
+  const values = range(value, fallback);
+  return Math.round((Number(values[0]) + Number(values[1])) / 2);
+ };
+ if (channel === "fire") {
+  source = profile.muzzleFx;
+  if (!source?.enabled) return null;
+  shape = shapeFor(source.type); count = clamp(source.count, 1, 24);
+  hex = color(source.color, 0xffe9a8);
+  size = range(source.size, [.03, .06]).map(v => clamp(v * height / 32, .05, 1.8));
+  life = averageLife(source.life, [200, 420]);
+  const velocity = clamp(source.speed, .05, 2) * height;
+  speed = [velocity * .35, velocity * 1.1];
+  spin = source.type === "spark";
+ } else if (channel === "impact") {
+  source = profile.projectile?.impact;
+  if (!source?.enabled) return null;
+  shape = shapeFor(source.type); count = clamp(source.count, 1, 28);
+  hex = color(source.color, 0xcdb88f);
+  size = range(source.size, [.03, .07]).map(v => clamp(v * height / 32, .05, 1.8));
+  life = averageLife(source.life, [250, 500]);
+  const velocity = clamp(source.speed, .05, 2) * height;
+  speed = [velocity * .35, velocity * 1.15];
+ } else if (channel === "trail") {
+  source = profile.projectile?.trail;
+  if (!source?.enabled) return null;
+  mode = "rise"; shape = "spark"; count = clamp(Math.round(source.rate / 12), 1, 8);
+  hex = color(source.color, 0xffffff);
+  size = range(source.size, [.015, .035]).map(v => clamp(v * height / 32, .04, .8));
+  life = averageLife(source.life, [200, 420]); speed = [0, 0];
+  alpha = range(source.alpha, [.6, 0]); spreadX = height * .01; jitterY = height * .01; grow = .3;
+ } else if (channel === "hit") {
+  source = profile.hit;
+  if (!source) return null;
+  shape = "spark"; count = 5; hex = color(source.flashColor, 0xff7070);
+  size = [.18, .42]; life = clamp(source.flash, 80, 500); speed = [24, 80];
+ } else if (channel === "death") {
+  source = profile.hit;
+  if (!source || !source.deathPuff) return null;
+  shape = "puff"; count = clamp(source.deathPuff, 1, 24); hex = color(source.deathColor, 0xd8d8d8);
+  size = [.25, .65]; life = 650; speed = [16, 52]; grow = 2.2;
+ } else if (channel === "dust") {
+  source = profile.dust;
+  if (!source?.enabled) return null;
+  mode = "rise"; shape = "puff"; count = clamp(source.stepBurst, 1, 10);
+  hex = color(source.color, 0xcdb88f);
+  size = range(source.size, [.05, .1]).map(v => clamp(v * height / 32, .05, 1));
+  life = averageLife(source.life, [300, 650]);
+  speed = [Math.max(1, source.rise * height * .4), Math.max(2, source.rise * height * 1.2)];
+  spreadX = Math.max(1, (Number(source.spread) || .28) * height * .5);
+  jitterY = height * .015; driftX = -(Number(source.drift) || 0) * height;
+  grow = Number(source.grow) || 1.9; alpha = range(source.alpha, [.55, 0]);
+  colorVar = clamp(source.colorVar, 0, 1); depthOffset = source.front === false ? -.5 : .5;
+ } else if (channel === "smoke") {
+  source = profile.smoke;
+  if (!source?.enabled) return null;
+  mode = "rise"; shape = "puff"; count = clamp(Math.round(source.rate / 8), 1, 6);
+  hex = color(source.color, 0xe6e6e6);
+  size = range(source.size, [.04, .08]).map(v => clamp(v * height / 32, .05, 1.2));
+  life = averageLife(source.life, [700, 1300]);
+  speed = [Math.max(1, source.rise * height * .5), Math.max(2, source.rise * height * 1.3)];
+  spreadX = Math.max(1, (Number(source.jitter) || .04) * height);
+  jitterY = spreadX * .5; driftX = -(Number(source.drift) || 0) * height;
+  wobble = (Number(source.wobble) || .05) * height; grow = Number(source.grow) || 3;
+  alpha = range(source.alpha, [.55, 0]); colorVar = clamp(source.colorVar, 0, 1);
+  depthOffset = source.behind === false ? .5 : -.5;
+ } else return null;
+ const layer = mode === "rise"
+  ? { type: "rise", shape, count, colors: [hex], speed, size, life, spreadX, jitterY, driftX, wobble, grow, alpha, colorVar, depthOffset, additive: false }
+  : { type: "burst", shape, count, colors: [hex], speed, gravity, life, size, spread, alpha, grow, colorVar, spin, additive: false };
+ return { id: id + "-" + channel, trigger: channel, layers: [layer] };
 }
-
 export function playFxKitProfileEffect(effectDirector,profile,channel,context={}){
  const effect=createFxKitEffectDefinition(profile,channel,{height:context.height||80,id:context.assetId||"fxkit"});
  if(!effect||!effectDirector?.play)return false;
