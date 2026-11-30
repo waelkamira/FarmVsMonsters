@@ -8,7 +8,7 @@ function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle
 export default function ReleaseCenterClient(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const load=useCallback(async()=>{setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
- useEffect(()=>{load();},[load]);
+ useEffect(()=>{let active=true;(async()=>{try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");if(active)setData(result);}catch(e){if(active)setError(e.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
  async function start(operation,targetSha=""){
   if(busy)return;
   const message=operation==="publish"?"سيتم التحقق من فرع studio/assets ثم ترقيته إلى main مباشرة عند نجاح الاختبارات والبناء. هل تريد المتابعة؟":"سيتم إنشاء commit استعادة يعكس التغييرات بعد الإصدار المختار، ثم التحقق والبناء قبل تحديث main. هل تريد المتابعة؟";
