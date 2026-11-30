@@ -173,6 +173,8 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(battle,/this\.isStudioPlaytest \|\| unlocked\.has\(type\)/);
  assert.doesNotMatch(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
+ assert.match(battle,/process\.env\.NODE_ENV !== "production"/);
+ assert.match(read("app/game/page.js"),/api\/studio\/assets\?catalog=testing/);
  assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
  assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
 });
