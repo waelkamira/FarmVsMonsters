@@ -235,9 +235,9 @@ test("the only shared monster profile is the neutral generic baseline", () => {
 
 test("requestPlant uses only Studio-authored plant combat profiles", () => {
   const requestPlant = scene.slice(scene.indexOf("requestPlant(col, row) {"), scene.indexOf("updatePlantingMovement(dt) {"));
-  assert.match(requestPlant, /const studioPlant = this\\.studioPlantsByType\\?\\.\\[this\\.selectedPlant\\]/);
-  assert.match(requestPlant, /const plantConfig = studioPlant \\?/);
-  assert.match(requestPlant, /studioPlant\\.combat\\?\\.energyCost/);
+  assert.ok(requestPlant.includes("const studioPlant = this.studioPlantsByType?.[this.selectedPlant]"));
+  assert.ok(requestPlant.includes("const plantConfig = studioPlant ?"));
+  assert.ok(requestPlant.includes("studioPlant.combat?.energyCost"));
   assert.doesNotMatch(requestPlant, /plantConfigs/);
 });
 
