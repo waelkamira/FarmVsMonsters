@@ -1,5 +1,7 @@
 import {NextResponse} from "next/server";
 import {readFile} from "node:fs/promises";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
@@ -7,6 +9,7 @@ import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
+const execFileAsync=promisify(execFile);
 const REPOSITORY=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const RELEASE_BRANCH=process.env.STUDIO_PUBLISH_BRANCH||"main";
 const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
@@ -80,63 +83,37 @@ export async function GET(req){
 }
 export async function POST(req){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
- if(!canWriteStudioStorage())return NextResponse.json({error:"النشر المباشر متاح من بيئة التطوير المحلية فقط."},{status:403});
+ if(!canWriteStudioStorage())return NextResponse.json({error:"مزامنة المرحلة إلى فرع Studio متاحة من بيئة التطوير المحلية فقط."},{status:403});
  try{
   const body=await req.json();
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(body.stage)||1))));
-  if(body.confirmedTested!==true||body.confirmedReport!==true)return NextResponse.json({error:"يجب تأكيد تجربة المرحلة ومراجعة التقرير قبل النشر المباشر."},{status:400});
-  const token=process.env.STUDIO_GITHUB_TOKEN;
-  if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
+  if(body.confirmedTested!==true||body.confirmedReport!==true)return NextResponse.json({error:"يجب تأكيد تجربة المرحلة ومراجعة التقرير قبل المزامنة."},{status:400});
   const draft=await localConfig();
   const stage=draft.stages[stageId];
   if(!stage)return NextResponse.json({error:"المرحلة غير موجودة في المسودة المحلية."},{status:404});
   const plants=(stage.plants||[]).filter(p=>p.visible!==false&&p.enabled!==false);
   const monsters=(stage.monsters||[]).filter(m=>m.enabled!==false);
-  const background=typeof stage.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
-  if(!background.startsWith("/assets/backgrounds/")||background.includes("..")||/[?#\\]/.test(background))return NextResponse.json({error:"مسار خلفية المرحلة غير صالح."},{status:409});
-  const backgroundCatalog=await readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]});
-  const publishedBackgroundPaths=new Set([...BUILTIN_BACKGROUND_PATHS,...(backgroundCatalog.backgrounds||[]).map(item=>item.path).filter(value=>typeof value==="string")]);
-  if(!publishedBackgroundPaths.has(background))return NextResponse.json({error:"خلفية المرحلة ليست منشورة بعد. انشر الخلفية من مكتبة Studio أولاً ثم أعد مراجعة المرحلة."},{status:409});
-  if(!plants.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا نباتات ظاهرة للاعب."},{status:409});
-  if(!monsters.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا وحوش مفعلة."},{status:409});
-  const plantCatalog=await readJson("public/assets/studio-plant-catalog.json",{plants:[]});
-  const monsterCatalog=await readJson("public/assets/studio-monster-catalog.json",{monsters:[]});
-  const plantIds=new Set(["mushroom","energy-mushroom","pumpkin","pumpkin-level-1","pineapple","pineapple-level-1","hazelnut","hazelnut-level-1","mango","mango-level-1","snow-thrower","snow-thrower-level-1",...(plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase())]);
-  const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>String(x.id||"").toLowerCase()));
-  const missingPlants=plants.map(x=>x.id).filter(id=>!plantIds.has(id));
-  const missingMonsters=monsters.map(x=>x.id).filter(id=>!monsterIds.has(id));
-  if(missingPlants.length||missingMonsters.length)return NextResponse.json({error:"بعض أصول المرحلة غير موجودة في كتالوج الإنتاج. انشر الأصول أولاً ثم أعد المحاولة.",missingPlants,missingMonsters},{status:409});
-
-  // Refuse to publish if the production snapshot changed after the user reviewed it.
-  if(typeof body.expectedReleaseSha!=="string"||!body.expectedReleaseSha){
-   return NextResponse.json({error:"انتهت صلاحية تقرير المراجعة. أعد تحميل التقرير قبل النشر."},{status:409});
-  }
-  const release=await publishedConfig(token);
-  if(release.sha!==body.expectedReleaseSha){
-   return NextResponse.json({error:"تغيرت نسخة المرحلة المنشورة منذ إنشاء التقرير. أعد تحميل التقرير وراجع الفروقات قبل النشر."},{status:409});
-  }
-  // Merge this stage into the reviewed production config, preserving every other stage.
-  const merged={...release.config,stages:{...release.config.stages,[stageId]:{...stage,published:true}}};
-  const committed=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+CONFIG_PATH,{
-   method:"PUT",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    message:"Publish Stage "+stageId+" from Studio",
-    content:Buffer.from(JSON.stringify(merged,null,2)+"\n","utf8").toString("base64"),
-    sha:release.sha,
-    branch:RELEASE_BRANCH
-   })
+  if(!plants.length)return NextResponse.json({error:"لا يمكن مزامنة مرحلة بلا نباتات ظاهرة."},{status:409});
+  if(!monsters.length)return NextResponse.json({error:"لا يمكن مزامنة مرحلة بلا وحوش مفعلة."},{status:409});
+  const registry=await readJson("game/data/studioAssetRegistry.json",{version:1,assets:[]});
+  const records=new Map((registry.assets||[]).map(asset=>[String(asset.id||"").toLowerCase(),asset]));
+  const missingPlants=plants.map(item=>item.id).filter(id=>records.get(String(id).toLowerCase())?.type!=="plant");
+  const missingMonsters=monsters.map(item=>item.id).filter(id=>records.get(String(id).toLowerCase())?.type!=="monster");
+  if(missingPlants.length||missingMonsters.length)return NextResponse.json({
+   error:"تحتوي المرحلة على مراجع لا تطابق أصولاً مسجلة في Studio. أضف الأصول أو صحح المراجع أولاً.",
+   missingPlants,missingMonsters
+  },{status:409});
+  const result=await execFileAsync(process.execPath,["scripts/sync-studio-source-assets.mjs"],{
+   cwd:process.cwd(),windowsHide:true,maxBuffer:10*1024*1024
   });
   return NextResponse.json({
    success:true,
    stage:stageId,
-   branch:RELEASE_BRANCH,
-   commit:committed.commit?.sha||null,
-   message:"تم نشر المرحلة مباشرة إلى "+RELEASE_BRANCH+". سيبدأ تحديث نسخة اللاعبين تلقائياً بعد اكتمال نشر الإنتاج."
+   branch:"studio/assets",
+   message:"تمت مزامنة أصول المرحلة وإعداداتها إلى studio/assets. لم يتم تعديل main أو نشر أي محتوى للاعبين.",
+   details:String(result.stdout||"").trim()
   });
  }catch(error){
-  const status=error.status===409||error.status===422?409:502;
-  const message=status===409?"تغيرت نسخة الإنتاج أثناء النشر أو لا توجد تغييرات جديدة. حدّث التقرير ثم أعد المحاولة.":(error.message||"تعذر نشر المرحلة مباشرة.");
-  return NextResponse.json({error:message},{status});
+  return NextResponse.json({error:error.message||"تعذرت مزامنة المرحلة إلى studio/assets."},{status:502});
  }
 }
