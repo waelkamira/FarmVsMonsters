@@ -86,7 +86,6 @@ export default function StageOneSeedSelectionPage() {
       }));
       const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
-      const plantAliases = {};
           const stageRosterConfigured = configuredStage?.plantsConfigured === true;
       const useStageRoster = stageRosterConfigured;
       setStagePlantsConfigured(useStageRoster);
