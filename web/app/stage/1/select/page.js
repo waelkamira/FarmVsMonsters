@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../../LocaleProvider";
 import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 
-const STARTER_LOADOUT = [];
 const MAX_SEEDS = 6;
 
 export default function StageOneSeedSelectionPage() {
@@ -88,8 +87,7 @@ export default function StageOneSeedSelectionPage() {
       const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
       const plantAliases = {};
-      const publishedStage = configuredStage?.published === true && configuredStage?.plantsConfigured === true;
-      const stageRosterConfigured = configuredStage?.plantsConfigured === true;
+          const stageRosterConfigured = configuredStage?.plantsConfigured === true;
       const useStageRoster = stageRosterConfigured;
       setStagePlantsConfigured(useStageRoster);
       const visibleStageEntries = (configuredStage?.plants || []).filter(entry => entry.visible !== false && entry.enabled !== false);
