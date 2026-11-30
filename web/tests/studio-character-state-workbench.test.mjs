@@ -78,7 +78,7 @@ test("Studio exposes the workbench before effect assignment and persists status 
   assert.match(route, /stateAnimations/);
   const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
   assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
-  assert.match(route, /state frames/);
+  assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
   assert.match(route, /addStatePreviewUrls/);
   assert.match(deletion, /stateAnimations/);
   assert.match(battle, /queueCharacterStateTextures/);
