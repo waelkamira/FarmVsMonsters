@@ -936,6 +936,11 @@ function __boot() {
   function applyPreset(preset) {
     if (!unit || !preset) return;
     const next = merge(defaultsFor(unit.cfg), preset.profile);
+    if (unit.cfg.projectile && next.projectile?.source !== "none") {
+      next.projectile.source = "sheet";
+      next.projectile.frame = unit.cfg.projectile.frame;
+      next.projectile.scale = (Number(next.projectile.scale) || 1) * (Number(unit.cfg.projectile.scale) || 1);
+    }
     for (const key of Object.keys(unit.profile)) delete unit.profile[key];
     Object.assign(unit.profile, next);
     profiles[curId] = unit.profile;
