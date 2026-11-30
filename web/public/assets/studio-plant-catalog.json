@@ -1,4 +1,119 @@
 {
   "version": 1,
-  "plants": []
+  "plants": [
+    {
+      "id": "nut-shooter-level-1",
+      "name": "nut-shooter-level-1",
+      "path": "/assets/plants/nut-shooter-level-1-d65c2d27bc21b6c097b077850790f6b8c7d7635c4c7b70d0ad6c92d40dcd49c0.webp",
+      "rows": 3,
+      "columns": 4,
+      "spriteSheet": true,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "rigParts": [],
+      "combat": {
+        "mode": "projectile",
+        "projectile": {
+          "id": "nut-shooter-level-1-projectile",
+          "path": "/assets/projectiles/plants/nut-shooter-level-1-projectile-9716a823cbe8e32b997df944a5fbe34c7b530fb7d5951e4df19b044fdbbc2ffe.png",
+          "filename": "nut-shooter-level-1-projectile.png",
+          "managed": false,
+          "frameCount": 1,
+          "rows": 1,
+          "columns": 1
+        },
+        "energyCost": 60,
+        "hp": 150,
+        "cooldownMs": 1800,
+        "damage": 30,
+        "range": 500,
+        "projectileSpeed": 280,
+        "projectileHeight": 0,
+        "projectileEffectColor": "#ffc247",
+        "projectileRotation": 0,
+        "projectileRotationMode": "auto",
+        "projectileRotationOffset": 0,
+        "projectileRotationSmoothing": 35,
+        "projectileRotationKeyframes": [
+          {
+            "progress": 0,
+            "angle": 0
+          },
+          {
+            "progress": 1,
+            "angle": 0
+          }
+        ],
+        "projectileTrajectoryType": "custom",
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "projectileCurveX": 0,
+        "projectileCurveY": 110,
+        "projectileLaunchOffsetX": 40,
+        "projectileLaunchOffsetY": -53,
+        "projectileTargetOffsetX": 0,
+        "projectileTargetOffsetY": 0,
+        "projectileCollisionRadius": 22,
+        "projectileSizePercent": 50,
+        "energyAmount": 15,
+        "energyIntervalMs": 12000,
+        "sizePercent": 100
+      },
+      "flipX": false,
+      "effects": [
+        "juice-splat",
+        "stun-stars",
+        "stone-shatter"
+      ],
+      "effectAnchors": {},
+      "projectileImpactAnchor": null,
+      "stateAnimations": {},
+      "publishedAt": "2026-11-30T05:07:10.653Z"
+    }
+  ]
 }
