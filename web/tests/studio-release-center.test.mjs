@@ -20,7 +20,7 @@ test("production release workflow merges the exact Studio source onto current pr
  const workflow=read("../.github/workflows/studio-release.yml");
  assert.match(workflow,/workflow_dispatch:/);
  assert.match(workflow,/CURRENT_SOURCE/);
- assert.match(workflow,/git merge --no-ff --no-edit/);
+ assert.match(workflow,/merge --no-ff --no-edit "\\$SOURCE_SHA"/);
  assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$CURRENT_MAIN"/);
  assert.match(workflow,/npm test/);
  assert.match(workflow,/npm run lint/);
