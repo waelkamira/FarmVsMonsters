@@ -54,23 +54,27 @@ export async function GET(req){
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(new URL(req.url).searchParams.get("stage"))||1))));
-  const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog]=await Promise.all([
+  const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog,registry]=await Promise.all([
    localConfig(),publishedConfig(token),
    readJson("public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
    readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
-   readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]})
+   readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
+   readJson("game/data/studioAssetRegistry.json",{version:1,assets:[]})
   ]);
   const stage=draft.stages[stageId]||null;
   const publishedStage=release.config.stages[stageId]||null;
   const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
-  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||null;
+  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||(registry.assets||[]).find(item=>item.type==="background"&&item.path===backgroundPath&&item.status!=="archived")||null;
   const backgroundPublished=BUILTIN_BACKGROUND_PATHS.includes(backgroundPath)||Boolean(backgroundRecord);
   const stagePlantIds=new Set((stage?.plants||[]).map(x=>canonicalAssetId(x.id)));
   const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>canonicalAssetId(x.id)));
-  const plantRecords=(plantCatalog.plants||[]).filter(x=>stagePlantIds.has(canonicalAssetId(x.id)));
-  const monsterRecords=(monsterCatalog.monsters||[]).filter(x=>stageMonsterIds.has(canonicalAssetId(x.id)));
-  const plantIds=new Set((plantCatalog.plants||[]).map(x=>canonicalAssetId(x.id)));
-  const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>canonicalAssetId(x.id)));
+  const localPlants=(registry.assets||[]).filter(x=>x.type==="plant"&&x.status!=="archived");
+  const localMonsters=(registry.assets||[]).filter(x=>x.type==="monster"&&x.status!=="archived");
+  const mergeRecords=(catalog,local,ids)=>[...new Map([...catalog,...local].filter(x=>ids.has(canonicalAssetId(x.id))).map(x=>[x.id,x])).values()];
+  const plantRecords=mergeRecords(plantCatalog.plants||[],localPlants,stagePlantIds);
+  const monsterRecords=mergeRecords(monsterCatalog.monsters||[],localMonsters,stageMonsterIds);
+  const plantIds=new Set([...(plantCatalog.plants||[]),...localPlants].map(x=>canonicalAssetId(x.id)));
+  const monsterIds=new Set([...(monsterCatalog.monsters||[]),...localMonsters].map(x=>canonicalAssetId(x.id)));
   return NextResponse.json({
    stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:RELEASE_BRANCH,
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
