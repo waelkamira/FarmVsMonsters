@@ -1,7 +1,4 @@
 import {NextResponse} from "next/server";
-import {execFile} from "node:child_process";
-import {promisify} from "node:util";
-const execFileAsync=promisify(execFile);
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
@@ -52,8 +49,6 @@ function githubHeaders(token){return {Authorization:"Bearer "+token,Accept:"appl
 function githubUrl(filePath){return "https://api.github.com/repos/"+(process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters")+"/contents/"+filePath;}
 async function githubGetDocument(filePath,token,branch){const response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(branch),{headers:githubHeaders(token)});if(response.status===404)return null;if(!response.ok)throw Error("GitHub read failed ("+response.status+").");const data=await response.json();return {content:Buffer.from(data.content||"","base64").toString("utf8"),sha:data.sha};}
 async function githubGet(filePath,token,branch){const document=await githubGetDocument(filePath,token,branch);return document?.content??null;}
-async function githubGetBytes(filePath,token,branch){let response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(branch),{headers:{...githubHeaders(token),Accept:"application/vnd.github.raw"}});if(response.status===404){const targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main";if(targetBranch!==branch)response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(targetBranch),{headers:{...githubHeaders(token),Accept:"application/vnd.github.raw"}});}if(!response.ok)throw Error("GitHub asset read failed ("+response.status+"): "+filePath);return Buffer.from(await response.arrayBuffer());}
-async function githubPutImmutable(filePath,bytes,message,token,branch){const api=githubUrl(filePath),headers=githubHeaders(token);const verify=async()=>{const response=await fetch(api+"?ref="+encodeURIComponent(branch),{headers:{...headers,Accept:"application/vnd.github.raw"}});if(response.status===404)return false;if(!response.ok)throw Error("GitHub immutable asset lookup failed ("+response.status+").");return Buffer.from(await response.arrayBuffer()).equals(bytes);};if(await verify())return;const saved=await fetch(api,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({message,branch,content:Buffer.from(bytes).toString("base64")})});if(saved.ok)return;if(await verify())return;const data=await saved.json().catch(()=>({}));throw Error(data.message||"GitHub immutable asset save failed ("+saved.status+").");}
 function githubApiUrl(endpoint){return "https://api.github.com/repos/"+(process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters")+endpoint;}
 async function githubGetPullRequest(number,token){
  const response=await fetch(githubApiUrl("/pulls/"+Number(number)),{headers:githubHeaders(token)});
@@ -552,17 +547,11 @@ export async function PATCH(req){
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
- if(driver!=="github"&&operation==="publish"){
-  if(!canWriteStudioStorage())return NextResponse.json({error:"Publishing from local Studio is available only in local development."},{status:403});
-  try{await execFileAsync(process.execPath,[path.join(process.cwd(),"scripts","sync-studio-source-assets.mjs")],{cwd:process.cwd(),encoding:"utf8",timeout:120000,maxBuffer:1024*1024,windowsHide:true});}
-  catch(error){const detail=String(error.stderr||error.message||"").trim();return NextResponse.json({error:detail||"تعذرت مزامنة الأصل المختبَر إلى studio/assets."},{status:409});}
- }
  if(driver!=="github"){
-  if(operation!=="publish"){
-   return withLocalRegistryLock(async()=>{
+  return withLocalRegistryLock(async()=>{
   try{
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
@@ -669,7 +658,6 @@ export async function PATCH(req){
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"Studio local action failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,recoveryBackupDir:error.recoveryBackupDir||null,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"||error.code==="STUDIO_DELETE_PLAN_STALE"?409:500});}  });
-  }
  }
  const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main",storageBranch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN is required."},{status:503});
@@ -733,64 +721,7 @@ export async function PATCH(req){
    });
    return NextResponse.json({success:true,operation:result.operation,deletedId:id,finalized:result.finalized,alreadyDeleted:result.alreadyDeleted,status:result.finalized?"archived":"published",releaseRequest:result.releaseRequest,message:result.finalized?productionDeletionMessages.finalized:productionDeletionMessages.requestAccepted},{status:result.finalized?200:202});
   }
-  if(operation!=="publish")return NextResponse.json({error:"عملية Studio غير معروفة."},{status:400});
-  if(asset.type!=="plant"&&asset.type!=="monster"&&asset.type!=="background")return NextResponse.json({error:"هذه العملية متاحة للنباتات والوحوش والخلفيات فقط."},{status:409});
-  if(asset.status!=="testing")return NextResponse.json({error:"يجب تجهيز الأصل للاختبار والتحقق منه داخل اللعبة أولاً."},{status:409});
-  if(!safeAssetPath(asset.path))return NextResponse.json({error:"Invalid asset path."},{status:400});
-  if(asset.releaseRequest?.number&&asset.releaseRequest?.fingerprint===releaseAssetFingerprint(asset)){
-   let previous;
-   try{previous=await githubGetPullRequest(asset.releaseRequest.number,token);}catch(error){return NextResponse.json({error:error.message||"تعذر التحقق من طلب النشر الحالي."},{status:502});}
-   const resolved=resolveStudioReleaseAsset(asset,previous);
-   if(previous?.state==="open")return NextResponse.json({success:true,operation:"publish-requested",asset:resolved,releaseRequest:resolved.releaseRequest,published:false,idempotent:true});
-   if(previous?.merged)return NextResponse.json({success:true,operation:"published",asset:resolved,releaseRequest:resolved.releaseRequest,published:true,idempotent:true});
-  }
-  const rigPartIds=[...new Set((asset.rigProfile?.bones||[]).map(bone=>bone?.part?.assetId).filter(Boolean))];
-  const rigPartAssets=getRigPartAssets(registry.assets,asset);
-  if(rigPartAssets.length!==rigPartIds.length||rigPartAssets.some(part=>!part||!["item","plant","monster","effect"].includes(part.type)||part.status==="archived"||!safeAssetPath(part.path)))return NextResponse.json({error:"يوجد جزء هيكلي مفقود أو غير صالح؛ أصلح تبعيات الهيكل قبل النشر."},{status:409});
-  const rigPartById=new Map(rigPartAssets.filter(Boolean).map(part=>[part.id,part]));
-  const invalidRigFrame=(asset.rigProfile?.bones||[]).some(bone=>{if(!bone?.part)return false;const part=rigPartById.get(bone.part.assetId);const count=getRigPartFrameCount(part);return !part||!Number.isInteger(count)||bone.part.frame>=count;});
-  if(invalidRigFrame)return NextResponse.json({error:"يوجد إطار غير صالح في أحد أجزاء الهيكل؛ صحح رقم الإطار قبل النشر."},{status:409});
-  const releasePaths=getAssetReleasePaths(registry.assets,asset);
-  if(releasePaths.some((assetPath)=>!safeAssetPath(assetPath)))return NextResponse.json({error:"توجد تبعية أصل بمسار غير صالح؛ أصلح الروابط قبل النشر."},{status:409});
-  if(asset.combat?.projectile?.path&&!safeAssetPath(asset.combat.projectile.path))return NextResponse.json({error:"The linked projectile asset is missing."},{status:409});
-  for(const [stateId,state] of Object.entries(asset.stateAnimations||{}))if(!safeAssetPath(state?.path))return NextResponse.json({error:"إطارات الحالة "+stateId+" لها مسار غير صالح."},{status:409});
-   if(findAssetDeletionTombstone(productionRegistry,id))return NextResponse.json({error:"هذا المعرّف مسجل كأصل محذوف في الإنتاج ولا يمكن إحياؤه تلقائياً."},{status:409});
-  if(await githubFindReleasePullRequest(token,targetBranch,"<!-- studio-release:delete:"+id+":"))return NextResponse.json({error:"يوجد طلب إزالة مفتوح لهذا الأصل؛ أغلقه قبل طلب نشر جديد."},{status:409});
-
-  // Branch from production only after all references have passed validation.
-  const release=await beginProductionRelease(token,id,"publish",targetBranch,asset);
-  if(release.completed){const published=productionRegistry.assets?.find(item=>item.id===id);if(!published||releaseAssetFingerprint(published)!==release.fingerprint)return NextResponse.json({error:"تم دمج طلب قديم لكن سجل الإنتاج لا يطابق النسخة المختبرة؛ أوقفنا اعتبارها منشورة تلقائياً."},{status:409});return NextResponse.json({success:true,operation:"published",asset:resolveStudioReleaseAsset(asset,release.completed),releaseRequest:release.completed,published:true,idempotent:true});}
-  if(release.pr){
-   const request=await finishProductionRelease(token,release,{baseBranch:targetBranch,title:"Publish Studio asset "+id,body:"Publish the tested Studio asset with all referenced files and catalog data.",asset,operation:"publish"});
-   const pending=resolveStudioReleaseAsset(asset,{state:"open",merged:false});
-   return NextResponse.json({success:true,operation:"publish-requested",asset:{...pending,releaseRequest:request},releaseRequest:request,targetBranch,status:"approved",idempotent:true,message:"طلب النشر مفتوح بالفعل؛ لم يُكتب إلى فرع الإنتاج."});
-  }
-  const releaseBranch=release.branch;
-  for(const assetPath of releasePaths){
-   const filePath="web/public"+assetPath;
-   const bytes=await githubGetBytes(filePath,token,storageBranch);
-   await githubPutImmutable(filePath,bytes,"studio: include "+assetPath+" for "+asset.type+" "+id,token,releaseBranch);
-  }
-
-  const isMonster=asset.type==="monster",isBackground=asset.type==="background";
-  const catalogPath=isMonster?PUBLISHED_MONSTER_CATALOG_PATH:isBackground?PUBLISHED_BACKGROUND_CATALOG_PATH:PUBLISHED_CATALOG_PATH;
-   const catalogDocument=await githubGetDocument(catalogPath,token,releaseBranch);
-  const catalog=catalogDocument?JSON.parse(catalogDocument.content):(isMonster?{version:1,monsters:[]}:isBackground?{version:1,backgrounds:[]}:{version:1,plants:[]});
-  const publishedAt=new Date().toISOString();
-  const publishedRecord=isMonster
-   ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},projectileImpactAnchor:asset.projectileImpactAnchor||null,stateAnimations:asset.stateAnimations||{},publishedAt}
-   :isBackground?{id:asset.id,name:asset.name,path:asset.path,filename:asset.filename,publishedAt}
-   :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.columns||1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},projectileImpactAnchor:asset.projectileImpactAnchor||null,stateAnimations:asset.stateAnimations||{},publishedAt};
-  const collectionKey=isMonster?"monsters":isBackground?"backgrounds":"plants";
-  const collection=Array.isArray(catalog[collectionKey])?catalog[collectionKey]:[];
-  const pathConflict=collection.find(item=>item.id!==id&&item.path===asset.path);
-  if(pathConflict)return NextResponse.json({error:"مسار الصورة مستخدم بالفعل بواسطة أصل آخر؛ يجب أن يكون لكل نبتة أو وحش ملف مصدر مستقل واحد."},{status:409});
-  catalog[collectionKey]=[...collection.filter(item=>item.id!==id),publishedRecord];
-  catalog.version=1;
-   await githubPut(catalogPath,Buffer.from(JSON.stringify(catalog,null,2)+"\n"),"studio: request publication of "+asset.type+" "+id,token,releaseBranch,catalogDocument?.sha??null);
-   const request=await finishProductionRelease(token,release,{baseBranch:targetBranch,title:"Publish Studio asset "+id,body:"Publish the tested Studio asset and include its artwork, skeletal parts, projectiles, state frames, and catalog entry.",asset:{...asset,publishedAt},operation:"publish"});
-   const pending={...asset,status:"approved",releaseRequest:request};
-   return NextResponse.json({success:true,operation:"publish-requested",asset:pending,releaseRequest:request,targetBranch,status:"approved",published:false,message:"أُنشئ طلب مراجعة إلى فرع الإنتاج؛ لن تصبح الحالة منشورة قبل دمج الطلب."});
+  return NextResponse.json({error:"Production Studio is read-only. Sync tested assets to studio/assets locally; promotion to main is a separate reviewed pull request."},{status:403});
  }catch(error){return NextResponse.json({error:error.message||"Studio action failed."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
 }
 
