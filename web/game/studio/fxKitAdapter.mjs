@@ -55,8 +55,8 @@ function sampleLoop(move, phase, amplitude) {
 }
 
 /** Adapt FX Studio whole-sprite motion to the game's native Phaser 3.90 skeletal-rig format. */
-export function convertFxKitProfileToSkeletalRig({ assetId, canvas, frame = 0, pivot = null, profile = {}, attackPreset = null, fps = 24 }) {
-  if (typeof assetId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(assetId)) throw new TypeError("assetId must be a stable Studio asset ID.");
+export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 0, pivot = null, profile = {}, attackPreset = null, fps = 24 }) {
+  if (typeof partAssetId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(partAssetId)) throw new TypeError("partAssetId must be a stable Studio asset ID different from the rig owner asset.");
   const width = finite(canvas?.width, 256, 1, 4096, "canvas.width");
   const height = finite(canvas?.height, 256, 1, 4096, "canvas.height");
   if (!Number.isInteger(width) || !Number.isInteger(height)) throw new RangeError("Canvas dimensions must be integers.");
@@ -104,7 +104,7 @@ export function convertFxKitProfileToSkeletalRig({ assetId, canvas, frame = 0, p
       id: "root", name: "Whole sprite", parentId: null,
       x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1,
       pivot: pivot || { x: width / 2, y: height },
-      part: { assetId, frame: frameIndex }
+      part: { assetId: partAssetId, frame: frameIndex }
     }],
     attachments: [], hitboxes: [],
     clips: [

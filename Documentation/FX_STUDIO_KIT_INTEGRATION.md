@@ -7,7 +7,7 @@ The supplied kit is not copied as a second Phaser runtime. FarmVsMonsters alread
 ## What is integrated
 
 - `game/studio/fxKitAdapter.mjs` converts the kit's whole-sprite procedural motion presets into the native skeletal-rig profile contract.
-- It produces looping idle/move clips and one-shot attack/hit/death clips on a single root bone that references the selected Studio asset.
+- It produces looping idle/move clips and one-shot attack/hit/death clips on a single root bone that references a separately registered Studio image asset. The part asset must be different from the rig-owning asset, matching the existing Studio dependency validation.
 - The result is validated by the same `createSkeletalRigProfile` schema used by Studio and rendered by the existing Phaser 3.90 skeletal rig.
 - Attack presets `lob`, `shoot`, `thrust`, `whip`, `swing`, `smash`, and `ram` are supported.
 
