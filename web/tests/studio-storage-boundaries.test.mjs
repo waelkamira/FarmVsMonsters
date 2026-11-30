@@ -85,12 +85,14 @@ test("manifest import adds only absent assets and preserves tombstoned and exist
   assert.equal(repeated.registry.assets.length, result.registry.assets.length);
 });
 
-test("local asset uploads cannot reuse a tombstoned ID", () => {
+test("local uploads can reuse IDs from local-only deletions but cannot revive production-deleted IDs", () => {
   const start = assetsRoute.indexOf("export async function POST(req)");
   const end = assetsRoute.indexOf("export async function PATCH(req)", start);
   const post = assetsRoute.slice(start, end);
-  assert.match(post, /findAssetDeletionTombstone\(old,id\)/);
-  assert.match(post, /status:409/);
+  assert.match(post, /const deletionTombstone=findAssetDeletionTombstone\(old,id\)/);
+  assert.match(post, /if\(deletionTombstone\?\.releaseRequest\)/);
+  assert.match(post, /deletedAssetIds:\(Array\.isArray\(old\.deletedAssetIds\)\?old\.deletedAssetIds:\[\]\)\.filter\(entry=>\(typeof entry==="string"\?entry:entry\?\.id\)!==id\)/);
+  assert.match(assetsRoute, /const tombstone=\{id:asset\.id,type:asset\.type,path:asset\.path,filename:asset\.filename,deletedAt:asset\.deletedAt\|\|releaseRequest\.requestedAt\|\|new Date\(\)\.toISOString\(\),releaseRequest:\{\.\.\.releaseRequest,operation:"delete"\}\}/);
 });
 
 test("explicit import preserves real grouped Manifest Atlas and animation metadata", () => {
