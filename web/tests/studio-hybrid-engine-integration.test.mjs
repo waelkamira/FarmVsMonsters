@@ -16,7 +16,7 @@ test("Studio removes the Cutout Rig UI while the legacy runtime compatibility la
 test("rigged projectile plants require and use the actual muzzle attachment", () => {
   assert.ok(route.includes('!rigProfile.attachments.some(item=>item.id==="muzzle")'));
   assert.ok(battleScene.includes('this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle")'));
-  assert.ok(battleScene.includes("const launchPoint = muzzle"));
+  assert.ok(battleScene.includes("const launchPoint = authoredAnchor || (muzzle"));
   assert.ok(battleScene.includes("const launchOffsetX = launchPoint.x - laneOrigin.x"));
   assert.ok(battleScene.includes("resolveSkeletalIdleClip(skeletalRig.profile)"));
   assert.ok(battleScene.includes("const launchOffsetY = launchPoint.y - laneOrigin.y"));
