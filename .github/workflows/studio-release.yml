@@ -90,6 +90,7 @@ jobs:
           OPERATION: ${{ steps.target.outputs.operation }}
           CURRENT_MAIN: ${{ steps.target.outputs.current_main }}
           RELEASE_SHA: ${{ steps.target.outputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git fetch origin main
