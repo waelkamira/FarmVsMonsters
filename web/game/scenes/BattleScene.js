@@ -4,9 +4,7 @@ import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
 import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
-import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
-import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
-import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
+import { getMonsterReactionProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
@@ -2501,12 +2499,6 @@ export default class BattleScene extends Scene {
       studioPlant,
       view: this.drawCatalogPlant(type, x, y, row)
     };
-    const idleProfile = getPlantAnimationProfile(type)?.idle;
-    if (plant.view?.active && idleProfile?.loop) {
-      plant.idleBaseScaleX = plant.view.scaleX || 1;
-      plant.idleBaseScaleY = plant.view.scaleY || 1;
-      plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
-    }
     this.plants.push(plant);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
@@ -3112,8 +3104,7 @@ export default class BattleScene extends Scene {
   }
 
   createFreezeImpact(x, y, plantType = "") {
-    const effectId = getPlantVFXProfile(plantType)?.impact;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { tint: 0xbcecff, count: 9, durationMs: 320, endScale: 1.8 })) return;
+    if (this.vfxManager?.play("freeze-impact", x, y, { tint: 0xbcecff, count: 9, durationMs: 320, endScale: 1.8 })) return;
     const burst = this.add.container(x, y).setDepth(25);
     const core = this.add.circle(0, 0, 11, 0xe9fbff, 0.95);
     const ring = this.add.circle(0, 0, 22, 0x72d9ff, 0.72).setStrokeStyle(3, 0xe6fbff, 0.95);
@@ -3127,16 +3118,16 @@ export default class BattleScene extends Scene {
   }
 
   createProjectileImpact(x, y, plantType = "", customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.impact;
+    void plantType;
     const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
+    if (this.vfxManager?.play("projectile-impact", x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
   }
 
   createProjectileTrail(x, y, plantType = "", customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.trail;
+    void plantType;
     const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
-    const fallbackTint = tint ?? getProjectileVFXProfile(plantType)?.tint ?? 0xffc247;
+    if (this.vfxManager?.playProjectileTrail("projectile-trail", x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
+    const fallbackTint = tint ?? 0xffc247;
     const spark = this.add.circle(x, y, PhaserMath.Between(2, 4), fallbackTint, 0.72).setDepth(14);
     this.tweens.add({
       targets: spark,
@@ -4246,7 +4237,7 @@ export default class BattleScene extends Scene {
     // Keep the monster artwork unchanged. A restrained projectile-colored
     // glow traces only its silhouette; recoil and squash are reduced by half.
     const sprite = monster.monster01Sprite;
-    const hitColor = getProjectileVFXProfile(plantType)?.tint ?? 0x9bdc72;
+    const hitColor = 0x9bdc72;
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
