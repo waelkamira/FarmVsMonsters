@@ -1,37 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  MAX_SEED_PACKETS,
-  createDefaultSeedLoadout,
-  normalizeSeedLoadout
-} from "../game/rules/seedLoadout.mjs";
+import { MAX_SEED_PACKETS, SEED_PACKET_IDS, REQUIRED_STARTER_SEEDS, createDefaultSeedLoadout, normalizeSeedLoadout } from "../game/rules/seedLoadout.mjs";
 
-const allSeeds = ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"];
-
-test("new players receive only their two starter seed packets", () => {
-  assert.deepEqual(createDefaultSeedLoadout(["mushroom", "pineapple"]), ["mushroom", "pineapple"]);
+test("clean-slate loadout has no built-in seed identities", () => {
+  assert.deepEqual(SEED_PACKET_IDS, []);
+  assert.deepEqual(REQUIRED_STARTER_SEEDS, []);
+  assert.deepEqual(createDefaultSeedLoadout([]), []);
 });
 
-test("default loadout includes unlocked seeds but never exceeds the packet tray limit", () => {
-  const selected = createDefaultSeedLoadout(allSeeds);
-  assert.equal(selected.length, MAX_SEED_PACKETS);
-  assert.deepEqual(selected.slice(0, 2), ["mushroom", "pineapple"]);
+test("default loadout includes only supplied Studio assets and respects the six-slot limit", () => {
+  const studioIds = ["oak", "berry", "frost-flower", "hazel", "sunbud", "bamboo", "extra"];
+  const selected = createDefaultSeedLoadout(studioIds);
+  assert.deepEqual(selected, studioIds.slice(0, MAX_SEED_PACKETS));
 });
 
-test("saved loadouts discard locked, unknown and duplicate plant IDs", () => {
+test("saved loadouts discard locked, unknown and duplicate IDs", () => {
   assert.deepEqual(
-    normalizeSeedLoadout(["pineapple", "pineapple", "unknown-enemy", "pumpkin"], ["mushroom", "pineapple", "pumpkin"]),
-    ["mushroom", "pineapple", "pumpkin"]
+    normalizeSeedLoadout(["oak", "oak", "unknown", "berry"], ["oak", "berry"], ["oak", "berry"]),
+    ["oak", "berry"]
   );
 });
 
-test("both starter packets are always retained", () => {
-  const selected = normalizeSeedLoadout(["pumpkin", "pineapple"], ["mushroom", "pineapple", "pumpkin"]);
-  assert.ok(selected.includes("mushroom"));
-  assert.ok(selected.includes("pineapple"));
+test("no starter packets are silently reinserted into a Studio-selected loadout", () => {
+  assert.deepEqual(normalizeSeedLoadout(["berry"], ["oak", "berry"], ["oak", "berry"]), ["berry"]);
 });
 
 test("a loadout can never exceed six packets", () => {
-  const selected = normalizeSeedLoadout(allSeeds, allSeeds);
-  assert.equal(selected.length, MAX_SEED_PACKETS);
+  const ids = ["a", "b", "c", "d", "e", "f", "g"];
+  assert.equal(normalizeSeedLoadout(ids, ids, ids).length, MAX_SEED_PACKETS);
 });
