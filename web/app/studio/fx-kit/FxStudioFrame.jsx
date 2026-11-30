@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 export default function FxStudioFrame({ assetId = "" }) {
   const frameRef = useRef(null);
+  const loadAssetRef = useRef(null);
   const [message, setMessage] = useState("جارٍ تجهيز محرر FX Studio…");
   const [saveState, setSaveState] = useState("idle");
 
@@ -98,8 +99,10 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (active) setMessage(error.message || "تعذر تجهيز الأصل داخل المحرر.");
       }
     }
-    loadAsset();
+    loadAssetRef.current = loadAsset;
+    if (frame?.contentDocument?.readyState === "complete") loadAsset();
     return () => {
+      loadAssetRef.current = null;
       active = false;
       clearTimeout(saveTimer);
       window.removeEventListener("message", onMessage);
@@ -111,6 +114,6 @@ export default function FxStudioFrame({ assetId = "" }) {
       <p>{message}</p>
       {assetId && <span data-state={saveState}>{saveState === "saved" ? "تم الحفظ في المسودة" : saveState === "pending" ? "جارٍ الحفظ…" : saveState === "error" ? "تعذر الحفظ" : "مزامنة تلقائية"}</span>}
     </div>
-    <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" allow="clipboard-read; clipboard-write" />
+    <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" onLoad={() => loadAssetRef.current?.()} allow="clipboard-read; clipboard-write" />
   </section>;
 }
