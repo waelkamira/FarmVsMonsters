@@ -36,8 +36,7 @@ import {
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  loadUnlockedPlantIds,
-  ENERGY_PICKUP_TTL_MS
+  loadUnlockedPlantIds
 } from "../rules/phaseOneRules.mjs";
 import {
   resolvePlantPlacement,
@@ -46,7 +45,6 @@ import {
   resolveMonsterLaneStep,
   resolveProjectileLaneStep,
   selectLaneBlocker,
-  selectProjectileTarget,
   selectFarmerMeleeTarget,
   advanceCooldown,
   resolveBiteAttack,
@@ -2846,6 +2844,7 @@ export default class BattleScene extends Scene {
           if (skeletalRig && target.studioRig && !this.studioRigHitboxesOverlap(skeletalRig, plant.view, target.studioRig, target.view)) return;
           this.playEffects(this.effectIdsForPlantType(plant.type), "fire", this.effectPoint(plant.view));
           this.applyMonsterDamage(target, studioProfile.damage, plant.type);
+          if (this.effectIdsForPlantType(plant.type).includes("freeze")) this.freezeMonster(target);
           this.createProjectileImpact(target.view?.x ?? plant.x, target.view?.y ?? plant.y - 22, plant.type);
           this.damageMonsterIfNeeded(target);
         };
@@ -3991,8 +3990,8 @@ export default class BattleScene extends Scene {
     if (monster.freezeStage === 5) {
       monster.freezeFullHoldMs = 30000;
       monster.freezeRecoveryMs = 0;
-      this.setMessage("The monster 01 is completely frozen. It will begin thawing in 30 seconds.");
-    } else this.setMessage("SNOW HIT! Freeze stage " + monster.freezeStage + " of 5.");
+      this.setMessage("The monster is completely frozen. It will begin thawing in 30 seconds.");
+    } else this.setMessage("FREEZE HIT! Freeze stage " + monster.freezeStage + " of 5.");
     return true;
   }
 
@@ -4146,6 +4145,7 @@ export default class BattleScene extends Scene {
           shot.damage * this.incomingMonsterDamageMultiplier(shot.target),
           shot.plantType
         );
+        if (this.effectIdsForPlantType(shot.plantType).includes("freeze")) this.freezeMonster(shot.target);
         this.damageMonsterIfNeeded(shot.target);
         shot.alive = false;
         shot.view.destroy();
