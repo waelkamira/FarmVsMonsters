@@ -36,8 +36,7 @@ import {
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  loadUnlockedPlantIds,
-  ENERGY_PICKUP_TTL_MS
+  loadUnlockedPlantIds
 } from "../rules/phaseOneRules.mjs";
 import {
   resolvePlantPlacement,
