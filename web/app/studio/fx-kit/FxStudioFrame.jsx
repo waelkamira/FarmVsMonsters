@@ -22,6 +22,20 @@ export default function FxStudioFrame({ assetId = "" }) {
         else setMessage("وضع العرض التجريبي: اختر أصلاً من مكتبة Studio لربط المحرر به وحفظ إعداداته.");
         return;
       }
+      if (data.type === "FVM_FX_FACING_CHANGE" && assetId && data.id === assetId && typeof data.flipX === "boolean") {
+        try {
+          const response = await fetch("/api/studio/assets", {
+            method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+            body: JSON.stringify({ id: assetId, operation: "set-facing-direction", flipX: data.flipX })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || "تعذر حفظ اتجاه الشخصية.");
+          if (active) { setSaveState("saved"); setMessage(data.flipX ? "تم حفظ اتجاه الشخصية نحو اليسار." : "تم حفظ اتجاه الشخصية نحو اليمين."); }
+        } catch (error) {
+          if (active) { setSaveState("error"); setMessage(error.message || "تعذر حفظ اتجاه الشخصية."); }
+        }
+        return;
+      }
       if (data.type === "FVM_FX_PROFILE_ERROR") {
         setMessage(data.message || "تعذر تحميل الأصل.");
         return;
@@ -132,7 +146,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         const anchor = attachment?.anchor || { x: 0.75, y: 0.4 };
         const units = {
           [asset.id]: {
-            id: asset.id, name: asset.name || asset.id, frame: firstFrame,
+            id: asset.id, name: asset.name || asset.id, frame: firstFrame, facing: asset.flipX ? "left" : "right",
             size: "Medium", role: asset.combat?.mode === "projectile" ? "ranged" : "melee",
             move: "foot", attack: "shoot", flags: [], facing: "right",
             width, height, pivot: { x: 0.5, y: 1 },
@@ -149,7 +163,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         frameRef.current?.contentWindow?.postMessage({
           type: "FVM_FX_STUDIO_LOAD", assetId: asset.id,
           atlasDataUrl, atlasJson: { frames, meta: { image: "asset.png", size: { w: atlasCanvas.width, h: atlasCanvas.height }, scale: "1" } },
-          frameOptions, units, profile
+          frameOptions, units, profile, flipX: Boolean(asset.flipX)
         }, window.location.origin);
         if (active) setMessage("تم ربط " + (asset.name || asset.id) + " بالمحرر. تُحفظ التعديلات تلقائياً في مسودة الأصل.");
       } catch (error) {
