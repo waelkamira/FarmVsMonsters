@@ -34,7 +34,7 @@ The authenticated game runtime requests `/api/studio/assets?catalog=testing` dir
 
 After preparing the plant, refresh the game page and open Stage 1 seed selection in the same authenticated browser session. Testing plants appear in the seed bank and use their saved combat profile in battle. Test the actual attack range, target selection, animation timing, projectile movement, collision, and damage before publishing.
 
-**Important:** `npm run studio:sync` and the game runtime catalog integration are part of the Studio feature branch. They are not available on `main` until the Studio feature PR is merged. Pulling `main` alone cannot add Studio plants to a game build whose runtime does not yet read the Studio catalog.
+Studio testing is driven from the authenticated Studio interface. Preparing an asset makes it available to the local game runtime through the Studio registry API; no `npm run studio:sync` command, generated test catalog, or manual file copy is part of the workflow. When local tested assets and stage drafts need to be moved to `studio/assets`, use the Studio Git synchronization action rather than a terminal script.
 
 
 ## Editing an existing asset
@@ -88,4 +88,4 @@ Editing/replacing an asset returns it to `draft`, requiring a fresh gameplay tes
 - Old image revisions and unreferenced uploads are retained until a future cleanup process can prove they are not referenced by any published catalog or rollback.
 - Plant and projectile images are copied before the published catalog is updated, so the catalog does not intentionally point to a not-yet-copied asset.
 - GitHub Contents API writes are separate commits rather than one atomic multi-file transaction. A failed operation may leave an unreferenced file blob; the registry/catalog remains the source of truth.
-- Local test images and catalog are intentionally not committed from the developer's working tree.
+- Testing assets remain in the Studio registry and are served through the authenticated Studio API; no generated local test catalog is committed.
