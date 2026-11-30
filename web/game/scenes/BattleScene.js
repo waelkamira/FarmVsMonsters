@@ -2895,6 +2895,10 @@ export default class BattleScene extends Scene {
         if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
           if (plant.studioAttacking) continue;
           plant.studioAttacking = true;
+          const attackTuning = resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile);
+          if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+          const rigHeight = Math.max(32, (Number(plant.studioPlant.rigProfile?.canvas?.height) || 160) * Math.abs(plant.view.scaleY || 1));
+          this.playFxKitAttackPose(plant.view, attackTuning, rigHeight);
           this.playStudioSkeletalRig(skeletalRig, "attack", () => {
             const idle = resolveSkeletalIdleClip(skeletalRig.profile);
             if (idle) this.playStudioSkeletalRig(skeletalRig, idle.id);
@@ -3460,6 +3464,12 @@ export default class BattleScene extends Scene {
       if (clip && !force && activeId === clip.id) return;
       if (clip) {
         const returnsToIdle = ["attack", "hit"].includes(action);
+        if (action === "attack") {
+          const attackTuning = resolveFxKitAttackRuntime(monster.studioMonster.fxProfile?.profile);
+          if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+          const rigHeight = Math.max(32, (Number(monster.studioMonster.rigProfile?.canvas?.height) || 160) * Math.abs(monster.view?.scaleY || 1));
+          this.playFxKitAttackPose(monster.view, attackTuning, rigHeight);
+        }
         const onComplete = returnsToIdle ? () => {
           if (!monster.alive || (monster.freezeStage || 0) > 0 || rig._activeClipId !== null) return;
           const idle = resolveSkeletalIdleClip(rig.profile);
