@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+const read=path=>readFileSync(resolve(process.cwd(),path),"utf8");
+
+test("Release Center compares Studio source with production and dispatches a gated workflow",()=>{
+ const route=read("app/api/studio/release-center/route.js");
+ const page=read("app/studio/release/ReleaseCenterClient.jsx");
+ assert.match(route,/compare\/main\.\.\.studio\/assets/);
+ assert.match(route,/actions\/workflows\/studio-release\.yml\/dispatches/);
+ assert.match(route,/verifyStudioSession/);
+ assert.match(route,/resolveReleaseCommit/);
+ assert.match(page,/ماذا سيتغير للاعبين/);
+ assert.match(page,/تحقق ثم إصدار للاعبين/);
+ assert.match(page,/استعادة هذا الإصدار/);
+});
+
+test("production release workflow validates exact source, runs tests lint and build before fast-forward promotion",()=>{
+ const workflow=read("../.github/workflows/studio-release.yml");
+ assert.match(workflow,/workflow_dispatch:/);
+ assert.match(workflow,/CURRENT_SOURCE/);
+ assert.match(workflow,/merge-base --is-ancestor/);
+ assert.match(workflow,/npm test/);
+ assert.match(workflow,/npm run lint/);
+ assert.match(workflow,/npm run build/);
+ assert.match(workflow,/git push origin "\$RELEASE_SHA:refs\/heads\/main"/);
+ assert.match(workflow,/git revert --no-edit/);
+ assert.match(workflow,/gh release create/);
+});
