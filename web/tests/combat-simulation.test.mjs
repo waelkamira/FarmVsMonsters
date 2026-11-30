@@ -452,6 +452,25 @@ test("Studio plant profiles allow a new plant to use configured placement and it
   });
 });
 
+test("Studio combat profiles override legacy IDs for placement, projectiles, and uproot refunds", () => {
+  const custom = { plantingEnergyCost: 62, hp: 230, projectileDamage: 17 };
+  const placed = resolvePlantPlacement({
+    energy: 100, plants: [], type: "pineapple", col: 1, row: 1,
+    columns: 8, rows: 5, customConfig: custom
+  });
+  assert.equal(placed.ok, true);
+  assert.equal(placed.energy, 38);
+  assert.equal(placed.plant.hp, 230);
+  assert.equal(placed.plant.energyCost, 62);
+  assert.deepEqual(resolvePlantUproot({
+    energy: 38,
+    plant: { ...placed.plant, combatConfig: { plantingEnergyCost: 62 } }
+  }), { ok: true, reason: "PLANT_UPROOTED", energy: 100, refund: 62 });
+  assert.match(scene, /combatConfig: config/);
+  assert.match(scene, /const projectileConfig = plant\.combatConfig \|\| \{\}/);
+  assert.doesNotMatch(scene, /PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
+});
+
 test("Studio placement rejects a missing or malformed custom combat profile", () => {
   const base = { energy: 100, plants: [], type: "new-studio-plant", col: 0, row: 0, columns: 8, rows: 5 };
   assert.equal(resolvePlantPlacement(base).reason, "UNKNOWN_PLANT_TYPE");
