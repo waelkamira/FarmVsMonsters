@@ -1,16 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PHASE_ONE_PLANT_EVENT_TYPES
-} from "../game/rules/phaseOneCombatContract.mjs";
-import {
   appendCombatEvent,
   createCombatEventLog,
   validateCombatEventLog
 } from "../game/rules/combatEventLog.mjs";
 
-test("every canonical plant type supports placement and uproot events", () => {
-  for (const plantType of PHASE_ONE_PLANT_EVENT_TYPES) {
+test("arbitrary Studio plant slugs support placement and uproot events", () => {
+  for (const plantType of ["studio-fern", "hazelnut-level-1", "electric-flower-v2"]) {
     for (const eventType of ["plant_placed", "plant_uprooted"]) {
       const log = appendCombatEvent(
         createCombatEventLog({ seed: 1, rulesVersion: "test" }),
@@ -22,7 +19,7 @@ test("every canonical plant type supports placement and uproot events", () => {
   }
 });
 
-test("plant events reject unknown plant IDs and invalid board cells", () => {
+test("plant events reject malformed slugs and invalid board cells", () => {
   const base = createCombatEventLog({ seed: 1, rulesVersion: "test" });
   assert.throws(
     () => appendCombatEvent(base, {
@@ -36,13 +33,13 @@ test("plant events reject unknown plant IDs and invalid board cells", () => {
     () => appendCombatEvent(base, {
       tick: 0,
       type: "plant_placed",
-      payload: { type: "mango", col: 8, row: 0 }
+      payload: { type: "studio-mango", col: 8, row: 0 }
     }),
     { message: "INVALID_PLANT_EVENT" }
   );
 });
 
-test("Studio plant slugs support placement and uproot events without changing built-in IDs", () => {
+test("Studio-authored plant slugs are accepted without a built-in ID allowlist", () => {
   const base = createCombatEventLog({ seed: 7, rulesVersion: "studio-test" });
   const placed = appendCombatEvent(base, {
     tick: 0,
