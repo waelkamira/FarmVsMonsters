@@ -30,30 +30,8 @@ test("combat contract version, wave roster, and reward policy are explicit", () 
   assert.equal(PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins, 8);
 });
 
-test("active Stage 1 plant encyclopedia matches combat costs and available artwork", () => {
-  const contractKeyByPlantId = {
-    "energy-mushroom": "energyMushroom",
-    "pumpkin-guard": "pumpkin",
-    pineapple: "pineapple",
-    hazelnut: "hazelnut",
-    mango: "mango",
-    "snow-thrower": "snowThrower",
-  };
-  const activePlants = STAGE_ONE_PLANTS.filter((plant) => plant.implemented);
-  assert.deepEqual(
-    activePlants.map((plant) => plant.id).sort(),
-    Object.keys(contractKeyByPlantId).sort()
-  );
-  for (const plant of activePlants) {
-    const contractPlant = PHASE_ONE_PLANTS[contractKeyByPlantId[plant.id]];
-    assert.equal(plant.energyCost, contractPlant.plantingEnergyCost, plant.id + " encyclopedia cost must match the combat contract");
-    if (plant.artworkStatus === "intentionally-removed") {
-      assert.equal(plant.assetPath, null, plant.id + " must not reference deleted artwork");
-    } else {
-      assert.ok(plant.assetPath, plant.id + " must declare its runtime artwork");
-      assert.ok(existsSync(resolve(here, "../public", plant.assetPath.slice(1))), plant.id + " art file must exist");
-    }
-  }
+test("Stage 1 has no built-in plant encyclopedia entries", () => {
+  assert.deepEqual(STAGE_ONE_PLANTS, []);
 });
 
 test("pumpkin and energy mushroom combat values preserve the current tuning", () => {
@@ -66,13 +44,13 @@ test("pumpkin and energy mushroom combat values preserve the current tuning", ()
 
 });
 
-test("Monster 01 stats are the only approved ordinary enemy values", () => {
-  const monster = getMonsterCombatStats("monster-01", 1);
+test("Studio monsters share a neutral generic combat baseline", () => {
+  const monster = getMonsterCombatStats("standard", 1);
   assert.equal(monster.hp, 175);
   assert.equal(monster.speed, 8);
   assert.equal(monster.plantDamage, 16);
   assert.equal(monster.attackIntervalMs, 1150);
-  assert.deepEqual(Object.keys(PHASE_ONE_MONSTERS), ["monster-01"]);
+  assert.deepEqual(Object.keys(PHASE_ONE_MONSTERS), ["standard"]);
   assert.equal(getMonsterIncomingDamageMultiplier(), 1);
 });
 
