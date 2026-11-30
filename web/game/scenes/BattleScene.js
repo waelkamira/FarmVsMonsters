@@ -42,8 +42,7 @@ import {
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  loadUnlockedPlantIds,
-  recordMonsterDiscovery
+  loadUnlockedPlantIds
 } from "../rules/phaseOneRules.mjs";
 import {
   resolvePlantPlacement,
@@ -60,7 +59,6 @@ import {
   resolveWaveSpawnStep,
   resolveStageMonsterGroupSpawnStep,
   findNextConfiguredMonsterWave,
-  resolveMonsterArchetype
 } from "../rules/combatSimulation.mjs";
 import {
   PHASE_ONE_PLANTS,
@@ -360,6 +358,10 @@ export default class BattleScene extends Scene {
       }
     };
     this.studioPlantsByType = Object.fromEntries(this.studioPlants.map((plant) => [plant.runtimeType || canonicalPlantId(plant.id), plant]));
+    this.stagePlantEntries = this.stagePlantEntries.filter((entry) => {
+      const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
+      return Boolean(studioPlant && this.textures.exists(studioPlant.textureKey));
+    });
     for (const plant of this.studioPlants) {
       const textureKey = plant.textureKey;
       const frameCount = Math.max(1, Number(plant.frameCount) || ((Number(plant.rows) || 1) * (Number(plant.columns) || 1)));
@@ -457,6 +459,15 @@ export default class BattleScene extends Scene {
       }));
     }
     this.studioMonstersById = Object.fromEntries(this.studioMonsters.map((monster) => [monster.id, monster]));
+    this.stageMonsterEntries = this.stageMonsterEntries.filter((entry) => {
+      const studioMonster = this.studioMonstersById[entry.id];
+      return Boolean(studioMonster?.textureKey && this.textures.exists(studioMonster.textureKey));
+    });
+    this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map((entry) => Math.max(1, Number(entry.wave) || 1)));
+    this.totalConfiguredMonsters = Array.from({ length: this.stageWaveCount }, (_, index) =>
+      this.stageMonsterEntries.filter((entry) => Number(entry.wave || 1) === index + 1)
+        .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
+    ).reduce((sum, count) => sum + count, 0);
     for (const monster of this.studioMonsters) {
       if (!monster.spriteSheet || monster.frameCount <= 1 || !this.registerStudioGridSheet(monster.textureKey, monster.rows, monster.columns)) continue;
       monster.runtimeReady = true;
@@ -2186,9 +2197,10 @@ export default class BattleScene extends Scene {
       this.stageWaveGroupProgress = groupStep.progress;
       for (const due of groupStep.dueSpawns) {
         const stageEntry = groups[due.groupIndex];
-        this.spawnMonster(this.spawnedThisWave, stageEntry);
-        this.spawnedThisWave += 1;
-        this.totalSpawnedMonsters += 1;
+        if (this.spawnMonster(this.spawnedThisWave, stageEntry)) {
+          this.spawnedThisWave += 1;
+          this.totalSpawnedMonsters += 1;
+        }
       }
     } else {
       const spawnStep = resolveWaveSpawnStep({
@@ -2203,8 +2215,7 @@ export default class BattleScene extends Scene {
       });
       this.waveIntermissionMs = spawnStep.intermissionMs;
       this.spawnTimer = spawnStep.spawnTimerMs;
-      if (spawnStep.shouldSpawn) {
-        this.spawnMonster(this.spawnedThisWave);
+      if (spawnStep.shouldSpawn && this.spawnMonster(this.spawnedThisWave)) {
         this.spawnedThisWave = spawnStep.spawnedThisWave;
         this.totalSpawnedMonsters += 1;
       }
@@ -3648,10 +3659,6 @@ export default class BattleScene extends Scene {
     return null;
   }
 
-  monsterArchetypeFor(spawnIndex) {
-    return resolveMonsterArchetype(this.wave, spawnIndex);
-  }
-
   selectStudioMonsterForSpawn() {
     return selectWeightedStudioMonster(
       (this.studioMonsters || []).filter((monster) => monster.runtimeReady && this.textures.exists(monster.textureKey)),
@@ -3769,12 +3776,14 @@ export default class BattleScene extends Scene {
   }
 
   spawnMonster(spawnIndex = this.spawnedThisWave, stageEntryOverride = null) {
-    const row = this.simulationRandom.nextInt(0, LANES - 1);
     const stageEntry = stageEntryOverride || this.getStageMonsterEntry(spawnIndex);
     const studioMonster = stageEntry ? (this.studioMonstersById?.[stageEntry.id] || null) : this.selectStudioMonsterForSpawn();
-    const knownArchetypes = ["standard"];
-    const archetype = studioMonster?.monsterProfile?.baseArchetype || (knownArchetypes.includes(stageEntry?.id) ? stageEntry.id : this.monsterArchetypeFor(spawnIndex));
-    try { recordMonsterDiscovery(window.localStorage, archetype); } catch { /* Bestiary tracking must never interrupt battle. */ }
+    if (!studioMonster || !studioMonster.textureKey || !this.textures.exists(studioMonster.textureKey)) {
+      this.setMessage("A configured monster is unavailable from the Studio catalog. Check its publication and asset.");
+      return false;
+    }
+    const row = this.simulationRandom.nextInt(0, LANES - 1);
+    const archetype = studioMonster.monsterProfile.baseArchetype;
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
     const resolvedProfile = studioMonster
       ? resolveStudioMonsterRuntimeProfile(baseProfile, studioMonster.monsterProfile)
@@ -3918,15 +3927,12 @@ export default class BattleScene extends Scene {
         studioRig = null;
       }
     }
-    const customMonsterTexture = studioMonster?.textureKey;
-    const customMonsterIdleFrame = String(studioMonster?.animationProfile?.idle?.startFrame ?? 0);
-    const monster01Sprite = studioRig ? null : customMonsterTexture && this.textures.exists(customMonsterTexture)
-      ? (studioMonster.spriteSheet && studioMonster.frameCount > 1
+    const customMonsterTexture = studioMonster.textureKey;
+    const customMonsterIdleFrame = String(studioMonster.animationProfile?.idle?.startFrame ?? 0);
+    const monster01Sprite = studioRig ? null
+      : (studioMonster.spriteSheet && studioMonster.frameCount > 1
         ? this.add.sprite(0, 0, customMonsterTexture, customMonsterIdleFrame)
-        : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true).setScale(0.918)
-      : this.monster01AnimationsReady
-        ? this.add.sprite(0, 0, "monster-01", 0).setOrigin(0.5, 1).setFlipX(true).setScale(0.918)
-        : null;
+        : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true).setScale(0.918);
     const tierTint = MONSTER_TIER_TINTS[archetype] ?? 0xffffff;
     // Monster visuals must always use the authored monster 01 artwork. Never show
     // the old programmatically drawn creature as a fallback.
@@ -4027,6 +4033,7 @@ export default class BattleScene extends Scene {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
       hp, speed, localX: SPAWN_LOCAL_X
     });
+    return true;
   }
 
   knockBackPlant(plant, monster) {
