@@ -103,5 +103,3 @@ jobs:
           fi
           gh release create "studio-release-$GITHUB_RUN_NUMBER" "$RELEASE_SHA" --title "Studio release $GITHUB_RUN_NUMBER" --notes "Operation: $OPERATION
 Validated by Studio Release Gate run $GITHUB_RUN_ID."
-        env:
-          GH_TOKEN: ${{ github.token }}
