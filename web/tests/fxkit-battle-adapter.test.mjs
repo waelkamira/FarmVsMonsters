@@ -1,7 +1,7 @@
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
-import {createFxKitEffectDefinition} from "../game/fxkit/battleAdapter.mjs";
+import {createFxKitEffectDefinition,resolveFxKitAttackRuntime} from "../game/fxkit/battleAdapter.mjs";
 import {createStudioCatalogRecord} from "../game/studio/catalogRecords.mjs";
 import {snapshotStudioAsset,restoreStudioAssetRevision,cloneStudioAsset} from "../game/studio/assetVersions.mjs";
 
@@ -48,9 +48,27 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes('"studio-fx-projectile-" + variant + "-" + entry.id'));
  assert.ok(battle.includes("fxProjectile.speed"));
  assert.ok(battle.includes("fxProjectile.arc"));
+ assert.ok(battle.includes("resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile)"));
+ assert.ok(battle.includes("sprite.anims.timeScale"));
+ assert.ok(battle.includes("fxPowerScale"));
+ assert.ok(battle.includes("fxAttack.arc * 220"));
  assert.ok(battle.includes("projectileSpin: Number(fxProjectile.spin) || 0"));
  assert.ok(battle.includes('fxProjectile.source !== "none"'));
  assert.ok(battle.includes("this.load.image(fxProjectileTextureKey, fxProjectile.custom)"));
  assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
+});
+
+test("original FX attack presets resolve to bounded native timing, power and trajectory",()=>{
+ const lob=resolveFxKitAttackRuntime({attack:{preset:"lob",power:1.5,durScale:1.2}});
+ assert.equal(lob.preset,"lob");
+ assert.equal(lob.durationMs,1080);
+ assert.equal(lob.power,1.5);
+ assert.equal(lob.arc,0.35);
+ assert.equal(lob.fireAt,0.4);
+ const ram=resolveFxKitAttackRuntime({attack:{preset:"ram",power:9,durScale:0.1}});
+ assert.equal(ram.durationMs,500);
+ assert.equal(ram.power,2.5);
+ assert.equal(ram.arc,0);
+ assert.equal(resolveFxKitAttackRuntime({attack:{preset:"unknown"}}).preset,null);
 });
