@@ -251,7 +251,18 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   // maintained indexes, not live gameplay dependencies. The delete transaction
   // removes them atomically. References from stages, other catalog records, or
   // arbitrary data remain blockers in both lifecycle contexts.
-  const blockingDataReferences = dataReferences.filter((reference) => !isAutomaticallyCleanableIndexReference(reference));
+  const isManagedStageReference = (reference) => {
+    const source = String(reference?.source || "");
+    const referencePath = String(reference?.path || "");
+    return source === "game/data/stageEncounterConfig.json" &&
+      (/^\\$\\.stages\\.[^.]+\\.(plants|monsters)\\[\\d+\\]\\.id$/.test(referencePath) ||
+       /^\\$\\.stages\\.[^.]+\\.background$/.test(referencePath));
+  };
+  const blockingDataReferences = dataReferences.filter((reference) =>
+    !isAutomaticallyCleanableIndexReference(reference) &&
+    !isManagedStageReference(reference) &&
+    !(["plant", "monster"].includes(reference.kind) && reference.stageId != null)
+  );
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
@@ -308,8 +319,9 @@ export function planDeletion(entityId, context = {}) {
           fileFingerprints[assetPath] = createHash("sha256").update(bytes).digest("hex");
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
+          // Missing owned files are already absent; retain the null fingerprint
+          // so confirmation can detect if a file appears before the transaction.
           fileFingerprints[assetPath] = null;
-          plan.unresolvedDependencies.push({ path: assetPath, source: "candidate-file", reason: "Referenced asset file is missing." });
         }
       }
       const sourceFingerprints = collected.sourceFingerprints || {};
