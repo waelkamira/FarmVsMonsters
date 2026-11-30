@@ -91,6 +91,7 @@ export default function StudioAssetDetailsPage() {
       <h2>إجراءات الأصل</h2>
       <div className="studio-asset-actions">
         <Link className="studio-asset-details-link" href={"/studio?edit=" + encodeURIComponent(asset.id)}>تعديل الأصل</Link>
+        <Link className="studio-asset-details-link" href={"/studio/fx-kit?asset=" + encodeURIComponent(asset.id)}>فتح FX Studio الكامل لهذا الأصل</Link>
         {awaitingArtwork && <p className="studio-detail-muted">هذا سجل إداري فقط؛ لا يوجد ملف صورة مرتبط به حتى الآن. ارفع الرسومات من شاشة تعديل الأصل قبل الاختبار أو النشر.</p>}
         {!awaitingArtwork && asset.status === "draft" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("prepare-test")}>{asset.type === "monster" ? "اختبار الوحش داخل اللعبة" : asset.type === "background" ? "اختبار الخلفية في المرحلة" : "اختبار داخل اللعبة"}</button>}
         {!awaitingArtwork && asset.status === "testing" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("publish")}>{asset.type === "monster" ? "نشر الوحش الآن" : asset.type === "background" ? "نشر الخلفية" : "نشر الآن"}</button>}
