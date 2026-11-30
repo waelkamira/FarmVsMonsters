@@ -6,7 +6,7 @@ const base = { partAssetId: "plant-part-001", canvas: { width: 240, height: 300 
 test("converts FX Studio motion into the native skeletal rig contract", () => {
   const rig = convertFxKitProfileToSkeletalRig(base);
   assert.deepEqual(rig.bones.map((bone) => bone.id), ["root"]);
-  assert.deepEqual(rig.bones[0].part, { partAssetId: "plant-part-001", frame: 0 });
+  assert.deepEqual(rig.bones[0].part, { assetId: "plant-part-001", frame: 0 });
   assert.deepEqual(rig.clips.map((clip) => clip.id), ["idle", "move", "attack", "hit", "death"]);
   assert.equal(rig.clips.find((clip) => clip.id === "idle").loop, true);
   assert.equal(rig.clips.find((clip) => clip.id === "attack").loop, false);
