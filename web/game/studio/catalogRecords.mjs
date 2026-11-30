@@ -34,6 +34,7 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     spriteSheet: asset.spriteSheet,
     animationProfile: asset.animationProfile || null,
     rigProfile: asset.rigProfile || null,
+    fxProfile: asset.fxProfile || null,
     rigParts: rigPartsFor(asset, relatedAssets),
     flipX: Boolean(asset.flipX),
     effects: Array.isArray(asset.effects) ? asset.effects : [],
