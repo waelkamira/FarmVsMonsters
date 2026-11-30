@@ -13,22 +13,10 @@ import { useLocale } from "../LocaleProvider";
 import SpriteThumbnail from "../components/SpriteThumbnail.jsx";
 import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
 
-const PLANT_PACKETS = [
-  { id: "mushroom", image: "/assets/plants/mushroom.png", en: "Energy Mushroom", ar: "فطر الطاقة", cost: 50, roleEn: "Produces energy", roleAr: "ينتج الطاقة" },
-  { id: "pumpkin", image: "/assets/plants/pumpkin.png", en: "Pumpkin", ar: "اليقطين", cost: 75, roleEn: "Defensive wall", roleAr: "جدار دفاعي" },
-  { id: "pineapple", image: "/assets/plants/pineapple-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Pineapple", ar: "الأناناس", cost: 70, roleEn: "Heavy projectile", roleAr: "قذيفة قوية" },
-  { id: "hazelnut", image: "/assets/plants/hazelnut-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Hazelnut", ar: "البندق", cost: 65, roleEn: "Lane shooter", roleAr: "قاذف في المسار" },
-  { id: "mango", image: "/assets/plants/mango-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Mango", ar: "المانجو", cost: 70, roleEn: "Curved projectile", roleAr: "قذيفة منحنية" },
-  { id: "snow-thrower", image: "/assets/plants/Snow-thrower-level-1.png", rows: 3, columns: 3, frameCount: 9, en: "Snow Thrower", ar: "قاذف الثلج", cost: 90, roleEn: "Freezes monsters", roleAr: "يجمد الوحوش" },
-];
+const PLANT_PACKETS = [];
 
-const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: ["mushroom", "pineapple"], selected: ["mushroom", "pineapple"] });
-const STAGE_PLANT_ALIASES = Object.freeze({
-  "energy-mushroom": "mushroom",
-  "pumpkin-level-1": "pumpkin", "pineapple-level-1": "pineapple",
-  "hazelnut-level-1": "hazelnut", "mango-level-1": "mango",
-  "snow-thrower-level-1": "snow-thrower"
-});
+const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: [], selected: [] });
+const STAGE_PLANT_ALIASES = Object.freeze({});
 
 function subscribeToLocation(callback) {
   window.addEventListener("popstate", callback);
@@ -45,7 +33,7 @@ function normalizeStageSeedLoadout(selectedIds, unlockedIds) {
 }
 
 function getLoadoutSnapshot() {
-  let unlocked = ["mushroom", "pineapple"];
+  let unlocked = [];
   try {
     unlocked = loadUnlockedPlantIds(window.localStorage);
     const raw = readStorageSnapshot(SEED_LOADOUT_STORAGE_KEY, null);
@@ -55,7 +43,7 @@ function getLoadoutSnapshot() {
       : createDefaultSeedLoadout(unlocked);
     return JSON.stringify({ ready: true, unlocked, selected });
   } catch {
-    return JSON.stringify({ ready: true, unlocked, selected: ["mushroom", "pineapple"] });
+    return JSON.stringify({ ready: true, unlocked: [], selected: [] });
   }
 }
 
@@ -195,7 +183,7 @@ export default function GamePage() {
       <div className="seed-selection-heading">
         <span className="seed-selection-eyebrow">{t("BEFORE THE BATTLE")}</span>
         <h1 id="seed-selection-title">{t("Choose your seed packets")}</h1>
-        <p>{stageRosterConfigured ? (arabic ? "اختر من نباتات هذه المرحلة فقط. كل نبات أضفته مفتوح تلقائياً، وتظهر علامة القفل فقط على ما أغلقته من الاستديو." : "Choose from this stage’s plants only. Added plants are unlocked by default; a lock appears only on plants you locked in Studio.") : t("Build your battle loadout. You can bring up to six plants, and your two starter packets must stay selected.")}</p>
+        <p>{stageRosterConfigured ? (arabic ? "اختر من نباتات هذه المرحلة فقط. كل نبات أضفته مفتوح تلقائياً، وتظهر علامة القفل فقط على ما أغلقته من الاستديو." : "Choose from this stage’s plants only. Added plants are unlocked by default; a lock appears only on plants you locked in Studio.") : t("Plant selection is managed exclusively in Studio for each stage.")}</p>
       </div>
 
       <div className="seed-selection-status">
@@ -231,7 +219,7 @@ export default function GamePage() {
       <div className="seed-selection-footer">
         <div className="seed-selection-tip"><span>🌱</span>{t("Tip: bring an attacker, an energy producer, and a mix of support plants.")}</div>
         <div className="seed-selection-actions">
-          <button type="button" className="seed-start-button seed-start-button-clay" onClick={enterBattle} disabled={!ready || activeSelected.length < 2}>
+          <button type="button" className="seed-start-button seed-start-button-clay" onClick={enterBattle} disabled={!ready || !stageEncounterReady || stagePackets.length === 0 || activeSelected.length === 0}>
             <span aria-hidden="true">⚔️</span>{t("Enter the battlefield")}
           </button>
         </div>
