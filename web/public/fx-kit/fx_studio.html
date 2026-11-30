@@ -27,10 +27,10 @@ button.mini{min-height:30px;padding:3px 9px;font-size:.82rem}
 details{border-bottom:1px solid var(--line)}details:last-child{border-bottom:0}
 summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;background:var(--card);z-index:1}
 .box{padding:4px 14px 12px}
-.row{display:grid;grid-template-columns:1fr minmax(90px,1.3fr) 54px;gap:8px;align-items:center;padding:4px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(90px,1.3fr) 54px;gap:8px;align-items:center;padding:4px 0}
 .row .lbl{color:var(--muted);font-size:.86rem}.row input[type=range]{width:100%}.row output{font-variant-numeric:tabular-nums;font-size:.8rem;text-align:end}
 .row input[type=checkbox]{width:20px;height:20px;justify-self:start}.row input[type=color]{width:46px;height:30px;padding:0;border:0;background:none}
-.row select{grid-column:2/4}
+.row select{grid-column:3/5}
 .presets,.emit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}.lbl{color:var(--muted);font-size:.86rem}.preset-shelf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}.preset-shelf h3{margin:0 0 4px;font-size:.98rem}.preset-shelf p,.section-help{margin:4px 0 9px;color:var(--muted);font-size:.82rem;line-height:1.55}.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.preset-grid button{min-height:58px;text-align:right;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}.preset-grid button small{font-size:.72rem;color:var(--muted);font-weight:400;line-height:1.35}.help-dot{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;cursor:help;margin-inline-start:5px;flex:none}.section-help{padding:0 14px 8px;border-bottom:1px solid var(--line)}
 .proj .row{grid-template-columns:1fr 2fr}.thumb{width:40px;height:40px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#8884}
 .note{font-size:.84rem;color:var(--muted)}
