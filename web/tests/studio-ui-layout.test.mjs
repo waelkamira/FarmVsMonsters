@@ -32,13 +32,13 @@ test("Studio animation preview defaults to all frames and supports selecting one
 });
 
 
-test("Studio shows the same test and publish action controls for new plant and monster assets", () => {
+test("Studio exposes local source sync instead of a publish-to-main action", () => {
   assert.match(page, /data-asset-type=\{a\.type\} data-asset-status=\{a\.status\}/);
-  assert.match(page, /\(a\.type===\"plant\"\|\|a\.type===\"monster\"\|\|a\.type===\"background\"\)&&<>/);
-  assert.match(page, /data-testid=\"studio-prepare-test\" disabled=\{!authenticated\|\|busy\|\|storage===\"github\"\|\|a\.assetAvailability===\"awaiting-upload\"\|\|a\.status!==\"draft\"\}/);
-  assert.match(page, /data-testid=\"studio-publish\" disabled=\{!authenticated\|\|busy\|\|\(a\.type===\"background\"&&storage!==\"github\"\)\|\|a\.assetAvailability===\"awaiting-upload\"\|\|a\.status!==\"testing\"\}/);
+  assert.match(page, /data-testid="studio-prepare-test"/);
+  assert.doesNotMatch(page, /data-testid="studio-publish"/);
+  assert.match(page, /onClick=\{syncSourceAssets\}>مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
+  assert.match(page, /ترقية المحتوى إلى main تتم لاحقاً عبر Pull Request منفصل/);
   assert.match(page, /اختبار الوحش داخل اللعبة/);
-  assert.match(page, /الأصل متاح الآن للاختبار مباشرة داخل اللعبة/);
   assert.match(css, /\.studio-list \.studio-asset-row>\.studio-asset-actions\{display:flex!important;visibility:visible!important/);
 });
 
