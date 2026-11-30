@@ -183,6 +183,12 @@ export default class BattleScene extends Scene {
             clearStudioAnimation("studio-projectile-" + entry.id);
             this.load.image(projectileTextureKey, entry.combat.projectile.path);
           }
+          const fxProjectile = entry.fxProfile?.profile?.projectile;
+          if (fxProjectile?.source === "custom" && typeof fxProjectile.custom === "string" && /^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(fxProjectile.custom)) {
+            const fxProjectileTextureKey = "studio-fx-projectile-" + variant + "-" + entry.id;
+            clearStudioTexture(fxProjectileTextureKey);
+            this.load.image(fxProjectileTextureKey, fxProjectile.custom);
+          }
         }
       });
     };
@@ -2937,19 +2943,25 @@ export default class BattleScene extends Scene {
       const launchOffsetX = launchPoint.x - laneOrigin.x;
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
-      const textureKey = plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
+      const fxProjectile = plant.studioPlant.fxProfile?.profile?.projectile || {};
+      const customFxTextureKey = ["studio-fx-projectile-published-" + plant.studioPlant.id, "studio-fx-projectile-testing-" + plant.studioPlant.id].find((key) => this.textures.exists(key));
+      const textureKey = fxProjectile.source === "custom" && customFxTextureKey
+        ? customFxTextureKey
+        : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
       if (this.textures.exists(textureKey)) {
         const projectile = plant.studioPlant.combat.projectile || {};
         const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
         const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
+        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
         view.add(sprite);
       } else {
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
+        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale));
         view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
       }
       const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
@@ -2959,9 +2971,11 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
-        launchOffsetX, launchOffsetY, speed: profile.projectileSpeed,
+        launchOffsetX, launchOffsetY,
+        speed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)),
         projectileTrajectoryType: profile.projectileTrajectoryType || "arc",
-        projectileCurveX: Number(profile.projectileCurveX) || 0, projectileCurveY: Number(profile.projectileCurveY) || 110,
+        projectileCurveX: Number(profile.projectileCurveX) || 0,
+        projectileCurveY: fxProjectile.arc == null ? (Number(profile.projectileCurveY) || 110) : Math.max(0, Math.min(1, Number(fxProjectile.arc))) * 220,
         projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0, projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
         projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
         projectileRotationMode: profile.projectileRotationMode || "auto",
@@ -2970,7 +2984,8 @@ export default class BattleScene extends Scene {
         projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
         projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
         damage: profile.damage, freeze: false, freezeDurationMs: 0,
-        collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
+        collisionRadius: profile.projectileCollisionRadius,
+        dropSpeed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)) * 1.5,
         projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
         dropPhase: "horizontal", alive: true, trailTimer: 0,
         plantType: plant.type, studioPlantId: plant.studioPlant.id
