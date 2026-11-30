@@ -48,7 +48,7 @@ test("battle consumes configured monster counts, timings, strength and plant lim
 
 test("stage seed selection respects only enabled plants for a configured stage",()=>{
  const selection=read("app/stage/1/select/page.js");
- assert.match(selection,/plantsConfigured/);
+ assert.match(selection,/const stageRosterConfigured = true/);
  assert.match(selection,/entry\.enabled !== false/);
  assert.match(selection,/new URLSearchParams\(window\.location\.search\)\.get\("stage"\)/);
  assert.match(selection,/stages\?\.\[String\(activeStage\)\]/);
@@ -184,7 +184,8 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(selection,/const stageRosterConfigured = true/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(selection,/This plant is locked for this stage/);
- assert.match(battle,/this\.stageEncounterConfig\?\.published === true \|\| this\.isStudioPlaytest \|\| this\.isLocalStagePlaytest/);
+ assert.match(battle,/this\.stageMonsterRosterConfigured = true;/);
+ assert.match(battle,/this\.stagePlantRosterConfigured = true;/);
  assert.match(battle,/entry\.unlocked !== false/);
  assert.match(battle,/stage-background/);
  assert.match(battle,/backgroundKey/);
