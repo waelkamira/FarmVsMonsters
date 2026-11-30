@@ -15,8 +15,8 @@ test("a Studio plant asset can be added only once to a stage", () => {
 
 test("different Studio asset IDs are never merged as legacy aliases", () => {
   const existing = [{ id: "fern-a", count: 1 }];
-  assert.equal(hasStagePlant(existing, "fern-a"), false);
-  assert.notEqual(addStagePlantOnce(existing, { id: "fern-a", count: 1 }), existing);
+  assert.equal(hasStagePlant(existing, "fern-b"), false);
+  assert.notEqual(addStagePlantOnce(existing, { id: "fern-b", count: 1 }), existing);
 });
 
 test("different plants can still be added to the same stage", () => {
