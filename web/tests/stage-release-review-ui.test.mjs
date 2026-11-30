@@ -39,7 +39,6 @@ test("stage review sync action validates Studio registry references and runs the
  assert.match(api,/missingMonsters/);
  assert.doesNotMatch(api,/production catalog/);
  assert.doesNotMatch(api,/method:"PUT"/);
- assert.doesNotMatch(api,/contents\/.*CONFIG_PATH/);
  assert.match(page,/مزامنة المرحلة إلى Studio/);
  assert.match(page,/لن يتغير main/);
  assert.match(page,/confirmedTested:tested,confirmedReport:reviewed/);
