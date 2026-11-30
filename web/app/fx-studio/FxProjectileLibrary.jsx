@@ -91,13 +91,14 @@ export default function FxProjectileLibrary({asset,onSaved}){
   }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
  }
  async function uploadCustom(){if(!file)return;setBusy(true);setMessage("");try{const slug=file.name.toLowerCase().replace(/\.[^.]+$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,38)||"custom";const id="fx-"+asset.type+"-"+slug;const projectile=await uploadAsset(id,file.name,file);setSelectedId(projectile.id);await saveLoadout(projectile.id,presetId,anchor,scale);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");}catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
+ function selectSavedProjectile(id){setSelectedId(id);const matchingPreset=PRESETS.find(item=>id===projectilePrefix+item.id);if(matchingPreset)setPresetId(matchingPreset.id);}
  async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{await saveLoadout(selectedId,presetId,anchor,scale);setMessage("تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.");}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  function moveAnchor(e){const r=e.currentTarget.getBoundingClientRect();setAnchor({x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});}
  return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
   <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر من 24 قالباً، أو ارفع صورة قذيفة خاصة. تُحفظ القذيفة كأصل مستقل وتُربط بالشخصية مع المؤثرات.</p></div><b>{library.length} محفوظة</b></header>
   <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>item.id===projectilePrefix+p.id);return <button type="button" key={p.id} disabled={busy} className={presetId===p.id?"active":""} onClick={()=>choosePreset(p)}>{saved?.previewUrl||saved?.path?<img src={saved.previewUrl||saved.path} alt=""/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
   <div className="fx-projectile-controls">
-   <label>قذيفة محفوظة<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
+   <label>قذيفة محفوظة<select value={selectedId} onChange={e=>selectSavedProjectile(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
    <label>رفع صورة قذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
    <button type="button" disabled={busy||!file} onClick={uploadCustom}>رفع وربط الصورة</button>
    <button type="button" disabled={busy||!selectedId} onClick={saveCurrent}>حفظ الربط</button>
