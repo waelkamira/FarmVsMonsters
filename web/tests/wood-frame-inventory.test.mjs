@@ -10,7 +10,7 @@ test("the uploaded wood frame is loaded and used by a dedicated inventory contro
   assert.match(hud, /function createInventoryControl\(\)/);
   assert.match(hud, /this\.add\.container\(920, 27\)\.setDepth\(52\)/);
   assert.match(scene, /this\.add\.image\(0, 0, "inventory-wood-frame"\)\.setDisplaySize\(570, 620\)/);
-  assert.match(scene, /const sheet = \["pineapple-level-1", "hazelnut-level-1", "mango-level-1", "snow-thrower-level-1"\]\.includes\(plant\.image\)/);
+  assert.match(scene, /const sheet = Boolean\(plant\.studioPlant\?\.spriteSheet && plant\.studioPlant\.frameCount > 1\)/);
   assert.match(scene, /this\.add\.sprite\(x, y - 12, plant\.image, 0\)/);
 });
 
@@ -27,8 +27,8 @@ test("all battle action buttons are positioned by the centralized right-column l
 });
 
 test("inventory shows saved plant unlocks, seed-bar membership, field counts, and live resources", () => {
-  assert.match(scene, /unlockedIds = this\.isStudioPlaytest[\s\S]*?loadUnlockedPlantIds\(window\.localStorage\)/);
-  assert.match(scene, /farmVsMonsters\.selectedPlants/);
+  assert.match(scene, /const catalog = \(this\.studioPlants \|\| \[\]\)\.map\(\(asset\) =>/);
+  assert.match(scene, /farmVsMonsters\.selectedPlants\.stage\./);
   assert.match(scene, /this\.plants\.filter\(\(item\) => item\.alive && item\.type === plant\.id\)/);
   assert.match(scene, /this\.coins\.toLocaleString\(\)/);
   assert.match(scene, /this\.totalDefeatedMonsters/);
