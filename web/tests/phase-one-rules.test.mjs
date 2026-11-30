@@ -150,7 +150,7 @@ test("Studio-authored blocker profiles stop monsters and energy pickups expire",
   assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && \(p\.studioPlant\?\.combat\?\.mode === "blocker"/);
   assert.match(scene, /if \(studioProfile\.mode === "blocker" \|\| studioProfile\.blocksMonsters === true\) this\.hasPlantedDefender = true/);
   assert.match(scene, /this\.hasPlantedDefender && this\.livingPlantCount\(\) === 0/);
-  assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
+  assert.match(scene, /this\.time\.delayedCall\(ENERGY_PICKUP_TTL_MS/);
 });
 
 test("Studio energy plants use their own authored amount and production interval", () => {
