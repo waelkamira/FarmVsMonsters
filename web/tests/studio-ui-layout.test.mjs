@@ -73,7 +73,7 @@ test("Studio plant and projectile forms show replaceable image previews and stab
 
 test("Studio defaults projectile frame count to one and plant attack range to 500", () => {
   assert.match(page, /\[projectileFrameCount,setProjectileFrameCount\]=useState\(1\)/);
-  assert.match(page, /عدد إطارات القذيفة[^<]*الافتراضي 1/);
+  assert.ok(page.includes("عدد الإطارات داخل صورة القذيفة (1–24). الافتراضي 1"));
   assert.match(page, /\[range,setRange\]=useState\(500\)/);
   assert.match(profile, /range = 500,/);
 });
