@@ -42,7 +42,7 @@ test("Studio asset library uses larger thumbnails and a horizontal responsive ac
 });
 
 test("stage roster plant and monster thumbnails crop sprite sheets to frame zero", () => {
-  assert.match(rosterPage, /BUILTIN_SHEETS/);
+  assert.doesNotMatch(rosterPage, /BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS|BUILTIN_IMAGES/);
   assert.match(rosterPage, /backgroundPosition:"left top"/);
   assert.match(rosterPage, /const spriteSheet=frameCount>1/);
   assert.match(rosterPage, /resolveSpriteThumbnailGrid\(/);
@@ -50,8 +50,8 @@ test("stage roster plant and monster thumbnails crop sprite sheets to frame zero
   assert.match(rosterStyles, /\.stage-roster-first-frame/);
 });
 
-test("Phaser uses first frame for all built-in seed icons and keeps one-frame Studio assets as images", () => {
-  assert.match(battleScene, /"pineapple-level-1", "hazelnut-level-1"/);
+test("Phaser uses first frame for multi-frame Studio assets and keeps one-frame assets as images", () => {
+  assert.match(battleScene, /studioPlantsByType\?\.\[type\]\.spriteSheet/);
   assert.match(battleScene, /studioPlantsByType\[type\]\.frameCount > 1/);
   assert.match(battleScene, /plant\.spriteSheet = Boolean\(plant\.spriteSheet && frameCount > 1\)/);
   assert.match(battleScene, /studioMonster\.spriteSheet/);
