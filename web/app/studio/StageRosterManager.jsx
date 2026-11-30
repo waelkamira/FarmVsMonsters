@@ -58,10 +58,6 @@ export default function StageRosterManager({kind}){
   return available;
  },[assets,kind,storage]);
  const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
- useEffect(()=>{
-  if(!selectable.length){if(selectedId)setSelectedId("");return;}
-  if(!selectable.some(asset=>asset.id===selectedId))setSelectedId(selectable[0].id);
- },[selectable,selectedId]);
 
  const backgroundChoices=useMemo(()=>[...BUILTIN_BACKGROUNDS,...assets.filter(asset=>asset.type==="background"&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft"))).map(asset=>({id:asset.id,name:asset.name||asset.id,path:asset.path,previewUrl:asset.previewUrl,status:asset.status,asset}))],[assets,storage]);
  const selectedBackground=backgroundChoices.find(item=>item.path===(stageSettings.background||BUILTIN_BACKGROUNDS[0].path))||null;
@@ -74,9 +70,12 @@ export default function StageRosterManager({kind}){
    const ad=await a.json(),cd=await c.json();
    if(!a.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
    if(!c.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
-   setAssets(ad.assets||[]);setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setMessage("");
+   const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
+   setAssets(nextAssets);
+   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===kind&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===kind&&asset.status!=="archived")?.id||""));
+   setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setMessage("");
   }catch(error){setMessage(error.message);}finally{setLoading(false);}
- },[]);
+ },[kind]);
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  function updateEntries(next){
   setConfig(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
