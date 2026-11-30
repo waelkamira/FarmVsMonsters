@@ -67,7 +67,7 @@ test("Phaser no longer preloads any experimental plant or Monster 01 artwork", (
   assert.doesNotMatch(preload, /\/assets\/plants\//);
   assert.doesNotMatch(preload, /\/assets\/characters\/monsters\/01/);
   assert.match(battle, /studioPlantsByType/);
-  assert.match(battle, /studioMonsterById/);
+  assert.match(battle, /studioMonstersById/);
 });
 
 test("sprite metadata and preview URL helpers remain generic for new Studio assets", () => {
