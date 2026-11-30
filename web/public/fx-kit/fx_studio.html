@@ -918,6 +918,7 @@ function __boot() {
       UNITS = data.units;
       FRAME_OPTIONS = Array.isArray(data.frameOptions) ? data.frameOptions : [];
       saved = {};
+      S.dir = data.flipX ? -1 : 1;
       if (data.profile) saved[data.assetId] = data.profile;
       delete profiles[data.assetId];
       if (unit) { unit.destroy(); unit = null; }
@@ -927,6 +928,8 @@ function __boot() {
       renderFrameOptions();
       renderWalkSequence();
       renderTimelineControls();
+      $("#bFlip").setAttribute("aria-pressed", S.dir < 0 ? "true" : "false");
+      $("#bFlip").textContent = S.dir < 0 ? "الاتجاه: يسار · عكس" : "الاتجاه: يمين · عكس";
       touch();
     };
     image.onerror = () => window.parent.postMessage({ type: "FVM_FX_PROFILE_ERROR", message: "تعذر تحميل صورة الأصل داخل FX Studio." }, window.location.origin);
@@ -1219,7 +1222,7 @@ function __boot() {
   $("#timelinePlay").onclick = () => { const frames = getWalkFrames(); if (frames.length < 2) { $("#walkHelp").textContent = "حدد إطارين على الأقل في قائمة دورة المشي لتشغيل الحركة."; return; } timelinePlayback.playing = !timelinePlayback.playing; timelinePlayback.index = Math.max(0, frames.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; renderTimelineControls(); };
   $("#bAtk").onclick = () => { const tx = scene.target.x, ty = GY - 70; unit.attack(tx, ty, () => scene.tweens.add({ targets: scene.target, scaleX: 1.12, scaleY: 0.92, duration: 70, yoyo: true })); };
   $("#bHit").onclick = () => unit.hit(10); $("#bDie").onclick = () => { if (unit.dead) { unit.revive(); $("#bDie").textContent = "موت"; } else { unit.die(); $("#bDie").textContent = "إحياء"; } };
-  $("#bFlip").onclick = () => { S.dir *= -1; unit.setFacing(S.dir); unit.setPosition(S.dir > 0 ? 360 : 600, GY); scene.target.setX(S.dir > 0 ? 830 : 130); };
+  $("#bFlip").onclick = () => { S.dir *= -1; unit.setFacing(S.dir); unit.setPosition(S.dir > 0 ? 360 : 600, GY); scene.target.setX(S.dir > 0 ? 830 : 130); $("#bFlip").setAttribute("aria-pressed", S.dir < 0 ? "true" : "false"); $("#bFlip").textContent = S.dir < 0 ? "الاتجاه: يسار · عكس" : "الاتجاه: يمين · عكس"; if (window.parent !== window) window.parent.postMessage({ type: "FVM_FX_FACING_CHANGE", id: curId, flipX: S.dir < 0 }, window.location.origin); };
   $("#bWalk").onclick = (e) => {
     if (S.vel > 0) { S._v = S.vel; S.vel = 0; timelinePlayback.playing = false; e.currentTarget.textContent = "محاكاة المشي"; }
     else { S.vel = S._v || 120; const walkFrames = getWalkFrames(); if (walkFrames.length > 1) { timelinePlayback.playing = true; timelinePlayback.index = Math.max(0, walkFrames.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; e.currentTarget.textContent = "إيقاف محاكاة المشي"; } else { S.vel = 0; $("#walkHelp").textContent = "اختر إطارين أو أكثر في قائمة دورة المشي أولاً؛ لا يمكن بناء حركة أرجل من إطار ثابت واحد."; } }
