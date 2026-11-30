@@ -59,6 +59,7 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("sampleKeys(attackTuning.keys, tween.getValue())"));
  assert.ok(battle.includes("scalePose(sampleKeys(attackTuning.keys"));
  assert.ok(battle.includes("applyFxKitPlantIdleMotion"));
+ assert.ok(battle.includes("applyFxKitMonsterMotion"));
  assert.ok(battle.includes("moveOffsets(move, state.phase, amplitude)"));
  assert.ok(battle.includes("fxPowerScale"));
  assert.ok(battle.includes("fxAttack.arc * 220"));
