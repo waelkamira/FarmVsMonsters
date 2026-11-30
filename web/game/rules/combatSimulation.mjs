@@ -1,6 +1,5 @@
 import {
   PHASE_ONE_ENERGY,
-  PHASE_ONE_PLANTS,
   PHASE_ONE_WAVE_SIZES,
   getMonsterSpawnIntervalMs
 } from "./phaseOneCombatContract.mjs";
