@@ -60,6 +60,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     animationProfile: copyJson(target.animationProfile),
     stateAnimations: copyJson(target.stateAnimations),
     rigProfile: copyJson(target.rigProfile),
+    fxProfile: copyJson(target.fxProfile),
     monsterProfile: copyJson(target.monsterProfile),
     effects: copyJson(target.effects),
     effectAnchors: copyJson(target.effectAnchors !== undefined ? target.effectAnchors : asset.effectAnchors),
