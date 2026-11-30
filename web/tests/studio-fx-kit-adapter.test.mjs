@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { convertFxKitProfileToSkeletalRig, FX_KIT_ATTACK_PRESETS } from "../game/studio/fxKitAdapter.mjs";
 const base = { partAssetId: "plant-part-001", canvas: { width: 240, height: 300 }, profile: {} };
 
@@ -27,7 +28,7 @@ test("samples idle and move loops in normalized sprite space", () => {
   for (const field of ["x","y","rotation","scaleX","scaleY"]) assert.ok(Math.abs(idle[0][field] - idle.at(-1)[field]) < 1e-8);
 });
 test("rejects unsafe IDs, dimensions, frames, rates and attack presets", () => {
-  assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, partAssetId: "../bad" }), /assetId/);
+  assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, partAssetId: "../bad" }), /partAssetId/);
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, canvas: { width: 0, height: 100 } }), /canvas.width/);
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, frame: 1.5 }), /frame/);
   assert.throws(() => convertFxKitProfileToSkeletalRig({ ...base, fps: 90 }), /fps/);
@@ -40,4 +41,13 @@ test("adds the muzzle attachment required by projectile plants", () => {
   assert.equal(rig.attachments[0].boneId, "root");
   assert.equal(rig.attachments[0].x, 180);
   assert.equal(rig.attachments[0].y, 90);
+});
+
+test("Studio asset details expose the importer and persist through the existing registry API", () => {
+  const page = fs.readFileSync("app/studio/assets/[id]/page.js", "utf8");
+  const importer = fs.readFileSync("app/studio/FxKitProfileImporter.jsx", "utf8");
+  assert.match(page, /FxKitProfileImporter/);
+  assert.match(importer, /convertFxKitProfileToSkeletalRig/);
+  assert.match(importer, /form\.set\("rigProfile"/);
+  assert.match(importer, /fetch\("\/api\/studio\/assets"/);
 });

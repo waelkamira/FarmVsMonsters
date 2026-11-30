@@ -56,7 +56,7 @@ function sampleLoop(move, phase, amplitude) {
 
 /** Adapt FX Studio whole-sprite motion to the game's native Phaser 3.90 skeletal-rig format. */
 export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 0, pivot = null, profile = {}, attackPreset = null, fps = 24, muzzle = null }) {
-  if (typeof partAssetId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(partAssetId)) throw new TypeError("partAssetId must be a stable Studio asset ID different from the rig owner asset.");
+  if (typeof partAssetId !== "string" || !/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(partAssetId)) throw new TypeError("partAssetId must be a stable Studio asset ID different from the rig owner asset.");
   const width = finite(canvas?.width, 256, 1, 4096, "canvas.width");
   const height = finite(canvas?.height, 256, 1, 4096, "canvas.height");
   if (!Number.isInteger(width) || !Number.isInteger(height)) throw new RangeError("Canvas dimensions must be integers.");

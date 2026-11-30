@@ -6,6 +6,9 @@ The supplied kit is not copied as a second Phaser runtime. FarmVsMonsters alread
 
 ## What is integrated
 
+- Studio asset details now include an FX profile import panel for sprite-sheet plant/monster assets. Upload `fx_profiles.json`, choose a profile and a separate registered image part, set the canvas dimensions/frame, then save the converted rig through the existing authenticated Studio asset endpoint. The save creates a new draft revision; it does not publish automatically.
+- Projectile plants receive a configurable `muzzle` attachment during conversion because the current battle runtime requires that anchor for projectile launch.
+
 - `game/studio/fxKitAdapter.mjs` converts the kit's whole-sprite procedural motion presets into the native skeletal-rig profile contract.
 - It produces looping idle/move clips and one-shot attack/hit/death clips on a single root bone that references a separately registered Studio image asset. The part asset must be different from the rig-owning asset, matching the existing Studio dependency validation.
 - The result is validated by the same `createSkeletalRigProfile` schema used by Studio and rendered by the existing Phaser 3.90 skeletal rig.
