@@ -8,7 +8,7 @@ test("creates a safe default monster profile with custom spawning disabled", () 
   assert.equal(profile.spawnWeight, 0);
   assert.equal(profile.firstWave, 1);
 });
-test("validates base archetype and every tunable range", () => {
+test("normalizes legacy generic baseline names to the supported standard profile", () => {\n  for (const baseArchetype of ["generic", "normal", "default", "basic", "standard"]) {\n    assert.equal(createStudioMonsterProfile({ baseArchetype }).baseArchetype, "standard");\n  }\n});\ntest("validates base archetype and every tunable range", () => {
   assert.throws(() => createStudioMonsterProfile({ baseArchetype: "unknown" }), /generic combat baseline/);
   assert.throws(() => createStudioMonsterProfile({ hpMultiplier: 4.1 }), /hpMultiplier/);
   assert.throws(() => createStudioMonsterProfile({ spawnWeight: -1 }), /spawnWeight/);
