@@ -6,7 +6,7 @@ import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
 import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
-import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
+import { getMonsterReactionProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
@@ -2488,38 +2488,16 @@ export default class BattleScene extends Scene {
     this.recordCombatEvent("plant_placed", { type, col, row });
     const studioProfile = studioPlant.combat;
     const config = {
-      cost: Number(studioProfile.energyCost) || 0,
-      plantingEnergyCost: Number(studioProfile.energyCost) || 0,
       seedPacketRechargeMs: Number(studioProfile.cooldownMs) || 0,
-      hp: Number(studioProfile.hp) || 1,
-      cooldownMs: Number(studioProfile.cooldownMs) || 0,
-      projectileDamage: Number(studioProfile.damage) || 0,
-      projectileSpeed: Number(studioProfile.projectileSpeed) || 0,
-      projectileCollisionRadius: Number(studioProfile.projectileCollisionRadius) || 24,
-      productionInterval: Number(studioProfile.energyIntervalMs) || 0,
-      energy: Number(studioProfile.energyAmount) || 0
+      productionInterval: Number(studioProfile.energyIntervalMs) || 0
     };
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
     this.playFarmerAction("farmer-plant");
-    // Pineapples sit slightly forward within their own cell. Measure the
-    // actual perspective cell width from its left/right edges, then advance
-    // the plant anchor by 20% of that width along the positive X axis.
-    const pineappleCell = type === "pineapple" ? this.cellPolygon(col, row) : null;
-    const pineappleCellWidth = pineappleCell
-      ? ((pineappleCell[1].x - pineappleCell[0].x) +
-         (pineappleCell[2].x - pineappleCell[3].x)) / 2
-      : 0;
-    const cellCenter = type === "pineapple"
-      ? this.gridCellCenter(col, row)
-      : this.plantingCellCenter(col, row);
-    const pineappleCellHeight = pineappleCell
-      ? (Math.abs(pineappleCell[3].y - pineappleCell[0].y) +
-         Math.abs(pineappleCell[2].y - pineappleCell[1].y)) / 2
-      : 0;
-    const x = cellCenter.x + (type === "pineapple" ? pineappleCellWidth * 0.2 : 0);
-    const y = cellCenter.y + (type === "pineapple" ? pineappleCellHeight * 0.1 : 0);
+    const cellCenter = this.plantingCellCenter(col, row);
+    const x = cellCenter.x;
+    const y = cellCenter.y;
     const plant = {
       ...placement.plant,
       x, y,
@@ -2529,12 +2507,6 @@ export default class BattleScene extends Scene {
       studioPlant,
       view: this.drawCatalogPlant(type, x, y, row)
     };
-    const idleProfile = getPlantAnimationProfile(type)?.idle;
-    if (plant.view?.active && idleProfile?.loop) {
-      plant.idleBaseScaleX = plant.view.scaleX || 1;
-      plant.idleBaseScaleY = plant.view.scaleY || 1;
-      plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
-    }
     this.plants.push(plant);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
@@ -2571,15 +2543,7 @@ export default class BattleScene extends Scene {
       beginReturnSprint();
     }
 
-    const plantedMessages = {
-      mushroom: "Energy Mushroom planted! It will produce collectible energy.",
-      "snow-thrower": "Snow Thrower planted! Its snow bombs freeze monsters for 2.6 seconds.",
-      pumpkin: "Pumpkin planted! It blocks and absorbs bites.",
-      pineapple: "Pineapple Level 1 planted! It launches pineapple bombs down this lane.",
-      hazelnut: "Hazelnut Level 1 planted! It fires hazelnut bombs down this lane.",
-      mango: "Mango Level 1 planted! It launches curved mango bombs onto monsters in this lane.",
-    };
-    this.setMessage(plantedMessages[type] || "Plant planted.");
+    this.setMessage((studioPlant.name || "Plant") + " planted.");
   }
 
   addGroundContactShadow(view, width = 64, height = 18, alpha = 0.2) {
@@ -2836,95 +2800,38 @@ export default class BattleScene extends Scene {
 
   drawCatalogPlant(type, x, y, row = 2) {
     const studioPlant = this.studioPlantsByType?.[type];
-    if (studioPlant) return this.drawStudioCatalogPlant(studioPlant, x, y, row);
-    const plant = this.add.container(x, y).setDepth(11);
-    const shadowWidths = { pumpkin: 72, pineapple: 82, hazelnut: 68, mango: 68, "snow-thrower": 60 };
-    const texture = type === "pumpkin" ? "pumpkin-character" : type === "pineapple" ? "pineapple-level-1" : type === "hazelnut" ? "hazelnut-level-1" : type === "mango" ? "mango-level-1" : "snow-thrower-level-1";
-    const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-    const laneGap = rowIndex < LANES - 1
-      ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-      : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-    // The farthest row is smallest; each nearer row grows progressively.
-    // Apply the same perspective to Pineapple, Hazelnut and Mango so their projectiles
-    // can use the exact displayed plant scale when calculating launch offsets.
-    const pineapplePerspectiveScale = type === "pineapple" || type === "hazelnut" || type === "mango" || type === "snow-thrower"
-      ? PhaserMath.Clamp(0.8 + (rowIndex / Math.max(1, LANES - 1)) * 0.4, 0.8, 1.2)
-      : 1;
-    this.addGroundContactShadow(plant, (shadowWidths[type] || 48) * 0.9 * pineapplePerspectiveScale, 18 * pineapplePerspectiveScale, 0.2);
-    plant.setData("pineapplePerspectiveScale", pineapplePerspectiveScale);
-    if (this.textures.exists(texture)) {
-      // Pineapple Level 1 keeps its tuned base size; only its row perspective changes.
-      const baseHeight = type === "pumpkin" ? 70 : type === "pineapple" ? 132 : type === "hazelnut" ? 112 : type === "mango" ? 112 : type === "snow-thrower" ? 84 : 64;
-      const height = baseHeight * pineapplePerspectiveScale;
-      const plantFrame = this.textures.getFrame(texture, ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) ? "0" : undefined);
-      const width = height * (plantFrame.realWidth / plantFrame.realHeight);
-      const maxWidth = (type === "pineapple" ? 152 : type === "hazelnut" ? 116 : type === "mango" ? 116 : type === "snow-thrower" ? 84 : 76) * pineapplePerspectiveScale;
-      if (["pineapple", "hazelnut", "mango", "snow-thrower"].includes(type)) {
-        const animatedPlant = this.add.sprite(0, -height / 2 + 2, texture, "0").setDisplaySize(Math.min(width, maxWidth), height);
-        const animationDataKey = type === "pineapple" ? "pineappleThrowSprite"
-          : type === "hazelnut" ? "hazelnutThrowSprite"
-          : type === "mango" ? "mangoThrowSprite"
-          : "snow-throwerThrowSprite";
-        animatedPlant.setData(animationDataKey, true);
-        plant.add(animatedPlant);
-      } else {
-        plant.add(this.add.image(0, -height / 2 + 2, texture).setDisplaySize(Math.min(width, maxWidth), height));
-      }
-    } else {
-      const fallback = this.add.ellipse(0, -24, 42, 48, type === "pumpkin" ? 0xf39b32 : 0xe8e5d7, 1);
-      plant.add(fallback);
-    }
-    return plant;
+    if (!studioPlant) return null;
+    return this.drawStudioCatalogPlant(studioPlant, x, y, row);
   }
 
-  updatePlantIdleMotion(plant, deltaMs = 0) {
+  updatePlantIdleMotion(plant) {
     if (!plant?.alive || !plant.view?.active) return;
-
-    // Studio-authored plants keep their saved clip and return to idle after attacks.
     const studioPlant = plant.studioPlant;
-    if (studioPlant) {
-      if (plant.studioAttacking || plant.studioThrowing || plant.isAttacking) return;
-      const skeletalRig = plant.view.getData?.("studioSkeletalRig");
-      if (skeletalRig) {
-        const idleClip = resolveSkeletalIdleClip(skeletalRig.profile);
-        if (idleClip && skeletalRig._activeClipId !== idleClip.id) this.playStudioSkeletalRig(skeletalRig, idleClip.id);
-        return;
-      }
-      const sprite = plant.view.list?.find((child) =>
-        child?.active && child.getData?.("studioPlantSprite")
-      );
-      if (!sprite) return;
-      const idleKey = "studio-" + studioPlant.id + "-idle";
-      if (this.anims.exists(idleKey)) {
-        if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey) {
-          sprite.play(idleKey);
-        }
-        return;
-      }
-      const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
-      if (sprite.frame?.name !== idleFrame) sprite.setFrame(idleFrame);
+    if (!studioPlant || plant.studioAttacking || plant.studioThrowing || plant.isAttacking) return;
+    const skeletalRig = plant.view.getData?.("studioSkeletalRig");
+    if (skeletalRig) {
+      const idleClip = resolveSkeletalIdleClip(skeletalRig.profile);
+      if (idleClip && skeletalRig._activeClipId !== idleClip.id) this.playStudioSkeletalRig(skeletalRig, idleClip.id);
       return;
     }
-
-    // Built-in plants use deterministic profile-driven breathing motion.
-    const elapsed = (plant.idleElapsedMs || 0) + Math.max(0, Number(deltaMs) || 0);
-    const transform = getPlantIdleMotionTransform(
-      plant.type,
-      elapsed,
-      plant.idlePhaseMs || 0,
-      plant.idleBaseScaleX || 1,
-      plant.idleBaseScaleY || 1
+    const sprite = plant.view.list?.find((child) =>
+      child?.active && child.getData?.("studioPlantSprite")
     );
-    if (!transform) return;
-    plant.idleElapsedMs = elapsed;
-    plant.view.setScale(transform.scaleX, transform.scaleY);
+    if (!sprite) return;
+    const idleKey = "studio-" + studioPlant.id + "-idle";
+    if (this.anims.exists(idleKey)) {
+      if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey) sprite.play(idleKey);
+      return;
+    }
+    const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
+    if (sprite.frame?.name !== idleFrame) sprite.setFrame(idleFrame);
   }
 
   updatePlants(delta) {
     const deltaMs = Number.isFinite(delta) ? Math.max(0, delta) : 0;
     for (const plant of this.plants) {
       if (!plant.alive) continue;
-      this.updatePlantIdleMotion(plant, deltaMs);
+      this.updatePlantIdleMotion(plant);
       const studioProfile = plant.studioPlant?.combat || null;
       if (studioProfile?.mode === "blocker") continue;
       if (studioProfile?.mode === "energy") {
@@ -2952,7 +2859,6 @@ export default class BattleScene extends Scene {
         .filter((monster) => monster.alive && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
           monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
-          !(plant.type === "snow-thrower" && monster.freezeStage >= 5) &&
           // Start firing the instant the monster crosses the lawn's far/right edge.
           // Keep targeting only monsters ahead of this plant in the same lane.
           monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
