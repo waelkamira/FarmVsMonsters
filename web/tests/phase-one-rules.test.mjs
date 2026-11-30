@@ -6,9 +6,6 @@ import { selectLaneBlocker } from "../game/rules/combatSimulation.mjs";
 import { PHASE_ONE_MONSTERS, PHASE_ONE_REWARDS, getMonsterIncomingDamageMultiplier } from "../game/rules/phaseOneCombatContract.mjs";
 import { dirname, resolve } from "node:path";
 import {
-  PHASE_ONE_WAVE_SIZES,
-  PHASE_ONE_TOTAL_MONSTERS,
-  ordinaryMonsterCountForStage,
   INITIAL_ENERGY,
   MAX_ENERGY,
   MONSTER_KILL_COIN_REWARD,
@@ -20,7 +17,6 @@ import {
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  monsterArchetypeFor,
   purchasePlant,
   CAMPAIGN_PROGRESS_KEY,
   CAMPAIGN_STAGE_COUNT,
@@ -64,18 +60,6 @@ test("CC0 Kenney sound assets are bundled locally and mapped to gameplay events"
   assert.match(scene, /playThornImpactSound\(\)/);
   assert.match(scene, /playVictoryMusic\(\) \{\s*this\.playSfx\("sfx-victory"/);
   assert.match(scene, /playDefeatMusic\(\) \{\s*this\.playSfx\("sfx-defeat"/);
-});
-
-test("five Phase 1 waves are gently increasing and total exactly 30 ordinary monsters", () => {
-  assert.deepEqual(PHASE_ONE_WAVE_SIZES, [3, 5, 6, 7, 9]);
-  assert.equal(PHASE_ONE_TOTAL_MONSTERS, 30);
-  assert.ok(PHASE_ONE_WAVE_SIZES.every((count, index) => index === 0 || count > PHASE_ONE_WAVE_SIZES[index - 1]));
-});
-
-test("campaign stage counts increase by one ordinary monster per stage", () => {
-  assert.deepEqual(Array.from({ length: 10 }, (_, i) => ordinaryMonsterCountForStage(i + 1)), [30,31,32,33,34,35,36,37,38,39]);
-  assert.equal(ordinaryMonsterCountForStage(0), 0);
-  assert.equal(ordinaryMonsterCountForStage(11), 0);
 });
 
 test("global energy and reward values are centralized without built-in plant defaults", () => {
@@ -240,10 +224,6 @@ test("terminal results clean up pending Studio energy pickups and their expiry t
   assert.match(endGame, /this\.energyPickups = \[\]/);
 });
 
-test("ordinary waves use the generic monster combat baseline", () => {
-  for (let wave = 1; wave <= 5; wave += 1) for (let i = 0; i < 30; i += 1) assert.equal(monsterArchetypeFor(wave, i), "standard");
-});
-
 test("monster artwork is provided by Studio without a Monster 01 asset fallback", () => {
   assert.equal(scene.includes("/assets/characters/monsters/01/01.png"), false);
   assert.ok(scene.includes("studioMonster.flipX"));
@@ -304,18 +284,20 @@ test("stage selection reflects saved unlocks without linking unfinished stages i
 });
 
 
-test("wave transitions include a pausable five-second preparation window without changing wave sizes", () => {
+test("wave transitions use only configured Studio groups and never restore a built-in schedule", () => {
   const create = scene.slice(scene.indexOf("  create() {"), scene.indexOf("  drawField() {"));
   const update = scene.slice(scene.indexOf("  update(_time, delta) {"), scene.indexOf("  showWaveAnnouncement(wave) {"));
   const progress = scene.slice(scene.indexOf("  checkWaveProgress() {"), scene.indexOf("  playVictoryMusic() {"));
   assert.match(create, /this\.waveIntermissionMs = 0/);
-  assert.match(update, /resolveWaveSpawnStep\(/);
-  assert.match(update, /if \(spawnStep\.shouldSpawn && this\.spawnMonster\(this\.spawnedThisWave\)\)/);
-  assert.doesNotMatch(update, /if \(spawnStep\.shouldSpawn\) \{/);
-  assert.match(update, /this\.spawnMonster\(this\.spawnedThisWave(?:,\s*stageEntry)?\)/);
+  assert.match(create, /this\.wave = findNextConfiguredMonsterWave\(this\.stageMonsterEntries, 1, this\.stageWaveCount\)/);
+  assert.match(update, /resolveStageMonsterGroupSpawnStep\(/);
+  assert.doesNotMatch(update, /resolveWaveSpawnStep|spawnTimer|firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs/);
+  assert.match(progress, /findNextConfiguredMonsterWave\(this\.stageMonsterEntries, this\.wave \+ 1, this\.totalWaves\)/);
+  assert.match(progress, /if \(!nextConfiguredWave\) \{\s*this\.endGame\(true\)/);
   assert.match(progress, /this\.waveIntermissionMs = PHASE_ONE_TIMING\.waveIntermissionMs/);
-  assert.match(progress, /PHASE_ONE_TIMING\.nextWaveSpawnDelayMs/);
-  assert.deepEqual(PHASE_ONE_WAVE_SIZES, [3, 5, 6, 7, 9]);
+  assert.doesNotMatch(progress, /nextWaveSpawnDelayMs/);
+  assert.doesNotMatch(scene, /PHASE_ONE_WAVE_SIZES|PHASE_ONE_TOTAL_MONSTERS|resolveWaveSpawnStep|spawnTimer/);
+  assert.match(scene, /stageMonsterRosterConfigured = true/);
   assert.match(scene, /if \(this\.gameOver \|\| this\.isPaused \|\| this\.collectionMenuOpen \|\| this\.inventoryOpen\) return/);
 });
 
