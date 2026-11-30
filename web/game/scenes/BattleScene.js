@@ -3841,7 +3841,7 @@ export default class BattleScene extends Scene {
         const movementAnimation = false
           ? "move"
           : "move";
-        this.playMonster01Animation(monster, movementAnimation);
+        this.playStudioMonsterAnimation(monster, movementAnimation);
       }
       monster.dustTimer -= dt * 1000;
       if (monster.dustTimer <= 0) {
@@ -4099,7 +4099,7 @@ export default class BattleScene extends Scene {
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
-      this.playMonster01Animation(monster, monster.studioRig ? "hit" : "idle", true);
+      this.playStudioMonsterAnimation(monster, monster.studioRig ? "hit" : "idle", true);
       // Pause after switching to the impact clip so the new first-hit pose,
       // not the previous idle frame, is what gets held for 80ms.
       this.applyMonsterHitStop(monster, 80);
@@ -4269,7 +4269,7 @@ export default class BattleScene extends Scene {
     if (monster.view && monster.view.active) {
       this.tweens.killTweensOf(monster.view);
       if ((monster.monster01Sprite && monster.monster01Sprite.active) || monster.studioRig?.root?.active) {
-        this.playMonster01Animation(monster, "death", true);
+        this.playStudioMonsterAnimation(monster, "death", true);
         this.tweens.add({
           targets: monster.view,
           alpha: 0,
