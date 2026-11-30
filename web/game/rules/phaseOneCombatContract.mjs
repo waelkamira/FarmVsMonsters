@@ -18,7 +18,8 @@ export const PHASE_ONE_TIMING = Object.freeze({
   waveIntermissionMs: 5000,
   minimumMonsterSpawnIntervalMs: 2300,
   monsterSpawnIntervalBaseMs: 5200,
-  monsterSpawnIntervalWaveReductionMs: 120
+  monsterSpawnIntervalWaveReductionMs: 120,
+  energyPickupTtlMs: 12000
 });
 
 export function getMonsterSpawnIntervalMs(wave) {
@@ -34,52 +35,6 @@ export function getMonsterSpawnIntervalMs(wave) {
 export const PHASE_ONE_REWARDS = Object.freeze({
   ordinaryMonsterDefeatCoins: 8
 });
-
-export const PHASE_ONE_PLANTS = Object.freeze({
-  energyMushroom: Object.freeze({
-    plantingEnergyCost: 50,
-    seedPacketRechargeMs: 8000,
-    hp: 85,
-    energyPerPickup: 15,
-    productionIntervalMs: 12000,
-    pickupTtlMs: 12000
-  }),
-  // Temporary playtest values; tune after hands-on balancing.
-
-  pumpkin: Object.freeze({
-    // Pumpkin Guard absorbs bites and physically holds its lane.
-    blocksMonsters: true,
-    plantingEnergyCost: 75, seedPacketRechargeMs: 20000, hp: 520
-  }),
-
-  // Temporary pineapple prototype values for the first visual/combat playtest.
-  pineapple: Object.freeze({
-    projectileDamage: 42, projectileSpeed: 270, projectileCollisionRadius: 24,
-    plantingEnergyCost: 70, seedPacketRechargeMs: 10000, hp: 140, cooldownMs: 2100, range: 360
-  }),
-  // Initial Hazelnut Level 1 playtest values; tune after hands-on testing.
-  hazelnut: Object.freeze({
-    projectileDamage: 38, projectileSpeed: 285, projectileCollisionRadius: 24,
-    plantingEnergyCost: 65, seedPacketRechargeMs: 9000, hp: 130, cooldownMs: 1950, range: 360
-  }),
-  // Initial Mango Level 1 playtest values; tune after hands-on balancing.
-  mango: Object.freeze({
-    projectileDamage: 40, projectileSpeed: 275, projectileCollisionRadius: 24,
-    plantingEnergyCost: 70, seedPacketRechargeMs: 12000, hp: 130, cooldownMs: 2100, range: 360
-  }),
-  snowThrower: Object.freeze({
-    freezeProjectile: true, projectileSpeed: 300, projectileCollisionRadius: 28,
-    freezeDurationMs: 2600, plantingEnergyCost: 90, seedPacketRechargeMs: 18000, hp: 150,
-    cooldownMs: 3600, range: 360
-  }),
-});
-
-// Event-log plant IDs are derived from the canonical plant rules so adding a
-// configured plant automatically makes its placement/uproot events valid.
-// The energy-producing mushroom uses the gameplay/event ID "mushroom".
-export const PHASE_ONE_PLANT_EVENT_TYPES = Object.freeze(
-  Object.keys(PHASE_ONE_PLANTS).map((type) => type === "energyMushroom" ? "mushroom" : type === "snowThrower" ? "snow-thrower" : type)
-);
 
 export const PHASE_ONE_FARMER = Object.freeze({
   clubDamage: 42,
