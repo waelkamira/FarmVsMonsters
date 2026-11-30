@@ -199,7 +199,7 @@ export default function StageOneSeedSelectionPage() {
                 <span className="seed-select-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
                 <span
                   className={"seed-select-art" + (plant.spriteSheet ? " is-sprite-sheet" : "")}
-                  style={(["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.id) || plant.spriteSheet)
+                  style={plant.spriteSheet
                     ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
