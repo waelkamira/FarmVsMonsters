@@ -44,3 +44,31 @@ test("FX Studio binds projectile and effect library controls to the selected cha
   assert.match(route, /set-projectile-loadout/);
   assert.match(component, /onPointerMove/);
 });
+
+test("published character catalogs carry the resolved FX projectile asset path", () => {
+  const records = read("game/studio/catalogRecords.mjs");
+  const sync = read("scripts/sync-studio-source-assets.mjs");
+  assert.match(records, /projectileAttachmentFor/);
+  assert.match(records, /projectileAttachment: projectileAttachmentFor\(asset, relatedAssets\)/);
+  assert.match(sync, /fxProfile\?\.profile\?\.projectileAttachment\?\.assetId/);
+});
+
+test("battle preloads attached FX projectile textures for plants and monsters", () => {
+  const battle = read("game/scenes/BattleScene.js");
+  assert.equal((battle.match(/studio-fx-loadout-projectile-/g) || []).length >= 4, true);
+  assert.match(battle, /entry\.fxProfile\?\.profile\?\.projectileAttachment/);
+  assert.match(battle, /fxLoadoutProjectileTextureKey/);
+});
+
+test("plant combat uses the saved projectile image, normalized launch anchor, scale and assigned fire/hit effects", () => {
+  const battle = read("game/scenes/BattleScene.js");
+  const start = battle.indexOf("  fireThornProjectile(plant, target) {");
+  const end = battle.indexOf("  // ---- مكتبة التأثيرات", start);
+  const fire = battle.slice(start, end);
+  assert.match(fire, /projectileAttachment/);
+  assert.match(fire, /bodyBounds\.left \+ bodyBounds\.width \* attachment\.anchor\.x/);
+  assert.match(fire, /fxLoadoutProjectileTextureKey/);
+  assert.match(fire, /attachmentScale/);
+  assert.match(fire, /playAssigned\(projectileEffects, "fire"/);
+  assert.match(battle, /playAssigned\(shot\.projectileEffects \|\| \[\], "hit"/);
+});
