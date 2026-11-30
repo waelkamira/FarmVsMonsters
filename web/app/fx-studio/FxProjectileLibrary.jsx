@@ -62,7 +62,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
  const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
  const [anchor,setAnchor]=useState(initial.anchor||{x:.74,y:.42}),[scale,setScale]=useState(Number(initial.scale)||1),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
- const preset=PRESETS.find(item=>item.id===presetId)||PRESETS[0],imageUrl=asset.previewUrl||asset.path||"";
+ const preset=PRESETS.find(item=>item.id===presetId)||PRESETS[0],imageUrl=asset.previewUrl||asset.path||"",projectilePrefix=asset.type==="monster"?"fx-monster-":"fx-plant-";
  async function refresh(){const r=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");const items=(d.assets||[]).filter(item=>item.type===kind&&item.status!=="archived");setLibrary(items);return items;}
  useEffect(()=>{let active=true;fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}).then(r=>r.json()).then(d=>{if(active)setLibrary((d.assets||[]).filter(item=>item.type===kind&&item.status!=="archived"));}).catch(()=>{});return()=>{active=false;};},[kind]);
  async function uploadAsset(id,name,blob){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,"projectile.png");const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
@@ -93,7 +93,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  function moveAnchor(e){const r=e.currentTarget.getBoundingClientRect();setAnchor({x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});}
  return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
   <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر من 24 قالباً، أو ارفع صورة قذيفة خاصة. تُحفظ القذيفة كأصل مستقل وتُربط بالشخصية مع المؤثرات.</p></div><b>{library.length} محفوظة</b></header>
-  <div className="fx-projectile-presets">{PRESETS.map(p=><button type="button" key={p.id} disabled={busy} className={presetId===p.id?"active":""} onClick={()=>choosePreset(p)}><strong>{p.icon}</strong><span>{p.name}</span></button>)}</div>
+  <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>item.id===projectilePrefix+p.id);return <button type="button" key={p.id} disabled={busy} className={presetId===p.id?"active":""} onClick={()=>choosePreset(p)}>{saved?.previewUrl||saved?.path?<img src={saved.previewUrl||saved.path} alt=""/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
   <div className="fx-projectile-controls">
    <label>قذيفة محفوظة<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
    <label>رفع صورة قذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
@@ -104,7 +104,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
    <div className="fx-projectile-character" style={{backgroundImage:imageUrl?'url("'+imageUrl+'")':"none",backgroundSize:(Math.max(1,Number(asset.columns)||1)*100)+"% "+(Math.max(1,Number(asset.rows)||1)*100)+"%",backgroundPosition:"left top"}} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);moveAnchor(e);}} onPointerMove={e=>{if(e.buttons===1)moveAnchor(e);}} role="application" aria-label="اسحب نقطة إطلاق القذيفة على الشخصية">
     <i style={{left:(anchor.x*100)+"%",top:(anchor.y*100)+"%"}}>✦</i><span>اسحب نقطة الإطلاق إلى يد الشخصية أو فوهة السلاح</span>
    </div>
-   <div><b>{PRESETS.find(p=>p.id===presetId)?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
+   <div>{activeProjectile?.previewUrl||activeProjectile?.path?<img className="fx-projectile-active-art" src={activeProjectile.previewUrl||activeProjectile.path} alt={activeProjectile.name||"القذيفة المختارة"}/>:null}<b>{PRESETS.find(p=>p.id===presetId)?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
   </div>
   <button className="fx-projectile-save" type="button" disabled={busy||!selectedId} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":"حفظ القذيفة والمؤثرات مع الشخصية"}</button>
   {message&&<p role="status">{message}</p>}
