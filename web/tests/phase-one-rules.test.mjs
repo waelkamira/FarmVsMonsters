@@ -12,13 +12,11 @@ import {
   INITIAL_ENERGY,
   MAX_ENERGY,
   MONSTER_KILL_COIN_REWARD,
-  MUSHROOM_PICKUP_TTL_MS,
+  ENERGY_PICKUP_TTL_MS,
   PROGRESSION_STORAGE_KEY,
   normalizeCoins,
   loadSavedCoins,
   saveCoins,
-  PUMPKIN_CONFIG,
-  MUSHROOM_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
@@ -80,19 +78,12 @@ test("campaign stage counts increase by one ordinary monster per stage", () => {
   assert.equal(ordinaryMonsterCountForStage(11), 0);
 });
 
-test("initial energy, plant costs, HP and mushroom production are centralized", () => {
+test("global energy limits and rewards remain separate from Studio plant profiles", () => {
   assert.equal(INITIAL_ENERGY, 150);
   assert.equal(MAX_ENERGY, 300);
   assert.equal(MONSTER_KILL_COIN_REWARD, 8);
-  assert.deepEqual(
-    { cost: PUMPKIN_CONFIG.cost, hp: PUMPKIN_CONFIG.hp },
-    { cost: 75, hp: 520 }
-  );
-  assert.deepEqual(
-    { cost: MUSHROOM_CONFIG.cost, hp: MUSHROOM_CONFIG.hp, energy: MUSHROOM_CONFIG.energy, interval: MUSHROOM_CONFIG.productionInterval },
-    { cost: 50, hp: 85, energy: 15, interval: 12_000 }
-  );
-  assert.equal(MUSHROOM_PICKUP_TTL_MS, 12_000);
+  assert.equal(ENERGY_PICKUP_TTL_MS, 12_000);
+  assert.doesNotMatch(scene, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
 });
 
 
@@ -159,7 +150,7 @@ test("Studio-authored blocker profiles stop monsters and energy pickups expire",
   assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && \(p\.studioPlant\?\.combat\?\.mode === "blocker"/);
   assert.match(scene, /if \(studioProfile\.mode === "blocker" \|\| studioProfile\.blocksMonsters === true\) this\.hasPlantedDefender = true/);
   assert.match(scene, /this\.hasPlantedDefender && this\.livingPlantCount\(\) === 0/);
-  assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
+  assert.match(scene, /this\.time\.delayedCall\(ENERGY_PICKUP_TTL_MS/);
 });
 
 test("Studio energy production creates an authored collectible; the energy cap is applied at pickup", () => {
@@ -169,6 +160,27 @@ test("Studio energy production creates an authored collectible; the energy cap i
   assert.match(production, /collectEnergy\(this\.energy, amount\)/);
   assert.match(production, /recordCombatEvent\("energy_spawned"/);
   assert.doesNotMatch(production, /MUSHROOM_CONFIG/);
+});
+
+test("battle collection and inventory content comes only from Studio catalogs", () => {
+  const collectionStart = scene.indexOf("  renderCollectionMenu() {");
+  const collectionEnd = scene.indexOf("  openInventory() {", collectionStart);
+  const collection = scene.slice(collectionStart, collectionEnd);
+  const inventoryStart = scene.indexOf("  renderInventory() {");
+  const inventoryEnd = scene.indexOf("  openSettingsMenu() {", inventoryStart);
+  const inventory = scene.slice(inventoryStart, inventoryEnd);
+  assert.match(collection, /this\.studioPlants/);
+  assert.match(collection, /this\.studioMonsters/);
+  assert.doesNotMatch(collection, /Energy Mushroom|Monster 01|Pumpkin Guard|Hazelnut Level 1/);
+  assert.match(inventory, /const catalog = \(this\.studioPlants \|\| \[\]\)/);
+  assert.doesNotMatch(scene, /this\.inventorySelectedPlant = "mushroom"/);
+});
+
+test("plant rendering and projectile creation have no built-in plant implementation branches", () => {
+  const draw = scene.slice(scene.indexOf("  drawCatalogPlant("), scene.indexOf("  updatePlantIdleMotion("));
+  const thrower = scene.slice(scene.indexOf("  fireThorn(plant, target) {"), scene.indexOf("  effectIdsForPlantType(type) {"));
+  assert.match(draw, /drawStudioCatalogPlant/);
+  assert.doesNotMatch(draw + thrower, /mushroom|pumpkin|pineapple|hazelnut|mango|snow-thrower|PINEAPPLE_CONFIG|MUSHROOM_CONFIG/);
 });
 
 test("only Studio-authored defensive profiles stop monsters in their lane", () => {
