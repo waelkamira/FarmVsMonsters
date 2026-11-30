@@ -67,17 +67,17 @@ test("Studio plant and projectile forms show replaceable image previews and stab
   assert.match(page, /studio-upload-preview/);
   assert.match(page, /currentProjectilePreviewUrl&&<img className="studio-upload-preview studio-projectile-upload-preview"/);
   assert.match(page, /اضغط هنا لاختيار صورة بديلة/);
-  assert.match(css, /\.studio-drop,\.studio-drop \\*\\{cursor:default\\}/);
-  assert.match(css, /\.studio-drop input\\[type="file"\\]\\{cursor:pointer\\}/);
+  assert.match(css, /\.studio-drop,\.studio-drop \*\{cursor:default\}/);
+  assert.match(css, /\.studio-drop input\[type="file"\]\{cursor:pointer\}/);
 });
 
 test("Studio defaults projectile frame count to one and plant attack range to 500", () => {
-  assert.match(page, /\\[projectileFrameCount,setProjectileFrameCount\\]=useState\\(1\\)/);
+  assert.match(page, /\[projectileFrameCount,setProjectileFrameCount\]=useState\(1\)/);
   assert.match(page, /عدد إطارات القذيفة[^<]*الافتراضي 1/);
-  assert.match(page, /\\[range,setRange\\]=useState\\(500\\)/);
+  assert.match(page, /\[range,setRange\]=useState\(500\)/);
   assert.match(profile, /range = 500,/);
 });
 
 test("Studio no longer mounts the Cutout Rig editor", () => {
-  assert.doesNotMatch(page, /RigEditor|rigProfile:JSON\\.stringify/);
+  assert.doesNotMatch(page, /RigEditor|rigProfile:JSON\.stringify/);
 });
