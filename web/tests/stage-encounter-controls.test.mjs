@@ -39,7 +39,7 @@ test("battle consumes configured monster counts, timings, strength and plant lim
  assert.match(battle,/if \(this\.stageNumber !== 1\) \{\s*this\.endGame\(true\)/);
  assert.match(battle,/getStageWaveSize/);
  assert.match(battle,/totalConfiguredMonsters/);
- assert.match(battle,/spawnIntervalMs:\s*this\.getStageMonsterEntry/);
+ assert.match(battle,/resolveStageMonsterGroupSpawnStep\(\{/);\n assert.match(read("game/rules/combatSimulation.mjs"),/spawnIntervalMs/);
  assert.match(battle,/stageEntry\.hpMultiplier/);
  assert.match(battle,/stageEntry\.speedMultiplier/);
  assert.match(battle,/stagePlantRosterConfigured/);
@@ -63,7 +63,7 @@ test("configured first spawn delay uses Studio group timing and final wave has n
  const battle=read("game/scenes/BattleScene.js");
  assert.doesNotMatch(battle,/spawnTimer|firstStageMonster|firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs/);
  assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
- assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(read("game/rules/combatSimulation.mjs"),/firstSpawnDelayMs/);
  assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
  assert.match(battle,/stageMonsterRosterConfigured = true/);
  assert.doesNotMatch(battle,/dragon|beginDragonEncounter/i);
@@ -101,7 +101,7 @@ test("configured first-spawn delays are measured from the beginning of each wave
  assert.doesNotMatch(battle,/spawnTimer|firstStageMonster/);
  assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
  assert.match(battle,/stageWaveElapsedMs = 0/);
- assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(read("game/rules/combatSimulation.mjs"),/firstSpawnDelayMs/);
  assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
  assert.match(battle,/spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
