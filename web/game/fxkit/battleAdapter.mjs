@@ -62,7 +62,7 @@ export function createFxKitEffectDefinition(profile, channel, { height = 80, id 
   const riseSpeed = Number(source.rise ?? .1);
   speed = [Math.max(1, riseSpeed * height * .4), Math.max(2, riseSpeed * height * 1.2)];
   spreadX = Math.max(0, Number(source.spread ?? .28) * height * .5);
-  jitterY = height * .015; driftX = -(Number(source.drift) || 0) * height;
+  jitterY = height * .015; driftX = (source.reverse ? 1 : -1) * (Number(source.drift) || 0) * height;
   grow = Number(source.grow ?? 1.9); alpha = range(source.alpha, [.55, 0]);
   colorVar = clamp(source.colorVar, 0, 1); depthOffset = source.front === false ? -.5 : .5;
  } else if (channel === "smoke") {
@@ -75,7 +75,7 @@ export function createFxKitEffectDefinition(profile, channel, { height = 80, id 
   const riseSpeed = Number(source.rise ?? .25);
   speed = [Math.max(1, riseSpeed * height * .5), Math.max(2, riseSpeed * height * 1.3)];
   spreadX = Math.max(0, Number(source.jitter ?? .04) * height);
-  jitterY = spreadX * .5; driftX = -Number(source.drift ?? .25) * height;
+  jitterY = spreadX * .5; driftX = (source.reverse ? 1 : -1) * Number(source.drift ?? .25) * height;
   wobble = Number(source.wobble ?? .05) * height; grow = Number(source.grow ?? 3);
   alpha = range(source.alpha, [.55, 0]); colorVar = clamp(source.colorVar, 0, 1);
   depthOffset = source.behind === false ? .5 : -.5;
