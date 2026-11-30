@@ -245,7 +245,7 @@ test("the clean-slate battle entry does not advertise retired built-in plant con
   assert.doesNotMatch(gamePage, /Gather mushroom energy/i);
   assert.match(scene, /studioMonster\.flipX/);
   assert.match(scene, /this\.load\.image\(monsterTextureKey, entry\.path\)/);
-  assert.equal(roadmap.includes("Monster 01"), false);
+  assert.equal(scene.includes("/assets/characters/monsters/01/01.png"), false);
 });
 
 
