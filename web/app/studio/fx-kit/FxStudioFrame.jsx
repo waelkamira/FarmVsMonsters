@@ -49,6 +49,7 @@ export default function FxStudioFrame({ assetId = "" }) {
       }, 700);
     };
     window.addEventListener("message", onMessage);
+    frame?.contentWindow?.postMessage({ type: "FVM_FX_STUDIO_PING" }, window.location.origin);
 
     async function loadAsset() {
       if (!assetId) {
@@ -119,6 +120,6 @@ export default function FxStudioFrame({ assetId = "" }) {
       <p>{message}</p>
       {assetId && <span data-state={saveState}>{saveState === "saved" ? "تم الحفظ في المسودة" : saveState === "pending" ? "جارٍ الحفظ…" : saveState === "error" ? "تعذر الحفظ" : "مزامنة تلقائية"}</span>}
     </div>
-    <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" allow="clipboard-read; clipboard-write" />
+    <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" onLoad={() => frameRef.current?.contentWindow?.postMessage({ type: "FVM_FX_STUDIO_PING" }, window.location.origin)} allow="clipboard-read; clipboard-write" />
   </section>;
 }
