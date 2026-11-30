@@ -92,8 +92,7 @@ export default class BattleScene extends Scene {
     this.load.image("seed-card", "/assets/items/ui/ui-seed-card.png");
     this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
-    // Shared energy HUD frame; plant identities and artwork come from Studio.
-    this.load.image("hud-currency-frame", "/assets/items/ui/Mushroom currency counter frame.png");
+    // Energy is a generic resource, independent of plant content.
     this.load.image("hud-wave-frame", "/assets/items/ui/Wooden attack-wave progress bar frame.png");
     this.load.image("hud-wave-fill", "/assets/items/ui/Golden-orange progress fill segment.png");
     this.load.image("hud-wave-marker", "/assets/items/ui/Small wave progress marker.png");
@@ -230,11 +229,6 @@ export default class BattleScene extends Scene {
     this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
     this.load.on("loaderror", (file) => {
       if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
-      if (file.key === "mushroom-character") this.mushroomAssetFailed = true;
-      if (file.key === "pumpkin-character") {
-        this.optionalPlantAssetFailures = this.optionalPlantAssetFailures || [];
-        this.optionalPlantAssetFailures.push(file.key);
-      }
       if (file.key.startsWith("farmer-")) this.farmerAssetFailed = true;
       
       if (file.key.startsWith("sfx-")) {
@@ -904,20 +898,18 @@ export default class BattleScene extends Scene {
     // shortcuts kept at the far right.
     // Seed cards now sit directly on the battlefield HUD: no brown CSS/Phaser tray background.
 
-    // Mushroom energy counter: use the new carved-wood frame and keep
-    // the live energy number as text so it remains crisp at every resolution.
-    this.mushroomBank = this.add.container(83, 31).setDepth(43);
-    const mushroomFrame = this.textures.exists("hud-currency-frame")
-      ? this.add.image(0, 0, "hud-currency-frame").setDisplaySize(150, 58)
-      : this.add.image(0, 0, "mushroom-card").setDisplaySize(112, 96);
-    const mushroomIcon = this.textures.exists("mushroom-character")
-      ? this.add.image(-48, 0, "mushroom-character").setDisplaySize(27, 27)
-      : this.add.text(-48, 0, "🍄", { fontFamily: "Arial", fontSize: "25px" }).setOrigin(0.5);
+    // Generic energy counter; the resource is independent of any plant species.
+    this.energyBank = this.add.container(83, 31).setDepth(43);
+    const energyFrame = this.add.rectangle(0, 0, 150, 58, 0x356b4b, 0.96)
+      .setStrokeStyle(2, 0xd1a66b, 1);
+    const energyIcon = this.add.text(-48, 0, "⚡", {
+      fontFamily: "Arial", fontSize: "25px", color: "#fff2a8", fontStyle: "bold"
+    }).setOrigin(0.5);
     this.energyValueText = this.add.text(15, 0, String(this.energy), {
       fontFamily: "Arial", fontSize: "20px", color: "#fff2a8", fontStyle: "bold",
       stroke: "#39240f", strokeThickness: 3, resolution: 2
     }).setOrigin(0.5);
-    this.mushroomBank.add([mushroomFrame, mushroomIcon, this.energyValueText]);
+    this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
 
     // Compact secondary counters. The farmhouse health counter uses its
     // dedicated uploaded icon; all values remain live Phaser text objects.
