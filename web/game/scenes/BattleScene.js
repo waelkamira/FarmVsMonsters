@@ -3756,8 +3756,11 @@ export default class BattleScene extends Scene {
     const asset = monster?.studioMonster;
     const move = asset?.fxProfile?.profile?.move;
     if (!asset || !move || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    const idleAmplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
+    const speedFactor = Math.max(0, Math.min(1.6, (Number(monster.speed) || 0) / Math.max(1, Number(move.refSpeed) || 60)));
+    const amplitude = idleAmplitude + (1 - idleAmplitude) * Math.max(0, Math.min(1, speedFactor));
     if (monster.studioRig) {
-      this.applyFxKitRootMotion(monster, asset, deltaMs, 1);
+      this.applyFxKitRootMotion(monster, asset, deltaMs, amplitude);
       return;
     }
     const sprite = monster?.monster01Sprite || monster?.view?.list?.find((child) =>
@@ -3773,7 +3776,6 @@ export default class BattleScene extends Scene {
       };
     }
     state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
-    const amplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
     const offset = moveOffsets(move, state.phase, amplitude);
     const height = state.referenceHeight;
     sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
