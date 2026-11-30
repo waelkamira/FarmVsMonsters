@@ -311,3 +311,10 @@ test("stage two intro restores signed-in cloud progress before redirecting", () 
   assert.match(stageTwoPage, /return \(\) => \{\s*active = false;/);
   assert.match(stageTwoPage, /battle waves are still being developed|موجات القتال ما زال قيد التطوير/);
 });
+
+test("battle runtime has no built-in plant combat fallback outside Studio profiles", () => {
+  assert.doesNotMatch(scene, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG|PHASE_ONE_PLANTS/);
+  assert.doesNotMatch(scene, /spawnMushroomEnergy/);
+  assert.match(scene, /plant\.studioPlant\?\.combat\?\.mode === "projectile"/);
+  assert.match(scene, /collisionRadius: profile\.projectileCollisionRadius/);
+});
