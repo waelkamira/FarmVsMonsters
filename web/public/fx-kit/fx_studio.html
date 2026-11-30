@@ -836,7 +836,32 @@ function __boot() {
     { title: "الإصابة والموت", open: false, items: [K("hit.flashColor", "لون الوميض"), R("hit.flash", "مدة الوميض (ms)", 0, 400, 10), R("hit.shake", "اهتزاز الإصابة", 0, 0.05, 0.002), R("hit.knockback", "قوة الارتداد", 0, 3, 0.05), R("hit.deathPuff", "سحابة الموت", 0, 30, 1), K("hit.deathColor", "لون سحابة الموت")] },
   ];
   const ctrls = []; const fmt = (v, st) => (st >= 1 ? String(Math.round(v)) : Number(v).toFixed(st < 0.01 ? 3 : 2));
-  const touch = () => { save(); };
+  const touch = () => {
+    save();
+    if (curId && window.parent !== window) {
+      window.parent.postMessage({ type: "FVM_FX_PROFILE_CHANGE", id: curId, profile: clone(getP(curId)) }, window.location.origin);
+    }
+  };
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin || event.source !== window.parent) return;
+    const data = event.data || {};
+    if (data.type !== "FVM_FX_STUDIO_LOAD" || !data.assetId || !data.atlasDataUrl || !data.atlasJson || !data.units) return;
+    const image = new Image();
+    image.onload = () => {
+      ATLAS_IMG = image;
+      ATLAS_JSON = data.atlasJson;
+      UNITS = data.units;
+      saved = {};
+      if (data.profile) saved[data.assetId] = data.profile;
+      delete profiles[data.assetId];
+      fill();
+      scene.addAtlas();
+      scene.selectUnit(data.assetId);
+      touch();
+    };
+    image.onerror = () => window.parent.postMessage({ type: "FVM_FX_PROFILE_ERROR", message: "تعذر تحميل صورة الأصل داخل FX Studio." }, window.location.origin);
+    image.src = data.atlasDataUrl;
+  });
 
   function build() {
     const panel = $("#panel"); panel.innerHTML = ""; ctrls.length = 0;
@@ -966,7 +991,7 @@ function __boot() {
 }
 
 </script>
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<script src="/api/fx-kit/phaser"></script>
 <script>
 (function(){
   function go(){ try { __boot(); } catch (e) { document.getElementById("err").style.display = "block"; document.getElementById("err").textContent = "خطأ: " + e.message; console.error(e); } }
