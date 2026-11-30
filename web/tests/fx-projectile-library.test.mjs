@@ -82,3 +82,12 @@ test("monster saved projectile loadouts opt into ranged combat without changing 
   assert.match(battle, /monster_projectile_hit/);
   assert.match(battle, /resolveBiteAttack\(/);
 });
+test("ranged monsters hold their firing line instead of walking into bite range", () => {
+  const battle = read("../game/scenes/BattleScene.js");
+  const rangedBranch = battle.slice(
+    battle.indexOf("if (hasMonsterRangedLoadout && blocker"),
+    battle.indexOf("if (withinBiteRange)", battle.indexOf("if (hasMonsterRangedLoadout && blocker"))
+  );
+  assert.match(rangedBranch, /monster\.localX = blockerLocalX \+ firingDistance/);
+  assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y\)/);
+});
