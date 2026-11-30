@@ -255,8 +255,8 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     const source = String(reference?.source || "");
     const referencePath = String(reference?.path || "");
     return source === "game/data/stageEncounterConfig.json" &&
-      (/^\\$\\.stages\\.[^.]+\\.(plants|monsters)\\[\\d+\\]\\.id$/.test(referencePath) ||
-       /^\\$\\.stages\\.[^.]+\\.background$/.test(referencePath));
+      (/^\$\.stages\.[^.]+\.(plants|monsters)\[\d+\]\.id$/.test(referencePath) ||
+       /^\$\.stages\.[^.]+\.background$/.test(referencePath));
   };
   const blockingDataReferences = dataReferences.filter((reference) =>
     !isAutomaticallyCleanableIndexReference(reference) &&
