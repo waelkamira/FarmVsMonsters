@@ -56,7 +56,7 @@ test("stage seed selection respects only enabled plants for a configured stage",
  assert.match(selection,/setStagePlantsConfigured\(useStageRoster\)/);
  assert.match(selection,/farmVsMonsters\.selectedPlants\.stage\.\" \+ activeStage/);
  assert.match(selection,/window\.localStorage\.setItem\("farmVsMonsters\.selectedPlants\.stage\." \+ stageNumber, savedSelection\)/);
- assert.match(selection,/selectedPlants\.length < minimumSeeds/);
+ assert.match(selection,/selectedPlants\.length < 1/);
 });
 
 test("configured first spawn delay is not overwritten and final wave has no boss trigger",()=>{
@@ -181,7 +181,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(manager,/إظهار للاعب/);
  assert.match(manager,/إبقاء النبتة مقفولة/);
  assert.match(manager,/خلفية المرحلة/);
- assert.match(selection,/configuredStage\?\.published === true/);
+ assert.match(selection,/const stageRosterConfigured = configuredStage\?\.plantsConfigured === true/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(selection,/This plant is locked for this stage/);
  assert.match(battle,/this\.stageEncounterConfig\?\.published === true \|\| this\.isStudioPlaytest \|\| this\.isLocalStagePlaytest/);
