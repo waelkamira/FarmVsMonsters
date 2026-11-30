@@ -260,14 +260,14 @@ test("stage editing stays local until the one-click review action publishes to p
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
  assert.match(manager,/حفظ مسودة محلية/);
- assert.match(api,/await writeLocal\\(config,body\\.sha\\)/);
- assert.match(release,/confirmedTested!==true\\|\\|body\\.confirmedReport!==true/);
+ assert.ok(api.includes("await writeLocal(config,body.sha)"));
+ assert.ok(release.includes("confirmedTested!==true||body.confirmedReport!==true"));
  assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
  assert.ok(release.includes('branch:"main"'));
  assert.ok(release.includes("actions/workflows/studio-release.yml/dispatches"));
  assert.ok(release.includes('operation:"publish"'));
  assert.ok(release.includes("source_sha:source.sha"));
- assert.match(release,/publishedConfig\\(token,"main"\\)/);
+ assert.ok(release.includes('publishedConfig(token,"main")'));
  assert.doesNotMatch(release,/method:"PUT"/);
  assert.match(review,/لا تزامن المرحلة إلا بعد حفظ التعديلات ولعبها بنفسك/);
  assert.match(reviewPage,/<Suspense/);
