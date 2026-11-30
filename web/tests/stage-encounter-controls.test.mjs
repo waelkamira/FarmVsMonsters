@@ -59,10 +59,13 @@ test("stage seed selection respects only enabled plants for a configured stage",
  assert.match(selection,/selectedPlants\.length < 1/);
 });
 
-test("configured first spawn delay is not overwritten and final wave has no boss trigger",()=>{
+test("configured first spawn delay uses Studio group timing and final wave has no boss trigger",()=>{
  const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/const firstStageMonster = this\.getStageMonsterEntry\(0\);\s*this\.spawnTimer = this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\) : PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
- assert.doesNotMatch(battle,/this\.combatClockMs = 0;\s*this\.spawnTimer = PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
+ assert.doesNotMatch(battle,/spawnTimer|firstStageMonster|firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs/);
+ assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
+ assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
+ assert.match(battle,/stageMonsterRosterConfigured = true/);
  assert.doesNotMatch(battle,/dragon|beginDragonEncounter/i);
  assert.doesNotMatch(battle,/this\.wave === 5 && this\.spawnedThisWave === 2/);
 });
