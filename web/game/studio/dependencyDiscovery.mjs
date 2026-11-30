@@ -17,6 +17,13 @@ const CORE_JSON = [
 const SOURCE_DIRS = ["game", "app", "scripts"];
 const CODE_EXTENSIONS = new Set([".js", ".jsx", ".mjs"]);
 const PRODUCTION_JSON_ALLOWLIST = new Set(CORE_JSON);
+const REQUIRED_DELETE_SOURCES = new Set([
+  "game/data/studioAssetRegistry.json",
+  "game/data/stageEncounterConfig.json",
+  "public/assets/studio-plant-catalog.json",
+  "public/assets/studio-monster-catalog.json",
+  "public/assets/studio-background-catalog.json"
+]);
 
 async function walkFiles(directory, root, output) {
   let entries;
@@ -201,7 +208,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
       ? JSON.stringify(options.approvedStageConfig)
       : await readUtf8(absolute);
     if (content == null) {
-      unresolved.push({ source: relative, reason: "Required dependency source is missing." });
+      if (REQUIRED_DELETE_SOURCES.has(relative)) unresolved.push({ source: relative, reason: "Required dependency source is missing." });
       continue;
     }
     sourceFingerprints[relative] = createHash("sha256").update(content).digest("hex");
