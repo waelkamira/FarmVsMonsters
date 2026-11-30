@@ -3760,7 +3760,6 @@ export default class BattleScene extends Scene {
         }
         if (monster.freezeStage > 0) continue;
       }
-      this.applyFxKitMonsterMotion(monster, delta);
       monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta);
       if (monster.monster01Sprite && !this.gameOver) {
         monster.voiceCooldown -= delta;
@@ -3935,8 +3934,9 @@ export default class BattleScene extends Scene {
         jumpOffset = motion.jumpOffset;
         movementSpeed *= motion.movementMultiplier;
         if (motion.burstStarted) {
-          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15);
-          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY);
+          const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
+          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15, dustAsset, monster.view);
+          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY, dustAsset, monster.view);
         }
       }
 
@@ -3984,10 +3984,16 @@ export default class BattleScene extends Scene {
           : "monster-01-walk";
         this.playMonster01Animation(monster, movementAnimation);
       }
+      this.applyFxKitMonsterMotion(monster, delta);
+      const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
+      const authoredDustRate = Number(dustAsset?.fxProfile?.profile?.dust?.rate);
+      const dustInterval = Number.isFinite(authoredDustRate) && authoredDustRate > 0
+        ? Math.max(50, 1000 / authoredDustRate)
+        : 155;
       monster.dustTimer -= dt * 1000;
       if (monster.dustTimer <= 0) {
-        this.createFootstepDust(position.x - 9, position.y + 2, monster.view.scaleY);
-        monster.dustTimer = false && monster.burstRemaining > 0 ? 62 : 155;
+        this.createFootstepDust(position.x - 9, position.y + 2, monster.view.scaleY, dustAsset, monster.view);
+        monster.dustTimer = dustInterval;
       }
     }
     this.monsters = this.monsters.filter((m) => m.alive);
