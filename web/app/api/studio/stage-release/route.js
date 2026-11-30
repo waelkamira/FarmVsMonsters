@@ -44,7 +44,7 @@ async function readJson(relativePath,fallback){
  catch(error){if(fallback!==undefined)return fallback;throw error;}
 }
 async function localConfig(){return normalize(await readJson("game/data/stageEncounterConfig.json"));}
-async function publishedConfig(token,branch=RELEASE_BRANCH){
+async function publishedConfig(token,branch=SOURCE_BRANCH){
  const data=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+CONFIG_PATH+"?ref="+encodeURIComponent(branch));
  return {config:normalize(JSON.parse(Buffer.from(data.content||"","base64").toString("utf8"))),sha:data.sha};
 }
