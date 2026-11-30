@@ -77,9 +77,9 @@ export default function FxProjectileLibrary({asset,onSaved}){
     trail:{...(previous.projectile?.trail||{}),enabled:true,rate:lob?34:18,color:selectedPreset.color,size:lob?[.025,.06]:[.012,.035],life:lob?[220,420]:[120,260],alpha:[.72,0]},
     impact:{...(previous.projectile?.impact||{}),enabled:true,type:impactType,count:lob?22:12,color:selectedPreset.color,size:lob?[.04,.11]:[.02,.06],life:lob?[260,560]:[150,320],speed:lob?1:.75}},
    projectileAttachment:{assetId:projectileId,presetId:presetKey,anchor:anchorValue,scale:scaleValue,effects:selectedPreset.effects,kind}};
-  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-fx-profile",profile})});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ ربط القذيفة.");
-  const er=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-effects",effects:selectedPreset.effects})});const ed=await er.json();if(!er.ok)throw new Error(ed.error||"تعذر ربط تأثيرات المكتبة بالشخصية.");
-  onSaved?.(ed.asset||d.asset);return d.asset;
+  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:selectedPreset.effects})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
+  onSaved?.(d.asset);return d.asset;
  }
  async function choosePreset(item){
   setBusy(true);setMessage("");
