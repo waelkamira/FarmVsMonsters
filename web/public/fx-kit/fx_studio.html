@@ -928,6 +928,7 @@ function __boot() {
       for (const k of ["dust", "muzzle", "e0", "e1", "e2", "e3", "e4", "e5"]) { const im = this.add.image(0, 0, "mk").setDepth(200000).setInteractive({ draggable: true, useHandCursor: true }); im.key = k; im.lab = this.add.text(0, 0, "", { fontSize: "12px", color: "#fff", stroke: "#000", strokeThickness: 3 }).setDepth(200001).setOrigin(0.5, 1.6); this.mk[k] = im; }
       this.input.on("drag", (p, o, x, y) => this.onDrag(o, x, y));
       this.selectUnit(Object.keys(UNITS)[0]);
+      if (window.parent !== window) window.parent.postMessage({ type: "FVM_FX_STUDIO_READY" }, window.location.origin);
     }
     addAtlas() { if (this.textures.exists("units")) this.textures.remove("units"); this.textures.addAtlas("units", ATLAS_IMG, ATLAS_JSON); }
     selectUnit(id) {
