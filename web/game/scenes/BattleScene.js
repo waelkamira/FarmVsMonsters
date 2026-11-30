@@ -2948,7 +2948,7 @@ export default class BattleScene extends Scene {
       const textureKey = fxProjectile.source === "custom" && customFxTextureKey
         ? customFxTextureKey
         : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
-      if (this.textures.exists(textureKey)) {
+      if (fxProjectile.source !== "none" && this.textures.exists(textureKey)) {
         const projectile = plant.studioPlant.combat.projectile || {};
         const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
         const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
@@ -2959,7 +2959,7 @@ export default class BattleScene extends Scene {
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
         view.add(sprite);
-      } else {
+      } else if (fxProjectile.source !== "none") {
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
         const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale));
         view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
@@ -2980,6 +2980,7 @@ export default class BattleScene extends Scene {
         projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
         projectileRotationMode: profile.projectileRotationMode || "auto",
         projectileRotation: Number(profile.projectileRotation) || 0,
+        projectileSpin: Number(fxProjectile.spin) || 0,
         projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
         projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
         projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
@@ -4009,7 +4010,7 @@ export default class BattleScene extends Scene {
       const currentAngle = Number.isFinite(shot.view.rotation) ? shot.view.rotation : targetAngle;
       const angleDelta = Phaser.Math.Angle.Wrap(targetAngle - currentAngle);
       const blend = smoothing <= 0 ? 1 : 1 - Math.exp(-Math.max(0, dt) / (smoothing * 2));
-      shot.view.setRotation(currentAngle + angleDelta * blend);
+      shot.view.setRotation(currentAngle + angleDelta * blend + (Number(shot.projectileSpin) || 0) * Math.max(0, dt) / 1000);
 
       let trailPositionY = projectileY;
 
