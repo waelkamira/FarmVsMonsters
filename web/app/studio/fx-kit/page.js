@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "../studio.css";
 import FxStudioFrame from "./FxStudioFrame.jsx";
 
 export const metadata = { title: "FX Studio | FarmVsMonsters" };
