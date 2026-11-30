@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
+import EffectPicker from "../studio/EffectPicker.jsx";
+import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 
 const statusNames = { draft: "مسودة", testing: "قيد الاختبار", approved: "بانتظار اعتماد النشر", published: "منشور", archived: "مؤرشف" };
 const typeNames = { plant: "نبات", monster: "وحش" };
@@ -182,7 +184,9 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
           </div>
           <div className="fx-editor-instructions"><b>STEP 03 · ضبط الحركة والمؤثرات</b><p>استخدم المحرر أدناه لاختيار الإطارات وضبط الحركة والغبار والدخان والهجوم والمقذوفات والاصطدام. تحفظ التغييرات تلقائياً في مسودة هذه الشخصية.</p></div>
-          <FxStudioFrame key={selected.id} assetId={selected.id}/>
+          <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile")} assetId={selected.id}/>
+          <FxProjectileLibrary asset={selected} onSaved={() => refresh(selected.id)}/>
+          <EffectPicker asset={selected} onSaved={() => refresh(selected.id)}/>
           <section className="fx-publish-panel">
             <div><small>STEP 04</small><h3>الاختبار والنشر</h3><p>تنتقل الشخصية من المسودة إلى الاختبار، ثم تدخل مسار النشر والمراجعة المعتمد في Studio.</p></div>
             <div className="fx-publish-actions">
