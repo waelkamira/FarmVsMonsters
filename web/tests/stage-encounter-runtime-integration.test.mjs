@@ -78,6 +78,7 @@ test("disabled duplicate groups do not create an additional configured wave", ()
 
 
 test("monster rendering, animation, and spawning have no built-in Monster 01 fallback", () => {
+  const battleScene = readFileSync(path.join(root, "game/scenes/BattleScene.js"), "utf8");
   const spawnStart = battleScene.indexOf("  spawnMonster(");
   const spawnEnd = battleScene.indexOf("  knockBackPlant(", spawnStart);
   const spawn = battleScene.slice(spawnStart, spawnEnd);
