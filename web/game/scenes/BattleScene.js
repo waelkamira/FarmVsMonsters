@@ -34,11 +34,6 @@ import {
   INITIAL_ENERGY,
   MUSHROOM_PICKUP_TTL_MS,
   MUSHROOM_CONFIG,
-  PUMPKIN_CONFIG,
-  PINEAPPLE_CONFIG,
-  HAZELNUT_CONFIG,
-  MANGO_CONFIG,
-  SNOW_THROWER_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
@@ -2537,6 +2532,7 @@ export default class BattleScene extends Scene {
       productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
       studioPlant,
+      combatConfig: config,
       view: this.drawCatalogPlant(type, x, y, row)
     };
     const idleProfile = getPlantAnimationProfile(type)?.idle;
@@ -3426,11 +3422,9 @@ export default class BattleScene extends Scene {
       });
     }
 
-    const projectileConfig = plant.type === "pineapple" ? PINEAPPLE_CONFIG
-      : plant.type === "hazelnut" ? HAZELNUT_CONFIG
-      : plant.type === "mango" ? MANGO_CONFIG
-      : plant.type === "snow-thrower" ? SNOW_THROWER_CONFIG
-      : PINEAPPLE_CONFIG;
+    // Combat values are authored in Studio and travel with the planted instance.
+    // Never fall back to retired built-in plant balance profiles.
+    const projectileConfig = plant.combatConfig || {};
     this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchX, y: launchY, view: plant.view });
     this.projectiles.push({
       view, localX, row, startRow: row, targetRow, target, plantType: plant.type,
@@ -4668,7 +4662,7 @@ export default class BattleScene extends Scene {
         // If it crosses more than one, freeze the first one along the path.
         for (const monster of projectileCandidates) {
           if (monster.freezeStage >= 5) continue;
-          const hitRadius = (shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius) * (monster.widthScale || 1);
+          const hitRadius = (shot.collisionRadius || 22) * (monster.widthScale || 1);
           const sweptStart = previousShotLocalX - hitRadius;
           const sweptEnd = shot.localX + hitRadius;
           if (monster.localX < sweptStart || monster.localX > sweptEnd ||
@@ -4681,7 +4675,7 @@ export default class BattleScene extends Scene {
           monsters: projectileCandidates,
           row: shot.row,
           localX: shot.localX,
-          collisionRadius: shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius
+          collisionRadius: shot.collisionRadius || 22
         });
       }
 
@@ -4724,7 +4718,7 @@ export default class BattleScene extends Scene {
         continue;
       }
 
-      if (shot.localX > shot.targetLocalX + (shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius) ||
+      if (shot.localX > shot.targetLocalX + (shot.collisionRadius || 22) ||
           shot.localX > SPAWN_LOCAL_X + 80) {
         shot.alive = false;
         shot.view.destroy();
