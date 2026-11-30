@@ -23,10 +23,11 @@ test("the committed stage-one roster is empty and ready for Studio-authored asse
   assert.equal(findNextConfiguredMonsterWave(stage.monsters, 1, 5), null);
   assert.match(stageRoute, /if\(driver==="local"\)[\s\S]*localPlaytest:true/);
   assert.match(battleScene, /this\.stageMonsterEntries = \(this\.stageEncounterConfig\?\.monsters \|\| \[\]\)\.filter/);
-  assert.match(battleScene, /const studioMonster = stageEntry \? \(this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null\)/);
+  assert.match(battleScene, /if \(!stageEntry\)/);
+  assert.match(battleScene, /const studioMonster = this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null/);
   assert.match(battleScene, /const customMonsterTexture = studioMonster\.textureKey/);
   assert.match(battleScene, /if \(!studioMonster \|\| !studioMonster\.textureKey \|\| !this\.textures\.exists\(studioMonster\.textureKey\)\)/);
-  assert.doesNotMatch(battleScene, /this\.monster01AnimationsReady\s*\?\s*this\.add\.sprite/);
+  assert.doesNotMatch(battleScene, /monster01AnimationsReady|createMonster01Animations|selectStudioMonsterForSpawn/);
   assert.match(battleScene, /this\.spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
 
@@ -71,4 +72,20 @@ test("disabled duplicate groups do not create an additional configured wave", ()
   ];
   assert.equal(findNextConfiguredMonsterWave(groups, 1, 5), 1);
   assert.equal(findNextConfiguredMonsterWave(groups, 2, 5), null);
+});
+
+
+test("monster rendering, animation, and spawning have no built-in Monster 01 fallback", () => {
+  const spawnStart = battleScene.indexOf("  spawnMonster(");
+  const spawnEnd = battleScene.indexOf("  knockBackPlant(", spawnStart);
+  const spawn = battleScene.slice(spawnStart, spawnEnd);
+  const animationStart = battleScene.indexOf("  playMonster01Animation(");
+  const animationEnd = battleScene.indexOf("  createMonsterArrivalEffect(", animationStart);
+  const animation = battleScene.slice(animationStart, animationEnd);
+  assert.match(spawn, /if \(!stageEntry\)/);
+  assert.match(spawn, /this\.studioMonstersById\?\.\[stageEntry\.id\]/);
+  assert.match(spawn, /const customMonsterTexture = studioMonster\.textureKey/);
+  assert.doesNotMatch(spawn, /this\.add\.graphics\(|monster01AnimationsReady|createMonster01Animations|braceCue|if \(false/);
+  assert.doesNotMatch(animation, /monster01AnimationsReady|this\.anims\.exists\(key\)/);
+  assert.match(animation, /studio-monster-/);
 });
