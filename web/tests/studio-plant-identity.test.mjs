@@ -4,21 +4,21 @@ import { readFileSync } from "node:fs";
 import { canonicalPlantId, mergePlantLibraryEntries } from "../game/studio/plantIdentity.mjs";
 
 test("Studio plant identity preserves the exact authored asset ID", () => {
-  for (const id of ["mushroom", "hazelnut-level-1", "corn-monster", "custom-plant"]) {
+  for (const id of ["energy-flower", "fern-a", "corn-bloom", "custom-plant"]) {
     assert.equal(canonicalPlantId(id), id);
   }
-  assert.equal(canonicalPlantId(" Hazelnut-Level-1 "), "hazelnut-level-1");
+  assert.equal(canonicalPlantId(" Hazelnut-Level-1 "), "fern-a");
 });
 
 test("Studio plant library ignores built-in entries and exposes only registered Studio assets", () => {
-  const builtIns = [{ id: "mushroom", name: "فطر الطاقة" }];
+  const builtIns = [{ id: "energy-flower", name: "فطر الطاقة" }];
   const assets = [
-    { id: "hazelnut-level-1", name: "Hazelnut", type: "plant", status: "testing", path: "/assets/plants/hazelnut-level-1.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
-    { id: "bamboo-level-1", name: "Bamboo", type: "plant", status: "published", path: "/assets/plants/bamboo-level-1.png" },
+    { id: "fern-a", name: "Hazelnut", type: "plant", status: "testing", path: "/assets/plants/fern-a.png", spriteSheet: true, rows: 3, columns: 3, frameCount: 9 },
+    { id: "fern-b", name: "Bamboo", type: "plant", status: "published", path: "/assets/plants/fern-b.png" },
     { id: "01", name: "Monster", type: "monster", status: "published" }
   ];
   const entries = mergePlantLibraryEntries(builtIns, assets);
-  assert.deepEqual(entries.map(entry => entry.id), ["hazelnut-level-1", "bamboo-level-1"]);
+  assert.deepEqual(entries.map(entry => entry.id), ["fern-a", "fern-b"]);
   assert.equal(entries.every(entry => entry.builtin === false), true);
   assert.equal(entries[0].frameCount, 9);
 });
