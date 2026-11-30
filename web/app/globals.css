@@ -1449,7 +1449,6 @@ input[type=range] {accent-color:var(--ui-lime);}
   object-fit:contain;
   filter:drop-shadow(0 4px 3px rgba(16,58,36,.16));
 }
-.battlefield-plant-mushroom{left:43%;bottom:5%;width:clamp(52px,6vw,84px)}
 .battlefield-ground-glow{
   position:absolute;
   z-index:1;
@@ -1484,7 +1483,6 @@ input[type=range] {accent-color:var(--ui-lime);}
   
   
   
-  .battlefield-plant-mushroom{left:49%;bottom:4%}
 }
 @media(max-width:390px){
   .world-hero{left:60%;top:18%;width:61vw}
@@ -1801,7 +1799,6 @@ select option {
  
  
  
- .battlefield-plant-mushroom{left:48%;bottom:46%}
 }
 @media(max-height:650px) and (min-width:761px){
  .farm-main-menu{padding:14px 20px}
