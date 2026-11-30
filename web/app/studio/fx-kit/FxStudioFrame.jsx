@@ -91,7 +91,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         frameRef.current?.contentWindow?.postMessage({
           type: "FVM_FX_STUDIO_LOAD", assetId: asset.id,
           atlasDataUrl, atlasJson: { frames: { [asset.id]: frame }, meta: { image: "asset.png", size: { w: width, h: height }, scale: "1" } },
-          units, profile: asset.fxProfile || null
+          units, profile: asset.fxProfile?.profile || null
         }, window.location.origin);
         if (active) setMessage("تم ربط " + (asset.name || asset.id) + " بالمحرر. تُحفظ التعديلات تلقائياً في مسودة الأصل.");
       } catch (error) {
