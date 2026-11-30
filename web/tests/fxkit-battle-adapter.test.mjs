@@ -69,6 +69,7 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("scalePose(sampleKeys(attackTuning.keys"));
  assert.ok(battle.includes("applyFxKitPlantIdleMotion"));
  assert.ok(battle.includes("applyFxKitRootMotion(plant, studioPlant"));
+ assert.ok(battle.includes("const speedFactor = Math.max(0, Math.min(1.6"));
  assert.ok(battle.includes("playFxKitAttackPose(plant.view"));
  assert.ok(battle.includes("playFxKitAttackPose(monster.view"));
  assert.ok(battle.includes("applyFxKitMonsterMotion"));
@@ -84,6 +85,9 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("dust.ax"));
  assert.ok(battle.includes("emitter.x ?? 0.5"));
  assert.ok(battle.includes('channel === "hit" && Number(profile.hit?.shake) > 0'));
+ assert.ok(battle.includes("sampleKeys(HIT_KEYS, tween.getValue())"));
+ assert.ok(battle.includes("isIdle && Math.random() > idleFactor"));
+ assert.ok(battle.includes("const dustInterval = Number.isFinite(authoredDustRate)"));
  assert.ok(battle.includes("applyFxKitMonsterMotion"));
 });
 
