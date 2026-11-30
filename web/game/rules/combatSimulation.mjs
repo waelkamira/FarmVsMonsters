@@ -1,11 +1,8 @@
 import {
   PHASE_ONE_ENERGY,
-  PHASE_ONE_PLANTS,
   PHASE_ONE_WAVE_SIZES,
   getMonsterSpawnIntervalMs
 } from "./phaseOneCombatContract.mjs";
-
-const PLANT_RULES = Object.freeze({});
 
 function validEnergy(value) {
   return Number.isFinite(value) && value >= 0;
@@ -24,14 +21,12 @@ export function resolvePlantPlacement({
   if (!validEnergy(energy) || !Array.isArray(plants)) {
     return { ok: false, reason: "INVALID_PLACEMENT_STATE" };
   }
-  const config = PLANT_RULES[type] || (
-    Number.isFinite(customConfig?.plantingEnergyCost) &&
+  const config = Number.isFinite(customConfig?.plantingEnergyCost) &&
     customConfig.plantingEnergyCost >= 0 &&
     Number.isFinite(customConfig?.hp) &&
     customConfig.hp > 0
       ? customConfig
-      : null
-  );
+      : null;
   if (!config) return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
   if (
     !Number.isInteger(col) || !Number.isInteger(row) ||
@@ -67,14 +62,8 @@ export function resolvePlantUproot({ energy, plant } = {}) {
   if (!validEnergy(energy) || !plant || plant.alive !== true) {
     return { ok: false, reason: "INVALID_UPROOT_STATE" };
   }
-  const configuredCost = PLANT_RULES[plant.type]?.plantingEnergyCost ??
-    (Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null);
-  if (!Number.isFinite(configuredCost)) {
-    return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
-  }
-  if (plant.energyCost !== undefined && plant.energyCost !== configuredCost) {
-    return { ok: false, reason: "PLANT_COST_MISMATCH" };
-  }
+  const configuredCost = Number.isFinite(plant.energyCost) && plant.energyCost >= 0 ? plant.energyCost : null;
+  if (!Number.isFinite(configuredCost)) return { ok: false, reason: "UNKNOWN_PLANT_TYPE" };
 
   // Preserve the live game rule: manual uprooting refunds the full planting
   // cost, even if that takes energy above the normal pickup cap.
