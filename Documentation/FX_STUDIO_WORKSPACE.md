@@ -1,6 +1,6 @@
 # FX Studio workspace integration
 
-The supplied original FX Studio editor is available inside the private Studio at `/studio/fx-kit`. The Studio navigation opens the editor directly, and character asset details open it with the selected plant or monster.
+The supplied original FX Studio editor is available as a standalone workspace at `/fx-studio`. It has its own character upload, selection, editing, testing, and publishing workflow. Character asset details open the standalone workspace with the selected plant or monster. The legacy `/studio/fx-kit` route redirects to the standalone page.
 
 ## Included original editor and engine
 
