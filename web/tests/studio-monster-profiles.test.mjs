@@ -4,12 +4,12 @@ import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectW
 
 test("creates a safe default monster profile with custom spawning disabled", () => {
   const profile = createStudioMonsterProfile();
-  assert.equal(profile.baseArchetype, "monster-01");
+  assert.equal(profile.baseArchetype, "standard");
   assert.equal(profile.spawnWeight, 0);
   assert.equal(profile.firstWave, 1);
 });
 test("validates base archetype and every tunable range", () => {
-  assert.throws(() => createStudioMonsterProfile({ baseArchetype: "unknown" }), /supported base monster/);
+  assert.throws(() => createStudioMonsterProfile({ baseArchetype: "unknown" }), /generic combat baseline/);
   assert.throws(() => createStudioMonsterProfile({ hpMultiplier: 4.1 }), /hpMultiplier/);
   assert.throws(() => createStudioMonsterProfile({ spawnWeight: -1 }), /spawnWeight/);
   assert.throws(() => createStudioMonsterProfile({ spawnWeight: 1.5 }), /whole number/);
