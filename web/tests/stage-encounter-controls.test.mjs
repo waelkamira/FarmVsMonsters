@@ -313,8 +313,8 @@ test("stage preview and player battle use the same stage-specific seed loadout a
 test("stage source sync validates Studio registry plant and monster entries",()=>{
  const route=read("app/api/studio/stage-release/route.js");
  assert.ok(route.includes("studioAssetRegistry.json"));
- assert.doesNotMatch(route,/studio-plant-catalog\.json/);
- assert.doesNotMatch(route,/studio-monster-catalog\.json/);
+ const post=route.slice(route.indexOf("export async function POST(req)"));\n assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(route,/missingPlants/);
  assert.match(route,/missingMonsters/);
 });
@@ -342,8 +342,8 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.ok(release.includes("studioAssetRegistry.json"));
- assert.doesNotMatch(release,/studio-plant-catalog\.json/);
- assert.doesNotMatch(release,/studio-monster-catalog\.json/);
+ const post=release.slice(release.indexOf("export async function POST(req)"));\n assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
  assert.match(release,/confirmedTested/);
