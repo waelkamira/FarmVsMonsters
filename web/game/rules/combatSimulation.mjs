@@ -351,7 +351,7 @@ export function resolveMonsterArchetype(wave, spawnIndex) {
       spawnIndex >= PHASE_ONE_WAVE_SIZES.reduce((sum, count) => sum + count, 0)) {
     throw new RangeError("INVALID_MONSTER_SPAWN_INDEX");
   }
-  return "monster-01";
+  return "standard";
 }
 
 export function findNextConfiguredMonsterWave(groups, fromWave = 1, maxWave = 10) {
