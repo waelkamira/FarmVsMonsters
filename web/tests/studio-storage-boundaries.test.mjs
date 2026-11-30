@@ -31,6 +31,15 @@ test("development always uses local Studio storage even with a stale GitHub sett
   assert.equal(canWriteStudioStorage(env), true);
 });
 
+test("local gameplay may read only the local testing catalogs without a Studio session", () => {
+  const start = assetsRoute.indexOf("export async function GET(req)");
+  const end = assetsRoute.indexOf("export async function POST(req)", start);
+  const get = assetsRoute.slice(start, end);
+  assert.match(get, /driver==="local"&&\(catalog==="testing"\|\|catalog==="testing-monsters"\)/);
+  assert.match(get, /if\(!authorized\(req\)&&!localGameCatalog\)/);
+  assert.match(get, /const localCatalog=req\.nextUrl\.searchParams\.get\("catalog"\)/);
+});
+
 test("production GitHub mode is readable but not directly writable", () => {
   const env = { NODE_ENV: "production", STUDIO_STORAGE_DRIVER: "local", STUDIO_GITHUB_TOKEN: "configured" };
   assert.equal(getStudioStorageDriver(env), "github");

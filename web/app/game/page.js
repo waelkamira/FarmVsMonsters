@@ -66,10 +66,18 @@ export default function GamePage() {
     Promise.all([
       fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null),
       fetch("/assets/studio-plant-catalog.json", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
-    ]).then(([config, assets]) => {
+    ]).then(async ([config, assets]) => {
+      let localPlants = [];
+      if (config?.localPlaytest === true) {
+        const response = await fetch("/api/studio/assets?catalog=testing", { cache: "no-store" }).catch(() => null);
+        if (response?.ok) {
+          const localCatalog = await response.json().catch(() => null);
+          localPlants = Array.isArray(localCatalog?.plants) ? localCatalog.plants : [];
+        }
+      }
       if (!active) return;
       setStageEncounter(config?.stages?.[String(stageParam === null ? 1 : Number(stageParam))] || null);
-      setStageAssetRecords(Array.isArray(assets?.plants) ? assets.plants : []);
+      setStageAssetRecords([...new Map([...((Array.isArray(assets?.plants) ? assets.plants : [])), ...localPlants].map((asset) => [asset.id, asset])).values()]);
       setStageEncounterReady(true);
     }).catch(() => {
       if (active) {

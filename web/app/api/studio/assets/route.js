@@ -255,12 +255,13 @@ function readCombatForm(form,projectile,existing){
  });
 }
 export async function GET(req){
- if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
  const driver=getStudioStorageDriver();
+ const catalog=req.nextUrl.searchParams.get("catalog");
+ const localGameCatalog=driver==="local"&&(catalog==="testing"||catalog==="testing-monsters");
+ if(!authorized(req)&&!localGameCatalog)return NextResponse.json({error:"Unauthorized."},{status:401});
  if(driver==="github"){
   const token=process.env.STUDIO_GITHUB_TOKEN,branch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
   if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN is required."},{status:503});
-  const catalog=req.nextUrl.searchParams.get("catalog");
   if(catalog==="testing-monsters"){
    try{
     const raw=await githubGet(REGISTRY_PATH,token,branch);

@@ -37,6 +37,10 @@ test("stage review sync action validates Studio registry references and runs the
  assert.match(api,/scripts\/sync-studio-source-assets\.mjs/);
  assert.match(api,/studio-release\.yml\/dispatches/);
  assert.match(api,/source_sha:source\.sha/);
+ assert.match(api,/stage\.published=true/);
+ assert.match(api,/atomicWriteFile\(path\.join\(process\.cwd\(\),"game\/data\/stageEncounterConfig\.json"\)/);
+ assert.match(api,/stage\.published=true/);
+ assert.match(api,/atomicWriteFile\(path\.join\(process\.cwd\(\),"game\/data\/stageEncounterConfig\.json"\)/);
  assert.match(api,/تمت مزامنة تعديلات Studio وبدأ التحقق التلقائي/);
  assert.match(api,/missingPlants/);
  assert.match(api,/missingMonsters/);
