@@ -24,6 +24,10 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(workspace.includes("رفع شخصية جديدة"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
   assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
+  assert.ok(frame.includes('operation: "set-facing-direction"'));
+  assert.ok(frame.includes('facing: asset.flipX ? "left" : "right"'));
+  assert.ok(editor.includes("FVM_FX_FACING_CHANGE"));
+  assert.ok(editor.includes("flipX: S.dir < 0"));
   assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
   assert.ok(frame.includes("atlasCanvas.getContext"));
   assert.ok(assetPage.includes("/fx-studio?asset="));

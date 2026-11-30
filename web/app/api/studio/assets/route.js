@@ -539,6 +539,7 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
+ if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile));
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
@@ -790,6 +791,26 @@ async function setAssetEffects(id,requested){
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
+
+// Persist the character's horizontal facing direction as part of its Studio revision.
+async function setAssetFacingDirection(id,requested){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ اتجاه الشخصية متاح من بيئة التطوير المحلية فقط؛ احفظه محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
+ if(!STUDIO_ID_PATTERN.test(id)||typeof requested!=="boolean")return NextResponse.json({error:"اتجاه الشخصية أو معرّف الأصل غير صالح."},{status:400});
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
+  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
+  if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
+  const now=new Date().toISOString();
+  const updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,registrySha);
+  return NextResponse.json({success:true,operation:"set-facing-direction",asset:updated,message:requested?"تم حفظ اتجاه الشخصية نحو اليسار.":"تم حفظ اتجاه الشخصية نحو اليمين."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ اتجاه الشخصية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
 
 // Save the original FX Studio profile on the selected game asset revision.
 async function setAssetFxProfile(id,requested,requestedEffects=null){
