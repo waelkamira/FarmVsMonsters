@@ -9,12 +9,12 @@ const typeNames = { plant: "نبات", monster: "وحش" };
 const defaultAnimation = { idle: { startFrame: 0, endFrame: 0, fps: 6, loop: true }, move: { startFrame: 0, endFrame: 8, fps: 10, loop: true }, attack: { startFrame: 0, endFrame: 8, fps: 12, loop: false } };
 const defaultMonster = { baseArchetype: "standard", hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1, widthScale: 1, heightScale: 1, spawnWeight: 0, firstWave: 1 };
 
-export default function FxStudioWorkspace() {
+export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [token, setToken] = useState("");
   const [assets, setAssets] = useState([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(initialAssetId);
   const [storage, setStorage] = useState("");
   const [type, setType] = useState("plant");
   const [id, setId] = useState("");
@@ -32,11 +32,12 @@ export default function FxStudioWorkspace() {
     if (!response.ok) throw new Error(data.error || "تعذر تحميل مكتبة الشخصيات.");
     const list = (data.assets || []).filter((asset) => ["plant", "monster"].includes(asset.type));
     setAssets(list);
-    const nextId = preferredId || selectedId;
-    if (nextId && list.some((asset) => asset.id === nextId)) setSelectedId(nextId);
-    else if (!list.some((asset) => asset.id === selectedId)) setSelectedId(list[0]?.id || "");
+    setSelectedId((current) => {
+      const nextId = preferredId || current;
+      return list.some((asset) => asset.id === nextId) ? nextId : (list[0]?.id || "");
+    });
     return list;
-  }, [selectedId]);
+  }, []);
 
   useEffect(() => {
     let active = true;
