@@ -19,6 +19,7 @@ import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime } from "../fxkit/battleAdapter.mjs";
+import { sampleKeys, scalePose } from "../fxkit/anim.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -2920,6 +2921,24 @@ export default class BattleScene extends Scene {
         const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
         if (attackTuning.durationMs && baseAnimationDuration > 0) {
           sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
+        }
+        if (Array.isArray(attackTuning.keys) && attackTuning.keys.length > 1 && attackTuning.durationMs) {
+          const base = { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY };
+          const referenceHeight = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+          this.tweens.addCounter({
+            from: 0, to: 1, duration: attackTuning.durationMs, ease: "Linear",
+            onUpdate: (tween) => {
+              if (!sprite.active) return;
+              const pose = scalePose(sampleKeys(attackTuning.keys, tween.getValue()), attackTuning.power);
+              sprite.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+              sprite.setRotation(base.rotation + pose.r * Math.PI / 180);
+              sprite.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+            },
+            onComplete: () => {
+              if (!sprite.active) return;
+              sprite.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+            }
+          });
         }
         sprite.once("animationcomplete", () => {
           if (sprite.anims) sprite.anims.timeScale = 1;
