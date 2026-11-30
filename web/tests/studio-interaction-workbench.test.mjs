@@ -68,7 +68,8 @@ test("preview direction aligns the draggable hit point with the defender", () =>
   assert.match(preview, /TARGET\.plantAttacks/);
   assert.match(api, /set-projectile-impact-anchor/);
   assert.match(api, /validateProjectileImpactAnchor/);
-  assert.match(api, /projectileImpactAnchor:asset\.projectileImpactAnchor/);
+  const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
+  assert.match(catalogRecords, /projectileImpactAnchor: asset\.projectileImpactAnchor \|\| null/);
   assert.match(api, /projectileImpactAnchor:asset\?\.projectileImpactAnchor/);
   assert.match(battle, /shot\.target\.studioMonster\?\.projectileImpactAnchor/);
   assert.match(battle, /resolveProjectileImpactPoint/);
