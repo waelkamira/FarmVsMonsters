@@ -1876,7 +1876,7 @@ export default class BattleScene extends Scene {
         monsters.slice(0, 6).forEach((monster, index) => {
           const imageKey = monster.textureKey && this.textures.exists(monster.textureKey) ? monster.textureKey : null;
           addRow(55 + index * 88, imageKey, String(monster.name || monster.nameAr || monster.id),
-            "HP " + (Number(monster.monsterProfile?.hp) || "—") + " · " + (Number(monster.monsterProfile?.damage) || "—") + " damage");
+            String(monster.monsterProfile?.baseArchetype || "Studio-authored"));
         });
       }
     }
