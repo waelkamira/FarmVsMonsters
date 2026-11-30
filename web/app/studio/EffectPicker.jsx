@@ -12,7 +12,7 @@ import "./effects.css";
  * اختيار تأثيرات لنبتة أو وحش: اضغط على التأثير فيُحفظ ويُطبَّق مباشرة.
  * التأثيرات تجميلية (صورة + صوت) ولا تغيّر قوة الكائن.
  */
-export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, triggerFilter = null, anchorTriggerFilter = null }) {
+export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, showCharacterPreview = false, triggerFilter = null, anchorTriggerFilter = null }) {
   const [selected, setSelected] = useState(() => (Array.isArray(asset.effects) ? asset.effects : []));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
@@ -86,7 +86,7 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, 
         {saving && <em className="fx-saving">جارٍ الحفظ…</em>}
       </div>
       {message.text && <p className={"fx-message fx-message-" + (message.kind || "info")} role={message.kind === "error" ? "alert" : "status"}>{message.text}</p>}
-      {selected.length > 0 && !saving && previewEffect && <div className="fx-character-preview-step">
+      {showCharacterPreview && selected.length > 0 && !saving && previewEffect && <div className="fx-character-preview-step">
         <label>التأثير المحفوظ للمعاينة
           <select value={previewEffectId} onChange={(event) => setPreviewSelection(event.target.value)}>
             {selected.map((id) => { const effect = getEffect(id); return effect ? <option key={id} value={id}>{effect.nameAr}</option> : null; })}
