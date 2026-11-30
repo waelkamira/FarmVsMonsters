@@ -95,7 +95,7 @@ export const PHASE_ONE_MONSTER_SCALING = Object.freeze({
 });
 
 export const PHASE_ONE_MONSTERS = Object.freeze({
-  "monster-01": Object.freeze({
+  standard: Object.freeze({
     baseHp: 175, hitsToDefeat: 7, speedMultiplier: 1, maxSpeed: 30, plantDamage: 16,
     attackIntervalMs: 1150, incomingDamageMultiplier: 1, widthScale: 1,
     heightScale: 1, wobbleDurationMs: 520
@@ -122,5 +122,5 @@ export function getMonsterCombatStats(archetype, wave) {
 }
 
 export function getMonsterIncomingDamageMultiplier() {
-  return PHASE_ONE_MONSTERS["monster-01"].incomingDamageMultiplier;
+  return PHASE_ONE_MONSTERS.standard.incomingDamageMultiplier;
 }
