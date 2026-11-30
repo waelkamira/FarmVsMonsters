@@ -1,17 +1,30 @@
 # FX Studio workspace integration
 
-The original FX Studio editor is exposed inside the private Studio at `/studio/fx-kit`. The original authoring UI is retained in an isolated same-origin iframe so its draggable emitter markers, complete control panel, unit preview, presets, import/export dialog, and local draft store remain intact without being mixed into the battle HUD.
+The supplied original FX Studio editor is available inside the private Studio at `/studio/fx-kit`. The Studio navigation opens the editor directly, and character asset details open it with the selected plant or monster.
 
-## Runtime boundary
+## Included original editor and engine
 
-- The workspace uses the project's Phaser 3.90 line; it does not load the kit's bundled Phaser 4.2.1 runtime.
-- The editor's built-in atlas and unit roster are demonstration content from the supplied kit. They are isolated from the FarmVsMonsters asset registry and never overwrite game assets.
-- Users can load their own atlas image, atlas JSON, and units JSON in the original editor.
-- Original editor settings are stored in browser localStorage and can be exported as `fx_profiles.json`.
-- On an individual game asset, the existing Studio FX profile importer converts supported whole-sprite movement and attack settings into the native skeletal rig format and saves a draft revision.
+- The original editor UI, draggable dust/smoke/muzzle markers, movement and attack controls, hit/death controls, projectile controls, preview scene, presets, import/export dialog, and sample preview atlas remain together in `web/public/fx-kit/fx_studio.html`.
+- The original Phaser-independent motion and particle modules are ported to `web/game/fxkit/anim.mjs` and `fxcore.mjs`; the original `Unit`, `FXSystem`, and `ProjectileSystem` interfaces are available from `Unit.mjs` and `index.mjs`.
+- The original ten-unit sample roster and atlas frame metadata are included in `web/game/fxkit/data/units.json` and `atlas.json`. The sample atlas pixels remain embedded in the original editor source.
+- The editor obtains Phaser from the app's installed Phaser 3.90 package through `/api/fx-kit/phaser`; it does not download a second Phaser 4.2.1 runtime or depend on a public CDN.
 
-## Remaining integration boundary
+## Selected game-asset workflow
 
-This workspace makes the complete original authoring surface available inside Studio, but its original profile store is still browser-local. Direct save/load against the authenticated Studio asset registry, automatic discovery of the selected game asset's sprite sheet, and runtime mapping of the full dust/smoke/projectile trail/impact profile are separate integration tasks. Do not describe those capabilities as complete until they are implemented and covered by tests.
+- From a plant or monster asset detail page, open **FX Studio الكامل لهذا الأصل**.
+- Studio reads that asset from the authenticated registry, crops its first sprite-sheet frame for the editor preview, and loads it as the active unit.
+- Changes are sent back to the parent Studio and saved as `asset.fxProfile` in the local asset registry draft. The save indicator confirms the draft write; use the existing Studio repository sync workflow to commit the updated registry to the remote repository.
+- FX profiles are included in asset revision snapshots, cloning, game catalog records, and the source-asset sync fingerprint.
 
-The original Phaser `Unit`, `FXSystem`, and `ProjectileSystem` are not started inside battle scenes. FarmVsMonsters continues to own the live battle runtime and its pooled VFX/Projectile systems; this avoids two update loops and two sources of truth.
+## Battle runtime integration
+
+The live battle remains owned by FarmVsMonsters' existing Phaser 3.90 systems. The original kit's standalone Unit/FXSystem/ProjectileSystem loop is not started as a second battle loop. Instead, `battleAdapter.mjs` converts saved FX Studio burst and trail settings into the native pooled `EffectDirector` layer format. BattleScene now reads the saved profile for fire, hit/damaged, death, projectile trail, and impact events. This keeps one source of truth for simulation, object pooling, and frame budgeting.
+
+## Remaining work
+
+- Continuous smoke emitters and continuous movement dust are not yet mapped to the battle runtime; the current adapter maps discrete fire/hit/death/impact/trail events.
+- The game-asset preview currently uses the first cell of the selected sprite sheet. It does not yet expose every animation frame as a separate FX Studio timeline track.
+- The original kit's custom projectile image source and all of its advanced per-unit data import options still need a native game-asset mapping.
+- Browser interaction testing and a full production build must pass before this draft PR is ready to merge. Vercel has recently been returning its free-tier deployment-rate-limit error, so a failed Vercel check is not a successful visual verification.
+
+These boundaries are intentional and must not be described as completed until implemented and tested.
