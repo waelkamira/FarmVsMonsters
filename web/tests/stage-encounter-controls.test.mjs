@@ -259,19 +259,17 @@ test("stage editing remains a local draft and review syncs only to the Studio so
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
- assert.doesNotMatch(manager,/إنشاء طلب إصدار ثم اعتماده/);
- assert.doesNotMatch(manager,/onClick=\{publishStage\}/);
  assert.match(manager,/حفظ مسودة محلية/);
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
- assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
- assert.match(release,/method:"PUT"/);
- assert.match(release,/branch:RELEASE_BRANCH/);
- assert.match(release,/body\.expectedReleaseSha/);
- assert.match(release,/release\.sha!==body\.expectedReleaseSha/);
+ assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
+ assert.ok(release.includes('branch:"studio/assets"'));
+ assert.doesNotMatch(release,/method:"PUT"/);
+ assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
+ assert.doesNotMatch(release,/expectedReleaseSha/);
  assert.doesNotMatch(release,/refs\/heads\//);
  assert.doesNotMatch(release,/\/pulls/);
- assert.match(review,/لا تضغط زر النشر إلا بعد حفظ التعديلات ولعب المرحلة بنفسك/);
+ assert.match(review,/لا تزامن المرحلة إلا بعد حفظ التعديلات ولعبها بنفسك/);
  assert.match(reviewPage,/<Suspense/);
  assert.match(review,/لقد لعبت المرحلة بنفسي/);
  assert.match(review,/راجعت كل البيانات والتغييرات أعلاه/);
@@ -294,8 +292,9 @@ test("stage draft saves are separate from Studio source sync validation",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
- assert.match(release,/studio-plant-catalog\.json/);
+ assert.ok(release.includes("studioAssetRegistry.json"));
  assert.match(release,/missingPlants/);
+ assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
 });
 
 
@@ -313,8 +312,9 @@ test("stage preview and player battle use the same stage-specific seed loadout a
 
 test("stage source sync validates Studio registry plant and monster entries",()=>{
  const route=read("app/api/studio/stage-release/route.js");
- assert.match(route,/studio-plant-catalog\.json/);
- assert.match(route,/studio-monster-catalog\.json/);
+ assert.ok(route.includes("studioAssetRegistry.json"));
+ assert.doesNotMatch(route,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(route,/studio-monster-catalog\.json/);
  assert.match(route,/missingPlants/);
  assert.match(route,/missingMonsters/);
 });
@@ -341,12 +341,15 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 
 test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
- assert.match(release,/studio-plant-catalog\.json/);
- assert.match(release,/studio-monster-catalog\.json/);
+ assert.ok(release.includes("studioAssetRegistry.json"));
+ assert.doesNotMatch(release,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(release,/studio-monster-catalog\.json/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
- assert.match(release,/published:true/);
  assert.match(release,/confirmedTested/);
+ assert.ok(release.includes("studio/assets"));
+ assert.doesNotMatch(release,/published:true/);
+ assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
 });
 
 
