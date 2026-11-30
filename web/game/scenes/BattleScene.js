@@ -3934,6 +3934,13 @@ export default class BattleScene extends Scene {
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
       if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= 170) {
+        // Stop at the ranged firing line instead of walking through the blocker.
+        const firingDistance = 170;
+        monster.localX = blockerLocalX + firingDistance;
+        const firingPoint = this.monsterLanePoint(monster.localX, monster.row);
+        monster.view.setPosition(firingPoint.x, firingPoint.y);
+        monster.x = firingPoint.x;
+        monster.y = firingPoint.y;
         monster.isEating = false;
         if (monster.isJumping) {
           monster.isJumping = false;
