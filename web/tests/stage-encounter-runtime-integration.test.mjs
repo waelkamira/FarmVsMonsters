@@ -87,7 +87,8 @@ test("monster rendering, animation, and spawning have no built-in Monster 01 fal
   assert.match(spawn, /if \(!stageEntry\)/);
   assert.match(spawn, /this\.studioMonstersById\?\.\[stageEntry\.id\]/);
   assert.match(spawn, /const customMonsterTexture = studioMonster\.textureKey/);
-  assert.doesNotMatch(spawn, /this\.add\.graphics\(|monster01AnimationsReady|createMonster01Animations|braceCue|if \(false/);
+  assert.doesNotMatch(spawn, /this\.add\.graphics\(|monster01AnimationsReady|createMonster01Animations|braceCue|hitFlashGraphic|if \(false/);
+  assert.doesNotMatch(battleScene, /hitFlashGraphic/);
   assert.doesNotMatch(animation, /monster01AnimationsReady|this\.anims\.exists\(key\)/);
   assert.match(animation, /studio-monster-/);
 });
