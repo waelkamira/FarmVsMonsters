@@ -144,6 +144,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         const profile = asset.fxProfile?.profile ? structuredClone(asset.fxProfile.profile) : null;
         if (profile && projectileFrame) {
           profile.projectile = { ...(profile.projectile || {}), source: "sheet", frame: projectileFrame };
+          profile.muzzle = { x: Math.round(width * anchor.x), y: Math.round(height * anchor.y) };
         }
         frameRef.current?.contentWindow?.postMessage({
           type: "FVM_FX_STUDIO_LOAD", assetId: asset.id,
