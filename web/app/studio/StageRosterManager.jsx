@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
-import { canonicalPlantId, mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
+import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 
