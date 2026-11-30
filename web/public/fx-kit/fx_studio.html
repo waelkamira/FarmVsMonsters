@@ -38,7 +38,7 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 #modal[hidden]{display:none}.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(720px,100%)}
 #ta{width:100%;height:50vh;font-family:ui-monospace,Consolas,monospace;font-size:12px;direction:ltr;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
 #err{display:none;color:#b3261e;padding:8px 12px}
-.timeline-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:12px}.timeline-controls input[type=number]{width:76px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}.timeline-controls button{padding:6px 10px}
+.timeline-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:12px}.timeline-controls input[type=number]{width:76px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}.timeline-controls button{padding:6px 10px}.walk-sequence{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;padding:7px;border-top:1px solid var(--line);background:var(--bg);border-radius:8px}.walk-frame{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:var(--card);font-size:11px}.walk-frame input{margin:0}.walk-frame button{padding:2px 6px;font-size:11px}.walk-sequence-help{flex-basis:100%;color:var(--muted);font-size:11px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -46,7 +46,7 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 <h1>استديو المؤثرات والحركة</h1>
 <select id="unitSel" aria-label="الوحدة"></select>
 <label id="frameControls" class="note" hidden>الإطار <button id="framePrev" type="button" class="mini" aria-label="الإطار السابق">‹</button> <select id="frameSel" aria-label="إطار الحركة"></select> <button id="frameNext" type="button" class="mini" aria-label="الإطار التالي">›</button></label>
-<div id="timelineControls" class="timeline-controls" hidden><label>مدة الإطار <input id="frameDuration" type="number" min="20" max="2000" step="10" value="100"> ms</label><button id="applyFrameDuration" type="button">تطبيق على الكل</button><button id="timelinePlay" type="button" class="primary">▶ تشغيل الحركة</button><label><input id="timelineLoop" type="checkbox" checked> تكرار</label></div>
+<div id="timelineControls" class="timeline-controls" hidden><label>مدة الإطار <input id="frameDuration" type="number" min="20" max="2000" step="10" value="100"> ms</label><button id="applyFrameDuration" type="button">تطبيق على الكل</button><button id="timelinePlay" type="button" class="primary">▶ تشغيل الحركة</button><label><input id="timelineLoop" type="checkbox" checked> تكرار</label><div id="walkSequence" class="walk-sequence" aria-label="إطارات دورة المشي"></div><p class="walk-sequence-help">حدد الإطارات التي تحتوي على خطوات المشي فقط، ثم استخدم السهمين لترتيب تسلسل القدمين. استبعد إطارات الهجوم والإصابة والوقوف حتى لا تدخل في دورة المشي.</p></div>
 <label class="note">فتح ملفات (atlas.webp + atlas.json + units.json)</label><input type="file" id="files" multiple accept="image/*,.json">
 <button id="bImp">استيراد إعدادات</button><button class="primary" id="bExp">تصدير الإعدادات</button>
 </header>
@@ -879,6 +879,7 @@ function __boot() {
       fill();
       scene.selectUnit(data.assetId);
       renderFrameOptions();
+      renderWalkSequence();
       renderTimelineControls();
       touch();
     };
@@ -1082,7 +1083,7 @@ function __boot() {
     update(time, dt) {
       if (!unit) return; const [sk, gr] = BG[S.bg]; this.sky.setFillStyle(sk); this.gnd.setFillStyle(gr);
       unit.velocity = S.vel; this.fxs.camVx = S.scroll ? S.vel * unit.dir : 0; if (S.scroll) this.stripes.tilePositionX += (S.vel * unit.dir * dt) / 1000;
-      if (timelinePlayback.playing && FRAME_OPTIONS.length > 1) { const timeline = ensureTimeline(unit.profile); timelinePlayback.elapsed += dt; let guard = 0; while (guard++ < FRAME_OPTIONS.length + 1) { const frame = FRAME_OPTIONS[timelinePlayback.index]; const duration = Math.max(20, Math.min(2000, Number(timeline.frameDurations[frame?.id]) || Number(timeline.defaultDurationMs) || 100)); if (timelinePlayback.elapsed < duration) break; timelinePlayback.elapsed -= duration; if (timelinePlayback.index < FRAME_OPTIONS.length - 1) timelinePlayback.index += 1; else if (timeline.loop !== false) timelinePlayback.index = 0; else { timelinePlayback.playing = false; timelinePlayback.elapsed = 0; break; } } const activeFrame = FRAME_OPTIONS[timelinePlayback.index]; if (activeFrame && unit.cfg.frame !== activeFrame.id) { unit.cfg.frame = activeFrame.id; unit.body.setFrame(activeFrame.id); $("#frameSel").value = activeFrame.id; renderTimelineControls(); } else if (!timelinePlayback.playing) renderTimelineControls(); }
+      if (timelinePlayback.playing && getWalkFrames().length > 1) { const timeline = ensureTimeline(unit.profile), walkFrames = getWalkFrames(); timelinePlayback.elapsed += dt; let guard = 0; while (guard++ < walkFrames.length + 1) { const frame = walkFrames[timelinePlayback.index]; const duration = Math.max(20, Math.min(2000, Number(timeline.frameDurations[frame?.id]) || Number(timeline.defaultDurationMs) || 100)); if (timelinePlayback.elapsed < duration) break; timelinePlayback.elapsed -= duration; if (timelinePlayback.index < walkFrames.length - 1) timelinePlayback.index += 1; else if (timeline.loop !== false) timelinePlayback.index = 0; else { timelinePlayback.playing = false; timelinePlayback.elapsed = 0; break; } } const activeFrame = walkFrames[timelinePlayback.index]; if (activeFrame && unit.cfg.frame !== activeFrame.id) { unit.cfg.frame = activeFrame.id; unit.body.setFrame(activeFrame.id); $("#frameSel").value = activeFrame.id; renderTimelineControls(); } else if (!timelinePlayback.playing) renderTimelineControls(); }
       unit.update(time, dt); this.proj.update(dt); this.fxs.update(dt); markers(); $("#stat").textContent = this.fxs.sim.list.length + " جزيء";
     }
   }
@@ -1098,7 +1099,30 @@ function __boot() {
   const modal = $("#modal"), ta = $("#ta");
   const fill = () => { const sel = $("#unitSel"); sel.innerHTML = ""; for (const [id, c] of Object.entries(UNITS)) { const o = document.createElement("option"); o.value = id; o.textContent = id + " — " + c.name; sel.appendChild(o); } };
   const exportJSON = () => JSON.stringify({ version: 1, profiles }, null, 1);
-  const ensureTimeline = (profile) => { if (!profile.timeline || typeof profile.timeline !== "object") profile.timeline = {}; if (!profile.timeline.frameDurations || typeof profile.timeline.frameDurations !== "object") profile.timeline.frameDurations = {}; const validFrames = new Set(FRAME_OPTIONS.map((frame) => frame.id)); profile.timeline.frameOrder = Array.isArray(profile.timeline.frameOrder) ? profile.timeline.frameOrder.filter((id) => validFrames.has(id)) : []; for (const frame of FRAME_OPTIONS) if (!profile.timeline.frameOrder.includes(frame.id)) profile.timeline.frameOrder.push(frame.id); if (typeof profile.timeline.defaultDurationMs !== "number") profile.timeline.defaultDurationMs = 100; if (typeof profile.timeline.loop !== "boolean") profile.timeline.loop = true; return profile.timeline; };
+  const ensureTimeline = (profile) => { if (!profile.timeline || typeof profile.timeline !== "object") profile.timeline = {}; if (!profile.timeline.frameDurations || typeof profile.timeline.frameDurations !== "object") profile.timeline.frameDurations = {}; const validFrames = new Set(FRAME_OPTIONS.map((frame) => frame.id)); profile.timeline.frameOrder = Array.isArray(profile.timeline.frameOrder) ? profile.timeline.frameOrder.filter((id) => validFrames.has(id)) : []; for (const frame of FRAME_OPTIONS) if (!profile.timeline.frameOrder.includes(frame.id)) profile.timeline.frameOrder.push(frame.id); profile.timeline.walkFrames = Array.isArray(profile.timeline.walkFrames) ? profile.timeline.walkFrames.filter((id, i, all) => validFrames.has(id) && all.indexOf(id) === i) : FRAME_OPTIONS.map((frame) => frame.id); if (typeof profile.timeline.defaultDurationMs !== "number") profile.timeline.defaultDurationMs = 100; if (typeof profile.timeline.loop !== "boolean") profile.timeline.loop = true; return profile.timeline; };
+  const getWalkFrames = () => { const timeline = ensureTimeline(unit.profile); return timeline.walkFrames.map((id) => FRAME_OPTIONS.find((frame) => frame.id === id)).filter(Boolean); };
+  const renderWalkSequence = () => {
+    const root = $("#walkSequence"), timeline = ensureTimeline(unit.profile), selected = new Set(timeline.walkFrames);
+    root.innerHTML = "";
+    const ordered = [...timeline.walkFrames, ...FRAME_OPTIONS.map((f) => f.id).filter((id) => !selected.has(id))];
+    for (const id of ordered) {
+      const frame = FRAME_OPTIONS.find((f) => f.id === id); if (!frame) continue;
+      const item = document.createElement("label"); item.className = "walk-frame";
+      const check = document.createElement("input"); check.type = "checkbox"; check.checked = selected.has(id); check.disabled = check.checked && timeline.walkFrames.length === 1;
+      check.title = "ضم هذا الإطار إلى دورة المشي";
+      check.onchange = () => { const list = timeline.walkFrames; if (check.checked) { if (!list.includes(id)) list.push(id); } else timeline.walkFrames = list.filter((x) => x !== id); timelinePlayback.index = Math.max(0, getWalkFrames().findIndex((f) => f.id === unit.cfg.frame)); renderWalkSequence(); renderTimelineControls(); touch(); };
+      const name = document.createElement("span"); name.textContent = frame.label;
+      item.append(check, name);
+      if (selected.has(id)) {
+        const up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.title = "تقديم الإطار في دورة المشي"; up.disabled = timeline.walkFrames.indexOf(id) === 0;
+        up.onclick = () => { const i = timeline.walkFrames.indexOf(id); [timeline.walkFrames[i - 1], timeline.walkFrames[i]] = [timeline.walkFrames[i], timeline.walkFrames[i - 1]]; renderWalkSequence(); touch(); };
+        const down = document.createElement("button"); down.type = "button"; down.textContent = "↓"; down.title = "تأخير الإطار في دورة المشي"; down.disabled = timeline.walkFrames.indexOf(id) === timeline.walkFrames.length - 1;
+        down.onclick = () => { const i = timeline.walkFrames.indexOf(id); [timeline.walkFrames[i + 1], timeline.walkFrames[i]] = [timeline.walkFrames[i], timeline.walkFrames[i + 1]]; renderWalkSequence(); touch(); };
+        item.append(up, down);
+      }
+      root.appendChild(item);
+    }
+  };
   const renderTimelineControls = () => { const root = $("#timelineControls"), duration = $("#frameDuration"), frameId = $("#frameSel").value; const timeline = ensureTimeline(unit.profile); root.hidden = FRAME_OPTIONS.length < 2; duration.value = timeline.frameDurations[frameId] || timeline.defaultDurationMs || 100; $("#timelineLoop").checked = timeline.loop !== false; $("#timelinePlay").textContent = timelinePlayback.playing ? "Ⅱ إيقاف الحركة" : "▶ تشغيل الحركة"; };
   const renderFrameOptions = () => {
     const controls = $("#frameControls"), select = $("#frameSel");
@@ -1109,7 +1133,7 @@ function __boot() {
   };
   const chooseFrame = (frameId) => {
     timelinePlayback.playing = false;
-    timelinePlayback.index = Math.max(0, FRAME_OPTIONS.findIndex((item) => item.id === frameId));
+    timelinePlayback.index = Math.max(0, getWalkFrames().findIndex((item) => item.id === frameId)); if (timelinePlayback.index < 0) timelinePlayback.index = 0;
     const frame = FRAME_OPTIONS.find((item) => item.id === frameId);
     const cfg = UNITS[curId];
     const rect = ATLAS_JSON?.frames?.[frameId]?.frame;
@@ -1122,22 +1146,22 @@ function __boot() {
     renderTimelineControls();
     touch();
   };
-  $("#unitSel").onchange = (e) => { scene.selectUnit(e.target.value); renderFrameOptions(); };
-  $("#frameSel").onchange = (e) => { timelinePlayback.index = Math.max(0, FRAME_OPTIONS.findIndex((f) => f.id === e.target.value)); chooseFrame(e.target.value); };
+  $("#unitSel").onchange = (e) => { scene.selectUnit(e.target.value); renderFrameOptions(); renderWalkSequence(); renderTimelineControls(); };
+  $("#frameSel").onchange = (e) => { timelinePlayback.index = Math.max(0, getWalkFrames().findIndex((f) => f.id === e.target.value)); chooseFrame(e.target.value); };
   $("#framePrev").onclick = () => { const i = FRAME_OPTIONS.findIndex((f) => f.id === $("#frameSel").value); if (i > 0) chooseFrame(FRAME_OPTIONS[i - 1].id); };
   $("#frameNext").onclick = () => { const i = FRAME_OPTIONS.findIndex((f) => f.id === $("#frameSel").value); if (i >= 0 && i < FRAME_OPTIONS.length - 1) chooseFrame(FRAME_OPTIONS[i + 1].id); };
   $("#frameDuration").onchange = () => { const timeline = ensureTimeline(unit.profile); const frameId = $("#frameSel").value; timeline.frameDurations[frameId] = Math.max(20, Math.min(2000, Number($("#frameDuration").value) || 100)); $("#frameDuration").value = timeline.frameDurations[frameId]; touch(); };
   $("#applyFrameDuration").onclick = () => { const timeline = ensureTimeline(unit.profile), duration = Math.max(20, Math.min(2000, Number($("#frameDuration").value) || 100)); for (const frame of FRAME_OPTIONS) timeline.frameDurations[frame.id] = duration; touch(); renderTimelineControls(); };
   $("#timelineLoop").onchange = (e) => { ensureTimeline(unit.profile).loop = e.target.checked; touch(); };
-  $("#timelinePlay").onclick = () => { if (!FRAME_OPTIONS.length) return; timelinePlayback.playing = !timelinePlayback.playing; timelinePlayback.index = Math.max(0, FRAME_OPTIONS.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; renderTimelineControls(); };
+  $("#timelinePlay").onclick = () => { const frames = getWalkFrames(); if (frames.length < 2) { $("#walkHelp").textContent = "حدد إطارين على الأقل في قائمة دورة المشي لتشغيل الحركة."; return; } timelinePlayback.playing = !timelinePlayback.playing; timelinePlayback.index = Math.max(0, frames.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; renderTimelineControls(); };
   $("#bAtk").onclick = () => { const tx = scene.target.x, ty = GY - 70; unit.attack(tx, ty, () => scene.tweens.add({ targets: scene.target, scaleX: 1.12, scaleY: 0.92, duration: 70, yoyo: true })); };
   $("#bHit").onclick = () => unit.hit(10); $("#bDie").onclick = () => { if (unit.dead) { unit.revive(); $("#bDie").textContent = "موت"; } else { unit.die(); $("#bDie").textContent = "إحياء"; } };
   $("#bFlip").onclick = () => { S.dir *= -1; unit.setFacing(S.dir); unit.setPosition(S.dir > 0 ? 360 : 600, GY); scene.target.setX(S.dir > 0 ? 830 : 130); };
   $("#bWalk").onclick = (e) => {
     if (S.vel > 0) { S._v = S.vel; S.vel = 0; timelinePlayback.playing = false; e.currentTarget.textContent = "محاكاة المشي"; }
-    else { S.vel = S._v || 120; if (FRAME_OPTIONS.length > 1) { timelinePlayback.playing = true; timelinePlayback.index = Math.max(0, FRAME_OPTIONS.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; e.currentTarget.textContent = "إيقاف محاكاة المشي"; } }
+    else { S.vel = S._v || 120; const walkFrames = getWalkFrames(); if (walkFrames.length > 1) { timelinePlayback.playing = true; timelinePlayback.index = Math.max(0, walkFrames.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; e.currentTarget.textContent = "إيقاف محاكاة المشي"; } else { S.vel = 0; $("#walkHelp").textContent = "اختر إطارين أو أكثر في قائمة دورة المشي أولاً؛ لا يمكن بناء حركة أرجل من إطار ثابت واحد."; } }
     $("#vel").value = S.vel; $("#velO").textContent = S.vel; e.currentTarget.setAttribute("aria-pressed", S.vel > 0); renderTimelineControls();
-    $("#walkHelp").textContent = FRAME_OPTIONS.length > 1 ? "تعمل الآن دورة الإطارات بالتزامن مع حركة الجسم والغبار. رتّب إطارات المشي واضبط مدة كل إطار من الخط الزمني للتحكم بإيقاع القدمين." : "لا توجد إطارات مشي متعددة لهذه الشخصية؛ تعمل الآن محاكاة حركة الجسم والغبار فقط. أضف إطارات مشي متتابعة إلى ورقة الشخصية لتحريك الساقين فعلياً.";
+    $("#walkHelp").textContent = getWalkFrames().length > 1 ? "تعمل الآن الإطارات التي اخترتها ورتبتها لدورة المشي بالتزامن مع حركة الجسم والغبار. استبعد إطارات الهجوم والإصابة من التسلسل." : "اختر إطارين أو أكثر يمثلان خطوات المشي في قائمة دورة المشي حتى تتحرك الأرجل فعلياً.";
   };
   $("#vel").oninput = (e) => { S.vel = +e.target.value; $("#velO").textContent = S.vel; };
   $("#scl").oninput = (e) => { S.scale = +e.target.value; $("#sclO").textContent = S.scale.toFixed(2); scene.selectUnit(curId); };
