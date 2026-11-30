@@ -98,14 +98,8 @@ export function loadUnlockedStage(_storage) {
   return 1;
 }
 
-export const STARTING_PLANT_IDS = Object.freeze(["mushroom", "pineapple"]);
-export const CAMPAIGN_PLANT_REWARDS = Object.freeze({
-  1: "pumpkin",
-  2: "pineapple",
-  3: "hazelnut",
-  4: "mango",
-  5: "snow-thrower"
-});
+export const STARTING_PLANT_IDS = Object.freeze([]);
+export const CAMPAIGN_PLANT_REWARDS = Object.freeze({});
 
 function readCampaignProgress(storage) {
   if (!storage || typeof storage.getItem !== "function") return {};
@@ -134,7 +128,7 @@ export function unlockNextStage(_storage, _completedStage) {
 }
 
 
-export const CAMPAIGN_MONSTER_IDS = Object.freeze(["monster-01"]);
+export const CAMPAIGN_MONSTER_IDS = Object.freeze([]);
 
 export function loadDiscoveredMonsterIds(storage) {
   const data = readCampaignProgress(storage);
