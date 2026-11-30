@@ -50,7 +50,6 @@ function collectAssetRecords(registry, dataSources, mode, effectLibrary = []) {
     ["public/assets/studio-monster-catalog.json", "monsters", "monster"],
     ["public/assets/studio-background-catalog.json", "backgrounds", "background"]
   ];
-  if (mode === "local-draft") catalogs.push(["public/assets/studio-test/plant-catalog.json", "plants", "plant"]);
   for (const [source, collection, type] of catalogs) {
     const rows = dataSources[source]?.[collection];
     for (const row of Array.isArray(rows) ? rows : []) {
