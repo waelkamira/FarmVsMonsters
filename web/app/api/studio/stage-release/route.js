@@ -64,7 +64,7 @@ export async function GET(req){
   const stage=draft.stages[stageId]||null;
   const publishedStage=release.config.stages[stageId]||null;
   const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
-  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||(registry.assets||[]).find(item=>item.type==="background"&&item.path===backgroundPath&&item.status!=="archived")||null;
+  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||(registry.assets||[]).find(item=>item.type==="background"&&item.path===backgroundPath&&["testing","published","approved"].includes(item.status))||null;
   const backgroundPublished=BUILTIN_BACKGROUND_PATHS.includes(backgroundPath)||Boolean(backgroundRecord);
   const stagePlantIds=new Set((stage?.plants||[]).map(x=>canonicalAssetId(x.id)));
   const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>canonicalAssetId(x.id)));
@@ -101,8 +101,12 @@ export async function POST(req){
   if(!monsters.length)return NextResponse.json({error:"لا يمكن مزامنة مرحلة بلا وحوش مفعلة."},{status:409});
   const registry=await readJson("game/data/studioAssetRegistry.json",{version:1,assets:[]});
   const records=new Map((registry.assets||[]).map(asset=>[String(asset.id||"").toLowerCase(),asset]));
-  const missingPlants=plants.map(item=>item.id).filter(id=>records.get(String(id).toLowerCase())?.type!=="plant");
-  const missingMonsters=monsters.map(item=>item.id).filter(id=>records.get(String(id).toLowerCase())?.type!=="monster");
+  const usable=asset=>asset&&["testing","published","approved"].includes(asset.status);
+  const missingPlants=plants.map(item=>item.id).filter(id=>records.get(String(id).toLowerCase())?.type!=="plant"||!usable(records.get(String(id).toLowerCase())));
+  const missingMonsters=monsters.map(item=>item.id).filter(id=>records.get(String(id).toLowerCase())?.type!=="monster"||!usable(records.get(String(id).toLowerCase())));
+  const background=typeof stage.background==="string"&&stage.background?stage.background:BUILTIN_BACKGROUND_PATHS[0];
+  const backgroundReady=BUILTIN_BACKGROUND_PATHS.includes(background)||(registry.assets||[]).some(asset=>asset.type==="background"&&asset.path===background&&usable(asset));
+  if(!backgroundReady)return NextResponse.json({error:"خلفية المرحلة ليست ضمن أصول Studio المختبرة أو المزامنة بعد. اختبر الخلفية أولاً."},{status:409});
   if(missingPlants.length||missingMonsters.length)return NextResponse.json({
    error:"تحتوي المرحلة على مراجع لا تطابق أصولاً مسجلة في Studio. أضف الأصول أو صحح المراجع أولاً.",
    missingPlants,missingMonsters
