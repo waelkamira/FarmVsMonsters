@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 const read=path=>readFileSync(resolve(process.cwd(),path),"utf8");
 
-test("Release Center compares Studio source with production and dispatches a gated workflow",()=>{
+test("Release Center compares Studio source with production and dispatches a direct publish workflow",()=>{
  const route=read("app/api/studio/release-center/route.js");
  const page=read("app/studio/release/ReleaseCenterClient.jsx");
  assert.match(route,/compare\/main\.\.\.studio\/assets/);
@@ -20,7 +20,8 @@ test("production release workflow merges the exact Studio source onto current pr
  const workflow=read("../.github/workflows/studio-release.yml");
  assert.match(workflow,/workflow_dispatch:/);
  assert.match(workflow,/CURRENT_SOURCE/);
- assert.match(workflow,/git merge --no-ff --no-edit/);\n assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$CURRENT_MAIN"/);
+ assert.match(workflow,/git merge --no-ff --no-edit/);
+ assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$CURRENT_MAIN"/);
  assert.match(workflow,/npm test/);
  assert.match(workflow,/npm run lint/);
  assert.match(workflow,/npm run build/);
