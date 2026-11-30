@@ -813,7 +813,7 @@ async function setAssetFxProfile(id,requested){
   const index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
-  if(!["plant","monster"].includes(asset.type)||!asset.spriteSheet)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش ذات أوراق الإطارات فقط."},{status:400});
+  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
   const updated={...asset,fxProfile:{version:1,profile:requested,updatedAt:new Date().toISOString()},updatedAt:new Date().toISOString()};
   registry.assets[index]=updated;
