@@ -448,8 +448,8 @@ test("source sync carries local stage drafts to studio/assets and stage review n
   const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /stageConfigChanged/);
-  assert.match(syncScript, /web\\/game\\/data\\/stageEncounterConfig\\.json/);
-  assert.doesNotMatch(syncScript, /if\\s*\\(!roots\\.length\\)/);
+  assert.ok(syncScript.includes("web/game/data/stageEncounterConfig.json"));
+  assert.ok(!syncScript.includes("if (!roots.length)"));
   assert.ok(stageReleaseRoute.includes("scripts/sync-studio-source-assets.mjs"));
   assert.ok(stageReleaseRoute.includes('branch:"studio/assets"'));
   assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
