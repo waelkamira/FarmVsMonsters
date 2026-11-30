@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { convertFxKitProfileToSkeletalRig, FX_KIT_ATTACK_PRESETS } from "../../game/studio/fxKitAdapter.mjs";
+import FxKitLivePreview from "./FxKitLivePreview.jsx";
 
 const ATTACK_OPTIONS = Object.keys(FX_KIT_ATTACK_PRESETS);
 
@@ -136,6 +137,7 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
       </div>
       {projectilePlant && <p className="studio-detail-muted">نقطة إطلاق المقذوف: X {muzzleX} / Y {muzzleY}</p>}
     </div>}
+    {preview.rig && selectedPart && <FxKitLivePreview rig={preview.rig} asset={selectedPart} />}
     {hasExistingRig && <label className="studio-detail-muted"><input type="checkbox" checked={replaceConfirmed} onChange={(event) => setReplaceConfirmed(event.target.checked)} /> استبدال الهيكل المحفوظ حالياً لهذا الأصل.</label>}
     {!candidates.length && <p className="studio-detail-muted">لا توجد صور أخرى مسجلة يمكن ربطها بهذا الهيكل. أضف صورة جزء مستقلة أولاً.</p>}
     <button type="button" disabled={busy || !profilesFile || !profileIds.length || !partAssetId || !preview.rig || (hasExistingRig && !replaceConfirmed)} onClick={saveProfile}>
