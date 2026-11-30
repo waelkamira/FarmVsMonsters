@@ -177,7 +177,7 @@ export default function GamePage() {
     setBattleStarted(true);
   }
 
-  return <main className="game-shell game-shell-seed-entry" dir={arabic ? "rtl" : "ltr"}>
+  return <main className={`game-shell ${showBattle ? "game-shell-battle-only" : "game-shell-seed-entry"}`} dir={arabic ? "rtl" : "ltr"}>
     {blockStudioPlaytest ? <section className="seed-selection-shell" aria-live="polite"><h1>{studioSession.checked ? (arabic ? "غير مصرح بالوصول" : "Administrator access required") : (arabic ? "جارٍ التحقق من صلاحية الاستديو…" : "Verifying Studio access…")}</h1><p>{studioSession.checked ? (arabic ? "سجّل الدخول إلى الاستديو ثم أعد بدء اختبار المرحلة." : "Sign in to Studio, then restart this stage playtest.") : (arabic ? "لحظة من فضلك." : "Please wait.")}</p></section> : !showBattle ? <section className="seed-selection-shell" aria-labelledby="seed-selection-title">
       <div className="seed-selection-heading">
         <span className="seed-selection-eyebrow">{t("BEFORE THE BATTLE")}</span>
@@ -226,7 +226,6 @@ export default function GamePage() {
       </div>
     </section> : <>
       <section className="game-panel" aria-label={t("Stone age battle arena")}><PhaserGame /></section>
-      <p className="prototype-note">{t("A prehistoric farm-defense battle. Prepare Studio-authored defenders and protect the tribe's home.")}</p>
     </>}
     <style jsx global>{`
       .game-shell-seed-entry { min-height: 100dvh; padding: clamp(10px, 2vw, 24px); }
