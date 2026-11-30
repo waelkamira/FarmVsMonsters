@@ -120,14 +120,12 @@ test("disabled Google OAuth endpoints never begin or complete an authorization f
   assert.match(callback, /registration_paused/);
 });
 
-test("plant catalog includes implemented starters and a locked upcoming roster", () => {
+test("player plant identities are not hardcoded outside Studio", () => {
   const catalog = readFileSync(resolve(here, "../game/data/stageOnePlants.mjs"), "utf8");
-  for (const id of ["energy-mushroom", "pea-shooter", "thorn-wall", "sunflower", "ice-bloom", "pumpkin-guard", "explosive-berry", "fire-pepper", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
-    assert.match(catalog, new RegExp('id: "' + id + '"'));
-  }
-  assert.match(catalog, /implemented: true/);
-  assert.match(catalog, /purchasable: false/);
-  assert.match(catalog, /coinPrice: 360/);
+  const registry = JSON.parse(readFileSync(resolve(here, "../game/data/studioAssetRegistry.json"), "utf8"));
+  assert.match(catalog, /STAGE_ONE_PLANTS = Object\.freeze\(\[\]\)/);
+  assert.deepEqual(registry.assets, []);
+  assert.doesNotMatch(catalog, /energy-mushroom|pumpkin-guard|pineapple|hazelnut|mango|snow-thrower/);
 });
 
 test("plant purchase migration uses database-owned prices and an atomic transaction", () => {
