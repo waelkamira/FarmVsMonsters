@@ -444,17 +444,19 @@ test("atomic writer preserves uploaded binary asset bytes", async () => {
 });
 
 
-test("source sync carries local stage drafts to studio/assets and stage review never writes production", () => {
+test("stage source sync carries local drafts to Studio then dispatches the player publish workflow", () => {
   const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /stageConfigChanged/);
   assert.ok(syncScript.includes("web/game/data/stageEncounterConfig.json"));
   assert.ok(!syncScript.includes("if (!roots.length)"));
   assert.ok(stageReleaseRoute.includes("scripts/sync-studio-source-assets.mjs"));
-  assert.ok(stageReleaseRoute.includes('branch:"studio/assets"'));
-  assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
-  assert.doesNotMatch(stageReleaseRoute, /STUDIO_PUBLISH_BRANCH/);
+  assert.ok(stageReleaseRoute.includes('branch:"main"'));
+  assert.ok(stageReleaseRoute.includes("actions/workflows/studio-release.yml/dispatches"));
+  assert.ok(stageReleaseRoute.includes('operation:"publish"'));
+  assert.ok(stageReleaseRoute.includes("source_sha:source.sha"));
   assert.ok(stageReleaseRoute.includes('const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets"'));
+  assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
 });
 
 
