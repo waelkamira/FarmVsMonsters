@@ -6,13 +6,10 @@ import { dirname, resolve } from "node:path";
 import { STAGE_ONE_PLANTS } from "../game/data/stageOnePlants.mjs";
 import {
   PHASE_ONE_COMBAT_CONTRACT_VERSION,
-  PHASE_ONE_WAVE_SIZES,
   PHASE_ONE_ENERGY,
   PHASE_ONE_TIMING,
   PHASE_ONE_REWARDS,
-  PHASE_ONE_FARMER,
   PHASE_ONE_MONSTERS,
-  getMonsterSpawnIntervalMs,
   getMonsterCombatStats,
   getMonsterIncomingDamageMultiplier
 } from "../game/rules/phaseOneCombatContract.mjs";
@@ -22,12 +19,13 @@ const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8
 const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
 const contract = readFileSync(resolve(here, "../game/rules/phaseOneCombatContract.mjs"), "utf8");
 
-test("combat contract version, wave roster, and reward policy are explicit", () => {
-  assert.equal(PHASE_ONE_COMBAT_CONTRACT_VERSION, 1);
-  assert.deepEqual(PHASE_ONE_WAVE_SIZES, [3, 5, 6, 7, 9]);
-  assert.equal(PHASE_ONE_WAVE_SIZES.reduce((sum, size) => sum + size, 0), 30);
+test("combat contract version, generic timing and reward policy are explicit", () => {
+  assert.equal(PHASE_ONE_COMBAT_CONTRACT_VERSION, 2);
   assert.deepEqual(PHASE_ONE_ENERGY, { initial: 150, maximum: 300 });
+  assert.equal(PHASE_ONE_TIMING.waveIntermissionMs, 5000);
+  assert.equal(PHASE_ONE_TIMING.energyPickupTtlMs, 12000);
   assert.equal(PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins, 8);
+  assert.doesNotMatch(contract, /PHASE_ONE_WAVE_SIZES|firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs|monsterSpawnInterval/);
 });
 
 test("Stage 1 has no built-in plant encyclopedia entries", () => {
@@ -49,14 +47,9 @@ test("Studio monsters share a neutral generic combat baseline", () => {
   assert.equal(getMonsterIncomingDamageMultiplier(), 1);
 });
 
-test("wave pacing is shared and rejects invalid wave numbers", () => {
-  assert.equal(PHASE_ONE_TIMING.firstMonsterSpawnDelayMs, 1800);
-  assert.equal(PHASE_ONE_TIMING.nextWaveSpawnDelayMs, 1600);
+test("monster spawn timing is configured per Studio group, with only a shared intermission", () => {
   assert.equal(PHASE_ONE_TIMING.waveIntermissionMs, 5000);
-  assert.equal(getMonsterSpawnIntervalMs(1), 5080);
-  assert.equal(getMonsterSpawnIntervalMs(5), 4600);
-  assert.throws(() => getMonsterSpawnIntervalMs(0), /INVALID_WAVE_NUMBER/);
-  assert.throws(() => getMonsterSpawnIntervalMs(6), /INVALID_WAVE_NUMBER/);
+  assert.doesNotMatch(contract, /firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs|minimumMonsterSpawnIntervalMs|getMonsterSpawnIntervalMs/);
 });
 
 test("Phaser uses the shared contract and has no duplicate monster balance table", () => {
@@ -65,8 +58,9 @@ test("Phaser uses the shared contract and has no duplicate monster balance table
   assert.doesNotMatch(scene, /PHASE_ONE_REWARDS\.ordinaryMonsterDefeatCoins/);
   assert.match(scene, /Currency is intentionally not granted by client-side combat outcomes/);
   assert.match(scene, /PHASE_ONE_TIMING\.waveIntermissionMs/);
-  assert.match(scene, /resolveWaveSpawnStep\(/);
+  assert.match(scene, /resolveStageMonsterGroupSpawnStep\(/);
+  assert.doesNotMatch(scene, /resolveWaveSpawnStep|PHASE_ONE_WAVE_SIZES|spawnTimer/);
   assert.doesNotMatch(scene, /const COMBAT_BALANCE\s*=/);
   assert.match(rules, /PHASE_ONE_REWARDS\.ordinaryMonsterDefeatCoins/);
-  assert.match(rules, /PHASE_ONE_WAVE_SIZES/);
+  assert.doesNotMatch(rules, /PHASE_ONE_WAVE_SIZES|PHASE_ONE_TOTAL_MONSTERS|ordinaryMonsterCountForStage/);
 });
