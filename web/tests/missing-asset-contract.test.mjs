@@ -47,7 +47,10 @@ test("all experimental plant, projectile, icon and Monster 01 files are physical
     "/assets/plant-icons/pea-shooter.svg", "/assets/plant-icons/thorn-wall.svg",
     "/assets/plant-icons/sunflower.svg", "/assets/plant-icons/ice-bloom.svg",
     "/assets/plant-icons/explosive-berry.svg", "/assets/plant-icons/pumpkin-guard.svg",
-    "/assets/plant-icons/mushroom.svg",\n    "/assets/projectiles/plants/bamboo-throwing-level-1-projectile.png",\n    "/assets/projectiles/plants/bamboo-throwing-level-1-projectile-cbedc31ec96279864eaf335cd3f9594a067d085445f913348b6a7475e97fc27c.png",\n    "/assets/projectiles/plants/pepper-flamethrower-level-1-projectile-30572f40a67eec42f4ceec6b79ed9017a0313f2a524dcf916a2226301990a207.png"
+    "/assets/plant-icons/mushroom.svg",
+    "/assets/projectiles/plants/bamboo-throwing-level-1-projectile.png",
+    "/assets/projectiles/plants/bamboo-throwing-level-1-projectile-cbedc31ec96279864eaf335cd3f9594a067d085445f913348b6a7475e97fc27c.png",
+    "/assets/projectiles/plants/pepper-flamethrower-level-1-projectile-30572f40a67eec42f4ceec6b79ed9017a0313f2a524dcf916a2226301990a207.png"
   ];
   for (const path of removed) assert.equal(publicAssetExists(path), false, path + " must be deleted");
   const preload = battleScene.slice(battleScene.indexOf("  preload() {"), battleScene.indexOf("  create() {"));
