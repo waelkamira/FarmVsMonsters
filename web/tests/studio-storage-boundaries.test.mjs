@@ -448,12 +448,13 @@ test("source sync carries local stage drafts to studio/assets and stage review n
   const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /stageConfigChanged/);
-  assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
-  assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
-  assert.match(stageReleaseRoute, /method:"PUT"/);
-  assert.match(stageReleaseRoute, /branch:RELEASE_BRANCH/);
-  assert.match(stageReleaseRoute, /const RELEASE_BRANCH=process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
-  assert.doesNotMatch(stageReleaseRoute, /createPullRequest|\/pulls/);
+  assert.match(syncScript, /web\\/game\\/data\\/stageEncounterConfig\\.json/);
+  assert.doesNotMatch(syncScript, /if\\s*\\(!roots\\.length\\)/);
+  assert.match(stageReleaseRoute, /scripts\\/sync-studio-source-assets\\.mjs/);
+  assert.match(stageReleaseRoute, /branch:"studio\\/assets"/);
+  assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
+  assert.doesNotMatch(stageReleaseRoute, /STUDIO_PUBLISH_BRANCH/);
+  assert.match(stageReleaseRoute, /SOURCE_BRANCH=process\\.env\\.STUDIO_GITHUB_BRANCH\\|\\|"studio\\/assets"/);
 });
 
 
