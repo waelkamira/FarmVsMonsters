@@ -4,9 +4,8 @@ import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
 import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
-import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
-import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
+import { getMonsterReactionProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
@@ -18,10 +17,7 @@ import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProject
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
-
-// Campaign progression applies only when the current stage has no authoritative plant roster.
-const PLAYTEST_ALL_PLANTS = false;
-const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]);
+import { PHASE_ONE_RULES_VERSION } from "../rules/combatReplay.mjs";
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
@@ -36,18 +32,9 @@ import {
   PHASE_ONE_WAVE_SIZES,
   PHASE_ONE_TOTAL_MONSTERS,
   INITIAL_ENERGY,
-  MUSHROOM_PICKUP_TTL_MS,
-  MUSHROOM_CONFIG,
-  PUMPKIN_CONFIG,
-  PINEAPPLE_CONFIG,
-  HAZELNUT_CONFIG,
-  MANGO_CONFIG,
-  SNOW_THROWER_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  loadUnlockedPlantIds,
-  recordMonsterDiscovery
 } from "../rules/phaseOneRules.mjs";
 import {
   resolvePlantPlacement,
@@ -67,7 +54,6 @@ import {
   resolveMonsterArchetype
 } from "../rules/combatSimulation.mjs";
 import {
-  PHASE_ONE_PLANTS,
   PHASE_ONE_FARMER,
   PHASE_ONE_TIMING,
   getMonsterCombatStats,
@@ -83,9 +69,6 @@ const GRID_CENTER_X = (GRID_NODES[0][0].x + GRID_NODES[LANES][COLUMNS].x) / 2;
 const GRID_CENTER_Y = (GRID_NODES[0][0].y + GRID_NODES[LANES][0].y) / 2;
 const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
-// Reversible visual rarity palette for the current monster 01 archetypes.
-// White is the baseline; stronger archetypes receive progressively richer tints.
-const MONSTER_TIER_TINTS = { "monster-01": 0xffffff };
 const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
@@ -104,7 +87,6 @@ export default class BattleScene extends Scene {
     });
     this.load.image("farm-battlefield", "/assets/backgrounds/farm-battlefield-clean.svg");
     this.load.image("seed-card", "/assets/items/ui/ui-seed-card.png");
-    this.load.image("mushroom-card", "/assets/items/ui/ui-mushroom-card.png");
     this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
     // FarmVsMonsters top HUD artwork. The dedicated mushroom currency icon
@@ -121,18 +103,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
-    this.load.image("mushroom-character", "/assets/plants/mushroom.png");
-    this.load.image("pumpkin-character", "/assets/plants/pumpkin.png");
-    this.load.image("mango-level-1", "/assets/plants/mango-level-1.png");
-    this.load.image("mango-level-1-bomb", "/assets/plants/mango-level-1-bomb.png");
-    this.load.image("snow-thrower-level-1", "/assets/plants/Snow-thrower-level-1.png");
-    this.load.image("snow-thrower-bomb-level-1", "/assets/plants/Snow-thrower-bomb-level-1.png");
-    // 1254×1254 artwork is a 3×3 sheet: nine 418×418 animation frames.
-    this.load.spritesheet("pineapple-level-1", "/assets/plants/pineapple-level-1.png", { frameWidth: 418, frameHeight: 418, margin: 0, spacing: 0 });
-    // 1024×1024 artwork, 3×3 grid: use 341px integer cells; Phaser exposes 9 frames.
-    this.load.spritesheet("hazelnut-level-1", "/assets/plants/hazelnut-level-1.png", { frameWidth: 341, frameHeight: 341, margin: 0, spacing: 0 });
-    this.load.image("hazelnut-level-1-bomb", "/assets/plants/hazelnut-level-1-bomb.png");
-    this.load.image("pineapple-level-1-bomb", "/assets/plants/pineapple-level-1-bomb.png");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
     this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
@@ -153,8 +123,6 @@ export default class BattleScene extends Scene {
     // documented in phase-one-story-assets.json, but must not be queued until
     // the authored files are committed (avoids guaranteed Phaser loaderror events).
 
-    // The approved ordinary enemy is the single authored Monster 01 image.
-    this.load.image("monster-01", "/assets/characters/monsters/01/01.png");
     for (const asset of soundAssets.assets) {
       this.load.audio(asset.key, asset.path);
     }
@@ -261,11 +229,6 @@ export default class BattleScene extends Scene {
     this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
     this.load.on("loaderror", (file) => {
       if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
-      if (file.key === "mushroom-character") this.mushroomAssetFailed = true;
-      if (file.key === "pumpkin-character") {
-        this.optionalPlantAssetFailures = this.optionalPlantAssetFailures || [];
-        this.optionalPlantAssetFailures.push(file.key);
-      }
       if (file.key.startsWith("farmer-")) this.farmerAssetFailed = true;
       
       if (file.key.startsWith("sfx-")) {
@@ -528,7 +491,7 @@ export default class BattleScene extends Scene {
     else seedBuffer[0] = Date.now() >>> 0;
     this.simulationSeed = seedBuffer[0];
     this.simulationRandom = createSeededRandom(this.simulationSeed);
-    this.combatEventLog = createCombatEventLog({ seed: this.simulationSeed, rulesVersion: "phase-one-v1" });
+    this.combatEventLog = createCombatEventLog({ seed: this.simulationSeed, rulesVersion: PHASE_ONE_RULES_VERSION });
     this.languageChangeHandler = () => {
       this.refreshHud();
       if (this.lastMessage) this.setMessage(this.lastMessage);
@@ -584,17 +547,6 @@ export default class BattleScene extends Scene {
     this.farmerPlanting = false;
     this.storySequenceActive = false;
     this.gameOver = false;
-    this.monster01AnimationsReady = this.createMonster01Animations();
-    if (this.textures.exists("mango-level-1") && !this.anims.exists("mango-level-1-throw")) {
-      this.anims.create({ key: "mango-level-1-throw", frames: this.anims.generateFrameNumbers("mango-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
-    }
-    if (this.textures.exists("pineapple-level-1") && !this.anims.exists("pineapple-level-1-throw")) {
-      this.anims.create({ key: "pineapple-level-1-throw", frames: this.anims.generateFrameNumbers("pineapple-level-1", { start: 0, end: 8 }), frameRate: 14.78, repeat: 0 });
-    }
-    if (this.textures.exists("hazelnut-level-1") && !this.anims.exists("hazelnut-level-1-throw")) {
-      const available = Object.keys(this.textures.get("hazelnut-level-1").frames).filter((name) => name !== "__BASE").length;
-      if (available >= 9) this.anims.create({ key: "hazelnut-level-1-throw", frames: this.anims.generateFrameNumbers("hazelnut-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
-    }
     const legacySoundSetting = this.registry.get("soundEnabled");
     const defaultSoundSetting = legacySoundSetting === undefined ? true : legacySoundSetting;
     if (this.registry.get("projectileSoundEnabled") === undefined) {
