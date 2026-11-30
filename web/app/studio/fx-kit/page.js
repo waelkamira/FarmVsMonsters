@@ -1,27 +1,26 @@
 import Link from "next/link";
+import FxStudioFrame from "./FxStudioFrame.jsx";
 
 export const metadata = { title: "FX Studio | FarmVsMonsters" };
 
-export default function FxStudioWorkspacePage() {
+export default async function FxStudioWorkspacePage({ searchParams }) {
+  const params = await searchParams;
+  const assetId = typeof params?.asset === "string" ? params.asset : "";
   return (
     <main className="studio-shell fx-studio-workspace" dir="rtl">
       <header className="studio-head">
         <div>
           <small>FARM VS MONSTERS · ANIMATION & VFX</small>
           <h1>FX Studio الأصلي</h1>
-          <p>محرر الحركة والمؤثرات الكامل: الحركة، الانضغاط، الغبار، الدخان، الهجوم، المقذوفات، الإصابة والموت.</p>
+          <p>محرر الحركة والمؤثرات الأصلي بكل أقسامه ومعاينته وأدوات ضبط نقاط التأثير.</p>
         </div>
         <div className="studio-head-actions">
           <Link href="/studio">العودة إلى Studio ↗</Link>
           <Link href="/studio/effects">مكتبة التأثيرات ↗</Link>
+          {assetId && <Link href={"/studio/assets/" + encodeURIComponent(assetId)}>العودة إلى الأصل ↗</Link>}
         </div>
       </header>
-      <section className="studio-detail-panel fx-studio-workspace-info">
-        <b>طريقة الاستخدام</b>
-        <p>اختر وحدة تجريبية أو افتح أطلس اللعبة وملفات بياناتها من داخل المحرر. تعديلات المحرر تُحفظ محلياً في هذا المتصفح، ويمكن تصديرها بصيغة fx_profiles.json ثم استيرادها على الأصل من صفحة تفاصيله.</p>
-        <p>المحرر يعمل في مساحة معزولة ويستخدم إصدار Phaser 3.90 المتوافق مع محرك اللعبة؛ لا يحمّل Phaser 4 منفصلاً ولا يغيّر شاشة المعركة.</p>
-      </section>
-      <iframe className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" allow="clipboard-read; clipboard-write" />
+      <FxStudioFrame assetId={assetId} />
     </main>
   );
 }
