@@ -20,7 +20,7 @@ test("FX Studio character publishing uses the validated release gate", () => {
   assert.match(workspace, /isPublish \? "\/api\/studio\/asset-release" : "\/api\/studio\/assets"/);
   assert.match(workspace, /method: isPublish \? "POST" : "PATCH"/);
   assert.match(workspace, /releaseSubmittedKey/);
-  assert.match(workflow, /studio-release-gate/i);
+  assert.match(workflow, /Studio Release Gate/);
   assert.match(workflow, /npm test/);
   assert.match(workflow, /npm run build/);
 });
