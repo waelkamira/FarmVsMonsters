@@ -795,30 +795,6 @@ export default class BattleScene extends Scene {
     };
   }
 
-  pineappleLanePoint(localX, row) {
-    // Raise the pineapple's firing lane by half the actual height of the
-    // individual perspective cell at this horizontal position. Recalculate
-    // from that cell's own top and bottom edges so the offset follows depth
-    // and perspective instead of using one fixed screen-space distance.
-    const position = this.lanePoint(localX, row);
-    const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
-    const u = (localX + GRID_WIDTH / 2) / GRID_WIDTH;
-    const cellPosition = u * COLUMNS;
-    const col = PhaserMath.Clamp(Math.floor(cellPosition), 0, COLUMNS - 1);
-    const cellU = PhaserMath.Clamp(cellPosition - col, 0, 1);
-    const topLeft = GRID_NODES[safeRow][col];
-    const topRight = GRID_NODES[safeRow][col + 1];
-    const bottomLeft = GRID_NODES[safeRow + 1][col];
-    const bottomRight = GRID_NODES[safeRow + 1][col + 1];
-    const topY = PhaserMath.Linear(topLeft.y, topRight.y, cellU);
-    const bottomY = PhaserMath.Linear(bottomLeft.y, bottomRight.y, cellU);
-    // Use the cell's actual top edge as the raised lane: this is exactly
-    // half a cell-height above its vertical midpoint, independently for
-    // every column and row. Assigning the edge directly avoids sign or
-    // centroid differences in the perspective-warped grid.
-    position.y = topY;
-    return position;
-  }
 
   monsterLanePoint(localX, row) {
     const position = this.lanePoint(localX, row);
@@ -877,12 +853,8 @@ export default class BattleScene extends Scene {
 
     const polygon = this.cellPolygon(col, row);
     const occupied = this.plants.some((plant) => plant.alive && plant.col === col && plant.row === row);
-    const configs = {
-      mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG,
-      pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG,
-      "snow-thrower": SNOW_THROWER_CONFIG
-    };
-    const config = configs[this.selectedPlant];
+    const config = this.studioPlantsByType?.[this.selectedPlant]?.combat || null;
+    const plantingCost = Math.max(0, Number(config?.energyCost) || 0);
     const canPlant = Boolean(
       !occupied &&
       config &&
@@ -895,7 +867,7 @@ export default class BattleScene extends Scene {
       !this.returnTarget &&
       !this.farmerPlanting &&
       this.getSeedPacketCooldownRemaining(this.selectedPlant) <= 0 &&
-      this.energy >= config.cost
+      this.energy >= plantingCost
     );
     const fill = occupied ? 0xe45b4f : canPlant ? 0x9be66b : 0xf3c66b;
     const stroke = occupied ? 0xffb1a6 : canPlant ? 0xe6ffc0 : 0xffedb2;
