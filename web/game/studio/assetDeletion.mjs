@@ -251,17 +251,11 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   // maintained indexes, not live gameplay dependencies. The delete transaction
   // removes them atomically. References from stages, other catalog records, or
   // arbitrary data remain blockers in both lifecycle contexts.
-  const isManagedStageReference = (reference) => {
-    const source = String(reference?.source || "");
-    const referencePath = String(reference?.path || "");
-    return source === "game/data/stageEncounterConfig.json" &&
-      (/^\$\.stages\.[^.]+\.(plants|monsters)\[\d+\]\.id$/.test(referencePath) ||
-       /^\$\.stages\.[^.]+\.background$/.test(referencePath));
-  };
+  const isManagedStageReference = (reference) =>
+    ["plant", "monster"].includes(reference?.kind) && reference?.stageId != null;
   const blockingDataReferences = dataReferences.filter((reference) =>
     !isAutomaticallyCleanableIndexReference(reference) &&
-    !isManagedStageReference(reference) &&
-    !(["plant", "monster"].includes(reference.kind) && reference.stageId != null)
+    !isManagedStageReference(reference)
   );
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
