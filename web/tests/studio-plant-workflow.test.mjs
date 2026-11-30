@@ -11,7 +11,7 @@ const assetsRoute = read("../app/api/studio/assets/route.js");
 const releaseLifecycle = read("../game/studio/releaseLifecycle.mjs");
 const battleScene = read("../game/scenes/BattleScene.js");
 const selector = read("../app/stage/1/select/page.js");
-const syncScript = read("../scripts/sync-studio-test-assets.mjs");
+const dependencyDiscovery = read("../game/studio/dependencyDiscovery.mjs");
 
 test("Studio supports safe duplication for every registered asset type",()=>{
   assert.match(studioPage,/function beginCloneAsset\(asset\)/);
@@ -121,15 +121,6 @@ test("Studio enforces draft-to-testing-to-published and publishes the catalog on
   assert.match(assetsRoute, /published:false/);
 });
 
-test("local sync downloads only testing plants and writes the exact local runtime catalog path", () => {
-  assert.match(syncScript, /asset\.status==="testing"/);
-  assert.match(syncScript, /game\/data\/studioAssetRegistry\.json/);
-  assert.match(syncScript, /await access\(/);
-  assert.doesNotMatch(syncScript, /fetch\(|STUDIO_GITHUB_TOKEN|STUDIO_GITHUB_BRANCH/);
-  assert.match(syncScript, /public\/assets\/studio-test\/plant-catalog\.json/);
-  assert.match(syncScript, /manifest:"public\/assets\/studio-test\/plant-catalog\.json"/);
-});
-
 test("seed selection and Phaser runtime load the live authenticated Studio testing catalog", () => {
   assert.match(selector, /studio-plant-catalog\.json/);
   assert.match(selector, /api\/studio\/assets\?catalog=testing/);
@@ -235,4 +226,10 @@ test("Studio GET never hydrates the registry, and explicit import preserves exis
   const result=importManifestPlants({assets:[original]},{groups:{plants:[{url:"/assets/plants/fern.png",group:"plants"}]}},{plants:[]});
   assert.deepEqual(result.registry.assets[0],original);
   assert.equal(result.imported,0);
+});
+test("Studio testing uses the authenticated registry API rather than a generated catalog", () => {
+  assert.match(selector, /api\\/studio\\/assets\\?catalog=testing/);
+  assert.match(battleScene, /api\\/studio\\/assets\\?catalog=testing/);
+  assert.doesNotMatch(battleScene, /studio-test\\/plant-catalog/);
+  assert.doesNotMatch(dependencyDiscovery, /studio-test\\/plant-catalog/);
 });
