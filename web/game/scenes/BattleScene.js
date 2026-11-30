@@ -3182,6 +3182,9 @@ export default class BattleScene extends Scene {
       y = view.y + (anchorY - originY) * frameHeight * scaleY;
     }
     const height = Math.max(32, frameHeight * scaleY);
+    if (channel === "hit" && Number(profile.hit?.shake) > 0) {
+      this.cameras.main.shake(140, Math.max(0, Math.min(0.03, Number(profile.hit.shake))));
+    }
     return playFxKitProfileEffect(this.effectDirector, profile, channel, {
       ...point, x, y,
       depth: Number.isFinite(point.depth) ? point.depth : (Number(view?.depth) || 0) + 1,
