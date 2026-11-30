@@ -690,7 +690,7 @@ class ProjectileSystem {
     const t = this._tex(unit); if (!t) { if (onLand) onLand(tx, ty); return; }
     const Pp = unit.profile.projectile, m = unit.muzzle(), img = this.free.pop() || this.scene.add.image(0, 0, t.key);
     img.setTexture(t.key, t.frame).setVisible(true).setActive(true).setRotation(0).setDepth(this.depth);
-    const scale = unit.scale * 0.9 * (Pp.scale || 1); img.setScale(scale).setPosition(m.x, m.y);
+    const scale = unit.scale * 0.9 * (Pp.scale || 1) * (unit.cfg.projectile?.scale || 1); img.setScale(scale).setPosition(m.x, m.y);
     const dist = Math.hypot(tx - m.x, ty - m.y), dur = clamp(dist / (Pp.speed || 0.55), 280, 1400);
     const arcF = Pp.arc ?? (unit.attackName() === "lob" ? 0.35 : 0), arc = arcF * dist;
     const spin = Pp.spin ?? (unit.attackName() === "lob" ? 4 : 0);
@@ -936,6 +936,10 @@ function __boot() {
   function applyPreset(preset) {
     if (!unit || !preset) return;
     const next = merge(defaultsFor(unit.cfg), preset.profile);
+    if (unit.cfg.projectile && next.projectile?.source !== "none") {
+      next.projectile.source = "sheet";
+      next.projectile.frame = unit.cfg.projectile.frame;
+    }
     for (const key of Object.keys(unit.profile)) delete unit.profile[key];
     Object.assign(unit.profile, next);
     profiles[curId] = unit.profile;

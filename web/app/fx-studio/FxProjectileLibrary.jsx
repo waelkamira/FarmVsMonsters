@@ -1,0 +1,114 @@
+/* eslint-disable @next/next/no-img-element -- معاينات صور القذائف الصغيرة في محرر الأصول */
+"use client";
+import {useEffect,useState} from "react";
+import {getEffect} from "../../game/vfx/effects/effectLibrary.mjs";
+import "./fx-projectile-library.css";
+
+const PRESETS=[
+{id:"explosive-shell",name:"قذيفة متفجرة",icon:"💥",color:"#ff9c32",shape:"shell",effects:["muzzle-flare","explosion"]},
+{id:"incendiary-shell",name:"قذيفة حارقة",icon:"🔥",color:"#ff5a24",shape:"shell",effects:["muzzle-flare","burn"]},
+{id:"arrow",name:"سهم",icon:"➶",color:"#c9a36a",shape:"arrow",effects:["recoil-pop","slash"]},
+{id:"spear",name:"رمح",icon:"⚔",color:"#b7c3ca",shape:"spear",effects:["recoil-pop","heavy-smash"]},
+{id:"stone",name:"حجر",icon:"●",color:"#a99b83",shape:"stone",effects:["recoil-pop","stone-shatter"]},
+{id:"rocket",name:"صاروخ",icon:"🚀",color:"#e45b43",shape:"rocket",effects:["muzzle-flare","explosion"]},
+{id:"bone",name:"عظمة",icon:"🦴",color:"#eadbb9",shape:"bone",effects:["recoil-pop","heavy-smash"]},
+{id:"ice-shard",name:"شظية جليد",icon:"❄",color:"#83dfff",shape:"crystal",effects:["charge-glow","freeze"]},
+{id:"poison-orb",name:"كرة سم",icon:"☣",color:"#8ed34f",shape:"orb",effects:["muzzle-flare","poison"]},
+{id:"boomerang",name:"قرص عائد",icon:"↪",color:"#74c69d",shape:"boomerang",effects:["recoil-pop","slash"]},
+{id:"bomb",name:"قنبلة",icon:"●",color:"#82796e",shape:"bomb",effects:["cannon-swell","explosion"]},
+{id:"energy-bolt",name:"شعاع طاقة",icon:"✦",color:"#78eaff",shape:"bolt",effects:["charge-glow","lightning-strike"]},
+{id:"thorn-dart",name:"شوكة",icon:"➤",color:"#8bbd57",shape:"arrow",effects:["recoil-pop","leaf-burst"]},
+{id:"seed-shot",name:"بذرة",icon:"●",color:"#a9c96d",shape:"orb",effects:["charge-glow","juice-splat"]},
+{id:"acorn",name:"ثمرة بلوط",icon:"♠",color:"#a87846",shape:"orb",effects:["recoil-pop","heavy-smash"]},
+{id:"leaf-dart",name:"سهم ورقي",icon:"➤",color:"#64bd62",shape:"leaf",effects:["charge-glow","leaf-burst"]},
+{id:"crystal",name:"بلورة سحرية",icon:"◆",color:"#9d8aff",shape:"crystal",effects:["charge-glow","magic-sparkle"]},
+{id:"fireball",name:"كرة نارية",icon:"●",color:"#ff7b32",shape:"orb",effects:["charge-glow","burn"]},
+{id:"bubble",name:"فقاعة",icon:"◯",color:"#77d9e8",shape:"orb",effects:["charge-glow","juice-splat"]},
+{id:"cannonball",name:"كرة مدفع",icon:"●",color:"#646b70",shape:"stone",effects:["cannon-swell","explosion"]},
+{id:"shuriken",name:"نجمة قاذفة",icon:"✣",color:"#c9d4db",shape:"crystal",effects:["recoil-pop","slash"]},
+{id:"axe-head",name:"رأس فأس",icon:"⚒",color:"#aeb9c4",shape:"axe",effects:["recoil-pop","heavy-smash"]},
+{id:"feather-dart",name:"ريشة",icon:"➶",color:"#d6b7ef",shape:"leaf",effects:["charge-glow","magic-sparkle"]},
+{id:"banana-shot",name:"موزة مقذوفة",icon:"🍌",color:"#f5d44e",shape:"banana",effects:["recoil-pop","juice-splat"]}
+];
+
+function makeProjectilePng(shape,color){
+ const canvas=document.createElement("canvas");canvas.width=128;canvas.height=64;
+ const c=canvas.getContext("2d");c.translate(64,32);c.lineWidth=3;c.strokeStyle="#263126";c.lineJoin="round";c.shadowColor="#0008";c.shadowBlur=5;c.shadowOffsetY=3;
+ c.fillStyle=color;
+ if(shape==="arrow"||shape==="spear"||shape==="leaf"){
+  c.beginPath();c.moveTo(-50,0);c.lineTo(32,0);c.strokeStyle="#8b6545";c.lineWidth=5;c.stroke();
+  c.beginPath();c.moveTo(46,0);c.lineTo(20,-14);c.lineTo(26,0);c.lineTo(20,14);c.closePath();c.fill();c.stroke();
+ }else if(shape==="rocket"){
+  c.beginPath();c.ellipse(0,0,29,12,0,0,Math.PI*2);c.fill();c.stroke();
+  c.beginPath();c.moveTo(-23,0);c.lineTo(-42,-13);c.lineTo(-35,0);c.lineTo(-42,13);c.closePath();c.fillStyle="#c94d3b";c.fill();
+  c.beginPath();c.moveTo(-40,0);c.lineTo(-57,-8);c.lineTo(-49,0);c.lineTo(-57,8);c.closePath();c.fillStyle="#ffb23e";c.fill();
+ }else if(shape==="bone"){
+  c.rotate(-.25);c.fillRect(-28,-7,56,14);for(const x of [-30,30]){c.beginPath();c.arc(x,-8,8,0,Math.PI*2);c.arc(x,8,8,0,Math.PI*2);c.fill();}c.stroke();
+ }else if(shape==="boomerang"){
+  c.beginPath();c.moveTo(-35,-15);c.lineTo(-14,-4);c.lineTo(35,-25);c.lineTo(20,7);c.lineTo(-18,20);c.lineTo(-4,1);c.closePath();c.fill();c.stroke();
+ }else if(shape==="axe"){
+  c.beginPath();c.moveTo(-4,-25);c.lineTo(5,25);c.strokeStyle="#8b6545";c.lineWidth=7;c.stroke();c.beginPath();c.moveTo(0,-22);c.quadraticCurveTo(35,-27,34,0);c.quadraticCurveTo(25,19,0,14);c.closePath();c.fill();c.stroke();
+ }else if(shape==="banana"){
+  c.beginPath();c.moveTo(-28,-10);c.quadraticCurveTo(-3,30,31,3);c.quadraticCurveTo(3,10,-20,-22);c.closePath();c.fill();c.stroke();
+ }else if(shape==="crystal"){
+  c.beginPath();c.moveTo(0,-27);c.lineTo(18,-4);c.lineTo(10,25);c.lineTo(-12,20);c.lineTo(-20,-5);c.closePath();c.fill();c.stroke();c.beginPath();c.moveTo(0,-24);c.lineTo(2,12);c.lineTo(13,-3);c.strokeStyle="#ffffffaa";c.stroke();
+ }else{
+  c.beginPath();c.ellipse(0,0,shape==="shell"?28:22,shape==="shell"?12:18,0,0,Math.PI*2);c.fill();c.stroke();c.beginPath();c.ellipse(-7,-6,8,4,-.4,0,Math.PI*2);c.fillStyle="#ffffff99";c.fill();
+ }
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("تعذر إنشاء صورة القذيفة.")),"image/png"));
+}
+
+export default function FxProjectileLibrary({asset,onSaved}){
+ const kind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
+ const initial=asset.fxProfile?.profile?.projectileAttachment||{};
+ const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
+ const [anchor,setAnchor]=useState(initial.anchor||{x:.74,y:.42}),[scale,setScale]=useState(Number(initial.scale)||1),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const preset=PRESETS.find(item=>item.id===presetId)||PRESETS[0],imageUrl=asset.previewUrl||asset.path||"",projectilePrefix=asset.type==="monster"?"fx-monster-":"fx-plant-";
+ async function refresh(){const r=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");const items=(d.assets||[]).filter(item=>item.type===kind&&item.status!=="archived");setLibrary(items);return items;}
+ useEffect(()=>{let active=true;fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}).then(r=>r.json()).then(d=>{if(active)setLibrary((d.assets||[]).filter(item=>item.type===kind&&item.status!=="archived"));}).catch(()=>{});return()=>{active=false;};},[kind]);
+ async function uploadAsset(id,name,blob){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,"projectile.png");const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
+ async function saveLoadout(projectileId,presetKey,anchorValue,scaleValue){
+  const selectedPreset=PRESETS.find(item=>item.id===presetKey)||PRESETS[0];
+  const characterEffects=[...new Set([...selectedPreset.effects,...(asset.effects||[])])].slice(0,4);
+  const lob=["explosive-shell","incendiary-shell","rocket","bomb","fireball","cannonball"].includes(presetKey);
+  const impactType=["ice-shard","crystal","energy-bolt"].includes(presetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(presetKey)?"splash":lob?"puff":"spark";
+  const previous=asset.fxProfile?.profile||{};
+  const profile={...previous,
+   attack:{...(previous.attack||{}),preset:lob?"lob":"shoot",role:"ranged"},
+   projectile:{...(previous.projectile||{}),source:"sheet",scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(presetKey)?7:lob?3:0,
+    trail:{...(previous.projectile?.trail||{}),enabled:true,rate:lob?34:18,color:selectedPreset.color,size:lob?[.025,.06]:[.012,.035],life:lob?[220,420]:[120,260],alpha:[.72,0]},
+    impact:{...(previous.projectile?.impact||{}),enabled:true,type:impactType,count:lob?22:12,color:selectedPreset.color,size:lob?[.04,.11]:[.02,.06],life:lob?[260,560]:[150,320],speed:lob?1:.75}},
+   projectileAttachment:{assetId:projectileId,presetId:presetKey,anchor:anchorValue,scale:scaleValue,effects:selectedPreset.effects,kind}};
+  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
+  onSaved?.(d.asset);return d.asset;
+ }
+ async function choosePreset(item){
+  setBusy(true);setMessage("");
+  try{const items=await refresh();const id=(asset.type==="monster"?"fx-monster-":"fx-plant-")+item.id;let projectile=items.find(a=>a.id===id);if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color));
+   setSelectedId(projectile.id);setPresetId(item.id);await saveLoadout(projectile.id,item.id,anchor,scale);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها.");
+  }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
+ }
+ async function uploadCustom(){if(!file)return;setBusy(true);setMessage("");try{const slug=file.name.toLowerCase().replace(/\.[^.]+$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,38)||"custom";const id="fx-"+asset.type+"-"+slug;const projectile=await uploadAsset(id,file.name,file);setSelectedId(projectile.id);await saveLoadout(projectile.id,presetId,anchor,scale);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");}catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
+ async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{await saveLoadout(selectedId,presetId,anchor,scale);setMessage("تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.");}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
+ function moveAnchor(e){const r=e.currentTarget.getBoundingClientRect();setAnchor({x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});}
+ return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
+  <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر من 24 قالباً، أو ارفع صورة قذيفة خاصة. تُحفظ القذيفة كأصل مستقل وتُربط بالشخصية مع المؤثرات.</p></div><b>{library.length} محفوظة</b></header>
+  <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>item.id===projectilePrefix+p.id);return <button type="button" key={p.id} disabled={busy} className={presetId===p.id?"active":""} onClick={()=>choosePreset(p)}>{saved?.previewUrl||saved?.path?<img src={saved.previewUrl||saved.path} alt=""/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
+  <div className="fx-projectile-controls">
+   <label>قذيفة محفوظة<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
+   <label>رفع صورة قذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+   <button type="button" disabled={busy||!file} onClick={uploadCustom}>رفع وربط الصورة</button>
+   <button type="button" disabled={busy||!selectedId} onClick={saveCurrent}>حفظ الربط</button>
+  </div>
+  <div className="fx-projectile-anchor">
+   <div className="fx-projectile-character" style={{backgroundImage:imageUrl?'url("'+imageUrl+'")':"none",backgroundSize:(Math.max(1,Number(asset.columns)||1)*100)+"% "+(Math.max(1,Number(asset.rows)||1)*100)+"%",backgroundPosition:"left top"}} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);moveAnchor(e);}} onPointerMove={e=>{if(e.buttons===1)moveAnchor(e);}} role="application" aria-label="اسحب نقطة إطلاق القذيفة على الشخصية">
+    <i style={{left:(anchor.x*100)+"%",top:(anchor.y*100)+"%"}}>✦</i><span>اسحب نقطة الإطلاق إلى يد الشخصية أو فوهة السلاح</span>
+   </div>
+   <div>{activeProjectile?.previewUrl||activeProjectile?.path?<img className="fx-projectile-active-art" src={activeProjectile.previewUrl||activeProjectile.path} alt={activeProjectile.name||"القذيفة المختارة"}/>:null}<b>{PRESETS.find(p=>p.id===presetId)?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
+  </div>
+  <button className="fx-projectile-save" type="button" disabled={busy||!selectedId} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":"حفظ القذيفة والمؤثرات مع الشخصية"}</button>
+  {message&&<p role="status">{message}</p>}
+  <small>القذائف الافتراضية تُنشأ كصور PNG مستقلة في مكتبة Studio. تغيير القذيفة لا يحذف التأثيرات أو إعدادات الشخصية.</small>
+ </section>;
+}

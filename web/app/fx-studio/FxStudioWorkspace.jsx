@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
+import EffectPicker from "../studio/EffectPicker.jsx";
+import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 
 const statusNames = { draft: "مسودة", testing: "قيد الاختبار", approved: "بانتظار اعتماد النشر", published: "منشور", archived: "مؤرشف" };
 const typeNames = { plant: "نبات", monster: "وحش" };
@@ -145,7 +147,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     </header>
 
     <section className="fx-workflow-strip" aria-label="خطوات العمل">
-      {["رفع الشخصية","ضبط الحركة","إضافة المؤثرات","الاختبار والنشر"].map((step, index) => <div key={step}><b>{index + 1}</b><span>{step}</span></div>)}
+      {["رفع الشخصية","ضبط الحركة","ربط القذيفة","تأثيرات الشخصية","الاختبار والنشر"].map((step, index) => <div key={step}><b>{index + 1}</b><span>{step}</span></div>)}
     </section>
 
     <div className="fx-workspace-grid">
@@ -181,10 +183,12 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             <div><small>CHARACTER WORKSPACE</small><h2>{selected.name || selected.id}</h2><p>{typeNames[selected.type]} · {selected.id} · {selected.frameCount || 1} إطار</p></div>
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
           </div>
-          <div className="fx-editor-instructions"><b>STEP 03 · ضبط الحركة والمؤثرات</b><p>استخدم المحرر أدناه لاختيار الإطارات وضبط الحركة والغبار والدخان والهجوم والمقذوفات والاصطدام. تحفظ التغييرات تلقائياً في مسودة هذه الشخصية.</p></div>
-          <FxStudioFrame key={selected.id} assetId={selected.id}/>
+          <div className="fx-editor-instructions"><b>STEP 02 · ضبط الحركة والمؤثرات ومعاينة الهجوم</b><p>اضبط الإطارات والحركة والغبار والدخان والهجوم، وشاهد الشخصية وهي تنفذ هجومها داخل المعاينة.</p></div>
+          <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
+          <FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/>
+          <section className="fx-effect-library-step"><div><small>STEP 04 · EFFECT LIBRARY</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/></section>
           <section className="fx-publish-panel">
-            <div><small>STEP 04</small><h3>الاختبار والنشر</h3><p>تنتقل الشخصية من المسودة إلى الاختبار، ثم تدخل مسار النشر والمراجعة المعتمد في Studio.</p></div>
+            <div><small>STEP 05</small><h3>الاختبار والنشر</h3><p>تنتقل الشخصية من المسودة إلى الاختبار، ثم تدخل مسار النشر والمراجعة المعتمد في Studio.</p></div>
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
               {selected.status === "testing" && <button type="button" disabled={busy} onClick={() => assetAction("publish")}>طلب نشر الشخصية</button>}
