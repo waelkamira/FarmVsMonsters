@@ -66,9 +66,14 @@ test("original FX attack presets resolve to bounded native timing, power and tra
  assert.equal(lob.power,1.5);
  assert.equal(lob.arc,0.35);
  assert.equal(lob.fireAt,0.4);
+ assert.equal(lob.keys.length,7);
+ assert.equal(lob.keys[2].t,0.38);
+ assert.equal(lob.dash,false);
  const ram=resolveFxKitAttackRuntime({attack:{preset:"ram",power:9,durScale:0.1}});
  assert.equal(ram.durationMs,500);
  assert.equal(ram.power,2.5);
  assert.equal(ram.arc,0);
+ assert.equal(ram.dash,true);
+ assert.equal(ram.keys.length,5);
  assert.equal(resolveFxKitAttackRuntime({attack:{preset:"unknown"}}).preset,null);
 });
