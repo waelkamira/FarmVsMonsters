@@ -81,7 +81,23 @@ export function createFxKitEffectDefinition(profile, channel, { height = 80, id 
  const layer = mode === "rise"
   ? { type: "rise", shape, count, colors: [hex], speed, size, life, spreadX, jitterY, driftX, wobble, grow, alpha, colorVar, depthOffset, additive: false }
   : { type: "burst", shape, count, colors: [hex], speed, gravity, life, size, spread, alpha, grow, colorVar, spin, additive: false };
- return { id: id + "-" + channel, trigger: channel, layers: [layer] };
+ const layers = [layer];
+ if (channel === "hit" && source) {
+  layers.unshift({ type: "tint", color: hex, life: clamp(source.flash, 80, 500), flicker: true });
+ }
+ if (channel === "fire" && source.smoke) {
+  const smoke = profile.smoke || {};
+  const smokeColor = color(smoke.color, 0xe6e6e6);
+  const smokeSize = range(smoke.size, [.04, .08]).map(v => clamp(v * height / 32, .05, 1.2));
+  layers.push({
+   type: "burst", shape: "puff", count: 3, colors: [smokeColor],
+   speed: [height * .12, height * .32], gravity: 0,
+   life: averageLife(smoke.life, [500, 900]), size: smokeSize, spread: [0, 360],
+   alpha: range(smoke.alpha, [.55, 0]), grow: Number(smoke.grow) || 2.2,
+   colorVar: clamp(smoke.colorVar, 0, 1), additive: false
+  });
+ }
+ return { id: id + "-" + channel, trigger: channel, layers };
 }
 export function playFxKitProfileEffect(effectDirector,profile,channel,context={}){
  const effect=createFxKitEffectDefinition(profile,channel,{height:context.height||80,id:context.assetId||"fxkit"});
