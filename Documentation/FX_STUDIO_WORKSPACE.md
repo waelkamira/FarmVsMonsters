@@ -7,7 +7,7 @@ The supplied original FX Studio editor is available inside the private Studio at
 - The original editor UI, draggable dust/smoke/muzzle markers, movement and attack controls, hit/death controls, projectile controls, preview scene, presets, import/export dialog, and sample preview atlas remain together in `web/public/fx-kit/fx_studio.html`.
 - The original Phaser-independent motion and particle modules are ported to `web/game/fxkit/anim.mjs` and `fxcore.mjs`; the original `Unit`, `FXSystem`, and `ProjectileSystem` interfaces are available from `Unit.mjs` and `index.mjs`.
 - The original ten-unit sample roster and atlas frame metadata are included in `web/game/fxkit/data/units.json` and `atlas.json`, with browser-loadable copies under `web/public/fx-kit/data/`. The sample atlas pixels remain embedded in the original editor source and are exposed locally through `/api/fx-kit/sample-atlas`.
-- The sample `fx_profiles.json` seed is included for the example scene; the engine supplies archetype defaults when a profile entry is absent. Authored profiles are saved per game asset in Studio.
+- The original ten-unit `fx_profiles.json` default profile data is included in both the runtime package and public example data. The engine also supplies archetype defaults when a profile entry is absent. Authored profiles are saved per game asset in Studio.
 - The editor obtains Phaser from the app's installed Phaser 3.90 package through `/api/fx-kit/phaser`; it does not download a second Phaser 4.2.1 runtime or depend on a public CDN.
 
 ## Selected game-asset workflow
