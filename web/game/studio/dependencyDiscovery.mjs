@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
+import { EFFECT_LIBRARY } from "../vfx/effects/effectLibrary.mjs";
 
 const CORE_JSON = [
   "game/data/studioAssetRegistry.json",
@@ -227,15 +227,10 @@ export async function collectProjectDependencies(entityId, options = {}) {
     }
   }
   const registry = dataSources["game/data/studioAssetRegistry.json"] || {};
-  let effectLibrary = [];
-  try {
-    const effectModuleUrl = pathToFileURL(path.join(root, "game/vfx/effects/effectLibrary.mjs")).href;
-    const effectModule = await import(effectModuleUrl);
-    effectLibrary = Array.isArray(effectModule.EFFECT_LIBRARY) ? effectModule.EFFECT_LIBRARY : [];
-  } catch (error) {
-    unresolved.push({ source: "game/vfx/effects/effectLibrary.mjs", reason: "Effect library could not be loaded: " + error.message });
-  }
-  const assets = collectAssetRecords(registry, dataSources, mode, effectLibrary);
+  // The effect library is part of the application source, not a user-selected
+  // module path. Import it statically so dependency discovery works in Node,
+  // Next.js and restricted module resolvers without evaluating a dynamic path.
+  const assets = collectAssetRecords(registry, dataSources, mode, EFFECT_LIBRARY);
   const entity = assets.find((asset) => String(asset.id) === String(entityId));
   const registeredAliases = aliasesFor(assets, entityId);
   const identityValues = [String(entityId), ...registeredAliases];
