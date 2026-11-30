@@ -19,7 +19,7 @@ The supplied original FX Studio editor is available inside the private Studio at
 
 ## Battle runtime integration
 
-The live battle remains owned by FarmVsMonsters' existing Phaser 3.90 systems. The original kit's standalone Unit/FXSystem/ProjectileSystem loop is not started as a second battle loop. Instead, `battleAdapter.mjs` converts saved FX Studio settings into the native pooled `EffectDirector` layer format. BattleScene now consumes authored settings for fire, hit/damaged, death, projectile trail, impact, movement dust, and continuous smoke emitters. This keeps one source of truth for simulation, object pooling, and frame budgeting.
+The live battle remains owned by FarmVsMonsters' existing Phaser 3.90 systems. The original kit's standalone Unit/FXSystem/ProjectileSystem loop is not started as a second battle loop. Instead, `battleAdapter.mjs` converts saved FX Studio settings into the native pooled `EffectDirector` layer format. BattleScene now consumes authored settings for fire, hit/damaged, death, projectile trail, impact, movement dust, continuous smoke emitters, and custom projectile images. Projectile scale, speed, arc, spin, and no-sprite mode are mapped to the native projectile simulation. This keeps one source of truth for simulation, object pooling, and frame budgeting.
 
 ## Remaining work
 
