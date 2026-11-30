@@ -542,3 +542,22 @@ test("battle stage rosters discard entries without a loaded Studio asset and nev
  assert.doesNotMatch(spawn,/this\.monsterArchetypeFor/);
  assert.match(spawn,/return true;/);
 });
+
+
+test("projectile plants use Studio combat profiles without built-in plant projectile fallbacks",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const start=battle.indexOf("  fireThornProjectile(plant, target) {");
+ const end=battle.indexOf("  // ---- مكتبة التأثيرات",start);
+ const projectile=battle.slice(start,end);
+ assert.match(projectile,/const profile = plant\.studioPlant\.combat/);
+ assert.match(projectile,/speed: profile\.projectileSpeed/);
+ assert.match(projectile,/damage: profile\.damage/);
+ assert.match(projectile,/collisionRadius: profile\.projectileCollisionRadius/);
+ assert.match(projectile,/studioPlantId: plant\.studioPlant\.id/);
+ assert.doesNotMatch(projectile,/pineapple|hazelnut|mango|snow-thrower|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
+ const firing=battle.slice(battle.indexOf("  fireThorn(plant, target) {"),start);
+ assert.doesNotMatch(firing,/pineapple|hazelnut|mango|snow-thrower/);
+ assert.doesNotMatch(battle,/combatConfig: config/);
+ assert.match(battle,/const legacyBomb = !shot\.studioPlantId/);
+ assert.match(battle,/const usesRaisedProjectileLane = !shot\.studioPlantId/);
+});
