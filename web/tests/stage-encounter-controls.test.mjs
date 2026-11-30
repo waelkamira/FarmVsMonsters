@@ -313,7 +313,8 @@ test("stage preview and player battle use the same stage-specific seed loadout a
 test("stage source sync validates Studio registry plant and monster entries",()=>{
  const route=read("app/api/studio/stage-release/route.js");
  assert.ok(route.includes("studioAssetRegistry.json"));
- const post=route.slice(route.indexOf("export async function POST(req)"));\n assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ const post=route.slice(route.indexOf("export async function POST(req)"));
+ assert.doesNotMatch(post,/studio-plant-catalog\.json/);
  assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(route,/missingPlants/);
  assert.match(route,/missingMonsters/);
