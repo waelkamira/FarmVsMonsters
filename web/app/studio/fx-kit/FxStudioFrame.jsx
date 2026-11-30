@@ -91,27 +91,59 @@ export default function FxStudioFrame({ assetId = "" }) {
           };
           frameOptions.push({ id: frameId, index, label: "الإطار " + (index + 1) + " / " + totalFrames });
         }
+        const attachment = asset.fxProfile?.profile?.projectileAttachment || null;
+        let projectileBitmap = null;
+        let projectileAsset = null;
+        if (attachment?.assetId) {
+          projectileAsset = (registry.assets || []).find((item) => item.id === attachment.assetId &&
+            item.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile") && item.status !== "archived");
+          if (projectileAsset?.path) {
+            const projectileResponse = await fetch(projectileAsset.previewUrl || projectileAsset.path, { credentials: "same-origin" });
+            if (projectileResponse.ok) projectileBitmap = await createImageBitmap(await projectileResponse.blob());
+          }
+        }
         const atlasCanvas = document.createElement("canvas");
-        atlasCanvas.width = bitmap.width;
-        atlasCanvas.height = bitmap.height;
-        atlasCanvas.getContext("2d").drawImage(bitmap, 0, 0);
+        atlasCanvas.width = bitmap.width + (projectileBitmap?.width || 0);
+        atlasCanvas.height = Math.max(bitmap.height, projectileBitmap?.height || 0);
+        const atlasContext = atlasCanvas.getContext("2d");
+        atlasContext.drawImage(bitmap, 0, 0);
         bitmap.close?.();
+        let projectileFrame = null;
+        if (projectileBitmap) {
+          projectileFrame = asset.id + "__projectile";
+          const px = atlasCanvas.width - projectileBitmap.width;
+          atlasContext.drawImage(projectileBitmap, px, 0);
+          frames[projectileFrame] = {
+            frame: { x: px, y: 0, w: projectileBitmap.width, h: projectileBitmap.height },
+            rotated: false, trimmed: false,
+            spriteSourceSize: { x: 0, y: 0, w: projectileBitmap.width, h: projectileBitmap.height },
+            sourceSize: { w: projectileBitmap.width, h: projectileBitmap.height }
+          };
+          projectileBitmap.close?.();
+        }
         const atlasDataUrl = atlasCanvas.toDataURL("image/png");
         const firstFrame = frameOptions[0].id;
+        const anchor = attachment?.anchor || { x: 0.75, y: 0.4 };
         const units = {
           [asset.id]: {
             id: asset.id, name: asset.name || asset.id, frame: firstFrame,
             size: "Medium", role: asset.combat?.mode === "projectile" ? "ranged" : "melee",
             move: "foot", attack: "shoot", flags: [], facing: "right",
             width, height, pivot: { x: 0.5, y: 1 },
-            muzzle: { x: Math.round(width * 0.75), y: Math.round(height * 0.4) },
-            projectile: null, fx: []
+            muzzle: { x: Math.round(width * anchor.x), y: Math.round(height * anchor.y) },
+            projectile: projectileFrame ? { frame: projectileFrame, w: projectileAsset.width || 64, h: projectileAsset.height || 32, cx: width + 0, cy: 0, scale: attachment?.scale || 1 } : null,
+            fx: []
           }
         };
+        const profile = asset.fxProfile?.profile ? structuredClone(asset.fxProfile.profile) : null;
+        if (profile && projectileFrame) {
+          profile.projectile = { ...(profile.projectile || {}), source: "sheet", frame: projectileFrame,
+            scale: (Number(profile.projectile?.scale) || 1) * (Number(attachment?.scale) || 1) };
+        }
         frameRef.current?.contentWindow?.postMessage({
           type: "FVM_FX_STUDIO_LOAD", assetId: asset.id,
           atlasDataUrl, atlasJson: { frames, meta: { image: "asset.png", size: { w: atlasCanvas.width, h: atlasCanvas.height }, scale: "1" } },
-          frameOptions, units, profile: asset.fxProfile?.profile || null
+          frameOptions, units, profile
         }, window.location.origin);
         if (active) setMessage("تم ربط " + (asset.name || asset.id) + " بالمحرر. تُحفظ التعديلات تلقائياً في مسودة الأصل.");
       } catch (error) {
