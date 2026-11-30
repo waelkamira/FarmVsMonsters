@@ -287,8 +287,8 @@ test("wave transitions include a pausable five-second preparation window without
   const progress = scene.slice(scene.indexOf("  checkWaveProgress() {"), scene.indexOf("  playVictoryMusic() {"));
   assert.match(create, /this\.waveIntermissionMs = 0/);
   assert.match(update, /resolveWaveSpawnStep\(/);
-  assert.match(update, /this\.waveIntermissionMs = spawnStep\.intermissionMs/);
-  assert.match(update, /if \(spawnStep\.shouldSpawn\)/);
+  assert.match(update, /if \(spawnStep\.shouldSpawn && this\.spawnMonster\(this\.spawnedThisWave\)\)/);
+  assert.doesNotMatch(update, /if \(spawnStep\.shouldSpawn\) \{/);
   assert.match(update, /this\.spawnMonster\(this\.spawnedThisWave(?:,\s*stageEntry)?\)/);
   assert.match(progress, /this\.waveIntermissionMs = PHASE_ONE_TIMING\.waveIntermissionMs/);
   assert.match(progress, /PHASE_ONE_TIMING\.nextWaveSpawnDelayMs/);

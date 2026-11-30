@@ -528,3 +528,17 @@ test("stage and wave selectors reject decimal, out-of-range, and stale wave valu
   assert.equal(normalizeWaveNumber(4.6, 2), 5);
   assert.equal(normalizeWaveNumber(0, 2), 1);
 });
+
+test("battle stage rosters discard entries without a loaded Studio asset and never spawn a built-in monster fallback",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ assert.match(battle,/this\.stageMonsterEntries = this\.stageMonsterEntries\.filter\(\(entry\) => \{[\s\S]*this\.studioMonstersById\[entry\.id\][\s\S]*this\.textures\.exists\(studioMonster\.textureKey\)/);
+ assert.match(battle,/this\.stagePlantEntries = this\.stagePlantEntries\.filter\(\(entry\) => \{[\s\S]*this\.studioPlantsByType\[canonicalPlantId\(entry\.id\)\][\s\S]*this\.textures\.exists\(studioPlant\.textureKey\)/);
+ const spawnStart=battle.indexOf("  spawnMonster(spawnIndex = this.spawnedThisWave, stageEntryOverride = null) {");
+ const spawnEnd=battle.indexOf("\n  knockBackPlant(plant, monster) {",spawnStart);
+ const spawn=battle.slice(spawnStart,spawnEnd);
+ assert.match(spawn,/if \(!studioMonster \|\| !studioMonster\.textureKey \|\| !this\.textures\.exists\(studioMonster\.textureKey\)\)/);
+ assert.match(spawn,/return false;/);
+ assert.doesNotMatch(spawn,/monster-01", 0/);
+ assert.doesNotMatch(spawn,/this\.monsterArchetypeFor/);
+ assert.match(spawn,/return true;/);
+});
