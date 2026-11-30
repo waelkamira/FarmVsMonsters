@@ -1,15 +1,7 @@
-import { PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY, PHASE_ONE_TIMING } from "./phaseOneCombatContract.mjs";
-import { resolveEnergyPickup, resolveMonsterArchetype } from "./combatSimulation.mjs";
+import { PHASE_ONE_REWARDS, PHASE_ONE_ENERGY, PHASE_ONE_TIMING } from "./phaseOneCombatContract.mjs";
+import { resolveEnergyPickup } from "./combatSimulation.mjs";
 
-// Thirty Monster 01 enemies across five guided onboarding waves.
-export { PHASE_ONE_WAVE_SIZES };
-export const PHASE_ONE_TOTAL_MONSTERS = PHASE_ONE_WAVE_SIZES.reduce((sum, count) => sum + count, 0);
 export const CAMPAIGN_STAGE_COUNT = 10;
-const CAMPAIGN_STAGE_MONSTER_COUNTS = Object.freeze([30, 31, 32, 33, 34, 35, 36, 37, 38, 39]);
-export const ordinaryMonsterCountForStage = (stage) =>
-  Number.isInteger(stage) && stage >= 1 && stage <= CAMPAIGN_STAGE_COUNT
-    ? CAMPAIGN_STAGE_MONSTER_COUNTS[stage - 1]
-    : 0;
 
 export const INITIAL_ENERGY = PHASE_ONE_ENERGY.initial;
 export const MAX_ENERGY = PHASE_ONE_ENERGY.maximum;
@@ -24,8 +16,6 @@ export function isWaveComplete(spawnedCount, waveSize, livingMonsterCount) {
 export function isPhaseOneVictory(wave, totalWaves, spawnedCount, waveSize, livingMonsterCount) {
   return wave === totalWaves && isWaveComplete(spawnedCount, waveSize, livingMonsterCount);
 }
-
-export const monsterArchetypeFor = resolveMonsterArchetype;
 
 
 export const PROGRESSION_STORAGE_KEY = "farmVsMonsters.progression.v1";

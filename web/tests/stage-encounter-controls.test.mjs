@@ -1,4 +1,4 @@
-import {resolveWaveSpawnStep, resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
+import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -39,7 +39,8 @@ test("battle consumes configured monster counts, timings, strength and plant lim
  assert.match(battle,/if \(this\.stageNumber !== 1\) \{\s*this\.endGame\(true\)/);
  assert.match(battle,/getStageWaveSize/);
  assert.match(battle,/totalConfiguredMonsters/);
- assert.match(battle,/spawnIntervalMs:\s*this\.getStageMonsterEntry/);
+  assert.match(battle,/resolveStageMonsterGroupSpawnStep\(\{/);
+  assert.match(read("game/rules/combatSimulation.mjs"),/spawnIntervalMs/);
  assert.match(battle,/stageEntry\.hpMultiplier/);
  assert.match(battle,/stageEntry\.speedMultiplier/);
  assert.match(battle,/stagePlantRosterConfigured/);
@@ -59,10 +60,13 @@ test("stage seed selection respects only enabled plants for a configured stage",
  assert.match(selection,/selectedPlants\.length < 1/);
 });
 
-test("configured first spawn delay is not overwritten and final wave has no boss trigger",()=>{
+test("configured first spawn delay uses Studio group timing and final wave has no boss trigger",()=>{
  const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/const firstStageMonster = this\.getStageMonsterEntry\(0\);\s*this\.spawnTimer = this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\) : PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
- assert.doesNotMatch(battle,/this\.combatClockMs = 0;\s*this\.spawnTimer = PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
+ assert.doesNotMatch(battle,/spawnTimer|firstStageMonster|firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs/);
+ assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
+ assert.match(read("game/rules/combatSimulation.mjs"),/firstSpawnDelayMs/);
+ assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
+ assert.match(battle,/stageMonsterRosterConfigured = true/);
  assert.doesNotMatch(battle,/dragon|beginDragonEncounter/i);
  assert.doesNotMatch(battle,/this\.wave === 5 && this\.spawnedThisWave === 2/);
 });
@@ -76,18 +80,30 @@ test("all configured stages can finish directly after their final wave",()=>{
 });
 
 
-test("configured stages support up to ten waves in the shared spawn simulation",()=>{
- const step=resolveWaveSpawnStep({wave:6,totalWaves:10,waveSize:2,spawnedThisWave:0,intermissionMs:0,spawnTimerMs:0,spawnIntervalMs:900,deltaMs:16});
- assert.equal(step.shouldSpawn,true);
- assert.equal(step.spawnedThisWave,1);
+test("configured stages support ten waves through Studio group schedules",()=>{
+ const groups=[
+  {wave:6,count:2,firstSpawnDelayMs:0,spawnIntervalMs:900},
+  {wave:10,count:1,firstSpawnDelayMs:300,spawnIntervalMs:500}
+ ];
+ assert.equal(findNextConfiguredMonsterWave(groups,1,10),6);
+ assert.equal(findNextConfiguredMonsterWave(groups,7,10),10);
+ const step=resolveStageMonsterGroupSpawnStep({
+  groups:[groups[0]],
+  progress:[{spawned:0}],
+  elapsedMs:0,
+  deltaMs:16
+ });
+ assert.equal(step.dueSpawns.length,1);
+ assert.equal(step.dueSpawns[0].groupIndex,0);
 });
 
 test("configured first-spawn delays are measured from the beginning of each wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\)/);
+ assert.doesNotMatch(battle,/spawnTimer|firstStageMonster/);
  assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
  assert.match(battle,/stageWaveElapsedMs = 0/);
- assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(read("game/rules/combatSimulation.mjs"),/firstSpawnDelayMs/);
+ assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
  assert.match(battle,/spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
 

@@ -49,7 +49,6 @@ import {
   advanceCooldown,
   resolveBiteAttack,
   resolveMonsterMovementEffectsStep,
-  resolveWaveSpawnStep,
   resolveStageMonsterGroupSpawnStep,
   findNextConfiguredMonsterWave,
 } from "../rules/combatSimulation.mjs";
@@ -502,17 +501,13 @@ export default class BattleScene extends Scene {
     this.coins = 0;
     this.registry.set("coins", 0);
     this.houseHealth = 100;
-    this.wave = this.stageMonsterRosterConfigured
-      ? (findNextConfiguredMonsterWave(this.stageMonsterEntries, 1, this.stageWaveCount) || 1)
-      : 1;
+    this.wave = findNextConfiguredMonsterWave(this.stageMonsterEntries, 1, this.stageWaveCount) || 1;
     this.totalWaves = this.stageWaveCount;
     this.spawnedThisWave = 0;
     this.waveDefeatedMonsters = 0;
     this.waveSize = this.getStageWaveSize(this.wave);
     this.stageWaveElapsedMs = 0;
     this.stageWaveGroupProgress = this.getStageWaveEntries(this.wave).map(() => ({ spawned: 0 }));
-    const firstStageMonster = this.getStageMonsterEntry(0);
-    this.spawnTimer = this.stageMonsterRosterConfigured && firstStageMonster ? Math.max(0, Number(firstStageMonster.firstSpawnDelayMs) || 0) : PHASE_ONE_TIMING.firstMonsterSpawnDelayMs;
     this.totalSpawnedMonsters = 0;
     this.totalDefeatedMonsters = 0;
     this.totalPlantsPlanted = 0;
@@ -2148,43 +2143,23 @@ export default class BattleScene extends Scene {
     }
     this.combatClockMs += deltaMs;
     this.handleControls(dt);
-    // Configured Studio groups use absolute timestamps from the beginning of
-    // the wave. Legacy campaign waves retain the original single spawn queue.
-    if (this.stageMonsterRosterConfigured) {
-      const groups = this.getStageWaveEntries(this.wave);
-      const intermissionBeforeStep = this.waveIntermissionMs;
-      this.waveIntermissionMs = Math.max(0, this.waveIntermissionMs - deltaMs);
-      const groupDeltaMs = Math.max(0, deltaMs - intermissionBeforeStep);
-      const groupStep = resolveStageMonsterGroupSpawnStep({
-        groups,
-        progress: this.stageWaveGroupProgress,
-        elapsedMs: this.stageWaveElapsedMs,
-        deltaMs: groupDeltaMs
-      });
-      this.stageWaveElapsedMs = groupStep.elapsedMs;
-      this.stageWaveGroupProgress = groupStep.progress;
-      for (const due of groupStep.dueSpawns) {
-        const stageEntry = groups[due.groupIndex];
-        if (this.spawnMonster(this.spawnedThisWave, stageEntry)) {
-          this.spawnedThisWave += 1;
-          this.totalSpawnedMonsters += 1;
-        }
-      }
-    } else {
-      const spawnStep = resolveWaveSpawnStep({
-        wave: this.wave,
-        totalWaves: this.totalWaves,
-        waveSize: this.waveSize,
-        spawnedThisWave: this.spawnedThisWave,
-        intermissionMs: this.waveIntermissionMs,
-        spawnTimerMs: this.spawnTimer,
-        spawnIntervalMs: this.getStageMonsterEntry(this.spawnedThisWave)?.spawnIntervalMs,
-        deltaMs
-      });
-      this.waveIntermissionMs = spawnStep.intermissionMs;
-      this.spawnTimer = spawnStep.spawnTimerMs;
-      if (spawnStep.shouldSpawn && this.spawnMonster(this.spawnedThisWave)) {
-        this.spawnedThisWave = spawnStep.spawnedThisWave;
+    // Studio groups are the only source of monster spawn timing and counts.
+    const groups = this.getStageWaveEntries(this.wave);
+    const intermissionBeforeStep = this.waveIntermissionMs;
+    this.waveIntermissionMs = Math.max(0, this.waveIntermissionMs - deltaMs);
+    const groupDeltaMs = Math.max(0, deltaMs - intermissionBeforeStep);
+    const groupStep = resolveStageMonsterGroupSpawnStep({
+      groups,
+      progress: this.stageWaveGroupProgress,
+      elapsedMs: this.stageWaveElapsedMs,
+      deltaMs: groupDeltaMs
+    });
+    this.stageWaveElapsedMs = groupStep.elapsedMs;
+    this.stageWaveGroupProgress = groupStep.progress;
+    for (const due of groupStep.dueSpawns) {
+      const stageEntry = groups[due.groupIndex];
+      if (this.spawnMonster(this.spawnedThisWave, stageEntry)) {
+        this.spawnedThisWave += 1;
         this.totalSpawnedMonsters += 1;
       }
     }
@@ -4601,13 +4576,11 @@ export default class BattleScene extends Scene {
     // An empty or not-yet-loaded roster is not a cleared wave. In particular,
     // isWaveComplete(0, 0, 0) is true and would otherwise show instant victory.
     if (this.gameOver || !Number.isFinite(this.waveSize) || this.waveSize <= 0) return;
-    if (this.stageMonsterRosterConfigured) {
-      const groups = this.getStageWaveEntries(this.wave);
-      const everyGroupScheduled = groups.every((entry, index) =>
-        (this.stageWaveGroupProgress?.[index]?.spawned || 0) >= Math.max(1, Number(entry.count) || 1)
-      );
-      if (!everyGroupScheduled) return;
-    }
+    const groups = this.getStageWaveEntries(this.wave);
+    const everyGroupScheduled = groups.every((entry, index) =>
+      (this.stageWaveGroupProgress?.[index]?.spawned || 0) >= Math.max(1, Number(entry.count) || 1)
+    );
+    if (!everyGroupScheduled) return;
     if (!isWaveComplete(this.spawnedThisWave, this.waveSize, this.monsters.length)) return;
     if (this.stageNumber !== 1) {
       this.endGame(true);
@@ -4620,21 +4593,21 @@ export default class BattleScene extends Scene {
       return;
     }
 
-    const nextConfiguredWave = this.stageMonsterRosterConfigured
-      ? findNextConfiguredMonsterWave(this.stageMonsterEntries, this.wave + 1, this.totalWaves)
-      : this.wave + 1;
-    this.wave = nextConfiguredWave || this.wave + 1;
+    const nextConfiguredWave = findNextConfiguredMonsterWave(this.stageMonsterEntries, this.wave + 1, this.totalWaves);
+    if (!nextConfiguredWave) {
+      this.endGame(true);
+      return;
+    }
+    this.wave = nextConfiguredWave;
     this.spawnedThisWave = 0;
     this.waveDefeatedMonsters = 0;
     this.waveSize = this.getStageWaveSize(this.wave);
     this.stageWaveElapsedMs = 0;
     this.stageWaveGroupProgress = this.getStageWaveEntries(this.wave).map(() => ({ spawned: 0 }));
-    const nextStageMonster = this.getStageMonsterEntry(0);
     this.waveIntermissionMs = PHASE_ONE_TIMING.waveIntermissionMs;
-    this.spawnTimer = this.stageMonsterRosterConfigured && nextStageMonster ? Math.max(0, Number(nextStageMonster.firstSpawnDelayMs) || 0) : PHASE_ONE_TIMING.nextWaveSpawnDelayMs;
     this.setMessage(
       "Wave " + clearedWave + " cleared. Prepare for wave " + this.wave +
-      ": " + this.waveSize + " monsters in 5 seconds."
+      ": " + this.waveSize + " monsters in " + Math.ceil(PHASE_ONE_TIMING.waveIntermissionMs / 1000) + " seconds."
     );
     this.showWaveAnnouncement(this.wave);
     if (this.stageNumber === 1 && this.wave === this.totalWaves) this.ambientFx?.escalateFinalWave();
