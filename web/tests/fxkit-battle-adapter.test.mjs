@@ -28,6 +28,14 @@ test("FX profile maps to native battle burst and trail layers",()=>{
  assert.equal(dust.layers[0].type,"rise");
  assert.equal(dust.layers[0].grow,1.9);
  assert.equal(dust.layers[0].alpha[0],.55);
+ const reversedDust=createFxKitEffectDefinition({...profile,dust:{...profile.dust,drift:.4,reverse:true}},"dust",{height:90});
+ const normalDust=createFxKitEffectDefinition({...profile,dust:{...profile.dust,drift:.4,reverse:false}},"dust",{height:90});
+ const reversedSmoke=createFxKitEffectDefinition({...profile,smoke:{...profile.smoke,drift:.3,reverse:true}},"smoke",{height:90});
+ const normalSmoke=createFxKitEffectDefinition({...profile,smoke:{...profile.smoke,drift:.3,reverse:false}},"smoke",{height:90});
+ assert.ok(reversedDust.layers[0].driftX > 0);
+ assert.ok(normalDust.layers[0].driftX < 0);
+ assert.ok(reversedSmoke.layers[0].driftX > 0);
+ assert.ok(normalSmoke.layers[0].driftX < 0);
  assert.equal(trail.layers[0].speed[0],0);
  assert.equal(createFxKitEffectDefinition({muzzleFx:{enabled:false}},"fire"),null);
 });
