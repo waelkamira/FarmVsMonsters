@@ -211,7 +211,7 @@ export default class BattleScene extends Scene {
     this.load.json("studio-published-monster-catalog", "/assets/studio-monster-catalog.json");
     // Draft catalogs are private Studio data. Public gameplay must not request
     // these endpoints: production intentionally exposes only published assets.
-    const studioDraftPreview = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    const studioDraftPreview = new URLSearchParams(window.location.search).get("studioPlaytest") === "1" || process.env.NODE_ENV !== "production";
     if (studioDraftPreview) {
       this.load.json("studio-test-catalog", "/api/studio/assets?catalog=testing");
       this.load.json("studio-test-monster-catalog", "/api/studio/assets?catalog=testing-monsters");
