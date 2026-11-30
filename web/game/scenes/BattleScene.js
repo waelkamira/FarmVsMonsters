@@ -2871,7 +2871,7 @@ export default class BattleScene extends Scene {
       this.refreshHud();
     });
     this.tweens.add({ targets: token, y: token.y - 9, duration: 700, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-    token.expiryTimer = this.time.delayedCall(MUSHROOM_PICKUP_TTL_MS, () => {
+    token.expiryTimer = this.time.delayedCall(Math.max(100, Number(plant.pickupTtlMs) || 12000), () => {
       if (token.active) {
         this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
         this.recordCombatEvent("energy_discarded", { pickupId });
@@ -2882,7 +2882,7 @@ export default class BattleScene extends Scene {
   }
 
 
-  spawnMushroomEnergy(plant) {
+
     // Production creates a full collectible regardless of the current bank.
     // The energy cap is applied only when the player collects it, so spending
     // energy before pickup expiry cannot retroactively erase a production cycle.
