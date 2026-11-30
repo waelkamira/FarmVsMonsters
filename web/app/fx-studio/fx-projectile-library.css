@@ -22,3 +22,6 @@
 .fx-projectile-save{justify-self:start;padding:12px 18px}
 .fx-projectile-message{margin:0;padding:9px 12px;border-radius:8px;background:rgba(92,132,72,.16);color:#d9edc9!important}
 @media(max-width:760px){.fx-projectile-anchor{grid-template-columns:1fr}.fx-projectile-controls{grid-template-columns:1fr}.fx-projectile-character{min-height:190px}}
+
+.fx-projectile-presets button img{width:38px;height:34px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 3px 4px #0008)}
+.fx-projectile-active-art{width:100%;height:100px;object-fit:contain;padding:8px;border:1px solid rgba(220,190,125,.18);border-radius:9px;background:rgba(10,18,12,.5)}
