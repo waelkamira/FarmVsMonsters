@@ -1,4 +1,65 @@
 {
   "version": 1,
-  "monsters": []
+  "monsters": [
+    {
+      "id": "monster-1",
+      "name": "monster-1",
+      "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+      "publishedAt": "2026-11-30T04:32:05.134Z",
+      "rows": 3,
+      "columns": 4,
+      "spriteSheet": true,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "rigParts": [],
+      "flipX": true,
+      "effects": [
+        "chew-crumbs"
+      ],
+      "effectAnchors": {},
+      "projectileImpactAnchor": null,
+      "stateAnimations": {},
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1,
+        "spawnWeight": 0,
+        "firstWave": 1
+      }
+    }
+  ]
 }
