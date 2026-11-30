@@ -5,16 +5,16 @@ import {createFxKitEffectDefinition} from "../game/fxkit/battleAdapter.mjs";
 import {createStudioCatalogRecord} from "../game/studio/catalogRecords.mjs";
 import {snapshotStudioAsset,restoreStudioAssetRevision,cloneStudioAsset} from "../game/studio/assetVersions.mjs";
 
-const profile={muzzleFx:{enabled:true,type:"spark",count:7,color:"#ffcc44",size:[.03,.06],life:[200,400],speed:.6},projectile:{impact:{enabled:true,type:"puff",count:9,color:"#aabbcc",size:[.03,.07],life:[200,500],speed:.5},trail:{enabled:true,rate:30,color:"#ffffff",size:[.015,.035],life:[200,420],alpha:[.6,0]}},hit:{flashColor:"#ff7070",flash:120,deathPuff:8,deathColor:"#dddddd"}};
+const profile={muzzleFx:{enabled:true,type:"spark",count:7,color:"#ffcc44",size:[.03,.06],life:[200,400],speed:.6},projectile:{impact:{enabled:true,type:"puff",count:9,color:"#aabbcc",size:[.03,.07],life:[200,500],speed:.5},trail:{enabled:true,rate:30,color:"#ffffff",size:[.015,.035],life:[200,420],alpha:[.6,0]}},hit:{flashColor:"#ff7070",flash:120,deathPuff:8,deathColor:"#dddddd"},smoke:{enabled:true,rate:8,color:"#bbbbbb",size:[.04,.08],life:[700,1300],rise:.25,jitter:.04,emitters:[{x:.2,y:.8}]},dust:{enabled:true,stepBurst:2,color:"#cdb88f",size:[.05,.1],life:[300,650]}};
 
 test("FX profile maps to native battle burst and trail layers",()=>{
  const fire=createFxKitEffectDefinition(profile,"fire",{height:90,id:"plant-a"});
  const impact=createFxKitEffectDefinition(profile,"impact",{height:90,id:"plant-a"});
- const trail=createFxKitEffectDefinition(profile,"trail",{height:90,id:"plant-a"});
+ const trail=createFxKitEffectDefinition(profile,"trail",{height:90,id:"plant-a"});\n const smoke=createFxKitEffectDefinition(profile,"smoke",{height:90,id:"plant-a"});\n const dust=createFxKitEffectDefinition(profile,"dust",{height:90,id:"plant-a"});
  assert.equal(fire.layers[0].type,"burst");
  assert.equal(fire.layers[0].shape,"spark");
  assert.equal(impact.layers[0].count,9);
- assert.equal(trail.layers[0].type,"rise");
+ assert.equal(trail.layers[0].type,"rise");\n assert.equal(smoke.layers[0].type,"rise");\n assert.equal(dust.layers[0].type,"burst");
  assert.equal(createFxKitEffectDefinition({muzzleFx:{enabled:false}},"fire"),null);
 });
 
@@ -40,5 +40,5 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "hit"'));
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "death"'));
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "impact"'));
- assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "trail"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "trail"'));\n assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));\n assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
 });
