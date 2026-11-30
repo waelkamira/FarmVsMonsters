@@ -1,10 +1,19 @@
 import {
   PHASE_ONE_ENERGY,
+  PHASE_ONE_PLANTS,
   PHASE_ONE_WAVE_SIZES,
   getMonsterSpawnIntervalMs
 } from "./phaseOneCombatContract.mjs";
 
-const PLANT_RULES = Object.freeze({});
+const PLANT_RULES = Object.freeze({
+  mushroom: PHASE_ONE_PLANTS.energyMushroom,
+  pumpkin: PHASE_ONE_PLANTS.pumpkin,
+  pineapple: PHASE_ONE_PLANTS.pineapple,
+  hazelnut: PHASE_ONE_PLANTS.hazelnut,
+  mango: PHASE_ONE_PLANTS.mango,
+  "snow-thrower": PHASE_ONE_PLANTS.snowThrower,
+  "fire-pepper": PHASE_ONE_PLANTS["fire-pepper"]
+});
 
 function validEnergy(value) {
   return Number.isFinite(value) && value >= 0;
@@ -176,7 +185,7 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
-      !(candidate.plant.studioPlant?.combat?.mode === "blocker" || candidate.plant.studioPlant?.combat?.blocksMonsters === true) ||
+      !(PLANT_RULES[candidate.plant.type]?.blocksMonsters === true || candidate.plant.studioPlant?.combat?.mode === "blocker" || candidate.plant.studioPlant?.combat?.blocksMonsters === true) ||
       candidate.plant.row !== row ||
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
