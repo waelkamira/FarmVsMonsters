@@ -3101,7 +3101,27 @@ export default class BattleScene extends Scene {
   }
 
   startEntityEffects(entity, effectIds, view, facing = 1) {
-    if (!this.effectDirector || !effectIds?.length) return;
+    if (!this.effectDirector) return;
+    const asset = this.fxKitAssetForTarget({ view });
+    const smoke = asset?.fxProfile?.profile?.smoke;
+    if (smoke?.enabled && Array.isArray(smoke.emitters) && smoke.emitters.length) {
+      const interval = Math.max(80, 1000 / Math.max(1, Math.min(24, Number(smoke.rate) || 1)));
+      const event = this.time.addEvent({
+        delay: interval,
+        loop: true,
+        callback: () => {
+          if (!entity?.alive || !view?.active) { event.remove(); return; }
+          const height = Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * (Number(view.scaleY) || 0.5));
+          for (const emitter of smoke.emitters.slice(0, 6)) {
+            const x = view.x + (Number(emitter.x || 0.5) - 0.5) * height * 0.5;
+            const y = view.y - (1 - Number(emitter.y || 0.8)) * height;
+            this.playFxKitProfileEffect(asset, "smoke", { x, y, view, facing, depth: (Number(view.depth) || 0) + 1 });
+          }
+        }
+      });
+      view.once?.("destroy", () => event.remove());
+    }
+    if (!effectIds?.length) return;
     this.playEffects(effectIds, "spawn", this.effectPoint(view), { facing });
     this.effectDirector.startAuras(effectIds, () =>
       (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing, depth: (Number(view.depth) || 0) + 1, effectAnchors: this.effectAnchorsForTarget({ view }) } : null));
@@ -3151,7 +3171,8 @@ export default class BattleScene extends Scene {
   }
 
 
-  createFootstepDust(x, y, scale = 1) {
+  createFootstepDust(x, y, scale = 1, fxAsset = null) {
+    if (this.playFxKitProfileEffect(fxAsset, "dust", { x, y, depth: 12, height: Math.max(32, 160 * scale) })) return;
     const puff = this.add.container(x, y).setDepth(12);
     const size = PhaserMath.Between(4, 7) * scale;
     const cloud = this.add.ellipse(0, 0, size * 2.2, size, 0xb99a70, 0.34);
@@ -3733,7 +3754,7 @@ export default class BattleScene extends Scene {
           this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
             preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
           });
-          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9);
+          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }));
         }
         monster.isJumping = motion.isJumping;
         monster.jumpCooldown = motion.jumpCooldownMs;
@@ -4256,7 +4277,7 @@ export default class BattleScene extends Scene {
     }
     this.createMonsterDefeatBurst(monster.x, monster.y, monster.view && monster.view.scaleY);
     this.createMonsterDefeatMotes(monster);
-    this.createFootstepDust(monster.x, monster.y + 18, (monster.view?.scaleY || 1) * 1.25);
+    this.createFootstepDust(monster.x, monster.y + 18, (monster.view?.scaleY || 1) * 1.25, this.fxKitAssetForTarget({ view: monster.view }));
     this.vfxManager?.play("dust-puff", monster.x, monster.y + 12, {
       tint: 0xd9c7a5, count: 7, durationMs: 320, endScale: 1.7
     });
