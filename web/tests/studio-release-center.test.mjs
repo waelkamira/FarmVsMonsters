@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 const read=path=>readFileSync(resolve(process.cwd(),path),"utf8");
 
-test("Release Center compares Studio source with production and dispatches a gated workflow",()=>{
+test("Release Center compares Studio source with production and dispatches a direct publish workflow",()=>{
  const route=read("app/api/studio/release-center/route.js");
  const page=read("app/studio/release/ReleaseCenterClient.jsx");
  assert.match(route,/compare\/main\.\.\.studio\/assets/);
@@ -12,15 +12,16 @@ test("Release Center compares Studio source with production and dispatches a gat
  assert.match(route,/verifyStudioSession/);
  assert.match(route,/resolveReleaseCommit/);
  assert.match(page,/ماذا سيتغير للاعبين/);
- assert.match(page,/تحقق ثم إصدار للاعبين/);
+ assert.match(page,/نشر آخر التعديلات للاعبين/);
  assert.match(page,/استعادة هذا الإصدار/);
 });
 
-test("production release workflow validates exact source, runs tests lint and build before fast-forward promotion",()=>{
+test("production release workflow merges the exact Studio source onto current production and validates before promotion",()=>{
  const workflow=read("../.github/workflows/studio-release.yml");
  assert.match(workflow,/workflow_dispatch:/);
  assert.match(workflow,/CURRENT_SOURCE/);
- assert.match(workflow,/merge-base --is-ancestor/);
+ assert.match(workflow,/merge --no-ff --no-edit "\$SOURCE_SHA"/);
+ assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$CURRENT_MAIN"/);
  assert.match(workflow,/npm test/);
  assert.match(workflow,/npm run lint/);
  assert.match(workflow,/npm run build/);

@@ -11,7 +11,7 @@ export default function ReleaseCenterClient(){
  useEffect(()=>{let active=true;(async()=>{try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");if(active)setData(result);}catch(e){if(active)setError(e.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
  async function start(operation,targetSha=""){
   if(busy)return;
-  const message=operation==="publish"?"سيتم التحقق من فرع studio/assets ثم ترقيته إلى main مباشرة عند نجاح الاختبارات والبناء. هل تريد المتابعة؟":"سيتم إنشاء commit استعادة يعكس التغييرات بعد الإصدار المختار، ثم التحقق والبناء قبل تحديث main. هل تريد المتابعة؟";
+  const message=operation==="publish"?"سيتم أخذ آخر تعديلات studio/assets ودمجها فوق نسخة اللاعبين الحالية، ثم التحقق منها ونشرها مباشرة إذا نجحت الاختبارات والبناء. هل تريد النشر؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!window.confirm(message))return;
   setBusy(true);setError("");setNotice("");
   try{const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,sourceSha:data?.source?.sha,targetSha})});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر بدء العملية");setNotice(result.message);await load();}catch(e){setError(e.message);}finally{setBusy(false);}
@@ -19,7 +19,7 @@ export default function ReleaseCenterClient(){
  const grouped=categoryOrder.map(category=>({category,items:(data?.changes||[]).filter(item=>item.category===category)})).filter(group=>group.items.length);
  const latestRun=data?.runs?.[0];
  return <main className="release-center" dir="rtl">
-  <header className="rc-header"><div><small>FARM VS MONSTERS · STUDIO</small><h1>مركز الإصدار</h1><p>من تغييرات Studio إلى نسخة اللاعبين عبر تحقق واحد وإصدار مباشر محمي.</p></div><Link href="/studio">العودة إلى Studio</Link></header>
+  <header className="rc-header"><div><small>FARM VS MONSTERS · STUDIO</small><h1>مركز الإصدار</h1><p>انشر آخر تعديلات Studio للاعبين مباشرة بعد التحقق التلقائي.</p></div><Link href="/studio">العودة إلى Studio</Link></header>
   {loading&&!data?<div className="rc-panel">جارٍ قراءة الفروع والإصدارات…</div>:null}
   {error&&<div className="rc-error">{error}</div>}
   {data&&<>
@@ -32,11 +32,10 @@ export default function ReleaseCenterClient(){
     {grouped.length?grouped.map(group=><div className="rc-group" key={group.category}><h3>{group.category} <span>{group.items.length}</span></h3>{group.items.map(item=><div className="rc-file" key={item.path}><span>{item.status==="added"?"إضافة":item.status==="removed"?"حذف":item.status==="renamed"?"نقل":"تعديل"}</span><code>{item.path}</code><small>+{item.additions} / −{item.deletions}</small></div>)}</div>):<p className="rc-empty">لا توجد تغييرات بين studio/assets وmain حالياً.</p>}
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
-    <p>يتحقق مسار الإصدار من تطابق نسخة المصدر مع آخر commit في studio/assets، ومن أن main سلفٌ لها، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع الترقية.</p>
+    <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
-    <button disabled={busy||loading||data.ahead===0||data.behind>0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"تحقق ثم إصدار للاعبين"}</button>
+    <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
     {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
-    {data.behind>0&&<small className="rc-hint">فرع Studio متأخر عن main؛ حدّثه أولاً لتجنب إصدار تاريخ قديم.</small>}
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>03 · RELEASE HISTORY</small><h2>آخر إصدار والاستعادة</h2></div></div>
     {data.releases.length?data.releases.map((release,index)=><div className="rc-release" key={release.id}><div><b>{release.name}</b><span>{release.tag} · {date(release.publishedAt)}</span></div>{index>0&&release.target&&<button className="rc-secondary" disabled={busy} onClick={()=>start("rollback",release.target)}>استعادة هذا الإصدار</button>}<a href={release.url} target="_blank" rel="noreferrer">التفاصيل</a></div>):<p className="rc-empty">لا توجد إصدارات مسجلة بعد. سيُنشأ سجل إصدار تلقائياً بعد أول نشر ناجح.</p>}

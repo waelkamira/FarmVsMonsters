@@ -36,7 +36,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Resolve immutable release target
+      - name: Prepare exact release tree
         id: target
         shell: bash
         env:
@@ -52,8 +52,11 @@ jobs:
             CURRENT_SOURCE="$(git rev-parse origin/studio/assets)"
             [[ "$SOURCE_SHA" == "$CURRENT_SOURCE" ]] || { echo "studio/assets changed after the report was generated. Refresh Release Center."; exit 1; }
             git cat-file -e "$SOURCE_SHA^{commit}"
-            git merge-base --is-ancestor "$CURRENT_MAIN" "$SOURCE_SHA" || { echo "studio/assets must include the current main history; update the source branch before release."; exit 1; }
-            RELEASE_SHA="$SOURCE_SHA"
+            git merge-base "$CURRENT_MAIN" "$SOURCE_SHA" >/dev/null || { echo "Studio source and production do not share history; refusing an unsafe publish."; exit 1; }
+            git merge-base --is-ancestor "$SOURCE_SHA" "$CURRENT_MAIN" && { echo "There are no unpublished Studio changes."; exit 1; }
+            git checkout -B release-work "$CURRENT_MAIN"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" merge --no-ff --no-edit "$SOURCE_SHA" || { echo "Could not merge Studio changes cleanly into current production. No files were published; resolve the conflicting changes in Studio and retry."; exit 1; }
+            RELEASE_SHA="$(git rev-parse HEAD)"
           else
             [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid rollback target SHA"; exit 1; }
             git cat-file -e "$TARGET_SHA^{commit}"
@@ -97,9 +100,6 @@ jobs:
           set -euo pipefail
           git fetch origin main
           [[ "$(git rev-parse origin/main)" == "$CURRENT_MAIN" ]] || { echo "main moved during validation; refusing to overwrite newer production."; exit 1; }
-          if [[ "$OPERATION" == "publish" ]]; then
-            git push origin "$RELEASE_SHA:refs/heads/main"
-          else
-            git push origin "$RELEASE_SHA:refs/heads/main"
-          fi
-          gh release create "studio-release-$GITHUB_RUN_NUMBER" "$RELEASE_SHA" --title "Studio release $GITHUB_RUN_NUMBER" --notes "Operation: $OPERATION\\nValidated by Studio Release Gate run $GITHUB_RUN_ID."
+          git push origin "$RELEASE_SHA:refs/heads/main"
+          gh release create "studio-release-$GITHUB_RUN_NUMBER" "$RELEASE_SHA" --title "Studio release $GITHUB_RUN_NUMBER" --notes "Operation: $OPERATION
+Validated by Studio Release Gate run $GITHUB_RUN_ID."
