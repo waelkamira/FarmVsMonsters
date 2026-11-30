@@ -12,7 +12,7 @@ test("Monster 01 is removed and Studio owns all monster animation assets", () =>
   assert.equal(registry.assets.some((asset) => asset.type === "monster" && asset.id === "01"), false);
   assert.doesNotMatch(battle, /this\.load\.image\("monster-01"/);
   assert.match(battle, /createStudioAnimationProfile/);
-  assert.match(battle, /this\.load\.image\(asset\.textureKey, asset\.path\)/);
+  assert.match(battle, /this\.load\.image\(monsterTextureKey, entry\.path\)/);
 });
 
 test("generic monster rendering uses the uploaded Studio facing configuration", () => {
