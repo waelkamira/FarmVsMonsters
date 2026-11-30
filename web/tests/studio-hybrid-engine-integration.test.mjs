@@ -36,7 +36,8 @@ test("skeletal attack and hurt hitboxes participate in battle collision", () => 
 
 test("Studio Sprite Sheet rendering remains the fallback when a rig cannot render", () => {
   assert.ok(battleScene.includes("if (!rigRendered && this.textures.exists(textureKey))"));
-  assert.ok(battleScene.includes("const monster01Sprite = studioRig ? null"));\n  assert.ok(battleScene.includes("this.add.image(0, 0, customMonsterTexture)"));
+  assert.ok(battleScene.includes("const monster01Sprite = studioRig ? null"));
+  assert.ok(battleScene.includes("this.add.image(0, 0, customMonsterTexture)"));
   assert.ok(battleScene.includes("preserving Sprite Sheet fallback"));
 });
 
