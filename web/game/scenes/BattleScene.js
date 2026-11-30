@@ -90,7 +90,6 @@ export default class BattleScene extends Scene {
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
     // FarmVsMonsters top HUD artwork. Energy is represented by a neutral glyph;
     // no plant artwork is bundled into the currency counter.
-    this.load.image("hud-currency-frame", "/assets/items/ui/Mushroom currency counter frame.png");
     this.load.image("hud-wave-frame", "/assets/items/ui/Wooden attack-wave progress bar frame.png");
     this.load.image("hud-wave-fill", "/assets/items/ui/Golden-orange progress fill segment.png");
     this.load.image("hud-wave-marker", "/assets/items/ui/Small wave progress marker.png");
@@ -100,7 +99,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-settings-button", "/assets/items/ui/Round wooden settings button with golden gear.png");
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
-    this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
     this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
@@ -891,11 +889,9 @@ export default class BattleScene extends Scene {
 
     // Mushroom energy counter: use the new carved-wood frame and keep
     // the live energy number as text so it remains crisp at every resolution.
-    this.mushroomBank = this.add.container(83, 31).setDepth(43);
-    const mushroomFrame = this.textures.exists("hud-currency-frame")
-      ? this.add.image(0, 0, "hud-currency-frame").setDisplaySize(150, 58)
-      : this.add.rectangle(0, 0, 150, 58, 0x4d713e, 0.9).setStrokeStyle(2, 0xf0d58c, 1);
-    const mushroomIcon = this.add.text(-48, 0, "✦", { fontFamily: "Arial", fontSize: "27px", color: "#fff2a8" }).setOrigin(0.5);
+    this.energyBank = this.add.container(83, 31).setDepth(43);
+    const energyFrame = this.add.rectangle(0, 0, 150, 58, 0x4d713e, 0.9).setStrokeStyle(2, 0xf0d58c, 1);
+    const energyIcon = this.add.text(-48, 0, "✦", { fontFamily: "Arial", fontSize: "27px", color: "#fff2a8" }).setOrigin(0.5);
     this.energyValueText = this.add.text(15, 0, String(this.energy), {
       fontFamily: "Arial", fontSize: "20px", color: "#fff2a8", fontStyle: "bold",
       stroke: "#39240f", strokeThickness: 3, resolution: 2
@@ -3080,31 +3076,6 @@ export default class BattleScene extends Scene {
     burst.add([ring, core, ...shards]);
     this.tweens.add({ targets: burst, scale: 1.8, alpha: 0, duration: 320, ease: "Cubic.easeOut", onComplete: () => burst.destroy() });
   }
-
-  createProjectileImpact(x, y, plantType = "pineapple", customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.impact;
-    const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
-  }
-
-  createProjectileTrail(x, y, plantType = "pineapple", customTint = null) {
-    const effectId = getPlantVFXProfile(plantType)?.trail;
-    const tint = Number.isInteger(customTint) ? customTint : null;
-    if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
-    const fallbackTint = tint ?? getProjectileVFXProfile(plantType)?.tint ?? 0xffc247;
-    const spark = this.add.circle(x, y, PhaserMath.Between(2, 4), fallbackTint, 0.72).setDepth(14);
-    this.tweens.add({
-      targets: spark,
-      x: x - PhaserMath.Between(5, 12),
-      y: y + PhaserMath.Between(-5, 5),
-      alpha: 0,
-      scale: 0.15,
-      duration: 210,
-      ease: "Sine.easeOut",
-      onComplete: () => spark.destroy()
-    });
-  }
-
 
   createFootstepDust(x, y, scale = 1) {
     const puff = this.add.container(x, y).setDepth(12);
