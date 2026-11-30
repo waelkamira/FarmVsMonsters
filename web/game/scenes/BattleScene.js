@@ -18,6 +18,8 @@ import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProject
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
+import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
+import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -166,6 +168,10 @@ export default class BattleScene extends Scene {
           ? catalog.assets.filter(asset => asset?.type === "plant" && (asset.status === "testing" || asset.status === "draft"))
           : [];
         const variant = catalogKey === "studio-test-catalog" ? "testing" : "published";
+        if (!this.fxKitAtlasQueued && entries.some((entry) => entry.fxProfile?.profile?.projectile?.source === "frame")) {
+          this.fxKitAtlasQueued = true;
+          this.load.atlas("fxkit-sample-atlas", "/api/fx-kit/sample-atlas", "/fx-kit/data/atlas.json");
+        }
         for (const entry of entries) {
           if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
               typeof entry.path !== "string" || !(entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview="))) continue;
@@ -181,6 +187,12 @@ export default class BattleScene extends Scene {
             clearStudioTexture(projectileTextureKey);
             clearStudioAnimation("studio-projectile-" + entry.id);
             this.load.image(projectileTextureKey, entry.combat.projectile.path);
+          }
+          const fxProjectile = entry.fxProfile?.profile?.projectile;
+          if (fxProjectile?.source === "custom" && typeof fxProjectile.custom === "string" && /^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(fxProjectile.custom)) {
+            const fxProjectileTextureKey = "studio-fx-projectile-" + variant + "-" + entry.id;
+            clearStudioTexture(fxProjectileTextureKey);
+            this.load.image(fxProjectileTextureKey, fxProjectile.custom);
           }
         }
       });
@@ -354,6 +366,7 @@ export default class BattleScene extends Scene {
         // Older or malformed catalog entries retain a safe first-frame idle and full-sheet attack.
         plant.animationProfile = createStudioAnimationProfile(null, Math.min(100, frameCount));
       }
+      plant.animationProfile = applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline);
       if (plant.spriteSheet && frameCount > 0 && this.registerStudioGridSheet(textureKey, plant.rows, plant.columns)) {
         const clips = [
           ["idle", plant.animationProfile.idle],
@@ -412,7 +425,10 @@ export default class BattleScene extends Scene {
         try {
           const monsterProfile = createStudioMonsterProfile(entry.monsterProfile);
           const frameCount = Math.max(1, Number(entry.frameCount) || ((Number(entry.rows) || 1) * (Number(entry.columns) || 1)));
-          const animationProfile = createStudioAnimationProfile(entry.animationProfile, frameCount);
+          const animationProfile = applyFxKitTimelineToAnimationProfile(
+            createStudioAnimationProfile(entry.animationProfile, frameCount),
+            entry.fxProfile?.profile?.timeline
+          );
           const variant = testOnly ? "testing" : "published";
           studioMonsterMap.set(entry.id, {
             ...entry,
@@ -2728,6 +2744,70 @@ export default class BattleScene extends Scene {
     return this.drawStudioCatalogPlant(studioPlant, x, y, row);
   }
 
+  applyFxKitRootMotion(entity, asset, deltaMs = 0, amplitude = 0.25) {
+    const target = entity?.view;
+    const move = asset?.fxProfile?.profile?.move;
+    if (!target?.active || !move) return;
+    let state = entity.fxKitRootMotion;
+    if (!state || state.target !== target) {
+      const base = { rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
+      state = entity.fxKitRootMotion = {
+        target, phase: 0, base,
+        referenceHeight: Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * Math.abs(base.scaleY || 1))
+      };
+    }
+    state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
+    const offset = moveOffsets(move, state.phase, Math.max(0, Math.min(1.6, amplitude)));
+    const worldX = Number.isFinite(entity.x) ? entity.x : target.x;
+    const worldY = Number.isFinite(entity.y) ? entity.y : target.y;
+    target.setPosition(worldX + offset.x * state.referenceHeight, worldY + offset.y * state.referenceHeight);
+    target.setRotation(state.base.rotation + offset.r * Math.PI / 180);
+    target.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
+  }
+
+  playFxKitAttackPose(target, tuning, referenceHeight = 100) {
+    if (!target?.active || !Array.isArray(tuning?.keys) || tuning.keys.length < 2 || !tuning.durationMs) return null;
+    const base = { x: target.x, y: target.y, rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
+    const token = (target.__fxKitAttackPoseToken || 0) + 1;
+    target.__fxKitAttackPoseToken = token;
+    return this.tweens.addCounter({
+      from: 0, to: 1, duration: tuning.durationMs, ease: "Linear",
+      onUpdate: (tween) => {
+        if (!target.active || target.__fxKitAttackPoseToken !== token) return;
+        const pose = scalePose(sampleKeys(tuning.keys, tween.getValue()), tuning.power);
+        target.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+        target.setRotation(base.rotation + pose.r * Math.PI / 180);
+        target.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+      },
+      onComplete: () => {
+        if (target.active && target.__fxKitAttackPoseToken === token) {
+          target.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+        }
+      }
+    });
+  }
+
+  applyFxKitPlantIdleMotion(plant, sprite, deltaMs = 0) {
+    const move = plant?.studioPlant?.fxProfile?.profile?.move;
+    if (!move || !sprite?.active) return;
+    let state = plant.fxKitMotion;
+    if (!state || state.sprite !== sprite) {
+      state = plant.fxKitMotion = {
+        sprite,
+        phase: 0,
+        base: { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY },
+        referenceHeight: Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100)
+      };
+    }
+    state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
+    const amplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
+    const offset = moveOffsets(move, state.phase, amplitude);
+    const height = state.referenceHeight;
+    sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
+    sprite.setRotation(state.base.rotation + offset.r * Math.PI / 180);
+    sprite.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
+  }
+
   updatePlantIdleMotion(plant, deltaMs = 0) {
     if (!plant?.alive || !plant.view?.active) return;
 
@@ -2739,6 +2819,7 @@ export default class BattleScene extends Scene {
       if (skeletalRig) {
         const idleClip = resolveSkeletalIdleClip(skeletalRig.profile);
         if (idleClip && skeletalRig._activeClipId !== idleClip.id) this.playStudioSkeletalRig(skeletalRig, idleClip.id);
+        this.applyFxKitRootMotion(plant, studioPlant, deltaMs, Number(studioPlant.fxProfile?.profile?.move?.idleAmp ?? 0.25));
         return;
       }
       const sprite = plant.view.list?.find((child) =>
@@ -2750,10 +2831,12 @@ export default class BattleScene extends Scene {
         if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey) {
           sprite.play(idleKey);
         }
+        this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
         return;
       }
       const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
       if (sprite.frame?.name !== idleFrame) sprite.setFrame(idleFrame);
+      this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
       return;
     }
 
@@ -2814,6 +2897,10 @@ export default class BattleScene extends Scene {
         if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
           if (plant.studioAttacking) continue;
           plant.studioAttacking = true;
+          const attackTuning = resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile);
+          if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+          const rigHeight = Math.max(32, (Number(plant.studioPlant.rigProfile?.canvas?.height) || 160) * Math.abs(plant.view.scaleY || 1));
+          this.playFxKitAttackPose(plant.view, attackTuning, rigHeight);
           this.playStudioSkeletalRig(skeletalRig, "attack", () => {
             const idle = resolveSkeletalIdleClip(skeletalRig.profile);
             if (idle) this.playStudioSkeletalRig(skeletalRig, idle.id);
@@ -2904,11 +2991,46 @@ export default class BattleScene extends Scene {
       } else if (sprite?.active && this.anims.exists(animationKey)) {
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
+        const attackTuning = resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile);
+        if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+        let projectileFired = false;
+        const fireProjectile = () => {
+          if (projectileFired) return;
+          projectileFired = true;
+          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+        };
+        const fireTimer = attackTuning.durationMs && Number.isFinite(attackTuning.fireAt)
+          ? this.time.delayedCall(attackTuning.durationMs * attackTuning.fireAt, fireProjectile)
+          : null;
         sprite.play(animationKey);
+        const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
+        if (attackTuning.durationMs && baseAnimationDuration > 0) {
+          sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
+        }
+        if (Array.isArray(attackTuning.keys) && attackTuning.keys.length > 1 && attackTuning.durationMs) {
+          const base = { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY };
+          const referenceHeight = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+          this.tweens.addCounter({
+            from: 0, to: 1, duration: attackTuning.durationMs, ease: "Linear",
+            onUpdate: (tween) => {
+              if (!sprite.active) return;
+              const pose = scalePose(sampleKeys(attackTuning.keys, tween.getValue()), attackTuning.power);
+              sprite.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+              sprite.setRotation(base.rotation + pose.r * Math.PI / 180);
+              sprite.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+            },
+            onComplete: () => {
+              if (!sprite.active) return;
+              sprite.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+            }
+          });
+        }
         sprite.once("animationcomplete", () => {
+          if (sprite.anims) sprite.anims.timeScale = 1;
           if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else sprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
           plant.studioThrowing = false;
-          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+          fireTimer?.remove(false);
+          fireProjectile();
         });
       } else this.fireThornProjectile(plant, target);
       return;
@@ -2936,19 +3058,32 @@ export default class BattleScene extends Scene {
       const launchOffsetX = launchPoint.x - laneOrigin.x;
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
-      const textureKey = plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
-      if (this.textures.exists(textureKey)) {
+      const fxProfile = plant.studioPlant.fxProfile?.profile || {};
+      const fxProjectile = fxProfile.projectile || {};
+      const fxAttack = resolveFxKitAttackRuntime(fxProfile);
+      const fxPowerScale = Math.max(0.25, Math.min(2.5, fxAttack.power));
+      const customFxTextureKey = ["studio-fx-projectile-published-" + plant.studioPlant.id, "studio-fx-projectile-testing-" + plant.studioPlant.id].find((key) => this.textures.exists(key));
+      const useFrameAtlas = fxProjectile.source === "frame" && Boolean(fxProjectile.frame) &&
+        this.textures.exists("fxkit-sample-atlas") && Boolean(this.textures.getFrame("fxkit-sample-atlas", fxProjectile.frame));
+      const textureKey = fxProjectile.source === "custom" && customFxTextureKey
+        ? customFxTextureKey
+        : useFrameAtlas ? "fxkit-sample-atlas"
+        : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
+      if (fxProjectile.source !== "none" && this.textures.exists(textureKey)) {
         const projectile = plant.studioPlant.combat.projectile || {};
-        const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
-        const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
+        const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
+        const selectedFrame = useFrameAtlas ? fxProjectile.frame : hasFrames ? "0" : undefined;
+        const sprite = this.add.sprite(0, 0, textureKey, selectedFrame);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+        const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
+        const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
         view.add(sprite);
-      } else {
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
+      } else if (fxProjectile.source !== "none") {
+        const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
+        const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale));
         view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
       }
       const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
@@ -2958,18 +3093,26 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
-        launchOffsetX, launchOffsetY, speed: profile.projectileSpeed,
+        launchOffsetX, launchOffsetY,
+        speed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)) * fxPowerScale,
         projectileTrajectoryType: profile.projectileTrajectoryType || "arc",
-        projectileCurveX: Number(profile.projectileCurveX) || 0, projectileCurveY: Number(profile.projectileCurveY) || 110,
+        projectileCurveX: Number(profile.projectileCurveX) || 0,
+        projectileCurveY: fxProjectile.arc != null
+          ? Math.max(0, Math.min(1, Number(fxProjectile.arc))) * 220
+          : fxAttack.arc != null && (!Number(profile.projectileCurveY) || Number(profile.projectileCurveY) === 110)
+            ? fxAttack.arc * 220
+            : (Number(profile.projectileCurveY) || 110),
         projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0, projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
         projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
         projectileRotationMode: profile.projectileRotationMode || "auto",
         projectileRotation: Number(profile.projectileRotation) || 0,
+        projectileSpin: Number(fxProjectile.spin) || 0,
         projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
         projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
         projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
         damage: profile.damage, freeze: false, freezeDurationMs: 0,
-        collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
+        collisionRadius: profile.projectileCollisionRadius,
+        dropSpeed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)) * fxPowerScale * 1.5,
         projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
         dropPhase: "horizontal", alive: true, trailTimer: 0,
         plantType: plant.type, studioPlantId: plant.studioPlant.id
@@ -3063,15 +3206,118 @@ export default class BattleScene extends Scene {
     return asset?.effectAnchors || {};
   }
 
+  fxKitAssetForTarget(point, plantType = "") {
+    const view = point?.view;
+    const plantId = view?.getData?.("studioPlantId");
+    const monsterId = view?.getData?.("studioMonsterId");
+    if (monsterId) return this.studioMonstersById?.[monsterId] || null;
+    if (plantId) return this.studioPlantsByType?.[canonicalPlantId(plantId)] || null;
+    if (plantType) return this.studioPlantsByType?.[canonicalPlantId(plantType)] || null;
+    return null;
+  }
+
+  playFxKitProfileEffect(asset, channel, point = {}) {
+    const profile = asset?.fxProfile?.profile;
+    if (!profile || !this.effectDirector) return false;
+    const view = point.view;
+    const sprite = view?.list?.find((child) =>
+      child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
+    ) || view?.list?.find((child) => child?.active && child.anims);
+    const frameWidth = Math.max(1, Number(sprite?.frame?.realWidth || sprite?.width) || Number(asset.rigProfile?.canvas?.width) || 160);
+    const frameHeight = Math.max(1, Number(sprite?.frame?.realHeight || sprite?.height) || Number(asset.rigProfile?.canvas?.height) || 160);
+    const scaleX = Math.abs((Number(sprite?.scaleX) || 1) * (Number(view?.scaleX) || 1));
+    const scaleY = Math.abs((Number(sprite?.scaleY) || 1) * (Number(view?.scaleY) || 0.5));
+    const originX = Number.isFinite(sprite?.originX) ? sprite.originX : 0.5;
+    const originY = Number.isFinite(sprite?.originY) ? sprite.originY : 1;
+    let x = point.x, y = point.y;
+    if (view?.active && channel === "fire" && Number.isFinite(profile.muzzle?.x) && Number.isFinite(profile.muzzle?.y)) {
+      x = view.x + (profile.muzzle.x - originX * frameWidth) * scaleX;
+      y = view.y + (profile.muzzle.y - originY * frameHeight) * scaleY;
+    } else if (view?.active && channel === "dust") {
+      const dust = profile.dust || {};
+      const anchorX = Number.isFinite(dust.ax) ? dust.ax : originX;
+      const anchorY = Number.isFinite(dust.ay) ? dust.ay : originY;
+      x = view.x + (anchorX - originX) * frameWidth * scaleX;
+      y = view.y + (anchorY - originY) * frameHeight * scaleY;
+    }
+    const height = Math.max(32, frameHeight * scaleY);
+    if (channel === "hit" && Number(profile.hit?.shake) > 0) {
+      this.cameras.main.shake(140, Math.max(0, Math.min(0.03, Number(profile.hit.shake))));
+    }
+    if (channel === "hit" && sprite?.active && Number(profile.hit?.knockback) > 0) {
+      const base = { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY };
+      const referenceHeight = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+      this.tweens.addCounter({
+        from: 0, to: 1, duration: 260, ease: "Linear",
+        onUpdate: (tween) => {
+          if (!sprite.active) return;
+          const pose = scalePose(sampleKeys(HIT_KEYS, tween.getValue()), Math.max(0, Math.min(3, Number(profile.hit.knockback))));
+          sprite.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+          sprite.setRotation(base.rotation + pose.r * Math.PI / 180);
+          sprite.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+        },
+        onComplete: () => {
+          if (sprite.active) sprite.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+        }
+      });
+    }
+    return playFxKitProfileEffect(this.effectDirector, profile, channel, {
+      ...point, x, y,
+      depth: Number.isFinite(point.depth) ? point.depth : (Number(view?.depth) || 0) + 1,
+      facing: point.facing === -1 ? -1 : 1,
+      height, assetId: asset.id
+    });
+  }
+
   playEffects(effectIds, trigger, point, extra = {}) {
-    if (!this.effectDirector || !effectIds?.length || !point) return;
+    if (!this.effectDirector || !point) return;
+    const fxAsset = this.fxKitAssetForTarget(point);
+    if (trigger === "fire") this.playFxKitProfileEffect(fxAsset, "fire", { ...point, ...extra });
+    if (trigger === "damaged" || trigger === "hit") this.playFxKitProfileEffect(fxAsset, "hit", { ...point, ...extra });
+    if (trigger === "death") this.playFxKitProfileEffect(fxAsset, "death", { ...point, ...extra });
+    if (!effectIds?.length) return;
     this.applyCharacterStateFromEffects(effectIds, trigger, point);
     const depth = Number.isFinite(point.depth) ? point.depth : (Number(point.view?.depth) || 0) + 1;
     this.effectDirector.playAssigned(effectIds, trigger, { ...point, ...extra, depth, effectAnchors: this.effectAnchorsForTarget(point) });
   }
 
   startEntityEffects(entity, effectIds, view, facing = 1) {
-    if (!this.effectDirector || !effectIds?.length) return;
+    if (!this.effectDirector) return;
+    const asset = this.fxKitAssetForTarget({ view });
+    const smoke = asset?.fxProfile?.profile?.smoke;
+    if (smoke?.enabled && Array.isArray(smoke.emitters) && smoke.emitters.length) {
+      const interval = Math.max(80, 1000 / Math.max(1, Math.min(24, Number(smoke.rate) || 1)));
+      const idleFactor = Math.max(0.05, Math.min(1, Number(smoke.idleFactor ?? 0.35)));
+      const event = this.time.addEvent({
+        delay: interval,
+        loop: true,
+        callback: () => {
+          if (!entity?.alive || !view?.active) { event.remove(); return; }
+          const isIdle = asset?.type === "plant" || entity.isEating || entity.isEatingIce;
+          if (isIdle && Math.random() > idleFactor) return;
+          const sprite = view.list?.find((child) =>
+            child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
+          ) || view.list?.find((child) => child?.active && child.anims);
+          const frameWidth = Math.max(1, Number(sprite?.frame?.realWidth || sprite?.width) || Number(asset.rigProfile?.canvas?.width) || 160);
+          const frameHeight = Math.max(1, Number(sprite?.frame?.realHeight || sprite?.height) || Number(asset.rigProfile?.canvas?.height) || 160);
+          const scaleX = Math.abs((Number(sprite?.scaleX) || 1) * (Number(view.scaleX) || 0.5));
+          const scaleY = Math.abs((Number(sprite?.scaleY) || 1) * (Number(view.scaleY) || 0.5));
+          const originX = Number.isFinite(sprite?.originX) ? sprite.originX : 0.5;
+          const originY = Number.isFinite(sprite?.originY) ? sprite.originY : 1;
+          const height = Math.max(32, frameHeight * scaleY);
+          for (const emitter of smoke.emitters.slice(0, 6)) {
+            const localX = (Number(emitter.x ?? 0.5) - originX) * frameWidth * scaleX;
+            const localY = (Number(emitter.y ?? 0.8) - originY) * frameHeight * scaleY;
+            const angle = Number(view.rotation) || 0;
+            const x = view.x + localX * Math.cos(angle) - localY * Math.sin(angle);
+            const y = view.y + localX * Math.sin(angle) + localY * Math.cos(angle);
+            this.playFxKitProfileEffect(asset, "smoke", { x, y, view, facing, depth: (Number(view.depth) || 0) + 1, height });
+          }
+        }
+      });
+      view.once?.("destroy", () => event.remove());
+    }
+    if (!effectIds?.length) return;
     this.playEffects(effectIds, "spawn", this.effectPoint(view), { facing });
     this.effectDirector.startAuras(effectIds, () =>
       (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing, depth: (Number(view.depth) || 0) + 1, effectAnchors: this.effectAnchorsForTarget({ view }) } : null));
@@ -3093,12 +3339,16 @@ export default class BattleScene extends Scene {
   }
 
   createProjectileImpact(x, y, plantType = "", customTint = null) {
+    const fxAsset = this.fxKitAssetForTarget(null, plantType);
+    if (this.playFxKitProfileEffect(fxAsset, "impact", { x, y, depth: 25 })) return;
     const effectId = getPlantVFXProfile(plantType)?.impact;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
   }
 
   createProjectileTrail(x, y, plantType = "", customTint = null) {
+    const fxAsset = this.fxKitAssetForTarget(null, plantType);
+    if (this.playFxKitProfileEffect(fxAsset, "trail", { x, y, depth: 14 })) return;
     const effectId = getPlantVFXProfile(plantType)?.trail;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
@@ -3117,7 +3367,8 @@ export default class BattleScene extends Scene {
   }
 
 
-  createFootstepDust(x, y, scale = 1) {
+  createFootstepDust(x, y, scale = 1, fxAsset = null, view = null) {
+    if (this.playFxKitProfileEffect(fxAsset, "dust", { x, y, view, depth: 12, height: Math.max(32, 160 * scale) })) return;
     const puff = this.add.container(x, y).setDepth(12);
     const size = PhaserMath.Between(4, 7) * scale;
     const cloud = this.add.ellipse(0, 0, size * 2.2, size, 0xb99a70, 0.34);
@@ -3215,6 +3466,12 @@ export default class BattleScene extends Scene {
       if (clip && !force && activeId === clip.id) return;
       if (clip) {
         const returnsToIdle = ["attack", "hit"].includes(action);
+        if (action === "attack") {
+          const attackTuning = resolveFxKitAttackRuntime(monster.studioMonster.fxProfile?.profile);
+          if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+          const rigHeight = Math.max(32, (Number(monster.studioMonster.rigProfile?.canvas?.height) || 160) * Math.abs(monster.view?.scaleY || 1));
+          this.playFxKitAttackPose(monster.view, attackTuning, rigHeight);
+        }
         const onComplete = returnsToIdle ? () => {
           if (!monster.alive || (monster.freezeStage || 0) > 0 || rig._activeClipId !== null) return;
           const idle = resolveSkeletalIdleClip(rig.profile);
@@ -3232,7 +3489,36 @@ export default class BattleScene extends Scene {
     if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
     if (this.anims.exists(animationKey)) {
       const currentKey = sprite.anims.currentAnim?.key;
-      if (force || currentKey !== animationKey || !sprite.anims.isPlaying) sprite.play(animationKey);
+      const startAnimation = force || currentKey !== animationKey || !sprite.anims.isPlaying;
+      if (startAnimation) {
+        sprite.play(animationKey);
+        if (key === "monster-01-bite") {
+          const attackTuning = resolveFxKitAttackRuntime(monster.studioMonster.fxProfile?.profile);
+          if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+          const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
+          if (attackTuning.durationMs && baseAnimationDuration > 0) {
+            sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
+          }
+          if (Array.isArray(attackTuning.keys) && attackTuning.keys.length > 1 && attackTuning.durationMs) {
+            const base = { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY };
+            const referenceHeight = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+            this.tweens.addCounter({
+              from: 0, to: 1, duration: attackTuning.durationMs, ease: "Linear",
+              onUpdate: (tween) => {
+                if (!sprite.active) return;
+                const pose = scalePose(sampleKeys(attackTuning.keys, tween.getValue()), attackTuning.power);
+                sprite.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+                sprite.setRotation(base.rotation + pose.r * Math.PI / 180);
+                sprite.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+              },
+              onComplete: () => {
+                if (sprite.active) sprite.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+              }
+            });
+          }
+          sprite.once("animationcomplete", () => { if (sprite.anims) sprite.anims.timeScale = 1; });
+        }
+      }
     } else if (action === "move" && this.anims.exists("studio-monster-" + monster.studioMonster.id + "-idle")) {
       sprite.play("studio-monster-" + monster.studioMonster.id + "-idle");
     } else if (action === "idle" && monster.studioMonster.spriteSheet && monster.studioMonster.frameCount > 1) {
@@ -3464,6 +3750,37 @@ export default class BattleScene extends Scene {
     });
     plant.lastKnockbackAt = this.time.now;
     this.playMonsterLandSound();
+  }
+
+  applyFxKitMonsterMotion(monster, deltaMs = 0) {
+    const asset = monster?.studioMonster;
+    const move = asset?.fxProfile?.profile?.move;
+    if (!asset || !move || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    const idleAmplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
+    const speedFactor = Math.max(0, Math.min(1.6, (Number(monster.speed) || 0) / Math.max(1, Number(move.refSpeed) || 60)));
+    const amplitude = idleAmplitude + (1 - idleAmplitude) * Math.max(0, Math.min(1, speedFactor));
+    if (monster.studioRig) {
+      this.applyFxKitRootMotion(monster, asset, deltaMs, amplitude);
+      return;
+    }
+    const sprite = monster?.monster01Sprite || monster?.view?.list?.find((child) =>
+      child?.active && child.getData?.("studioMonsterSprite")
+    );
+    if (!sprite?.active) return;
+    let state = monster.fxKitMotion;
+    if (!state || state.sprite !== sprite) {
+      state = monster.fxKitMotion = {
+        sprite, phase: 0,
+        base: { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY },
+        referenceHeight: Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100)
+      };
+    }
+    state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
+    const offset = moveOffsets(move, state.phase, amplitude);
+    const height = state.referenceHeight;
+    sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
+    sprite.setRotation(state.base.rotation + offset.r * Math.PI / 180);
+    sprite.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
   }
 
   updateMonsters(dt, delta) {
@@ -3699,7 +4016,7 @@ export default class BattleScene extends Scene {
           this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
             preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
           });
-          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9);
+          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
         }
         monster.isJumping = motion.isJumping;
         monster.jumpCooldown = motion.jumpCooldownMs;
@@ -3710,8 +4027,9 @@ export default class BattleScene extends Scene {
         jumpOffset = motion.jumpOffset;
         movementSpeed *= motion.movementMultiplier;
         if (motion.burstStarted) {
-          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15);
-          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY);
+          const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
+          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15, dustAsset, monster.view);
+          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY, dustAsset, monster.view);
         }
       }
 
@@ -3759,10 +4077,16 @@ export default class BattleScene extends Scene {
           : "monster-01-walk";
         this.playMonster01Animation(monster, movementAnimation);
       }
+      this.applyFxKitMonsterMotion(monster, delta);
+      const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
+      const authoredDustRate = Number(dustAsset?.fxProfile?.profile?.dust?.rate);
+      const dustInterval = Number.isFinite(authoredDustRate) && authoredDustRate > 0
+        ? Math.max(50, 1000 / authoredDustRate)
+        : 155;
       monster.dustTimer -= dt * 1000;
       if (monster.dustTimer <= 0) {
-        this.createFootstepDust(position.x - 9, position.y + 2, monster.view.scaleY);
-        monster.dustTimer = false && monster.burstRemaining > 0 ? 62 : 155;
+        this.createFootstepDust(position.x - 9, position.y + 2, monster.view.scaleY, dustAsset, monster.view);
+        monster.dustTimer = dustInterval;
       }
     }
     this.monsters = this.monsters.filter((m) => m.alive);
@@ -3939,7 +4263,7 @@ export default class BattleScene extends Scene {
       const currentAngle = Number.isFinite(shot.view.rotation) ? shot.view.rotation : targetAngle;
       const angleDelta = Phaser.Math.Angle.Wrap(targetAngle - currentAngle);
       const blend = smoothing <= 0 ? 1 : 1 - Math.exp(-Math.max(0, dt) / (smoothing * 2));
-      shot.view.setRotation(currentAngle + angleDelta * blend);
+      shot.view.setRotation(currentAngle + angleDelta * blend + (Number(shot.projectileSpin) || 0) * Math.max(0, dt) / 1000);
 
       let trailPositionY = projectileY;
 
@@ -4222,7 +4546,7 @@ export default class BattleScene extends Scene {
     }
     this.createMonsterDefeatBurst(monster.x, monster.y, monster.view && monster.view.scaleY);
     this.createMonsterDefeatMotes(monster);
-    this.createFootstepDust(monster.x, monster.y + 18, (monster.view?.scaleY || 1) * 1.25);
+    this.createFootstepDust(monster.x, monster.y + 18, (monster.view?.scaleY || 1) * 1.25, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
     this.vfxManager?.play("dust-puff", monster.x, monster.y + 12, {
       tint: 0xd9c7a5, count: 7, durationMs: 320, endScale: 1.7
     });

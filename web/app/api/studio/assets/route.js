@@ -105,7 +105,7 @@ function releaseAssetFingerprint(asset){
  const identity={
   id:asset?.id,type:asset?.type,revision:asset?.revision||1,path:asset?.path,
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
-  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,
+  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,flipX:asset?.flipX,
   effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations
  };
@@ -536,6 +536,7 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
+ if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
@@ -783,4 +784,42 @@ async function setAssetEffects(id,requested){
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-effects",asset:result.asset,message:result.message});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
+
+// Save the original FX Studio profile on the selected game asset revision.
+async function setAssetFxProfile(id,requested){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
+ if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
+ if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"ملف إعدادات FX غير صالح."},{status:400});
+ const allowed=new Set(["move","dust","smoke","attack","muzzleFx","projectile","hit","muzzle"]);
+ if(Object.keys(requested).some(key=>!allowed.has(key)))return NextResponse.json({error:"يحتوي ملف FX على حقول غير معروفة."},{status:400});
+ let serialized;
+ try{serialized=JSON.stringify(requested);}catch{return NextResponse.json({error:"تعذر قراءة إعدادات FX."},{status:400});}
+ if(serialized.length>250000)return NextResponse.json({error:"حجم إعدادات FX كبير جداً (الحد الأقصى 250 كيلوبايت). استخدم صورة مقذوف مضغوطة."},{status:413});
+ let nodes=0;
+ const inspect=(value,depth=0)=>{
+  nodes++;
+  if(nodes>5000||depth>10)throw new Error("إعدادات FX معقدة أكثر من الحد المسموح.");
+  if(typeof value==="number"&&!Number.isFinite(value))throw new Error("تحتوي إعدادات FX على رقم غير صالح.");
+  if(typeof value==="string"&&value.length>200000)throw new Error("أحد حقول إعدادات FX طويل جداً (200 كيلوبايت كحد أقصى).");
+  if(Array.isArray(value)){if(value.length>128)throw new Error("قائمة إعدادات FX طويلة جداً.");for(const item of value)inspect(item,depth+1);return;}
+  if(value&&typeof value==="object"){for(const [key,item] of Object.entries(value)){if(["__proto__","prototype","constructor"].includes(key))throw new Error("مفتاح غير مسموح في إعدادات FX.");inspect(item,depth+1);}}
+  else if(value!==null&&!["string","number","boolean"].includes(typeof value))throw new Error("نوع قيمة غير مسموح في إعدادات FX.");
+ };
+ try{inspect(requested);}catch(error){return NextResponse.json({error:error.message||"إعدادات FX غير صالحة."},{status:400});}
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
+  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
+  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized)return NextResponse.json({success:true,operation:"set-fx-profile",asset,message:"إعدادات FX لم تتغير."});
+  const now=new Date().toISOString();
+  const updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,registrySha);
+  return NextResponse.json({success:true,operation:"set-fx-profile",asset:updated,message:"تم حفظ إعدادات FX Studio في مسودة الأصل."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات FX Studio."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
