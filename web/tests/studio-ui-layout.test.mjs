@@ -38,6 +38,7 @@ test("Studio exposes local source sync instead of a publish-to-main action", () 
   assert.doesNotMatch(page, /data-testid="studio-publish"/);
   assert.match(page, /onClick=\{syncSourceAssets\}>مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
   assert.match(page, /ترقية المحتوى إلى main تتم لاحقاً عبر Pull Request منفصل/);
+  assert.doesNotMatch(page, /النشر ينشئ طلب PR إلى فرع الإنتاج/);
   assert.match(page, /اختبار الوحش داخل اللعبة/);
   assert.match(css, /\.studio-list \.studio-asset-row>\.studio-asset-actions\{display:flex!important;visibility:visible!important/);
 });
