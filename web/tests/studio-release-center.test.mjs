@@ -25,6 +25,6 @@ test("production release workflow validates exact source, runs tests lint and bu
  assert.match(workflow,/npm run lint/);
  assert.match(workflow,/npm run build/);
  assert.ok(workflow.includes('git push origin "$RELEASE_SHA:refs/heads/main"'));
- assert.match(workflow,/git revert --no-edit/);
+ assert.match(workflow,/git read-tree --reset -u/);
  assert.match(workflow,/gh release create/);
 });
