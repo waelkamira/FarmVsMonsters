@@ -89,7 +89,7 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
         const matchPath = `${path}.${key}`;
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
         const stageRoster = source === "game/data/stageEncounterConfig.json"
-          ? /\\.stages\\.([^.[\\]]+)\\.(plants|monsters)\\[\\d+\\]\\.id$/.exec(matchPath)
+          ? /\.stages\.([^.[\]]+)\.(plants|monsters)\[\d+\]\.id$/.exec(matchPath)
           : null;
         found.push({
           entityId: target, source, path: matchPath,
