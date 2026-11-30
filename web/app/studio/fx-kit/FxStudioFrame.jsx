@@ -94,12 +94,18 @@ export default function FxStudioFrame({ assetId = "" }) {
         const attachment = asset.fxProfile?.profile?.projectileAttachment || null;
         let projectileBitmap = null;
         let projectileAsset = null;
+        let projectileWidth = 0;
+        let projectileHeight = 0;
         if (attachment?.assetId) {
           projectileAsset = (registry.assets || []).find((item) => item.id === attachment.assetId &&
             item.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile") && item.status !== "archived");
           if (projectileAsset?.path) {
             const projectileResponse = await fetch(projectileAsset.previewUrl || projectileAsset.path, { credentials: "same-origin" });
-            if (projectileResponse.ok) projectileBitmap = await createImageBitmap(await projectileResponse.blob());
+            if (projectileResponse.ok) {
+            projectileBitmap = await createImageBitmap(await projectileResponse.blob());
+            projectileWidth = projectileBitmap.width;
+            projectileHeight = projectileBitmap.height;
+          }
           }
         }
         const atlasCanvas = document.createElement("canvas");
@@ -131,14 +137,13 @@ export default function FxStudioFrame({ assetId = "" }) {
             move: "foot", attack: "shoot", flags: [], facing: "right",
             width, height, pivot: { x: 0.5, y: 1 },
             muzzle: { x: Math.round(width * anchor.x), y: Math.round(height * anchor.y) },
-            projectile: projectileFrame ? { frame: projectileFrame, w: projectileAsset.width || 64, h: projectileAsset.height || 32, cx: width + 0, cy: 0, scale: attachment?.scale || 1 } : null,
+            projectile: projectileFrame ? { frame: projectileFrame, w: projectileWidth, h: projectileHeight, cx: width + projectileWidth / 2, cy: projectileHeight / 2, scale: attachment?.scale || 1 } : null,
             fx: []
           }
         };
         const profile = asset.fxProfile?.profile ? structuredClone(asset.fxProfile.profile) : null;
         if (profile && projectileFrame) {
-          profile.projectile = { ...(profile.projectile || {}), source: "sheet", frame: projectileFrame,
-            scale: (Number(profile.projectile?.scale) || 1) * (Number(attachment?.scale) || 1) };
+          profile.projectile = { ...(profile.projectile || {}), source: "sheet", frame: projectileFrame };
         }
         frameRef.current?.contentWindow?.postMessage({
           type: "FVM_FX_STUDIO_LOAD", assetId: asset.id,
