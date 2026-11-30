@@ -174,3 +174,10 @@
 .studio-anchor-mode-controls select{min-width:170px;padding:8px;border:1px solid rgba(181,215,123,.35);border-radius:8px;background:#182b1c;color:#f5edcf;font:inherit}
 .studio-phaser-impact-marker.projectile{background:#45c8e855;border-color:#e8ffff;color:#9cf4ff;box-shadow:0 0 0 3px #162414,0 0 16px #47d9ef}
 .studio-phaser-impact-marker.effect{background:#ffdf4d55;border-color:#fff;color:#ffe36a;box-shadow:0 0 0 3px #162414,0 0 16px #ffe066}
+
+.fx-character-preview-step{display:grid;gap:12px;margin:16px 0;padding:14px;border:1px solid rgba(181,215,123,.28);border-radius:14px;background:rgba(22,39,24,.72)}
+.fx-character-preview-step>label{display:grid;gap:6px;max-width:320px;color:#e8e2c9;font-weight:700}
+.fx-character-preview-step select{min-width:0;padding:9px 11px;border:1px solid rgba(181,215,123,.35);border-radius:9px;background:#182b1c;color:#f5edcf;font:inherit}
+.fx-character-bound-preview{width:min(100%,520px);margin:0 auto}
+.fx-character-bound-preview .studio-character-effect-preview{display:block;width:100%;max-width:360px;height:auto;margin:0 auto;border:1px solid rgba(190,214,145,.24);border-radius:12px;background:#17251a}
+.fx-character-bound-preview>small{color:#cdbb92;line-height:1.7}

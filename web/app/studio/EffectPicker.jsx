@@ -5,17 +5,19 @@ import { useMemo, useState } from "react";
 import { EFFECT_TRIGGERS, MAX_EFFECTS_PER_ASSET, getEffect, listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
 import EffectCard from "./EffectCard.jsx";
 import EffectAnchorEditor from "./EffectAnchorEditor.jsx";
+import CharacterEffectPreview from "./CharacterEffectPreview.jsx";
 import "./effects.css";
 
 /**
  * اختيار تأثيرات لنبتة أو وحش: اضغط على التأثير فيُحفظ ويُطبَّق مباشرة.
  * التأثيرات تجميلية (صورة + صوت) ولا تغيّر قوة الكائن.
  */
-export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, triggerFilter = null, anchorTriggerFilter = null }) {
+export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, showCharacterPreview = false, triggerFilter = null, anchorTriggerFilter = null }) {
   const [selected, setSelected] = useState(() => (Array.isArray(asset.effects) ? asset.effects : []));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
   const [filter, setFilter] = useState("all");
+  const [previewSelection, setPreviewSelection] = useState("");
 
   const kindLabel = asset.type === "monster" ? "الوحش" : "النبتة";
   const allEffects = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
@@ -23,6 +25,8 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, 
   const shown = filter === "all" ? available : available.filter((effect) => effect.trigger === filter);
   const anchorEffects = allEffects.filter((effect) => !anchorTriggerFilter || (Array.isArray(anchorTriggerFilter) ? anchorTriggerFilter.includes(effect.trigger) : effect.trigger === anchorTriggerFilter));
   const locked = asset.status === "archived";
+  const previewEffectId = selected.includes(previewSelection) ? previewSelection : (selected[0] || "");
+  const previewEffect = previewEffectId ? getEffect(previewEffectId) : null;
 
   async function save(next) {
     const previous = selected;
@@ -82,6 +86,14 @@ export default function EffectPicker({ asset, onSaved, showAnchorEditor = true, 
         {saving && <em className="fx-saving">جارٍ الحفظ…</em>}
       </div>
       {message.text && <p className={"fx-message fx-message-" + (message.kind || "info")} role={message.kind === "error" ? "alert" : "status"}>{message.text}</p>}
+      {showCharacterPreview && selected.length > 0 && !saving && previewEffect && <div className="fx-character-preview-step">
+        <label>التأثير المحفوظ للمعاينة
+          <select value={previewEffectId} onChange={(event) => setPreviewSelection(event.target.value)}>
+            {selected.map((id) => { const effect = getEffect(id); return effect ? <option key={id} value={id}>{effect.nameAr}</option> : null; })}
+          </select>
+        </label>
+        <CharacterEffectPreview key={asset.id + "-" + previewEffectId + "-" + (asset.updatedAt || "")} asset={asset} effect={previewEffect}/>
+      </div>}
       {locked && <p className="fx-message fx-message-error">الأصل مؤرشف. استعده أولاً لتعديل تأثيراته.</p>}
 
       <div className="fx-filters" role="tablist" aria-label="تصفية التأثيرات">
