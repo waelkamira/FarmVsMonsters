@@ -56,7 +56,6 @@ import {
   findNextConfiguredMonsterWave,
 } from "../rules/combatSimulation.mjs";
 import {
-  PHASE_ONE_PLANTS,
   PHASE_ONE_FARMER,
   PHASE_ONE_TIMING,
   getMonsterCombatStats,
