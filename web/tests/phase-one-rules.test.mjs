@@ -288,7 +288,7 @@ test("wave transitions include a pausable five-second preparation window without
   assert.match(create, /this\.waveIntermissionMs = 0/);
   assert.match(update, /resolveWaveSpawnStep\(/);
   assert.match(update, /if \(spawnStep\.shouldSpawn && this\.spawnMonster\(this\.spawnedThisWave\)\)/);
-  assert.match(update, /if \(spawnStep\.shouldSpawn\)/);
+  assert.doesNotMatch(update, /if \(spawnStep\.shouldSpawn\) \{/);
   assert.match(update, /this\.spawnMonster\(this\.spawnedThisWave(?:,\s*stageEntry)?\)/);
   assert.match(progress, /this\.waveIntermissionMs = PHASE_ONE_TIMING\.waveIntermissionMs/);
   assert.match(progress, /PHASE_ONE_TIMING\.nextWaveSpawnDelayMs/);
