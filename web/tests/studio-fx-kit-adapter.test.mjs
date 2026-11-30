@@ -17,7 +17,9 @@ test("converts FX Studio motion into the native skeletal rig contract", () => {
 test("supports all supplied attack presets and scales the attack duration", () => {
   for (const preset of Object.keys(FX_KIT_ATTACK_PRESETS)) {
     const rig = convertFxKitProfileToSkeletalRig({ ...base, attackPreset: preset, profile: { attack: { power: 1.5, durScale: 1.2 } } });
-    assert.equal(rig.clips.find((clip) => clip.id === "attack").durationMs, Math.round(FX_KIT_ATTACK_PRESETS[preset].dur * 1.2));
+    const attackClip = rig.clips.find((clip) => clip.id === "attack");
+    assert.equal(attackClip.durationMs, Math.round(FX_KIT_ATTACK_PRESETS[preset].dur * FX_KIT_ATTACK_PRESETS[preset].fireAt * 1.2));
+    assert.equal(attackClip.tracks[0].keyframes.at(-1).timeMs, attackClip.durationMs);
   }
 });
 test("samples idle and move loops in normalized sprite space", () => {
