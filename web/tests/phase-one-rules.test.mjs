@@ -170,21 +170,24 @@ test("Mushroom production always creates a full collectible; the energy cap is a
   assert.match(production, /collectEnergy\(this\.energy, amount\)/);
 });
 
-test("only plants marked as defensive blockers stop monsters in their lane", () => {
+test("only Studio-authored defensive profiles stop monsters in their lane", () => {
   const updateMonsters = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  updateProjectiles(dt) {"));
   assert.match(updateMonsters, /selectLaneBlocker\(/);
-  for (const type of ["pumpkin"]) {
+  const guard = { type: "studio-guard", row: 1, alive: true, studioPlant: { combat: { mode: "blocker" } } };
+  assert.equal(selectLaneBlocker({
+    plants: [{ plant: guard, localX: -1 }],
+    row: 1, monsterLocalX: 0
+  }), guard);
+  for (const mode of ["energy", "projectile", "contact"]) {
     assert.equal(selectLaneBlocker({
-      plants: [{ plant: { type, row: 1, alive: true }, localX: -1 }],
-      row: 1, monsterLocalX: 0
-    }).type, type);
-  }
-  for (const type of ["mushroom", "hazelnut", "pineapple"]) {
-    assert.equal(selectLaneBlocker({
-      plants: [{ plant: { type, row: 1, alive: true }, localX: -1 }],
+      plants: [{ plant: { type: "studio-" + mode, row: 1, alive: true, studioPlant: { combat: { mode } } }, localX: -1 }],
       row: 1, monsterLocalX: 0
     }), null);
   }
+  assert.equal(selectLaneBlocker({
+    plants: [{ plant: { type: "pumpkin", row: 1, alive: true }, localX: -1 }],
+    row: 1, monsterLocalX: 0
+  }), null);
 });
 
 test("the first monster crossing the final line ends the game immediately", () => {
