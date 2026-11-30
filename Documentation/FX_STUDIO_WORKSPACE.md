@@ -13,19 +13,18 @@ The supplied original FX Studio editor is available inside the private Studio at
 ## Selected game-asset workflow
 
 - From a plant or monster asset detail page, open **FX Studio الكامل لهذا الأصل**.
-- Studio reads that asset from the authenticated registry, crops its first sprite-sheet frame for the editor preview, and loads it as the active unit.
-- FX edits are posted back to Studio and saved as `asset.fxProfile` on a new local draft revision. The save indicator confirms the draft write; use the existing Studio repository sync workflow to commit the updated registry to the remote repository.
+- Studio loads the complete source sprite sheet as an atlas and exposes each cell through frame selection. The timeline editor assigns a duration to the selected frame, applies one duration to all frames, supports looped playback, and stores the frame order plus per-frame durations.
+- FX edits and timeline settings are posted back to Studio and saved as `asset.fxProfile` on a new local draft revision. The save indicator confirms the draft write; use the existing Studio repository sync workflow to commit the updated registry to the remote repository.
 - FX profiles are included in asset revision snapshots, restore, cloning, game catalog records, and the source-asset sync fingerprint.
 
 ## Battle runtime integration
 
-The live battle remains owned by FarmVsMonsters' existing Phaser 3.90 systems. The original kit's standalone Unit/FXSystem/ProjectileSystem loop is not started as a second battle loop. Instead, `battleAdapter.mjs` converts saved FX Studio settings into the native pooled `EffectDirector` layer format. BattleScene now consumes authored settings for fire, hit/damaged, death, projectile trail, impact, movement dust, continuous smoke emitters, and custom projectile images. Projectile scale, speed, arc, spin, and no-sprite mode are mapped to the native projectile simulation. This keeps one source of truth for simulation, object pooling, and frame budgeting.
+The live battle remains owned by FarmVsMonsters' existing Phaser 3.90 systems. The original kit's standalone Unit/FXSystem/ProjectileSystem loop is not started as a second battle loop. Instead, `battleAdapter.mjs` converts saved FX Studio settings into the native pooled `EffectDirector` layer format. BattleScene consumes authored fire, hit/damaged, death, projectile trail, impact, movement dust, continuous smoke emitters, and custom projectile images. Advanced dust/smoke/trail alpha, growth, color variance, drift, wobble, depth placement, emitter coordinates, muzzle coordinates, and dust anchors are mapped into the native effect system. Original attack pose curves and movement curves are applied to native plant/monster sprites; authored per-frame timeline durations are applied to native plant and monster idle/attack animation clips. Projectile scale, speed, arc, spin, and no-sprite mode are mapped to the native projectile simulation. This keeps one source of truth for simulation, object pooling, and frame budgeting.
 
 ## Remaining work
 
-- The selected game asset preview currently uses its first sprite-sheet cell. It does not yet expose every animation frame as a separate FX Studio timeline track.
-- Original custom projectile image settings and advanced per-unit data import still need complete mapping to the game's native projectile asset system.
-- The supplied `fx_profiles.json` sample file is not yet installed as a separate game data file; the editor retains its import/export controls, and saved profiles are now stored per game asset in the Studio registry.
-- Complete browser verification and a full production build must pass before this draft PR is ready to merge. Vercel has recently been returning its free-tier deployment-rate-limit error, so a failed Vercel check is not a successful visual verification.
+- Original procedural attack and movement curves are currently applied to native sprite actors; skeletal-rig actors still use their authored rig clips and do not yet blend the FX Kit curves into rig bones.
+- The standalone original `Unit/FXSystem/ProjectileSystem` implementation is preserved for the FX Studio preview and reuse, while live combat intentionally uses the native Phaser runtime rather than running a second independent simulation loop.
+- Complete browser verification and a full production build must pass before this draft PR is ready to merge. Vercel has recently returned its free-tier deployment-rate-limit error, so a failed Vercel check is not a successful visual verification.
 
 These boundaries are intentional and must not be described as completed until implemented and tested.
