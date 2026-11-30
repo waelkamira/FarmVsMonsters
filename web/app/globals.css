@@ -2567,3 +2567,196 @@ body {
   border-radius: 0;
   box-shadow: none;
 }
+
+
+/* Refined Studio-authored plant selection: clean glass and leaf palette. */
+.seed-select-shell {
+  min-height:100svh;
+  padding:clamp(12px,2.4vw,28px);
+  background:
+    radial-gradient(ellipse at 50% 0,rgba(247,247,110,.42),transparent 42%),
+    radial-gradient(ellipse at 12% 90%,rgba(104,179,1,.22),transparent 38%),
+    linear-gradient(145deg,#172d20 0%,#263d29 52%,#13271d 100%);
+}
+.seed-select-topbar {
+  width:min(1180px,100%);
+  margin:0 auto 16px;
+}
+.seed-select-back {
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  min-height:42px;
+  padding:9px 16px;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:14px;
+  background:rgba(255,255,255,.16);
+  color:#f7ffe8;
+  box-shadow:inset 0 1px rgba(255,255,255,.25),0 5px 14px rgba(0,0,0,.18);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  transition:transform .16s ease,background .16s ease;
+}
+.seed-select-back:hover { transform:translateY(-2px);background:rgba(255,255,255,.24); }
+.seed-select-panel {
+  width:min(1180px,100%);
+  padding:clamp(18px,3vw,34px);
+  border:1px solid rgba(255,255,255,.66);
+  border-radius:26px;
+  background:linear-gradient(145deg,rgba(250,248,224,.96),rgba(226,239,197,.92));
+  color:#28450D;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 0 0 5px rgba(255,255,255,.2),0 18px 48px rgba(5,20,8,.38);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.seed-select-kicker { color:#527d22;font-size:11px;letter-spacing:.16em; }
+.seed-select-panel h1 {
+  margin:8px 0 10px;
+  color:#28450D;
+  font-size:clamp(30px,4.2vw,46px);
+  text-shadow:0 1px rgba(255,255,255,.72);
+}
+.seed-select-intro { max-width:720px;margin-bottom:20px;color:#4b6530;font-size:14px;line-height:1.75; }
+.seed-select-status {
+  max-width:680px;
+  padding:12px 16px;
+  border:1px solid rgba(83,126,37,.26);
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(228,241,199,.76));
+  color:#42651f;
+  box-shadow:inset 0 1px rgba(255,255,255,.85),0 5px 14px rgba(47,76,19,.08);
+}
+.seed-select-status strong { color:#28450D; }
+.seed-select-meter { border:1px solid rgba(56,91,19,.28);background:rgba(44,72,17,.14); }
+.seed-select-meter i { background:linear-gradient(90deg,#a8d84b,#68b301); }
+.seed-select-grid { grid-template-columns:repeat(4,minmax(0,1fr));gap:13px; }
+.seed-select-card {
+  min-height:180px;
+  padding:13px 10px 12px;
+  border-radius:18px!important;
+  border:1px solid rgba(255,255,255,.76)!important;
+  background:linear-gradient(180deg,#F7F76E 0%,#68B301 100%)!important;
+  color:#28450D!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 7px 16px rgba(34,68,12,.2)!important;
+}
+.seed-select-card:hover { transform:translateY(-3px);filter:brightness(1.045); }
+.seed-select-card strong,.seed-select-card small { color:#28450D!important; }
+.seed-select-card small { min-height:28px; }
+.seed-select-card.is-selected {
+  border-color:#fff!important;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.76),0 0 0 3px rgba(94,151,35,.44),0 8px 18px rgba(34,68,12,.2)!important;
+}
+.seed-select-card .seed-select-cost {
+  border:1px solid rgba(255,255,255,.5);
+  border-radius:999px;
+  background:rgba(38,68,13,.76);
+  color:#faffdf;
+}
+.seed-select-loadout {
+  margin-top:20px;
+  padding:14px 16px;
+  border:1px solid rgba(83,126,37,.26);
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,255,255,.74),rgba(228,241,199,.68));
+  color:#28450D;
+}
+.seed-select-loadout>strong { color:#527d22; }
+.seed-select-loadout span {
+  border:1px solid rgba(104,179,1,.35);
+  border-radius:999px;
+  background:rgba(247,247,110,.58);
+  color:#35551b;
+}
+.seed-select-notice { color:#8a3d20; }
+.seed-select-actions { justify-content:center;gap:14px;margin-top:22px; }
+.seed-select-secondary,.seed-select-start {
+  min-width:154px;
+  min-height:54px;
+  gap:10px;
+  padding:12px 24px;
+  border:1px solid rgba(255,255,255,.76);
+  border-radius:15px;
+  font-size:15px;
+  font-weight:1000;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 6px 14px rgba(29,55,14,.2);
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+.seed-select-secondary {
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(221,235,194,.9));
+  color:#36551c;
+}
+.seed-select-start {
+  background:linear-gradient(180deg,#F7F76E 0%,#68B301 100%);
+  color:#28450D;
+}
+.seed-select-secondary:hover,.seed-select-start:hover:not(:disabled) {
+  transform:translateY(-3px);filter:brightness(1.045);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 9px 18px rgba(29,55,14,.24);
+}
+.seed-select-secondary:active,.seed-select-start:active:not(:disabled) { transform:translateY(1px); }
+.seed-select-start:disabled { opacity:.48;filter:saturate(.45);cursor:not-allowed; }
+.seed-select-secondary:focus-visible,.seed-select-start:focus-visible { outline:3px solid #477d20;outline-offset:4px; }
+@media(max-width:760px) {
+  .seed-select-shell { padding:10px; }
+  .seed-select-panel { padding:18px 14px;border-radius:20px; }
+  .seed-select-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+  .seed-select-card { min-height:168px; }
+  .seed-select-actions { display:grid;grid-template-columns:1fr 1.35fr; }
+  .seed-select-secondary,.seed-select-start { min-width:0;width:100%;padding-inline:12px; }
+}
+@media(max-width:380px) {
+  .seed-select-actions { grid-template-columns:1fr; }
+}
+
+/* Battle view is constrained to the visible viewport, never a tall page panel. */
+.game-shell-battle-only {
+  width:100%;
+  min-height:100dvh;
+  height:100dvh;
+  max-height:100dvh;
+  padding:0;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  overscroll-behavior:none;
+  background:#101a12;
+}
+.game-shell-battle-only .game-panel {
+  box-sizing:border-box;
+  width:min(100vw,calc(100dvh * 1120 / 680));
+  height:min(100dvh,calc(100vw * 680 / 1120));
+  max-width:100vw;
+  max-height:100dvh;
+  margin:0;
+  padding:0;
+  display:flex;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  overflow:hidden;
+}
+.game-shell-battle-only .phaser-host {
+  width:100%;
+  height:100%;
+  min-height:0;
+  aspect-ratio:auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.game-shell-battle-only .phaser-host canvas {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%;
+  max-height:100%;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  object-fit:contain;
+}
+@media(max-width:700px) {
+  .game-shell-battle-only { padding:0; }
+}
