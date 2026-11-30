@@ -16,6 +16,11 @@ export default function FxStudioFrame({ assetId = "" }) {
     const onMessage = async (event) => {
       if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
       const data = event.data || {};
+      if (data.type === "FVM_FX_STUDIO_READY") {
+        if (assetId) loadAssetRef.current?.();
+        else setMessage("وضع العرض التجريبي: اختر أصلاً من مكتبة Studio لربط المحرر به وحفظ إعداداته.");
+        return;
+      }
       if (data.type === "FVM_FX_PROFILE_ERROR") {
         setMessage(data.message || "تعذر تحميل الأصل.");
         return;
@@ -100,7 +105,7 @@ export default function FxStudioFrame({ assetId = "" }) {
       }
     }
     loadAssetRef.current = loadAsset;
-    if (frame?.contentDocument?.readyState === "complete") loadAsset();
+
     return () => {
       loadAssetRef.current = null;
       active = false;
@@ -114,6 +119,6 @@ export default function FxStudioFrame({ assetId = "" }) {
       <p>{message}</p>
       {assetId && <span data-state={saveState}>{saveState === "saved" ? "تم الحفظ في المسودة" : saveState === "pending" ? "جارٍ الحفظ…" : saveState === "error" ? "تعذر الحفظ" : "مزامنة تلقائية"}</span>}
     </div>
-    <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" onLoad={() => loadAssetRef.current?.()} allow="clipboard-read; clipboard-write" />
+    <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" onLoad={() => {}} allow="clipboard-read; clipboard-write" />
   </section>;
 }
