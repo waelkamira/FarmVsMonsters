@@ -21,7 +21,12 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
   assert.match(page, /role="alertdialog"[^>]*aria-modal="true"/);
   assert.match(page, /storage==="github"\?"\u0637\u0644\u0628 \u0625\u0632\u0627\u0644\u0629/);
   assert.match(page, /\u0633\u062a\u0628\u0642\u0649 \u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0625\u0646\u062a\u0627\u062c/);
-  assert.match(page, /deletePlan\?"confirm-delete":"plan-delete"/);
+  assert.match(page, /async function beginDeleteAsset\(asset\)/);
+  assert.match(page, /operation:"plan-delete"/);
+  assert.match(page, /const operation=local\?"confirm-delete":"delete"/);
+  assert.match(page, /onClick=\{\(\)=>beginDeleteAsset\(a\)\}/);
+  assert.match(page, /deletePlan\?\.canDelete/);
+  assert.doesNotMatch(page, /deletePlan\?"confirm-delete":"plan-delete"/);
   assert.match(css, /\.studio-delete-button/);
   assert.match(css, /\.studio-delete-confirm/);
 });
@@ -31,7 +36,7 @@ test("deletion checks stage references, asset dependents and shared owned paths"
   assert.match(route, /createDeletionPlanToken/);
   assert.match(route, /verifyDeletionPlanToken/);
   assert.match(route, /withFileTransaction/);
-  assert.match(page, /معاينة الاعتماديات/);
+  assert.match(page, /جارٍ تحليل الاعتماديات/);
   assert.match(route, /getStageAssetReferences/);
   assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
   assert.match(route, /await planDeletion\(id/);
