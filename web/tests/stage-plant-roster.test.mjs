@@ -20,9 +20,9 @@ test("different Studio asset IDs are never merged as legacy aliases", () => {
 });
 
 test("different plants can still be added to the same stage", () => {
-  const fern-a = { id: "fern-a", count: 1 };
-  const fern-b = { id: "fern-b", count: 1 };
-  const entries = addStagePlantOnce([fern-a], fern-b);
+  const fernA = { id: "fern-a", count: 1 };
+  const fernB = { id: "fern-b", count: 1 };
+  const entries = addStagePlantOnce([fernA], fernB);
   assert.equal(entries.length, 2);
   assert.equal(hasStagePlant(entries, "fern-b"), true);
 });
