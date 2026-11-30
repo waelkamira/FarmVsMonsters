@@ -19,7 +19,7 @@ import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime } from "../fxkit/battleAdapter.mjs";
-import { sampleKeys, scalePose } from "../fxkit/anim.mjs";
+import { sampleKeys, scalePose, moveOffsets } from "../fxkit/anim.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -2740,6 +2740,26 @@ export default class BattleScene extends Scene {
     return this.drawStudioCatalogPlant(studioPlant, x, y, row);
   }
 
+  applyFxKitPlantIdleMotion(plant, sprite, deltaMs = 0) {
+    const move = plant?.studioPlant?.fxProfile?.profile?.move;
+    if (!move || !sprite?.active) return;
+    let state = plant.fxKitMotion;
+    if (!state || state.sprite !== sprite) {
+      state = plant.fxKitMotion = {
+        sprite,
+        phase: 0,
+        base: { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY }
+      };
+    }
+    state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
+    const amplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
+    const offset = moveOffsets(move, state.phase, amplitude);
+    const height = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+    sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
+    sprite.setRotation(state.base.rotation + offset.r * Math.PI / 180);
+    sprite.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
+  }
+
   updatePlantIdleMotion(plant, deltaMs = 0) {
     if (!plant?.alive || !plant.view?.active) return;
 
@@ -2762,10 +2782,12 @@ export default class BattleScene extends Scene {
         if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey) {
           sprite.play(idleKey);
         }
+        this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
         return;
       }
       const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
       if (sprite.frame?.name !== idleFrame) sprite.setFrame(idleFrame);
+      this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
       return;
     }
 
