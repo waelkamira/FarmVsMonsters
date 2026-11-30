@@ -18,7 +18,7 @@ import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProject
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
-import { playFxKitProfileEffect, resolveFxKitAttackRuntime } from "../fxkit/battleAdapter.mjs";
+import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets } from "../fxkit/anim.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
@@ -366,6 +366,7 @@ export default class BattleScene extends Scene {
         // Older or malformed catalog entries retain a safe first-frame idle and full-sheet attack.
         plant.animationProfile = createStudioAnimationProfile(null, Math.min(100, frameCount));
       }
+      plant.animationProfile = applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline);
       if (plant.spriteSheet && frameCount > 0 && this.registerStudioGridSheet(textureKey, plant.rows, plant.columns)) {
         const clips = [
           ["idle", plant.animationProfile.idle],
@@ -424,7 +425,10 @@ export default class BattleScene extends Scene {
         try {
           const monsterProfile = createStudioMonsterProfile(entry.monsterProfile);
           const frameCount = Math.max(1, Number(entry.frameCount) || ((Number(entry.rows) || 1) * (Number(entry.columns) || 1)));
-          const animationProfile = createStudioAnimationProfile(entry.animationProfile, frameCount);
+          const animationProfile = applyFxKitTimelineToAnimationProfile(
+            createStudioAnimationProfile(entry.animationProfile, frameCount),
+            entry.fxProfile?.profile?.timeline
+          );
           const variant = testOnly ? "testing" : "published";
           studioMonsterMap.set(entry.id, {
             ...entry,
