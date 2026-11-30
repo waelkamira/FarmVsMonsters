@@ -711,3 +711,11 @@
  .fx-kit-live-preview-controls label{grid-column:1/-1}
  .fx-kit-live-preview-stage{height:190px}
 }
+
+/* Full original FX Studio workspace */
+.fx-studio-workspace{min-height:100vh;gap:14px}
+.fx-studio-workspace-info{display:grid;gap:6px;padding:14px 18px}
+.fx-studio-workspace-info b{color:#f0d7a1;font-size:13px}
+.fx-studio-workspace-info p{margin:0;color:#c3c6b3;font-size:12px;line-height:1.7}
+.fx-studio-workspace-frame{display:block;width:100%;height:calc(100vh - 230px);min-height:680px;border:1px solid rgba(220,190,125,.22);border-radius:14px;background:#f4f1ea}
+@media(max-width:700px){.fx-studio-workspace-frame{height:calc(100vh - 300px);min-height:760px;border-radius:10px}}
