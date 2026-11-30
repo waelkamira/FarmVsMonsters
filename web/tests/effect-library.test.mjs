@@ -178,7 +178,8 @@ test("FX Studio previews saved effects on the uploaded character at its saved an
   const preview = fs.readFileSync("app/studio/CharacterEffectPreview.jsx", "utf8");
   const renderer = fs.readFileSync("game/vfx/effects/effectPreview.mjs", "utf8");
   assert.match(picker, /CharacterEffectPreview/);
-  assert.match(picker, /selected.length > 0 && !saving/);
+  assert.match(picker, /showCharacterPreview && selected.length > 0 && !saving/);
+  assert.match(fs.readFileSync("app/fx-studio/FxStudioWorkspace.jsx", "utf8"), /showCharacterPreview/);
   assert.match(preview, /effectAnchors/);
   assert.match(preview, /createEffectPreview/);
   assert.match(renderer, /effectOrigin/);
