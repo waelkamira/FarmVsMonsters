@@ -30,12 +30,14 @@ test("Studio monster profile controls and lifecycle are connected to the asset A
 test("Phaser loads Studio monster catalogs and uses saved profiles for real wave spawns", () => {
   assert.match(battleScene, /studio-published-monster-catalog/);
   assert.match(battleScene, /studio-test-monster-catalog/);
-  assert.match(battleScene, /selectWeightedStudioMonster/);
+  assert.match(battleScene, /this\.stageMonsterEntries = \(this\.stageEncounterConfig\?\.monsters \|\| \[\]\)\.filter/);
+  assert.match(battleScene, /getStageMonsterEntry/);
+  assert.match(battleScene, /if \(!stageEntry\)/);
+  assert.match(battleScene, /const studioMonster = this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null/);
   assert.match(battleScene, /resolveStudioMonsterRuntimeProfile/);
   assert.match(battleScene, /customMonsterTexture/);
-  assert.match(battleScene, /\["move", monster\.animationProfile\.move\]/);
-  assert.match(battleScene, /const animationKey = "studio-monster-" \+ monster\.id \+ "-" \+ clipName/);
   assert.match(battleScene, /studioMonster,/);
+  assert.doesNotMatch(battleScene, /selectWeightedStudioMonster|createMonster01Animations|monster01AnimationsReady/);
 });
 
 test("Unified asset details show the monster combat and animation profiles", () => {
