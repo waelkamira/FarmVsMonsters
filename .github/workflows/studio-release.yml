@@ -1,0 +1,105 @@
+name: Studio Release Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish Studio changes or restore a previous release
+        required: true
+        type: choice
+        options:
+          - publish
+          - rollback
+      source_sha:
+        description: Exact studio/assets commit to publish
+        required: false
+        type: string
+      target_sha:
+        description: Previous release commit to restore
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-production-release
+  cancel-in-progress: false
+
+jobs:
+  validate-and-promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch production and Studio refs
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Resolve immutable release target
+        id: target
+        shell: bash
+        env:
+          OPERATION: ${{ inputs.operation }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TARGET_SHA: ${{ inputs.target_sha }}
+        run: |
+          set -euo pipefail
+          git fetch origin main studio/assets --tags
+          CURRENT_MAIN="$(git rev-parse origin/main)"
+          if [[ "$OPERATION" == "publish" ]]; then
+            [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid source SHA"; exit 1; }
+            CURRENT_SOURCE="$(git rev-parse origin/studio/assets)"
+            [[ "$SOURCE_SHA" == "$CURRENT_SOURCE" ]] || { echo "studio/assets changed after the report was generated. Refresh Release Center."; exit 1; }
+            git cat-file -e "$SOURCE_SHA^{commit}"
+            git merge-base --is-ancestor "$CURRENT_MAIN" "$SOURCE_SHA" || { echo "studio/assets must include the current main history; update the source branch before release."; exit 1; }
+            RELEASE_SHA="$SOURCE_SHA"
+          else
+            [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid rollback target SHA"; exit 1; }
+            git cat-file -e "$TARGET_SHA^{commit}"
+            git merge-base --is-ancestor "$TARGET_SHA" "$CURRENT_MAIN" || { echo "Rollback target is not an ancestor of current production."; exit 1; }
+            [[ "$TARGET_SHA" != "$CURRENT_MAIN" ]] || { echo "Production is already at this release."; exit 1; }
+            git checkout -B rollback-work "$CURRENT_MAIN"
+            git read-tree --reset -u "$TARGET_SHA"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "revert: restore production release $TARGET_SHA"
+            RELEASE_SHA="$(git rev-parse HEAD)"
+          fi
+          git checkout --detach "$RELEASE_SHA"
+          echo "current_main=$CURRENT_MAIN" >> "$GITHUB_OUTPUT"
+          echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "operation=$OPERATION" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+      - name: Run tests
+        working-directory: web
+        run: npm test
+      - name: Run lint
+        working-directory: web
+        run: npm run lint
+      - name: Build production app
+        working-directory: web
+        run: npm run build
+      - name: Promote validated release
+        shell: bash
+        env:
+          OPERATION: ${{ steps.target.outputs.operation }}
+          CURRENT_MAIN: ${{ steps.target.outputs.current_main }}
+          RELEASE_SHA: ${{ steps.target.outputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          [[ "$(git rev-parse origin/main)" == "$CURRENT_MAIN" ]] || { echo "main moved during validation; refusing to overwrite newer production."; exit 1; }
+          if [[ "$OPERATION" == "publish" ]]; then
+            git push origin "$RELEASE_SHA:refs/heads/main"
+          else
+            git push origin "$RELEASE_SHA:refs/heads/main"
+          fi
+          gh release create "studio-release-$GITHUB_RUN_NUMBER" "$RELEASE_SHA" --title "Studio release $GITHUB_RUN_NUMBER" --notes "Operation: $OPERATION\\nValidated by Studio Release Gate run $GITHUB_RUN_ID."
