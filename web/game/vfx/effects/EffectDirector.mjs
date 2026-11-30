@@ -25,6 +25,15 @@ const ADD_BLEND = 1; // Phaser.BlendModes.ADD
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const varyColor = (value, amount = 0) => {
+  const variance = Math.max(0, Math.min(1, Number(amount) || 0)) * 255;
+  if (!variance) return value;
+  const channel = (shift) => Math.max(0, Math.min(255, Math.round(shift)));
+  const r = channel(((value >> 16) & 255) + rand(-variance, variance));
+  const g = channel(((value >> 8) & 255) + rand(-variance, variance));
+  const b = channel((value & 255) + rand(-variance, variance));
+  return (r << 16) | (g << 8) | b;
+};
 
 /** يولّد ملمس أشكال الجسيمات (+ خط المطر) مرة واحدة. يشاركه EffectDirector وAmbientFX. */
 export function ensureEffectTextures(scene, warn = () => {}) {
@@ -256,8 +265,12 @@ export class EffectDirector {
       if (mirror) angle = Math.PI - angle;
       const speed = rand(layer.speed[0], layer.speed[1]);
       const size = rand(layer.size[0], layer.size[1]);
+      const startX = ctx.x + rand(-(layer.originSpreadX || 0), layer.originSpreadX || 0);
+      const startY = ctx.y + rand(-(layer.originSpreadY || 0), layer.originSpreadY || 0);
+      const color = varyColor(pick(layer.colors), layer.colorVar);
       particles.push({
-        sprite: this.#makeSprite(layer.shape, ctx.x, ctx.y, size, pick(layer.colors), layer.additive, depth),
+        sprite: this.#makeSprite(layer.shape, startX, startY, size, color, layer.additive, depth + (layer.depthOffset || 0)),
+        x0: startX, y0: startY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         size,
@@ -269,9 +282,11 @@ export class EffectDirector {
       const s = t * lifeSec;
       for (const p of particles) {
         if (!p.sprite.active) continue;
-        p.sprite.setPosition(ctx.x + p.vx * s, ctx.y + p.vy * s + 0.5 * layer.gravity * s * s);
-        p.sprite.setAlpha(1 - t * t);
-        p.sprite.setScale(p.size * (grows ? 1 + t * 0.9 : 1 - t * 0.45));
+        p.sprite.setPosition(p.x0 + p.vx * s, p.y0 + p.vy * s + 0.5 * layer.gravity * s * s);
+        const alpha = Array.isArray(layer.alpha) ? layer.alpha : [1, 0];
+        const grow = Number.isFinite(layer.grow) ? layer.grow : (grows ? 1.9 : 0.55);
+        p.sprite.setAlpha(alpha[0] + (alpha[1] - alpha[0]) * t);
+        p.sprite.setScale(p.size * (1 + (grow - 1) * t));
         if (p.spin) p.sprite.rotation = p.spin * s;
       }
     }, () => {
@@ -290,11 +305,13 @@ export class EffectDirector {
     for (let i = 0; i < count; i += 1) {
       const size = rand(layer.size[0], layer.size[1]);
       const startX = ctx.x + rand(-layer.spreadX, layer.spreadX);
-      const startY = ctx.y + (layer.down ? -34 : rand(-6, 10));
+      const startY = ctx.y + (layer.down ? -34 : rand(-(layer.jitterY || 6), layer.jitterY || 10));
       particles.push({
-        sprite: this.#makeSprite(layer.shape, startX, startY, size, pick(layer.colors), layer.additive, depth),
+        sprite: this.#makeSprite(layer.shape, startX, startY, size, varyColor(pick(layer.colors), layer.colorVar), layer.additive, depth + (layer.depthOffset || 0)),
         x0: startX, y0: startY, size,
         speed: rand(layer.speed[0], layer.speed[1]),
+        driftX: (layer.driftX || 0) * (ctx.facing === -1 ? -1 : 1),
+        wobble: layer.wobble || 6,
         phase: rand(0, TAU)
       });
     }
@@ -303,9 +320,14 @@ export class EffectDirector {
       const s = t * lifeSec;
       for (const p of particles) {
         if (!p.sprite.active) continue;
-        p.sprite.setPosition(p.x0 + Math.sin(p.phase + s * 5) * 6, p.y0 + dir * p.speed * s);
-        p.sprite.setAlpha(Math.sin(Math.PI * t) * 0.95);
-        p.sprite.setScale(p.size * (1 - t * 0.3));
+        p.sprite.setPosition(p.x0 + p.driftX * s + Math.sin(p.phase + s * 5) * p.wobble, p.y0 + dir * p.speed * s);
+        const alpha = Array.isArray(layer.alpha) ? layer.alpha : [0, 0.95, 0];
+        const alphaValue = alpha.length > 2
+          ? (t < 0.5 ? alpha[0] + (alpha[1] - alpha[0]) * (t * 2) : alpha[1] + (alpha[2] - alpha[1]) * ((t - 0.5) * 2))
+          : alpha[0] + (alpha[1] - alpha[0]) * t;
+        const grow = Number.isFinite(layer.grow) ? layer.grow : 0.7;
+        p.sprite.setAlpha(clamp01(alphaValue));
+        p.sprite.setScale(p.size * (1 + (grow - 1) * t));
       }
     }, () => {
       for (const p of particles) p.sprite.destroy();
