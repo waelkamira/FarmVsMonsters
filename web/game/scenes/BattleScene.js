@@ -3198,40 +3198,24 @@ export default class BattleScene extends Scene {
     );
   }
 
-  createMonster01Animations() {
-    if (!this.textures.exists("monster-01") || !this.registerStudioGridSheet("monster-01", 3, 4)) return false;
-    const sheetFrames = Array.from({ length: 12 }, (_, index) => ({ key: "monster-01", frame: String(index) }));
-    const frameRates = { idle: 6, walk: 10, run: 10, bite: 12, hit: 10, death: 10 };
-    for (const action of ["idle", "walk", "run", "bite", "hit", "death"]) {
-      const key = "monster-01-" + action;
-      if (this.anims.exists(key)) this.anims.remove(key);
-      const loops = ["idle", "walk", "run"].includes(action);
-      this.anims.create({ key, frames: sheetFrames, frameRate: frameRates[action], repeat: loops ? -1 : 0 });
-    }
-    return true;
-  }
-
-  playMonster01Animation(monster, key, force = false) {
-    if (monster?.studioMonster?.rigProfile && monster.studioRig) {
-      const action = key === "monster-01-death" ? "death"
-        : key === "monster-01-hit" ? "hit"
-        : key === "monster-01-bite" ? "attack"
-        : ["monster-01-walk", "monster-01-run"].includes(key) ? "move" : "idle";
-      if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
+  playStudioMonsterAnimation(monster, action, force = false) {
+    if (!monster?.studioMonster) return;
+    if (monster.studioMonster.rigProfile && monster.studioRig) {
       const rig = monster.studioRig;
       const activeId = rig._activeClipId;
+      if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
       const protectedAction = (activeId === "death" && action !== "death")
         || (activeId === "frozen" && !["frozen", "death"].includes(action))
         || ((monster.freezeStage || 0) > 0 && !["frozen", "death"].includes(action))
         || (["attack", "hit"].includes(activeId) && ["idle", "move"].includes(action));
       if (protectedAction && (activeId === "death" || activeId === "frozen" || (monster.freezeStage || 0) > 0 || !force)) return;
-      const clip = rig.profile.clips.find((entry) => entry.id === action)
-        || (action === "hit" ? rig.profile.clips.find((entry) => entry.id === "attack") : null)
+      const clip = rig.profile.clips.find(entry => entry.id === action)
+        || (action === "hit" ? rig.profile.clips.find(entry => entry.id === "attack") : null)
+        || (action === "move" ? rig.profile.clips.find(entry => entry.id === "walk") : null)
         || resolveSkeletalIdleClip(rig.profile);
       if (clip && !force && activeId === clip.id) return;
       if (clip) {
-        const returnsToIdle = ["attack", "hit"].includes(action);
-        const onComplete = returnsToIdle ? () => {
+        const onComplete = ["attack", "hit"].includes(action) ? () => {
           if (!monster.alive || (monster.freezeStage || 0) > 0 || rig._activeClipId !== null) return;
           const idle = resolveSkeletalIdleClip(rig.profile);
           if (idle) this.playStudioSkeletalRig(rig, idle.id);
@@ -3240,28 +3224,21 @@ export default class BattleScene extends Scene {
       }
       return;
     }
-    const sprite = monster && monster.monster01Sprite;
-    if (!sprite || !sprite.active) return;
-    if (monster.studioMonster) {
-      const action = ["monster-01-bite", "monster-01-hit", "monster-01-death"].includes(key) ? "attack" : ["monster-01-walk", "monster-01-run"].includes(key) ? "move" : "idle";
-      const animationKey = "studio-monster-" + monster.studioMonster.id + "-" + action;
-      if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
-      if (this.anims.exists(animationKey)) {
-        const currentKey = sprite.anims.currentAnim?.key;
-        if (force || currentKey !== animationKey || !sprite.anims.isPlaying) sprite.play(animationKey);
-      } else if (action === "move" && this.anims.exists("studio-monster-" + monster.studioMonster.id + "-idle")) {
-        sprite.play("studio-monster-" + monster.studioMonster.id + "-idle");
-      } else if (action === "idle" && monster.studioMonster.spriteSheet && monster.studioMonster.frameCount > 1) {
-        sprite.setFrame(String(monster.studioMonster.animationProfile?.idle?.startFrame ?? 0));
-      }
-      return;
+    const sprite = monster.monster01Sprite;
+    if (!sprite?.active) return;
+    if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
+    const animationKey = "studio-monster-" + monster.studioMonster.id + "-" + action;
+    if (this.anims.exists(animationKey)) {
+      const currentKey = sprite.anims.currentAnim?.key;
+      if (force || currentKey !== animationKey || !sprite.anims.isPlaying) sprite.play(animationKey);
+    } else if (action === "move") {
+      const idleKey = "studio-monster-" + monster.studioMonster.id + "-idle";
+      if (this.anims.exists(idleKey)) sprite.play(idleKey);
+    } else if (action === "idle" && monster.studioMonster.spriteSheet && monster.studioMonster.frameCount > 1) {
+      sprite.setFrame(String(monster.studioMonster.animationProfile?.idle?.startFrame ?? 0));
     }
-    if (!this.monster01AnimationsReady || !this.anims.exists(key)) return;
-    if (!force && monster.hitAnimUntil > this.time.now && key !== "monster-01-hit") return;
-    const currentKey = sprite.anims.currentAnim?.key;
-    if (!force && currentKey === key && sprite.anims.isPlaying) return;
-    sprite.play(key);
   }
+
 
   createMonsterArrivalEffect(spawn, laneGap, archetype) {
     const accent = false ? 0x8fb9ff
