@@ -444,7 +444,7 @@ test("atomic writer preserves uploaded binary asset bytes", async () => {
 });
 
 
-test("source sync carries local stage drafts to studio/assets without changing one-click stage publishing", () => {
+test("source sync carries local stage drafts to studio/assets and stage review never writes production", () => {
   const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /stageConfigChanged/);
