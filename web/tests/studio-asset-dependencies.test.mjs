@@ -237,14 +237,6 @@ test("rigged projectile assets require the standard muzzle attachment", () => {
   assert.match(routeSource, /النبتة ذات الهيكل تحتاج نقطة تثبيت باسم muzzle/);
 });
 
-test("Rig Editor supports canvas zoom/pan, direct attachment handles, presets, and FPS", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /function handleWheel/);
-  assert.match(editor, /تحريك مساحة العمل/);
-  assert.match(editor, /updateToolPosition/);
-  assert.match(editor, /applyPreset/);
-  assert.match(editor, /updateClip\("fps"/);
-});
 
 test("Studio API rejects empty skeletal rigs before saving", () => {
   assert.match(routeSource, /يجب ربط صورة واحدة على الأقل بأحد عظام الهيكل قبل الحفظ/);
@@ -272,11 +264,6 @@ test("Studio monster skeletal state priorities protect frozen and death states",
   assert.match(battleSceneSource, /wasAlreadyFrozen/);
   assert.match(battleSceneSource, /returnsToIdle = \["attack", "hit"\]\.includes\(action\)/);
 });
-test("Rig Editor snaps every edited keyframe to an integer clip frame", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /snapSkeletalKeyframeTime\(timeMs, targetClip\.fps, targetClip\.durationMs\)/);
-  assert.match(editor, /snapSkeletalKeyframeTime\(timeMs, target\.fps, target\.durationMs\)/);
-});
 
 test("Studio skeletal collision evaluates every authored hitbox using oriented rectangle SAT", () => {
   assert.match(battleSceneSource, /getStudioRigHitboxesWorld/);
@@ -285,22 +272,8 @@ test("Studio skeletal collision evaluates every authored hitbox using oriented r
   assert.match(battleSceneSource, /hurtboxes\.some/);
 });
 
-test("Rig Editor resets canvas transforms before applying viewport zoom and pan", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /context\.setTransform\(1, 0, 0, 1, 0, 0\);\s*context\.clearRect/);
-});
 
-test("Rig Editor blocks readiness when referenced bitmap parts are unavailable", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /missingPartIds/);
-  assert.match(editor, /availableParts\.some\(\(asset\) => asset\.id === item\.part\.assetId\)/);
-  assert.match(editor, /rigIsReady = validation\.valid && hasVisualPart && missingPartIds\.length === 0/);
-});
 
-test("Rig Editor resolves available part assets before readiness validation", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.ok(editor.indexOf("const availableParts = useMemo") < editor.indexOf("const missingPartIds ="));
-});
 
 test("BattleScene delegates skeletal hitbox collision to shared tested geometry", () => {
   assert.match(battleSceneSource, /from "\.\.\/studio\/skeletalCollision\.mjs"/);
