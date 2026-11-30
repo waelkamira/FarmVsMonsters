@@ -16,13 +16,15 @@ const profilesData = readFileSync(new URL("../public/fx-kit/data/fx_profiles.jso
 const sourceProfilesData = readFileSync(new URL("../game/fxkit/data/fx_profiles.json", import.meta.url), "utf8");
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
-  assert.ok(studio.includes('href="/studio/fx-kit"'));
+  assert.ok(studio.includes('href="/fx-studio"'));
   assert.ok(page.includes("FxStudioFrame"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
   assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
   assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
   assert.ok(frame.includes("atlasCanvas.getContext"));
-  assert.ok(assetPage.includes("/studio/fx-kit?asset="));
+  assert.ok(assetPage.includes("/fx-studio?asset="));
+  assert.ok(workspace.includes("رفع شخصية جديدة"));
+  assert.ok(workspace.includes("طلب نشر الشخصية"));
 });
 
 test("the original authoring surface keeps all primary controls and profile features", () => {
