@@ -2944,6 +2944,16 @@ export default class BattleScene extends Scene {
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
         const attackTuning = resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile);
+        if (attackTuning.shake > 0) this.cameras.main.shake(140, attackTuning.shake);
+        let projectileFired = false;
+        const fireProjectile = () => {
+          if (projectileFired) return;
+          projectileFired = true;
+          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+        };
+        const fireTimer = attackTuning.durationMs && Number.isFinite(attackTuning.fireAt)
+          ? this.time.delayedCall(attackTuning.durationMs * attackTuning.fireAt, fireProjectile)
+          : null;
         sprite.play(animationKey);
         const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
         if (attackTuning.durationMs && baseAnimationDuration > 0) {
@@ -2971,7 +2981,8 @@ export default class BattleScene extends Scene {
           if (sprite.anims) sprite.anims.timeScale = 1;
           if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else sprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
           plant.studioThrowing = false;
-          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+          fireTimer?.remove(false);
+          fireProjectile();
         });
       } else this.fireThornProjectile(plant, target);
       return;
