@@ -6,61 +6,56 @@ import { dirname, resolve } from "node:path";
 import { STAGE_ONE_PLANTS } from "../game/data/stageOnePlants.mjs";
 import { PLANT_PROJECTILE_DESIGNS } from "../game/data/projectileDesigns.mjs";
 
-
 const here = dirname(fileURLToPath(import.meta.url));
 const publicRoot = resolve(here, "../public");
-const catalogThumb = readFileSync(resolve(here, "../app/components/CatalogThumb.js"), "utf8");
 const battleScene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const storyAssets = JSON.parse(readFileSync(resolve(here, "../game/data/phase-one-story-assets.json"), "utf8"));
-const assetManifest = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-manifest.json"), "utf8"));
-const assetAudit = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-audit.json"), "utf8"));
+const registry = JSON.parse(readFileSync(resolve(here, "../game/data/studioAssetRegistry.json"), "utf8"));
+const encounters = JSON.parse(readFileSync(resolve(here, "../game/data/stageEncounterConfig.json"), "utf8"));
+const plantCatalog = JSON.parse(readFileSync(resolve(here, "../public/assets/studio-plant-catalog.json"), "utf8"));
+const monsterCatalog = JSON.parse(readFileSync(resolve(here, "../public/assets/studio-monster-catalog.json"), "utf8"));
+const manifest = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-manifest.json"), "utf8"));
+const audit = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-audit.json"), "utf8"));
 
 function publicAssetExists(path) {
   return existsSync(resolve(publicRoot, path.replace(/^\//, "")));
 }
 
-test("every plant runtime asset path exists and unimplemented concepts keep only planned paths", () => {
-  for (const plant of STAGE_ONE_PLANTS) {
-    if (plant.assetPath) assert.ok(publicAssetExists(plant.assetPath), plant.id + " runtime art must exist");
-  }
-  const planned = STAGE_ONE_PLANTS.filter((plant) => !plant.implemented && plant.plannedAssetPath);
-  assert.ok(planned.length >= 6);
-  for (const plant of planned) {
-    assert.equal(plant.assetPath, null, plant.id + " must not expose a missing runtime assetPath");
-    assert.equal(publicAssetExists(plant.plannedAssetPath), false, plant.id + " art remains a future design target");
-  }
+test("all experimental plant and monster content is absent from the source-of-truth data", () => {
+  assert.deepEqual(STAGE_ONE_PLANTS, []);
+  assert.deepEqual(PLANT_PROJECTILE_DESIGNS, {});
+  assert.deepEqual(registry.assets, []);
+  assert.deepEqual(plantCatalog.plants, []);
+  assert.deepEqual(monsterCatalog.monsters, []);
+  assert.deepEqual(encounters.stages["1"].plants, []);
+  assert.deepEqual(encounters.stages["1"].monsters, []);
+  assert.equal(encounters.stages["1"].plantsConfigured, true);
+  assert.equal(encounters.stages["1"].monstersConfigured, true);
 });
 
-test("planned plant encyclopedia thumbnails use committed local SVG artwork", () => {
-  const plannedIds = ["pea-shooter", "thorn-wall", "sunflower", "ice-bloom",  "explosive-berry"];
-  for (const id of plannedIds) {
-    const iconPath = "/assets/plant-icons/" + id + ".svg";
-    assert.ok(publicAssetExists(iconPath), "missing committed catalogue icon: " + iconPath);
-    const mappingLine = catalogThumb.split("\n").find((line) => line.includes(iconPath));
-    assert.ok(mappingLine && mappingLine.includes(id), "missing CatalogThumb mapping for " + id);
-  }
-  assert.doesNotMatch(catalogThumb, /plant-icons\/fire-pepper\.svg/);
-  assert.match(catalogThumb, /"fire-pepper":\s*\["1fad1",\s*"Hot pepper"\]/);
+test("all experimental plant, projectile, icon and Monster 01 files are physically removed", () => {
+  const removed = [
+    "/assets/plants/mushroom.png", "/assets/plants/pumpkin.png",
+    "/assets/plants/pineapple-level-1.png", "/assets/plants/pineapple-level-1-bomb.png",
+    "/assets/plants/hazelnut-level-1.png", "/assets/plants/hazelnut-level-1-bomb.png",
+    "/assets/plants/mango-level-1.png", "/assets/plants/mango-level-1-bomb.png",
+    "/assets/plants/Snow-thrower-level-1.png", "/assets/plants/Snow-thrower-bomb-level-1.png",
+    "/assets/plants/bamboo-level-1.png", "/assets/plants/bamboo-throwing-level-1.png",
+    "/assets/plants/corn_monster.png", "/assets/plants/corn_monster.json",
+    "/assets/plants/pepper-flamethrower-level-1.png",
+    "/assets/characters/monsters/01/01.png",
+    "/assets/plant-icons/pea-shooter.svg", "/assets/plant-icons/thorn-wall.svg",
+    "/assets/plant-icons/sunflower.svg", "/assets/plant-icons/ice-bloom.svg",
+    "/assets/plant-icons/explosive-berry.svg", "/assets/plant-icons/pumpkin-guard.svg",
+    "/assets/plant-icons/mushroom.svg"
+  ];
+  for (const path of removed) assert.equal(publicAssetExists(path), false, path + " must be deleted");
+  const preload = battleScene.slice(battleScene.indexOf("  preload() {"), battleScene.indexOf("  create() {"));
+  assert.doesNotMatch(preload, /\/assets\/plants\//);
+  assert.doesNotMatch(preload, /\/assets\/characters\/monsters\/01/);
 });
 
-test("projectile design contracts separate available files from planned future art", () => {
-  for (const [plantId, design] of Object.entries(PLANT_PROJECTILE_DESIGNS)) {
-    if (design.assetPath) assert.ok(publicAssetExists(design.assetPath), plantId + " projectile runtime art must exist");
-    if (design.sourcePlant) assert.ok(publicAssetExists(design.sourcePlant), plantId + " source plant art must exist");
-    if (design.plannedAssetPath) {
-      assert.equal(design.assetPath, null);
-      assert.equal(publicAssetExists(design.plannedAssetPath), false);
-    }
-    if (design.plannedSourcePlant) {
-      assert.equal(design.sourcePlant, null);
-      assert.equal(publicAssetExists(design.plannedSourcePlant), false);
-    }
-  }
-  assert.equal(PLANT_PROJECTILE_DESIGNS.pineapple.implemented, true);
-  assert.ok(publicAssetExists(PLANT_PROJECTILE_DESIGNS.pineapple.assetPath));
-});
-
-test("missing Phase 1 story art remains documented but is not requested by the Phaser loader", () => {
+test("story art remains disabled and is never requested by Phaser", () => {
   assert.equal(storyAssets.runtimeEnabled, false);
   const preload = battleScene.slice(battleScene.indexOf("  preload() {"), battleScene.indexOf("  create() {"));
   for (const asset of storyAssets.assets) {
@@ -71,16 +66,16 @@ test("missing Phase 1 story art remains documented but is not requested by the P
   }
 });
 
-
-test("committed asset manifest contains no missing public files", () => {
-  assert.equal(assetManifest.assetCount, assetManifest.assets.length);
-  assert.equal(assetAudit.assetCount, assetManifest.assetCount);
-  assert.equal(assetAudit.totalBytes, assetManifest.totalBytes);
-  const manifestUrls = new Set(assetManifest.assets.map((asset) => asset.url));
-  for (const asset of assetManifest.assets) {
-    assert.ok(publicAssetExists(asset.url), "manifest points to missing public asset: " + asset.url);
+test("asset manifest and audit totals are synchronized and all grouped files exist", () => {
+  assert.equal(manifest.assetCount, manifest.assets.length);
+  assert.equal(audit.assetCount, manifest.assetCount);
+  assert.equal(audit.totalBytes, manifest.totalBytes);
+  const manifestUrls = new Set(manifest.assets.map((asset) => asset.url));
+  for (const asset of manifest.assets) assert.ok(publicAssetExists(asset.url), "missing asset: " + asset.url);
+  for (const group of Object.values(manifest.groups)) {
+    for (const asset of group) assert.ok(manifestUrls.has(asset.url), "group entry missing from canonical manifest: " + asset.url);
   }
-  for (const group of Object.values(assetManifest.groups)) {
-    for (const asset of group) assert.ok(manifestUrls.has(asset.url), "group contains an asset missing from the canonical manifest: " + asset.url);
-  }
+  const backgroundBytes = manifest.assets.filter((entry) => entry.group === "backgrounds").reduce((sum, entry) => sum + entry.bytes, 0);
+  assert.equal(audit.groups.backgrounds.totalBytes, backgroundBytes);
+  assert.equal(manifest.assets.some((asset) => /plants\/|plant-icons\/|projectiles\/plants\/|characters\/monsters\/01/.test(asset.url)), false);
 });
