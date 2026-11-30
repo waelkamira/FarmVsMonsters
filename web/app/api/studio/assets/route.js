@@ -614,7 +614,7 @@ export async function PATCH(req){
         const deletedBackground=[...closureIds].map(deletedId=>removedRecords.get(deletedId)).find(record=>record?.type==="background"&&stage.background===record.path);
         if(deletedBackground){delete stage.background;changed=true;}
        }
-       if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"\\n");
+       if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"\n");
       }catch(error){if(error.code!=="ENOENT")throw error;}
       for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"]]){
        const target=path.join(root,catalogPath);
