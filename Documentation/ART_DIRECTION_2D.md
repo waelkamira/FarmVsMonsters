@@ -31,15 +31,15 @@ This is an original game. Use the reference for broad visual qualities only; do 
 ## Camera and gameplay readability
 - Battle presentation is a side-view 2D lane/grid layout with clear rows and columns.
 - The farm hub should also use illustrated 2D environments and sprite characters.
-- Use orthographic camera, SpriteRenderer, sorting layers, and 2D colliders.
+- Use the Phaser 3 camera, scene display objects, sprite textures, depth ordering, and input/physics systems.
 - Avoid mixing primitive 3D stand-ins into final gameplay scenes.
 
 ## Technical migration policy
 - Existing economy, progression, crop, animal, production, storage, and market domain logic can be retained where it is presentation-independent.
 - The existing 3D battle controllers and generators are legacy prototypes, not the approved visual target.
-- New battle presentation code should use Physics2D, SpriteRenderer, and 2D-specific grid/placement/combat components.
+- New battle presentation code belongs in the Phaser 3 runtime under `web/`, using Phaser display objects, animations, scene-level grid/placement/combat systems, and the shared Studio data contracts.
 - Do not call the project visually complete until original sprite assets, animation frames, backgrounds, UI art, and effects have been created and reviewed.
-- Unity Editor compilation and Play Mode verification are required before calling the 2D prototype playable.
+- Verify the active Next.js + React + Phaser 3 implementation with focused Node tests, ESLint, a production build, and browser playtesting before calling the game playable.
 
 
 ## Definitive motion constraints

@@ -48,7 +48,7 @@ test("battle consumes configured monster counts, timings, strength and plant lim
 
 test("stage seed selection respects only enabled plants for a configured stage",()=>{
  const selection=read("app/stage/1/select/page.js");
- assert.match(selection,/plantsConfigured/);
+ assert.match(selection,/const stageRosterConfigured = true/);
  assert.match(selection,/entry\.enabled !== false/);
  assert.match(selection,/new URLSearchParams\(window\.location\.search\)\.get\("stage"\)/);
  assert.match(selection,/stages\?\.\[String\(activeStage\)\]/);
@@ -155,7 +155,7 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(selection,/studioPlaytest \? "&studioPlaytest=1" : ""/);
  assert.match(battle,/get\("studioPlaytest"\) === "1"/);
  assert.match(battle,/this\.isStudioPlaytest \|\| unlocked\.has\(type\)/);
- assert.match(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
+ assert.doesNotMatch(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
  assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
  assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
@@ -181,10 +181,11 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(manager,/إظهار للاعب/);
  assert.match(manager,/إبقاء النبتة مقفولة/);
  assert.match(manager,/خلفية المرحلة/);
- assert.match(selection,/const stageRosterConfigured = configuredStage\?\.plantsConfigured === true/);
+ assert.match(selection,/const stageRosterConfigured = true/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(selection,/This plant is locked for this stage/);
- assert.match(battle,/this\.stageEncounterConfig\?\.published === true \|\| this\.isStudioPlaytest \|\| this\.isLocalStagePlaytest/);
+ assert.match(battle,/this\.stageMonsterRosterConfigured = true;/);
+ assert.match(battle,/this\.stagePlantRosterConfigured = true;/);
  assert.match(battle,/entry\.unlocked !== false/);
  assert.match(battle,/stage-background/);
  assert.match(battle,/backgroundKey/);
@@ -306,7 +307,7 @@ test("release submission requires production-ready plant and monster catalog ent
 test("a configured stage unlock flag bypasses campaign progression only for plants assigned and unlocked in that stage",()=>{
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/if \(this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest/);
+ assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest/);
  assert.match(battle,/stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)/);
 });
 
@@ -340,9 +341,20 @@ test("local development battle consumes unpublished stage drafts while productio
  assert.match(api,/if\(driver==="local"\)[\s\S]*localPlaytest:true/);
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
  assert.match(battle,/this\.isLocalStagePlaytest = stageConfigPayload\.localPlaytest === true/);
- assert.match(battle,/this\.stageMonsterRosterConfigured = this\.stageEncounterConfig\?\.monstersConfigured === true[\s\S]*this\.isLocalStagePlaytest/);
- assert.match(battle,/this\.stagePlantRosterConfigured = this\.stageEncounterConfig\?\.plantsConfigured === true[\s\S]*this\.isLocalStagePlaytest/);
+ assert.match(battle,/this\.stageMonsterRosterConfigured = true;/);
+ assert.match(battle,/this\.stagePlantRosterConfigured = true;/);
  assert.match(selection,/const useStageRoster = stageRosterConfigured;/);
+});
+
+test("missing or unpublished stage data never restores built-in plant or monster rosters",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const selection=read("app/stage/1/select/page.js");
+ assert.match(battle,/this\.stageMonsterRosterConfigured = true;/);
+ assert.match(battle,/this\.stagePlantRosterConfigured = true;/);
+ assert.match(selection,/const stageRosterConfigured = true;/);
+ assert.match(selection,/const useStageRoster = stageRosterConfigured;/);
+ assert.doesNotMatch(battle,/PHASE_ONE_WAVE_SIZES|PHASE_ONE_TOTAL_MONSTERS/);
+ assert.doesNotMatch(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
 });
 
 test("the Studio monster registry starts empty and has no Monster 01 asset fallback",()=>{

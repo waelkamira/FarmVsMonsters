@@ -19,7 +19,7 @@ import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 
-// Campaign progression applies only when the current stage has no authoritative plant roster.
+// Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
@@ -31,8 +31,6 @@ import { AmbientFX } from "../vfx/effects/AmbientFX.mjs";
 import { resolveAssignedEffectIds } from "../vfx/effects/effectAssignments.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
 import {
-  PHASE_ONE_WAVE_SIZES,
-  PHASE_ONE_TOTAL_MONSTERS,
   INITIAL_ENERGY,
   MUSHROOM_PICKUP_TTL_MS,
   MUSHROOM_CONFIG,
@@ -267,20 +265,16 @@ export default class BattleScene extends Scene {
     const stageConfigPayload = this.cache.json.get("stage-encounter-config") || {};
     this.isLocalStagePlaytest = stageConfigPayload.localPlaytest === true;
     this.stageEncounterConfig = stageConfigPayload.stages?.[String(this.stageNumber)] || null;
-    this.stageMonsterRosterConfigured = this.stageEncounterConfig?.monstersConfigured === true &&
-      (this.stageEncounterConfig?.published === true || this.isStudioPlaytest || this.isLocalStagePlaytest);
+    // Missing or unpublished stage data is an empty roster, never a request to
+    // restore the retired built-in campaign plants or monster waves.
+    this.stageMonsterRosterConfigured = true;
     this.stageMonsterEntries = (this.stageEncounterConfig?.monsters || []).filter(entry => entry.enabled !== false);
-    this.stageWaveCount = this.stageMonsterRosterConfigured
-      ? Math.max(1, ...this.stageMonsterEntries.map(entry => Math.max(1, Number(entry.wave) || 1)))
-      : PHASE_ONE_WAVE_SIZES.length;
-    this.totalConfiguredMonsters = this.stageMonsterRosterConfigured
-      ? Array.from({ length: this.stageWaveCount }, (_, index) =>
-          this.stageMonsterEntries.filter(entry => Number(entry.wave || 1) === index + 1)
-            .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
-        ).reduce((sum, count) => sum + count, 0)
-      : PHASE_ONE_TOTAL_MONSTERS;
-    this.stagePlantRosterConfigured = this.stageEncounterConfig?.plantsConfigured === true &&
-      (this.stageEncounterConfig?.published === true || this.isStudioPlaytest || this.isLocalStagePlaytest);
+    this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map(entry => Math.max(1, Number(entry.wave) || 1)));
+    this.totalConfiguredMonsters = Array.from({ length: this.stageWaveCount }, (_, index) =>
+      this.stageMonsterEntries.filter(entry => Number(entry.wave || 1) === index + 1)
+        .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
+    ).reduce((sum, count) => sum + count, 0);
+    this.stagePlantRosterConfigured = true;
     this.stagePlantEntries = (this.stageEncounterConfig?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false);
     // Keep every battle VFX subsystem on the same hardware-aware quality budget.
     this.graphicsQuality = detectEffectQuality(this);
@@ -2476,12 +2470,6 @@ export default class BattleScene extends Scene {
       this.setMessage("وصلت إلى الحد الأقصى لهذه النبتة في المرحلة: " + stagePlantEntry.count + ".");
       return;
     }
-    // A configured stage roster is authoritative: its per-stage unlocked flag
-    // replaces campaign progression for this stage, in both preview and release.
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
-      this.setMessage("This plant is locked. Complete its campaign stage to unlock it.");
-      return;
-    }
     const placement = resolvePlantPlacement({
       energy: this.energy,
       plants: this.plants,
@@ -3647,12 +3635,10 @@ export default class BattleScene extends Scene {
   }
 
   getStageWaveSize(wave) {
-    if (!this.stageMonsterRosterConfigured) return PHASE_ONE_WAVE_SIZES[wave - 1] || 0;
     return this.getStageWaveEntries(wave).reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0);
   }
 
   getStageMonsterEntry(spawnIndex = 0) {
-    if (!this.stageMonsterRosterConfigured) return null;
     let offset = Math.max(0, spawnIndex);
     for (const entry of this.getStageWaveEntries(this.wave)) {
       const count = Math.max(1, Number(entry.count) || 1);
