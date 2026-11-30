@@ -12,13 +12,11 @@ import {
   INITIAL_ENERGY,
   MAX_ENERGY,
   MONSTER_KILL_COIN_REWARD,
-  MUSHROOM_PICKUP_TTL_MS,
+  ENERGY_PICKUP_TTL_MS,
   PROGRESSION_STORAGE_KEY,
   normalizeCoins,
   loadSavedCoins,
   saveCoins,
-  PUMPKIN_CONFIG,
-  MUSHROOM_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
@@ -80,19 +78,12 @@ test("campaign stage counts increase by one ordinary monster per stage", () => {
   assert.equal(ordinaryMonsterCountForStage(11), 0);
 });
 
-test("initial energy, plant costs, HP and mushroom production are centralized", () => {
+test("global energy limits and rewards remain separate from Studio plant profiles", () => {
   assert.equal(INITIAL_ENERGY, 150);
   assert.equal(MAX_ENERGY, 300);
   assert.equal(MONSTER_KILL_COIN_REWARD, 8);
-  assert.deepEqual(
-    { cost: PUMPKIN_CONFIG.cost, hp: PUMPKIN_CONFIG.hp },
-    { cost: 75, hp: 520 }
-  );
-  assert.deepEqual(
-    { cost: MUSHROOM_CONFIG.cost, hp: MUSHROOM_CONFIG.hp, energy: MUSHROOM_CONFIG.energy, interval: MUSHROOM_CONFIG.productionInterval },
-    { cost: 50, hp: 85, energy: 15, interval: 12_000 }
-  );
-  assert.equal(MUSHROOM_PICKUP_TTL_MS, 12_000);
+  assert.equal(ENERGY_PICKUP_TTL_MS, 12_000);
+  assert.doesNotMatch(scene, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
 });
 
 
@@ -162,12 +153,15 @@ test("Studio-authored blocker profiles stop monsters and energy pickups expire",
   assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
 });
 
-test("Mushroom production always creates a full collectible; the energy cap is applied at pickup", () => {
-  const mushroomStart = scene.indexOf("spawnMushroomEnergy(plant) {");
-  const production = scene.slice(mushroomStart, scene.indexOf("fireThorn(plant", mushroomStart));
-  assert.match(production, /const amount = MUSHROOM_CONFIG\.energy;/);
-  assert.doesNotMatch(production, /Math\.min\(MUSHROOM_CONFIG\.energy, MAX_ENERGY - this\.energy\)/);
+test("Studio energy plants use their own authored amount and production interval", () => {
+  const updatePlants = scene.slice(scene.indexOf("  updatePlants(delta) {"), scene.indexOf("  spawnStudioEnergy(plant, amount) {"));
+  const production = scene.slice(scene.indexOf("  spawnStudioEnergy(plant, amount) {"), scene.indexOf("  fireThorn(plant, target) {"));
+  assert.match(updatePlants, /studioProfile\?\.mode === "energy"/);
+  assert.match(updatePlants, /studioProfile\.energyIntervalMs/);
+  assert.match(updatePlants, /studioProfile\.energyAmount/);
   assert.match(production, /collectEnergy\(this\.energy, amount\)/);
+  assert.match(production, /ENERGY_PICKUP_TTL_MS/);
+  assert.doesNotMatch(scene, /spawnMushroomEnergy|MUSHROOM_CONFIG|drawEnergyMushroom/);
 });
 
 test("only Studio-authored defensive profiles stop monsters in their lane", () => {
@@ -207,10 +201,10 @@ test("a farmhouse defeat aborts the rest of the current simulation frame", () =>
   assert.match(update, /this\.updateMonsters\(dt, deltaMs\);\s*if \(this\.gameOver\) return;[\s\S]*?this\.updateDepthSorting\(\);/);
 });
 
-test("terminal results clean up pending Mushroom pickups and their expiry timers", () => {
+test("terminal results clean up pending Studio energy pickups and their expiry timers", () => {
   const create = scene.slice(scene.indexOf("  create() {"), scene.indexOf("  drawField() {"));
-  const mushroomStart = scene.indexOf("  spawnMushroomEnergy(plant) {");
-  const production = scene.slice(mushroomStart, scene.indexOf("  fireThorn(plant", mushroomStart));
+  const productionStart = scene.indexOf("  spawnStudioEnergy(plant, amount) {");
+  const production = scene.slice(productionStart, scene.indexOf("  fireThorn(plant", productionStart));
   const endGame = scene.slice(scene.indexOf("  endGame(won) {"), scene.indexOf("  createGameOverButton("));
   assert.match(create, /this\.energyPickups = \[\]/);
   assert.match(production, /this\.energyPickups\.push\(token\)/);
