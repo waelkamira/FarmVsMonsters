@@ -13,6 +13,7 @@ import {getStageAssetReferences} from "../../../../game/studio/stageMonsterRefer
 import {createStudioAnimationProfile} from "../../../../game/studio/animationProfiles.mjs";
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
+import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
 import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
@@ -792,7 +793,7 @@ async function setAssetFxProfile(id,requested){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"ملف إعدادات FX غير صالح."},{status:400});
- const allowed=new Set(["move","dust","smoke","attack","muzzleFx","projectile","hit","muzzle"]);
+ const allowed=new Set(["move","dust","smoke","attack","muzzleFx","projectile","hit","muzzle","projectileAttachment"]);
  if(Object.keys(requested).some(key=>!allowed.has(key)))return NextResponse.json({error:"يحتوي ملف FX على حقول غير معروفة."},{status:400});
  let serialized;
  try{serialized=JSON.stringify(requested);}catch{return NextResponse.json({error:"تعذر قراءة إعدادات FX."},{status:400});}
@@ -814,6 +815,17 @@ async function setAssetFxProfile(id,requested){
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
   if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
+  if(requested.projectileAttachment!=null){
+   const attachment=requested.projectileAttachment;
+   if(!attachment||typeof attachment!=="object"||Array.isArray(attachment))return NextResponse.json({error:"بيانات ربط القذيفة غير صالحة."},{status:400});
+   const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
+   const linked=registry.assets.find(item=>item.id===attachment.assetId&&item.type===expectedType);
+   if(!linked||linked.status==="archived"||!safeAssetPath(linked.path))return NextResponse.json({error:"القذيفة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
+   const point=attachment.anchor;
+   if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return NextResponse.json({error:"موضع إطلاق القذيفة يجب أن يكون بين 0 و100%."},{status:400});
+   if(!Array.isArray(attachment.effects)||attachment.effects.length>4||attachment.effects.some(effectId=>typeof effectId!=="string"||!getEffect(effectId)))return NextResponse.json({error:"تحتوي القذيفة على تأثيرات غير معروفة أو تتجاوز الحد المسموح."},{status:400});
+   if(!Number.isFinite(attachment.scale)||attachment.scale<0.1||attachment.scale>4)return NextResponse.json({error:"حجم القذيفة خارج النطاق المسموح."},{status:400});
+  }
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
   if(JSON.stringify(asset.fxProfile?.profile??null)===serialized)return NextResponse.json({success:true,operation:"set-fx-profile",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
