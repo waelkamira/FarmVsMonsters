@@ -165,7 +165,7 @@ test("Studio-authored blocker profiles stop monsters and energy pickups expire",
 test("Mushroom production always creates a full collectible; the energy cap is applied at pickup", () => {
   const mushroomStart = scene.indexOf("spawnMushroomEnergy(plant) {");
   const production = scene.slice(mushroomStart, scene.indexOf("fireThorn(plant", mushroomStart));
-  assert.match(production, /const amount = MUSHROOM_CONFIG\.energy;/);
+  assert.match(production, /const amount = Number\(plant\.combatConfig\?\.energy\) \|\| 0;/);
   assert.doesNotMatch(production, /Math\.min\(MUSHROOM_CONFIG\.energy, MAX_ENERGY - this\.energy\)/);
   assert.match(production, /collectEnergy\(this\.energy, amount\)/);
 });
