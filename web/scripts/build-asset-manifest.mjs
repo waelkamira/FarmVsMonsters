@@ -60,8 +60,6 @@ async function walk(directory) {
 }
 
 const SPRITESHEET_OVERRIDES = {
-  "plants/pineapple-level-1.png": { key: "pineapple-level-1", type: "spritesheet", frameConfig: { frameWidth: 418, frameHeight: 418, margin: 0, spacing: 0 } },
-  "plants/hazelnut-level-1.png": { key: "hazelnut-level-1", type: "spritesheet", frameConfig: { frameWidth: 341, frameHeight: 341, margin: 0, spacing: 0 } },
   "items/currency/gold-coin.png": { key: "gold-coin", type: "spritesheet", frameConfig: { frameWidth: 170, frameHeight: 170 } },
   "characters/farmer/farmer-run.png": { key: "farmer-run", type: "spritesheet", frameConfig: { frameWidth: 360, frameHeight: 430 } },
   "characters/farmer/farmer-walk.png": { key: "farmer-walk", type: "spritesheet", frameConfig: { frameWidth: 360, frameHeight: 430 } },
@@ -73,7 +71,6 @@ const SPRITESHEET_OVERRIDES = {
   "characters/farmer/farmer-attack.png": { key: "farmer-attack", type: "spritesheet", frameConfig: { frameWidth: 180, frameHeight: 360 } },
   "characters/farmer/farmer-hit.png": { key: "farmer-hit", type: "spritesheet", frameConfig: { frameWidth: 152, frameHeight: 430 } },
   "characters/farmer/farmer-death.png": { key: "farmer-death", type: "spritesheet", frameConfig: { frameWidth: 152, frameHeight: 430 } },
-  "characters/monsters/01/01.png": { key: "monster-01", type: "image" },
 };
 
 function groupFor(relativePath) {
