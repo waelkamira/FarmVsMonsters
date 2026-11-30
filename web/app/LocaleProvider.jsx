@@ -8,16 +8,13 @@ const translations = {
   "The tribe's garden is the last wall between the monsters and the cave home.": "حديقة القبيلة هي خط الدفاع الأخير بين الوحوش وموطن الكهف.",
   "Saved player balance": "رصيد اللاعب المحفوظ", "COINS": "عملة", "GAME PREFERENCES": "تفضيلات اللعبة", "Saved coins": "العملات المحفوظة",
   "New Game": "لعبة جديدة", "How to Play": "طريقة اللعب", "Settings": "الإعدادات", "Credits": "حقوق اللعبة",
-  "5 WAVES": "٥ موجات", "100 MONSTERS": "١٠٠ وحش", "1 FARM TO DEFEND": "مزرعة واحدة للدفاع عنها",
   "A hand-drawn prehistoric world of roots, stone, timber, and wild creatures.": "عالم بدائي مرسوم يدوياً، مليء بالجذور والحجارة والأخشاب والمخلوقات البرية.",
   "Stone age battle arena": "ساحة معركة العصر الحجري",
-  "A prehistoric farm-defense battle. Gather mushroom energy, raise living defenders, and keep the tribe's home safe.": "معركة للدفاع عن مزرعة بدائية. اجمع طاقة الفطر، وازرع المدافعين، واحمِ موطن القبيلة.",
   "GAME PREFERENCES": "تفضيلات اللعبة", "Background music": "موسيقى الخلفية", "Sound effects": "المؤثرات الصوتية",
   "Projectile sounds": "أصوات المقذوفات",
   "Adjust each sound channel independently. Changes are saved in this browser and will be used when the next battle starts.": "اضبط مستوى كل قناة صوتية بشكل مستقل. تُحفظ التغييرات في هذا المتصفح وتُطبّق عند بدء المعركة التالية.",
   "Set a slider to 0% to mute that channel. These preferences use the same browser storage keys as the battle audio controls.": "اضبط شريط الصوت على 0% لكتم القناة. تستخدم هذه التفضيلات مفاتيح التخزين نفسها الخاصة بإعدادات صوت المعركة.",
   "Return to Battle": "العودة إلى المعركة", "Main Menu": "القائمة الرئيسية",
-  "FIELD GUIDE": "دليل الميدان", "Defend the farmhouse and princess through five increasingly difficult monster waves. The first campaign contains 100 monsters across five waves: 10, 15, 20, 25, and 30 monsters.": "دافع عن المزرعة والأميرة خلال خمس موجات تزداد صعوبة. تضم الحملة الأولى ١٠٠ وحش موزعين على خمس موجات: ١٠، ١٥، ٢٠، ٢٥، و٣٠ وحشاً.",
   "1. Choose your plant": "١. اختر نبتتك", "2. Plant and collect": "٢. ازرع واجمع الموارد", "3. Protect the farmhouse": "٣. احمِ المزرعة",
   "4. Emergency club combat": "٤. القتال بالهراوة في الطوارئ", "Controls": "أدوات التحكم",
   "Monsters stop to eat plants blocking their lane. If they break through, they attack the farmhouse over time. The battle is lost only when farmhouse health reaches zero.": "تتوقف الوحوش لالتهام النباتات التي تسد طريقها. وإذا تجاوزتها، تهاجم المزرعة تدريجياً. تخسر المعركة فقط عندما تصل صحة المزرعة إلى الصفر.",
@@ -44,11 +41,7 @@ const translations = {
   "The caveman is back at his starting position.": "عاد رجل الكهف إلى نقطة انطلاقه.",
   "Planting cancelled: this cell is no longer available.": "أُلغيت الزراعة: هذه الخلية لم تعد متاحة.",
   "Energy is full. Defeat monsters or spend energy before collecting more.": "الطاقة ممتلئة. اهزم الوحوش أو أنفق بعض الطاقة قبل جمع المزيد.",
-  "A Monster 01 has joined the raid: quick, but easier to bring down.": "انضم الوحش 01 إلى الهجوم: سريع لكنه أسهل في الهزيمة.",
-  "A Monster 01 is approaching: slow, heavily plated, and tough to stop.": "الوحش 01 يقترب: بطيء ومدرع بشدة ويصعب إيقافه.",
-  "Mushroom chosen. Select an empty soil plot to produce energy.": "اخترت الفطر. حدد مساحة ترابية فارغة لإنتاج الطاقة.",
   "BATTLE PAUSED": "المعركة متوقفة مؤقتاً", "RESUME": "متابعة", "RESTART": "إعادة البدء", "SETTINGS": "الإعدادات", "MAIN MENU": "القائمة الرئيسية",
-  "Energy Mushroom planted! It will produce collectible energy.": "تمت زراعة فطر الطاقة! سينتج طاقة قابلة للجمع.",
   "Plant uprooted. Its full energy cost was refunded; choose any empty soil cell to replant.": "تم اقتلاع النبتة وإعادة كامل تكلفتها من الطاقة. اختر خلية ترابية فارغة لإعادة الزراعة.",
   "Club hit!": "ضربة بالهراوة!", "No monster is close enough for the club.": "لا يوجد وحش قريب بما يكفي لضربه بالهراوة.",
   "VICTORY! The farm is safe.": "انتصار! المزرعة أصبحت آمنة.", "GAME OVER — The monsters reached the final line.": "انتهت اللعبة — وصلت الوحوش إلى خط الدفاع الأخير.",
@@ -59,7 +52,6 @@ const translations = {
   "Prepare your seed packets before entering the battlefield": "جهّز بطاقات البذور قبل دخول ساحة المعركة",
   "BEFORE THE BATTLE": "قبل المعركة",
   "Choose your seed packets": "اختر بطاقات البذور",
-  "Build your battle loadout. You can bring up to six plants, and your two starter packets must stay selected.": "جهّز تشكيلتك للمعركة. يمكنك اصطحاب ست نباتات كحد أقصى، ويجب إبقاء بطاقتي البداية ضمن التشكيلة.",
   "YOUR SEED BANK": "بطاقات البذور المختارة",
   "Selected": "محدد",
   "Not selected": "غير محدد",
@@ -68,16 +60,12 @@ const translations = {
   "Tip: bring an attacker, an energy producer, and a mix of support plants.": "نصيحة: اصطحب نباتاً مهاجماً، ونباتاً لإنتاج الطاقة، ومجموعة من نباتات الدعم.",
   "Enter the battlefield": "ادخل ساحة المعركة",
   "Could not save your loadout. Check browser storage and try again.": "تعذر حفظ تشكيلتك. تحقق من مساحة التخزين في المتصفح وحاول مجدداً.",
-  "Choose a plant card · Click an empty soil plot to plant · Collect Mushroom energy": "اختر بطاقة نبات · انقر على تربة فارغة للزراعة · اجمع طاقة الفطر",
-  "Choose a plant card · Click an empty soil plot to plant · Collect glowing Mushroom energy · WASD / arrows to move · SPACE: emergency club": "اختر بطاقة نبات · انقر على تربة فارغة للزراعة · اجمع طاقة الفطر · تحرك باستخدام WASD أو الأسهم · المسافة: الهراوة للطوارئ"
 
 };
 
 export function translate(value, locale = "ar") {
   if (locale !== "ar" || typeof value !== "string") return value;
   if (value.endsWith(" ENERGY") && Number.isFinite(Number(value.slice(0, -7)))) return value.slice(0, -7) + " طاقة";
-  if (value.startsWith("Collected ") && value.endsWith(" mushroom energy!")) {
-    return "جمعت " + value.slice(10, -" mushroom energy!".length) + " من طاقة الفطر!";
   }
   if (value.startsWith("Wave ") && value.includes(" cleared. Wave ")) {
     const match = value.match(/^Wave (\d+) cleared\. Wave (\d+) is gathering: (\d+) monsters incoming\.$/);
