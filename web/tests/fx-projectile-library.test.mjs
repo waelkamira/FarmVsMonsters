@@ -88,6 +88,12 @@ test("projectile preview resolves the selected library asset before rendering", 
   assert.match(component, /activeProjectile\?\.path/);
 });
 
+test("selecting a saved preset projectile keeps its matching effects preset in sync", () => {
+  assert.match(component, /function selectSavedProjectile\(id\)/);
+  assert.match(component, /PRESETS\.find\(item=>id===projectilePrefix\+item\.id\)/);
+  assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
+});
+
 test("ranged monsters hold their firing line instead of walking into bite range", () => {
   const battle = read("../game/scenes/BattleScene.js");
   const rangedBranch = battle.slice(
