@@ -92,13 +92,13 @@ export default function StageOneSeedSelectionPage() {
       setStagePlantsConfigured(useStageRoster);
       const visibleStageEntries = (configuredStage?.plants || []).filter(entry => entry.visible !== false && entry.enabled !== false);
       const nextPlants = useStageRoster
-        ? [...plantMap.values()].filter(plant => visibleStageEntries.some(entry => entry.id === plant.id || (plantAliases[plant.id] || []).includes(entry.id)))
+        ? [...plantMap.values()].filter(plant => visibleStageEntries.some(entry => entry.id === plant.id))
         : [...plantMap.values()];
       setPlantCatalog(nextPlants);
       let unlocked = [];
       try { unlocked = loadUnlockedPlantIds(window.localStorage); } catch { /* No built-in seed fallback: Studio owns the plant roster. */ }
       const stageUnlockedIds = useStageRoster
-        ? visibleStageEntries.filter(entry => entry.unlocked !== false).map(entry => Object.entries(plantAliases).find(([, aliases]) => aliases.includes(entry.id))?.[0] || entry.id)
+        ? visibleStageEntries.filter(entry => entry.unlocked !== false).map(entry => entry.id)
         : [];
       // A published stage's authored unlock flags override campaign progress for that stage only.
       // An authenticated Studio playtest can inspect every visible plant assigned to this stage, including locked entries.
@@ -150,11 +150,8 @@ export default function StageOneSeedSelectionPage() {
   }
 
   function beginBattle() {
-    const hasMushroom = selectedPlants.some((plant) => plant.id === "mushroom");
-    const minimumSeeds = 1;
-    const mustKeepMushroom = !studioPlaytest && !stagePlantsConfigured;
-    if (selectedPlants.length < minimumSeeds || (mustKeepMushroom && !hasMushroom)) {
-      setNotice(ar ? "اختر نباتاً متاحاً واحداً على الأقل، واحتفظ بفطر الطاقة إذا كان ضمن نباتات هذه المرحلة." : "Choose at least one available plant, and keep the Energy Mushroom if it is part of this stage.");
+    if (selectedPlants.length < 1) {
+      setNotice(ar ? "اختر نبتة واحدة على الأقل من النباتات المنشورة في Studio." : "Choose at least one plant published from Studio.");
       return;
     }
     try {
