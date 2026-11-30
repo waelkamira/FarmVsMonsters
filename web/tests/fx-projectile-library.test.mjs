@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const read = (path) => readFileSync(new URL(path.startsWith("../") ? path : "../" + path, import.meta.url), "utf8");
 const component = read("../app/fx-studio/FxProjectileLibrary.jsx");
 const route = read("../app/api/studio/assets/route.js");
 const dependencies = read("../game/studio/assetDependencies.mjs");
