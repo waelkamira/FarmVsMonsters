@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -8,6 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const assets = JSON.parse(readFileSync(resolve(here, "../game/data/phase-one-story-assets.json"), "utf8"));
 const manifest = JSON.parse(readFileSync(resolve(here, "../public/assets/asset-manifest.json"), "utf8"));
+const worlds = readFileSync(resolve(here, "../game/data/campaignWorlds.mjs"), "utf8");
 
 test("Stage 1 ends after all five ordinary Monster 01 waves without a boss encounter", () => {
   assert.match(scene, /if \(isPhaseOneVictory\(this\.wave, this\.totalWaves, this\.spawnedThisWave, this\.waveSize, this\.monsters\.length\)\) \{\s*this\.endGame\(true\)/);
@@ -19,6 +20,12 @@ test("retired dragon and rescue art are absent from the story asset contract", (
   assert.equal(assets.runtimeEnabled, false);
   assert.equal(assets.assets.some((asset) => /dragon|princess|sling|rescue|carry/i.test(asset.key + " " + asset.path + " " + asset.purpose)), false);
   assert.equal(manifest.assets.some((asset) => /dragon|hyena/i.test(asset.key + " " + asset.url)), false);
+});
+
+test("retired Radish source, dragon campaign marker, and Unity-only setup guide are removed", () => {
+  assert.equal(existsSync(resolve(here, "../../شخصيات/النباتات/radish/radish.png")), false);
+  assert.equal(existsSync(resolve(here, "../../Documentation/FARM_ECONOMY_AND_STORAGE_SETUP.md")), false);
+  assert.doesNotMatch(worlds, /dragon|🐉/i);
 });
 
 test("client victory remains a playtest result and never persists campaign rewards", () => {
