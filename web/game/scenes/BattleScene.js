@@ -3285,8 +3285,8 @@ export default class BattleScene extends Scene {
   }
 
 
-  createFootstepDust(x, y, scale = 1, fxAsset = null) {
-    if (this.playFxKitProfileEffect(fxAsset, "dust", { x, y, depth: 12, height: Math.max(32, 160 * scale) })) return;
+  createFootstepDust(x, y, scale = 1, fxAsset = null, view = null) {
+    if (this.playFxKitProfileEffect(fxAsset, "dust", { x, y, view, depth: 12, height: Math.max(32, 160 * scale) })) return;
     const puff = this.add.container(x, y).setDepth(12);
     const size = PhaserMath.Between(4, 7) * scale;
     const cloud = this.add.ellipse(0, 0, size * 2.2, size, 0xb99a70, 0.34);
@@ -3893,7 +3893,7 @@ export default class BattleScene extends Scene {
           this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
             preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
           });
-          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }));
+          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
         }
         monster.isJumping = motion.isJumping;
         monster.jumpCooldown = motion.jumpCooldownMs;
@@ -4416,7 +4416,7 @@ export default class BattleScene extends Scene {
     }
     this.createMonsterDefeatBurst(monster.x, monster.y, monster.view && monster.view.scaleY);
     this.createMonsterDefeatMotes(monster);
-    this.createFootstepDust(monster.x, monster.y + 18, (monster.view?.scaleY || 1) * 1.25, this.fxKitAssetForTarget({ view: monster.view }));
+    this.createFootstepDust(monster.x, monster.y + 18, (monster.view?.scaleY || 1) * 1.25, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
     this.vfxManager?.play("dust-puff", monster.x, monster.y + 12, {
       tint: 0xd9c7a5, count: 7, durationMs: 320, endScale: 1.7
     });
