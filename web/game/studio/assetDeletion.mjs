@@ -88,7 +88,16 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
       if (stableIdMatch || pathMatch || (catalogEntityRecord && key === "id")) {
         const matchPath = `${path}.${key}`;
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
-        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: value });
+        const stageRoster = source === "game/data/stageEncounterConfig.json"
+          ? /\.stages\.([^.[\]]+)\.(plants|monsters)\[\d+\]\.id$/.exec(matchPath)
+          : null;
+        found.push({
+          entityId: target, source, path: matchPath,
+          relation: stageRoster ? "managed-stage-roster-reference" : catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference",
+          ...(stageId ? { stageId } : {}),
+          ...(stageRoster ? { kind: stageRoster[2] === "plants" ? "plant" : "monster" } : {}),
+          record: value
+        });
       }
       walk(item, `${path}.${key}`);
     }
