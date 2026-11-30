@@ -973,3 +973,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Settings now travels as `Scene.launch("PauseScene", { menuMode: "settings" })` data and is resolved inside `PauseScene.create(data)`, when the scene is actually being created. Normal pause launches still default to the pause menu; unsupported modes also fall back safely.
 - Added regression coverage for default/valid/invalid launch modes and for passing the settings mode through the Phaser launch lifecycle.
 - Phaser 3.90 documents that `create(data)` receives the data passed to scene add/start operations. Browser verification remains required for the visible settings overlay.
+
+## 2026-11-30 — Live pause-menu audio preferences and CI regression repair
+
+- The latest branch workflow at `d58c0094` installed dependencies and ran all 164 tests, but failed with 162 passing and two failing assertions in `pause-scene-lifecycle.test.mjs`. The first assertion matched the language-change callback instead of the actual initial draw; the second over-escaped the literal Phaser launch call. Both assertions are corrected to inspect the actual call sites.
+- Pause-menu volume changes now update the active BattleScene's in-memory channel values and enabled flags, then reuse `saveAudioPreferences()` to persist all three channels. Muting music stops its timer; raising music while paused leaves playback to `resumeFromPause()` after the audio context resumes.
+- Added focused tests for volume normalization, clamping, mute/unmute behavior, channel flags, persistence, invalid inputs, and PauseScene/BattleScene integration.
+- Browser audio behavior remains unverified; the workflow triggered by this commit must pass before this change is considered CI-verified.

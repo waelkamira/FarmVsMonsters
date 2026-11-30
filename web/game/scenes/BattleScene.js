@@ -1,6 +1,7 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
+import { applyAudioVolumePreference as applyBattleAudioVolumePreference } from "../services/audioPreferences.mjs";
 import {
   getBrowserStorage,
   readBrowserLocale,
@@ -1258,6 +1259,10 @@ export default class BattleScene extends Scene {
     if (stored === null) return fallback;
     const value = Number(stored);
     return Number.isFinite(value) ? PhaserMath.Clamp(value, 0, 100) : fallback;
+  }
+
+  applyAudioVolumePreference(key, rawValue) {
+    return applyBattleAudioVolumePreference(this, key, rawValue);
   }
 
   saveAudioPreferences() {

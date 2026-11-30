@@ -52,7 +52,9 @@ test("pause scene startup defaults safely and accepts only the settings mode", (
 test("PauseScene resolves launch data before drawing its initial menu", () => {
   const create = pauseScene.slice(pauseScene.indexOf("  create(data = {}) {"), pauseScene.indexOf("  locale() {"));
   assert.ok(create.indexOf("resolvePauseSceneMenuMode(data)") >= 0);
-  assert.ok(create.indexOf("resolvePauseSceneMenuMode(data)") < create.indexOf("this.drawCurrentMenu()"));
+  const modeIndex = create.indexOf("this.menuMode = resolvePauseSceneMenuMode(data)");
+  const drawIndex = create.lastIndexOf("this.drawCurrentMenu()");
+  assert.ok(modeIndex >= 0 && drawIndex > modeIndex);
 });
 
 test("BattleScene passes settings as launch data without mutating an uncreated overlay", () => {
@@ -70,6 +72,6 @@ test("normal pause flow launches the overlay without a mode override", () => {
     battleScene.indexOf("  pauseGame() {"),
     battleScene.indexOf("  pauseGameAudio() {")
   );
-  assert.match(pause, /this\\.scene\\.launch\\("PauseScene"\\)/);
+  assert.ok(pause.includes('this.scene.launch("PauseScene");'));
   assert.doesNotMatch(pause, /menuMode/);
 });

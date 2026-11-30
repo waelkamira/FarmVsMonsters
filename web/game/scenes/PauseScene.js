@@ -188,7 +188,9 @@ export default class PauseScene extends Scene {
 
   changeVolume(channel, amount, focusId) {
     const next = Math.max(0, Math.min(100, this.readVolume(channel.key, channel.initial) + amount));
-    writeStorageValue(window, "farmVsMonsters.audio." + channel.key, next);
+    const battle = this.scene.get("BattleScene");
+    const applied = battle?.applyAudioVolumePreference?.(channel.key, next) === true;
+    if (!applied) writeStorageValue(window, "farmVsMonsters.audio." + channel.key, next);
     this.drawCurrentMenu(focusId);
   }
 

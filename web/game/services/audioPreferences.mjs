@@ -1,0 +1,43 @@
+const AUDIO_VOLUME_FLAGS = Object.freeze({
+  musicVolume: "musicEnabled",
+  effectsVolume: "effectsSoundEnabled",
+  projectileVolume: "projectileSoundEnabled"
+});
+
+export function normalizeAudioVolume(rawValue) {
+  if (
+    rawValue === null ||
+    rawValue === undefined ||
+    (typeof rawValue === "string" && rawValue.trim() === "") ||
+    (typeof rawValue !== "number" && typeof rawValue !== "string")
+  ) {
+    return null;
+  }
+
+  const numeric = Number(rawValue);
+  if (!Number.isFinite(numeric)) return null;
+  return Math.round(Math.max(0, Math.min(100, numeric)));
+}
+
+/**
+ * Applies an in-battle preference to the live Phaser scene and persists all
+ * channels through its existing preference writer. The scene may be paused:
+ * music is re-armed by resumeFromPause() after the audio context resumes.
+ */
+export function applyAudioVolumePreference(scene, key, rawValue) {
+  const enabledFlag = AUDIO_VOLUME_FLAGS[key];
+  const volume = normalizeAudioVolume(rawValue);
+  if (!scene || !enabledFlag || volume === null || typeof scene.saveAudioPreferences !== "function") {
+    return false;
+  }
+
+  scene[key] = volume;
+  scene[enabledFlag] = volume > 0;
+
+  if (key === "musicVolume" && volume === 0) {
+    scene.stopBackgroundMusic?.();
+  }
+
+  scene.saveAudioPreferences();
+  return true;
+}
