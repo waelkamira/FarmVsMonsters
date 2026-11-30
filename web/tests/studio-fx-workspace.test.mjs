@@ -9,6 +9,10 @@ const assetPage = readFileSync(new URL("../app/studio/assets/[id]/page.js", impo
 const editor = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const phaserRoute = readFileSync(new URL("../app/api/fx-kit/phaser/route.js", import.meta.url), "utf8");
+const atlasRoute = readFileSync(new URL("../app/api/fx-kit/sample-atlas/route.js", import.meta.url), "utf8");
+const unitsData = readFileSync(new URL("../public/fx-kit/data/units.json", import.meta.url), "utf8");
+const atlasData = readFileSync(new URL("../public/fx-kit/data/atlas.json", import.meta.url), "utf8");
+const profilesData = readFileSync(new URL("../public/fx-kit/data/fx_profiles.json", import.meta.url), "utf8");
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
   assert.ok(studio.includes('href="/studio/fx-kit"'));
@@ -31,6 +35,10 @@ test("the editor uses the app-bundled Phaser runtime, not a second Phaser 4 bund
   assert.ok(phaserRoute.includes('node_modules", "phaser", "dist", "phaser.min.js'));
   assert.ok(!editor.includes("phaser@4.2.1"));
   assert.ok(!editor.includes("cdn.jsdelivr.net"));
+  assert.ok(atlasRoute.includes("SAMPLE_ATLAS_SRC"));
+  assert.ok(unitsData.includes("Froglet Bubble Popper"));
+  assert.ok(atlasData.includes("u001_01_froglet_bubble_popper"));
+  assert.equal(JSON.parse(profilesData).version, 1);
 });
 
 test("FX profiles are persisted to the authenticated Studio asset draft", () => {
