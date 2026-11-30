@@ -59,7 +59,8 @@ export async function POST(req){
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN غير مضبوط."},{status:503});
  try{
   const body=await req.json();
-  const operation=body.operation==="rollback"?"rollback":"publish";
+  if(!["publish","rollback"].includes(body.operation))return NextResponse.json({error:"عملية إصدار غير مدعومة."},{status:400});
+  const operation=body.operation;
   const inputs={operation,source_sha:String(body.sourceSha||""),target_sha:String(body.targetSha||"")};
   if(operation==="publish"&&!/^[a-f0-9]{40}$/i.test(inputs.source_sha))return NextResponse.json({error:"تعذر تحديد نسخة المصدر المراد إصدارها."},{status:400});
   if(operation==="rollback"&&!/^[a-f0-9]{40}$/i.test(inputs.target_sha))return NextResponse.json({error:"اختر إصداراً سابقاً صالحاً للاستعادة."},{status:400});
