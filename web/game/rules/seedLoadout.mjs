@@ -1,16 +1,9 @@
 export const SEED_LOADOUT_STORAGE_KEY = "farmVsMonsters.selectedPlants";
 export const MAX_SEED_PACKETS = 6;
 
-export const SEED_PACKET_IDS = Object.freeze([
-  "mushroom",
-  "pumpkin",
-  "pineapple",
-  "hazelnut",
-  "mango",
-  "snow-thrower",
-]);
+export const SEED_PACKET_IDS = Object.freeze([]);
 
-export const REQUIRED_STARTER_SEEDS = Object.freeze(["mushroom", "pineapple"]);
+export const REQUIRED_STARTER_SEEDS = Object.freeze([]);
 
 export function normalizeSeedLoadout(selectedIds, unlockedIds, allowedIds = SEED_PACKET_IDS) {
   const unlocked = new Set(
