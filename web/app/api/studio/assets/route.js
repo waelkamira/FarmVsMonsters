@@ -538,6 +538,7 @@ export async function PATCH(req){
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile));
+ if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
@@ -789,10 +790,11 @@ async function setAssetEffects(id,requested){
 
 
 // Save the original FX Studio profile on the selected game asset revision.
-async function setAssetFxProfile(id,requested){
+async function setAssetFxProfile(id,requested,requestedEffects=null){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"ملف إعدادات FX غير صالح."},{status:400});
+ if(requestedEffects!==null&&(!Array.isArray(requestedEffects)||requestedEffects.length>4||requestedEffects.some(effectId=>typeof effectId!=="string"||!getEffect(effectId))))return NextResponse.json({error:"قائمة تأثيرات القذيفة غير صالحة أو تتجاوز الحد المسموح."},{status:400});
  const allowed=new Set(["move","dust","smoke","attack","muzzleFx","projectile","hit","muzzle","projectileAttachment"]);
  if(Object.keys(requested).some(key=>!allowed.has(key)))return NextResponse.json({error:"يحتوي ملف FX على حقول غير معروفة."},{status:400});
  let serialized;
@@ -827,11 +829,11 @@ async function setAssetFxProfile(id,requested){
    if(!Number.isFinite(attachment.scale)||attachment.scale<0.1||attachment.scale>4)return NextResponse.json({error:"حجم القذيفة خارج النطاق المسموح."},{status:400});
   }
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
-  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized)return NextResponse.json({success:true,operation:"set-fx-profile",asset,message:"إعدادات FX لم تتغير."});
+  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
-  const updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  const updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,registrySha);
-  return NextResponse.json({success:true,operation:"set-fx-profile",asset:updated,message:"تم حفظ إعدادات FX Studio في مسودة الأصل."});
+  return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات FX Studio."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
