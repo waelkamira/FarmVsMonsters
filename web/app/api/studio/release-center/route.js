@@ -14,6 +14,13 @@ async function github(token,path,options={}){
  if(!response.ok){const error=new Error(data.message||"GitHub request failed ("+response.status+").");error.status=response.status;throw error;}
  return data;
 }
+async function resolveReleaseCommit(token,tag){
+ try{
+  let object=(await github(token,"/git/ref/tags/"+encodeURIComponent(tag))).object;
+  while(object?.type==="tag")object=(await github(token,"/git/tags/"+object.sha)).object;
+  return object?.type==="commit"?object.sha:null;
+ }catch{return null;}
+}
 function classify(path){
  if(/studio-(plant|monster|background)-catalog|studioAssetRegistry/.test(path))return "محتوى Studio";
  if(/stageEncounterConfig|stages?\//i.test(path))return "المراحل";
@@ -40,7 +47,7 @@ export async function GET(req){
    production:{branch:"main",sha:main.sha},
    ahead:comparison.ahead_by||0,behind:comparison.behind_by||0,
    changes,counts,
-   releases:(releases||[]).map(item=>({id:item.id,tag:item.tag_name,name:item.name||item.tag_name,publishedAt:item.published_at,url:item.html_url,target:item.target_commitish})),
+   releases:await Promise.all((releases||[]).map(async item=>({id:item.id,tag:item.tag_name,name:item.name||item.tag_name,publishedAt:item.published_at,url:item.html_url,target:await resolveReleaseCommit(token,item.tag_name)}))),
    runs:(runs.workflow_runs||[]).map(item=>({id:item.id,status:item.status,conclusion:item.conclusion,createdAt:item.created_at,updatedAt:item.updated_at,url:item.html_url,headSha:item.head_sha,event:item.event})),
    checkedAt:new Date().toISOString()
   },{headers:{"Cache-Control":"private, no-store"}});
