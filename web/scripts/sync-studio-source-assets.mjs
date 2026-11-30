@@ -51,7 +51,8 @@ function collectClosure(registry, roots) {
     const dependencyIds = [
       ...(asset.rigProfile?.bones || []).map((bone) => bone?.part?.assetId),
       ...(asset.dependencies || []).map((item) => typeof item === "string" ? item : item?.id),
-      ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : [])
+      ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : []),
+      ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : [])
     ].filter(Boolean);
     for (const id of new Set(dependencyIds)) {
       const dependency = byId.get(String(id));
