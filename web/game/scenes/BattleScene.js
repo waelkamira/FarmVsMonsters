@@ -3716,7 +3716,7 @@ export default class BattleScene extends Scene {
         // coordinates are deliberately not advanced anywhere in this branch.
         if (!monster.isEating) monster.isEating = true;
         if ((monster.monster01Sprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
-          this.playMonster01Animation(monster, "attack");
+          this.playStudioMonsterAnimation(monster, "attack");
         }
         const bite = resolveBiteAttack({
           cooldownMs: monster.attackCooldown,
@@ -3872,7 +3872,7 @@ export default class BattleScene extends Scene {
     this.monsters = this.monsters.filter((m) => m.alive);
   }
 
-  freezeMonster(monster) {
+  freezeMonster(monster, durationMs = 2600) {
     if (!monster?.alive || monster.freezeStage >= 5) return false;
     const wasAlreadyFrozen = (monster.freezeStage || 0) > 0;
     monster.freezeStage = Math.min(5, (monster.freezeStage || 0) + 1);
@@ -3884,38 +3884,23 @@ export default class BattleScene extends Scene {
     if (monster.studioRig && !wasAlreadyFrozen) {
       const rig = monster.studioRig;
       monster.frozenAnimationKey = rig._activeClipId || "move";
-      if (rig.profile.clips.some((clip) => clip.id === "frozen")) this.playStudioSkeletalRig(rig, "frozen");
+      if (rig.profile.clips.some(clip => clip.id === "frozen")) this.playStudioSkeletalRig(rig, "frozen");
       else this.stopStudioSkeletalRig(rig, true);
     }
     if (sprite?.active) {
-      if (!monster.frozenTextureKey && !monster.studioMonster) {
-        const preferred = this.wave >= 4 ? "frozen-monster 01-level-2" : "frozen-monster 01-level-1";
-        const fallback = preferred === "frozen-monster 01-level-2" ? "frozen-monster 01-level-1" : "frozen-monster 01-level-2";
-        monster.frozenTextureKey = this.textures.exists(preferred) ? preferred : this.textures.exists(fallback) ? fallback : null;
-        monster.frozenAnimationKey = sprite.anims.currentAnim?.key || (false ? "move" : "move");
-        monster.frozenSpriteSize = { width: sprite.displayWidth, height: sprite.displayHeight };
-      }
-      if (monster.studioMonster && !monster.frozenAnimationKey) {
-        monster.frozenAnimationKey = "idle";
-        monster.frozenSpriteSize = { width: sprite.displayWidth, height: sprite.displayHeight };
-      }
+      monster.frozenAnimationKey = "move";
       if (typeof sprite.stop === "function") sprite.stop();
-      if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
-        sprite.setTexture(monster.frozenTextureKey);
-        monster.freezeFrameIndex = (monster.freezeStage - 1) * 2;
-        sprite.setFrame(String(monster.freezeFrameIndex));
-        sprite.setOrigin(0.5, 1);
-        if (monster.frozenSpriteSize?.width > 0 && monster.frozenSpriteSize?.height > 0) sprite.setDisplaySize(monster.frozenSpriteSize.width, monster.frozenSpriteSize.height);
-        sprite.clearTint();
-      } else if (monster.studioMonster) {
-        sprite.setTint(0x9feaff);
-      }
+      sprite.setTint(0x9feaff);
     }
     if (monster.freezeStage === 5) {
-      monster.freezeFullHoldMs = 30000;
+      monster.freezeFullHoldMs = Math.max(1000, Number(durationMs) || 30000);
       monster.freezeRecoveryMs = 0;
-      this.setMessage("The monster 01 is completely frozen. It will begin thawing in 30 seconds.");
-    } else this.setMessage("SNOW HIT! Freeze stage " + monster.freezeStage + " of 5.");
+      this.setMessage("The Studio monster is fully frozen.");
+    } else {
+      monster.freezeRecoveryMs = Math.max(monster.freezeRecoveryMs || 0, Math.max(100, Number(durationMs) || 2600));
+      this.setMessage("Monster frozen · stage " + monster.freezeStage + " of 5.");
+    }
+    this.playEffects(this.effectIdsForMonster(monster), "hit", this.effectPoint(monster.view));
     return true;
   }
 
@@ -3923,19 +3908,17 @@ export default class BattleScene extends Scene {
     const sprite = monster?.monster01Sprite;
     if (monster?.studioRig) {
       const rig = monster.studioRig;
-      const restoreClip = rig.profile.clips.find((clip) => clip.id === monster.frozenAnimationKey)?.id
-        || rig.profile.clips.find((clip) => clip.id === "move")?.id
+      const restoreClip = rig.profile.clips.find(clip => clip.id === monster.frozenAnimationKey)?.id
+        || rig.profile.clips.find(clip => clip.id === "move")?.id
         || resolveSkeletalIdleClip(rig.profile)?.id
         || rig.profile.clips[0]?.id;
       if (restoreClip) this.playStudioSkeletalRig(rig, restoreClip);
     }
     if (sprite?.active) {
-      sprite.setTint(monster.tierTint ?? 0xffffff);
-      sprite.setScale(0.918);
-      sprite.setOrigin(0.5, 1);
-      this.playMonster01Animation(monster, monster.frozenAnimationKey || (false ? "move" : "move"), true);
+      sprite.clearTint();
+      this.playStudioMonsterAnimation(monster, monster.frozenAnimationKey || "move", true);
     }
-    if (true && monster.view?.active) {
+    if (monster.view?.active) {
       this.tweens.add({
         targets: monster.view, angle: { from: -2.5, to: 2.5 },
         duration: monster.combatProfile.wobbleDurationMs, ease: "Sine.easeInOut",
@@ -3944,7 +3927,6 @@ export default class BattleScene extends Scene {
     }
     monster.frozenAnimationKey = null;
     monster.frozenSpriteSize = null;
-    monster.frozenTextureKey = null;
     monster.freezeFullHoldMs = 0;
     monster.freezeRecoveryMs = 0;
     monster.freezeFrameIndex = 0;
