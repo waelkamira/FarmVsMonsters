@@ -4,24 +4,13 @@ import Link from "next/link";
 import {useSearchParams} from "next/navigation";
 import "./review.css";
 
-const BUILT_INS={
- plants:{
-  mushroom:{name:"فطر الطاقة",path:"/assets/plants/mushroom.png",combat:{mode:"resource",hp:150,energyAmount:15,energyIntervalMs:12000}},
-  pineapple:{name:"الأناناس",path:"/assets/plants/pineapple-level-1.png"},
-  pumpkin:{name:"اليقطين",path:"/assets/plants/pumpkin.png"},
-  hazelnut:{name:"البندق",path:"/assets/plants/hazelnut-level-1.png"},
-  mango:{name:"المانجو",path:"/assets/plants/mango-level-1.png"},
-  "snow-thrower":{name:"قاذف الثلج",path:"/assets/plants/Snow-thrower-level-1.png"},
- },
- monsters:{"01":{name:"الوحش 01",path:"/assets/characters/monsters/01/01.png"}}
-};
 const fmt=(value,suffix="")=>value===undefined||value===null||value===""?"—":String(value)+suffix;
 const multiplier=value=>"×"+(Number(value)||1);
 function Stat({label,value,detail}){return <div className="sr-stat"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>}
 function StatePill({children,tone="neutral"}){return <span className={"sr-pill sr-pill-"+tone}>{children}</span>}
 function Detail({label,value}){return <div className="sr-detail"><span>{label}</span><b>{value}</b></div>}
 function AssetCard({entry,asset,kind,index}){
- const meta=asset||BUILT_INS[kind]?.[entry.id]||{};
+ const meta=asset||{};
  const name=meta.name&&meta.name!==entry.id?meta.name:entry.id;
  const active=kind==="plants"?(entry.visible!==false&&entry.enabled!==false):entry.enabled!==false;
  const unlocked=entry.unlocked!==false;
