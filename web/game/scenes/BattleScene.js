@@ -20,8 +20,6 @@ import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectW
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
-const PLAYTEST_ALL_PLANTS = false;
-const ALL_PLAYTEST_PLANT_IDS = Object.freeze([]);
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
@@ -1040,7 +1038,7 @@ export default class BattleScene extends Scene {
       const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
         stageAllowedTypes
           ? stageAllowedTypes.has(type)
-          : this.isStudioPlaytest || PLAYTEST_ALL_PLANTS || unlocked.has(type)
+          : this.isStudioPlaytest || unlocked.has(type)
       ));
       const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
       const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
@@ -1057,11 +1055,8 @@ export default class BattleScene extends Scene {
           .filter((plant) => plant.testOnly)
           .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
           .filter((type) => availableTypes.has(type));
-        const preferredLoadout = PLAYTEST_ALL_PLANTS
-          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(savedPlantTypes || [])]
-          : savedPlantTypes
-            ? ["mushroom", "pineapple", ...testingTypes, ...savedPlantTypes.filter((type) => availableTypes.has(type))]
-            : [...availableTypes];
+        const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
+          .filter((type) => availableTypes.has(type));
         selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
       }
     } catch {
@@ -2483,7 +2478,7 @@ export default class BattleScene extends Scene {
     }
     // A configured stage roster is authoritative: its per-stage unlocked flag
     // replaces campaign progression for this stage, in both preview and release.
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
+    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
       this.setMessage("This plant is locked. Complete its campaign stage to unlock it.");
       return;
     }
