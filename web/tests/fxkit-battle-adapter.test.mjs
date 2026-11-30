@@ -50,6 +50,10 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("fxProjectile.arc"));
  assert.ok(battle.includes("resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile)"));
  assert.ok(battle.includes("sprite.anims.timeScale"));
+ assert.ok(battle.includes("sampleKeys(attackTuning.keys, tween.getValue())"));
+ assert.ok(battle.includes("scalePose(sampleKeys(attackTuning.keys"));
+ assert.ok(battle.includes("applyFxKitPlantIdleMotion"));
+ assert.ok(battle.includes("moveOffsets(move, state.phase, amplitude)"));
  assert.ok(battle.includes("fxPowerScale"));
  assert.ok(battle.includes("fxAttack.arc * 220"));
  assert.ok(battle.includes("projectileSpin: Number(fxProjectile.spin) || 0"));
