@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- معاينات صور القذائف الصغيرة في محرر الأصول */
 "use client";
 import {useEffect,useState} from "react";
 import {getEffect} from "../../game/vfx/effects/effectLibrary.mjs";
