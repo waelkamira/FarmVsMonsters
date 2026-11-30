@@ -148,7 +148,7 @@ export default function FxStudioFrame({ assetId = "" }) {
           [asset.id]: {
             id: asset.id, name: asset.name || asset.id, frame: firstFrame, facing: asset.flipX ? "left" : "right",
             size: "Medium", role: asset.combat?.mode === "projectile" ? "ranged" : "melee",
-            move: "foot", attack: "shoot", flags: [], facing: "right",
+            move: "foot", attack: "shoot", flags: [],
             width, height, pivot: { x: 0.5, y: 1 },
             muzzle: { x: Math.round(width * anchor.x), y: Math.round(height * anchor.y) },
             projectile: projectileFrame ? { frame: projectileFrame, w: projectileWidth, h: projectileHeight, cx: width + projectileWidth / 2, cy: projectileHeight / 2, scale: attachment?.scale || 1 } : null,
