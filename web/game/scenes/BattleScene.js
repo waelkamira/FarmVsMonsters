@@ -32,17 +32,11 @@ import { resolveAssignedEffectIds } from "../vfx/effects/effectAssignments.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
 import {
   INITIAL_ENERGY,
-  MUSHROOM_PICKUP_TTL_MS,
-  MUSHROOM_CONFIG,
-  PUMPKIN_CONFIG,
-  PINEAPPLE_CONFIG,
-  HAZELNUT_CONFIG,
-  MANGO_CONFIG,
-  SNOW_THROWER_CONFIG,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
-  loadUnlockedPlantIds
+  loadUnlockedPlantIds,
+  ENERGY_PICKUP_TTL_MS
 } from "../rules/phaseOneRules.mjs";
 import {
   resolvePlantPlacement,
@@ -61,7 +55,6 @@ import {
   findNextConfiguredMonsterWave,
 } from "../rules/combatSimulation.mjs";
 import {
-  PHASE_ONE_PLANTS,
   PHASE_ONE_FARMER,
   PHASE_ONE_TIMING,
   getMonsterCombatStats,
@@ -2605,48 +2598,6 @@ export default class BattleScene extends Scene {
     }
   }
 
-  drawEnergyMushroom(x, y, row = 2) {
-    const plant = this.add.container(x, y).setDepth(10 + y / 1000);
-
-    if (this.textures.exists("mushroom-character")) {
-      const frame = this.textures.getFrame("mushroom-character");
-      const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-      const laneGap = rowIndex < LANES - 1
-        ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-        : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-      // Match the artwork scale to the perspective of the selected soil row.
-      const perspectiveScale = PhaserMath.Clamp(laneGap / 54, 0.62, 1.08);
-      this.addGroundContactShadow(plant, 44 * perspectiveScale, 13 * perspectiveScale, 0.2);
-      const displayHeight = 78 * perspectiveScale;
-      const displayWidth = displayHeight * (frame.realWidth / frame.realHeight);
-      const character = this.add.image(
-        0, -displayHeight / 2 + 2, "mushroom-character"
-      ).setDisplaySize(displayWidth, displayHeight);
-      plant.add(character);
-    } else {
-      // Keep the previous vector mushroom as a safe fallback if the asset
-      // cannot be loaded by the browser or is missing from the public bundle.
-      const g = this.add.graphics();
-      g.fillStyle(0xf0d7a2, 1);
-      g.fillRoundedRect(-9, -28, 18, 29, 7);
-      g.fillStyle(0x8a58b6, 1);
-      g.fillEllipse(0, -31, 43, 31);
-      g.fillStyle(0xb887d6, 1);
-      g.fillEllipse(-8, -36, 16, 9);
-      g.fillStyle(0xfff0d2, 1);
-      g.fillEllipse(-7, -22, 5, 7);
-      g.fillEllipse(7, -22, 5, 7);
-      g.fillStyle(0x382b35, 1);
-      g.fillCircle(-7, -22, 2);
-      g.fillCircle(7, -22, 2);
-      g.lineStyle(2, 0x65406f, 1);
-      g.beginPath(); g.arc(0, -15, 5, 0.2, Math.PI - 0.2); g.strokePath();
-      plant.add(g);
-    }
-
-    return plant;
-  }
-
   registerStudioGridSheet(textureKey, rows = 3, columns = 3) {
     if (!this.textures.exists(textureKey)) return false;
     const texture = this.textures.get(textureKey);
@@ -2846,45 +2797,8 @@ export default class BattleScene extends Scene {
 
   drawCatalogPlant(type, x, y, row = 2) {
     const studioPlant = this.studioPlantsByType?.[type];
-    if (studioPlant) return this.drawStudioCatalogPlant(studioPlant, x, y, row);
-    const plant = this.add.container(x, y).setDepth(11);
-    const shadowWidths = { pumpkin: 72, pineapple: 82, hazelnut: 68, mango: 68, "snow-thrower": 60 };
-    const texture = type === "pumpkin" ? "pumpkin-character" : type === "pineapple" ? "pineapple-level-1" : type === "hazelnut" ? "hazelnut-level-1" : type === "mango" ? "mango-level-1" : "snow-thrower-level-1";
-    const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-    const laneGap = rowIndex < LANES - 1
-      ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-      : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-    // The farthest row is smallest; each nearer row grows progressively.
-    // Apply the same perspective to Pineapple, Hazelnut and Mango so their projectiles
-    // can use the exact displayed plant scale when calculating launch offsets.
-    const pineapplePerspectiveScale = type === "pineapple" || type === "hazelnut" || type === "mango" || type === "snow-thrower"
-      ? PhaserMath.Clamp(0.8 + (rowIndex / Math.max(1, LANES - 1)) * 0.4, 0.8, 1.2)
-      : 1;
-    this.addGroundContactShadow(plant, (shadowWidths[type] || 48) * 0.9 * pineapplePerspectiveScale, 18 * pineapplePerspectiveScale, 0.2);
-    plant.setData("pineapplePerspectiveScale", pineapplePerspectiveScale);
-    if (this.textures.exists(texture)) {
-      // Pineapple Level 1 keeps its tuned base size; only its row perspective changes.
-      const baseHeight = type === "pumpkin" ? 70 : type === "pineapple" ? 132 : type === "hazelnut" ? 112 : type === "mango" ? 112 : type === "snow-thrower" ? 84 : 64;
-      const height = baseHeight * pineapplePerspectiveScale;
-      const plantFrame = this.textures.getFrame(texture, ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) ? "0" : undefined);
-      const width = height * (plantFrame.realWidth / plantFrame.realHeight);
-      const maxWidth = (type === "pineapple" ? 152 : type === "hazelnut" ? 116 : type === "mango" ? 116 : type === "snow-thrower" ? 84 : 76) * pineapplePerspectiveScale;
-      if (["pineapple", "hazelnut", "mango", "snow-thrower"].includes(type)) {
-        const animatedPlant = this.add.sprite(0, -height / 2 + 2, texture, "0").setDisplaySize(Math.min(width, maxWidth), height);
-        const animationDataKey = type === "pineapple" ? "pineappleThrowSprite"
-          : type === "hazelnut" ? "hazelnutThrowSprite"
-          : type === "mango" ? "mangoThrowSprite"
-          : "snow-throwerThrowSprite";
-        animatedPlant.setData(animationDataKey, true);
-        plant.add(animatedPlant);
-      } else {
-        plant.add(this.add.image(0, -height / 2 + 2, texture).setDisplaySize(Math.min(width, maxWidth), height));
-      }
-    } else {
-      const fallback = this.add.ellipse(0, -24, 42, 48, type === "pumpkin" ? 0xf39b32 : 0xe8e5d7, 1);
-      plant.add(fallback);
-    }
-    return plant;
+    if (!studioPlant) return null;
+    return this.drawStudioCatalogPlant(studioPlant, x, y, row);
   }
 
   updatePlantIdleMotion(plant, deltaMs = 0) {
@@ -2916,18 +2830,7 @@ export default class BattleScene extends Scene {
       return;
     }
 
-    // Built-in plants use deterministic profile-driven breathing motion.
-    const elapsed = (plant.idleElapsedMs || 0) + Math.max(0, Number(deltaMs) || 0);
-    const transform = getPlantIdleMotionTransform(
-      plant.type,
-      elapsed,
-      plant.idlePhaseMs || 0,
-      plant.idleBaseScaleX || 1,
-      plant.idleBaseScaleY || 1
-    );
-    if (!transform) return;
-    plant.idleElapsedMs = elapsed;
-    plant.view.setScale(transform.scaleX, transform.scaleY);
+    return;
   }
 
   updatePlants(delta) {
@@ -2962,7 +2865,6 @@ export default class BattleScene extends Scene {
         .filter((monster) => monster.alive && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
           monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
-          !(plant.type === "snow-thrower" && monster.freezeStage >= 5) &&
           // Start firing the instant the monster crosses the lawn's far/right edge.
           // Keep targeting only monsters ahead of this plant in the same lane.
           monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
@@ -3046,7 +2948,7 @@ export default class BattleScene extends Scene {
       this.refreshHud();
     });
     this.tweens.add({ targets: token, y: token.y - 9, duration: 700, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-    token.expiryTimer = this.time.delayedCall(MUSHROOM_PICKUP_TTL_MS, () => {
+    token.expiryTimer = this.time.delayedCall(ENERGY_PICKUP_TTL_MS, () => {
       if (token.active) {
         this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
         this.recordCombatEvent("energy_discarded", { pickupId });
@@ -3056,113 +2958,6 @@ export default class BattleScene extends Scene {
     this.recordCombatEvent("energy_spawned", { sourceCol: plant.col, sourceRow: plant.row, pickupId, amount });
   }
 
-
-  spawnMushroomEnergy(plant) {
-    // Production creates a full collectible regardless of the current bank.
-    // The energy cap is applied only when the player collects it, so spending
-    // energy before pickup expiry cannot retroactively erase a production cycle.
-    const amount = MUSHROOM_CONFIG.energy;
-    plant.productionCount = (plant.productionCount ?? 0) + 1;
-    const pickupId = `pickup-${this.nextEnergyPickupId++}`;
-    this.recordCombatEvent("energy_spawned", { sourceCol: plant.col, sourceRow: plant.row, pickupId, amount });
-    const token = this.add.container(plant.x, plant.y - 66).setDepth(35);
-    token.setScale(0.02);
-    this.tweens.add({
-      targets: token, scale: 1.2, duration: 230, ease: "Back.easeOut",
-      onComplete: () => {
-        if (token.active) this.tweens.add({ targets: token, scale: 1, duration: 95, ease: "Sine.easeOut" });
-      }
-    });
-    token.combatPickupId = pickupId;
-    token.combatPickupConsumed = false;
-    this.energyPickups.push(token);
-    // Brief production feedback: show the energy amount, then clear it quickly.
-    const amountLabel = this.add.text(plant.x, plant.y - 105, `+${amount}`, {
-      fontFamily: "Arial", fontSize: "17px", color: "#fff2a8",
-      fontStyle: "bold", stroke: "#563a72", strokeThickness: 4
-    }).setOrigin(0.5).setDepth(36);
-    this.tweens.add({
-      targets: amountLabel, y: amountLabel.y - 24, alpha: 0,
-      duration: 650, ease: "Cubic.easeOut",
-      onComplete: () => amountLabel.destroy()
-    });
-    // The collectible is a miniature of the exact planted mushroom artwork,
-    // never a separately drawn geometric mushroom silhouette.
-    const glow = this.add.ellipse(0, 1, 42, 18, 0x8d68b5, 0.24);
-    let miniature;
-    let sparkleX = 13;
-    if (this.textures.exists("mushroom-character")) {
-      const frame = this.textures.getFrame("mushroom-character");
-      const miniatureHeight = 39;
-      const miniatureWidth = miniatureHeight * (frame.realWidth / frame.realHeight);
-      miniature = this.add.image(0, -2, "mushroom-character")
-        .setDisplaySize(miniatureWidth, miniatureHeight)
-        .setInteractive({ useHandCursor: true });
-      sparkleX = miniatureWidth * 0.34;
-    } else {
-      const fallback = this.add.graphics();
-      fallback.fillStyle(0xf0d7a2, 1);
-      fallback.fillRoundedRect(-7, -12, 14, 19, 5);
-      fallback.fillStyle(0x8a58b6, 1);
-      fallback.fillEllipse(0, -14, 35, 24);
-      fallback.fillStyle(0xfff0d2, 1);
-      fallback.fillCircle(-6, -13, 2);
-      fallback.fillCircle(6, -13, 2);
-      token.add(fallback);
-      miniature = this.add.zone(0, -2, 48, 48).setInteractive({ useHandCursor: true });
-    }
-    const sparkle = this.add.text(sparkleX, -17, "+", {
-      fontFamily: "Arial", fontSize: "15px", color: "#fff7df",
-      fontStyle: "bold", stroke: "#563a72", strokeThickness: 3
-    }).setOrigin(0.5);
-    token.add([glow, miniature, sparkle]);
-    miniature.on("pointerdown", () => {
-      if (!token.active || token.combatPickupConsumed || this.gameOver) return;
-      token.combatPickupConsumed = true;
-      this.collectingEnergyToken = true;
-      const collection = collectEnergy(this.energy, amount);
-      const collected = collection.collected;
-      if (collected > 0) {
-        // Collecting a mushroom is an instant resource interaction, not a
-        // movement action. Never replace the farmer's planting/return
-        // animation or attach an action-complete listener while he is busy:
-        // that can leave the movement/action state out of sync.
-        const farmerIsStationary = !this.plantingTarget && !this.returnTarget && !this.farmerPlanting;
-        const currentFarmerAction = this.cavemanVisual?.anims?.currentAnim?.key;
-        const actionInProgress = [
-          "farmer-plant", "farmer-uproot", "farmer-attack", "farmer-hit", "farmer-death", "farmer-collect"
-        ].includes(currentFarmerAction) && this.cavemanVisual?.anims?.isPlaying;
-        if (farmerIsStationary && !actionInProgress) {
-          this.playFarmerAction("farmer-collect");
-        }
-        this.recordCombatEvent("energy_collected", { pickupId: token.combatPickupId, amount: collected });
-        this.energy = collection.energy;
-        this.energyCollected += collected;
-        this.playEnergyCollectSound();
-        this.setMessage("Collected " + collected + " mushroom energy!");
-      } else {
-        this.recordCombatEvent("energy_discarded", { pickupId: token.combatPickupId });
-        this.setMessage("Energy is full. Defeat monsters or spend energy before collecting more.");
-      }
-      this.refreshHud();
-      if (token.expiryTimer) token.expiryTimer.remove(false);
-      this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
-      this.tweens.add({
-        targets: token, y: token.y - 30, alpha: 0, scale: 1.35, duration: 220,
-        onComplete: () => token.destroy()
-      });
-    });
-    this.tweens.add({
-      targets: token, y: token.y - 9, duration: 700, ease: "Sine.easeInOut",
-      yoyo: true, repeat: -1
-    });
-    token.expiryTimer = this.time.delayedCall(MUSHROOM_PICKUP_TTL_MS, () => {
-      if (token.active) {
-        this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
-        this.tweens.add({ targets: token, alpha: 0, duration: 350, onComplete: () => token.destroy() });
-      }
-    });
-  }
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
@@ -3190,268 +2985,15 @@ export default class BattleScene extends Scene {
       } else this.fireThornProjectile(plant, target);
       return;
     }
-    // Pineapple projectiles must not exist until the throw animation reaches
-    // its final frame. This keeps the visual action and the actual launch in sync.
-    if (["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.type) && plant.view?.active) {
-      const animationType = plant.type;
-      const throwingKey = `${animationType}Throwing`;
-      if (plant[throwingKey]) return;
-      const throwSprite = plant.view.list.find((child) => child?.getData?.(`${animationType}ThrowSprite`));
-      const animationKey = `${animationType}-level-1-throw`;
-      const textureKey = `${animationType}-level-1`;
-      if (throwSprite && this.anims.exists(animationKey)) {
-        plant[throwingKey] = true;
-        const motion = getPlantAnimationProfile(plant.type);
-        if (motion && Number.isFinite(plant.view.y)) {
-          const baseY = plant.view.y;
-          plant.preAttackTween?.stop?.();
-          plant.preAttackTween = this.tweens.add({
-            targets: plant.view,
-            y: baseY - motion.anticipationPx,
-            duration: Math.max(50, Math.round(motion.anticipationMs * 0.45)),
-            ease: "Sine.easeOut",
-            yoyo: true,
-            hold: Math.max(0, Math.round(motion.anticipationMs * 0.1)),
-            onComplete: () => {
-              if (plant.view?.active) plant.view.y = baseY;
-              plant.preAttackTween = null;
-            }
-          });
-        }
-        throwSprite.stop();
-        throwSprite.setTexture(textureKey, 0);
-        throwSprite.play(animationKey);
-        throwSprite.once("animationcomplete", () => {
-          if (throwSprite.active) throwSprite.setTexture(textureKey, 0);
-          this.time.delayedCall(0, () => {
-            plant[throwingKey] = false;
-            if (plant.alive && target?.alive && !this.gameOver) {
-              this.fireThornProjectile(plant, target);
-            }
-          });
-        });
-        return;
-      }
-    }
-    this.fireThornProjectile(plant, target);
   }
-
-
-
 
   fireThornProjectile(plant, target) {
     if (plant.studioPlant?.combat?.mode === "projectile") {
-      const lane = this.worldToLane(plant);
-      const localX = lane.localX;
-      const row = plant.row;
-      const profile = plant.studioPlant.combat;
-      const laneOrigin = this.lanePoint(localX, row);
-      const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
-      const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
-        ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
-      if (skeletalRig && !muzzle) {
-        console.error("Rigged projectile plant has no valid muzzle attachment:", plant.studioPlant.id);
-        return;
-      }
-      const launchPoint = muzzle
-        ? { x: muzzle.x, y: muzzle.y }
-        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY });
-      const launchOffsetX = launchPoint.x - laneOrigin.x;
-      const launchOffsetY = launchPoint.y - laneOrigin.y;
-      const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
-      const textureKey = plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
-      if (this.textures.exists(textureKey)) {
-        const projectile = plant.studioPlant.combat.projectile || {};
-        const hasFrames = Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
-        const sprite = this.add.sprite(0, 0, textureKey, hasFrames ? "0" : undefined);
-        const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
-        const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
-        sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
-        if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
-        view.add(sprite);
-      } else {
-        const projectileScale = Math.max(0.25, Math.min(2, Number(profile.projectileSizePercent ?? 100) / 100));
-        view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
-      }
-      const effectColor = /^#[0-9a-f]{6}$/i.test(profile.projectileEffectColor || "")
-        ? Number.parseInt(profile.projectileEffectColor.slice(1), 16)
-        : 0xffc247;
-      view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
-      this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
-      this.projectiles.push({
-        view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
-        launchOffsetX, launchOffsetY, speed: profile.projectileSpeed,
-        projectileTrajectoryType: profile.projectileTrajectoryType || "arc",
-        projectileCurveX: Number(profile.projectileCurveX) || 0, projectileCurveY: Number(profile.projectileCurveY) || 110,
-        projectileTargetOffsetX: Number(profile.projectileTargetOffsetX) || 0, projectileTargetOffsetY: Number(profile.projectileTargetOffsetY) || 0,
-        projectilePathPoints: Array.isArray(profile.projectilePathPoints) ? profile.projectilePathPoints : null,
-        projectileRotationMode: profile.projectileRotationMode || "auto",
-        projectileRotation: Number(profile.projectileRotation) || 0,
-        projectileRotationOffset: Number(profile.projectileRotationOffset) || 0,
-        projectileRotationSmoothing: Number(profile.projectileRotationSmoothing ?? 35),
-        projectileRotationKeyframes: Array.isArray(profile.projectileRotationKeyframes) ? profile.projectileRotationKeyframes : null,
-        damage: profile.damage, freeze: false, freezeDurationMs: 0,
-        collisionRadius: profile.projectileCollisionRadius, dropSpeed: profile.projectileSpeed * 1.5,
-        projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
-        dropPhase: "horizontal", alive: true, trailTimer: 0,
-        plantType: plant.type, studioPlantId: plant.studioPlant.id
-      });
-      if (String(plant.type).includes("electric")) {
-        this.applySquashStretch(plant.view, {
-          preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
-        });
-      }
-      this.playThornSound();
-      return;
-    }
-    const lane = this.worldToLane(plant);
-    const localX = lane.localX;
-    const row = plant.row;
-    const targetRow = plant.row;
-    const targetLocalX = Math.max(localX + 1, target.localX);
-    // Pineapple, Hazelnut and Mango travel on the same raised lane. Their launch
-    // offsets are measured from that lane so the complete curved trajectory
-    // retains the exact launch position instead of snapping on its first tick.
-    const usesRaisedBombLane = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(plant.type);
-    const laneOrigin = usesRaisedBombLane
-      ? this.pineappleLanePoint(localX, row)
-      : this.lanePoint(localX, row);
-    let launchOffsetX = 0;
-    let launchOffsetY = 0;
-    if (plant.type === "pineapple") {
-      const frame = this.textures.getFrame("pineapple-level-1");
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 105.6 * perspectiveScale;
-      const displayWidth = Math.min(displayHeight * (frame.realWidth / frame.realHeight), 121.6 * perspectiveScale);
-      launchOffsetX = displayWidth / 2;
-      // Preserve the pineapple's already-tuned launch position.
-      launchOffsetY = -(displayHeight / 2) - 8;
-    } else if (plant.type === "snow-thrower") {
-      const frame = this.textures.getFrame("snow-thrower-level-1", "0");
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 84 * perspectiveScale;
-      const displayWidth = Math.min(displayHeight * (frame.realWidth / frame.realHeight), 84 * perspectiveScale);
-      launchOffsetX = displayWidth / 2;
-      // Lower the snow bomb by half the plant's displayed height from its previous launch point.
-      launchOffsetY = -(displayHeight * 0.35);
-    } else if (plant.type === "hazelnut" || plant.type === "mango") {
-      const frame = this.textures.getFrame(`${plant.type}-level-1`, plant.type === "mango" ? 0 : undefined);
-      const perspectiveScale = plant.view?.getData?.("pineapplePerspectiveScale") || 1;
-      const displayHeight = 112 * perspectiveScale;
-      const displayWidth = Math.min(
-        displayHeight * (frame.realWidth / frame.realHeight),
-        116 * perspectiveScale
-      );
-      // Start at the center of the planted Hazelnut's displayed height,
-      // then move right by half its displayed width.
-      const midpointY = plant.y - displayHeight / 2 + 2;
-      launchOffsetX = displayWidth / 2;
-      launchOffsetY = midpointY - laneOrigin.y;
-    }
-    const launchX = laneOrigin.x + launchOffsetX;
-    const launchY = laneOrigin.y + launchOffsetY;
-    const view = this.add.container(launchX, launchY).setDepth(16);
-    const projectileVFX = getProjectileVFXProfile(plant.type);
-    const projectileTint = projectileVFX?.tint ?? 0xffc247;
-    // Keep the projectile at the adjusted half-height launch point. Do not
-    // ease its vertical offset toward the lane center:
-    // that creates the unwanted immediate downward drop.
-
-    const halo = this.add.circle(0, 0, 18, projectileTint, 0.13);
-    const outerGlow = this.add.circle(0, 0, 13, projectileTint, 0.2);
-    const innerGlow = this.add.circle(0, 0, 9, projectileTint, 0.28);
-    view.add([halo, outerGlow, innerGlow]);
-
-    const projectileTexture = projectileVFX?.texture || (plant.type === "pineapple" ? "pineapple-level-1-bomb"
-      : plant.type === "hazelnut" ? "hazelnut-level-1-bomb"
-      : plant.type === "snow-thrower" ? "snow-thrower-bomb-level-1"
-      : "mango-level-1-bomb");
-    if (projectileTexture && this.textures.exists(projectileTexture)) {
-      const plantProjectile = this.add.image(0, 0, projectileTexture);
-      if (plant.type === "pineapple" || plant.type === "hazelnut" || plant.type === "mango") {
-        const bombSize = plant.type === "hazelnut" ? 31 : plant.type === "mango" ? 30 : 34;
-        plantProjectile.setDisplaySize(bombSize, plant.type === "hazelnut" ? 30 : plant.type === "mango" ? 30 : 21);
-      } else {
-        plantProjectile.setDisplaySize(30, 30);
-      }
-      view.add(plantProjectile);
-    } else if (plant.type === "snow-thrower") {
-      // Keep a snow-colored fallback if the uploaded projectile texture fails.
-      const snowball = this.add.circle(0, 0, 12, 0xb9efff, 1)
-        .setStrokeStyle(2, 0xf4fdff, 1);
-      const glint = this.add.circle(-4, -4, 3, 0xffffff, 0.95);
-      const snowflake = this.add.text(0, 0, "❄", {
-        fontFamily: "Arial", fontSize: "15px", color: "#267ca8",
-        stroke: "#e9fbff", strokeThickness: 1
-      }).setOrigin(0.5);
-      view.add([snowball, glint, snowflake]);
-    } else {
-      // Generic projectile fallback for built-in plants without a dedicated texture.
-      const fallback = this.add.ellipse(0, 0, 23, 13, 0xffc247, 1)
-        .setStrokeStyle(2, 0xffffff, 0.9);
-      view.add(fallback);
     }
 
-    this.tweens.add({
-      targets: [halo, outerGlow],
-      alpha: { from: 0.12, to: 0.42 },
-      scale: { from: 0.86, to: 1.18 },
-      duration: 180,
-      ease: "Sine.easeInOut",
-      yoyo: true,
-      repeat: -1
-    });
-    this.tweens.add({
-      targets: innerGlow,
-      alpha: { from: 0.18, to: 0.42 },
-      scale: { from: 0.9, to: 1.16 },
-      duration: 125,
-      yoyo: true,
-      repeat: -1
-    });
-
-    const chargeEffectId = getPlantVFXProfile(plant.type)?.charge;
-    const chargePlayed = chargeEffectId && this.vfxManager?.play(chargeEffectId, launchX, launchY, {
-      tint: projectileTint, count: 6, durationMs: 135, endScale: 1.8, depth: 15
-    });
-    if (!chargePlayed) {
-      const muzzleFlash = this.add.circle(launchX, launchY, 13, projectileTint, 0.8).setDepth(15);
-      this.tweens.add({
-        targets: muzzleFlash,
-        alpha: 0,
-        scale: 2.1,
-        duration: 135,
-        onComplete: () => muzzleFlash.destroy()
-      });
-    }
-
-    const projectileConfig = plant.type === "pineapple" ? PINEAPPLE_CONFIG
-      : plant.type === "hazelnut" ? HAZELNUT_CONFIG
-      : plant.type === "mango" ? MANGO_CONFIG
-      : plant.type === "snow-thrower" ? SNOW_THROWER_CONFIG
-      : PINEAPPLE_CONFIG;
-    this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchX, y: launchY, view: plant.view });
-    this.projectiles.push({
-      view, localX, row, startRow: row, targetRow, target, plantType: plant.type,
-      startLocalX: localX, targetLocalX,
-      launchOffsetX, launchOffsetY,
-      speed: projectileConfig.projectileSpeed,
-      damage: projectileConfig.projectileDamage || 0,
-      freeze: Boolean(projectileConfig.freezeProjectile),
-      freezeDurationMs: projectileConfig.freezeDurationMs || 0,
-      collisionRadius: projectileConfig.projectileCollisionRadius,
-      dropSpeed: Math.max(360, projectileConfig.projectileSpeed * 1.5),
-      dropPhase: "horizontal",
-      alive: true, trailTimer: 0
-    });
-    this.playThornSound();
-  }
-
-  // ---- مكتبة التأثيرات: تحديد التأثيرات المعيّنة وتشغيلها ----
   effectIdsForPlantType(type) {
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    return resolveAssignedEffectIds({ studioEntry: studioPlant, builtinPlantType: studioPlant ? null : type });
+    return resolveAssignedEffectIds({ studioEntry: studioPlant });
   }
 
   effectIdsForMonster(monster) {
@@ -4457,52 +3999,12 @@ export default class BattleScene extends Scene {
   updateProjectiles(dt) {
     for (const shot of this.projectiles) {
       if (!shot.alive) continue;
-      const pineappleTarget = ["pineapple", "hazelnut", "mango"].includes(shot.plantType) &&
-        shot.target?.alive && shot.target.row === shot.row &&
-        shot.target.view?.active;
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && !pineappleTarget) {
+      if (!shot.studioPlantId) {
         shot.alive = false;
         shot.view.destroy();
         continue;
       }
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && pineappleTarget) {
-        // Follow the monster's live bounds while tracing a quadratic arc to
-        // its authored impact point, regardless of the monster's rendered size.
-        const bounds = shot.target.view.getBounds();
-        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor;
-        const impactPoint = resolveProjectileImpactPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, impactAnchor) || { x: bounds.centerX, y: bounds.top - 0.5 };
-        const endX = impactPoint.x;
-        const endY = impactPoint.y;
-        const startX = shot.dropStartX;
-        const startY = shot.dropStartY;
-        const remainingDistance = Math.max(1, Math.hypot(endX - startX, endY - startY));
-        shot.dropProgress = Math.min(1, shot.dropProgress + (shot.dropSpeed * dt) / remainingDistance);
-        const t = shot.dropProgress;
-        const controlX = (startX + endX) / 2;
-        const arcHeight = Math.max(26, Math.min(82, Math.abs(endX - startX) * 0.16));
-        const controlY = Math.min(startY, endY) - arcHeight;
-        const inverseT = 1 - t;
-        const nextX = inverseT * inverseT * startX + 2 * inverseT * t * controlX + t * t * endX;
-        const nextY = inverseT * inverseT * startY + 2 * inverseT * t * controlY + t * t * endY;
-        shot.view.setPosition(nextX, nextY);
-        shot.localX = shot.target.localX;
-        shot.trailTimer -= dt * 1000;
-        if (shot.trailTimer <= 0) {
-          this.createProjectileTrail(nextX - 5, nextY, shot.plantType);
-          shot.trailTimer = 48;
-        }
-        if (t >= 1) {
-          this.createProjectileImpact(endX, bounds.top, shot.plantType);
-          this.playThornImpactSound();
-          this.applyMonsterDamage(shot.target, shot.damage * this.incomingMonsterDamageMultiplier(shot.target), shot.plantType);
-          this.damageMonsterIfNeeded(shot.target);
-          shot.alive = false;
-          shot.view.destroy();
-        }
-        continue;
-      }
 
-      const previousShotLocalX = shot.localX;
       shot.localX = resolveProjectileLaneStep({ localX: shot.localX, speed: shot.speed, deltaSeconds: dt });
       // Keep every projectile in its plant's original lane. Aim follows the
       // live target, while pineapple bombs switch to a vertical head drop.
@@ -4512,10 +4014,7 @@ export default class BattleScene extends Scene {
       }
 
       shot.currentRow = shot.row;
-      const usesRaisedProjectileLane = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType);
-      const lanePointAt = localX => usesRaisedProjectileLane
-        ? this.pineappleLanePoint(localX, shot.row)
-        : this.lanePoint(localX, shot.row);
+      const lanePointAt = localX => this.lanePoint(localX, shot.row);
       const position = lanePointAt(shot.localX);
       const studioProgress = shot.studioPlantId
         ? PhaserMath.Clamp((shot.localX - shot.startLocalX) / Math.max(1, shot.targetLocalX - shot.startLocalX), 0, 1)
@@ -4595,30 +4094,7 @@ export default class BattleScene extends Scene {
 
       let trailPositionY = projectileY;
 
-      // Give the outgoing pineapple bomb a smooth launch arc. Progress is
-      // measured along its lane, while the arc height adapts to travel distance.
-      if (!shot.studioPlantId && ["pineapple", "hazelnut", "mango"].includes(shot.plantType) && pineappleTarget) {
-        const targetBounds = shot.target.view.getBounds();
-        const travelSpan = Math.max(1, shot.targetLocalX - shot.startLocalX);
-        const arcProgress = Phaser.Math.Clamp((shot.localX - shot.startLocalX) / travelSpan, 0, 1);
-        const launchPosition = this.pineappleLanePoint(shot.startLocalX, shot.row);
-        const launchScreenX = launchPosition.x + (shot.launchOffsetX || 0);
-        const launchScreenY = launchPosition.y + (shot.launchOffsetY || 0);
-        const arcHeight = Math.max(34, Math.min(90, Math.abs(targetBounds.centerX - launchScreenX) * 0.18));
-        const arcedY = projectileY - Math.sin(Math.PI * arcProgress) * arcHeight;
-        trailPositionY = arcedY;
-        if (projectileX >= (studioImpactTarget?.x ?? targetBounds.centerX) - 4) {
-          shot.dropPhase = "dropping";
-          shot.dropStartX = projectileX;
-          shot.dropStartY = arcedY;
-          shot.dropProgress = 0;
-          shot.view.setPosition(projectileX, arcedY);
-          continue;
-        }
-        shot.view.setPosition(projectileX, arcedY);
-      } else {
-        shot.view.setPosition(projectileX, projectileY);
-      }
+      shot.view.setPosition(projectileX, projectileY);
 
       if (studioImpactTarget && studioImpactTarget.progress >= 1) {
         shot.view.setPosition(studioImpactTarget.x, studioImpactTarget.y);
@@ -4650,85 +4126,7 @@ export default class BattleScene extends Scene {
         shot.trailTimer = 48;
       }
 
-      // Studio-authored shots are resolved only at their authored head endpoint;
-      // do not let the legacy lane-radius collision detonate them against the torso.
-      if (shot.studioPlantId) continue;
 
-      let hit = null;
-      let firstSnowHitLocalX = Infinity;
-      const projectileCandidates = this.monsters.filter((monster) =>
-        monster?.alive &&
-        monster.row === shot.row &&
-        Number.isFinite(monster.localX) &&
-        this.studioProjectileHitsMonster(shot, monster, projectileX, projectileY)
-      );
-      if (shot.freeze) {
-        // Snow shots travel toward increasing lane X. Test the whole swept
-        // segment so a fast frame cannot skip a monster 01 between two positions.
-        // If it crosses more than one, freeze the first one along the path.
-        for (const monster of projectileCandidates) {
-          if (monster.freezeStage >= 5) continue;
-          const hitRadius = (shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius) * (monster.widthScale || 1);
-          const sweptStart = previousShotLocalX - hitRadius;
-          const sweptEnd = shot.localX + hitRadius;
-          if (monster.localX < sweptStart || monster.localX > sweptEnd ||
-              monster.localX >= firstSnowHitLocalX) continue;
-          hit = monster;
-          firstSnowHitLocalX = monster.localX;
-        }
-      } else {
-        hit = selectProjectileTarget({
-          monsters: projectileCandidates,
-          row: shot.row,
-          localX: shot.localX,
-          collisionRadius: shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius
-        });
-      }
-
-      if (hit) {
-        if (shot.freeze) {
-          this.createFreezeImpact(projectileX, projectileY, shot.plantType);
-          this.playEffects(this.effectIdsForPlantType(shot.plantType), "hit", this.effectPoint(hit.view));
-          this.freezeMonster(hit);
-          shot.alive = false;
-          shot.view.destroy();
-          continue;
-        }
-        this.createProjectileImpact(projectileX, projectileY, shot.plantType, shot.projectileEffectColor);
-        if (String(shot.plantType).includes("electric")) {
-          const source = this.lanePoint(shot.startLocalX, shot.row);
-          this.createElectricShockEffect(
-            source.x + (shot.launchOffsetX || 0),
-            source.y + (shot.launchOffsetY || 0),
-            hit,
-            "monster"
-          );
-        }
-        this.playThornImpactSound();
-        this.applyMonsterDamage(
-          hit, shot.damage * this.incomingMonsterDamageMultiplier(hit), shot.plantType
-        );
-        if (hit.view && hit.view.active) {
-          this.tweens.add({
-            targets: hit.view,
-            x: hit.view.x - 3,
-            duration: 65,
-            yoyo: true,
-            ease: "Sine.easeOut"
-          });
-          this.createStoneHitDust(projectileX, projectileY + 4, hit.view.scaleY);
-        }
-        this.damageMonsterIfNeeded(hit);
-        shot.alive = false;
-        shot.view.destroy();
-        continue;
-      }
-
-      if (shot.localX > shot.targetLocalX + (shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius) ||
-          shot.localX > SPAWN_LOCAL_X + 80) {
-        shot.alive = false;
-        shot.view.destroy();
-      }
     }
     this.projectiles = this.projectiles.filter((shot) => shot.alive);
   }
