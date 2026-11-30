@@ -2265,9 +2265,9 @@ export default class BattleScene extends Scene {
     );
     if (Input.Keyboard.JustDown(this.keys.space)) {
       if (this.farmerPlanting || this.plantingTarget || this.returnTarget) return;
-      if (this.livingPlantCount() > 0) this.setMessage("The pumpkin guards are alive and defending. The caveman cannot fight yet.");
+      if (this.livingPlantCount() > 0) this.setMessage("Your defensive plants are active. The farmer cannot use the emergency attack yet.");
       else if (this.hasPlantedDefender) this.clubAttack();
-      else this.setMessage("Plant a pumpkin guard first. The emergency club is a backup defense.");
+      else this.setMessage("Assign a defensive plant in Studio before using the emergency attack.");
     }
   }
 
@@ -4485,24 +4485,20 @@ export default class BattleScene extends Scene {
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     plant.alive = false; plant.view.destroy();
     if (plant.energyCounter) plant.energyCounter.destroy();
-    const defeatedMessages = {
-      mushroom: "An energy mushroom has been eaten!",
-      pumpkin: "The pumpkin guard has been destroyed!",
-    };
-    this.setMessage(defeatedMessages[plant.type] || "A plant has been destroyed!");
+    this.setMessage((plant.studioPlant?.name || plant.type || "Plant") + " has been destroyed.");
     this.updateEmergencyMode();
   }
 
-  livingPlantCount() { return this.plants.filter((p) => p.alive && p.type === "pumpkin").length; }
+  livingPlantCount() { return this.plants.filter((plant) => plant.alive && plant.blocksMonsters === true).length; }
 
   updateEmergencyMode() {
     const active = this.hasPlantedDefender && this.livingPlantCount() === 0;
     if (active && !this.emergencyMode) {
       this.emergencyMode = true;
-      this.setMessage("EMERGENCY! The last pumpkin guard has fallen. Move close and press SPACE to swing the club.");
+      this.setMessage("EMERGENCY! Your last defensive plant has fallen. Move close and press SPACE to use the emergency attack.");
     } else if (!active && this.emergencyMode) {
       this.emergencyMode = false;
-      this.setMessage("A new pumpkin guard is planted. The caveman stops fighting; the plant defends again.");
+      this.setMessage("A defensive plant is active again. The farmer can return to planting.");
     }
   }
 
