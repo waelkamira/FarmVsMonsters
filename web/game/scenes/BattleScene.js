@@ -1794,10 +1794,15 @@ export default class BattleScene extends Scene {
       }
       addLabel(0, 435, locale === "ar" ? "ستُفتح المراحل التالية بعد إكمال المغامرات السابقة." : "Complete earlier adventures to unlock later stages.", 13, "#ffffff");
     } else if (this.collectionMenuTab === "plants") {
-      addLabel(0, -8, locale === "ar" ? "النباتات المتاحة وأسعار الطاقة" : "Available plants and their energy costs", 17);
-      addRow(155, "mushroom-character", locale === "ar" ? "فطر الطاقة" : "Energy Mushroom", "50 " + (locale === "ar" ? "طاقة" : "ENERGY"));
-      addLabel(0, 260, locale === "ar" ? "النباتات الجديدة ستظهر هنا لاحقاً مع سعر الشراء بالنقود." : "New plants and coin purchase prices will appear here later.", 14, "#ffffff");
-      addLabel(0, 320, locale === "ar" ? "الشراء غير مفعّل حالياً؛ هذان النباتان متاحان للزراعة مباشرة." : "Purchases are not enabled yet; both plants are already available.", 13, "#ffffff");
+      addLabel(0, -8, locale === "ar" ? "النباتات المنشورة من Studio" : "Plants published from Studio", 17);
+      const plants = this.studioPlants || [];
+      if (plants.length === 0) addLabel(0, 130, locale === "ar" ? "لا توجد نباتات منشورة بعد." : "No plants are published yet.", 14, "#ffffff");
+      plants.slice(0, 4).forEach((plant, index) => {
+        const profile = plant.combat || {};
+        addRow(65 + index * 82, plant.textureKey, plant.name || plant.id,
+          (Number(profile.energyCost) || 0) + (locale === "ar" ? " طاقة" : " energy"));
+      });
+      addLabel(0, 435, locale === "ar" ? "أضف النباتات واضبط قدراتها من Studio." : "Create plants and configure their abilities in Studio.", 13, "#ffffff");
     } else if (this.collectionMenuTab === "coins") {
       if (this.textures.exists("treasure-cave-menu")) {
         content.add(this.add.image(0, 115, "treasure-cave-menu").setDisplaySize(610, 310));
@@ -1806,13 +1811,17 @@ export default class BattleScene extends Scene {
         addLabel(0, 60, locale === "ar" ? "مغارة الكنز — بانتظار رسم المغارة" : "TREASURE CAVE — ARTWORK PENDING", 18);
       }
       addLabel(0, 185, (locale === "ar" ? "رصيدك الحالي: " : "CURRENT BALANCE: ") + this.coins.toLocaleString() + "  🪙", 25, "#ffffff");
-      addLabel(0, 270, locale === "ar" ? "كل وحش 01 مهزوم يمنحك 8 نقود. ستُضاف آلية شراء النباتات لاحقاً." : "Each defeated Monster 01 awards 8 coins. Plant purchases will be added later.", 13, "#ffffff");
+      addLabel(0, 270, locale === "ar" ? "تُمنح المكافآت عند هزيمة الوحوش المنشورة في المرحلة." : "Rewards are granted for defeating monsters published in the active stage.", 13, "#ffffff");
     } else {
-      addLabel(0, -8, locale === "ar" ? "دليل الوحوش — نقاط الصحة وقوة الهجوم" : "Monster field guide — health and attack strength", 17);
-      addRow(55, "idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 69 + 4 لكل موجة · الضرر: 16" : "HP: 69 + 4 per wave · Damage: 16"));
-      addRow(145, "idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "52% من صحة العادي · الضرر: 8" : "52% of brute HP · Damage: 8"));
-      addRow(235, "idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "220% من صحة العادي · الضرر: 23" : "220% of brute HP · Damage: 23"));
-      addRow(325, "idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 350 · ضرر النبات: 32" : "HP: 350 · Plant damage: 32"));
+      addLabel(0, -8, locale === "ar" ? "الوحوش المنشورة من Studio" : "Monsters published from Studio", 17);
+      const monsters = this.studioMonsters || [];
+      if (monsters.length === 0) addLabel(0, 130, locale === "ar" ? "لا توجد وحوش منشورة بعد." : "No monsters are published yet.", 14, "#ffffff");
+      monsters.slice(0, 4).forEach((monster, index) => {
+        const profile = monster.monsterProfile || {};
+        const details = (Number(profile.baseHp) || 0) + " HP · " + (Number(profile.plantDamage) || 0) + " damage";
+        addRow(55 + index * 90, monster.textureKey, monster.name || monster.id, details);
+      });
+      addLabel(0, 435, locale === "ar" ? "أضف الوحوش واضبط قدراتها من Studio." : "Create monsters and configure their abilities in Studio.", 13, "#ffffff");
     }
   }
 
