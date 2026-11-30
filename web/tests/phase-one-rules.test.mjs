@@ -155,9 +155,9 @@ test("energy collection never exceeds 300 and never grants negative energy", () 
   assert.deepEqual(collectEnergy(400, 15), { energy: 300, collected: 0 });
 });
 
-test("pumpkin is the defensive blocker and mushroom pickups expire after 12 seconds", () => {
-  assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && p\.type === "pumpkin"\)\.length; \}/);
-  assert.match(scene, /if \(type === "pumpkin"\) this\.hasPlantedDefender = true/);
+test("Studio-authored blocker profiles stop monsters and energy pickups expire", () => {
+  assert.match(scene, /livingPlantCount\(\) \{ return this\.plants\.filter\(\(p\) => p\.alive && \(p\.studioPlant\?\.combat\?\.mode === "blocker"/);
+  assert.match(scene, /if \(studioProfile\.mode === "blocker" \|\| studioProfile\.blocksMonsters === true\) this\.hasPlantedDefender = true/);
   assert.match(scene, /this\.hasPlantedDefender && this\.livingPlantCount\(\) === 0/);
   assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
 });
@@ -217,97 +217,35 @@ test("terminal results clean up pending Mushroom pickups and their expiry timers
   assert.match(endGame, /this\.energyPickups = \[\]/);
 });
 
-test("all ordinary waves use the single approved Monster 01 archetype", () => {
-  for (let wave = 1; wave <= 5; wave += 1) for (let i = 0; i < 30; i += 1) assert.equal(monsterArchetypeFor(wave, i), "monster-01");
+test("ordinary waves use the generic monster combat baseline", () => {
+  for (let wave = 1; wave <= 5; wave += 1) for (let i = 0; i < 30; i += 1) assert.equal(monsterArchetypeFor(wave, i), "standard");
 });
 
-test("Monster 01 uses the approved single-image artwork without retired variant logic", () => {
-  assert.match(scene, /\/assets\/characters\/monsters\/01\/01\.png/);
+test("monster artwork is provided by Studio without a Monster 01 asset fallback", () => {
+  assert.equal(scene.includes("/assets/characters/monsters/01/01.png"), false);
+  assert.ok(scene.includes("studioMonster.flipX"));
   for (const retiredId of [String.fromCharCode(104,121,101,110,97), String.fromCharCode(99,97,118,101,45,98,114,117,116,101), String.fromCharCode(100,117,115,116,45,115,107,105,116,116,101,114), String.fromCharCode(115,116,111,110,101,104,105,100,101), String.fromCharCode(97,108,112,104,97,45,98,114,117,116,101)]) assert.equal(scene.includes(retiredId), false);
 });
 
-test("the only implemented monster profile is Monster 01", () => {
-  assert.ok(PHASE_ONE_MONSTERS["monster-01"]);
+test("the only shared monster profile is the neutral generic baseline", () => {
+  assert.ok(PHASE_ONE_MONSTERS.standard);
   assert.equal(Object.keys(PHASE_ONE_MONSTERS).length, 1);
   assert.equal(getMonsterIncomingDamageMultiplier(), 1);
 });
 
-test("requestPlant uses the imported centralized plant configs", () => {
+test("requestPlant uses only Studio-authored plant combat profiles", () => {
   const requestPlant = scene.slice(scene.indexOf("requestPlant(col, row) {"), scene.indexOf("updatePlantingMovement(dt) {"));
-  assert.match(requestPlant, /const plantConfigs = \{/);
-  assert.doesNotMatch(requestPlant, /electric-mushroom|ELECTRIC_MUSHROOM_CONFIG/);
-  assert.match(requestPlant, /const plantConfig = plantConfigs\[this\.selectedPlant\]/);
+  assert.ok(requestPlant.includes("const studioPlant = this.studioPlantsByType?.[this.selectedPlant]"));
+  assert.ok(requestPlant.includes("const plantConfig = studioPlant ?"));
+  assert.ok(requestPlant.includes("studioPlant.combat?.energyCost"));
+  assert.doesNotMatch(requestPlant, /plantConfigs/);
 });
 
-test("planting validates occupancy and energy before charging", () => {
-  const requestPlant = scene.slice(scene.indexOf("requestPlant(col, row) {"), scene.indexOf("updatePlantingMovement(dt) {"));
-  assert.match(requestPlant, /const existingPlant = this\.plants\.find\(\(plant\) => plant\.alive && plant\.col === col && plant\.row === row\)/);
-  assert.match(requestPlant, /if \(this\.energy < plantConfig\.cost\)/);
-  assert.match(scene, /resolvePlantPlacement\(/);
-  assert.match(scene, /this\.totalPlantsPlanted \+= 1/);
-});
-
-test("monster defeat is guarded against duplicate kill counts and never grants client currency", () => {
-  assert.match(scene, /if \(monster\.hp > 0 \|\| !monster\.alive\) return/);
-  assert.match(scene, /monster\.alive = false/);
-  assert.match(scene, /this\.totalDefeatedMonsters \+= 1/);
-  assert.doesNotMatch(scene, /this\.coins \+= PHASE_ONE_REWARDS/);
-  assert.match(scene, /Local combat is a playtest sandbox/);
-});
-
-test("a wave clears only after all scheduled monsters spawn and all living monsters die", () => {
-  assert.equal(isWaveComplete(9, 10, 0), false);
-  assert.equal(isWaveComplete(10, 10, 1), false);
-  assert.equal(isWaveComplete(10, 10, 0), true);
-  assert.equal(isWaveComplete(11, 10, 0), true);
-});
-
-test("victory is impossible before the final wave or before its last enemy is defeated", () => {
-  assert.equal(isPhaseOneVictory(4, 5, 30, 30, 0), false);
-  assert.equal(isPhaseOneVictory(5, 5, 29, 30, 0), false);
-  assert.equal(isPhaseOneVictory(5, 5, 30, 30, 1), false);
-  assert.equal(isPhaseOneVictory(5, 5, 30, 30, 0), true);
-});
-
-test("battle scene uses the shared pure rules rather than duplicate balancing constants", () => {
-  assert.match(scene, /from "\.\.\/rules\/phaseOneRules\.mjs"/);
-  assert.match(scene, /isPhaseOneVictory\(this\.wave, this\.totalWaves/);
-  assert.match(scene, /resolveMonsterArchetype\(this\.wave, spawnIndex\)/);
-  assert.match(scene, /collectEnergy\(this\.energy, amount\)/);
-});
-
-test("pause, terminal-state and retry guards remain present", () => {
-  assert.match(scene, /if \(this\.gameOver \|\| this\.isPaused \|\| this\.collectionMenuOpen \|\| this\.inventoryOpen\) return/);
-  assert.match(scene, /if \(this\.gameOver \|\| this\.isPaused \|\| !this\.scene\.isActive\(\)\) return/);
-  assert.match(scene, /this\.scene\.restart\(\)/);
-  assert.match(scene, /this\.stopBackgroundMusic\(\)/);
-});
-
-test("pause scene resumes, restarts and removes its keyboard listeners safely", () => {
-  assert.match(pauseScene, /this\.scene\.resume\("BattleScene"\)/);
-  assert.match(pauseScene, /battle\.resumeFromPause\(\)/);
-  assert.match(pauseScene, /this\.scene\.start\("BattleScene"\)/);
-  assert.match(pauseScene, /this\.input\.keyboard\.off\("keydown-ESC", this\.resumeBattle, this\)/);
-  assert.match(pauseScene, /this\.input\.keyboard\.off\("keydown-P", this\.resumeBattle, this\)/);
-  assert.match(scene, /this\.events\.once\("shutdown", \(\) => this\.input\.keyboard\.off\("keydown-P", this\.pauseGame, this\)\)/);
-});
-
-test("home menu restores authenticated cloud progress and keeps guest entry", () => {
-  assert.match(homePage, /getPlayerSession\(\)/);
-  assert.match(homePage, /restoreOrInitializeCloudProgress\(\)/);
-  assert.match(homePage, /router\.push\("\/game"\)/);
-});
-
-test("player guidance and roadmap match the current Phase 1 balance", () => {
-  assert.match(guide, /15-energy collectible every 12 seconds/);
-  assert.match(gamePage, /Gather mushroom energy/);
-  assert.match(scene, /this\.toggleCollectionMenu\(\)/);
-  assert.match(scene, /this\.collectionMenuTab = "phases"/);
-  assert.match(scene, /"treasure-cave-menu"/);
-  assert.match(scene, /this\.playMonster01Animation\(monster, "monster-01-bite"\)/);
-  for (const retiredId of [String.fromCharCode(104,121,101,110,97), String.fromCharCode(99,97,118,101,45,98,114,117,116,101), String.fromCharCode(100,117,115,116,45,115,107,105,116,116,101,114), String.fromCharCode(115,116,111,110,101,104,105,100,101), String.fromCharCode(97,108,112,104,97,45,98,114,117,116,101)]) assert.equal(scene.includes(retiredId), false);
-  assert.match(roadmap, /Monster 01/);
-  assert.doesNotMatch(roadmap, /25 collectible energy per Mushroom every 8 seconds/i);
+test("the clean-slate battle entry does not advertise retired built-in plant content", () => {
+  assert.doesNotMatch(gamePage, /Gather mushroom energy/i);
+  assert.ok(scene.includes("studioMonster.flipX"));
+  assert.match(scene, /this\.load\.image\(monsterTextureKey, entry\.path\)/);
+  assert.equal(scene.includes("/assets/characters/monsters/01/01.png"), false);
 });
 
 

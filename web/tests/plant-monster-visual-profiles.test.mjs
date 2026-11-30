@@ -1,64 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PLANT_ANIMATION_PROFILES,
-  MONSTER_REACTION_PROFILES,
-  PLANT_EVOLUTION_PROFILES,
-  MONSTER_EVOLUTION_PROFILES,
-  getPlantAnimationProfile,
-  getPlantIdleMotionTransform,
-  getMonsterReactionProfile,
-  getPlantEvolutionProfile,
-  getMonsterEvolutionProfile
+  PLANT_ANIMATION_PROFILES, MONSTER_REACTION_PROFILES,
+  PLANT_EVOLUTION_PROFILES, MONSTER_EVOLUTION_PROFILES,
+  getPlantAnimationProfile, getPlantIdleMotionTransform,
+  getMonsterReactionProfile, getPlantEvolutionProfile, getMonsterEvolutionProfile
 } from "../game/visuals/PlantMonsterVisualProfiles.mjs";
 
-const plantIds = ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"];
-const monsterIds = ["monster-01"];
-
-test("every playable plant has an animation profile and three visual evolution stages", () => {
-  for (const id of plantIds) {
-    const animation = getPlantAnimationProfile(id);
-    const evolution = getPlantEvolutionProfile(id);
-    assert.ok(animation, id);
-    assert.ok(animation.idle.loop, id);
-    assert.ok(animation.chargeMs > 0 && animation.attackMs > 0 && animation.recoveryMs > 0, id);
-    assert.ok(animation.anticipationPx > 0 && animation.anticipationMs > 0, id);
-    assert.equal(evolution.stages.length, 3, id);
-    assert.deepEqual(evolution.stages.map((stage) => stage.level), [1, 2, 3]);
+test("plant animation and evolution profiles contain no built-in plant identities", () => {
+  assert.deepEqual(PLANT_ANIMATION_PROFILES, {});
+  assert.deepEqual(PLANT_EVOLUTION_PROFILES, {});
+  for (const id of ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]) {
+    assert.equal(getPlantAnimationProfile(id), null);
+    assert.equal(getPlantEvolutionProfile(id), null);
+    assert.equal(getPlantIdleMotionTransform(id, 500), null);
   }
-  assert.equal(Object.keys(PLANT_ANIMATION_PROFILES).length, plantIds.length);
-  assert.equal(Object.keys(PLANT_EVOLUTION_PROFILES).length, plantIds.length);
 });
 
-test("every implemented monster has a distinct hit response and three evolution stages", () => {
-  for (const id of monsterIds) {
-    const reaction = getMonsterReactionProfile(id);
-    const evolution = getMonsterEvolutionProfile(id);
-    assert.ok(reaction, id);
-    assert.ok(reaction.recoilPx >= 0, id);
-    assert.ok(reaction.hitDurationMs > 0, id);
-    assert.ok(reaction.glowRadius > 0, id);
-    assert.equal(evolution.stages.length, 3, id);
-  }
-  assert.equal(Object.keys(MONSTER_REACTION_PROFILES).length, monsterIds.length);
-  assert.equal(Object.keys(MONSTER_EVOLUTION_PROFILES).length, monsterIds.length);
-});
-
-test("unknown plants fail closed and unknown monsters use the standard reaction", () => {
-  assert.equal(getPlantAnimationProfile("unknown"), null);
-  assert.equal(getPlantEvolutionProfile("unknown"), null);
-  assert.equal(getMonsterEvolutionProfile("unknown"), null);
-  assert.equal(getMonsterReactionProfile("unknown"), MONSTER_REACTION_PROFILES["monster-01"]);
-});
-
-
-test("plant idle breathing stays subtle, deterministic, and preserves base scale", () => {
-  for (const id of plantIds) {
-    const first = getPlantIdleMotionTransform(id, 500, 120, 0.8, 1.1);
-    const second = getPlantIdleMotionTransform(id, 500, 120, 0.8, 1.1);
-    assert.deepEqual(first, second, id);
-    assert.ok(first.scaleX > 0.78 && first.scaleX < 0.82, id);
-    assert.ok(first.scaleY > 1.05 && first.scaleY < 1.15, id);
-  }
-  assert.equal(getPlantIdleMotionTransform("unknown", 100), null);
+test("monster rendering keeps a neutral fallback but no Monster 01 evolution identity", () => {
+  assert.deepEqual(Object.keys(MONSTER_REACTION_PROFILES), ["standard"]);
+  assert.deepEqual(MONSTER_EVOLUTION_PROFILES, {});
+  assert.equal(getMonsterEvolutionProfile("monster-01"), null);
+  const reaction = getMonsterReactionProfile("any-studio-monster");
+  assert.ok(reaction.recoilPx >= 0);
+  assert.ok(reaction.hitDurationMs > 0);
+  assert.ok(reaction.glowRadius > 0);
+  assert.equal(reaction.personality, "balanced-and-readable");
 });

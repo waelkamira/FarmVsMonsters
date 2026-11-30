@@ -35,7 +35,7 @@ function normalizeConfig(value){
   const stage=String(Math.max(1,Math.min(100,Math.floor(Number(rawStage)||1))));
   const monsters=(Array.isArray(raw?.monsters)?raw.monsters:[]).map((item,index)=>({
    key:String(item.key||item.id+"-"+(item.wave||1)+"-"+index),
-   id:(String(item.id||"").trim().toLowerCase()==="monster-01"?"01":String(item.id||"").trim().toLowerCase()),
+   id:String(item.id||"").trim().toLowerCase(),
    count:Math.max(1,Math.min(500,Math.floor(Number(item.count)||1))),
    wave:Math.max(1,Math.min(stage==="1"?5:10,Math.floor(Number(item.wave)||1))),
    spawnIntervalMs:Math.max(100,Math.min(60000,Math.floor(Number(item.spawnIntervalMs)||1800))),

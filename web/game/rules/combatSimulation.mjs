@@ -185,7 +185,7 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
-      PLANT_RULES[candidate.plant.type]?.blocksMonsters !== true ||
+      !(PLANT_RULES[candidate.plant?.type]?.blocksMonsters === true || candidate.plant?.studioPlant?.combat?.mode === "blocker" || candidate.plant?.studioPlant?.combat?.blocksMonsters === true) ||
       candidate.plant.row !== row ||
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
@@ -360,7 +360,7 @@ export function resolveMonsterArchetype(wave, spawnIndex) {
       spawnIndex >= PHASE_ONE_WAVE_SIZES.reduce((sum, count) => sum + count, 0)) {
     throw new RangeError("INVALID_MONSTER_SPAWN_INDEX");
   }
-  return "monster-01";
+  return "standard";
 }
 
 export function findNextConfiguredMonsterWave(groups, fromWave = 1, maxWave = 10) {

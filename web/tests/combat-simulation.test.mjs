@@ -406,22 +406,19 @@ test("phase-one wave scheduler spawns at most one monster per update and stops a
 });
 
 test("spawn composition stays fixed and validates only campaign-wide spawn indices", () => {
-  assert.equal(resolveMonsterArchetype(1, 0), "monster-01");
-  assert.equal(resolveMonsterArchetype(3, 1), "monster-01");
-  assert.equal(resolveMonsterArchetype(5, 4), "monster-01");
-  assert.equal(resolveMonsterArchetype(5, 1), "monster-01");
+  assert.equal(resolveMonsterArchetype(1, 0), "standard");
+  assert.equal(resolveMonsterArchetype(3, 1), "standard");
+  assert.equal(resolveMonsterArchetype(5, 4), "standard");
+  assert.equal(resolveMonsterArchetype(5, 1), "standard");
   assert.throws(() => resolveMonsterArchetype(1, 30), /INVALID_MONSTER_SPAWN_INDEX/);
 });
 
 
-test("Snow Thrower placement uses its approved cost, health and lane rules", () => {
-  const result = resolvePlantPlacement({
-    energy: 150, plants: [], type: "snow-thrower", col: 2, row: 3, columns: 8, rows: 5
-  });
-  assert.equal(result.ok, true);
-  assert.equal(result.energy, 60);
-  assert.equal(result.plant.hp, 150);
-  assert.equal(result.plant.energyCost, 90);
+test("deleted built-in plant art is not loaded by Phaser", () => {
+  const preload = scene.slice(scene.indexOf("  preload() {"), scene.indexOf("  create() {"));
+  assert.doesNotMatch(preload, /Snow-thrower|snow-thrower|pineapple-level-1|hazelnut-level-1/);
+  assert.match(scene, /if \(!studioPlant\) return;/);
+  assert.match(scene, /const studioProfile = studioPlant\.combat/);
 });
 
 test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
@@ -430,25 +427,23 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
   assert.throws(() => resolveMonsterFreezeStep(100, -1), /INVALID_MONSTER_FREEZE_STEP/);
 });
 
-test("Phaser registers Snow Thrower assets and freezes monsters without HP damage", () => {
-  assert.match(scene, /snow-thrower-level-1/);
-  assert.match(scene, /Snow-thrower-bomb-level-1\.png/);
-  assert.match(scene, /characters\/monsters\/01\/01\.png/);
+test("Studio plants freeze monsters through their configured combat effect", () => {
   assert.match(scene, /this\.freezeMonster\(hit\)/);
-  assert.match(scene, /monster\.freezeStage = Math\.min\(5, \(monster\.freezeStage \|\| 0\) \+ 1\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
+  assert.match(scene, /studioPlant\.combat/);
+  assert.doesNotMatch(scene, /characters\/monsters\/01\/01\.png/);
 });
 
 test("Studio plant profiles allow a new plant to use configured placement and its recorded refund", () => {
   const config = { plantingEnergyCost: 62, hp: 230 };
   const placed = resolvePlantPlacement({
-    energy: 150, plants: [], type: "bamboo-level-1", col: 3, row: 2,
+    energy: 150, plants: [], type: "studio-fern", col: 3, row: 2,
     columns: 8, rows: 5, customConfig: config
   });
   assert.equal(placed.ok, true);
   assert.equal(placed.energy, 88);
   assert.deepEqual(placed.plant, {
-    type: "bamboo-level-1", col: 3, row: 2, hp: 230,
+    type: "studio-fern", col: 3, row: 2, hp: 230,
     alive: true, energyCost: 62
   });
   const uprooted = resolvePlantUproot({ energy: 88, plant: placed.plant });

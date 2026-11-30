@@ -6,7 +6,7 @@ const page = readFileSync(new URL("../app/plants/page.js", import.meta.url), "ut
 const layout = readFileSync(new URL("../app/layout.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../app/plant-codex-v2.css", import.meta.url), "utf8");
 
-test("plant encyclopedia uses the new compact glass-card composition", () => {
+test("plant encyclopedia keeps the compact glass-card composition", () => {
   assert.match(page, /className="plant-v2-grid"/);
   assert.match(page, /className="plant-v2-card"/);
   assert.match(page, /className="plant-v2-art"/);
@@ -19,11 +19,12 @@ test("dedicated plant codex stylesheet is loaded by the app layout", () => {
   assert.match(layout, /plant-codex-v2\.css/);
 });
 
-test("plant catalog retains implemented roster, artwork, energy, stats, and navigation", () => {
-  assert.match(page, /STAGE_ONE_PLANTS\.filter\(\(plant\) => plant\.implemented === true\)/);
-  assert.match(page, /<CatalogThumb id=\{plant\.id\}/);
-  assert.match(page, /plant\.energyCost/);
-  assert.match(page, /plant\.statsAr : plant\.stats/);
+test("plant codex reads only Studio-published assets and provides an empty state", () => {
+  assert.match(page, /studio-plant-catalog\.json/);
+  assert.match(page, /data\?\.plants/);
+  assert.match(page, /No plants are published yet/);
+  assert.match(page, /plant\.combat/);
   assert.match(page, /href="\/monsters"/);
   assert.match(page, /href="\/stage\/1\/select"/);
+  assert.doesNotMatch(page, /STAGE_ONE_PLANTS|CatalogThumb/);
 });

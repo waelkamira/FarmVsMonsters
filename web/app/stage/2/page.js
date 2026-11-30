@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../LocaleProvider";
 import { loadUnlockedStage } from "../../../game/rules/phaseOneRules.mjs";
 import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
-import CatalogThumb from "../../components/CatalogThumb";
 
 export default function StageTwoIntroPage() {
   const { locale } = useLocale();
@@ -70,7 +69,7 @@ export default function StageTwoIntroPage() {
           <LanguageToggle />
         </div>
 
-        <CatalogThumb id="stage" label={ar ? "شعار المرحلة الثانية" : "Stage Two emblem"} className="stage-intro-thumb" />
+        <div className="stage-intro-thumb stage-two-studio-placeholder" aria-hidden="true">II</div>
 
         <h1>{ar ? "المرحلة الثانية: مغامرة جديدة" : "Stage Two: A New Adventure"}</h1>
 
@@ -80,8 +79,8 @@ export default function StageTwoIntroPage() {
             : "A new adventure begins on a different territory. A new force of monsters appears, and the farmer must defend the land."}
         </p>
 
-        <div className="stage-cast-grid stage-two-cast-grid">
-          <CatalogThumb id="01" label={ar ? "جيش الوحوش" : "Monster army"} className="stage-cast-thumb" />
+        <div className="stage-two-studio-placeholder-copy">
+          {ar ? "سيُضاف طاقم المرحلة من Studio بعد تجهيز الأصول." : "Stage characters will be added from Studio when their assets are ready."}
         </div>
 
         <div className="stage-briefing stage-two-briefing">

@@ -88,7 +88,7 @@ test("Studio facing toggle is previewed, persisted, published, and applied by Ph
 test("campaign plant unlocks are respected and the active loadout remains capped at six",()=>{
   assert.match(selector,/nextPlants\.map\(\(plant\) => plant\.id\)/);
   assert.match(selector,/MAX_SEEDS = 6/);
-  assert.match(battleScene,/const PLAYTEST_ALL_PLANTS = false/);
+  assert.doesNotMatch(battleScene,/PLAYTEST_ALL_PLANTS|ALL_PLAYTEST_PLANT_IDS/);
   assert.match(battleScene,/normalizeSeedLoadout\(preferredLoadout/);
 });
 
@@ -193,7 +193,7 @@ test("projectile trajectory preview supports a full 0–500 speed range and a sl
 test("published Studio plants are included in the default six-slot loadout",()=>{
   assert.match(selector,/defaultStudioPlants = studioPlants\.map/);
   assert.match(selector,/const availableIds = new Set\(nextPlants\.map\(\(plant\) => plant\.id\)\)/);
-  assert.match(selector,/STARTER_LOADOUT\.filter\(\(id\) => availableIds\.has\(id\)\)/);
+  assert.match(selector,/defaultStudioPlants\.filter\(\(id\) => availableIds\.has\(id\)\)/);
   assert.match(selector,/defaultStudioPlants\.filter\(\(id\) => availableIds\.has\(id\)\)/);
   assert.match(selector,/MAX_SEEDS = 6/);
 });

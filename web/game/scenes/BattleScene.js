@@ -20,8 +20,6 @@ import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile, selectW
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 
 // Campaign progression applies only when the current stage has no authoritative plant roster.
-const PLAYTEST_ALL_PLANTS = false;
-const ALL_PLAYTEST_PLANT_IDS = Object.freeze(["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"]);
 import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
@@ -85,7 +83,7 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
-const MONSTER_TIER_TINTS = { "monster-01": 0xffffff };
+const MONSTER_TIER_TINTS = { standard: 0xffffff };
 const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
@@ -121,18 +119,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
-    this.load.image("mushroom-character", "/assets/plants/mushroom.png");
-    this.load.image("pumpkin-character", "/assets/plants/pumpkin.png");
-    this.load.image("mango-level-1", "/assets/plants/mango-level-1.png");
-    this.load.image("mango-level-1-bomb", "/assets/plants/mango-level-1-bomb.png");
-    this.load.image("snow-thrower-level-1", "/assets/plants/Snow-thrower-level-1.png");
-    this.load.image("snow-thrower-bomb-level-1", "/assets/plants/Snow-thrower-bomb-level-1.png");
-    // 1254×1254 artwork is a 3×3 sheet: nine 418×418 animation frames.
-    this.load.spritesheet("pineapple-level-1", "/assets/plants/pineapple-level-1.png", { frameWidth: 418, frameHeight: 418, margin: 0, spacing: 0 });
-    // 1024×1024 artwork, 3×3 grid: use 341px integer cells; Phaser exposes 9 frames.
-    this.load.spritesheet("hazelnut-level-1", "/assets/plants/hazelnut-level-1.png", { frameWidth: 341, frameHeight: 341, margin: 0, spacing: 0 });
-    this.load.image("hazelnut-level-1-bomb", "/assets/plants/hazelnut-level-1-bomb.png");
-    this.load.image("pineapple-level-1-bomb", "/assets/plants/pineapple-level-1-bomb.png");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
     this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
@@ -153,8 +139,6 @@ export default class BattleScene extends Scene {
     // documented in phase-one-story-assets.json, but must not be queued until
     // the authored files are committed (avoids guaranteed Phaser loaderror events).
 
-    // The approved ordinary enemy is the single authored Monster 01 image.
-    this.load.image("monster-01", "/assets/characters/monsters/01/01.png");
     for (const asset of soundAssets.assets) {
       this.load.audio(asset.key, asset.path);
     }
@@ -331,10 +315,6 @@ export default class BattleScene extends Scene {
     });
     this.ambientFx.applyStageAtmosphere(this.stageNumber);
     this.events.once("shutdown", () => { this.ambientFx?.destroy(); this.ambientFx = null; });
-    // Uploaded 3×3 plant/monster sheets are cropped using source dimensions,
-    // exactly like Mango: nine named Phaser frames, with no assumed cell size.
-    this.registerThreeByThreeSheet("mango-level-1");
-    this.registerThreeByThreeSheet("snow-thrower-level-1");
     const publishedStudioPlants = this.cache.json.get("studio-published-catalog")?.plants || [];
     const testCatalog = this.cache.json.get("studio-test-catalog") || {};
     const testStudioPlants = Array.isArray(testCatalog.plants) ? testCatalog.plants : Array.isArray(testCatalog.assets)
@@ -509,18 +489,6 @@ export default class BattleScene extends Scene {
       }
       registerCharacterStateAnimations(monster, "monster");
     }
-    if (this.textures.exists("snow-thrower-level-1") && !this.anims.exists("snow-thrower-level-1-throw")) {
-      const available = Object.keys(this.textures.get("snow-thrower-level-1").frames).filter((name) => name !== "__BASE").length;
-      if (available >= 9) {
-        this.anims.create({
-          key: "snow-thrower-level-1-throw",
-          frames: this.anims.generateFrameNumbers("snow-thrower-level-1", { start: 0, end: 8 }),
-          // Shorten the throw animation by 200ms (750ms → 550ms).
-          frameRate: 16.36,
-          repeat: 0
-        });
-      }
-    }
     // Client-local deterministic seed for reproducible development sessions only.
     // The authoritative server must issue and retain its own seed per game session.
     const seedBuffer = new Uint32Array(1);
@@ -584,17 +552,7 @@ export default class BattleScene extends Scene {
     this.farmerPlanting = false;
     this.storySequenceActive = false;
     this.gameOver = false;
-    this.monster01AnimationsReady = this.createMonster01Animations();
-    if (this.textures.exists("mango-level-1") && !this.anims.exists("mango-level-1-throw")) {
-      this.anims.create({ key: "mango-level-1-throw", frames: this.anims.generateFrameNumbers("mango-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
-    }
-    if (this.textures.exists("pineapple-level-1") && !this.anims.exists("pineapple-level-1-throw")) {
-      this.anims.create({ key: "pineapple-level-1-throw", frames: this.anims.generateFrameNumbers("pineapple-level-1", { start: 0, end: 8 }), frameRate: 14.78, repeat: 0 });
-    }
-    if (this.textures.exists("hazelnut-level-1") && !this.anims.exists("hazelnut-level-1-throw")) {
-      const available = Object.keys(this.textures.get("hazelnut-level-1").frames).filter((name) => name !== "__BASE").length;
-      if (available >= 9) this.anims.create({ key: "hazelnut-level-1-throw", frames: this.anims.generateFrameNumbers("hazelnut-level-1", { start: 0, end: 8 }), frameRate: 12, repeat: 0 });
-    }
+    this.monster01AnimationsReady = false;
     const legacySoundSetting = this.registry.get("soundEnabled");
     const defaultSoundSetting = legacySoundSetting === undefined ? true : legacySoundSetting;
     if (this.registry.get("projectileSoundEnabled") === undefined) {
@@ -941,12 +899,8 @@ export default class BattleScene extends Scene {
 
     const polygon = this.cellPolygon(col, row);
     const occupied = this.plants.some((plant) => plant.alive && plant.col === col && plant.row === row);
-    const configs = {
-      mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG,
-      pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG,
-      "snow-thrower": SNOW_THROWER_CONFIG
-    };
-    const config = configs[this.selectedPlant];
+    const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
+    const config = studioPlant ? { cost: Number(studioPlant.combat?.energyCost) || 0 } : null;
     const canPlant = Boolean(
       !occupied &&
       config &&
@@ -1065,14 +1019,7 @@ export default class BattleScene extends Scene {
     this.waveBanner.add([bannerFrame, bannerInset, this.waveBannerTitle, this.waveBannerSubtitle]);
 
     // Build the seed bank from the player's pre-battle loadout.
-    const plantOptions = [
-      { type: "mushroom", title: "MUSHROOM", cost: 50, image: "mushroom-character" },
-      { type: "pumpkin", title: "PUMPKIN", cost: PUMPKIN_CONFIG.cost, image: "pumpkin-character" },
-      { type: "pineapple", title: "PINEAPPLE L1", cost: PINEAPPLE_CONFIG.cost, image: "pineapple-level-1" },
-      { type: "hazelnut", title: "HAZELNUT L1", cost: HAZELNUT_CONFIG.cost, image: "hazelnut-level-1" },
-      { type: "mango", title: "MANGO L1", cost: MANGO_CONFIG.cost, image: "mango-level-1" },
-      { type: "snow-thrower", title: "SNOW L1", cost: SNOW_THROWER_CONFIG.cost, image: "snow-thrower-level-1" },
-    ].filter((plant) => !this.studioPlantsByType?.[plant.type]);
+    const plantOptions = [];
     for (const studioPlant of this.studioPlants || []) {
       plantOptions.push({
         type: studioPlant.runtimeType || canonicalPlantId(studioPlant.id),
@@ -1082,7 +1029,7 @@ export default class BattleScene extends Scene {
         studioPlant
       });
     }
-    let selectedTypes = ["mushroom", "pineapple"];
+    let selectedTypes = [];
     try {
       const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
       const stageAllowedTypes = this.stagePlantRosterConfigured
@@ -1091,7 +1038,7 @@ export default class BattleScene extends Scene {
       const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
         stageAllowedTypes
           ? stageAllowedTypes.has(type)
-          : this.isStudioPlaytest || PLAYTEST_ALL_PLANTS || unlocked.has(type)
+          : this.isStudioPlaytest || unlocked.has(type)
       ));
       const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
       const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
@@ -1108,11 +1055,8 @@ export default class BattleScene extends Scene {
           .filter((plant) => plant.testOnly)
           .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
           .filter((type) => availableTypes.has(type));
-        const preferredLoadout = PLAYTEST_ALL_PLANTS
-          ? [...ALL_PLAYTEST_PLANT_IDS, ...testingTypes, ...(savedPlantTypes || [])]
-          : savedPlantTypes
-            ? ["mushroom", "pineapple", ...testingTypes, ...savedPlantTypes.filter((type) => availableTypes.has(type))]
-            : [...availableTypes];
+        const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
+          .filter((type) => availableTypes.has(type));
         selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
       }
     } catch {
@@ -1121,11 +1065,7 @@ export default class BattleScene extends Scene {
         ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)).slice(0, MAX_SEED_PACKETS)
         : this.isStudioPlaytest
           ? plantOptions.map((plant) => plant.type).slice(0, MAX_SEED_PACKETS)
-          : ["mushroom", "pineapple"];
-    }
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest) {
-      if (!selectedTypes.includes("mushroom")) selectedTypes.unshift("mushroom");
-      if (!selectedTypes.includes("pineapple")) selectedTypes.push("pineapple");
+          : [];
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
@@ -1164,7 +1104,7 @@ export default class BattleScene extends Scene {
     let icon;
     let iconScale = 1;
     if (imageKey && this.textures.exists(imageKey)) {
-      const gridSheet = ["mango-level-1", "pineapple-level-1", "hazelnut-level-1", "snow-thrower-level-1"].includes(imageKey) || Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
+      const gridSheet = Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
       const frame = this.textures.getFrame(imageKey, gridSheet ? "0" : undefined);
       // Bound every seed icon by both dimensions using its frame rectangle.
       const frameWidth = Math.max(1, frame.cutWidth || frame.width || 1);
@@ -2053,30 +1993,26 @@ export default class BattleScene extends Scene {
     };
 
     if (this.inventoryTab === "plants") {
-      let unlockedIds = ["mushroom", "pineapple"];
-      let selectedTypes = ["mushroom", "pineapple"];
+      const catalog = (this.studioPlants || []).map((asset) => ({
+        id: asset.runtimeType || canonicalPlantId(asset.id),
+        title: String(asset.name || asset.id),
+        image: asset.textureKey,
+        studioPlant: asset,
+        config: { cost: Number(asset.combat?.energyCost) || 0 }
+      }));
+      const unlockedIds = catalog.map((plant) => plant.id);
+      let selectedTypes = [];
       try {
-        const campaignUnlocked = loadUnlockedPlantIds(window.localStorage);
-        unlockedIds = this.isStudioPlaytest
-          ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS, ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))])]
-          : PLAYTEST_ALL_PLANTS
-            ? [...new Set([...campaignUnlocked, ...ALL_PLAYTEST_PLANT_IDS])]
-            : campaignUnlocked;
-        const saved = JSON.parse(window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null");
-        if (Array.isArray(saved)) selectedTypes = normalizeSeedLoadout(saved, unlockedIds, unlockedIds);
-        else selectedTypes = normalizeSeedLoadout(unlockedIds, unlockedIds, unlockedIds);
+        const stageKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
+        const saved = JSON.parse(window.localStorage.getItem(stageKey) || "null");
+        selectedTypes = Array.isArray(saved) ? saved.filter((id) => unlockedIds.includes(id)) : unlockedIds;
       } catch {
-        // Starter plants remain visible if browser storage is unavailable.
+        selectedTypes = unlockedIds;
       }
-      const catalog = [
-                { id: "mushroom", title: isArabic ? "فطر الطاقة" : "Energy Mushroom", image: "mushroom-character", config: MUSHROOM_CONFIG },
-        { id: "pumpkin", title: isArabic ? "اليقطين" : "Pumpkin", image: "pumpkin-character", config: PUMPKIN_CONFIG },
-        { id: "pineapple", title: isArabic ? "الأناناس" : "Pineapple", image: "pineapple-level-1", config: PINEAPPLE_CONFIG },
-        { id: "hazelnut", title: isArabic ? "البندق" : "Hazelnut", image: "hazelnut-level-1", config: HAZELNUT_CONFIG },
-        { id: "mango", title: isArabic ? "المانجو" : "Mango", image: "mango-level-1", config: MANGO_CONFIG },
-        { id: "snow-thrower", title: isArabic ? "قاذف الثلج" : "Snow Thrower", image: "snow-thrower-level-1", config: SNOW_THROWER_CONFIG },
-              ];
-      const selected = catalog.find((plant) => plant.id === this.inventorySelectedPlant) || catalog[0];
+      const selected = catalog.find((plant) => plant.id === this.inventorySelectedPlant) || catalog[0] || {
+        id: "", title: isArabic ? "لا توجد نباتات مضافة" : "No plants added",
+        image: "", config: { cost: 0 }
+      };
       addText(0, -112, isArabic
         ? "مجموعتك الدائمة من النباتات — النباتات المفتوحة محفوظة بين الجولات"
         : "Your permanent plant collection — unlocked plants persist between battles", 13);
@@ -2096,7 +2032,7 @@ export default class BattleScene extends Scene {
           .setInteractive({ useHandCursor: true });
         content.add(card);
         if (unlocked && this.textures.exists(plant.image)) {
-          const sheet = ["pineapple-level-1", "hazelnut-level-1", "mango-level-1", "snow-thrower-level-1"].includes(plant.image);
+          const sheet = Boolean(plant.studioPlant?.spriteSheet && plant.studioPlant.frameCount > 1);
           const icon = sheet
             ? this.add.sprite(x, y - 12, plant.image, 0).setDisplaySize(48, 48)
             : this.add.image(x, y - 12, plant.image).setDisplaySize(48, 48);
@@ -2419,9 +2355,11 @@ export default class BattleScene extends Scene {
       return;
     }
     if (!this.selectedPlant) { this.setMessage("Choose a plant card first."); return; }
-    const plantConfigs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
     const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
-    const plantConfig = plantConfigs[this.selectedPlant] || (studioPlant ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null);
+    const plantConfig = studioPlant ? {
+      cost: Number(studioPlant.combat?.energyCost) || 0,
+      seedPacketRechargeMs: Number(studioPlant.combat?.cooldownMs) || 0
+    } : null;
     if (this.getSeedPacketCooldownRemaining(this.selectedPlant) > 0) {
       this.setMessage("This seed packet is recharging. Wait for it to recover.");
       return;
@@ -2526,7 +2464,7 @@ export default class BattleScene extends Scene {
   plantSelected(col, row, type, returnPosition = null) {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) && !studioPlant) return;
+    if (!studioPlant) return;
     const stagePlantEntry = this.stagePlantEntries.find(entry => (canonicalPlantId(entry.id)) === type);
     if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
       this.setMessage(stagePlantEntry
@@ -2540,7 +2478,7 @@ export default class BattleScene extends Scene {
     }
     // A configured stage roster is authoritative: its per-stage unlocked flag
     // replaces campaign progression for this stage, in both preview and release.
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
+    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
       this.setMessage("This plant is locked. Complete its campaign stage to unlock it.");
       return;
     }
@@ -2559,20 +2497,19 @@ export default class BattleScene extends Scene {
       return;
     }
     this.recordCombatEvent("plant_placed", { type, col, row });
-    const configs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
-    const studioProfile = studioPlant?.combat;
-    const config = configs[type] || (studioProfile ? {
-      cost: studioProfile.energyCost,
-      plantingEnergyCost: studioProfile.energyCost,
-      seedPacketRechargeMs: studioProfile.cooldownMs,
-      hp: studioProfile.hp,
-      cooldownMs: studioProfile.cooldownMs,
-      projectileDamage: studioProfile.damage,
-      projectileSpeed: studioProfile.projectileSpeed,
-      projectileCollisionRadius: studioProfile.projectileCollisionRadius,
-      productionInterval: studioProfile.energyIntervalMs,
-      energy: studioProfile.energyAmount
-    } : null);
+    const studioProfile = studioPlant.combat;
+    const config = {
+      cost: Number(studioProfile.energyCost) || 0,
+      plantingEnergyCost: Number(studioProfile.energyCost) || 0,
+      seedPacketRechargeMs: Number(studioProfile.cooldownMs) || 0,
+      hp: Number(studioProfile.hp) || 1,
+      cooldownMs: Number(studioProfile.cooldownMs) || 0,
+      projectileDamage: Number(studioProfile.damage) || 0,
+      projectileSpeed: Number(studioProfile.projectileSpeed) || 0,
+      projectileCollisionRadius: Number(studioProfile.projectileCollisionRadius) || 24,
+      productionInterval: Number(studioProfile.energyIntervalMs) || 0,
+      energy: Number(studioProfile.energyAmount) || 0
+    };
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
@@ -2598,11 +2535,10 @@ export default class BattleScene extends Scene {
       ...placement.plant,
       x, y,
       cooldown: 0,
-      productionTimer: type === "mushroom" || studioProfile?.mode === "energy" ? config.productionInterval : undefined,
+      productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
-      ...(studioPlant ? { studioPlant } : {}),
-      view: type === "mushroom" ? this.drawEnergyMushroom(x, y, row)
-        : this.drawCatalogPlant(type, x, y, row)
+      studioPlant,
+      view: this.drawCatalogPlant(type, x, y, row)
     };
     const idleProfile = getPlantAnimationProfile(type)?.idle;
     if (plant.view?.active && idleProfile?.loop) {
@@ -2613,7 +2549,7 @@ export default class BattleScene extends Scene {
     this.plants.push(plant);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
-    if (type === "pumpkin") this.hasPlantedDefender = true;
+    if (studioProfile.mode === "blocker" || studioProfile.blocksMonsters === true) this.hasPlantedDefender = true;
     this.playPlantSound();
     this.updateEmergencyMode();
 
@@ -3000,15 +2936,6 @@ export default class BattleScene extends Scene {
     for (const plant of this.plants) {
       if (!plant.alive) continue;
       this.updatePlantIdleMotion(plant, deltaMs);
-      if (plant.type === "mushroom") {
-        plant.productionTimer -= delta;
-        if (plant.productionTimer <= 0) {
-          plant.productionTimer += MUSHROOM_CONFIG.productionInterval;
-          this.spawnMushroomEnergy(plant);
-        }
-        continue;
-      }
-      if (plant.type === "pumpkin") continue;
       const studioProfile = plant.studioPlant?.combat || null;
       if (studioProfile?.mode === "blocker") continue;
       if (studioProfile?.mode === "energy") {
@@ -3019,13 +2946,11 @@ export default class BattleScene extends Scene {
         }
         continue;
       }
-      const configs = { pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
-      const config = configs[plant.type] || (studioProfile ? {
-        cooldownMs: studioProfile.cooldownMs,
-        cooldown: studioProfile.cooldownMs,
-        range: studioProfile.range,
-        projectileDamage: studioProfile.damage
-      } : null);
+      const config = studioProfile ? {
+        cooldownMs: Number(studioProfile.cooldownMs) || 0,
+        range: Number(studioProfile.range) || GRID_WIDTH,
+        projectileDamage: Number(studioProfile.damage) || 0
+      } : null;
       if (!config) continue;
       // Recover safely if a plant was created by an older or partial runtime
       // state that did not initialize its firing timer.
@@ -3861,7 +3786,7 @@ export default class BattleScene extends Scene {
     const row = this.simulationRandom.nextInt(0, LANES - 1);
     const stageEntry = stageEntryOverride || this.getStageMonsterEntry(spawnIndex);
     const studioMonster = stageEntry ? (this.studioMonstersById?.[stageEntry.id] || null) : this.selectStudioMonsterForSpawn();
-    const knownArchetypes = ["monster-01"];
+    const knownArchetypes = ["standard"];
     const archetype = studioMonster?.monsterProfile?.baseArchetype || (knownArchetypes.includes(stageEntry?.id) ? stageEntry.id : this.monsterArchetypeFor(spawnIndex));
     try { recordMonsterDiscovery(window.localStorage, archetype); } catch { /* Bestiary tracking must never interrupt battle. */ }
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
@@ -5227,7 +5152,7 @@ export default class BattleScene extends Scene {
     this.updateEmergencyMode();
   }
 
-  livingPlantCount() { return this.plants.filter((p) => p.alive && p.type === "pumpkin").length; }
+  livingPlantCount() { return this.plants.filter((p) => p.alive && (p.studioPlant?.combat?.mode === "blocker" || p.studioPlant?.combat?.blocksMonsters === true)).length; }
 
   updateEmergencyMode() {
     const active = this.hasPlantedDefender && this.livingPlantCount() === 0;
