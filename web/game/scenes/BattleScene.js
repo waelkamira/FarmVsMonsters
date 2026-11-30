@@ -3211,11 +3211,14 @@ export default class BattleScene extends Scene {
     const smoke = asset?.fxProfile?.profile?.smoke;
     if (smoke?.enabled && Array.isArray(smoke.emitters) && smoke.emitters.length) {
       const interval = Math.max(80, 1000 / Math.max(1, Math.min(24, Number(smoke.rate) || 1)));
+      const idleFactor = Math.max(0.05, Math.min(1, Number(smoke.idleFactor ?? 0.35)));
       const event = this.time.addEvent({
         delay: interval,
         loop: true,
         callback: () => {
           if (!entity?.alive || !view?.active) { event.remove(); return; }
+          const isIdle = asset?.type === "plant" || entity.isEating || entity.isEatingIce;
+          if (isIdle && Math.random() > idleFactor) return;
           const sprite = view.list?.find((child) =>
             child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
           );
