@@ -49,6 +49,9 @@ test("Studio asset details expose the importer and persist through the existing 
   const page = fs.readFileSync("app/studio/assets/[id]/page.js", "utf8");
   const importer = fs.readFileSync("app/studio/FxKitProfileImporter.jsx", "utf8");
   assert.match(page, /FxKitProfileImporter/);
+  assert.match(page, /id="fx-kit-importer"/);
+  assert.match(importer, /FxKitLivePreview/);
+  assert.match(importer, /<FxKitLivePreview rig=\{preview\.rig\} asset=\{selectedPart\} \/>/);
   assert.match(importer, /convertFxKitProfileToSkeletalRig/);
   assert.match(importer, /form\.set\("rigProfile"/);
   assert.match(importer, /fetch\("\/api\/studio\/assets"/);
