@@ -10,11 +10,15 @@ const profile={muzzleFx:{enabled:true,type:"spark",count:7,color:"#ffcc44",size:
 test("FX profile maps to native battle burst and trail layers",()=>{
  const fire=createFxKitEffectDefinition(profile,"fire",{height:90,id:"plant-a"});
  const impact=createFxKitEffectDefinition(profile,"impact",{height:90,id:"plant-a"});
- const trail=createFxKitEffectDefinition(profile,"trail",{height:90,id:"plant-a"});\n const smoke=createFxKitEffectDefinition(profile,"smoke",{height:90,id:"plant-a"});\n const dust=createFxKitEffectDefinition(profile,"dust",{height:90,id:"plant-a"});
+ const trail=createFxKitEffectDefinition(profile,"trail",{height:90,id:"plant-a"});
+ const smoke=createFxKitEffectDefinition(profile,"smoke",{height:90,id:"plant-a"});
+ const dust=createFxKitEffectDefinition(profile,"dust",{height:90,id:"plant-a"});
  assert.equal(fire.layers[0].type,"burst");
  assert.equal(fire.layers[0].shape,"spark");
  assert.equal(impact.layers[0].count,9);
- assert.equal(trail.layers[0].type,"rise");\n assert.equal(smoke.layers[0].type,"rise");\n assert.equal(dust.layers[0].type,"burst");
+ assert.equal(trail.layers[0].type,"rise");
+ assert.equal(smoke.layers[0].type,"rise");
+ assert.equal(dust.layers[0].type,"burst");
  assert.equal(createFxKitEffectDefinition({muzzleFx:{enabled:false}},"fire"),null);
 });
 
@@ -46,5 +50,7 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes("fxProjectile.arc"));
  assert.ok(battle.includes("projectileSpin: Number(fxProjectile.spin) || 0"));
  assert.ok(battle.includes('fxProjectile.source !== "none"'));
- assert.ok(battle.includes("this.load.image(fxProjectileTextureKey, fxProjectile.custom)"));\n assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));\n assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
+ assert.ok(battle.includes("this.load.image(fxProjectileTextureKey, fxProjectile.custom)"));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(asset, "smoke"'));
+ assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "dust"'));
 });
