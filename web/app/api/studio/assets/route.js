@@ -241,7 +241,7 @@ function readCombatForm(form,projectile,existing){
   hp:form.get("hp")??previous?.hp??150,
   cooldownMs:form.get("cooldownMs")??previous?.cooldownMs??1800,
   damage:form.get("damage")??previous?.damage??30,
-  range:form.get("range")??previous?.range??180,
+  range:form.get("range")??previous?.range??500,
   projectileSpeed:form.get("projectileSpeed")??previous?.projectileSpeed??280,
   projectileHeight:form.get("projectileHeight")??previous?.projectileHeight??0,
   projectileEffectColor:form.get("projectileEffectColor")??previous?.projectileEffectColor??"#ffc247",
@@ -443,7 +443,7 @@ export async function POST(req){
  if(config.spriteSheet&&(type==="plant"||type==="monster")){
   try{
    const rawRigProfile=String(form.get("rigProfile")||"");
-   const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):(existing?.rigProfile||null);
+   const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):null;
    rigProfile=submittedRigProfile?createSkeletalRigProfile(submittedRigProfile):null;
    if(rigProfile){
     if(!rigProfile.bones.some(bone=>bone.part))throw new Error("يجب ربط صورة واحدة على الأقل بأحد عظام الهيكل قبل الحفظ.");
@@ -473,7 +473,7 @@ export async function POST(req){
   if(hasProjectile&&behavior!=="projectile")return NextResponse.json({error:"اختر نظام إطلاق المقذوفات لاستخدام ملف القذيفة، أو أزل ملف القذيفة."},{status:400});
   if(projectileAssetId&&behavior!=="projectile")return NextResponse.json({error:"اختر نظام إطلاق المقذوفات لاستخدام قذيفة المكتبة."},{status:400});
   if(selectedProjectileAsset&&(!selectedProjectileAsset.path?.startsWith("/assets/")||selectedProjectileAsset.path.includes("..")))return NextResponse.json({error:"مسار القذيفة المحددة غير صالح."},{status:400});
-  const projectileFrameCount=Number(form.get("projectileFrameCount")||9);
+  const projectileFrameCount=Number(form.get("projectileFrameCount")||1);
   const projectileRows=Number(form.get("projectileRows")||1);
   const projectileColumns=Number(form.get("projectileColumns")||1);
   if(hasProjectile&&(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount))return NextResponse.json({error:"عدد إطارات القذيفة يجب أن يكون من 1 إلى 24، ويجب أن يطابق حاصل ضرب صفوفها وأعمدتها."},{status:400});

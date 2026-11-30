@@ -651,3 +651,9 @@
 
 .studio-sync-source-button{display:inline-flex;align-items:center;justify-content:center;margin:8px 0 12px;padding:9px 14px;border:1px solid rgba(104,179,1,.42);border-radius:10px;background:linear-gradient(135deg,#f7f76e,#d7ed79);color:#26351b;font-weight:800;cursor:pointer}
 .studio-sync-source-button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Stable pointer behavior and visible artwork in the plant/projectile upload controls. */
+.studio-drop,.studio-drop *{cursor:default}
+.studio-drop input[type="file"]{cursor:pointer}
+.studio-upload-preview{display:block;width:min(100%,240px);height:150px;max-height:150px;object-fit:contain;padding:8px;margin:6px auto;border:1px solid rgba(231,190,105,.28);border-radius:12px;background:rgba(0,0,0,.2)}
+.studio-projectile-upload-preview{width:min(100%,180px);height:110px}

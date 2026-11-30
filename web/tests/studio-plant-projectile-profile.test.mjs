@@ -82,3 +82,9 @@ test("rejects invalid projectile tuning values", () => {
     /projectileSizePercent/
   );
 });
+
+
+test("new plant combat profiles default to a 500-unit attack range", () => {
+  const profile = createStudioPlantCombatProfile({ behavior: "melee" });
+  assert.equal(profile.range, 500);
+});
