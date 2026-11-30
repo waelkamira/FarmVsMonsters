@@ -2330,9 +2330,11 @@ export default class BattleScene extends Scene {
       return;
     }
     if (!this.selectedPlant) { this.setMessage("Choose a plant card first."); return; }
-    const plantConfigs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
     const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
-    const plantConfig = plantConfigs[this.selectedPlant] || (studioPlant ? { cost: studioPlant.combat.energyCost, seedPacketRechargeMs: studioPlant.combat.cooldownMs } : null);
+    const plantConfig = studioPlant?.combat ? {
+      cost: Math.max(0, Number(studioPlant.combat.energyCost) || 0),
+      seedPacketRechargeMs: Math.max(100, Number(studioPlant.combat.cooldownMs) || 1000)
+    } : null;
     if (this.getSeedPacketCooldownRemaining(this.selectedPlant) > 0) {
       this.setMessage("This seed packet is recharging. Wait for it to recover.");
       return;
@@ -2437,24 +2439,28 @@ export default class BattleScene extends Scene {
   plantSelected(col, row, type, returnPosition = null) {
     if (this.gameOver) return;
     const studioPlant = this.studioPlantsByType?.[type] || null;
-    if (!["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower"].includes(type) && !studioPlant) return;
-    const stagePlantEntry = this.stagePlantEntries.find(entry => (canonicalPlantId(entry.id)) === type);
+    const studioProfile = studioPlant?.combat || null;
+    if (!studioPlant || !studioProfile) return;
+    const stagePlantEntry = this.stagePlantEntries.find(entry => canonicalPlantId(entry.id) === type);
     if (this.stagePlantRosterConfigured && (!stagePlantEntry || stagePlantEntry.unlocked === false)) {
       this.setMessage(stagePlantEntry
-        ? "هذه النبتة مقفولة في إعدادات المرحلة. افتحها من استديو إدارة نباتات المراحل."
-        : "هذه النبتة غير موجودة في تشكيلة المرحلة. أضفها من استديو إدارة نباتات المراحل.");
+        ? "This plant is locked in the Studio stage roster."
+        : "This plant is not assigned to the active stage in Studio.");
       return;
     }
-    if (stagePlantEntry && this.plants.filter(plant => plant.type === type).length >= stagePlantEntry.count) {
-      this.setMessage("وصلت إلى الحد الأقصى لهذه النبتة في المرحلة: " + stagePlantEntry.count + ".");
+    if (stagePlantEntry && this.plants.filter(plant => plant.type === type).length >= Math.max(1, Number(stagePlantEntry.count) || 1)) {
+      this.setMessage("The stage limit for this plant has been reached.");
       return;
     }
-    // A configured stage roster is authoritative: its per-stage unlocked flag
-    // replaces campaign progression for this stage, in both preview and release.
-    if (!this.stagePlantRosterConfigured && !this.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant && !loadUnlockedPlantIds(window.localStorage).includes(type)) {
-      this.setMessage("This plant is locked. Complete its campaign stage to unlock it.");
-      return;
-    }
+    const combatProfile = {
+      energyCost: Math.max(0, Number(studioProfile.energyCost) || 0),
+      hp: Math.max(1, Number(studioProfile.hp) || 1),
+      mode: String(studioProfile.mode || "projectile"),
+      blocksMonsters: studioProfile.blocksMonsters === true || studioProfile.mode === "blocker",
+      energyAmount: Math.max(0, Number(studioProfile.energyAmount) || 0),
+      energyIntervalMs: Math.max(0, Number(studioProfile.energyIntervalMs) || 0),
+      pickupTtlMs: Math.max(0, Number(studioProfile.pickupTtlMs) || 0)
+    };
     const placement = resolvePlantPlacement({
       energy: this.energy,
       plants: this.plants,
@@ -2463,78 +2469,44 @@ export default class BattleScene extends Scene {
       row,
       columns: COLUMNS,
       rows: LANES,
-      customConfig: studioPlant ? { plantingEnergyCost: studioPlant.combat.energyCost, hp: studioPlant.combat.hp } : null
+      customConfig: {
+        plantingEnergyCost: combatProfile.energyCost,
+        hp: combatProfile.hp,
+        mode: combatProfile.mode,
+        blocksMonsters: combatProfile.blocksMonsters
+      }
     });
     if (!placement.ok) {
       this.setMessage("Planting cancelled: this cell is no longer available.");
       return;
     }
-    this.recordCombatEvent("plant_placed", { type, col, row });
-    const configs = { mushroom: MUSHROOM_CONFIG, pumpkin: PUMPKIN_CONFIG, pineapple: PINEAPPLE_CONFIG, hazelnut: HAZELNUT_CONFIG, mango: MANGO_CONFIG, "snow-thrower": SNOW_THROWER_CONFIG };
-    const studioProfile = studioPlant?.combat;
-    const config = configs[type] || (studioProfile ? {
-      cost: studioProfile.energyCost,
-      plantingEnergyCost: studioProfile.energyCost,
-      seedPacketRechargeMs: studioProfile.cooldownMs,
-      hp: studioProfile.hp,
-      cooldownMs: studioProfile.cooldownMs,
-      projectileDamage: studioProfile.damage,
-      projectileSpeed: studioProfile.projectileSpeed,
-      projectileCollisionRadius: studioProfile.projectileCollisionRadius,
-      productionInterval: studioProfile.energyIntervalMs,
-      energy: studioProfile.energyAmount
-    } : null);
+    this.recordCombatEvent("plant_placed", { type, col, row, energyCost: combatProfile.energyCost, hp: combatProfile.hp, combatProfile });
     this.energy = placement.energy;
-    this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
+    const rechargeMs = Math.max(100, Number(studioProfile.cooldownMs) || 1000);
+    this.seedPacketCooldowns.set(type, rechargeMs);
     this.farmerPlanting = true;
     this.playFarmerAction("farmer-plant");
-    // Pineapples sit slightly forward within their own cell. Measure the
-    // actual perspective cell width from its left/right edges, then advance
-    // the plant anchor by 20% of that width along the positive X axis.
-    const pineappleCell = type === "pineapple" ? this.cellPolygon(col, row) : null;
-    const pineappleCellWidth = pineappleCell
-      ? ((pineappleCell[1].x - pineappleCell[0].x) +
-         (pineappleCell[2].x - pineappleCell[3].x)) / 2
-      : 0;
-    const cellCenter = type === "pineapple"
-      ? this.gridCellCenter(col, row)
-      : this.plantingCellCenter(col, row);
-    const pineappleCellHeight = pineappleCell
-      ? (Math.abs(pineappleCell[3].y - pineappleCell[0].y) +
-         Math.abs(pineappleCell[2].y - pineappleCell[1].y)) / 2
-      : 0;
-    const x = cellCenter.x + (type === "pineapple" ? pineappleCellWidth * 0.2 : 0);
-    const y = cellCenter.y + (type === "pineapple" ? pineappleCellHeight * 0.1 : 0);
+    const { x, y } = this.plantingCellCenter(col, row);
     const plant = {
       ...placement.plant,
       x, y,
       cooldown: 0,
-      productionTimer: type === "mushroom" || studioProfile?.mode === "energy" ? config.productionInterval : undefined,
+      productionTimer: combatProfile.mode === "energy" ? Math.max(100, combatProfile.energyIntervalMs || 1000) : undefined,
       productionCount: 0,
-      ...(studioPlant ? { studioPlant } : {}),
-      view: type === "mushroom" ? this.drawEnergyMushroom(x, y, row)
-        : this.drawCatalogPlant(type, x, y, row)
+      blocksMonsters: combatProfile.blocksMonsters,
+      mode: combatProfile.mode,
+      energyAmount: combatProfile.energyAmount,
+      energyIntervalMs: combatProfile.energyIntervalMs,
+      pickupTtlMs: combatProfile.pickupTtlMs,
+      studioPlant,
+      view: this.drawCatalogPlant(type, x, y, row)
     };
-    const idleProfile = getPlantAnimationProfile(type)?.idle;
-    if (plant.view?.active && idleProfile?.loop) {
-      plant.idleBaseScaleX = plant.view.scaleX || 1;
-      plant.idleBaseScaleY = plant.view.scaleY || 1;
-      plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
-    }
     this.plants.push(plant);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
-    if (type === "pumpkin") this.hasPlantedDefender = true;
+    this.hasPlantedDefender = this.hasPlantedDefender || combatProfile.blocksMonsters;
     this.playPlantSound();
     this.updateEmergencyMode();
-
-    // The dedicated planting sprite sheet supplies the bend and recovery.
-    // Do not scale the whole character container: that changes apparent body
-    // size and foot placement between animation states.
-
-    // Do not let the return movement overlap the planting pose. Start the
-    // sprint only after the planting animation has completed and the farmer
-    // has returned to his normal upright posture.
     const safePosition = returnPosition || this.lanePoint(-GRID_WIDTH / 2 - 48, row);
     this.returnTarget = null;
     const beginReturnSprint = () => {
@@ -2545,27 +2517,14 @@ export default class BattleScene extends Scene {
       this.farmerWantsToRun = true;
       this.setFarmerAnimation("farmer-run");
     };
-
-    // The vector fallback has no animation sprite. It must still complete
-    // the planting trip instead of dereferencing a missing cavemanVisual.
     if (this.cavemanVisual?.active && this.anims.exists("farmer-plant")) {
-      this.cavemanVisual.once("animationcomplete", (animation) => {
-        if (animation.key !== "farmer-plant") return;
-        beginReturnSprint();
+      this.cavemanVisual.once("animationcomplete", animation => {
+        if (animation.key === "farmer-plant") beginReturnSprint();
       });
     } else {
       beginReturnSprint();
     }
-
-    const plantedMessages = {
-      mushroom: "Energy Mushroom planted! It will produce collectible energy.",
-      "snow-thrower": "Snow Thrower planted! Its snow bombs freeze monsters for 2.6 seconds.",
-      pumpkin: "Pumpkin planted! It blocks and absorbs bites.",
-      pineapple: "Pineapple Level 1 planted! It launches pineapple bombs down this lane.",
-      hazelnut: "Hazelnut Level 1 planted! It fires hazelnut bombs down this lane.",
-      mango: "Mango Level 1 planted! It launches curved mango bombs onto monsters in this lane.",
-    };
-    this.setMessage(plantedMessages[type] || "Plant planted.");
+    this.setMessage((studioPlant.name || type) + " planted.");
   }
 
   addGroundContactShadow(view, width = 64, height = 18, alpha = 0.2) {
@@ -2581,47 +2540,6 @@ export default class BattleScene extends Scene {
     }
   }
 
-  drawEnergyMushroom(x, y, row = 2) {
-    const plant = this.add.container(x, y).setDepth(10 + y / 1000);
-
-    if (this.textures.exists("mushroom-character")) {
-      const frame = this.textures.getFrame("mushroom-character");
-      const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-      const laneGap = rowIndex < LANES - 1
-        ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-        : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-      // Match the artwork scale to the perspective of the selected soil row.
-      const perspectiveScale = PhaserMath.Clamp(laneGap / 54, 0.62, 1.08);
-      this.addGroundContactShadow(plant, 44 * perspectiveScale, 13 * perspectiveScale, 0.2);
-      const displayHeight = 78 * perspectiveScale;
-      const displayWidth = displayHeight * (frame.realWidth / frame.realHeight);
-      const character = this.add.image(
-        0, -displayHeight / 2 + 2, "mushroom-character"
-      ).setDisplaySize(displayWidth, displayHeight);
-      plant.add(character);
-    } else {
-      // Keep the previous vector mushroom as a safe fallback if the asset
-      // cannot be loaded by the browser or is missing from the public bundle.
-      const g = this.add.graphics();
-      g.fillStyle(0xf0d7a2, 1);
-      g.fillRoundedRect(-9, -28, 18, 29, 7);
-      g.fillStyle(0x8a58b6, 1);
-      g.fillEllipse(0, -31, 43, 31);
-      g.fillStyle(0xb887d6, 1);
-      g.fillEllipse(-8, -36, 16, 9);
-      g.fillStyle(0xfff0d2, 1);
-      g.fillEllipse(-7, -22, 5, 7);
-      g.fillEllipse(7, -22, 5, 7);
-      g.fillStyle(0x382b35, 1);
-      g.fillCircle(-7, -22, 2);
-      g.fillCircle(7, -22, 2);
-      g.lineStyle(2, 0x65406f, 1);
-      g.beginPath(); g.arc(0, -15, 5, 0.2, Math.PI - 0.2); g.strokePath();
-      plant.add(g);
-    }
-
-    return plant;
-  }
 
   registerStudioGridSheet(textureKey, rows = 3, columns = 3) {
     if (!this.textures.exists(textureKey)) return false;
