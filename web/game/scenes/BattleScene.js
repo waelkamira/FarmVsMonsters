@@ -3063,9 +3063,11 @@ export default class BattleScene extends Scene {
       const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
         ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
       const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
-      if (skeletalRig && !muzzle && !attachment?.anchor) {
-        console.error("Rigged projectile plant has no valid muzzle or saved FX launch anchor:", plant.studioPlant.id);
-        return;
+      if (skeletalRig && !muzzle) {
+        if (!attachment?.anchor) {
+          console.error("Rigged projectile plant has no valid muzzle or saved FX launch anchor:", plant.studioPlant.id);
+          return;
+        }
       }
       const bodyBounds = plant.view?.getBounds?.();
       const authoredAnchor = attachment?.anchor && bodyBounds?.width > 0 && bodyBounds?.height > 0
