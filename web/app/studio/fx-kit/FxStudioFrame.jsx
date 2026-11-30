@@ -74,22 +74,33 @@ export default function FxStudioFrame({ assetId = "" }) {
         const width = Math.floor(bitmap.width / columns);
         const height = Math.floor(bitmap.height / rows);
         if (!width || !height) throw new Error("أبعاد شبكة الإطارات غير صالحة.");
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d");
-        context.drawImage(bitmap, 0, 0, width, height, 0, 0, width, height);
+        const totalFrames = asset.spriteSheet
+          ? Math.min(columns * rows, Math.max(1, Number(asset.frameCount) || columns * rows))
+          : 1;
+        const frames = {};
+        const frameOptions = [];
+        for (let index = 0; index < totalFrames; index += 1) {
+          const frameId = asset.id + "__frame_" + index;
+          const x = (index % columns) * width;
+          const y = Math.floor(index / columns) * height;
+          frames[frameId] = {
+            frame: { x, y, w: width, h: height },
+            rotated: false, trimmed: false,
+            spriteSourceSize: { x: 0, y: 0, w: width, h: height },
+            sourceSize: { w: width, h: height }
+          };
+          frameOptions.push({ id: frameId, index, label: "الإطار " + (index + 1) + " / " + totalFrames });
+        }
+        const atlasCanvas = document.createElement("canvas");
+        atlasCanvas.width = bitmap.width;
+        atlasCanvas.height = bitmap.height;
+        atlasCanvas.getContext("2d").drawImage(bitmap, 0, 0);
         bitmap.close?.();
-        const atlasDataUrl = canvas.toDataURL("image/png");
-        const frame = {
-          frame: { x: 0, y: 0, w: width, h: height },
-          rotated: false, trimmed: false,
-          spriteSourceSize: { x: 0, y: 0, w: width, h: height },
-          sourceSize: { w: width, h: height }
-        };
+        const atlasDataUrl = atlasCanvas.toDataURL("image/png");
+        const firstFrame = frameOptions[0].id;
         const units = {
           [asset.id]: {
-            id: asset.id, name: asset.name || asset.id, frame: asset.id,
+            id: asset.id, name: asset.name || asset.id, frame: firstFrame,
             size: "Medium", role: asset.combat?.mode === "projectile" ? "ranged" : "melee",
             move: "foot", attack: "shoot", flags: [], facing: "right",
             width, height, pivot: { x: 0.5, y: 1 },
@@ -99,8 +110,8 @@ export default function FxStudioFrame({ assetId = "" }) {
         };
         frameRef.current?.contentWindow?.postMessage({
           type: "FVM_FX_STUDIO_LOAD", assetId: asset.id,
-          atlasDataUrl, atlasJson: { frames: { [asset.id]: frame }, meta: { image: "asset.png", size: { w: width, h: height }, scale: "1" } },
-          units, profile: asset.fxProfile?.profile || null
+          atlasDataUrl, atlasJson: { frames, meta: { image: "asset.png", size: { w: atlasCanvas.width, h: atlasCanvas.height }, scale: "1" } },
+          frameOptions, units, profile: asset.fxProfile?.profile || null
         }, window.location.origin);
         if (active) setMessage("تم ربط " + (asset.name || asset.id) + " بالمحرر. تُحفظ التعديلات تلقائياً في مسودة الأصل.");
       } catch (error) {
