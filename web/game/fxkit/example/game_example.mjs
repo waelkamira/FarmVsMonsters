@@ -4,7 +4,7 @@ import { Unit, FXSystem, ProjectileSystem } from "../index.mjs";
 export class FXKitExampleScene extends Phaser.Scene {
   constructor() { super("fxkit-example"); }
   preload() {
-    this.load.atlas("units", "/fx-kit/data/atlas.webp", "/fx-kit/data/atlas.json");
+    this.load.atlas("units", "/api/fx-kit/sample-atlas", "/fx-kit/data/atlas.json");
     this.load.json("units_data", "/fx-kit/data/units.json");
     this.load.json("fx_profiles", "/fx-kit/data/fx_profiles.json");
   }
