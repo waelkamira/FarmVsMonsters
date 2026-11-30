@@ -1,4 +1,7 @@
 import {NextResponse} from "next/server";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+const execFileAsync=promisify(execFile);
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
@@ -552,8 +555,12 @@ export async function PATCH(req){
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
- if(driver!=="github"){
-  if(operation==="publish")return NextResponse.json({error:"Publishing requires a production release request."},{status:503});
+ if(driver!=="github"&&operation==="publish"){
+  if(!canWriteStudioStorage())return NextResponse.json({error:"Publishing from local Studio is available only in local development."},{status:403});
+  try{await execFileAsync(process.execPath,[path.join(process.cwd(),"scripts","sync-studio-source-assets.mjs")],{cwd:process.cwd(),encoding:"utf8",timeout:120000,maxBuffer:1024*1024,windowsHide:true});}
+  catch(error){const detail=String(error.stderr||error.message||"").trim();return NextResponse.json({error:detail||"تعذرت مزامنة الأصل المختبَر إلى studio/assets."},{status:409});}
+ }
+ if(driver!=="github"&&operation!=="publish"){
   return withLocalRegistryLock(async()=>{
   try{
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
