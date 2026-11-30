@@ -22,6 +22,7 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
 test("projectile loadouts persist validated asset references and effect-library IDs", () => {
   assert.match(route, /projectileAttachment/);
   assert.match(route, /getEffect\(effectId\)/);
+  assert.match(route, /set-projectile-loadout/);
   assert.match(route, /monsterProjectile/);
   assert.match(dependencies, /fxProfile\?\.profile\?\.projectileAttachment/);
   assert.match(dependencies, /relation: \"fx-projectile\"/);
