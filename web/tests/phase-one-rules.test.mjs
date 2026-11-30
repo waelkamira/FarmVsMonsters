@@ -162,12 +162,13 @@ test("Studio-authored blocker profiles stop monsters and energy pickups expire",
   assert.match(scene, /this\.time\.delayedCall\(MUSHROOM_PICKUP_TTL_MS/);
 });
 
-test("Mushroom production always creates a full collectible; the energy cap is applied at pickup", () => {
-  const mushroomStart = scene.indexOf("spawnMushroomEnergy(plant) {");
-  const production = scene.slice(mushroomStart, scene.indexOf("fireThorn(plant", mushroomStart));
-  assert.match(production, /const amount = MUSHROOM_CONFIG\.energy;/);
-  assert.doesNotMatch(production, /Math\.min\(MUSHROOM_CONFIG\.energy, MAX_ENERGY - this\.energy\)/);
+test("Studio energy production creates an authored collectible; the energy cap is applied at pickup", () => {
+  const energyStart = scene.indexOf("spawnStudioEnergy(plant, amount) {");
+  const production = scene.slice(energyStart, scene.indexOf("fireThorn(plant", energyStart));
+  assert.match(production, /this\.energyPickups\.push\(token\)/);
   assert.match(production, /collectEnergy\(this\.energy, amount\)/);
+  assert.match(production, /recordCombatEvent\("energy_spawned"/);
+  assert.doesNotMatch(production, /MUSHROOM_CONFIG/);
 });
 
 test("only Studio-authored defensive profiles stop monsters in their lane", () => {
@@ -207,10 +208,10 @@ test("a farmhouse defeat aborts the rest of the current simulation frame", () =>
   assert.match(update, /this\.updateMonsters\(dt, deltaMs\);\s*if \(this\.gameOver\) return;[\s\S]*?this\.updateDepthSorting\(\);/);
 });
 
-test("terminal results clean up pending Mushroom pickups and their expiry timers", () => {
+test("terminal results clean up pending Studio energy pickups and their expiry timers", () => {
   const create = scene.slice(scene.indexOf("  create() {"), scene.indexOf("  drawField() {"));
-  const mushroomStart = scene.indexOf("  spawnMushroomEnergy(plant) {");
-  const production = scene.slice(mushroomStart, scene.indexOf("  fireThorn(plant", mushroomStart));
+  const energyStart = scene.indexOf("  spawnStudioEnergy(plant, amount) {");
+  const production = scene.slice(energyStart, scene.indexOf("  fireThorn(plant", energyStart));
   const endGame = scene.slice(scene.indexOf("  endGame(won) {"), scene.indexOf("  createGameOverButton("));
   assert.match(create, /this\.energyPickups = \[\]/);
   assert.match(production, /this\.energyPickups\.push\(token\)/);
