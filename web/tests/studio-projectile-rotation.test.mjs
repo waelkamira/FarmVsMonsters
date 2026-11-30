@@ -81,7 +81,10 @@ test("Studio preview and Phaser runtime both use the shared world-space trajecto
 });
 
 
-test("Studio-authored pineapple-family projectiles bypass the legacy second arc", () => {
+test("Studio-authored projectiles use one authored trajectory without plant-specific second arcs", () => {
   const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  assert.match(battle, /if \(!shot\.studioPlantId && \["pineapple", "hazelnut", "mango"\]\.includes\(shot\.plantType\) && pineappleTarget\)/);
+  const update = battle.slice(battle.indexOf("  updateProjectiles(dt) {"), battle.indexOf("  incomingMonsterDamageMultiplier(monster) {"));
+  assert.match(update, /getProjectileTrajectoryPoint/);
+  assert.match(update, /studioImpactTarget && studioImpactTarget\.progress >= 1/);
+  assert.doesNotMatch(update, /pineapple|hazelnut|mango|snow-thrower|pineappleTarget|dropPhase/);
 });
