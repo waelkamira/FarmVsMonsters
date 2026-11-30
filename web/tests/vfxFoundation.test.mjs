@@ -19,10 +19,10 @@ test("VFXRegistry registers, retrieves, and rejects duplicate effect IDs", () =>
 });
 
 test("plant-specific VFX profiles are empty and generic effects are registered", () => {
-  for (const type of ["mushroom", "pumpkin", "studio-projectile", "hazelnut", "mango", "snow-thrower", "studio-fern"]) {
+  for (const type of ["mushroom", "pumpkin", "pineapple", "hazelnut", "mango", "snow-thrower", "studio-fern"]) {
     assert.equal(getPlantVFXProfile(type), null);
   }
-  for (const type of ["studio-projectile", "hazelnut", "mango", "snow-thrower", "studio-projectile"]) {
+  for (const type of ["pineapple", "hazelnut", "mango", "snow-thrower", "studio-projectile"]) {
     assert.equal(getProjectileVFXProfile(type), null);
   }
   const registry = createDefaultVFXRegistry();
