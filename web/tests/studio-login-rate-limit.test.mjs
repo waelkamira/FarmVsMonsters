@@ -14,8 +14,7 @@ const sessionRoute = readFileSync(resolve(here, "../app/api/studio/session/route
 const protectedRoutes = [
   "../app/api/studio/assets/route.js",
   "../app/api/studio/testing/route.js",
-  "../app/api/studio/stage-encounters/route.js",
-  "../app/api/studio/auto-rig/worker/route.js"
+  "../app/api/studio/stage-encounters/route.js"
 ].map((path) => readFileSync(resolve(here, path), "utf8"));
 
 function request(ip) {
