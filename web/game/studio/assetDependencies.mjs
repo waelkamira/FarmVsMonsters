@@ -50,6 +50,14 @@ function declaredDependencies(asset, byId) {
   if (sound?.id || sound?.key) {
     dependencies.push(normalizedRelation(asset, { ...sound, id: sound.id || sound.key, relation: "sound-event", source: asset?.audio ? "audio" : "sound", ownership: sound.ownership || "shared" }, byId));
   }
+  const fxProjectile = asset?.fxProfile?.profile?.projectileAttachment;
+  if (fxProjectile?.assetId) {
+    const target = byId.get(String(fxProjectile.assetId));
+    const expectedType = asset?.type === "monster" ? "monsterProjectile" : "plantProjectile";
+    dependencies.push(target && target.type === expectedType && target.id !== asset.id && target.status !== "archived"
+      ? { ...normalizedRelation(asset, { id: target.id, relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(target.path), resolved: true }
+      : { ...normalizedRelation(asset, { id: String(fxProjectile.assetId), relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: String(fxProjectile.assetId), targetType: expectedType, resolved: false });
+  }
   const projectile = asset?.combat?.projectile;
   if (projectile && (projectile.id || projectile.path)) {
     const projectileId = projectile.id ? String(projectile.id) : "";
