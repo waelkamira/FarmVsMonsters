@@ -23,6 +23,7 @@ export function snapshotStudioAsset(asset, versionNumber) {
     stateAnimations: copyJson(asset.stateAnimations),
     rigProfile: copyJson(asset.rigProfile),
     fxProfile: copyJson(asset.fxProfile),
+    fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
     effects: copyJson(asset.effects),
     effectAnchors: copyJson(asset.effectAnchors),
