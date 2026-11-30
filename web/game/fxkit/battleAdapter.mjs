@@ -89,6 +89,29 @@ export function playFxKitProfileEffect(effectDirector,profile,channel,context={}
  return Boolean(effectDirector.play(effect,context));
 }
 
+/** Apply authored per-frame FX timeline durations to native Studio animation clips. */
+export function applyFxKitTimelineToAnimationProfile(animationProfile, timeline) {
+ if (!animationProfile || !timeline || typeof timeline !== "object") return animationProfile;
+ const durations = new Map();
+ const order = Array.isArray(timeline.frameOrder) ? timeline.frameOrder : Object.keys(timeline.frameDurations || {});
+ for (const frameId of order) {
+  const match = String(frameId).match(/__frame_(\\d+)$/);
+  const duration = Number(timeline.frameDurations?.[frameId]);
+  if (match && Number.isFinite(duration) && duration >= 20 && duration <= 2000) {
+   durations.set(Number(match[1]), duration);
+  }
+ }
+ if (!durations.size) return animationProfile;
+ const applyClip = (clip) => {
+  if (!clip || !Number.isInteger(clip.startFrame) || !Number.isInteger(clip.endFrame) || clip.endFrame < clip.startFrame) return clip;
+  const frameDurationsMs = Array.from({ length: clip.endFrame - clip.startFrame + 1 }, (_, index) =>
+   durations.get(clip.startFrame + index) ?? clip.frameDurationsMs?.[index] ?? (1000 / Math.max(1, Number(clip.fps) || 10))
+  );
+  return { ...clip, frameDurationsMs };
+ };
+ return { ...animationProfile, idle: applyClip(animationProfile.idle), attack: applyClip(animationProfile.attack) };
+}
+
 const PRESET_ARC = Object.freeze({ lob: 0.35, shoot: 0, thrust: 0.04, whip: 0.08, swing: 0.1, smash: 0.14, ram: 0 });
 /** Resolve original attack timing and power into bounded native battle tuning. */
 export function resolveFxKitAttackRuntime(profile) {
