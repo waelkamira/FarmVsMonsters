@@ -18,7 +18,13 @@ test("FX profile maps to native battle burst and trail layers",()=>{
  assert.equal(impact.layers[0].count,9);
  assert.equal(trail.layers[0].type,"rise");
  assert.equal(smoke.layers[0].type,"rise");
- assert.equal(dust.layers[0].type,"burst");
+ assert.equal(smoke.layers[0].grow,3);
+ assert.equal(smoke.layers[0].wobble,4.5);
+ assert.equal(smoke.layers[0].depthOffset,-0.5);
+ assert.equal(dust.layers[0].type,"rise");
+ assert.equal(dust.layers[0].grow,1.9);
+ assert.equal(dust.layers[0].alpha[0],.55);
+ assert.equal(trail.layers[0].speed[0],0);
  assert.equal(createFxKitEffectDefinition({muzzleFx:{enabled:false}},"fire"),null);
 });
 
