@@ -37,9 +37,6 @@ export function normalizeSeedLoadout(selectedIds, unlockedIds, allowedIds = SEED
 }
 
 export function createDefaultSeedLoadout(unlockedIds) {
-  const unlocked = new Set(Array.isArray(unlockedIds) ? unlockedIds : REQUIRED_STARTER_SEEDS);
-  return normalizeSeedLoadout(
-    [...REQUIRED_STARTER_SEEDS, ...SEED_PACKET_IDS.filter((id) => unlocked.has(id))],
-    unlockedIds
-  );
+  const available = Array.isArray(unlockedIds) ? unlockedIds : [];
+  return normalizeSeedLoadout(available, available, available);
 }
