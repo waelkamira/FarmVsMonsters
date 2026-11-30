@@ -26,6 +26,8 @@ test("the committed stage-one roster is empty and ready for Studio-authored asse
   assert.match(battleScene, /if \(!stageEntry\)/);
   assert.match(battleScene, /const studioMonster = this\.studioMonstersById\?\.\[stageEntry\.id\] \|\| null/);
   assert.match(battleScene, /const customMonsterTexture = studioMonster\.textureKey/);
+  assert.doesNotMatch(battleScene, /const resolvedProfile = studioMonster \?/);
+  assert.doesNotMatch(battleScene, /const profile = stageEntry \?/);
   assert.match(battleScene, /if \(!studioMonster \|\| !studioMonster\.textureKey \|\| !this\.textures\.exists\(studioMonster\.textureKey\)\)/);
   assert.doesNotMatch(battleScene, /monster01AnimationsReady|createMonster01Animations|selectStudioMonsterForSpawn/);
   assert.match(battleScene, /this\.spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
