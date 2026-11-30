@@ -51,7 +51,7 @@ test("Studio energy-plant placement uses its authored cost and health", () => {
 test("placement rejects unknown plants, occupied cells, invalid coordinates and insufficient energy", () => {
   const occupied = [{ type: "studio-guard", col: 1, row: 1, alive: true }];
   const cases = [
-    [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 1, hp: 1 } }, "UNKNOWN_PLANT_TYPE"],
+    [{ energy: 150, plants: [], type: "unknown-enemy", col: 0, row: 0, columns: 8, rows: 5 }, "UNKNOWN_PLANT_TYPE"],
     [{ energy: 150, plants: occupied, type: "studio-energy", col: 1, row: 1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 50, hp: 85 } }, "CELL_OCCUPIED"],
     [{ energy: 150, plants: [], type: "studio-guard", col: 8, row: 0, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
     [{ energy: 150, plants: [], type: "studio-guard", col: 0, row: -1, columns: 8, rows: 5, customConfig: { plantingEnergyCost: 75, hp: 520 } }, "CELL_OUT_OF_BOUNDS"],
@@ -74,7 +74,7 @@ test("a destroyed plant does not occupy its cell for a later placement", () => {
 });
 
 test("manual uprooting refunds the recorded planting cost, including above the pickup cap", () => {
-  const plant = { type: "studio-guard", alive: true, energyCost: 75 };
+  const plant = { type: "studio-guard", alive: true, energyCost: 75, studioPlant: { combat: { energyCost: 75 } } };
   const result = resolvePlantUproot({ energy: 290, plant });
   assert.deepEqual(result, {
     ok: true, reason: "PLANT_UPROOTED", energy: 365, refund: 75
@@ -82,12 +82,12 @@ test("manual uprooting refunds the recorded planting cost, including above the p
 });
 
 test("uproot rejects destroyed plants, forged refunds and does not mutate its input", () => {
-  const plant = { type: "studio-energy", alive: false, energyCost: 50 };
+  const plant = { type: "studio-energy", alive: false, energyCost: 50, studioPlant: { combat: { energyCost: 50 } } };
   const snapshot = { ...plant };
   assert.equal(resolvePlantUproot({ energy: 100, plant }).reason, "INVALID_UPROOT_STATE");
   assert.deepEqual(plant, snapshot);
   assert.equal(
-    resolvePlantUproot({ energy: 100, plant: { type: "studio-guard", alive: true, energyCost: 999 } }).reason,
+    resolvePlantUproot({ energy: 100, plant: { type: "studio-guard", alive: true, energyCost: 999, studioPlant: { combat: { energyCost: 75 } } } }).reason,
     "PLANT_COST_MISMATCH"
   );
 });
@@ -449,7 +449,10 @@ test("Studio plant profiles allow a new plant to use configured placement and it
     type: "studio-fern", col: 3, row: 2, hp: 230,
     alive: true, energyCost: 62
   });
-  const uprooted = resolvePlantUproot({ energy: 88, plant: placed.plant });
+  const uprooted = resolvePlantUproot({
+    energy: 88,
+    plant: { ...placed.plant, studioPlant: { combat: { energyCost: 62 } } }
+  });
   assert.deepEqual(uprooted, {
     ok: true, reason: "PLANT_UPROOTED", energy: 150, refund: 62
   });
