@@ -91,12 +91,9 @@ export default class BattleScene extends Scene {
     });
     this.load.image("farm-battlefield", "/assets/backgrounds/farm-battlefield-clean.svg");
     this.load.image("seed-card", "/assets/items/ui/ui-seed-card.png");
-    this.load.image("mushroom-card", "/assets/items/ui/ui-mushroom-card.png");
     this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
-    // FarmVsMonsters top HUD artwork. The dedicated mushroom currency icon
-    // was not included in the uploaded files, so the existing mushroom plant
-    // artwork remains the icon until that separate asset is added.
+    // Shared energy HUD frame; plant identities and artwork come from Studio.
     this.load.image("hud-currency-frame", "/assets/items/ui/Mushroom currency counter frame.png");
     this.load.image("hud-wave-frame", "/assets/items/ui/Wooden attack-wave progress bar frame.png");
     this.load.image("hud-wave-fill", "/assets/items/ui/Golden-orange progress fill segment.png");

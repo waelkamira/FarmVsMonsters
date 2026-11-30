@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-30T00:00:00.000Z",
-  "assetCount": 115,
-  "totalBytes": 10061923,
+  "assetCount": 114,
+  "totalBytes": 9938557,
   "groups": {
     "audio": {
       "assetCount": 47,
@@ -21,8 +21,8 @@
       "totalBytes": 604713
     },
     "items/ui": {
-      "assetCount": 21,
-      "totalBytes": 3010548
+      "assetCount": 20,
+      "totalBytes": 2887182
     },
     "vfx-icons": {
       "assetCount": 33,

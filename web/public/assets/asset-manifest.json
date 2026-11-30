@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-30T00:00:00.000Z",
-  "assetCount": 115,
-  "totalBytes": 10061923,
+  "assetCount": 114,
+  "totalBytes": 9938557,
   "groups": {
     "audio": [
       {
@@ -732,16 +732,6 @@
         "sha256": "62b0d3efb88f21d298fd266ada60436fbdd7c15f95c8931eb7dd35f83905a161",
         "width": 271,
         "height": 271
-      },
-      {
-        "key": "items-ui-ui-mushroom-card",
-        "url": "/assets/items/ui/ui-mushroom-card.png",
-        "type": "image",
-        "group": "items/ui",
-        "bytes": 123366,
-        "sha256": "24fa14b665fd04e2207dc429bcfbc6437df8948436e7cb29745b8be0484d5d66",
-        "width": 277,
-        "height": 286
       },
       {
         "key": "items-ui-ui-seed-card-fram",
@@ -1837,16 +1827,6 @@
       "sha256": "62b0d3efb88f21d298fd266ada60436fbdd7c15f95c8931eb7dd35f83905a161",
       "width": 271,
       "height": 271
-    },
-    {
-      "key": "items-ui-ui-mushroom-card",
-      "url": "/assets/items/ui/ui-mushroom-card.png",
-      "type": "image",
-      "group": "items/ui",
-      "bytes": 123366,
-      "sha256": "24fa14b665fd04e2207dc429bcfbc6437df8948436e7cb29745b8be0484d5d66",
-      "width": 277,
-      "height": 286
     },
     {
       "key": "items-ui-ui-seed-card-fram",

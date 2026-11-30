@@ -24,8 +24,10 @@ test("retired dragon and rescue art are absent from the story asset contract", (
   assert.equal(manifest.assets.some((asset) => /dragon|hyena/i.test(asset.key + " " + asset.url)), false);
 });
 
-test("retired Radish source, dragon campaign marker, and Unity-only setup guide are removed", () => {
-  assert.equal(existsSync(resolve(here, "../../شخصيات/النباتات/radish/radish.png")), false);
+test("retired plant and monster source folders and unused plant card are removed", () => {
+  assert.equal(existsSync(resolve(here, "../../شخصيات/النباتات")), false);
+  assert.equal(existsSync(resolve(here, "../../شخصيات/الوحوش")), false);
+  assert.equal(manifest.assets.some((asset) => asset.key === "items-ui-ui-mushroom-card"), false);
   assert.equal(existsSync(resolve(here, "../../Documentation/FARM_ECONOMY_AND_STORAGE_SETUP.md")), false);
   assert.doesNotMatch(worlds, /dragon|🐉/i);
 });
