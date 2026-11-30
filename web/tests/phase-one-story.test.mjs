@@ -25,7 +25,8 @@ test("retired dragon and rescue art are absent from the story asset contract", (
 });
 
 test("retired Radish source, dragon campaign marker, and Unity-only setup guide are removed", () => {
-  assert.equal(existsSync(resolve(here, "../../شخصيات/النباتات/radish/radish.png")), false);
+  assert.equal(existsSync(resolve(here, "../../شخصيات/النباتات")), false);
+  assert.equal(existsSync(resolve(here, "../../شخصيات/الوحوش")), false);
   assert.equal(existsSync(resolve(here, "../../Documentation/FARM_ECONOMY_AND_STORAGE_SETUP.md")), false);
   assert.doesNotMatch(worlds, /dragon|🐉/i);
 });
