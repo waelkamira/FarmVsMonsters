@@ -3,11 +3,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const studioPage = readFileSync(path.join(root, "app/studio/page.js"), "utf8");
 const assetsRoute = readFileSync(path.join(root, "app/api/studio/assets/route.js"), "utf8");
 const battleScene = readFileSync(path.join(root, "game/scenes/BattleScene.js"), "utf8");
 const detailsPage = readFileSync(path.join(root, "app/studio/assets/[id]/page.js"), "utf8");
+
+test("new Studio monsters use the supported standard combat baseline", () => {
+  assert.ok(studioPage.includes('function defaultStudioMonsterProfile(){return {baseArchetype:"standard"'));
+  assert.equal(createStudioMonsterProfile().baseArchetype, "standard");
+  assert.equal(createStudioMonsterProfile({ baseArchetype: "generic" }).baseArchetype, "standard");
+});
 
 test("Studio monster profile controls and lifecycle are connected to the asset API", () => {
   assert.match(studioPage, /studio-monster-settings/);
