@@ -183,7 +183,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             <div><small>CHARACTER WORKSPACE</small><h2>{selected.name || selected.id}</h2><p>{typeNames[selected.type]} · {selected.id} · {selected.frameCount || 1} إطار</p></div>
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
           </div>
-          <div className="fx-editor-instructions"><b>STEP 02 · ضبط الحركة ومعاينة الهجوم</b><p>اضبط الإطارات والحركة والغبار والدخان والهجوم، وشاهد الشخصية وهي تنفذ هجومها داخل المعاينة.</p></div>
+          <div className="fx-editor-instructions"><b>STEP 02 · ضبط الحركة والمؤثرات ومعاينة الهجوم</b><p>اضبط الإطارات والحركة والغبار والدخان والهجوم، وشاهد الشخصية وهي تنفذ هجومها داخل المعاينة.</p></div>
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
           <FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/>
           <section className="fx-effect-library-step"><div><small>STEP 04 · EFFECT LIBRARY</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/></section>
