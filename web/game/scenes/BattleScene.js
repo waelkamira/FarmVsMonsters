@@ -1137,7 +1137,7 @@ export default class BattleScene extends Scene {
       if (this.getSeedPacketCooldownRemaining(type) > 0) { this.setMessage("This seed packet is recharging. Wait for it to recover."); return; }
       this.selectedPlant = type;
       Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => plantCard.setAlpha(plantType === type ? 1 : 0.9));
-      const hints = { mushroom: "Mushroom chosen. Collect its energy when it appears.", pumpkin: "Pumpkin chosen. A durable lane blocker.", hazelnut: "Hazelnut chosen. Fires hazelnut bombs in its lane.", mango: "Mango chosen. Launches a curved mango bomb onto monsters in its lane.", "snow-thrower": "Snow Thrower chosen. Freezes the first monster hit for 2.6 seconds." };
+      const hints = {};
       this.setMessage(hints[type] || "Plant chosen."); this.refreshHud();
     });
     return card;
@@ -1872,10 +1872,17 @@ export default class BattleScene extends Scene {
       }
       addLabel(0, 435, locale === "ar" ? "ستُفتح المراحل التالية بعد إكمال المغامرات السابقة." : "Complete earlier adventures to unlock later stages.", 13, "#ffffff");
     } else if (this.collectionMenuTab === "plants") {
-      addLabel(0, -8, locale === "ar" ? "النباتات المتاحة وأسعار الطاقة" : "Available plants and their energy costs", 17);
-      addRow(155, "mushroom-character", locale === "ar" ? "فطر الطاقة" : "Energy Mushroom", "50 " + (locale === "ar" ? "طاقة" : "ENERGY"));
-      addLabel(0, 260, locale === "ar" ? "النباتات الجديدة ستظهر هنا لاحقاً مع سعر الشراء بالنقود." : "New plants and coin purchase prices will appear here later.", 14, "#ffffff");
-      addLabel(0, 320, locale === "ar" ? "الشراء غير مفعّل حالياً؛ هذان النباتان متاحان للزراعة مباشرة." : "Purchases are not enabled yet; both plants are already available.", 13, "#ffffff");
+      addLabel(0, -8, locale === "ar" ? "النباتات المسجلة في Studio" : "PLANTS REGISTERED IN STUDIO", 17);
+      const plants = this.studioPlants || [];
+      if (plants.length === 0) {
+        addLabel(0, 155, locale === "ar" ? "لا توجد نباتات بعد. أضف أول نبتة من Studio." : "No plants yet. Add the first plant in Studio.", 15);
+      } else {
+        plants.slice(0, 6).forEach((plant, index) => {
+          const imageKey = plant.textureKey && this.textures.exists(plant.textureKey) ? plant.textureKey : null;
+          addRow(55 + index * 88, imageKey, String(plant.name || plant.nameAr || plant.id), 
+            (plant.combat?.mode || "—") + " · " + (Number(plant.combat?.energyCost) || 0) + " energy");
+        });
+      }
     } else if (this.collectionMenuTab === "coins") {
       if (this.textures.exists("treasure-cave-menu")) {
         content.add(this.add.image(0, 115, "treasure-cave-menu").setDisplaySize(610, 310));
@@ -1884,13 +1891,19 @@ export default class BattleScene extends Scene {
         addLabel(0, 60, locale === "ar" ? "مغارة الكنز — بانتظار رسم المغارة" : "TREASURE CAVE — ARTWORK PENDING", 18);
       }
       addLabel(0, 185, (locale === "ar" ? "رصيدك الحالي: " : "CURRENT BALANCE: ") + this.coins.toLocaleString() + "  🪙", 25, "#ffffff");
-      addLabel(0, 270, locale === "ar" ? "كل وحش 01 مهزوم يمنحك 8 نقود. ستُضاف آلية شراء النباتات لاحقاً." : "Each defeated Monster 01 awards 8 coins. Plant purchases will be added later.", 13, "#ffffff");
+      addLabel(0, 270, locale === "ar" ? "كل وحش 01 مهزوم يمنحك 8 نقود. ستُضاف آلية شراء النباتات لاحقاً." : "Rewards and purchases will follow the published stage and Studio configuration.", 13, "#ffffff");
     } else {
-      addLabel(0, -8, locale === "ar" ? "دليل الوحوش — نقاط الصحة وقوة الهجوم" : "Monster field guide — health and attack strength", 17);
-      addRow(55, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 69 + 4 لكل موجة · الضرر: 16" : "HP: 69 + 4 per wave · Damage: 16"));
-      addRow(145, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "52% من صحة العادي · الضرر: 8" : "52% of brute HP · Damage: 8"));
-      addRow(235, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "220% من صحة العادي · الضرر: 23" : "220% of brute HP · Damage: 23"));
-      addRow(325, "monster-01-idle", locale === "ar" ? "الوحش 01" : "Monster 01", (locale === "ar" ? "الصحة: 350 · ضرر النبات: 32" : "HP: 350 · Plant damage: 32"));
+      addLabel(0, -8, locale === "ar" ? "الوحوش المسجلة في Studio" : "MONSTERS REGISTERED IN STUDIO", 17);
+      const monsters = this.studioMonsters || [];
+      if (monsters.length === 0) {
+        addLabel(0, 155, locale === "ar" ? "لا توجد وحوش بعد. أضف أول وحش من Studio." : "No monsters yet. Add the first monster in Studio.", 15);
+      } else {
+        monsters.slice(0, 6).forEach((monster, index) => {
+          const imageKey = monster.textureKey && this.textures.exists(monster.textureKey) ? monster.textureKey : null;
+          addRow(55 + index * 88, imageKey, String(monster.name || monster.nameAr || monster.id),
+            "HP " + (Number(monster.monsterProfile?.hp) || "—") + " · " + (Number(monster.monsterProfile?.damage) || "—") + " damage");
+        });
+      }
     }
   }
 
@@ -1899,7 +1912,7 @@ export default class BattleScene extends Scene {
     if (this.collectionMenuOpen) this.closeCollectionMenu();
     this.inventoryOpen = true;
     this.inventoryTab = "plants";
-    this.inventorySelectedPlant = "mushroom";
+    this.inventorySelectedPlant = this.studioPlants?.[0]?.runtimeType || this.studioPlants?.[0]?.id || "";
     this.inventoryLayer = this.add.container(560, 340).setDepth(110);
     this.inventoryLayer.add(
       this.add.rectangle(0, 0, 1120, 680, 0x101a13, 0.68).setInteractive()
@@ -2506,23 +2519,9 @@ export default class BattleScene extends Scene {
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
     this.playFarmerAction("farmer-plant");
-    // Pineapples sit slightly forward within their own cell. Measure the
-    // actual perspective cell width from its left/right edges, then advance
-    // the plant anchor by 20% of that width along the positive X axis.
-    const pineappleCell = type === "pineapple" ? this.cellPolygon(col, row) : null;
-    const pineappleCellWidth = pineappleCell
-      ? ((pineappleCell[1].x - pineappleCell[0].x) +
-         (pineappleCell[2].x - pineappleCell[3].x)) / 2
-      : 0;
-    const cellCenter = type === "pineapple"
-      ? this.gridCellCenter(col, row)
-      : this.plantingCellCenter(col, row);
-    const pineappleCellHeight = pineappleCell
-      ? (Math.abs(pineappleCell[3].y - pineappleCell[0].y) +
-         Math.abs(pineappleCell[2].y - pineappleCell[1].y)) / 2
-      : 0;
-    const x = cellCenter.x + (type === "pineapple" ? pineappleCellWidth * 0.2 : 0);
-    const y = cellCenter.y + (type === "pineapple" ? pineappleCellHeight * 0.1 : 0);
+    const cellCenter = this.plantingCellCenter(col, row);
+    const x = cellCenter.x;
+    const y = cellCenter.y;
     const plant = {
       ...placement.plant,
       x, y,
@@ -2574,15 +2573,7 @@ export default class BattleScene extends Scene {
       beginReturnSprint();
     }
 
-    const plantedMessages = {
-      mushroom: "Energy Mushroom planted! It will produce collectible energy.",
-      "snow-thrower": "Snow Thrower planted! Its snow bombs freeze monsters for 2.6 seconds.",
-      pumpkin: "Pumpkin planted! It blocks and absorbs bites.",
-      pineapple: "Pineapple Level 1 planted! It launches pineapple bombs down this lane.",
-      hazelnut: "Hazelnut Level 1 planted! It fires hazelnut bombs down this lane.",
-      mango: "Mango Level 1 planted! It launches curved mango bombs onto monsters in this lane.",
-    };
-    this.setMessage(plantedMessages[type] || "Plant planted.");
+    this.setMessage((studioPlant.name || studioPlant.nameAr || "Plant") + " planted.");
   }
 
   addGroundContactShadow(view, width = 64, height = 18, alpha = 0.2) {
@@ -3083,7 +3074,7 @@ export default class BattleScene extends Scene {
       (entity.alive && view?.active ? { x: view.x, y: view.y - 34, view, facing, depth: (Number(view.depth) || 0) + 1, effectAnchors: this.effectAnchorsForTarget({ view }) } : null));
   }
 
-  createFreezeImpact(x, y, plantType = "snow-thrower") {
+  createFreezeImpact(x, y, plantType = "") {
     const effectId = getPlantVFXProfile(plantType)?.impact;
     if (effectId && this.vfxManager?.play(effectId, x, y, { tint: 0xbcecff, count: 9, durationMs: 320, endScale: 1.8 })) return;
     const burst = this.add.container(x, y).setDepth(25);
@@ -3098,13 +3089,13 @@ export default class BattleScene extends Scene {
     this.tweens.add({ targets: burst, scale: 1.8, alpha: 0, duration: 320, ease: "Cubic.easeOut", onComplete: () => burst.destroy() });
   }
 
-  createProjectileImpact(x, y, plantType = "pineapple", customTint = null) {
+  createProjectileImpact(x, y, plantType = "", customTint = null) {
     const effectId = getPlantVFXProfile(plantType)?.impact;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
   }
 
-  createProjectileTrail(x, y, plantType = "pineapple", customTint = null) {
+  createProjectileTrail(x, y, plantType = "", customTint = null) {
     const effectId = getPlantVFXProfile(plantType)?.trail;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
@@ -4211,7 +4202,7 @@ export default class BattleScene extends Scene {
     });
   }
 
-  flashMonsterOnHit(monster, plantType = "pineapple") {
+  flashMonsterOnHit(monster, plantType = "") {
     if (!monster || !monster.alive || monster.freezeStage > 0) return;
 
     // Keep the monster artwork unchanged. A restrained projectile-colored
@@ -4343,7 +4334,7 @@ export default class BattleScene extends Scene {
     return true;
   }
 
-  applyMonsterDamage(monster, amount, plantType = "pineapple") {
+  applyMonsterDamage(monster, amount, plantType = "") {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
