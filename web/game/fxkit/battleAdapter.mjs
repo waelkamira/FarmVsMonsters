@@ -95,7 +95,7 @@ export function applyFxKitTimelineToAnimationProfile(animationProfile, timeline)
  const durations = new Map();
  const order = Array.isArray(timeline.frameOrder) ? timeline.frameOrder : Object.keys(timeline.frameDurations || {});
  for (const frameId of order) {
-  const match = String(frameId).match(/__frame_(\\d+)$/);
+  const match = String(frameId).match(/__frame_(\d+)$/);
   const duration = Number(timeline.frameDurations?.[frameId]);
   if (match && Number.isFinite(duration) && duration >= 20 && duration <= 2000) {
    durations.set(Number(match[1]), duration);
