@@ -14,7 +14,7 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   const ids = [...component.matchAll(/id:"([a-z0-9-]+)",name:/g)].map((match) => match[1]);
   assert.equal(ids.length, 24);
   for (const id of ["explosive-shell","incendiary-shell","arrow","spear","stone","rocket","bone","ice-shard","poison-orb","boomerang","bomb"]) assert.ok(ids.includes(id), id);
-  assert.match(component, /asset\\.type===\"monster\"\?\"monsterProjectile\":\"plantProjectile\"/);
+  assert.match(component, /asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
   assert.match(component, /image\/png,image\/webp,image\/gif/);
   assert.match(component, /toBlob\(/);
 });
