@@ -1,4 +1,4 @@
-import { PHASE_ONE_PLANTS, PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY } from "./phaseOneCombatContract.mjs";
+import { PHASE_ONE_REWARDS, PHASE_ONE_WAVE_SIZES, PHASE_ONE_ENERGY, ENERGY_PICKUP_TTL_MS } from "./phaseOneCombatContract.mjs";
 import { resolveEnergyPickup, resolveMonsterArchetype } from "./combatSimulation.mjs";
 
 // Thirty Monster 01 enemies across five guided onboarding waves.
@@ -14,21 +14,7 @@ export const ordinaryMonsterCountForStage = (stage) =>
 export const INITIAL_ENERGY = PHASE_ONE_ENERGY.initial;
 export const MAX_ENERGY = PHASE_ONE_ENERGY.maximum;
 export const MONSTER_KILL_COIN_REWARD = PHASE_ONE_REWARDS.ordinaryMonsterDefeatCoins;
-export const MUSHROOM_PICKUP_TTL_MS = PHASE_ONE_PLANTS.energyMushroom.pickupTtlMs;
-
-export const MUSHROOM_CONFIG = Object.freeze({
-  label: "Energy Mushroom",
-  cost: PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost,
-  seedPacketRechargeMs: PHASE_ONE_PLANTS.energyMushroom.seedPacketRechargeMs,
-  hp: PHASE_ONE_PLANTS.energyMushroom.hp,
-  energy: PHASE_ONE_PLANTS.energyMushroom.energyPerPickup,
-  productionInterval: PHASE_ONE_PLANTS.energyMushroom.productionIntervalMs
-});
-export const PUMPKIN_CONFIG = Object.freeze({ label: "Pumpkin", ...PHASE_ONE_PLANTS.pumpkin, cost: PHASE_ONE_PLANTS.pumpkin.plantingEnergyCost });
-export const PINEAPPLE_CONFIG = Object.freeze({ label: "Pineapple", ...PHASE_ONE_PLANTS.pineapple, cost: PHASE_ONE_PLANTS.pineapple.plantingEnergyCost });
-export const HAZELNUT_CONFIG = Object.freeze({ label: "Hazelnut", ...PHASE_ONE_PLANTS.hazelnut, cost: PHASE_ONE_PLANTS.hazelnut.plantingEnergyCost });
-export const MANGO_CONFIG = Object.freeze({ label: "Mango", ...PHASE_ONE_PLANTS.mango, cost: PHASE_ONE_PLANTS.mango.plantingEnergyCost });
-export const SNOW_THROWER_CONFIG = Object.freeze({ label: "Snow Thrower", ...PHASE_ONE_PLANTS.snowThrower, cost: PHASE_ONE_PLANTS.snowThrower.plantingEnergyCost });
+export { ENERGY_PICKUP_TTL_MS };
 
 export const collectEnergy = resolveEnergyPickup;
 export function isWaveComplete(spawnedCount, waveSize, livingMonsterCount) {
