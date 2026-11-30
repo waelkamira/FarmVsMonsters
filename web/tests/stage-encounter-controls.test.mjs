@@ -561,3 +561,25 @@ test("projectile plants use Studio combat profiles without built-in plant projec
  assert.match(battle,/const legacyBomb = !shot\.studioPlantId/);
  assert.match(battle,/const usesRaisedProjectileLane = !shot\.studioPlantId/);
 });
+
+
+test("plant rendering, placement, and idle animation use Studio assets only",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const drawStart=battle.indexOf("  drawCatalogPlant(type, x, y, row = 2) {");
+ const drawEnd=battle.indexOf("  updatePlantIdleMotion(",drawStart);
+ const draw=battle.slice(drawStart,drawEnd);
+ assert.match(draw,/if \(!studioPlant\) return null/);
+ assert.match(draw,/drawStudioCatalogPlant\(studioPlant, x, y, row\)/);
+ assert.doesNotMatch(draw,/pumpkin|pineapple|hazelnut|mango|snow-thrower/);
+ const idleStart=battle.indexOf("  updatePlantIdleMotion(");
+ const idleEnd=battle.indexOf("  updatePlants(delta)",idleStart);
+ const idle=battle.slice(idleStart,idleEnd);
+ assert.match(idle,/const studioPlant = plant\.studioPlant/);
+ assert.doesNotMatch(idle,/getPlantIdleMotionTransform|Built-in plants/);
+ assert.doesNotMatch(battle,/getPlantAnimationProfile|getPlantIdleMotionTransform/);
+ const selectionStart=battle.indexOf("  plantSelected(");
+ const selectionEnd=battle.indexOf("  addGroundContactShadow(",selectionStart);
+ const selection=battle.slice(selectionStart,selectionEnd);
+ assert.doesNotMatch(selection,/pineappleCell|plantedMessages|type === "pineapple"/);
+ assert.doesNotMatch(battle,/plant\.type === "snow-thrower" && monster\.freezeStage/);
+});
