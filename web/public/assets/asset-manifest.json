@@ -1829,16 +1829,6 @@
       "height": 271
     },
     {
-      "key": "items-ui-ui-mushroom-card",
-      "url": "/assets/items/ui/ui-mushroom-card.png",
-      "type": "image",
-      "group": "items/ui",
-      "bytes": 123366,
-      "sha256": "24fa14b665fd04e2207dc429bcfbc6437df8948436e7cb29745b8be0484d5d66",
-      "width": 277,
-      "height": 286
-    },
-    {
       "key": "items-ui-ui-seed-card-fram",
       "url": "/assets/items/ui/ui-seed-card-fram.png",
       "type": "image",
