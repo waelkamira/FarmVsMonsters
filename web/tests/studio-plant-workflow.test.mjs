@@ -228,8 +228,8 @@ test("Studio GET never hydrates the registry, and explicit import preserves exis
   assert.equal(result.imported,0);
 });
 test("Studio testing uses the authenticated registry API rather than a generated catalog", () => {
-  assert.match(selector, /api\\/studio\\/assets\\?catalog=testing/);
-  assert.match(battleScene, /api\\/studio\\/assets\\?catalog=testing/);
-  assert.doesNotMatch(battleScene, /studio-test\\/plant-catalog/);
-  assert.doesNotMatch(dependencyDiscovery, /studio-test\\/plant-catalog/);
+  assert.match(selector, /api\/studio\/assets\\?catalog=testing/);
+  assert.match(battleScene, /api\/studio\/assets\\?catalog=testing/);
+  assert.doesNotMatch(battleScene, /studio-test\/plant-catalog/);
+  assert.doesNotMatch(dependencyDiscovery, /studio-test\/plant-catalog/);
 });
