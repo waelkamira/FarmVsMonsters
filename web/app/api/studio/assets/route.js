@@ -796,13 +796,13 @@ async function setAssetFxProfile(id,requested){
  if(Object.keys(requested).some(key=>!allowed.has(key)))return NextResponse.json({error:"يحتوي ملف FX على حقول غير معروفة."},{status:400});
  let serialized;
  try{serialized=JSON.stringify(requested);}catch{return NextResponse.json({error:"تعذر قراءة إعدادات FX."},{status:400});}
- if(serialized.length>850000)return NextResponse.json({error:"حجم إعدادات FX كبير جداً. قلّل حجم صورة المقذوف المخصصة."},{status:413});
+ if(serialized.length>250000)return NextResponse.json({error:"حجم إعدادات FX كبير جداً (الحد الأقصى 250 كيلوبايت). استخدم صورة مقذوف مضغوطة."},{status:413});
  let nodes=0;
  const inspect=(value,depth=0)=>{
   nodes++;
   if(nodes>5000||depth>10)throw new Error("إعدادات FX معقدة أكثر من الحد المسموح.");
   if(typeof value==="number"&&!Number.isFinite(value))throw new Error("تحتوي إعدادات FX على رقم غير صالح.");
-  if(typeof value==="string"&&value.length>800000)throw new Error("أحد حقول إعدادات FX طويل جداً.");
+  if(typeof value==="string"&&value.length>200000)throw new Error("أحد حقول إعدادات FX طويل جداً (200 كيلوبايت كحد أقصى).");
   if(Array.isArray(value)){if(value.length>128)throw new Error("قائمة إعدادات FX طويلة جداً.");for(const item of value)inspect(item,depth+1);return;}
   if(value&&typeof value==="object"){for(const [key,item] of Object.entries(value)){if(["__proto__","prototype","constructor"].includes(key))throw new Error("مفتاح غير مسموح في إعدادات FX.");inspect(item,depth+1);}}
   else if(value!==null&&!["string","number","boolean"].includes(typeof value))throw new Error("نوع قيمة غير مسموح في إعدادات FX.");
