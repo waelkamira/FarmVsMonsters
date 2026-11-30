@@ -53,3 +53,11 @@ test("Studio asset details expose the importer and persist through the existing 
   assert.match(importer, /form\.set\("rigProfile"/);
   assert.match(importer, /fetch\("\/api\/studio\/assets"/);
 });
+
+test("Studio importer validates profile objects and exposes a conversion preview before save", () => {
+  const importer = fs.readFileSync("app/studio/FxKitProfileImporter.jsx", "utf8");
+  assert.match(importer, /Object\.values\(parsed\.profiles\)\.some/);
+  assert.match(importer, /const preview = useMemo/);
+  assert.match(importer, /معاينة التحويل/);
+  assert.match(importer, /!preview\.rig/);
+});
