@@ -31,7 +31,7 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 .row .lbl{color:var(--muted);font-size:.86rem}.row input[type=range]{width:100%}.row output{font-variant-numeric:tabular-nums;font-size:.8rem;text-align:end}
 .row input[type=checkbox]{width:20px;height:20px;justify-self:start}.row input[type=color]{width:46px;height:30px;padding:0;border:0;background:none}
 .row select{grid-column:2/4}
-.presets,.emit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}.lbl{color:var(--muted);font-size:.86rem}.preset-shelf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}.preset-shelf h3{margin:0 0 4px;font-size:.98rem}.preset-shelf p,.section-help{margin:4px 0 9px;color:var(--muted);font-size:.82rem;line-height:1.55}.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.preset-grid button{min-height:48px;text-align:right;white-space:normal}.help-dot{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;cursor:help;margin-inline-start:5px;flex:none}.section-help{padding:0 14px 8px;border-bottom:1px solid var(--line)}
+.presets,.emit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}.lbl{color:var(--muted);font-size:.86rem}.preset-shelf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}.preset-shelf h3{margin:0 0 4px;font-size:.98rem}.preset-shelf p,.section-help{margin:4px 0 9px;color:var(--muted);font-size:.82rem;line-height:1.55}.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.preset-grid button{min-height:58px;text-align:right;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}.preset-grid button small{font-size:.72rem;color:var(--muted);font-weight:400;line-height:1.35}.help-dot{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;cursor:help;margin-inline-start:5px;flex:none}.section-help{padding:0 14px 8px;border-bottom:1px solid var(--line)}
 .proj .row{grid-template-columns:1fr 2fr}.thumb{width:40px;height:40px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#8884}
 .note{font-size:.84rem;color:var(--muted)}
 #modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -901,7 +901,7 @@ function __boot() {
     const shelf = document.createElement("section"); shelf.className = "preset-shelf";
     shelf.innerHTML = "<h3>قوالب جاهزة للشخصيات والمؤثرات</h3><p>اختر قالباً لتطبيق الحركة والغبار والدخان والهجوم والارتطام والإصابة والموت فوراً. كل القيم تبقى قابلة للتعديل بعد الاختيار.</p>";
     const grid = document.createElement("div"); grid.className = "preset-grid";
-    for (const preset of FX_PRESETS) { const b = document.createElement("button"); b.type = "button"; b.className = "mini"; b.textContent = preset.name; b.title = preset.hint; b.onclick = () => applyPreset(preset); grid.appendChild(b); }
+    for (const preset of FX_PRESETS) { const b = document.createElement("button"); b.type = "button"; b.className = "mini"; const name = document.createElement("strong"); name.textContent = preset.name; const hint = document.createElement("small"); hint.textContent = preset.hint; b.append(name, hint); b.title = preset.hint; b.onclick = () => applyPreset(preset); grid.appendChild(b); }
     shelf.appendChild(grid); panel.appendChild(shelf);
     for (const sec of SCHEMA) {
       const d = document.createElement("details"); d.open = !!sec.open; d.innerHTML = "<summary>" + sec.title + "</summary>";
@@ -911,18 +911,100 @@ function __boot() {
       panel.appendChild(d);
     }
   }
+  const OPTION_HELP = {
+    "move.speed":"سرعة تكرار دورة الخطوة؛ ارفعها لتصبح خطوات الشخصية أسرع.",
+    "move.bob":"مقدار صعود وهبوط الجسم مع كل خطوة.",
+    "move.tilt":"زاوية ميل الجسم يميناً ويساراً أثناء المشي.",
+    "move.squash":"مقدار انضغاط الجسم أفقياً وتمددِه مع تبديل الخطوات.",
+    "move.stretch":"إضافة تمدد عمودي للجسم أثناء الحركة.",
+    "move.lean":"ميل الجسم إلى الأمام ليبدو كأنه يندفع أثناء المشي.",
+    "move.shake":"اهتزاز صغير متكرر يضيف إحساساً بالحركة.",
+    "move.idleAmp":"قوة الحركة الخفيفة عندما تكون الشخصية واقفة.",
+    "move.refSpeed":"السرعة التي عندها تصل حركة الجسم إلى قوتها الكاملة.",
+    "move.startSquash":"انضغاط لحظي عند بدء الحركة.",
+    "move.stopSquash":"ارتداد الجسم عند التوقف عن الحركة.",
+    "move.fireSquash":"انضغاط الجسم لحظة تنفيذ الهجوم أو الإطلاق.",
+    "move.stepShake":"اهتزاز الكاميرا عند ملامسة القدم للأرض؛ اجعله منخفضاً للشخصيات الخفيفة.",
+    "dust.enabled":"تشغيل أو إيقاف الغبار أسفل الشخصية.",
+    "dust.rate":"عدد جزيئات الغبار التي تظهر كل ثانية أثناء الحركة.",
+    "dust.stepBurst":"عدد الجزيئات الإضافية التي تظهر عند كل خطوة.",
+    "dust.size.0":"أصغر حجم ممكن لجزيء الغبار.",
+    "dust.size.1":"أكبر حجم ممكن لجزيء الغبار.",
+    "dust.grow":"كم يكبر جزيء الغبار قبل أن يختفي.",
+    "dust.life.0":"أقصر مدة لبقاء جزيء الغبار بالمللي ثانية.",
+    "dust.life.1":"أطول مدة لبقاء جزيء الغبار بالمللي ثانية.",
+    "dust.color":"اللون الأساسي للغبار.",
+    "dust.colorVar":"مقدار الاختلاف العشوائي بين ألوان الجزيئات.",
+    "dust.alpha.0":"شفافية الغبار لحظة ظهوره.",
+    "dust.alpha.1":"شفافية الغبار قبل اختفائه؛ الصفر يعني اختفاءً كاملاً.",
+    "dust.spread":"عرض المنطقة التي تتوزع فيها جزيئات الغبار حول القدمين.",
+    "dust.ay":"ارتفاع نقطة انبعاث الغبار على جسم الشخصية؛ قرّبها من الأرض لتظهر تحت القدمين.",
+    "dust.drift":"قوة اندفاع الغبار أفقياً عكس حركة الشخصية.",
+    "dust.rise":"سرعة صعود الغبار إلى الأعلى.",
+    "dust.reverse":"اعكس اتجاه تطاير الغبار دون تغيير اتجاه الشخصية.",
+    "dust.front":"اعرض الغبار أمام القدمين أو خلفهما؛ أوقفه إذا كان يحجب القدمين.",
+    "smoke.enabled":"تشغيل أو إيقاف الدخان المستمر.",
+    "smoke.rate":"عدد دفعات الدخان التي تظهر كل ثانية.",
+    "smoke.idleFactor":"كمية الدخان التي تستمر بالظهور عندما تكون الوحدة واقفة.",
+    "smoke.size.0":"أصغر حجم لسحابة الدخان.",
+    "smoke.size.1":"أكبر حجم لسحابة الدخان.",
+    "smoke.grow":"مقدار تمدد سحابة الدخان أثناء اختفائها.",
+    "smoke.life.0":"أقصر مدة لبقاء سحابة الدخان.",
+    "smoke.life.1":"أطول مدة لبقاء سحابة الدخان.",
+    "smoke.rise":"سرعة ارتفاع الدخان.",
+    "smoke.drift":"قوة انجراف الدخان أفقياً.",
+    "smoke.wobble":"مقدار تمايل الدخان أثناء صعوده.",
+    "smoke.jitter":"عشوائية موضع ظهور الدخان حول نقطة الانبعاث.",
+    "smoke.color":"اللون الأساسي للدخان.",
+    "smoke.colorVar":"مقدار التفاوت العشوائي في لون الدخان.",
+    "smoke.alpha.0":"شفافية الدخان عند ظهوره.",
+    "smoke.alpha.1":"شفافية الدخان عند اختفائه.",
+    "smoke.reverse":"اعكس اتجاه انجراف الدخان بشكل مستقل عن الغبار.",
+    "smoke.behind":"ارسم الدخان خلف الشخصية بدلاً من أمامها.",
+    "attack.preset":"اختر حركة الهجوم: قذف أو إطلاق أو طعن أو سوط أو تأرجح أو ضربة ثقيلة أو اندفاع.",
+    "attack.role":"حدد هل الهجوم يطلق مقذوفاً أم يصيب هدفاً قريباً مباشرة.",
+    "attack.power":"قوة ومدى وضوح حركة الجسم أثناء تنفيذ الهجوم.",
+    "attack.durScale":"مضاعف مدة الهجوم؛ أقل من 1 أسرع، وأكثر من 1 أبطأ.",
+    "attack.shake":"قوة اهتزاز الكاميرا عند لحظة تنفيذ الهجوم.",
+    "muzzleFx.enabled":"تشغيل الوميض أو السحابة عند نقطة خروج الهجوم.",
+    "muzzleFx.type":"شكل التأثير عند نقطة الإطلاق: سحابة أو شرر أو رذاذ أو وميض.",
+    "muzzleFx.count":"عدد الجزيئات التي تظهر عند تنفيذ الهجوم.",
+    "muzzleFx.color":"لون تأثير الإطلاق.",
+    "muzzleFx.size.0":"أصغر حجم لجزيئات تأثير الإطلاق.",
+    "muzzleFx.size.1":"أكبر حجم لجزيئات تأثير الإطلاق.",
+    "muzzleFx.life.0":"أقصر عمر لتأثير الإطلاق.",
+    "muzzleFx.life.1":"أطول عمر لتأثير الإطلاق.",
+    "muzzleFx.speed":"سرعة انتشار جزيئات تأثير الإطلاق.",
+    "muzzleFx.smoke":"أضف نفثة دخان قصيرة مع تأثير الإطلاق.",
+    "projectile.scale":"حجم المقذوف أثناء الطيران.",
+    "projectile.spin":"سرعة واتجاه دوران المقذوف؛ القيمة السالبة تعكس الدوران.",
+    "projectile.arc":"ارتفاع قوس مسار المقذوف؛ الصفر يجعل المسار مستقيماً.",
+    "projectile.speed":"سرعة انتقال المقذوف نحو الهدف.",
+    "projectile.trail.enabled":"تشغيل أثر بصري يتبع المقذوف أثناء الطيران.",
+    "projectile.trail.rate":"كثافة الجزيئات التي يتركها المقذوف خلفه.",
+    "projectile.trail.color":"لون الأثر الذي يتبع المقذوف.",
+    "projectile.trail.size.0":"أصغر حجم لجزيئات أثر المقذوف.",
+    "projectile.trail.size.1":"أكبر حجم لجزيئات أثر المقذوف.",
+    "projectile.trail.life.0":"أقصر مدة لبقاء أثر المقذوف.",
+    "projectile.trail.life.1":"أطول مدة لبقاء أثر المقذوف.",
+    "projectile.impact.enabled":"تشغيل تأثير بصري عند وصول المقذوف أو الضربة إلى الهدف.",
+    "projectile.impact.type":"شكل تأثير الارتطام: سحابة أو شرر أو رذاذ أو وميض.",
+    "projectile.impact.count":"عدد الجزيئات التي تنفجر لحظة الارتطام.",
+    "projectile.impact.color":"لون تأثير الارتطام.",
+    "projectile.impact.size.0":"أصغر حجم لجزيئات الارتطام.",
+    "projectile.impact.size.1":"أكبر حجم لجزيئات الارتطام.",
+    "projectile.impact.life.0":"أقصر مدة لبقاء تأثير الارتطام.",
+    "projectile.impact.life.1":"أطول مدة لبقاء تأثير الارتطام.",
+    "projectile.impact.speed":"سرعة انتشار جزيئات الارتطام.",
+    "hit.flashColor":"اللون الذي تومض به الشخصية عند تلقي ضربة.",
+    "hit.flash":"مدة وميض الإصابة بالمللي ثانية.",
+    "hit.shake":"قوة الارتجاج العشوائي للجسم عند الإصابة.",
+    "hit.knockback":"قوة دفع الجسم للخلف عند الإصابة.",
+    "hit.deathPuff":"عدد جزيئات سحابة الموت؛ اجعلها صفراً لإيقافها.",
+    "hit.deathColor":"لون سحابة الجزيئات عند الموت."
+  };
   function optionHelp(it) {
-    const p = it.path || "";
-    if (p.startsWith("move.")) return "يضبط " + it.label + " في حركة الجسم أثناء الوقوف أو المشي.";
-    if (p.startsWith("dust.")) return "يضبط " + it.label + " لجزيئات الغبار التي تخرج من نقطة القدمين.";
-    if (p.startsWith("smoke.")) return "يضبط " + it.label + " للدخان الخارج من نقاط الانبعاث القابلة للسحب.";
-    if (p.startsWith("attack.")) return "يضبط " + it.label + " في حركة الهجوم وتوقيته.";
-    if (p.startsWith("projectile.impact.")) return "يضبط " + it.label + " في الانفجار البصري عند وصول الضربة إلى الهدف.";
-    if (p.startsWith("projectile.trail.")) return "يضبط " + it.label + " للأثر الذي يتبع المقذوف أثناء الطيران.";
-    if (p.startsWith("projectile.")) return "يضبط " + it.label + " في شكل المقذوف وحركته.";
-    if (p.startsWith("hit.")) return "يضبط " + it.label + " لاستجابة الشخصية عند الإصابة أو الموت.";
-    if (p.startsWith("muzzleFx.")) return "يضبط " + it.label + " للوميض أو السحابة عند نقطة الإطلاق.";
-    return "غيّر هذه القيمة ثم راقب نتيجتها مباشرة في المعاينة.";
+    return OPTION_HELP[it.path] || "غيّر هذه القيمة ثم راقب نتيجتها مباشرة في المعاينة.";
   }
   function row(label, help) { const l = document.createElement("label"); l.className = "row"; const s = document.createElement("span"); s.className = "lbl"; s.textContent = label; l.appendChild(s); if (help) { const q = document.createElement("span"); q.className = "help-dot"; q.textContent = "?"; q.title = help; q.setAttribute("aria-label", help); l.appendChild(q); } return l; }
   function mk(it) {
