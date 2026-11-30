@@ -251,7 +251,7 @@ test("Studio reads drafts from the working branch while players read the release
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
 });
 
-test("stage editing remains a local draft and publishes directly after the dedicated review gate",()=>{
+test("stage editing remains a local draft and review syncs only to the Studio source branch",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const manager=read("app/studio/StageRosterManager.jsx");
  const release=read("app/api/studio/stage-release/route.js");
@@ -289,7 +289,7 @@ test("stage playtest is restricted to the configured visible roster instead of e
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured[\s\S]*?this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)\.map/);
 });
 
-test("stage draft saves are separate from release catalog validation",()=>{
+test("stage draft saves are separate from Studio source sync validation",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
@@ -311,7 +311,7 @@ test("stage preview and player battle use the same stage-specific seed loadout a
  assert.doesNotMatch(battle,/stagePlantEntries\.filter\(entry => this\.isStudioPlaytest \|\| entry\.unlocked !== false\)/);
 });
 
-test("release submission requires production-ready plant and monster catalog entries",()=>{
+test("stage source sync validates Studio registry plant and monster entries",()=>{
  const route=read("app/api/studio/stage-release/route.js");
  assert.match(route,/studio-plant-catalog\.json/);
  assert.match(route,/studio-monster-catalog\.json/);
@@ -339,7 +339,7 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 });
 
 
-test("stage release API verifies production catalog references before direct publication",()=>{
+test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(release,/studio-plant-catalog\.json/);
  assert.match(release,/studio-monster-catalog\.json/);
