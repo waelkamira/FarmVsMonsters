@@ -13,12 +13,14 @@ export default function FxKitLivePreview({ rig, asset }) {
   const [playing, setPlaying] = useState(true);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(rig.clips[0]?.durationMs || 1);
+  const [seekToken, setSeekToken] = useState(0);
   const [status, setStatus] = useState("جارٍ تجهيز المعاينة الحية…");
 
   useEffect(() => {
     setClipId(rig.clips[0]?.id || "idle");
     setElapsed(0);
     setPlaying(true);
+    setSeekToken((value) => value + 1);
   }, [rig]);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function FxKitLivePreview({ rig, asset }) {
             if (this.playing) {
               this.elapsed += delta;
               if (clip.loop) this.elapsed %= clip.durationMs;
-              else if (this.elapsed >= clip.durationMs) { this.elapsed = clip.durationMs; this.playing = false; }
+              else if (this.elapsed >= clip.durationMs) { this.elapsed = clip.durationMs; this.playing = false; this.events.emit("fx-ended"); }
               this.rigView.play(this.clipId, this.elapsed);
             }
             if (time - this.lastPublish > 100) {
@@ -97,8 +99,11 @@ export default function FxKitLivePreview({ rig, asset }) {
           if (cancelled || !game) return;
           const scene = game.scene.getScene("FxPreviewScene");
           sceneRef.current = scene;
-          scene.events.once("fx-ready", (ms) => { setDuration(ms); scene.setPlayback(clipId, playing, 0); });
+          const initialClip = rig.clips.find((item) => item.id === clipId) || rig.clips[0];
+          setDuration(initialClip.durationMs);
+          scene.setPlayback(initialClip.id, playing, 0);
           scene.events.on("fx-time", (ms, total) => { if (!cancelled) { setElapsed(Math.round(ms)); setDuration(total); } });
+          scene.events.on("fx-ended", () => { if (!cancelled) setPlaying(false); });
         });
       } catch (error) { if (!cancelled) setStatus(error.message || "تعذر تشغيل معاينة الحركة."); }
     })();
@@ -110,18 +115,18 @@ export default function FxKitLivePreview({ rig, asset }) {
     const clip = rig.clips.find((item) => item.id === clipId) || rig.clips[0];
     if (scene?.sys?.isActive?.()) scene.setPlayback(clipId, playing, elapsed);
     setDuration(clip.durationMs);
-  }, [clipId, playing, elapsed, rig]);
+  }, [clipId, playing, seekToken, rig]);
 
   const selected = rig.clips.find((clip) => clip.id === clipId) || rig.clips[0];
   return <section className="fx-kit-live-preview" data-testid="fx-kit-live-preview">
     <div className="fx-kit-live-preview-head"><div><h3>تشغيل الحركة فعلياً</h3><p>{status}</p></div><span>{Math.round(elapsed)} / {duration} ms</span></div>
     <div ref={hostRef} className="fx-kit-live-preview-stage" aria-label="معاينة حية للهيكل والحركة" />
     <div className="fx-kit-live-preview-controls">
-      <label>الحركة<select value={clipId} onChange={(event) => { setClipId(event.target.value); setElapsed(0); setPlaying(true); }}>{rig.clips.map((clip) => <option key={clip.id} value={clip.id}>{clip.name || clip.id}</option>)}</select></label>
+      <label>الحركة<select value={clipId} onChange={(event) => { setClipId(event.target.value); setElapsed(0); setPlaying(true); setSeekToken((value) => value + 1); }}>{rig.clips.map((clip) => <option key={clip.id} value={clip.id}>{clip.name || clip.id}</option>)}</select></label>
       <button type="button" onClick={() => setPlaying((value) => !value)}>{playing ? "إيقاف مؤقت" : "تشغيل"}</button>
-      <button type="button" onClick={() => { setElapsed(0); setPlaying(true); }}>إعادة</button>
+      <button type="button" onClick={() => { setElapsed(0); setPlaying(true); setSeekToken((value) => value + 1); }}>إعادة</button>
     </div>
-    <label className="fx-kit-live-preview-scrubber">تحديد إطار الحركة<input type="range" min="0" max={Math.max(1, duration)} value={Math.min(elapsed, duration)} onChange={(event) => { setElapsed(Number(event.target.value)); setPlaying(false); }} /></label>
+    <label className="fx-kit-live-preview-scrubber">تحديد إطار الحركة<input type="range" min="0" max={Math.max(1, duration)} value={Math.min(elapsed, duration)} onChange={(event) => { setElapsed(Number(event.target.value)); setPlaying(false); setSeekToken((value) => value + 1); }} /></label>
     <small>{selected?.loop ? "حركة متكررة" : "حركة لمرة واحدة"} · معاينة غير محفوظة ولا تنشر الأصل تلقائياً</small>
   </section>;
 }

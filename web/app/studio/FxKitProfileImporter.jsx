@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { convertFxKitProfileToSkeletalRig, FX_KIT_ATTACK_PRESETS } from "../../game/studio/fxKitAdapter.mjs";
-import FxKitLivePreview from "./FxKitLivePreview.jsx";
 
 const ATTACK_OPTIONS = Object.keys(FX_KIT_ATTACK_PRESETS);
 
@@ -129,7 +128,6 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
       </>}
     </div>
     {preview.error && <p className="studio-message" role="alert">{preview.error}</p>}
-    {preview.rig && selectedPart && <FxKitLivePreview key={partAssetId + ":" + JSON.stringify(preview.rig)} rig={preview.rig} asset={selectedPart} />}
     {preview.rig && <div className="studio-detail-panel" aria-live="polite">
       <h3>معاينة التحويل</h3>
       <p className="studio-detail-muted">تم إنشاء {preview.rig.bones.length} عظم و{preview.rig.attachments.length} نقطة تثبيت.</p>
