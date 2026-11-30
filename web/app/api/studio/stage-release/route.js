@@ -5,6 +5,7 @@ import {promisify} from "node:util";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
+import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -113,6 +114,10 @@ export async function POST(req){
   },{status:409});
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured; the stage was not published.");
+  // A successful Studio approval must become player-visible in the published
+  // snapshot. Persist this before syncing so the exact source SHA contains it.
+  stage.published=true;
+  await atomicWriteFile(path.join(process.cwd(),"game/data/stageEncounterConfig.json"),JSON.stringify(draft,null,2)+"\n");
   const result=await execFileAsync(process.execPath,["scripts/sync-studio-source-assets.mjs"],{
    cwd:process.cwd(),windowsHide:true,maxBuffer:10*1024*1024
   });
