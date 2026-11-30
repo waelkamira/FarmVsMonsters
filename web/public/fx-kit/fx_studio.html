@@ -27,11 +27,11 @@ button.mini{min-height:30px;padding:3px 9px;font-size:.82rem}
 details{border-bottom:1px solid var(--line)}details:last-child{border-bottom:0}
 summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;background:var(--card);z-index:1}
 .box{padding:4px 14px 12px}
-.row{display:grid;grid-template-columns:1fr minmax(90px,1.3fr) 54px;gap:8px;align-items:center;padding:4px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(90px,1.3fr) 54px;gap:8px;align-items:center;padding:4px 0}
 .row .lbl{color:var(--muted);font-size:.86rem}.row input[type=range]{width:100%}.row output{font-variant-numeric:tabular-nums;font-size:.8rem;text-align:end}
 .row input[type=checkbox]{width:20px;height:20px;justify-self:start}.row input[type=color]{width:46px;height:30px;padding:0;border:0;background:none}
-.row select{grid-column:2/4}
-.presets,.emit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}.lbl{color:var(--muted);font-size:.86rem}
+.row select{grid-column:3/5}
+.presets,.emit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}.lbl{color:var(--muted);font-size:.86rem}.preset-shelf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}.preset-shelf h3{margin:0 0 4px;font-size:.98rem}.preset-shelf p,.section-help{margin:4px 0 9px;color:var(--muted);font-size:.82rem;line-height:1.55}.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.preset-grid button{min-height:58px;text-align:right;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}.preset-grid button small{font-size:.72rem;color:var(--muted);font-weight:400;line-height:1.35}.help-dot{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;cursor:help;margin-inline-start:5px;flex:none}.section-help{padding:0 14px 8px;border-bottom:1px solid var(--line)}
 .proj .row{grid-template-columns:1fr 2fr}.thumb{width:40px;height:40px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#8884}
 .note{font-size:.84rem;color:var(--muted)}
 #modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -55,9 +55,10 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 <section>
 <div id="game"></div>
 <div class="bar">
-<button class="primary" id="bAtk">هجوم</button><button id="bHit">إصابة</button><button id="bDie">موت</button><button id="bFlip">عكس الاتجاه</button><button id="bWalk" aria-pressed="true">مشي / وقوف</button>
+<button class="primary" id="bAtk">هجوم</button><button id="bHit">إصابة</button><button id="bDie">موت</button><button id="bFlip">عكس الاتجاه</button><button id="bWalk" aria-pressed="true">محاكاة المشي</button>
 <span class="note" id="stat"></span>
 </div>
+<p class="note" id="walkHelp">محاكاة المشي تحرّك الجسم والغبار. للحصول على حركة أرجل حقيقية، أضف إطارات دورة المشي إلى ورقة الشخصية ثم شغّلها من الخط الزمني؛ أما التحكم بكل ساق على حدة فيحتاج رسماً مفصولاً أو هيكلاً عظمياً.</p>
 <div class="sl">
 <label>سرعة المشي <input type="range" id="vel" min="0" max="240" step="5" value="120"> <output id="velO">120</output></label>
 <label>حجم الوحدة <input type="range" id="scl" min="0.2" max="0.9" step="0.01" value="0.45"> <output id="sclO">0.45</output></label>
@@ -567,8 +568,8 @@ function merge(base, over) {
 
 const BASE = {
   move: { speed: 9, bob: 0.018, tilt: 3.5, squash: 0.03, stretch: 0, lean: 2, shake: 0, idleAmp: 0.25, refSpeed: 60, startSquash: 0.10, stopSquash: 0.06, fireSquash: 0.08, stepShake: 0 },
-  dust: { enabled: true, rate: 16, stepBurst: 2, size: [0.05, 0.10], grow: 1.9, life: [300, 650], color: "#cdb88f", colorVar: 0.1, alpha: [0.55, 0], spread: 0.28, drift: 0.30, rise: 0.10, ax: null, ay: 1.0, front: true },
-  smoke: { enabled: false, rate: 7, idleFactor: 0.35, color: "#e6e6e6", colorVar: 0.15, alpha: [0.55, 0], size: [0.04, 0.08], grow: 3, life: [700, 1300], rise: 0.25, drift: 0.25, wobble: 0.05, jitter: 0.04, behind: true, emitters: [{ x: 0.12, y: 0.82 }] },
+  dust: { enabled: true, rate: 16, stepBurst: 2, size: [0.05, 0.10], grow: 1.9, life: [300, 650], color: "#cdb88f", colorVar: 0.1, alpha: [0.55, 0], spread: 0.28, drift: 0.30, rise: 0.10, ax: null, ay: 1.0, front: true, reverse: false },
+  smoke: { enabled: false, rate: 7, idleFactor: 0.35, color: "#e6e6e6", colorVar: 0.15, alpha: [0.55, 0], size: [0.04, 0.08], grow: 3, life: [700, 1300], rise: 0.25, drift: 0.25, wobble: 0.05, jitter: 0.04, behind: true, reverse: false, emitters: [{ x: 0.12, y: 0.82 }] },
   attack: { preset: null, role: null, power: 1, durScale: 1, shake: null },
   muzzleFx: { enabled: true, type: "puff", count: 6, color: "#ffe9a8", size: [0.03, 0.06], life: [200, 420], speed: 0.6, smoke: false },
   projectile: { source: "sheet", frame: null, custom: null, scale: 1, spin: null, arc: null, speed: 0.55,
@@ -612,14 +613,14 @@ class Rate { constructor() { this.acc = 0; } take(rate, dtMs) { this.acc += (rat
 function spawnDust(sim, D, c) {
   const r = c.rng, s0 = rr(r, D.size) * c.H;
   return sim.add({ x: c.x + (r() * 2 - 1) * D.spread * c.W * 0.5, y: c.y + (r() - 0.5) * 0.03 * c.H,
-    vx: -c.dir * rr(r, [D.drift * 0.5, D.drift * 1.2]) * c.H, vy: -rr(r, [D.rise * 0.4, D.rise * 1.2]) * c.H,
+    vx: -c.dir * (D.reverse ? -1 : 1) * rr(r, [D.drift * 0.5, D.drift * 1.2]) * c.H, vy: -rr(r, [D.rise * 0.4, D.rise * 1.2]) * c.H,
     s0, s1: s0 * D.grow, a0: D.alpha[0], a1: D.alpha[1], c: jitterColor(hex(D.color), D.colorVar, r), life: rr(r, D.life),
     depth: D.front ? 0.5 : -0.5, rot: r() * 6.28, vr: (r() - 0.5) * 2 });
 }
 function spawnSmoke(sim, S, c) {
   const r = c.rng, s0 = rr(r, S.size) * c.H;
   return sim.add({ x: c.x + (r() * 2 - 1) * S.jitter * c.W, y: c.y + (r() * 2 - 1) * S.jitter * c.H * 0.5,
-    vx: -c.dir * rr(r, [S.drift * 0.5, S.drift * 1.3]) * c.H, vy: -rr(r, [S.rise * 0.5, S.rise * 1.3]) * c.H,
+    vx: -c.dir * (S.reverse ? -1 : 1) * rr(r, [S.drift * 0.5, S.drift * 1.3]) * c.H, vy: -rr(r, [S.rise * 0.5, S.rise * 1.3]) * c.H,
     s0, s1: s0 * S.grow, a0: S.alpha[0], a1: S.alpha[1], c: jitterColor(hex(S.color), S.colorVar, r), life: rr(r, S.life),
     wob: S.wobble * c.H, wf: 0.6 + r(), ph: r() * 6.28, depth: S.behind ? -0.5 : 0.5, rot: r() * 6.28, vr: (r() - 0.5) });
 }
@@ -769,7 +770,11 @@ class Unit {
         const mz = this.muzzle(), F = P.muzzleFx;
         if (F.enabled && this.fx.canSpawn()) { spawnBurst(this.fx.sim, F, mz, ctx); if (F.smoke) spawnBurst(this.fx.sim, { type: "puff", count: 3, color: P.smoke.color, size: [0.04, 0.08], life: [500, 900], speed: 0.25 }, mz, ctx); }
         if ((P.attack.role || this.cfg.role) === "ranged" && this.projectiles) this.projectiles.fire(this, this.target.x, this.target.y, this.target.onLand);
-        else if (this.target.onLand) this.target.onLand(mz.x, mz.y);
+        else {
+          if (this.target.onLand) this.target.onLand(mz.x, mz.y);
+          const I = P.projectile.impact;
+          if (I?.enabled && this.fx.canSpawn()) spawnBurst(this.fx.sim, I, { x: this.target.x, y: this.target.y }, ctx);
+        }
       }
       if (k >= 1) { this.mode = "move"; this.t = 0; o = NEUTRAL; }
     } else if (this.mode === "hit") {
@@ -830,14 +835,20 @@ function __boot() {
   const SEL = (path, label, opts) => ({ t: "select", path, label, opts });
   const FX = (p) => [C(p + ".enabled", "تفعيل"), SEL(p + ".type", "النوع", [["puff", "سحابة"], ["spark", "شرر"], ["splash", "رذاذ"], ["flash", "وميض"]]), R(p + ".count", "العدد", 0, 30, 1), K(p + ".color", "اللون"), R(p + ".size.0", "الحجم الأدنى", 0.005, 0.2, 0.005), R(p + ".size.1", "الحجم الأعلى", 0.005, 0.2, 0.005), R(p + ".life.0", "العمر الأدنى (ms)", 50, 1500, 10), R(p + ".life.1", "العمر الأعلى (ms)", 50, 1500, 10), R(p + ".speed", "السرعة", 0, 2, 0.05)];
   const SCHEMA = [
-    { title: "الحركة والانضغاط", open: true, items: [R("move.speed", "سرعة الخطوة", 1, 25, 0.5), R("move.bob", "ارتفاع الارتداد", 0, 0.06, 0.001), R("move.tilt", "ميلان جانبي", 0, 12, 0.1), R("move.squash", "انضغاط مع كل خطوة", 0, 0.12, 0.002), R("move.stretch", "تمدد عمودي", 0, 0.1, 0.002), R("move.lean", "ميل للأمام", 0, 12, 0.1), R("move.shake", "اهتزاز", 0, 2, 0.05), R("move.idleAmp", "قوة حركة الوقوف", 0, 1, 0.05), R("move.refSpeed", "السرعة المرجعية (px/s)", 20, 200, 5), R("move.startSquash", "انضغاط عند الانطلاق", 0, 0.3, 0.005), R("move.stopSquash", "تمدد عند التوقف", 0, 0.3, 0.005), R("move.fireSquash", "انضغاط عند الإطلاق", 0, 0.3, 0.005), R("move.stepShake", "اهتزاز الشاشة مع الخطوة", 0, 0.01, 0.0005)] },
-    { title: "الغبار أسفل الوحدة", open: true, items: [C("dust.enabled", "تفعيل الغبار"), R("dust.rate", "الكمية (جزيء/ثانية)", 0, 60, 1), R("dust.stepBurst", "دفعة عند كل خطوة", 0, 10, 1), R("dust.size.0", "الحجم الأدنى", 0.01, 0.3, 0.005), R("dust.size.1", "الحجم الأعلى", 0.01, 0.3, 0.005), R("dust.grow", "نسبة التكبّر", 1, 5, 0.1), R("dust.life.0", "العمر الأدنى (ms)", 100, 2000, 10), R("dust.life.1", "العمر الأعلى (ms)", 100, 2000, 10), K("dust.color", "اللون"), R("dust.colorVar", "تباين اللون", 0, 0.5, 0.01), R("dust.alpha.0", "الشفافية في البداية", 0, 1, 0.05), R("dust.alpha.1", "الشفافية في النهاية", 0, 1, 0.05), R("dust.spread", "عرض الانتشار", 0, 1.4, 0.02), R("dust.ay", "ارتفاع نقطة الخروج (يغطي القدمين)", 0.8, 1.05, 0.005), R("dust.drift", "السحب للخلف", 0, 1.5, 0.02), R("dust.rise", "الصعود", 0, 0.8, 0.01), C("dust.front", "أمام القدمين (يخفيهما)")] },
-    { title: "الدخان (من الآلة)", open: false, items: [C("smoke.enabled", "تفعيل الدخان"), { t: "smokecolors" }, R("smoke.rate", "الكمية (جزيء/ثانية)", 0, 40, 0.5), R("smoke.idleFactor", "الدخان أثناء الوقوف", 0, 1, 0.05), R("smoke.size.0", "الحجم الأدنى", 0.01, 0.3, 0.005), R("smoke.size.1", "الحجم الأعلى", 0.01, 0.3, 0.005), R("smoke.grow", "نسبة التكبّر", 1, 8, 0.1), R("smoke.life.0", "العمر الأدنى (ms)", 200, 3000, 20), R("smoke.life.1", "العمر الأعلى (ms)", 200, 3000, 20), R("smoke.rise", "الصعود", 0, 1, 0.02), R("smoke.drift", "السحب للخلف", 0, 1, 0.02), R("smoke.wobble", "التموّج", 0, 0.3, 0.005), R("smoke.jitter", "عشوائية مكان الخروج", 0, 0.3, 0.005), K("smoke.color", "اللون"), R("smoke.colorVar", "تباين اللون", 0, 0.5, 0.01), R("smoke.alpha.0", "الشفافية في البداية", 0, 1, 0.05), R("smoke.alpha.1", "الشفافية في النهاية", 0, 1, 0.05), C("smoke.behind", "خلف الوحدة"), { t: "emitters" }] },
-    { title: "الهجوم", open: false, items: [SEL("attack.preset", "نمط الحركة", [["", "الافتراضي للوحدة"], ["lob", "قذف قوسي"], ["shoot", "إطلاق مباشر"], ["thrust", "طعن"], ["whip", "سوط"], ["swing", "تأرجح"], ["smash", "ضرب ثقيل"], ["ram", "اندفاع"]]), SEL("attack.role", "نوع الهجوم", [["", "الافتراضي للوحدة"], ["ranged", "مقذوف"], ["melee", "قريب (بدون مقذوف)"]]), R("attack.power", "قوة الحركة", 0, 2.5, 0.05), R("attack.durScale", "سرعة الهجوم (المدة ×)", 0.5, 2, 0.05), R("attack.shake", "اهتزاز الشاشة", 0, 0.02, 0.001)] },
-    { title: "وميض الفوهة", open: false, items: [...FX("muzzleFx"), C("muzzleFx.smoke", "دخان مع الوميض")] },
-    { title: "المقذوف", open: false, items: [{ t: "projsrc" }, R("projectile.scale", "الحجم", 0.2, 4, 0.05), { t: "auto", path: "projectile.spin", label: "الدوران", min: -12, max: 12, step: 0.5, def: 4 }, { t: "auto", path: "projectile.arc", label: "قوس الطيران", min: 0, max: 1, step: 0.01, def: 0.35 }, R("projectile.speed", "السرعة", 0.2, 1.5, 0.01), C("projectile.trail.enabled", "أثر خلف المقذوف"), R("projectile.trail.rate", "كثافة الأثر", 0, 120, 1), K("projectile.trail.color", "لون الأثر"), R("projectile.trail.size.0", "حجم الأثر الأدنى", 0.005, 0.1, 0.0025), R("projectile.trail.size.1", "حجم الأثر الأعلى", 0.005, 0.1, 0.0025), R("projectile.trail.life.0", "عمر الأثر الأدنى", 50, 1500, 10), R("projectile.trail.life.1", "عمر الأثر الأعلى", 50, 1500, 10)] },
-    { title: "تأثير الارتطام", open: false, items: FX("projectile.impact") },
-    { title: "الإصابة والموت", open: false, items: [K("hit.flashColor", "لون الوميض"), R("hit.flash", "مدة الوميض (ms)", 0, 400, 10), R("hit.shake", "اهتزاز الإصابة", 0, 0.05, 0.002), R("hit.knockback", "قوة الارتداد", 0, 3, 0.05), R("hit.deathPuff", "سحابة الموت", 0, 30, 1), K("hit.deathColor", "لون سحابة الموت")] },
+    { title: "الحركة والانضغاط", help: "يضبط إيقاع حركة الجسم أثناء الوقوف والمشي والانطلاق والتوقف. إذا كانت للشخصية إطارات مشي منفصلة، شغّل محاكاة المشي لمزامنتها مع حركة الجسم.", open: true, items: [R("move.speed", "سرعة الخطوة", 1, 25, 0.5), R("move.bob", "ارتفاع الارتداد", 0, 0.06, 0.001), R("move.tilt", "ميلان جانبي", 0, 12, 0.1), R("move.squash", "انضغاط مع كل خطوة", 0, 0.12, 0.002), R("move.stretch", "تمدد عمودي", 0, 0.1, 0.002), R("move.lean", "ميل للأمام", 0, 12, 0.1), R("move.shake", "اهتزاز", 0, 2, 0.05), R("move.idleAmp", "قوة حركة الوقوف", 0, 1, 0.05), R("move.refSpeed", "السرعة المرجعية (px/s)", 20, 200, 5), R("move.startSquash", "انضغاط عند الانطلاق", 0, 0.3, 0.005), R("move.stopSquash", "تمدد عند التوقف", 0, 0.3, 0.005), R("move.fireSquash", "انضغاط عند الإطلاق", 0, 0.3, 0.005), R("move.stepShake", "اهتزاز الشاشة مع الخطوة", 0, 0.01, 0.0005)] },
+    { title: "الغبار أسفل الوحدة", help: "يتحكم بالغبار الذي يظهر عند القدمين أو أسفل المركبة. اسحب علامة «غبار» في المعاينة لتغيير نقطة خروجه، واستخدم خيار عكس الجهة لجعل الغبار يتطاير للأمام.", open: true, items: [C("dust.enabled", "تفعيل الغبار"), R("dust.rate", "الكمية (جزيء/ثانية)", 0, 60, 1), R("dust.stepBurst", "دفعة عند كل خطوة", 0, 10, 1), R("dust.size.0", "الحجم الأدنى", 0.01, 0.3, 0.005), R("dust.size.1", "الحجم الأعلى", 0.01, 0.3, 0.005), R("dust.grow", "نسبة التكبّر", 1, 5, 0.1), R("dust.life.0", "العمر الأدنى (ms)", 100, 2000, 10), R("dust.life.1", "العمر الأعلى (ms)", 100, 2000, 10), K("dust.color", "اللون"), R("dust.colorVar", "تباين اللون", 0, 0.5, 0.01), R("dust.alpha.0", "الشفافية في البداية", 0, 1, 0.05), R("dust.alpha.1", "الشفافية في النهاية", 0, 1, 0.05), R("dust.spread", "عرض الانتشار", 0, 1.4, 0.02), R("dust.ay", "ارتفاع نقطة الخروج (يغطي القدمين)", 0.8, 1.05, 0.005), R("dust.drift", "السحب للخلف", 0, 1.5, 0.02), R("dust.rise", "الصعود", 0, 0.8, 0.01), C("dust.reverse", "عكس جهة انتشار الغبار"), C("dust.front", "أمام القدمين (يخفيهما)")] },
+    { title: "الدخان (من الآلة)", help: "يُستخدم للمحركات أو الشخصيات التي تطلق دخاناً باستمرار. أضف نقاط خروج متعددة واسحب كل نقطة على الشخصية؛ يمكن عكس اتجاه الدخان بشكل مستقل عن الغبار.", open: false, items: [C("smoke.enabled", "تفعيل الدخان"), { t: "smokecolors" }, R("smoke.rate", "الكمية (جزيء/ثانية)", 0, 40, 0.5), R("smoke.idleFactor", "الدخان أثناء الوقوف", 0, 1, 0.05), R("smoke.size.0", "الحجم الأدنى", 0.01, 0.3, 0.005), R("smoke.size.1", "الحجم الأعلى", 0.01, 0.3, 0.005), R("smoke.grow", "نسبة التكبّر", 1, 8, 0.1), R("smoke.life.0", "العمر الأدنى (ms)", 200, 3000, 20), R("smoke.life.1", "العمر الأعلى (ms)", 200, 3000, 20), R("smoke.rise", "الصعود", 0, 1, 0.02), R("smoke.drift", "السحب للخلف", 0, 1, 0.02), R("smoke.wobble", "التموّج", 0, 0.3, 0.005), R("smoke.jitter", "عشوائية مكان الخروج", 0, 0.3, 0.005), K("smoke.color", "اللون"), R("smoke.colorVar", "تباين اللون", 0, 0.5, 0.01), R("smoke.alpha.0", "الشفافية في البداية", 0, 1, 0.05), R("smoke.alpha.1", "الشفافية في النهاية", 0, 1, 0.05), C("smoke.reverse", "عكس جهة انتشار الدخان"), C("smoke.behind", "خلف الوحدة"), { t: "emitters" }] },
+    { title: "الهجوم", help: "اختر طريقة أداء الهجوم. القالب يحدد شكل الحركة وسرعتها وقوتها، بينما يحدد نوع الهجوم إن كان سيستخدم مقذوفاً أو ضربة قريبة.", open: false, items: [SEL("attack.preset", "نمط الحركة", [["", "الافتراضي للوحدة"], ["lob", "قذف قوسي"], ["shoot", "إطلاق مباشر"], ["thrust", "طعن"], ["whip", "سوط"], ["swing", "تأرجح"], ["smash", "ضرب ثقيل"], ["ram", "اندفاع"]]), SEL("attack.role", "نوع الهجوم", [["", "الافتراضي للوحدة"], ["ranged", "مقذوف"], ["melee", "قريب (بدون مقذوف)"]]), R("attack.power", "قوة الحركة", 0, 2.5, 0.05), R("attack.durScale", "سرعة الهجوم (المدة ×)", 0.5, 2, 0.05), R("attack.shake", "اهتزاز الشاشة", 0, 0.02, 0.001)] },
+    { title: "وميض الفوهة", help: "تأثير قصير يظهر عند نقطة خروج المقذوف أو الضربة، مثل السحابة أو الشرر أو الوميض.", open: false, items: [...FX("muzzleFx"), C("muzzleFx.smoke", "دخان مع الوميض")] },
+    { title: "المقذوف", help: "حدد صورة المقذوف وحجمه وسرعته ومساره، ثم أضف أثراً بصرياً يتبعه أثناء الطيران.", open: false, items: [{ t: "projsrc" }, R("projectile.scale", "الحجم", 0.2, 4, 0.05), { t: "auto", path: "projectile.spin", label: "الدوران", min: -12, max: 12, step: 0.5, def: 4 }, { t: "auto", path: "projectile.arc", label: "قوس الطيران", min: 0, max: 1, step: 0.01, def: 0.35 }, R("projectile.speed", "السرعة", 0.2, 1.5, 0.01), C("projectile.trail.enabled", "أثر خلف المقذوف"), R("projectile.trail.rate", "كثافة الأثر", 0, 120, 1), K("projectile.trail.color", "لون الأثر"), R("projectile.trail.size.0", "حجم الأثر الأدنى", 0.005, 0.1, 0.0025), R("projectile.trail.size.1", "حجم الأثر الأعلى", 0.005, 0.1, 0.0025), R("projectile.trail.life.0", "عمر الأثر الأدنى", 50, 1500, 10), R("projectile.trail.life.1", "عمر الأثر الأعلى", 50, 1500, 10)] },
+    { title: "تأثير الارتطام", help: "يظهر لحظة اصطدام المقذوف بالهدف، أو عند وصول الضربة القريبة إلى الهدف. غيّر النوع والعدد واللون والحجم والعمر والسرعة.", open: false, items: FX("projectile.impact") },
+    { title: "الإصابة والموت", help: "يضبط وميض الشخصية وارتدادها عند الإصابة، ثم سحابة التأثير عند موتها.", open: false, items: [K("hit.flashColor", "لون الوميض"), R("hit.flash", "مدة الوميض (ms)", 0, 400, 10), R("hit.shake", "اهتزاز الإصابة", 0, 0.05, 0.002), R("hit.knockback", "قوة الارتداد", 0, 3, 0.05), R("hit.deathPuff", "سحابة الموت", 0, 30, 1), K("hit.deathColor", "لون سحابة الموت")] },
+  ];
+  const FX_PRESETS = [
+    { id: "unarmed-human", name: "رجل بلا سلاح", hint: "مشي بشري + ضربة قريبة + غبار + ارتطام + إصابة وموت", profile: { move: { speed: 10, bob: 0.022, tilt: 3.2, squash: 0.045, stretch: 0.018, lean: 2.2, shake: 0.15, idleAmp: 0.18, refSpeed: 72, startSquash: 0.12, stopSquash: 0.08, fireSquash: 0.1, stepShake: 0 }, dust: { enabled: true, rate: 18, stepBurst: 2, size: [0.045, 0.09], grow: 2.1, life: [260, 560], color: "#b69a73", colorVar: 0.08, alpha: [0.58, 0], spread: 0.32, drift: 0.42, rise: 0.09, ay: 1, reverse: false, front: false }, smoke: { enabled: false, reverse: false }, attack: { preset: "swing", role: "melee", power: 1, durScale: 1, shake: 0.006 }, muzzleFx: { enabled: false }, projectile: { source: "none", impact: { enabled: true, type: "puff", count: 12, color: "#c4a27a", size: [0.035, 0.075], life: [220, 420], speed: 0.7 } }, hit: { flashColor: "#ff746d", flash: 110, shake: 0.014, knockback: 1.15, deathPuff: 16, deathColor: "#d9d2c8" } } },
+    { id: "light-runner", name: "عدّاء سريع", hint: "خطوات أسرع وغبار خفيف متكرر", profile: { move: { speed: 15, bob: 0.03, tilt: 4.5, squash: 0.055, stretch: 0.025, lean: 4, shake: 0.1, refSpeed: 100, startSquash: 0.16, stopSquash: 0.1 }, dust: { enabled: true, rate: 26, stepBurst: 1, size: [0.025, 0.06], grow: 2.3, life: [220, 420], color: "#c9b18b", spread: 0.25, drift: 0.55, rise: 0.12, reverse: false, front: false }, attack: { preset: "thrust", role: "melee", power: 0.85 } } },
+    { id: "heavy-walker", name: "عملاق ثقيل", hint: "خطوات بطيئة وغبار كثيف وارتطام قوي", profile: { move: { speed: 5, bob: 0.014, tilt: 2, squash: 0.03, stretch: 0.008, lean: 1, refSpeed: 48, startSquash: 0.08, stopSquash: 0.05, stepShake: 0.002 }, dust: { enabled: true, rate: 10, stepBurst: 4, size: [0.075, 0.15], grow: 2.6, life: [420, 900], color: "#a88a67", spread: 0.48, drift: 0.28, rise: 0.06, reverse: false, front: false }, attack: { preset: "smash", role: "melee", power: 1.25, shake: 0.014 }, projectile: { impact: { enabled: true, type: "puff", count: 20, color: "#b49a7b", size: [0.05, 0.12], life: [350, 650], speed: 1 } }, hit: { knockback: 1.5, deathPuff: 22 } } },
+    { id: "smoke-machine", name: "آلة بدخان", hint: "دخان مستمر قابل لعكس الاتجاه مع غبار عجلات", profile: { move: { speed: 12, bob: 0.008, tilt: 1.2, squash: 0.012, lean: 1.2, refSpeed: 70 }, dust: { enabled: true, rate: 18, stepBurst: 1, size: [0.035, 0.075], grow: 1.8, life: [300, 650], color: "#a99b83", spread: 0.42, drift: 0.35, reverse: false, front: false }, smoke: { enabled: true, rate: 12, idleFactor: 0.6, color: "#c6c6c6", colorVar: 0.08, alpha: [0.55, 0], size: [0.045, 0.09], grow: 3.5, life: [850, 1500], rise: 0.22, drift: 0.3, wobble: 0.07, jitter: 0.03, behind: true, reverse: false }, attack: { preset: "shoot", role: "ranged" } } }
   ];
   const ctrls = []; const fmt = (v, st) => (st >= 1 ? String(Math.round(v)) : Number(v).toFixed(st < 0.01 ? 3 : 2));
   const touch = () => {
@@ -875,43 +886,155 @@ function __boot() {
     image.src = data.atlasDataUrl;
   });
 
+  function applyPreset(preset) {
+    if (!unit || !preset) return;
+    const next = merge(defaultsFor(unit.cfg), preset.profile);
+    for (const key of Object.keys(unit.profile)) delete unit.profile[key];
+    Object.assign(unit.profile, next);
+    profiles[curId] = unit.profile;
+    unit.setProfile({});
+    sync(); markers(); touch();
+    $("#kindMsg").textContent = "تم تطبيق قالب «" + preset.name + "» على المعاينة. يمكنك تعديل أي إعداد الآن.";
+  }
   function build() {
     const panel = $("#panel"); panel.innerHTML = ""; ctrls.length = 0;
+    const shelf = document.createElement("section"); shelf.className = "preset-shelf";
+    shelf.innerHTML = "<h3>قوالب جاهزة للشخصيات والمؤثرات</h3><p>اختر قالباً لتطبيق الحركة والغبار والدخان والهجوم والارتطام والإصابة والموت فوراً. كل القيم تبقى قابلة للتعديل بعد الاختيار.</p>";
+    const grid = document.createElement("div"); grid.className = "preset-grid";
+    for (const preset of FX_PRESETS) { const b = document.createElement("button"); b.type = "button"; b.className = "mini"; const name = document.createElement("strong"); name.textContent = preset.name; const hint = document.createElement("small"); hint.textContent = preset.hint; b.append(name, hint); b.title = preset.hint; b.onclick = () => applyPreset(preset); grid.appendChild(b); }
+    shelf.appendChild(grid); panel.appendChild(shelf);
     for (const sec of SCHEMA) {
-      const d = document.createElement("details"); d.open = !!sec.open; d.innerHTML = "<summary>" + sec.title + "</summary>"; const box = document.createElement("div"); box.className = "box"; d.appendChild(box);
+      const d = document.createElement("details"); d.open = !!sec.open; d.innerHTML = "<summary>" + sec.title + "</summary>";
+      if (sec.help) { const help = document.createElement("p"); help.className = "section-help"; help.textContent = sec.help; d.appendChild(help); }
+      const box = document.createElement("div"); box.className = "box"; d.appendChild(box);
       for (const it of sec.items) { const el = mk(it); if (el) box.appendChild(el); }
       panel.appendChild(d);
     }
   }
-  function row(label) { const l = document.createElement("label"); l.className = "row"; const s = document.createElement("span"); s.className = "lbl"; s.textContent = label; l.appendChild(s); return l; }
+  const OPTION_HELP = {
+    "move.speed":"سرعة تكرار دورة الخطوة؛ ارفعها لتصبح خطوات الشخصية أسرع.",
+    "move.bob":"مقدار صعود وهبوط الجسم مع كل خطوة.",
+    "move.tilt":"زاوية ميل الجسم يميناً ويساراً أثناء المشي.",
+    "move.squash":"مقدار انضغاط الجسم أفقياً وتمددِه مع تبديل الخطوات.",
+    "move.stretch":"إضافة تمدد عمودي للجسم أثناء الحركة.",
+    "move.lean":"ميل الجسم إلى الأمام ليبدو كأنه يندفع أثناء المشي.",
+    "move.shake":"اهتزاز صغير متكرر يضيف إحساساً بالحركة.",
+    "move.idleAmp":"قوة الحركة الخفيفة عندما تكون الشخصية واقفة.",
+    "move.refSpeed":"السرعة التي عندها تصل حركة الجسم إلى قوتها الكاملة.",
+    "move.startSquash":"انضغاط لحظي عند بدء الحركة.",
+    "move.stopSquash":"ارتداد الجسم عند التوقف عن الحركة.",
+    "move.fireSquash":"انضغاط الجسم لحظة تنفيذ الهجوم أو الإطلاق.",
+    "move.stepShake":"اهتزاز الكاميرا عند ملامسة القدم للأرض؛ اجعله منخفضاً للشخصيات الخفيفة.",
+    "dust.enabled":"تشغيل أو إيقاف الغبار أسفل الشخصية.",
+    "dust.rate":"عدد جزيئات الغبار التي تظهر كل ثانية أثناء الحركة.",
+    "dust.stepBurst":"عدد الجزيئات الإضافية التي تظهر عند كل خطوة.",
+    "dust.size.0":"أصغر حجم ممكن لجزيء الغبار.",
+    "dust.size.1":"أكبر حجم ممكن لجزيء الغبار.",
+    "dust.grow":"كم يكبر جزيء الغبار قبل أن يختفي.",
+    "dust.life.0":"أقصر مدة لبقاء جزيء الغبار بالمللي ثانية.",
+    "dust.life.1":"أطول مدة لبقاء جزيء الغبار بالمللي ثانية.",
+    "dust.color":"اللون الأساسي للغبار.",
+    "dust.colorVar":"مقدار الاختلاف العشوائي بين ألوان الجزيئات.",
+    "dust.alpha.0":"شفافية الغبار لحظة ظهوره.",
+    "dust.alpha.1":"شفافية الغبار قبل اختفائه؛ الصفر يعني اختفاءً كاملاً.",
+    "dust.spread":"عرض المنطقة التي تتوزع فيها جزيئات الغبار حول القدمين.",
+    "dust.ay":"ارتفاع نقطة انبعاث الغبار على جسم الشخصية؛ قرّبها من الأرض لتظهر تحت القدمين.",
+    "dust.drift":"قوة اندفاع الغبار أفقياً عكس حركة الشخصية.",
+    "dust.rise":"سرعة صعود الغبار إلى الأعلى.",
+    "dust.reverse":"اعكس اتجاه تطاير الغبار دون تغيير اتجاه الشخصية.",
+    "dust.front":"اعرض الغبار أمام القدمين أو خلفهما؛ أوقفه إذا كان يحجب القدمين.",
+    "smoke.enabled":"تشغيل أو إيقاف الدخان المستمر.",
+    "smoke.rate":"عدد دفعات الدخان التي تظهر كل ثانية.",
+    "smoke.idleFactor":"كمية الدخان التي تستمر بالظهور عندما تكون الوحدة واقفة.",
+    "smoke.size.0":"أصغر حجم لسحابة الدخان.",
+    "smoke.size.1":"أكبر حجم لسحابة الدخان.",
+    "smoke.grow":"مقدار تمدد سحابة الدخان أثناء اختفائها.",
+    "smoke.life.0":"أقصر مدة لبقاء سحابة الدخان.",
+    "smoke.life.1":"أطول مدة لبقاء سحابة الدخان.",
+    "smoke.rise":"سرعة ارتفاع الدخان.",
+    "smoke.drift":"قوة انجراف الدخان أفقياً.",
+    "smoke.wobble":"مقدار تمايل الدخان أثناء صعوده.",
+    "smoke.jitter":"عشوائية موضع ظهور الدخان حول نقطة الانبعاث.",
+    "smoke.color":"اللون الأساسي للدخان.",
+    "smoke.colorVar":"مقدار التفاوت العشوائي في لون الدخان.",
+    "smoke.alpha.0":"شفافية الدخان عند ظهوره.",
+    "smoke.alpha.1":"شفافية الدخان عند اختفائه.",
+    "smoke.reverse":"اعكس اتجاه انجراف الدخان بشكل مستقل عن الغبار.",
+    "smoke.behind":"ارسم الدخان خلف الشخصية بدلاً من أمامها.",
+    "attack.preset":"اختر حركة الهجوم: قذف أو إطلاق أو طعن أو سوط أو تأرجح أو ضربة ثقيلة أو اندفاع.",
+    "attack.role":"حدد هل الهجوم يطلق مقذوفاً أم يصيب هدفاً قريباً مباشرة.",
+    "attack.power":"قوة ومدى وضوح حركة الجسم أثناء تنفيذ الهجوم.",
+    "attack.durScale":"مضاعف مدة الهجوم؛ أقل من 1 أسرع، وأكثر من 1 أبطأ.",
+    "attack.shake":"قوة اهتزاز الكاميرا عند لحظة تنفيذ الهجوم.",
+    "muzzleFx.enabled":"تشغيل الوميض أو السحابة عند نقطة خروج الهجوم.",
+    "muzzleFx.type":"شكل التأثير عند نقطة الإطلاق: سحابة أو شرر أو رذاذ أو وميض.",
+    "muzzleFx.count":"عدد الجزيئات التي تظهر عند تنفيذ الهجوم.",
+    "muzzleFx.color":"لون تأثير الإطلاق.",
+    "muzzleFx.size.0":"أصغر حجم لجزيئات تأثير الإطلاق.",
+    "muzzleFx.size.1":"أكبر حجم لجزيئات تأثير الإطلاق.",
+    "muzzleFx.life.0":"أقصر عمر لتأثير الإطلاق.",
+    "muzzleFx.life.1":"أطول عمر لتأثير الإطلاق.",
+    "muzzleFx.speed":"سرعة انتشار جزيئات تأثير الإطلاق.",
+    "muzzleFx.smoke":"أضف نفثة دخان قصيرة مع تأثير الإطلاق.",
+    "projectile.scale":"حجم المقذوف أثناء الطيران.",
+    "projectile.spin":"سرعة واتجاه دوران المقذوف؛ القيمة السالبة تعكس الدوران.",
+    "projectile.arc":"ارتفاع قوس مسار المقذوف؛ الصفر يجعل المسار مستقيماً.",
+    "projectile.speed":"سرعة انتقال المقذوف نحو الهدف.",
+    "projectile.trail.enabled":"تشغيل أثر بصري يتبع المقذوف أثناء الطيران.",
+    "projectile.trail.rate":"كثافة الجزيئات التي يتركها المقذوف خلفه.",
+    "projectile.trail.color":"لون الأثر الذي يتبع المقذوف.",
+    "projectile.trail.size.0":"أصغر حجم لجزيئات أثر المقذوف.",
+    "projectile.trail.size.1":"أكبر حجم لجزيئات أثر المقذوف.",
+    "projectile.trail.life.0":"أقصر مدة لبقاء أثر المقذوف.",
+    "projectile.trail.life.1":"أطول مدة لبقاء أثر المقذوف.",
+    "projectile.impact.enabled":"تشغيل تأثير بصري عند وصول المقذوف أو الضربة إلى الهدف.",
+    "projectile.impact.type":"شكل تأثير الارتطام: سحابة أو شرر أو رذاذ أو وميض.",
+    "projectile.impact.count":"عدد الجزيئات التي تنفجر لحظة الارتطام.",
+    "projectile.impact.color":"لون تأثير الارتطام.",
+    "projectile.impact.size.0":"أصغر حجم لجزيئات الارتطام.",
+    "projectile.impact.size.1":"أكبر حجم لجزيئات الارتطام.",
+    "projectile.impact.life.0":"أقصر مدة لبقاء تأثير الارتطام.",
+    "projectile.impact.life.1":"أطول مدة لبقاء تأثير الارتطام.",
+    "projectile.impact.speed":"سرعة انتشار جزيئات الارتطام.",
+    "hit.flashColor":"اللون الذي تومض به الشخصية عند تلقي ضربة.",
+    "hit.flash":"مدة وميض الإصابة بالمللي ثانية.",
+    "hit.shake":"قوة الارتجاج العشوائي للجسم عند الإصابة.",
+    "hit.knockback":"قوة دفع الجسم للخلف عند الإصابة.",
+    "hit.deathPuff":"عدد جزيئات سحابة الموت؛ اجعلها صفراً لإيقافها.",
+    "hit.deathColor":"لون سحابة الجزيئات عند الموت."
+  };
+  function optionHelp(it) {
+    return OPTION_HELP[it.path] || "غيّر هذه القيمة ثم راقب نتيجتها مباشرة في المعاينة.";
+  }
+  function row(label, help) { const l = document.createElement("label"); l.className = "row"; const s = document.createElement("span"); s.className = "lbl"; s.textContent = label; l.appendChild(s); if (help) { const q = document.createElement("span"); q.className = "help-dot"; q.textContent = "?"; q.title = help; q.setAttribute("aria-label", help); l.appendChild(q); } return l; }
   function mk(it) {
     if (it.t === "range") {
-      const l = row(it.label), i = document.createElement("input"), o = document.createElement("output"); i.type = "range"; i.min = it.min; i.max = it.max; i.step = it.step;
+      const l = row(it.label, optionHelp(it)), i = document.createElement("input"), o = document.createElement("output"); i.type = "range"; i.min = it.min; i.max = it.max; i.step = it.step;
       i.oninput = () => { setPath(unit.profile, it.path, parseFloat(i.value)); o.textContent = fmt(i.value, it.step); touch(); }; l.append(i, o);
       ctrls.push(() => { const v = getPath(unit.profile, it.path); i.value = v ?? 0; o.textContent = fmt(v ?? 0, it.step); }); return l;
     }
-    if (it.t === "check") { const l = row(it.label), i = document.createElement("input"); i.type = "checkbox"; i.onchange = () => { setPath(unit.profile, it.path, i.checked); touch(); }; l.appendChild(i); ctrls.push(() => { i.checked = !!getPath(unit.profile, it.path); }); return l; }
-    if (it.t === "color") { const l = row(it.label), i = document.createElement("input"); i.type = "color"; i.oninput = () => { setPath(unit.profile, it.path, i.value); touch(); }; l.appendChild(i); ctrls.push(() => { i.value = getPath(unit.profile, it.path) || "#ffffff"; }); return l; }
-    if (it.t === "select") { const l = row(it.label), s = document.createElement("select"); for (const [v, n] of it.opts) { const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); } s.onchange = () => { setPath(unit.profile, it.path, s.value === "" ? null : s.value); touch(); }; l.appendChild(s); ctrls.push(() => { s.value = getPath(unit.profile, it.path) ?? ""; }); return l; }
+    if (it.t === "check") { const l = row(it.label, optionHelp(it)), i = document.createElement("input"); i.type = "checkbox"; i.onchange = () => { setPath(unit.profile, it.path, i.checked); touch(); }; l.appendChild(i); ctrls.push(() => { i.checked = !!getPath(unit.profile, it.path); }); return l; }
+    if (it.t === "color") { const l = row(it.label, optionHelp(it)), i = document.createElement("input"); i.type = "color"; i.oninput = () => { setPath(unit.profile, it.path, i.value); touch(); }; l.appendChild(i); ctrls.push(() => { i.value = getPath(unit.profile, it.path) || "#ffffff"; }); return l; }
+    if (it.t === "select") { const l = row(it.label, optionHelp(it)), s = document.createElement("select"); for (const [v, n] of it.opts) { const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); } s.onchange = () => { setPath(unit.profile, it.path, s.value === "" ? null : s.value); touch(); }; l.appendChild(s); ctrls.push(() => { s.value = getPath(unit.profile, it.path) ?? ""; }); return l; }
     if (it.t === "auto") {   // number or "auto" (null)
-      const l = row(it.label), i = document.createElement("input"), o = document.createElement("output"), b = document.createElement("button"); i.type = "range"; i.min = it.min; i.max = it.max; i.step = it.step; b.type = "button"; b.textContent = "تلقائي"; b.className = "mini";
+      const l = row(it.label, optionHelp(it)), i = document.createElement("input"), o = document.createElement("output"), b = document.createElement("button"); i.type = "range"; i.min = it.min; i.max = it.max; i.step = it.step; b.type = "button"; b.textContent = "تلقائي"; b.className = "mini";
       i.oninput = () => { setPath(unit.profile, it.path, parseFloat(i.value)); o.textContent = fmt(i.value, it.step); b.setAttribute("aria-pressed", "false"); touch(); };
       b.onclick = () => { setPath(unit.profile, it.path, null); sync(); touch(); }; l.append(i, o, b);
       ctrls.push(() => { const v = getPath(unit.profile, it.path); i.value = v ?? it.def; o.textContent = v == null ? "تلقائي" : fmt(v, it.step); b.setAttribute("aria-pressed", v == null); }); return l;
     }
     if (it.t === "smokecolors") {
-      const l = document.createElement("div"); l.className = "presets"; l.innerHTML = "<span class='lbl'>ألوان جاهزة</span>";
+      const l = document.createElement("div"); l.className = "presets"; l.title = "اختر لوناً جاهزاً للدخان، ثم يمكنك ضبطه من منتقي اللون أدناه."; l.innerHTML = "<span class='lbl'>ألوان جاهزة</span>";
       for (const [n, c] of [["أسود", "#1c1c1c"], ["أبيض", "#f2f2f2"], ["رمادي", "#9a9a9a"], ["بني", "#6b5a45"], ["برتقالي", "#ff9a3c"]]) { const b = document.createElement("button"); b.type = "button"; b.className = "mini"; b.textContent = n; b.style.borderInlineStart = "10px solid " + c; b.onclick = () => { unit.profile.smoke.color = c; sync(); touch(); }; l.appendChild(b); }
       return l;
     }
     if (it.t === "emitters") {
-      const l = document.createElement("div"); l.className = "emit";
+      const l = document.createElement("div"); l.className = "emit"; l.title = "أضف حتى ست نقاط، ثم اسحب العلامات الرمادية في المعاينة إلى أماكن خروج الدخان.";
       const draw = () => { l.innerHTML = "<span class='lbl'>نقاط خروج الدخان (اسحبها على الشاشة)</span>"; unit.profile.smoke.emitters.forEach((e, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "mini"; b.textContent = "نقطة " + (i + 1) + "  ✕"; b.onclick = () => { unit.profile.smoke.emitters.splice(i, 1); draw(); markers(); touch(); }; l.appendChild(b); });
         const a = document.createElement("button"); a.type = "button"; a.className = "mini"; a.textContent = "+ إضافة نقطة"; a.onclick = () => { if (unit.profile.smoke.emitters.length < 6) { unit.profile.smoke.emitters.push({ x: 0.2 + 0.1 * unit.profile.smoke.emitters.length, y: 0.85 }); draw(); markers(); touch(); } }; l.appendChild(a); };
       ctrls.push(draw); return l;
     }
     if (it.t === "projsrc") {
-      const l = document.createElement("div"); l.className = "proj";
+      const l = document.createElement("div"); l.className = "proj"; l.title = "اختر مصدر صورة المقذوف: من ورقة الشخصية أو إطار من الأطلس أو صورة PNG شفافة أو كرة افتراضية أو بدون مقذوف.";
       const s = document.createElement("select"); for (const [v, n] of [["sheet", "من الورقة (إن وُجد)"], ["frame", "إطار من الأطلس"], ["custom", "صورة مرفوعة"], ["fallback", "كرة افتراضية"], ["none", "بدون مقذوف"]]) { const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); }
       const fr = document.createElement("select"); const up = document.createElement("input"); up.type = "file"; up.accept = "image/*"; const prev = document.createElement("img"); prev.className = "thumb"; prev.alt = "";
       s.onchange = () => { unit.profile.projectile.source = s.value; touch(); }; fr.onchange = () => { unit.profile.projectile.frame = fr.value; unit.profile.projectile.source = "frame"; sync(); touch(); };
@@ -1010,7 +1133,12 @@ function __boot() {
   $("#bAtk").onclick = () => { const tx = scene.target.x, ty = GY - 70; unit.attack(tx, ty, () => scene.tweens.add({ targets: scene.target, scaleX: 1.12, scaleY: 0.92, duration: 70, yoyo: true })); };
   $("#bHit").onclick = () => unit.hit(10); $("#bDie").onclick = () => { if (unit.dead) { unit.revive(); $("#bDie").textContent = "موت"; } else { unit.die(); $("#bDie").textContent = "إحياء"; } };
   $("#bFlip").onclick = () => { S.dir *= -1; unit.setFacing(S.dir); unit.setPosition(S.dir > 0 ? 360 : 600, GY); scene.target.setX(S.dir > 0 ? 830 : 130); };
-  $("#bWalk").onclick = (e) => { if (S.vel > 0) { S._v = S.vel; S.vel = 0; } else S.vel = S._v || 120; $("#vel").value = S.vel; $("#velO").textContent = S.vel; e.currentTarget.setAttribute("aria-pressed", S.vel > 0); };
+  $("#bWalk").onclick = (e) => {
+    if (S.vel > 0) { S._v = S.vel; S.vel = 0; timelinePlayback.playing = false; e.currentTarget.textContent = "محاكاة المشي"; }
+    else { S.vel = S._v || 120; if (FRAME_OPTIONS.length > 1) { timelinePlayback.playing = true; timelinePlayback.index = Math.max(0, FRAME_OPTIONS.findIndex((f) => f.id === unit.cfg.frame)); timelinePlayback.elapsed = 0; e.currentTarget.textContent = "إيقاف محاكاة المشي"; } }
+    $("#vel").value = S.vel; $("#velO").textContent = S.vel; e.currentTarget.setAttribute("aria-pressed", S.vel > 0); renderTimelineControls();
+    $("#walkHelp").textContent = FRAME_OPTIONS.length > 1 ? "تعمل الآن دورة الإطارات بالتزامن مع حركة الجسم والغبار. رتّب إطارات المشي واضبط مدة كل إطار من الخط الزمني للتحكم بإيقاع القدمين." : "لا توجد إطارات مشي متعددة لهذه الشخصية؛ تعمل الآن محاكاة حركة الجسم والغبار فقط. أضف إطارات مشي متتابعة إلى ورقة الشخصية لتحريك الساقين فعلياً.";
+  };
   $("#vel").oninput = (e) => { S.vel = +e.target.value; $("#velO").textContent = S.vel; };
   $("#scl").oninput = (e) => { S.scale = +e.target.value; $("#sclO").textContent = S.scale.toFixed(2); scene.selectUnit(curId); };
   $("#bg").onchange = (e) => { S.bg = e.target.value; }; $("#mk").onchange = (e) => { S.markers = e.target.checked; }; $("#sc").onchange = (e) => { S.scroll = e.target.checked; };
