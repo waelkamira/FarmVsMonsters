@@ -32,7 +32,7 @@ import { resolveAssignedEffectIds } from "../vfx/effects/effectAssignments.mjs";
 import { getEffect } from "../vfx/effects/effectLibrary.mjs";
 import {
   INITIAL_ENERGY,
-  MUSHROOM_PICKUP_TTL_MS,
+  ENERGY_PICKUP_TTL_MS,
   collectEnergy,
   isWaveComplete,
   isPhaseOneVictory,
@@ -3039,7 +3039,7 @@ export default class BattleScene extends Scene {
       this.refreshHud();
     });
     this.tweens.add({ targets: token, y: token.y - 9, duration: 700, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-    token.expiryTimer = this.time.delayedCall(MUSHROOM_PICKUP_TTL_MS, () => {
+    token.expiryTimer = this.time.delayedCall(ENERGY_PICKUP_TTL_MS, () => {
       if (token.active) {
         this.energyPickups = this.energyPickups.filter((pickup) => pickup !== token);
         this.recordCombatEvent("energy_discarded", { pickupId });

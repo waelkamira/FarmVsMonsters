@@ -10,7 +10,6 @@ import {
   PHASE_ONE_ENERGY,
   PHASE_ONE_TIMING,
   PHASE_ONE_REWARDS,
-  PHASE_ONE_PLANTS,
   PHASE_ONE_FARMER,
   PHASE_ONE_MONSTERS,
   getMonsterSpawnIntervalMs,
@@ -21,6 +20,7 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
+const contract = readFileSync(resolve(here, "../game/rules/phaseOneCombatContract.mjs"), "utf8");
 
 test("combat contract version, wave roster, and reward policy are explicit", () => {
   assert.equal(PHASE_ONE_COMBAT_CONTRACT_VERSION, 1);
@@ -34,14 +34,9 @@ test("Stage 1 has no built-in plant encyclopedia entries", () => {
   assert.deepEqual(STAGE_ONE_PLANTS, []);
 });
 
-test("pumpkin and energy mushroom combat values preserve the current tuning", () => {
-  assert.equal(PHASE_ONE_PLANTS.pumpkin.blocksMonsters, true);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.plantingEnergyCost, 50);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.hp, 85);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.energyPerPickup, 15);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.productionIntervalMs, 12000);
-  assert.equal(PHASE_ONE_PLANTS.energyMushroom.pickupTtlMs, 12000);
-
+test("combat contract contains no hardcoded plant roster or plant balance defaults", () => {
+  assert.doesNotMatch(contract, /PHASE_ONE_PLANTS|PHASE_ONE_PLANT_EVENT_TYPES|energyMushroom|snowThrower/);
+  assert.doesNotMatch(rules, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
 });
 
 test("Studio monsters share a neutral generic combat baseline", () => {
