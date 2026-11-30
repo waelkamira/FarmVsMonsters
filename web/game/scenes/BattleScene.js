@@ -3065,7 +3065,7 @@ export default class BattleScene extends Scene {
       const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
       if (skeletalRig && !muzzle) {
         if (!attachment?.anchor) {
-          console.error("Rigged projectile plant has no valid muzzle or saved FX launch anchor:", plant.studioPlant.id);
+          console.error("Rigged projectile plant has no valid muzzle attachment (or saved FX launch anchor):", plant.studioPlant.id);
           return;
         }
       }
