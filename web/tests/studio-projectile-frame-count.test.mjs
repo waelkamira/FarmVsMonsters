@@ -71,5 +71,5 @@ test("rejects projectile frame counts outside the 1–24 range", () => {
 
 test("new Studio projectile forms default to one frame", () => {
   const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
-  assert.match(page, /\\[projectileFrameCount,setProjectileFrameCount\\]=useState\\(1\\)/);
+  assert.match(page, /\[projectileFrameCount,setProjectileFrameCount\]=useState\(1\)/);
 });
