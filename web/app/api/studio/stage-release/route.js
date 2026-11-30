@@ -55,7 +55,7 @@ export async function GET(req){
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(new URL(req.url).searchParams.get("stage"))||1))));
   const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog,registry]=await Promise.all([
-   localConfig(),publishedConfig(token,SOURCE_BRANCH),
+   localConfig(),publishedConfig(token,"main"),
    readJson("public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
    readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
    readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
@@ -76,7 +76,7 @@ export async function GET(req){
   const plantIds=new Set([...(plantCatalog.plants||[]),...localPlants].map(x=>canonicalAssetId(x.id)));
   const monsterIds=new Set([...(monsterCatalog.monsters||[]),...localMonsters].map(x=>canonicalAssetId(x.id)));
   return NextResponse.json({
-   stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:SOURCE_BRANCH,
+   stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:"main",
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
    monsterCatalog:{version:monsterCatalog.version||1,monsters:monsterRecords},
    background:{path:backgroundPath,name:backgroundRecord?.name||null,published:backgroundPublished},
@@ -111,16 +111,25 @@ export async function POST(req){
    error:"تحتوي المرحلة على مراجع لا تطابق أصولاً مسجلة في Studio. أضف الأصول أو صحح المراجع أولاً.",
    missingPlants,missingMonsters
   },{status:409});
+  const token=process.env.STUDIO_GITHUB_TOKEN;
+  if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured; the stage was not published.");
   const result=await execFileAsync(process.execPath,["scripts/sync-studio-source-assets.mjs"],{
    cwd:process.cwd(),windowsHide:true,maxBuffer:10*1024*1024
+  });
+  const source=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/commits/"+encodeURIComponent(SOURCE_BRANCH));
+  await github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/dispatches",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({ref:"main",inputs:{operation:"publish",source_sha:source.sha,target_sha:""}})
   });
   return NextResponse.json({
    success:true,
    stage:stageId,
-   branch:"studio/assets",
-   message:"تمت مزامنة أصول المرحلة وإعداداتها إلى studio/assets. لم يتم تعديل main أو نشر أي محتوى للاعبين.",
+   branch:"main",
+   sourceSha:source.sha,
+   message:"تمت مزامنة تعديلات Studio وبدأ التحقق التلقائي. ستصبح نسخة اللاعبين محدثة مباشرة بعد نجاح الاختبارات والبناء.",
    details:String(result.stdout||"").trim()
-  });
+  },{status:202});
  }catch(error){
   return NextResponse.json({error:error.message||"تعذرت مزامنة المرحلة إلى studio/assets."},{status:502});
  }

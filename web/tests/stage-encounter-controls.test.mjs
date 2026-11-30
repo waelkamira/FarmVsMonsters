@@ -251,7 +251,7 @@ test("Studio reads drafts from the working branch while players read the release
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
 });
 
-test("stage editing remains a local draft and review syncs only to the Studio source branch",()=>{
+test("stage editing stays local until the one-click review action publishes to players",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const manager=read("app/studio/StageRosterManager.jsx");
  const release=read("app/api/studio/stage-release/route.js");
@@ -260,15 +260,15 @@ test("stage editing remains a local draft and review syncs only to the Studio so
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
  assert.match(manager,/حفظ مسودة محلية/);
- assert.match(api,/await writeLocal\(config,body\.sha\)/);
- assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
+ assert.ok(api.includes("await writeLocal(config,body.sha)"));
+ assert.ok(release.includes("confirmedTested!==true||body.confirmedReport!==true"));
  assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
- assert.ok(release.includes('branch:"studio/assets"'));
+ assert.ok(release.includes('branch:"main"'));
+ assert.ok(release.includes("actions/workflows/studio-release.yml/dispatches"));
+ assert.ok(release.includes('operation:"publish"'));
+ assert.ok(release.includes("source_sha:source.sha"));
+ assert.ok(release.includes('publishedConfig(token,"main")'));
  assert.doesNotMatch(release,/method:"PUT"/);
- assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
- assert.doesNotMatch(release,/expectedReleaseSha/);
- assert.doesNotMatch(release,/refs\/heads\//);
- assert.doesNotMatch(release,/\/pulls/);
  assert.match(review,/لا تزامن المرحلة إلا بعد حفظ التعديلات ولعبها بنفسك/);
  assert.match(reviewPage,/<Suspense/);
  assert.match(review,/لقد لعبت المرحلة بنفسي/);
