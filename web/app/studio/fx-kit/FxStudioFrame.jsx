@@ -49,7 +49,6 @@ export default function FxStudioFrame({ assetId = "" }) {
       }, 700);
     };
     window.addEventListener("message", onMessage);
-    frame?.contentWindow?.postMessage({ type: "FVM_FX_STUDIO_PING" }, window.location.origin);
 
     async function loadAsset() {
       if (!assetId) {
@@ -106,6 +105,7 @@ export default function FxStudioFrame({ assetId = "" }) {
       }
     }
     loadAssetRef.current = loadAsset;
+    frame?.contentWindow?.postMessage({ type: "FVM_FX_STUDIO_PING" }, window.location.origin);
 
     return () => {
       loadAssetRef.current = null;
