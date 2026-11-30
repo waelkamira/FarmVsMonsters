@@ -307,11 +307,12 @@ test("production deletion planning includes production-only shared assets", () =
   assert.match(assetsRoute, /createProductionAssetDeletionPlan\(\{registry:deletionRegistry,assetId:id/);
 });
 
-test("publish rejects assets outside plant and monster catalogs", () => {
+test("publish rejects assets outside supported Studio catalogs", () => {
   const productionStart = assetsRoute.indexOf("const token=process.env.STUDIO_GITHUB_TOKEN");
-  const publishIndex = assetsRoute.indexOf('if(operation!=="publish")', productionStart);
-  const publishBranch = assetsRoute.slice(publishIndex, publishIndex + 500);
-  assert.match(publishBranch, /asset\.type!=="plant"&&asset\.type!=="monster"/);
+  const publishIndex = assetsRoute.indexOf('if(operation!=="publish")return', productionStart);
+  assert.ok(publishIndex > productionStart, "locate the production publish guard, not the local storage branch");
+  const publishBranch = assetsRoute.slice(publishIndex, publishIndex + 900);
+  assert.match(publishBranch, /asset\.type!=="plant"&&asset\.type!=="monster"&&asset\.type!=="background"/);
 });
 
 test("Studio source sync is local-only, authenticated, and uses Git pull/push", () => {
