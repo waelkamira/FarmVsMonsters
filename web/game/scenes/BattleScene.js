@@ -4123,81 +4123,34 @@ export default class BattleScene extends Scene {
   updateProjectiles(dt) {
     for (const shot of this.projectiles) {
       if (!shot.alive) continue;
-      const pineappleTarget = ["pineapple", "hazelnut", "mango"].includes(shot.plantType) &&
-        shot.target?.alive && shot.target.row === shot.row &&
-        shot.target.view?.active;
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && !pineappleTarget) {
+      if (!shot.studioPlantId || !shot.target?.alive || !shot.target.view?.active) {
         shot.alive = false;
-        shot.view.destroy();
+        shot.view?.destroy();
         continue;
       }
-      if (["pineapple", "hazelnut", "mango"].includes(shot.plantType) && shot.dropPhase === "dropping" && pineappleTarget) {
-        // Follow the monster's live bounds while tracing a quadratic arc to
-        // its authored impact point, regardless of the monster's rendered size.
-        const bounds = shot.target.view.getBounds();
-        const impactAnchor = shot.target.studioMonster?.projectileImpactAnchor;
-        const impactPoint = resolveProjectileImpactPoint({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, impactAnchor) || { x: bounds.centerX, y: bounds.top - 0.5 };
-        const endX = impactPoint.x;
-        const endY = impactPoint.y;
-        const startX = shot.dropStartX;
-        const startY = shot.dropStartY;
-        const remainingDistance = Math.max(1, Math.hypot(endX - startX, endY - startY));
-        shot.dropProgress = Math.min(1, shot.dropProgress + (shot.dropSpeed * dt) / remainingDistance);
-        const t = shot.dropProgress;
-        const controlX = (startX + endX) / 2;
-        const arcHeight = Math.max(26, Math.min(82, Math.abs(endX - startX) * 0.16));
-        const controlY = Math.min(startY, endY) - arcHeight;
-        const inverseT = 1 - t;
-        const nextX = inverseT * inverseT * startX + 2 * inverseT * t * controlX + t * t * endX;
-        const nextY = inverseT * inverseT * startY + 2 * inverseT * t * controlY + t * t * endY;
-        shot.view.setPosition(nextX, nextY);
-        shot.localX = shot.target.localX;
-        shot.trailTimer -= dt * 1000;
-        if (shot.trailTimer <= 0) {
-          this.createProjectileTrail(nextX - 5, nextY, shot.plantType);
-          shot.trailTimer = 48;
-        }
-        if (t >= 1) {
-          this.createProjectileImpact(endX, bounds.top, shot.plantType);
-          this.playThornImpactSound();
-          this.applyMonsterDamage(shot.target, shot.damage * this.incomingMonsterDamageMultiplier(shot.target), shot.plantType);
-          this.damageMonsterIfNeeded(shot.target);
-          shot.alive = false;
-          shot.view.destroy();
-        }
-        continue;
-      }
-
-      const previousShotLocalX = shot.localX;
+      const previousLocalX = shot.localX;
+      shot.targetLocalX = Math.max(shot.startLocalX + 1, shot.target.localX);
       shot.localX = resolveProjectileLaneStep({ localX: shot.localX, speed: shot.speed, deltaSeconds: dt });
-      // Keep every projectile in its plant's original lane. Aim follows the
-      // live target, while pineapple bombs switch to a vertical head drop.
-      if (shot.target && shot.target.alive && shot.target.row === shot.row &&
-          Number.isFinite(shot.target.localX)) {
-        shot.targetLocalX = Math.max(shot.startLocalX + 1, shot.target.localX);
-      }
-
-      shot.currentRow = shot.row;
-      const usesRaisedProjectileLane = ["pineapple", "hazelnut", "mango", "snow-thrower"].includes(shot.plantType);
-      const lanePointAt = localX => usesRaisedProjectileLane
-        ? this.pineappleLanePoint(localX, shot.row)
-        : this.lanePoint(localX, shot.row);
-      const position = lanePointAt(shot.localX);
-      const studioProgress = shot.studioPlantId
-        ? PhaserMath.Clamp((shot.localX - shot.startLocalX) / Math.max(1, shot.targetLocalX - shot.startLocalX), 0, 1)
-        : 0;
-      const launchPoint = getProjectileLaunchPoint({ laneX: position.x, laneY: position.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
-      let projectileX = launchPoint.x;
-      let projectileY = launchPoint.y;
-
-      // Studio shots follow one world-space path: muzzle -> target lane anchor,
-      // plus the authored offsets and a linear correction to the monster's
-      // actual impact anchor. This is the same equation used by Studio preview.
-      let studioImpactTarget = null;
-      let studioPathStart = null;
-      let studioPathEnd = null;
-      let studioCorrection = { x: 0, y: 0 };
-      const studioTrajectory = {
+      const progress = PhaserMath.Clamp(
+        (shot.localX - shot.startLocalX) / Math.max(1, shot.targetLocalX - shot.startLocalX),
+        0, 1
+      );
+      const startLane = this.lanePoint(shot.startLocalX, shot.row);
+      const targetLane = this.lanePoint(shot.targetLocalX, shot.row);
+      const start = getProjectileLaunchPoint({
+        laneX: startLane.x, laneY: startLane.y,
+        offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY
+      });
+      const end = getProjectileLaunchPoint({
+        laneX: targetLane.x, laneY: targetLane.y,
+        offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY
+      });
+      const bounds = shot.target.view.getBounds();
+      const anchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
+      const impact = resolveProjectileImpactPoint(
+        { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, anchor
+      ) || { x: bounds.centerX, y: bounds.top + Math.min(24, bounds.height * 0.2) };
+      const trajectory = {
         type: shot.projectileTrajectoryType,
         height: shot.projectileHeight,
         curveX: shot.projectileCurveX,
@@ -4206,197 +4159,62 @@ export default class BattleScene extends Scene {
         targetY: shot.projectileTargetOffsetY,
         points: shot.projectilePathPoints
       };
-      if (shot.studioPlantId) {
-        if (!shot.target?.alive || !shot.target.view?.active) {
-          shot.alive = false;
-          shot.view.destroy();
-          continue;
-        }
-        const targetBounds = shot.target.view.getBounds();
-        const authoredImpactAnchor = shot.target.studioMonster?.projectileImpactAnchor || DEFAULT_PROJECTILE_IMPACT_ANCHOR;
-        const impactPoint = resolveProjectileImpactPoint({ x: targetBounds.x, y: targetBounds.y, width: targetBounds.width, height: targetBounds.height }, authoredImpactAnchor) || { x: targetBounds.centerX, y: targetBounds.top + Math.min(24, targetBounds.height * 0.2) };
-        const targetLanePosition = lanePointAt(shot.targetLocalX);
-        const startLanePosition = lanePointAt(shot.startLocalX);
-        studioPathStart = getProjectileLaunchPoint({ laneX: startLanePosition.x, laneY: startLanePosition.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
-        studioPathEnd = getProjectileLaunchPoint({ laneX: targetLanePosition.x, laneY: targetLanePosition.y, offsetX: shot.launchOffsetX, offsetY: shot.launchOffsetY });
-        const endOffset = getProjectileTrajectoryOffset({ ...studioTrajectory, progress: 1 });
-        studioCorrection = {
-          x: impactPoint.x - (studioPathEnd.x + endOffset.x),
-          y: impactPoint.y - (studioPathEnd.y - endOffset.y)
-        };
-        const worldPoint = getProjectileTrajectoryPoint({
-          progress: studioProgress,
-          startX: studioPathStart.x,
-          startY: studioPathStart.y,
-          endX: studioPathEnd.x,
-          endY: studioPathEnd.y,
-          trajectory: studioTrajectory,
-          correctionX: studioCorrection.x,
-          correctionY: studioCorrection.y
-        });
-        projectileX = worldPoint.x;
-        projectileY = worldPoint.y;
-        studioImpactTarget = { x: impactPoint.x, y: impactPoint.y, progress: studioProgress };
-      }
-      const tangentAngle = getProjectileTrajectoryAngle({
+      const endOffset = getProjectileTrajectoryOffset({ ...trajectory, progress: 1 });
+      const correction = {
+        x: impact.x - (end.x + endOffset.x),
+        y: impact.y - (end.y - endOffset.y)
+      };
+      const point = getProjectileTrajectoryPoint({
+        progress, startX: start.x, startY: start.y, endX: end.x, endY: end.y,
+        trajectory, correctionX: correction.x, correctionY: correction.y
+      });
+      const angle = getProjectileTrajectoryAngle({
         mode: shot.projectileRotationMode,
-        progress: studioProgress,
+        progress,
         fixedAngle: shot.projectileRotation,
         directionOffset: shot.projectileRotationOffset,
         keyframes: shot.projectileRotationKeyframes,
-        trajectory: studioTrajectory,
-        startX: studioPathStart?.x ?? launchPoint.x,
-        startY: studioPathStart?.y ?? launchPoint.y,
-        endX: studioPathEnd?.x ?? (launchPoint.x + Math.max(1, shot.targetLocalX - shot.startLocalX)),
-        endY: studioPathEnd?.y ?? launchPoint.y,
-        correctionX: studioCorrection.x,
-        correctionY: studioCorrection.y
+        trajectory,
+        startX: start.x, startY: start.y, endX: end.x, endY: end.y,
+        correctionX: correction.x, correctionY: correction.y
       });
-      const smoothing = Math.max(0, Math.min(100, shot.projectileRotationSmoothing ?? 35));
-      const targetAngle = Phaser.Math.DegToRad(tangentAngle);
+      const smoothing = PhaserMath.Clamp(Number(shot.projectileRotationSmoothing ?? 35), 0, 100);
+      const targetAngle = Phaser.Math.DegToRad(angle);
       const currentAngle = Number.isFinite(shot.view.rotation) ? shot.view.rotation : targetAngle;
       const angleDelta = Phaser.Math.Angle.Wrap(targetAngle - currentAngle);
       const blend = smoothing <= 0 ? 1 : 1 - Math.exp(-Math.max(0, dt) / (smoothing * 2));
-      shot.view.setRotation(currentAngle + angleDelta * blend);
-
-      let trailPositionY = projectileY;
-
-      // Give the outgoing pineapple bomb a smooth launch arc. Progress is
-      // measured along its lane, while the arc height adapts to travel distance.
-      if (!shot.studioPlantId && ["pineapple", "hazelnut", "mango"].includes(shot.plantType) && pineappleTarget) {
-        const targetBounds = shot.target.view.getBounds();
-        const travelSpan = Math.max(1, shot.targetLocalX - shot.startLocalX);
-        const arcProgress = Phaser.Math.Clamp((shot.localX - shot.startLocalX) / travelSpan, 0, 1);
-        const launchPosition = this.pineappleLanePoint(shot.startLocalX, shot.row);
-        const launchScreenX = launchPosition.x + (shot.launchOffsetX || 0);
-        const launchScreenY = launchPosition.y + (shot.launchOffsetY || 0);
-        const arcHeight = Math.max(34, Math.min(90, Math.abs(targetBounds.centerX - launchScreenX) * 0.18));
-        const arcedY = projectileY - Math.sin(Math.PI * arcProgress) * arcHeight;
-        trailPositionY = arcedY;
-        if (projectileX >= (studioImpactTarget?.x ?? targetBounds.centerX) - 4) {
-          shot.dropPhase = "dropping";
-          shot.dropStartX = projectileX;
-          shot.dropStartY = arcedY;
-          shot.dropProgress = 0;
-          shot.view.setPosition(projectileX, arcedY);
-          continue;
-        }
-        shot.view.setPosition(projectileX, arcedY);
-      } else {
-        shot.view.setPosition(projectileX, projectileY);
-      }
-
-      if (studioImpactTarget && studioImpactTarget.progress >= 1) {
-        shot.view.setPosition(studioImpactTarget.x, studioImpactTarget.y);
-        this.createProjectileImpact(studioImpactTarget.x, studioImpactTarget.y, shot.plantType, shot.projectileEffectColor);
-        if (String(shot.plantType).includes("electric")) {
-          const source = this.lanePoint(shot.startLocalX, shot.row);
-          this.createElectricShockEffect(
-            source.x + (shot.launchOffsetX || 0),
-            source.y + (shot.launchOffsetY || 0),
-            shot.target,
-            "monster"
-          );
-        }
-        this.playThornImpactSound();
-        this.applyMonsterDamage(
-          shot.target,
-          shot.damage * this.incomingMonsterDamageMultiplier(shot.target),
-          shot.plantType
-        );
-        this.damageMonsterIfNeeded(shot.target);
-        shot.alive = false;
-        shot.view.destroy();
-        continue;
-      }
-
+      shot.view.setPosition(point.x, point.y).setRotation(currentAngle + angleDelta * blend);
       shot.trailTimer -= dt * 1000;
       if (shot.trailTimer <= 0) {
-        this.createProjectileTrail(projectileX - 5, trailPositionY, shot.plantType, shot.projectileEffectColor);
+        this.createProjectileTrail(point.x - 5, point.y, shot.plantType, shot.projectileEffectColor);
         shot.trailTimer = 48;
       }
-
-      // Studio-authored shots are resolved only at their authored head endpoint;
-      // do not let the legacy lane-radius collision detonate them against the torso.
-      if (shot.studioPlantId) continue;
-
-      let hit = null;
-      let firstSnowHitLocalX = Infinity;
-      const projectileCandidates = this.monsters.filter((monster) =>
-        monster?.alive &&
-        monster.row === shot.row &&
-        Number.isFinite(monster.localX) &&
-        this.studioProjectileHitsMonster(shot, monster, projectileX, projectileY)
-      );
-      if (shot.freeze) {
-        // Snow shots travel toward increasing lane X. Test the whole swept
-        // segment so a fast frame cannot skip a monster 01 between two positions.
-        // If it crosses more than one, freeze the first one along the path.
-        for (const monster of projectileCandidates) {
-          if (monster.freezeStage >= 5) continue;
-          const hitRadius = (shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius) * (monster.widthScale || 1);
-          const sweptStart = previousShotLocalX - hitRadius;
-          const sweptEnd = shot.localX + hitRadius;
-          if (monster.localX < sweptStart || monster.localX > sweptEnd ||
-              monster.localX >= firstSnowHitLocalX) continue;
-          hit = monster;
-          firstSnowHitLocalX = monster.localX;
-        }
-      } else {
-        hit = selectProjectileTarget({
-          monsters: projectileCandidates,
-          row: shot.row,
-          localX: shot.localX,
-          collisionRadius: shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius
-        });
-      }
-
-      if (hit) {
-        if (shot.freeze) {
-          this.createFreezeImpact(projectileX, projectileY, shot.plantType);
-          this.playEffects(this.effectIdsForPlantType(shot.plantType), "hit", this.effectPoint(hit.view));
-          this.freezeMonster(hit);
-          shot.alive = false;
-          shot.view.destroy();
-          continue;
-        }
-        this.createProjectileImpact(projectileX, projectileY, shot.plantType, shot.projectileEffectColor);
+      if (progress >= 1) {
+        this.createProjectileImpact(impact.x, impact.y, shot.plantType, shot.projectileEffectColor);
         if (String(shot.plantType).includes("electric")) {
           const source = this.lanePoint(shot.startLocalX, shot.row);
-          this.createElectricShockEffect(
-            source.x + (shot.launchOffsetX || 0),
-            source.y + (shot.launchOffsetY || 0),
-            hit,
-            "monster"
-          );
+          this.createElectricShockEffect(source.x + shot.launchOffsetX, source.y + shot.launchOffsetY, shot.target, "monster");
         }
-        this.playThornImpactSound();
-        this.applyMonsterDamage(
-          hit, shot.damage * this.incomingMonsterDamageMultiplier(hit), shot.plantType
-        );
-        if (hit.view && hit.view.active) {
-          this.tweens.add({
-            targets: hit.view,
-            x: hit.view.x - 3,
-            duration: 65,
-            yoyo: true,
-            ease: "Sine.easeOut"
-          });
-          this.createStoneHitDust(projectileX, projectileY + 4, hit.view.scaleY);
+        if (shot.freeze) {
+          this.createFreezeImpact(impact.x, impact.y);
+          this.playEffects(this.effectIdsForPlantType(shot.plantType), "hit", this.effectPoint(shot.target.view));
+          this.freezeMonster(shot.target, shot.freezeDurationMs);
+        } else {
+          this.playThornImpactSound();
+          this.applyMonsterDamage(shot.target, shot.damage * this.incomingMonsterDamageMultiplier(shot.target), shot.plantType);
+          if (shot.target.view?.active) this.createStoneHitDust(impact.x, impact.y + 4, shot.target.view.scaleY);
+          this.damageMonsterIfNeeded(shot.target);
         }
-        this.damageMonsterIfNeeded(hit);
         shot.alive = false;
         shot.view.destroy();
         continue;
       }
-
-      if (shot.localX > shot.targetLocalX + (shot.collisionRadius || PHASE_ONE_PLANTS.pineapple.projectileCollisionRadius) ||
-          shot.localX > SPAWN_LOCAL_X + 80) {
+      if (shot.localX > shot.targetLocalX + Math.max(1, shot.collisionRadius || 12) || shot.localX > SPAWN_LOCAL_X + 80) {
         shot.alive = false;
         shot.view.destroy();
       }
     }
-    this.projectiles = this.projectiles.filter((shot) => shot.alive);
+    this.projectiles = this.projectiles.filter(shot => shot.alive);
   }
 
   incomingMonsterDamageMultiplier(monster) {
@@ -4479,13 +4297,13 @@ export default class BattleScene extends Scene {
     });
   }
 
-  flashMonsterOnHit(monster, plantType = "pineapple") {
+  flashMonsterOnHit(monster, plantType = "") {
     if (!monster || !monster.alive || monster.freezeStage > 0) return;
 
     // Keep the monster artwork unchanged. A restrained projectile-colored
     // glow traces only its silhouette; recoil and squash are reduced by half.
     const sprite = monster.monster01Sprite;
-    const hitColor = getProjectileVFXProfile(plantType)?.tint ?? 0x9bdc72;
+    const hitColor = monster.studioMonster?.monsterProfile?.hitColor || 0x9bdc72;
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
@@ -4611,7 +4429,7 @@ export default class BattleScene extends Scene {
     return true;
   }
 
-  applyMonsterDamage(monster, amount, plantType = "pineapple") {
+  applyMonsterDamage(monster, amount, plantType = "") {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
