@@ -3460,7 +3460,7 @@ export default class BattleScene extends Scene {
       isJumping: false,
       maxHp: hp,
       tierTint,
-      hitFlashGraphic: null, hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null, monster01Sprite, hitAnimUntil: 0,
+      hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null, monster01Sprite, hitAnimUntil: 0,
       attackCooldown: 0, freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
       freezeFullHoldMs: 0, freezeRecoveryMs: 0, iceBiteCooldownMs: 3600, frozenTextureKey: null,
       frozenAnimationKey: null, frozenSpriteSize: null, alive: true, view, dustTimer: 0,
@@ -4146,9 +4146,6 @@ export default class BattleScene extends Scene {
       }
     }
 
-    const graphic = monster.hitFlashGraphic;
-    if (graphic?.active) graphic.setBlendMode(1);
-
     if (monster.hitFlashTimer) monster.hitFlashTimer.remove(false);
     monster.hitFlashTimer = this.time.delayedCall(150, () => {
       if (sprite?.active) {
@@ -4159,7 +4156,6 @@ export default class BattleScene extends Scene {
         if (Number.isFinite(monster.hitRecoilBaseX)) sprite.x = monster.hitRecoilBaseX;
         sprite.setScale(0.918);
       }
-      if (graphic?.active) graphic.setBlendMode(0);
       monster.hitFlashTimer = null;
     });
   }
