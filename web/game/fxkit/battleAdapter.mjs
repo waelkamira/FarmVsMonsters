@@ -133,7 +133,7 @@ const PRESET_ARC = Object.freeze({ lob: 0.35, shoot: 0, thrust: 0.04, whip: 0.08
 export function resolveFxKitAttackRuntime(profile) {
  const attack = profile?.attack || {};
  const preset = Object.hasOwn(ATTACK, attack.preset) ? attack.preset : null;
- if (!preset) return { preset: null, durationMs: null, power: 1, arc: null, fireAt: null, keys: null, dash: false };
+ if (!preset) return { preset: null, durationMs: null, power: 1, arc: null, fireAt: null, keys: null, dash: false, shake: clamp(attack.shake ?? 0, 0, 0.03) };
  const definition = ATTACK[preset];
  const durationScale = clamp(attack.durScale ?? 1, 0.5, 2);
  return {
@@ -143,6 +143,7 @@ export function resolveFxKitAttackRuntime(profile) {
   arc: PRESET_ARC[preset],
   fireAt: clamp(definition.fireAt, 0, 1),
   keys: definition.keys,
-  dash: Boolean(definition.dash)
+  dash: Boolean(definition.dash),
+  shake: clamp(attack.shake ?? 0, 0, 0.03)
  };
 }
