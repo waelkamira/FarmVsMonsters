@@ -101,10 +101,10 @@ export async function POST(req){
   if(!monsters.length)return NextResponse.json({error:"لا يمكن نشر مرحلة بلا وحوش مفعلة."},{status:409});
   const plantCatalog=await readJson("public/assets/studio-plant-catalog.json",{plants:[]});
   const monsterCatalog=await readJson("public/assets/studio-monster-catalog.json",{monsters:[]});
-  const plantIds=new Set(["mushroom","energy-mushroom","pumpkin","pumpkin-level-1","pineapple","pineapple-level-1","hazelnut","hazelnut-level-1","mango","mango-level-1","snow-thrower","snow-thrower-level-1",...(plantCatalog.plants||[]).map(x=>String(x.id||"").toLowerCase())]);
-  const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>String(x.id||"").toLowerCase()));
-  const missingPlants=plants.map(x=>x.id).filter(id=>!plantIds.has(id));
-  const missingMonsters=monsters.map(x=>x.id).filter(id=>!monsterIds.has(id));
+  const plantIds=new Set((plantCatalog.plants||[]).map(x=>canonicalAssetId(x.id)));
+  const monsterIds=new Set((monsterCatalog.monsters||[]).map(x=>canonicalAssetId(x.id)));
+  const missingPlants=plants.map(x=>canonicalAssetId(x.id)).filter(id=>!plantIds.has(id));
+  const missingMonsters=monsters.map(x=>canonicalAssetId(x.id)).filter(id=>!monsterIds.has(id));
   if(missingPlants.length||missingMonsters.length)return NextResponse.json({error:"بعض أصول المرحلة غير موجودة في كتالوج الإنتاج. انشر الأصول أولاً ثم أعد المحاولة.",missingPlants,missingMonsters},{status:409});
 
   // Refuse to publish if the production snapshot changed after the user reviewed it.
