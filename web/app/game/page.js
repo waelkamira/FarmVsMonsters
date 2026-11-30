@@ -77,7 +77,7 @@ export default function GamePage() {
       }
       if (!active) return;
       setStageEncounter(config?.stages?.[String(stageParam === null ? 1 : Number(stageParam))] || null);
-      setStageAssetRecords([...((Array.isArray(assets?.plants) ? assets.plants : [])), ...localPlants]);
+      setStageAssetRecords([...new Map([...((Array.isArray(assets?.plants) ? assets.plants : [])), ...localPlants].map((asset) => [asset.id, asset])).values()]);
       setStageEncounterReady(true);
     }).catch(() => {
       if (active) {
