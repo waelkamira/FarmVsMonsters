@@ -450,11 +450,11 @@ test("source sync carries local stage drafts to studio/assets and stage review n
   assert.match(syncScript, /stageConfigChanged/);
   assert.match(syncScript, /web\\/game\\/data\\/stageEncounterConfig\\.json/);
   assert.doesNotMatch(syncScript, /if\\s*\\(!roots\\.length\\)/);
-  assert.match(stageReleaseRoute, /scripts\\/sync-studio-source-assets\\.mjs/);
-  assert.match(stageReleaseRoute, /branch:"studio\\/assets"/);
+  assert.ok(stageReleaseRoute.includes("scripts/sync-studio-source-assets.mjs"));
+  assert.ok(stageReleaseRoute.includes('branch:"studio/assets"'));
   assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
   assert.doesNotMatch(stageReleaseRoute, /STUDIO_PUBLISH_BRANCH/);
-  assert.match(stageReleaseRoute, /SOURCE_BRANCH=process\\.env\\.STUDIO_GITHUB_BRANCH\\|\\|"studio\\/assets"/);
+  assert.ok(stageReleaseRoute.includes('const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets"'));
 });
 
 
