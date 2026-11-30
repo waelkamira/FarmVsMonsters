@@ -7,14 +7,11 @@ const studioPage = readFileSync(new URL("../app/studio/page.js", import.meta.url
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const rigEditor = readFileSync(new URL("../app/studio/RigEditor.jsx", import.meta.url), "utf8");
 
-test("Studio persists validated skeletal profiles and serializes their part assets", () => {
+test("Studio removes the Cutout Rig UI while the legacy runtime compatibility layer remains isolated", () => {
   assert.ok(route.includes('createSkeletalRigProfile(submittedRigProfile)'));
-  assert.ok(route.includes("getRigPartAssets"));
-  assert.ok(route.includes("serializeRigParts(registry.assets||[],asset)"));
-  assert.ok(route.includes("rigProfile}:{})"));
-  assert.ok(route.includes("rigParts:rigPartAssets.map"));
-  assert.ok(studioPage.includes('import RigEditor from "./RigEditor.jsx"'));
-  assert.ok(studioPage.includes("rigProfile:JSON.stringify(rigProfile)"));
+  assert.ok(battleScene.includes("createPhaserSkeletalRig"));
+  assert.equal(studioPage.includes("RigEditor"), false);
+  assert.equal(studioPage.includes("rigProfile:JSON.stringify"), false);
 });
 
 test("rigged projectile plants require and use the actual muzzle attachment", () => {
