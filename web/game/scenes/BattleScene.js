@@ -3234,20 +3234,6 @@ export default class BattleScene extends Scene {
         || ((monster.freezeStage || 0) > 0 && !["frozen", "death"].includes(action))
         || (["attack", "hit"].includes(activeId) && ["idle", "move"].includes(action));
       if (protectedAction && (activeId === "death" || activeId === "frozen" || (monster.freezeStage || 0) > 0 || !force)) return;
-      const clip = rig.profi  playMonster01Animation(monster, key, force = false) {
-    if (monster?.studioMonster?.rigProfile && monster.studioRig) {
-      const action = key === "monster-01-death" ? "death"
-        : key === "monster-01-hit" ? "hit"
-        : key === "monster-01-bite" ? "attack"
-        : ["monster-01-walk", "monster-01-run"].includes(key) ? "move" : "idle";
-      if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
-      const rig = monster.studioRig;
-      const activeId = rig._activeClipId;
-      const protectedAction = (activeId === "death" && action !== "death")
-        || (activeId === "frozen" && !["frozen", "death"].includes(action))
-        || ((monster.freezeStage || 0) > 0 && !["frozen", "death"].includes(action))
-        || (["attack", "hit"].includes(activeId) && ["idle", "move"].includes(action));
-      if (protectedAction && (activeId === "death" || activeId === "frozen" || (monster.freezeStage || 0) > 0 || !force)) return;
       const clip = rig.profile.clips.find((entry) => entry.id === action)
         || (action === "hit" ? rig.profile.clips.find((entry) => entry.id === "attack") : null)
         || resolveSkeletalIdleClip(rig.profile);
