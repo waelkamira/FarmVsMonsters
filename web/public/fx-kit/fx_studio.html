@@ -868,6 +868,7 @@ function __boot() {
       fill();
       scene.selectUnit(data.assetId);
       renderFrameOptions();
+      renderTimelineControls();
       touch();
     };
     image.onerror = () => window.parent.postMessage({ type: "FVM_FX_PROFILE_ERROR", message: "تعذر تحميل صورة الأصل داخل FX Studio." }, window.location.origin);
