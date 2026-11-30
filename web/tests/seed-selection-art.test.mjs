@@ -5,29 +5,23 @@ import { readFileSync } from "node:fs";
 const selectionPage = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
-test("pre-battle seed cards use the first frame of every current plant sprite sheet", () => {
-  for (const plantId of ["pineapple", "hazelnut", "mango", "snow-thrower"]) {
-    assert.ok(selectionPage.includes('"'+plantId+'"'), `missing sprite-sheet card mapping for ${plantId}`);
-  }
-  assert.doesNotMatch(selectionPage, /radish|electric-mushroom/);
-});
-
-test("single-image plants are not routed through the sprite-sheet crop", () => {
-  assert.doesNotMatch(selectionPage, /"mushroom"\s*,\s*"pumpkin"[^\]]*is-sprite-sheet/);
+test("stage seed cards are generated only from Studio catalogs", () => {
+  assert.match(selectionPage, /studio-plant-catalog\.json/);
+  assert.match(selectionPage, /api\/studio\/assets\?catalog=testing/);
   assert.match(selectionPage, /plant\.spriteSheet && Number\(plant\.frameCount\)>1/);
-  assert.match(selectionPage, /<img src=\{plant\.image\} alt="" \/>/);
+  assert.match(selectionPage, /backgroundPosition:"left top"/);
+  assert.match(selectionPage, /image: plant\.path/);
+  assert.doesNotMatch(selectionPage, /const PLANTS\s*=|STARTER_LOADOUT\s*=\s*\[/);
+  assert.doesNotMatch(selectionPage, /pineapple|hazelnut|mango|snow-thrower|mushroom|pumpkin/);
 });
 
-test("sprite-sheet card viewport is clipped to the top-left frame", () => {
+test("sprite-sheet card viewport crops the first frame from Studio artwork", () => {
   assert.match(styles, /\.seed-select-art\.is-sprite-sheet\s*\{[^}]*overflow:hidden;[^}]*aspect-ratio:1 \/ 1/s);
   assert.match(styles, /\.seed-select-art\.is-sprite-sheet img\s*\{[^}]*width:300%;[^}]*height:300%;[^}]*object-position:0 0;/s);
 });
 
-test("seed cards crop the top-left first frame and retain full images for one-frame plants", () => {
-  assert.match(selectionPage, /backgroundPosition:"left top"/);
-  assert.ok(selectionPage.includes('backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%"'));
-  assert.match(selectionPage, /frameCount: Number\(plant\.frameCount\)\|\|/);
-  assert.match(selectionPage, /image: plant\.path/);
+test("one-frame Studio assets render as complete images without sprite-sheet cropping", () => {
   assert.match(selectionPage, /spriteSheet: Boolean\(plant\.spriteSheet\)/);
-  assert.match(selectionPage, /spriteSheet: true, rows: 3, columns: 3, frameCount: 9/);
+  assert.match(selectionPage, /frameCount: Number\(plant\.frameCount\)/);
+  assert.match(selectionPage, /image: plant\.path/);
 });
