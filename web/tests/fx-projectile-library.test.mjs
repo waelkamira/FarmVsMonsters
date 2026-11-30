@@ -40,7 +40,7 @@ test("FX Studio preview loads the linked projectile into its Phaser atlas and mu
 test("FX Studio binds projectile and effect library controls to the selected character", () => {
   assert.match(workspace, /FxProjectileLibrary/);
   assert.match(workspace, /EffectPicker/);
-  assert.match(component, /operation:\"set-fx-profile\"/);
-  assert.match(component, /operation:\"set-effects\"/);
+  assert.match(component, /operation:"set-projectile-loadout"/);
+  assert.match(route, /set-projectile-loadout/);
   assert.match(component, /onPointerMove/);
 });
