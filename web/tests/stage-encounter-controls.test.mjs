@@ -343,7 +343,8 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.ok(release.includes("studioAssetRegistry.json"));
- const post=release.slice(release.indexOf("export async function POST(req)"));\n assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ const post=release.slice(release.indexOf("export async function POST(req)"));
+ assert.doesNotMatch(post,/studio-plant-catalog\.json/);
  assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
