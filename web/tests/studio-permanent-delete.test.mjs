@@ -26,6 +26,9 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
   assert.match(page, /const operation=local\?"confirm-delete":"delete"/);
   assert.match(page, /onClick=\{\(\)=>beginDeleteAsset\(a\)\}/);
   assert.match(page, /deletePlan\?\.canDelete/);
+  assert.match(page, /تفاصيل الاعتماديات غير المحسومة/);
+  assert.match(page, /مراجع البيانات التي تمنع الحذف/);
+  assert.match(page, /مراجع الشيفرة التي تحتاج مراجعة/);
   assert.doesNotMatch(page, /deletePlan\?"confirm-delete":"plan-delete"/);
   assert.match(css, /\.studio-delete-button/);
   assert.match(css, /\.studio-delete-confirm/);
