@@ -48,7 +48,6 @@ const translations = {
   "A Monster 01 is approaching: slow, heavily plated, and tough to stop.": "الوحش 01 يقترب: بطيء ومدرع بشدة ويصعب إيقافه.",
   "Mushroom chosen. Select an empty soil plot to produce energy.": "اخترت الفطر. حدد مساحة ترابية فارغة لإنتاج الطاقة.",
   "BATTLE PAUSED": "المعركة متوقفة مؤقتاً", "RESUME": "متابعة", "RESTART": "إعادة البدء", "SETTINGS": "الإعدادات", "MAIN MENU": "القائمة الرئيسية",
-  "Energy Mushroom planted! It will produce collectible energy.": "تمت زراعة فطر الطاقة! سينتج طاقة قابلة للجمع.",
   "Plant uprooted. Its full energy cost was refunded; choose any empty soil cell to replant.": "تم اقتلاع النبتة وإعادة كامل تكلفتها من الطاقة. اختر خلية ترابية فارغة لإعادة الزراعة.",
   "Club hit!": "ضربة بالهراوة!", "No monster is close enough for the club.": "لا يوجد وحش قريب بما يكفي لضربه بالهراوة.",
   "VICTORY! The farm is safe.": "انتصار! المزرعة أصبحت آمنة.", "GAME OVER — The monsters reached the final line.": "انتهت اللعبة — وصلت الوحوش إلى خط الدفاع الأخير.",
@@ -76,8 +75,8 @@ const translations = {
 export function translate(value, locale = "ar") {
   if (locale !== "ar" || typeof value !== "string") return value;
   if (value.endsWith(" ENERGY") && Number.isFinite(Number(value.slice(0, -7)))) return value.slice(0, -7) + " طاقة";
-  if (value.startsWith("Collected ") && value.endsWith(" mushroom energy!")) {
-    return "جمعت " + value.slice(10, -" mushroom energy!".length) + " من طاقة الفطر!";
+  if (value.startsWith("Collected ") && value.endsWith(" energy!")) {
+    return "جمعت " + value.slice(10, -" energy!".length) + " من الطاقة!";
   }
   if (value.startsWith("Wave ") && value.includes(" cleared. Wave ")) {
     const match = value.match(/^Wave (\d+) cleared\. Wave (\d+) is gathering: (\d+) monsters incoming\.$/);
