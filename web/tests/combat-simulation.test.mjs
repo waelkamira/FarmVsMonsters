@@ -120,6 +120,7 @@ test("Studio plant combat values are carried into runtime projectiles without le
   assert.match(scene, /collisionRadius: projectileConfig\.projectileCollisionRadius/);
   assert.doesNotMatch(scene, /PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
   assert.doesNotMatch(scene, /PHASE_ONE_PLANTS\.pineapple\.projectileCollisionRadius/);
+  assert.doesNotMatch(scene, /PHASE_ONE_PLANTS/);
 });
 
 test("Phaser delegates player plant actions and HP changes to the pure simulation kernel", () => {
