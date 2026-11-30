@@ -796,7 +796,8 @@ class Unit {
   drawLegRig() {
     const R = this.profile.rig, g = this.rigGraphics;
     g.clear();
-    if (!R?.enabled || this.mode !== "move" || this.dead) return;
+    g.setPosition(this.body.x, this.body.y).setRotation(this.body.rotation).setScale(this.off.sx, this.off.sy);
+    if (!R?.enabled || this.mode !== "move" || !this.wasMoving || this.dead) return;
     const w = this.cfg.width * this.scale, h = this.cfg.height * this.scale;
     const hipY = -h * R.hipY, spread = w * R.hipSpread, stride = w * R.stride, lift = h * R.lift;
     const color = parseInt(String(R.color || "#49382b").replace("#", ""), 16);
