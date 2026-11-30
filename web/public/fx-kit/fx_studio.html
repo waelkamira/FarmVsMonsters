@@ -845,6 +845,10 @@ function __boot() {
   window.addEventListener("message", (event) => {
     if (event.origin !== window.location.origin || event.source !== window.parent) return;
     const data = event.data || {};
+    if (data.type === "FVM_FX_STUDIO_PING") {
+      if (scene && window.parent !== window) window.parent.postMessage({ type: "FVM_FX_STUDIO_READY" }, window.location.origin);
+      return;
+    }
     if (data.type !== "FVM_FX_STUDIO_LOAD" || !data.assetId || !data.atlasDataUrl || !data.atlasJson || !data.units) return;
     const image = new Image();
     image.onload = () => {
