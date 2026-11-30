@@ -66,14 +66,17 @@ const translations = {
 export function translate(value, locale = "ar") {
   if (locale !== "ar" || typeof value !== "string") return value;
   if (value.endsWith(" ENERGY") && Number.isFinite(Number(value.slice(0, -7)))) return value.slice(0, -7) + " طاقة";
+  if (value.startsWith("Collected ") && value.endsWith(" energy!")) {
+    return "جمعت " + value.slice(10, -" energy!".length) + " من الطاقة!";
   }
   if (value.startsWith("Wave ") && value.includes(" cleared. Wave ")) {
     const match = value.match(/^Wave (\d+) cleared\. Wave (\d+) is gathering: (\d+) monsters incoming\.$/);
     if (match) return "اكتملت الموجة " + match[1] + ". الموجة " + match[2] + " قادمة وبها " + match[3] + " وحشاً.";
   }
-  if (value.startsWith("The battle is lost") ) return "انتهت المعركة بخسارة المزرعة.";
+  if (value.startsWith("The battle is lost")) return "انتهت المعركة بخسارة المزرعة.";
   return translations[value] || value;
 }
+
 const LocaleContext = createContext({ locale: "ar", setLocale: () => {}, t: (v) => translate(v, "ar") });
 
 export function LocaleProvider({ children }) {
