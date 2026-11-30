@@ -41,12 +41,12 @@ test("entity effect and audio relationships are represented as stable-ID depende
   assert.ok(plan.entityIdsInDeletionClosure.includes(audio.id));
 });
 
-test("stage use is reported and blocks deletion in every context", () => {
+test("stage use is reported and removed as part of the managed deletion transaction", () => {
   const root = plant();
   const plan = planDeletion(root.id, { assets: [root], stageConfig: { stages: { stageOne: { plants: [{ id: root.id }] } } } });
   assert.equal(plan.affectedStages[0].stageId, "stageOne");
-  assert.equal(plan.canDelete, false);
-  assert.ok(plan.blockers.some((message) => message.includes("stage")));
+  assert.equal(plan.canDelete, true);
+  assert.equal(plan.blockingDataReferences.length, 0);
 });
 
 test("local-draft and production-release contexts apply different release guards", () => {
