@@ -39,7 +39,8 @@ test("battle consumes configured monster counts, timings, strength and plant lim
  assert.match(battle,/if \(this\.stageNumber !== 1\) \{\s*this\.endGame\(true\)/);
  assert.match(battle,/getStageWaveSize/);
  assert.match(battle,/totalConfiguredMonsters/);
- assert.match(battle,/resolveStageMonsterGroupSpawnStep\(\{/);\n assert.match(read("game/rules/combatSimulation.mjs"),/spawnIntervalMs/);
+  assert.match(battle,/resolveStageMonsterGroupSpawnStep\(\{/);
+  assert.match(read("game/rules/combatSimulation.mjs"),/spawnIntervalMs/);
  assert.match(battle,/stageEntry\.hpMultiplier/);
  assert.match(battle,/stageEntry\.speedMultiplier/);
  assert.match(battle,/stagePlantRosterConfigured/);
