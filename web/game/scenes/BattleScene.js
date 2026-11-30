@@ -3600,6 +3600,30 @@ export default class BattleScene extends Scene {
     this.playMonsterLandSound();
   }
 
+  applyFxKitMonsterMotion(monster, deltaMs = 0) {
+    const asset = monster?.studioMonster;
+    const sprite = monster?.monster01Sprite || monster?.view?.list?.find((child) =>
+      child?.active && child.getData?.("studioMonsterSprite")
+    );
+    const move = asset?.fxProfile?.profile?.move;
+    if (!asset || !move || !sprite?.active || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    let state = monster.fxKitMotion;
+    if (!state || state.sprite !== sprite) {
+      state = monster.fxKitMotion = {
+        sprite, phase: 0,
+        base: { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY },
+        referenceHeight: Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100)
+      };
+    }
+    state.phase += (Math.max(0, deltaMs) / 1000) * Math.max(0, Number(move.speed) || 0);
+    const amplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
+    const offset = moveOffsets(move, state.phase, amplitude);
+    const height = state.referenceHeight;
+    sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
+    sprite.setRotation(state.base.rotation + offset.r * Math.PI / 180);
+    sprite.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
+  }
+
   updateMonsters(dt, delta) {
     // A living monster 01 directly behind a fully frozen friend stops to chew the
     // ice. Each bite removes one freeze layer at the Snow Thrower's 3.6s rate.
@@ -3670,6 +3694,7 @@ export default class BattleScene extends Scene {
         }
         if (monster.freezeStage > 0) continue;
       }
+      this.applyFxKitMonsterMotion(monster, delta);
       monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta);
       if (monster.monster01Sprite && !this.gameOver) {
         monster.voiceCooldown -= delta;
