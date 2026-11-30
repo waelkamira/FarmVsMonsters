@@ -896,7 +896,7 @@ export default class BattleScene extends Scene {
       fontFamily: "Arial", fontSize: "20px", color: "#fff2a8", fontStyle: "bold",
       stroke: "#39240f", strokeThickness: 3, resolution: 2
     }).setOrigin(0.5);
-    this.mushroomBank.add([mushroomFrame, mushroomIcon, this.energyValueText]);
+    this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
 
     // Compact secondary counters. The farmhouse health counter uses its
     // dedicated uploaded icon; all values remain live Phaser text objects.
