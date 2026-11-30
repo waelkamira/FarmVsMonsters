@@ -18,6 +18,7 @@ import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProject
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
+import { playFxKitProfileEffect } from "../fxkit/battleAdapter.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3063,8 +3064,35 @@ export default class BattleScene extends Scene {
     return asset?.effectAnchors || {};
   }
 
+  fxKitAssetForTarget(point, plantType = "") {
+    const view = point?.view;
+    const plantId = view?.getData?.("studioPlantId");
+    const monsterId = view?.getData?.("studioMonsterId");
+    if (monsterId) return this.studioMonstersById?.[monsterId] || null;
+    if (plantId) return this.studioPlantsByType?.[canonicalPlantId(plantId)] || null;
+    if (plantType) return this.studioPlantsByType?.[canonicalPlantId(plantType)] || null;
+    return null;
+  }
+
+  playFxKitProfileEffect(asset, channel, point = {}) {
+    const profile = asset?.fxProfile?.profile;
+    if (!profile || !this.effectDirector) return false;
+    const scale = Number(point.view?.scaleY) || 0.5;
+    const height = Math.max(32, (Number(asset.rigProfile?.canvas?.height) || 160) * scale);
+    return playFxKitProfileEffect(this.effectDirector, profile, channel, {
+      ...point,
+      depth: Number.isFinite(point.depth) ? point.depth : (Number(point.view?.depth) || 0) + 1,
+      facing: point.facing === -1 ? -1 : 1,
+      height,
+      assetId: asset.id
+    });
+  }
+
   playEffects(effectIds, trigger, point, extra = {}) {
-    if (!this.effectDirector || !effectIds?.length || !point) return;
+    if (!this.effectDirector || !point) return;
+    const fxAsset = this.fxKitAssetForTarget(point);
+    if (trigger === "fire") this.playFxKitProfileEffect(fxAsset, "fire", { ...point, ...extra });
+    if (!effectIds?.length) return;
     this.applyCharacterStateFromEffects(effectIds, trigger, point);
     const depth = Number.isFinite(point.depth) ? point.depth : (Number(point.view?.depth) || 0) + 1;
     this.effectDirector.playAssigned(effectIds, trigger, { ...point, ...extra, depth, effectAnchors: this.effectAnchorsForTarget(point) });
@@ -3093,12 +3121,16 @@ export default class BattleScene extends Scene {
   }
 
   createProjectileImpact(x, y, plantType = "", customTint = null) {
+    const fxAsset = this.fxKitAssetForTarget(null, plantType);
+    if (this.playFxKitProfileEffect(fxAsset, "impact", { x, y, depth: 25 })) return;
     const effectId = getPlantVFXProfile(plantType)?.impact;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.play(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 8, durationMs: 220, endScale: 2.1 })) return;
   }
 
   createProjectileTrail(x, y, plantType = "", customTint = null) {
+    const fxAsset = this.fxKitAssetForTarget(null, plantType);
+    if (this.playFxKitProfileEffect(fxAsset, "trail", { x, y, depth: 14 })) return;
     const effectId = getPlantVFXProfile(plantType)?.trail;
     const tint = Number.isInteger(customTint) ? customTint : null;
     if (effectId && this.vfxManager?.playProjectileTrail(effectId, x, y, { ...(tint === null ? {} : { tint }), count: 3, durationMs: 180, endScale: 1.6 })) return;
