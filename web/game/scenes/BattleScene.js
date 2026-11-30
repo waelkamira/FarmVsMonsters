@@ -815,7 +815,6 @@ export default class BattleScene extends Scene {
     };
   }
 
-  pineappleLanePoint(localX, row) {
     // Raise the pineapple's firing lane by half the actual height of the
     // individual perspective cell at this horizontal position. Recalculate
     // from that cell's own top and bottom edges so the offset follows depth
@@ -2344,9 +2343,9 @@ export default class BattleScene extends Scene {
     );
     if (Input.Keyboard.JustDown(this.keys.space)) {
       if (this.farmerPlanting || this.plantingTarget || this.returnTarget) return;
-      if (this.livingPlantCount() > 0) this.setMessage("The pumpkin guards are alive and defending. The caveman cannot fight yet.");
+      if (this.livingPlantCount() > 0) this.setMessage("Your defensive plants are holding the lane. The farmer cannot attack yet.");
       else if (this.hasPlantedDefender) this.clubAttack();
-      else this.setMessage("Plant a pumpkin guard first. The emergency club is a backup defense.");
+      else this.setMessage("Plant a defensive blocker first. The emergency club is a backup defense.");
     }
   }
 
@@ -3997,8 +3996,8 @@ export default class BattleScene extends Scene {
       }
 
       shot.localX = resolveProjectileLaneStep({ localX: shot.localX, speed: shot.speed, deltaSeconds: dt });
-      // Keep every projectile in its plant's original lane. Aim follows the
-      // live target, while pineapple bombs switch to a vertical head drop.
+      // Keep every Studio projectile in its plant's original lane and follow
+      // the live target's authored impact anchor.
       if (shot.target && shot.target.alive && shot.target.row === shot.row &&
           Number.isFinite(shot.target.localX)) {
         shot.targetLocalX = Math.max(shot.startLocalX + 1, shot.target.localX);
@@ -4526,11 +4525,7 @@ export default class BattleScene extends Scene {
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     plant.alive = false; plant.view.destroy();
     if (plant.energyCounter) plant.energyCounter.destroy();
-    const defeatedMessages = {
-      mushroom: "An energy mushroom has been eaten!",
-      pumpkin: "The pumpkin guard has been destroyed!",
-    };
-    this.setMessage(defeatedMessages[plant.type] || "A plant has been destroyed!");
+    this.setMessage((plant.studioPlant?.name || plant.studioPlant?.nameAr || "A plant") + " has been destroyed!");
     this.updateEmergencyMode();
   }
 
@@ -4540,10 +4535,10 @@ export default class BattleScene extends Scene {
     const active = this.hasPlantedDefender && this.livingPlantCount() === 0;
     if (active && !this.emergencyMode) {
       this.emergencyMode = true;
-      this.setMessage("EMERGENCY! The last pumpkin guard has fallen. Move close and press SPACE to swing the club.");
+      this.setMessage("EMERGENCY! Your last defensive plant has fallen. Move close and press SPACE to swing the club.");
     } else if (!active && this.emergencyMode) {
       this.emergencyMode = false;
-      this.setMessage("A new pumpkin guard is planted. The caveman stops fighting; the plant defends again.");
+      this.setMessage("A defensive plant is back in place. The farmer stops fighting and returns to defense.");
     }
   }
 
