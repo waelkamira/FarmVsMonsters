@@ -10,7 +10,7 @@ export function createFxKitEffectDefinition(profile, channel, { height = 80, id 
  let source = null, mode = "burst", shape = "puff", count = 0, hex = 0xffffff;
  let size = [.25, .55], life = 360, speed = [30, 90], spread = [0, 360], gravity = 0;
  let alpha = [1, 0], grow = null, colorVar = 0, spreadX = 0, jitterY = 0;
- let driftX = 0, wobble = 6, depthOffset = 0, spin = false;
+ let driftX = 0, wobble = 0, depthOffset = 0, spin = false;
  const averageLife = (value, fallback) => {
   const values = range(value, fallback);
   return Math.round((Number(values[0]) + Number(values[1])) / 2);
