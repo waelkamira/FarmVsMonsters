@@ -161,6 +161,27 @@ test("Studio energy production creates an authored collectible; the energy cap i
   assert.doesNotMatch(production, /MUSHROOM_CONFIG/);
 });
 
+test("battle collection and inventory content comes only from Studio catalogs", () => {
+  const collectionStart = scene.indexOf("  renderCollectionMenu() {");
+  const collectionEnd = scene.indexOf("  openInventory() {", collectionStart);
+  const collection = scene.slice(collectionStart, collectionEnd);
+  const inventoryStart = scene.indexOf("  renderInventory() {");
+  const inventoryEnd = scene.indexOf("  openSettingsMenu() {", inventoryStart);
+  const inventory = scene.slice(inventoryStart, inventoryEnd);
+  assert.match(collection, /this\.studioPlants/);
+  assert.match(collection, /this\.studioMonsters/);
+  assert.doesNotMatch(collection, /Energy Mushroom|Monster 01|Pumpkin Guard|Hazelnut Level 1/);
+  assert.match(inventory, /const catalog = \(this\.studioPlants \|\| \[\]\)/);
+  assert.doesNotMatch(scene, /this\.inventorySelectedPlant = "mushroom"/);
+});
+
+test("plant rendering and projectile creation have no built-in plant implementation branches", () => {
+  const draw = scene.slice(scene.indexOf("  drawCatalogPlant("), scene.indexOf("  updatePlantIdleMotion("));
+  const thrower = scene.slice(scene.indexOf("  fireThorn(plant, target) {"), scene.indexOf("  effectIdsForPlantType(type) {"));
+  assert.match(draw, /drawStudioCatalogPlant/);
+  assert.doesNotMatch(draw + thrower, /mushroom|pumpkin|pineapple|hazelnut|mango|snow-thrower|PINEAPPLE_CONFIG|MUSHROOM_CONFIG/);
+});
+
 test("only Studio-authored defensive profiles stop monsters in their lane", () => {
   const updateMonsters = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  updateProjectiles(dt) {"));
   assert.match(updateMonsters, /selectLaneBlocker\(/);
