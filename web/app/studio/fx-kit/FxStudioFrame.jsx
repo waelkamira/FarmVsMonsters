@@ -66,8 +66,8 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (!imageResponse.ok) throw new Error("تعذر تحميل صورة الأصل.");
         const blob = await imageResponse.blob();
         const bitmap = await createImageBitmap(blob);
-        const columns = Math.max(1, Number(asset.columns) || 1);
-        const rows = Math.max(1, Number(asset.rows) || 1);
+        const columns = asset.spriteSheet ? Math.max(1, Number(asset.columns) || 1) : 1;
+        const rows = asset.spriteSheet ? Math.max(1, Number(asset.rows) || 1) : 1;
         const width = Math.floor(bitmap.width / columns);
         const height = Math.floor(bitmap.height / rows);
         if (!width || !height) throw new Error("أبعاد شبكة الإطارات غير صالحة.");
