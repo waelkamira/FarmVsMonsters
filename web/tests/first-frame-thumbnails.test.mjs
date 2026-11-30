@@ -42,7 +42,7 @@ test("plant and monster catalogs are clean and future entries must own unique so
 });
 
 test("player selection reads Studio-published and testing catalogs without built-in identity mappings", () => {
-  assert.match(game, /stage-encounter-config/);
+  assert.match(game, /api\/studio\/stage-encounters/);
   assert.doesNotMatch(game, /id: "mushroom"|id: "pineapple"|id: "pumpkin"/);
   assert.match(stageSelect, /studio-plant-catalog\.json/);
   assert.match(stageSelect, /api\/studio\/assets\?catalog=testing/);
