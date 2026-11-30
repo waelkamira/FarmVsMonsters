@@ -308,7 +308,8 @@ test("production deletion planning includes production-only shared assets", () =
 });
 
 test("publish rejects assets outside plant and monster catalogs", () => {
-  const publishIndex = assetsRoute.indexOf('if(operation!=="publish")');
+  const productionStart = assetsRoute.indexOf("const token=process.env.STUDIO_GITHUB_TOKEN");
+  const publishIndex = assetsRoute.indexOf('if(operation!=="publish")', productionStart);
   const publishBranch = assetsRoute.slice(publishIndex, publishIndex + 500);
   assert.match(publishBranch, /asset\.type!=="plant"&&asset\.type!=="monster"/);
 });
