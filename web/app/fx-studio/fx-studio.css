@@ -5,7 +5,7 @@
 .fx-standalone-head p{max-width:760px;margin:0;color:#bdc5b2;font-size:13px;line-height:1.8}
 .fx-standalone-head nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .fx-standalone-head nav a,.fx-standalone-head nav button{padding:9px 12px;border:1px solid rgba(220,190,125,.25);border-radius:9px;background:rgba(255,255,255,.05);color:#e9dfc5;text-decoration:none;font:inherit;font-size:12px;cursor:pointer}
-.fx-workflow-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.fx-workflow-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
 .fx-workflow-strip>div{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid rgba(220,190,125,.17);border-radius:11px;background:rgba(255,255,255,.035)}
 .fx-workflow-strip b{display:grid;place-items:center;width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:#405b37;color:#f5e7c6;font-size:12px}
 .fx-workflow-strip span{font-size:12px;font-weight:800;color:#d9dfc9}
@@ -88,3 +88,10 @@
 .fx-projectile-save{justify-self:start;padding:12px 18px}
 .fx-projectile-message{margin:0;padding:9px 12px;border-radius:8px;background:rgba(92,132,72,.16);color:#d9edc9!important}
 @media(max-width:760px){.fx-projectile-anchor{grid-template-columns:1fr}.fx-projectile-controls{grid-template-columns:1fr}.fx-projectile-character{min-height:190px}}
+
+.fx-effect-library-step{display:grid;gap:10px;min-width:0}
+.fx-effect-library-step>div:first-child{padding:12px 14px;border:1px solid rgba(220,190,125,.18);border-radius:12px;background:rgba(255,255,255,.035)}
+.fx-effect-library-step>div:first-child small{color:#d8b96f;font-size:10px;font-weight:900;letter-spacing:.1em}
+.fx-effect-library-step>div:first-child h2{margin:5px 0;color:#f5e8c9;font-size:17px}
+.fx-effect-library-step>div:first-child p{margin:0;color:#bdc5b2;font-size:12px;line-height:1.7}
+@media(max-width:1050px){.fx-workflow-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
