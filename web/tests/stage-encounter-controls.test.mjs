@@ -146,7 +146,7 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(selection,/fetch\("\/api\/studio\/session"/);
  assert.match(read("app/game/page.js"),/fetch\("\/api\/studio\/session"/);
  assert.match(read("app/game/page.js"),/blockStudioPlaytest/);
- assert.match(selection,/const publishedStage = configuredStage\?\.published === true && configuredStage\?\.plantsConfigured === true/);
+ assert.doesNotMatch(selection,/const publishedStage/);
  assert.match(selection,/const safeUnlocked = useStageRoster/);
  assert.match(selection,/\? \[\.\.\.new Set\(stageUnlockedIds\)\]/);
  assert.match(selection,/entry\.unlocked !== false/);
@@ -154,8 +154,8 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(selection,/plant\.required && !studioPlaytest/);
  assert.match(selection,/studioPlaytest \? "&studioPlaytest=1" : ""/);
  assert.match(battle,/get\("studioPlaytest"\) === "1"/);
- assert.match(battle,/this\.isStudioPlaytest \|\| PLAYTEST_ALL_PLANTS \|\| unlocked\.has\(type\)/);
- assert.match(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !PLAYTEST_ALL_PLANTS && !studioPlant/);
+ assert.match(battle,/this\.isStudioPlaytest \|\| unlocked\.has\(type\)/);
+ assert.match(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
  assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
  assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
@@ -306,7 +306,7 @@ test("release submission requires production-ready plant and monster catalog ent
 test("a configured stage unlock flag bypasses campaign progression only for plants assigned and unlocked in that stage",()=>{
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/if \(this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)\)/);
- assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !PLAYTEST_ALL_PLANTS/);
+ assert.match(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest/);
  assert.match(battle,/stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)/);
 });
 
