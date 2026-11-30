@@ -295,8 +295,6 @@ export default class BattleScene extends Scene {
     this.events.once("shutdown", () => { this.ambientFx?.destroy(); this.ambientFx = null; });
     // Uploaded 3×3 plant/monster sheets are cropped using source dimensions,
     // exactly like Mango: nine named Phaser frames, with no assumed cell size.
-    this.registerThreeByThreeSheet("mango-level-1");
-    this.registerThreeByThreeSheet("snow-thrower-level-1");
     const publishedStudioPlants = this.cache.json.get("studio-published-catalog")?.plants || [];
     const testCatalog = this.cache.json.get("studio-test-catalog") || {};
     const testStudioPlants = Array.isArray(testCatalog.plants) ? testCatalog.plants : Array.isArray(testCatalog.assets)
@@ -470,18 +468,6 @@ export default class BattleScene extends Scene {
         }
       }
       registerCharacterStateAnimations(monster, "monster");
-    }
-    if (this.textures.exists("snow-thrower-level-1") && !this.anims.exists("snow-thrower-level-1-throw")) {
-      const available = Object.keys(this.textures.get("snow-thrower-level-1").frames).filter((name) => name !== "__BASE").length;
-      if (available >= 9) {
-        this.anims.create({
-          key: "snow-thrower-level-1-throw",
-          frames: this.anims.generateFrameNumbers("snow-thrower-level-1", { start: 0, end: 8 }),
-          // Shorten the throw animation by 200ms (750ms → 550ms).
-          frameRate: 16.36,
-          repeat: 0
-        });
-      }
     }
     // Client-local deterministic seed for reproducible development sessions only.
     // The authoritative server must issue and retain its own seed per game session.
@@ -1087,7 +1073,7 @@ export default class BattleScene extends Scene {
     // Preserve the frame-fit scale; applying 0.95 as an absolute scale here
     // would enlarge 341–418px source frames to nearly their original size.
     icon.setScale(iconScale * 0.95 * 0.95);
-    const cost = this.add.text(0, 26.4, locked ? "🔒" : "🍄" + costLabel, {
+    const cost = this.add.text(0, 26.4, locked ? "🔒" : "✦" + costLabel, {
       fontFamily: "Arial", fontSize: "13px", color: "#315b32", fontStyle: "bold",
       stroke: "#f5fff0", strokeThickness: 1, resolution: 2, align: "center"
     }).setOrigin(0.5).setScale(0.855);
