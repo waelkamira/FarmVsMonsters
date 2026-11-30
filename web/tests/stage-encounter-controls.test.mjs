@@ -1,4 +1,4 @@
-import {resolveWaveSpawnStep, resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
+import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -76,18 +76,30 @@ test("all configured stages can finish directly after their final wave",()=>{
 });
 
 
-test("configured stages support up to ten waves in the shared spawn simulation",()=>{
- const step=resolveWaveSpawnStep({wave:6,totalWaves:10,waveSize:2,spawnedThisWave:0,intermissionMs:0,spawnTimerMs:0,spawnIntervalMs:900,deltaMs:16});
- assert.equal(step.shouldSpawn,true);
- assert.equal(step.spawnedThisWave,1);
+test("configured stages support ten waves through Studio group schedules",()=>{
+ const groups=[
+  {wave:6,count:2,firstSpawnDelayMs:0,spawnIntervalMs:900},
+  {wave:10,count:1,firstSpawnDelayMs:300,spawnIntervalMs:500}
+ ];
+ assert.equal(findNextConfiguredMonsterWave(groups,1,10),6);
+ assert.equal(findNextConfiguredMonsterWave(groups,7,10),10);
+ const step=resolveStageMonsterGroupSpawnStep({
+  groups:[groups[0]],
+  progress:[{spawned:0}],
+  elapsedMs:0,
+  deltaMs:16
+ });
+ assert.equal(step.dueSpawns.length,1);
+ assert.equal(step.dueSpawns[0].groupIndex,0);
 });
 
 test("configured first-spawn delays are measured from the beginning of each wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\)/);
+ assert.doesNotMatch(battle,/spawnTimer|firstStageMonster/);
  assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
  assert.match(battle,/stageWaveElapsedMs = 0/);
  assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
  assert.match(battle,/spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
 
