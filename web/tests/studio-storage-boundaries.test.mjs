@@ -326,6 +326,9 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
+  assert.match(syncScript, /effectAnchors: asset\?\.effectAnchors/);
+  assert.match(syncScript, /projectileImpactAnchor: asset\?\.projectileImpactAnchor/);
+  assert.match(syncScript, /createStudioCatalogRecord/);
   assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
 });
 
