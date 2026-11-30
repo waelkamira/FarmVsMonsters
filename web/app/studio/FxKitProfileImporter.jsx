@@ -25,7 +25,27 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
     item.status !== "archived" && item.path
   ), [assets, asset.id]);
   const profileIds = Object.keys(profilesData?.profiles || {});
+  const sourceProfile = profilesData?.profiles?.[profileId] || null;
+  const selectedPart = candidates.find((item) => item.id === partAssetId) || null;
   const projectilePlant = asset.type === "plant" && asset.combat?.mode === "projectile";
+  const preview = useMemo(() => {
+    if (!sourceProfile || !partAssetId) return { rig: null, error: "" };
+    try {
+      return {
+        rig: convertFxKitProfileToSkeletalRig({
+          partAssetId,
+          canvas: { width: Number(width), height: Number(height) },
+          frame: Number(frame),
+          profile: sourceProfile,
+          attackPreset,
+          muzzle: projectilePlant ? { x: Number(muzzleX), y: Number(muzzleY) } : null
+        }),
+        error: ""
+      };
+    } catch (error) {
+      return { rig: null, error: error.message || "تعذر إنشاء معاينة الحركة." };
+    }
+  }, [sourceProfile, partAssetId, width, height, frame, attackPreset, projectilePlant, muzzleX, muzzleY]);
   const hasExistingRig = Boolean(asset.rigProfile);
 
   async function loadProfiles(file) {
@@ -36,7 +56,7 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (!parsed || typeof parsed.profiles !== "object" || Array.isArray(parsed.profiles)) {
+      if (!parsed || typeof parsed.profiles !== "object" || Array.isArray(parsed.profiles) || !Object.keys(parsed.profiles).length || Object.values(parsed.profiles).some((profile) => !profile || typeof profile !== "object" || Array.isArray(profile))) {
         throw new Error("ملف JSON لا يحتوي على profiles صالح.");
       }
       setProfilesData(parsed);
@@ -57,14 +77,8 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
     setBusy(true);
     setMessage("");
     try {
-      const rigProfile = convertFxKitProfileToSkeletalRig({
-        partAssetId,
-        canvas: { width: Number(width), height: Number(height) },
-        frame: Number(frame),
-        profile: source,
-        attackPreset,
-        muzzle: projectilePlant ? { x: Number(muzzleX), y: Number(muzzleY) } : null
-      });
+      if (!preview.rig) throw new Error(preview.error || "لا توجد معاينة صالحة للحفظ.");
+      const rigProfile = preview.rig;
       const form = new FormData();
       form.set("id", asset.id);
       form.set("type", asset.type);
@@ -102,7 +116,7 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
         <option value="">اختر أصلاً مستقلاً</option>
         {candidates.map((item) => <option key={item.id} value={item.id}>{item.name || item.id} · {item.id}</option>)}
       </select></label>
-      <label>إطار الصورة<input type="number" min="0" max="10000" value={frame} onChange={(event) => setFrame(event.target.value)} /></label>
+      <label>إطار الصورة<input type="number" min="0" max={Math.max(0, Number(selectedPart?.frameCount || 1) - 1)} value={frame} onChange={(event) => setFrame(event.target.value)} /></label>
       <label>عرض لوحة الحركة<input type="number" min="1" max="4096" value={width} onChange={(event) => setWidth(event.target.value)} /></label>
       <label>ارتفاع لوحة الحركة<input type="number" min="1" max="4096" value={height} onChange={(event) => setHeight(event.target.value)} /></label>
       <label>نمط الهجوم<select value={attackPreset} onChange={(event) => setAttackPreset(event.target.value)}>
@@ -113,9 +127,18 @@ export default function FxKitProfileImporter({ asset, assets = [], onSaved }) {
         <label>نقطة إطلاق المقذوف Y<input type="number" min="0" max={Number(height) || 4096} value={muzzleY} onChange={(event) => setMuzzleY(event.target.value)} /></label>
       </>}
     </div>
+    {preview.error && <p className="studio-message" role="alert">{preview.error}</p>}
+    {preview.rig && <div className="studio-detail-panel" aria-live="polite">
+      <h3>معاينة التحويل</h3>
+      <p className="studio-detail-muted">تم إنشاء {preview.rig.bones.length} عظم و{preview.rig.attachments.length} نقطة تثبيت.</p>
+      <div className="studio-detail-grid">
+        {preview.rig.clips.map((clip) => <div key={clip.id}><b>{clip.name}</b><span> · {clip.durationMs} ms · {clip.tracks[0]?.keyframes.length || 0} مفاتيح</span></div>)}
+      </div>
+      {projectilePlant && <p className="studio-detail-muted">نقطة إطلاق المقذوف: X {muzzleX} / Y {muzzleY}</p>}
+    </div>}
     {hasExistingRig && <label className="studio-detail-muted"><input type="checkbox" checked={replaceConfirmed} onChange={(event) => setReplaceConfirmed(event.target.checked)} /> استبدال الهيكل المحفوظ حالياً لهذا الأصل.</label>}
     {!candidates.length && <p className="studio-detail-muted">لا توجد صور أخرى مسجلة يمكن ربطها بهذا الهيكل. أضف صورة جزء مستقلة أولاً.</p>}
-    <button type="button" disabled={busy || !profilesFile || !profileIds.length || !partAssetId || (hasExistingRig && !replaceConfirmed)} onClick={saveProfile}>
+    <button type="button" disabled={busy || !profilesFile || !profileIds.length || !partAssetId || !preview.rig || (hasExistingRig && !replaceConfirmed)} onClick={saveProfile}>
       {busy ? "جارٍ التحويل والحفظ…" : "تحويل وحفظ ملف الحركة"}
     </button>
     {message && <p className="studio-detail-muted" role="status">{message}</p>}
