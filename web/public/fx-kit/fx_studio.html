@@ -576,6 +576,7 @@ const BASE = {
     trail: { enabled: false, rate: 30, color: "#ffffff", size: [0.015, 0.035], life: [200, 420], alpha: [0.6, 0] },
     impact: { enabled: true, type: "puff", count: 8, color: "#cdb88f", size: [0.03, 0.07], life: [250, 500], speed: 0.5 } },
   hit: { flashColor: "#ff7070", flash: 120, shake: 0.01, knockback: 1, deathPuff: 10, deathColor: "#d8d8d8" },
+  rig: { enabled: false, color: "#49382b", hipY: 0.54, hipSpread: 0.11, stride: 0.12, lift: 0.055, upperLength: 0.25, lowerLength: 0.27, thickness: 5, footWidth: 0.12 },
   muzzle: null,
 };
 // per-kind defaults: foot = characters, cart = wheeled machines, heavy = big walkers
@@ -721,8 +722,9 @@ class Unit {
     this.phase = Math.random() * 6.28; this.lastStep = 0; this.mode = "move"; this.t = 0; this.fired = false; this.off = { ...NEUTRAL };
     this.flash = 0; this.hitT = 0; this.spring = new Spring(); this.wasMoving = false; this.dustR = new Rate(); this.smokeR = new Rate();
     this.shadow = scene.add.ellipse(0, 0, cfg.width * this.scale * 0.8, cfg.height * this.scale * 0.14, 0x000000, 0.25);
+    this.rigGraphics = scene.add.graphics();
     this.body = scene.add.image(0, 0, this.atlas, cfg.frame).setOrigin(cfg.pivot.x, 1).setScale(this.scale);
-    this.container = scene.add.container(x, y, [this.shadow, this.body]).setScale(this.dir, 1).setDepth(y);
+    this.container = scene.add.container(x, y, [this.shadow, this.rigGraphics, this.body]).setScale(this.dir, 1).setDepth(y);
     this.setProfile({});
   }
   /** apply (partial) profile overrides live; also (re)registers a custom projectile image */
@@ -788,7 +790,28 @@ class Unit {
     this.off = { x: o.x, y: o.y, r: o.r, sx: o.sx * (1 + sq * 0.6), sy: o.sy * (1 - sq) };
     this.body.setPosition(this.off.x * H, this.off.y * H).setRotation((this.off.r * Math.PI) / 180).setScale(S * this.off.sx, S * this.off.sy);
     if (this.flash > 0) { this.flash -= dt; this.body.setTint(hex(P.hit.flashColor)); if (this.flash <= 0) this.body.clearTint(); }
+    this.drawLegRig();
     if (!this.dead) this._emit(dt, sf, ctx);
+  }
+  drawLegRig() {
+    const R = this.profile.rig, g = this.rigGraphics;
+    g.clear();
+    if (!R?.enabled || this.mode !== "move" || this.dead) return;
+    const w = this.cfg.width * this.scale, h = this.cfg.height * this.scale;
+    const hipY = -h * R.hipY, spread = w * R.hipSpread, stride = w * R.stride, lift = h * R.lift;
+    const color = parseInt(String(R.color || "#49382b").replace("#", ""), 16);
+    for (let side = 0; side < 2; side += 1) {
+      const phase = this.phase + side * Math.PI, swing = Math.sin(phase), rise = Math.max(0, Math.cos(phase));
+      const hipX = side ? spread : -spread, footX = swing * stride, footY = -rise * lift;
+      const kneeX = hipX * 0.42 + footX * 0.58 + (side ? 1 : -1) * w * 0.025;
+      const kneeY = hipY * 0.48 - h * 0.055 + footY * 0.28;
+      const ankleX = footX, ankleY = footY - 2 * this.scale;
+      const alpha = side ? 0.72 : 1;
+      g.lineStyle(Math.max(1, R.thickness * this.scale), color, alpha);
+      g.beginPath(); g.moveTo(hipX, hipY); g.lineTo(kneeX, kneeY); g.lineTo(ankleX, ankleY); g.strokePath();
+      g.fillStyle(color, alpha); g.fillCircle(hipX, hipY, Math.max(2, 3 * this.scale)); g.fillCircle(kneeX, kneeY, Math.max(2, 3 * this.scale)); g.fillCircle(ankleX, ankleY, Math.max(2, 2.5 * this.scale));
+      g.lineStyle(Math.max(1, R.thickness * this.scale * 0.8), color, alpha); g.beginPath(); g.moveTo(ankleX, ankleY); g.lineTo(ankleX + (this.dir > 0 ? 1 : -1) * w * R.footWidth, ankleY); g.strokePath();
+    }
   }
   _step(ctx) {
     const P = this.profile; if (P.move.stepShake) this.scene.cameras.main.shake(90, P.move.stepShake);
@@ -836,6 +859,7 @@ function __boot() {
   const FX = (p) => [C(p + ".enabled", "تفعيل"), SEL(p + ".type", "النوع", [["puff", "سحابة"], ["spark", "شرر"], ["splash", "رذاذ"], ["flash", "وميض"]]), R(p + ".count", "العدد", 0, 30, 1), K(p + ".color", "اللون"), R(p + ".size.0", "الحجم الأدنى", 0.005, 0.2, 0.005), R(p + ".size.1", "الحجم الأعلى", 0.005, 0.2, 0.005), R(p + ".life.0", "العمر الأدنى (ms)", 50, 1500, 10), R(p + ".life.1", "العمر الأعلى (ms)", 50, 1500, 10), R(p + ".speed", "السرعة", 0, 2, 0.05)];
   const SCHEMA = [
     { title: "الحركة والانضغاط", help: "يضبط إيقاع حركة الجسم أثناء الوقوف والمشي والانطلاق والتوقف. إذا كانت للشخصية إطارات مشي منفصلة، شغّل محاكاة المشي لمزامنتها مع حركة الجسم.", open: true, items: [R("move.speed", "سرعة الخطوة", 1, 25, 0.5), R("move.bob", "ارتفاع الارتداد", 0, 0.06, 0.001), R("move.tilt", "ميلان جانبي", 0, 12, 0.1), R("move.squash", "انضغاط مع كل خطوة", 0, 0.12, 0.002), R("move.stretch", "تمدد عمودي", 0, 0.1, 0.002), R("move.lean", "ميل للأمام", 0, 12, 0.1), R("move.shake", "اهتزاز", 0, 2, 0.05), R("move.idleAmp", "قوة حركة الوقوف", 0, 1, 0.05), R("move.refSpeed", "السرعة المرجعية (px/s)", 20, 200, 5), R("move.startSquash", "انضغاط عند الانطلاق", 0, 0.3, 0.005), R("move.stopSquash", "تمدد عند التوقف", 0, 0.3, 0.005), R("move.fireSquash", "انضغاط عند الإطلاق", 0, 0.3, 0.005), R("move.stepShake", "اهتزاز الشاشة مع الخطوة", 0, 0.01, 0.0005)] },
+    { title: "الهيكل العظمي للأرجل", help: "وضع تجريبي لشخصيات الجذع المنفصل أو التي لا تحتوي أرجل مرسومة. يرسم فخذين وساقين بمفاصل متحركة فوق المعاينة؛ لا يقطع صورة الشخصية أو يشوّهها. عطّله إذا كانت الأرجل موجودة داخل ملف الصورة.", open: false, items: [C("rig.enabled", "تفعيل رسم الأرجل المفصلية"), K("rig.color", "لون العظام"), R("rig.hipY", "ارتفاع مفصل الورك", 0.35, 0.75, 0.01), R("rig.hipSpread", "المسافة بين الوركين", 0.04, 0.24, 0.005), R("rig.stride", "طول الخطوة", 0.02, 0.24, 0.005), R("rig.lift", "ارتفاع القدم", 0, 0.16, 0.005), R("rig.thickness", "سماكة الأطراف", 1, 12, 0.5), R("rig.footWidth", "طول القدم", 0.04, 0.24, 0.005)] },
     { title: "الغبار أسفل الوحدة", help: "يتحكم بالغبار الذي يظهر عند القدمين أو أسفل المركبة. اسحب علامة «غبار» في المعاينة لتغيير نقطة خروجه، واستخدم خيار عكس الجهة لجعل الغبار يتطاير للأمام.", open: true, items: [C("dust.enabled", "تفعيل الغبار"), R("dust.rate", "الكمية (جزيء/ثانية)", 0, 60, 1), R("dust.stepBurst", "دفعة عند كل خطوة", 0, 10, 1), R("dust.size.0", "الحجم الأدنى", 0.01, 0.3, 0.005), R("dust.size.1", "الحجم الأعلى", 0.01, 0.3, 0.005), R("dust.grow", "نسبة التكبّر", 1, 5, 0.1), R("dust.life.0", "العمر الأدنى (ms)", 100, 2000, 10), R("dust.life.1", "العمر الأعلى (ms)", 100, 2000, 10), K("dust.color", "اللون"), R("dust.colorVar", "تباين اللون", 0, 0.5, 0.01), R("dust.alpha.0", "الشفافية في البداية", 0, 1, 0.05), R("dust.alpha.1", "الشفافية في النهاية", 0, 1, 0.05), R("dust.spread", "عرض الانتشار", 0, 1.4, 0.02), R("dust.ay", "ارتفاع نقطة الخروج (يغطي القدمين)", 0.8, 1.05, 0.005), R("dust.drift", "السحب للخلف", 0, 1.5, 0.02), R("dust.rise", "الصعود", 0, 0.8, 0.01), C("dust.reverse", "عكس جهة انتشار الغبار"), C("dust.front", "أمام القدمين (يخفيهما)")] },
     { title: "الدخان (من الآلة)", help: "يُستخدم للمحركات أو الشخصيات التي تطلق دخاناً باستمرار. أضف نقاط خروج متعددة واسحب كل نقطة على الشخصية؛ يمكن عكس اتجاه الدخان بشكل مستقل عن الغبار.", open: false, items: [C("smoke.enabled", "تفعيل الدخان"), { t: "smokecolors" }, R("smoke.rate", "الكمية (جزيء/ثانية)", 0, 40, 0.5), R("smoke.idleFactor", "الدخان أثناء الوقوف", 0, 1, 0.05), R("smoke.size.0", "الحجم الأدنى", 0.01, 0.3, 0.005), R("smoke.size.1", "الحجم الأعلى", 0.01, 0.3, 0.005), R("smoke.grow", "نسبة التكبّر", 1, 8, 0.1), R("smoke.life.0", "العمر الأدنى (ms)", 200, 3000, 20), R("smoke.life.1", "العمر الأعلى (ms)", 200, 3000, 20), R("smoke.rise", "الصعود", 0, 1, 0.02), R("smoke.drift", "السحب للخلف", 0, 1, 0.02), R("smoke.wobble", "التموّج", 0, 0.3, 0.005), R("smoke.jitter", "عشوائية مكان الخروج", 0, 0.3, 0.005), K("smoke.color", "اللون"), R("smoke.colorVar", "تباين اللون", 0, 0.5, 0.01), R("smoke.alpha.0", "الشفافية في البداية", 0, 1, 0.05), R("smoke.alpha.1", "الشفافية في النهاية", 0, 1, 0.05), C("smoke.reverse", "عكس جهة انتشار الدخان"), C("smoke.behind", "خلف الوحدة"), { t: "emitters" }] },
     { title: "الهجوم", help: "اختر طريقة أداء الهجوم. القالب يحدد شكل الحركة وسرعتها وقوتها، بينما يحدد نوع الهجوم إن كان سيستخدم مقذوفاً أو ضربة قريبة.", open: false, items: [SEL("attack.preset", "نمط الحركة", [["", "الافتراضي للوحدة"], ["lob", "قذف قوسي"], ["shoot", "إطلاق مباشر"], ["thrust", "طعن"], ["whip", "سوط"], ["swing", "تأرجح"], ["smash", "ضرب ثقيل"], ["ram", "اندفاع"]]), SEL("attack.role", "نوع الهجوم", [["", "الافتراضي للوحدة"], ["ranged", "مقذوف"], ["melee", "قريب (بدون مقذوف)"]]), R("attack.power", "قوة الحركة", 0, 2.5, 0.05), R("attack.durScale", "سرعة الهجوم (المدة ×)", 0.5, 2, 0.05), R("attack.shake", "اهتزاز الشاشة", 0, 0.02, 0.001)] },
@@ -914,6 +938,14 @@ function __boot() {
   }
   const OPTION_HELP = {
     "move.speed":"سرعة تكرار دورة الخطوة؛ ارفعها لتصبح خطوات الشخصية أسرع.",
+    "rig.enabled":"أظهر ساقين مرسومتين بمفاصل متحركة في المعاينة. هذا الوضع مخصص لشخصيات الجذع المنفصل ولا يعدّل بكسلات صورة الشخصية الأصلية.",
+    "rig.color":"لون خطوط الفخذ والساق والمفاصل.",
+    "rig.hipY":"موضع مفصل الورك نسبة إلى ارتفاع الشخصية؛ القيمة الأكبر تضع الورك أعلى.",
+    "rig.hipSpread":"المسافة الأفقية بين مفصلي الورك.",
+    "rig.stride":"المسافة الأفقية التي تتحرك بها القدم في كل خطوة.",
+    "rig.lift":"أقصى ارتفاع ترتفع إليه القدم أثناء التأرجح.",
+    "rig.thickness":"سماكة خطوط الفخذ والساق.",
+    "rig.footWidth":"طول خط القدم المرسوم.",
     "move.bob":"مقدار صعود وهبوط الجسم مع كل خطوة.",
     "move.tilt":"زاوية ميل الجسم يميناً ويساراً أثناء المشي.",
     "move.squash":"مقدار انضغاط الجسم أفقياً وتمددِه مع تبديل الخطوات.",
