@@ -3401,7 +3401,35 @@ export default class BattleScene extends Scene {
     if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
     if (this.anims.exists(animationKey)) {
       const currentKey = sprite.anims.currentAnim?.key;
-      if (force || currentKey !== animationKey || !sprite.anims.isPlaying) sprite.play(animationKey);
+      const startAnimation = force || currentKey !== animationKey || !sprite.anims.isPlaying;
+      if (startAnimation) {
+        sprite.play(animationKey);
+        if (key === "monster-01-bite") {
+          const attackTuning = resolveFxKitAttackRuntime(monster.studioMonster.fxProfile?.profile);
+          const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
+          if (attackTuning.durationMs && baseAnimationDuration > 0) {
+            sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
+          }
+          if (Array.isArray(attackTuning.keys) && attackTuning.keys.length > 1 && attackTuning.durationMs) {
+            const base = { x: sprite.x, y: sprite.y, rotation: sprite.rotation, scaleX: sprite.scaleX, scaleY: sprite.scaleY };
+            const referenceHeight = Math.max(32, Number(sprite.displayHeight) || Number(sprite.height) || 100);
+            this.tweens.addCounter({
+              from: 0, to: 1, duration: attackTuning.durationMs, ease: "Linear",
+              onUpdate: (tween) => {
+                if (!sprite.active) return;
+                const pose = scalePose(sampleKeys(attackTuning.keys, tween.getValue()), attackTuning.power);
+                sprite.setPosition(base.x + pose.x * referenceHeight, base.y + pose.y * referenceHeight);
+                sprite.setRotation(base.rotation + pose.r * Math.PI / 180);
+                sprite.setScale(base.scaleX * pose.sx, base.scaleY * pose.sy);
+              },
+              onComplete: () => {
+                if (sprite.active) sprite.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+              }
+            });
+          }
+          sprite.once("animationcomplete", () => { if (sprite.anims) sprite.anims.timeScale = 1; });
+        }
+      }
     } else if (action === "move" && this.anims.exists("studio-monster-" + monster.studioMonster.id + "-idle")) {
       sprite.play("studio-monster-" + monster.studioMonster.id + "-idle");
     } else if (action === "idle" && monster.studioMonster.spriteSheet && monster.studioMonster.frameCount > 1) {
