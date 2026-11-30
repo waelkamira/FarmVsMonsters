@@ -222,7 +222,7 @@ test("ordinary waves use the generic monster combat baseline", () => {
 });
 
 test("monster artwork is provided by Studio without a Monster 01 asset fallback", () => {
-  assert.doesNotMatch(scene, /\\/assets\\/characters\\/monsters\\/01\\/01\\.png/);
+  assert.equal(scene.includes("/assets/characters/monsters/01/01.png"), false);
   assert.match(scene, /studioMonster\\.flipX/);
   for (const retiredId of [String.fromCharCode(104,121,101,110,97), String.fromCharCode(99,97,118,101,45,98,114,117,116,101), String.fromCharCode(100,117,115,116,45,115,107,105,116,116,101,114), String.fromCharCode(115,116,111,110,101,104,105,100,101), String.fromCharCode(97,108,112,104,97,45,98,114,117,116,101)]) assert.equal(scene.includes(retiredId), false);
 });
