@@ -1,3 +1,4 @@
+import { transitionMonsterStage, isTestRecordValidFor } from "./monsterLifecycle.mjs";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SUFFIX = /^[a-f0-9]{8}$/;
 
@@ -13,6 +14,26 @@ export function createStudioReleaseBranchName(plantId, suffix) {
   return "studio/release/" + plantId + "-" + suffix;
 }
 
+function publishMonsterLifecycle(asset, timestamp) {
+  if (asset?.type !== "monster") return asset;
+  const production = asset.monsterProductionProfile;
+  const lifecycle = production?.lifecycle;
+  if (lifecycle?.stage !== "ready-to-publish") return asset;
+  const config = {
+    path: asset.path,
+    singleImageProfile: asset.singleImageProfile || null,
+    monsterProfile: asset.monsterProfile || null,
+    combat: asset.combat || null,
+    monsterBehavior: production.behavior || asset.monsterBehavior || {},
+    stateAnimations: asset.stateAnimations || {},
+    fxProfile: asset.fxProfile || null
+  };
+  if (!isTestRecordValidFor(lifecycle.testRecord, config)) {
+    return { ...asset, status: "approved", productionReleaseBlocked: true };
+  }
+  const next = transitionMonsterStage(lifecycle, "published", { config, now: timestamp || new Date().toISOString() });
+  return { ...asset, monsterProductionProfile: { ...production, lifecycle: next }, status: "published", productionReleaseBlocked: false };
+}
 export function resolveStudioReleaseAsset(asset, pullRequest) {
   if (!asset?.releaseRequest?.number) return asset;
   if (asset.releaseRequest.operation === "delete") {
@@ -20,9 +41,10 @@ export function resolveStudioReleaseAsset(asset, pullRequest) {
     if (pullRequest?.state === "open") return { ...asset, status: "approved", releaseRequest: { ...asset.releaseRequest, state: "open" } };
     return { ...asset, status: "published", releaseRequest: null };
   }
-  if (!pullRequest) return { ...asset, status: "testing", releaseRequest: null };
+  if (!pullRequest) return { ...asset, status: asset.type === "monster" && asset.monsterProductionProfile?.lifecycle?.stage === "ready-to-publish" ? "approved" : "testing", releaseRequest: null };
   if (pullRequest.merged) {
-    return { ...asset, status: "published", publishedAt: pullRequest.mergedAt || asset.publishedAt, releaseRequest: { ...asset.releaseRequest, state: "merged" } };
+    const published = publishMonsterLifecycle(asset, pullRequest.mergedAt || new Date().toISOString());
+    return { ...published, status: published.productionReleaseBlocked ? "approved" : "published", publishedAt: pullRequest.mergedAt || asset.publishedAt, releaseRequest: { ...asset.releaseRequest, state: "merged" } };
   }
   if (pullRequest.state === "open") {
     return { ...asset, status: "approved", releaseRequest: { ...asset.releaseRequest, state: "open" } };
