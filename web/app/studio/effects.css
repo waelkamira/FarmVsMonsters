@@ -181,3 +181,17 @@
 .fx-character-bound-preview{width:min(100%,520px);margin:0 auto}
 .fx-character-bound-preview .studio-character-effect-preview{display:block;width:100%;max-width:360px;height:auto;margin:0 auto;border:1px solid rgba(190,214,145,.24);border-radius:12px;background:#17251a}
 .fx-character-bound-preview>small{color:#cdbb92;line-height:1.7}
+
+
+/* Compact searchable effect browser: keep the detail page from becoming an endless wall. */
+.fx-browser-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:12px 0 10px}
+.fx-search-label{display:grid;gap:6px;flex:1 1 260px;color:#e8e2cc;font-size:12px;font-weight:800}
+.fx-search-label input{box-sizing:border-box;width:100%;min-height:42px;padding:9px 13px;border:1px solid rgba(181,215,123,.32);border-radius:10px;background:#111a14;color:#fff4d6;font:inherit}
+.fx-browser-toolbar>span{flex:0 0 auto;color:#cdbb92;font-size:12px}
+.fx-browser-scroll{max-height:520px;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 10px 3px;border:1px solid rgba(190,214,145,.2);border-radius:13px;background:rgba(0,0,0,.12);scrollbar-width:thin;scrollbar-color:#9bb96c #172219}
+.fx-browser-scroll::-webkit-scrollbar{width:11px}
+.fx-browser-scroll::-webkit-scrollbar-track{background:#172219;border-radius:12px}
+.fx-browser-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c8df91,#6c9149);border:2px solid #172219;border-radius:12px}
+.fx-browser-scroll .fx-grid{padding:5px}
+.fx-empty-search{margin:12px;padding:18px;text-align:center;color:#d7c89f;border:1px dashed rgba(190,214,145,.24);border-radius:10px}
+@media(max-width:560px){.fx-browser-toolbar{align-items:stretch;flex-direction:column}.fx-browser-toolbar>span{align-self:flex-start}.fx-browser-scroll{max-height:420px}}

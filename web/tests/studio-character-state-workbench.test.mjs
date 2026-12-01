@@ -143,3 +143,34 @@ test("expandable movement-state panel defines seven monster and four plant defau
   assert.match(versions, /animationStates: copyJson\(asset\.animationStates\)/);
   assert.match(versions, /animationStates: copyJson\(target\.animationStates\)/);
 });
+
+
+test("asset animation panel previews movement sheets and explicitly saves per-character clip settings", () => {
+  const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../app/studio/assets/[id]/animation-states.css", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
+  const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(panel, /شاشة معاينة الحركات الأساسية/);
+  assert.match(panel, /AnimationPreview/);
+  assert.match(panel, /حفظ إعدادات الحركات/);
+  assert.match(panel, /method:"PATCH"/);
+  assert.match(panel, /سرعة الحركة/);
+  assert.match(panel, /تكرار مستمر/);
+  assert.match(route, /export async function PATCH/);
+  assert.match(route, /fps/);
+  assert.match(route, /createStudioAssetRevision/);
+  assert.match(styles, /\.studio-animation-preview-stage/);
+  assert.match(styles, /\.studio-animation-state-list\{max-height:640px;overflow-y:auto/);
+  assert.match(battle, /Array\.isArray\(asset\?\.animationStates\)/);
+  assert.match(battle, /hasDeathAnimation/);
+});
+
+test("effect assignment browser has a searchable list constrained by a visible scrollbar", () => {
+  const picker = readFileSync(new URL("../app/studio/EffectPicker.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../app/studio/effects.css", import.meta.url), "utf8");
+  assert.match(picker, /بحث في التأثيرات/);
+  assert.match(picker, /fx-browser-scroll/);
+  assert.match(picker, /normalizedSearch/);
+  assert.match(styles, /\.fx-browser-scroll\{max-height:520px;overflow-y:auto/);
+  assert.match(styles, /::-webkit-scrollbar-thumb/);
+});
