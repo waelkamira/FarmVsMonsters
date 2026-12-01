@@ -444,6 +444,20 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   }
 
   // ---------- save ----------
+  function exportRigJson() {
+    if(!draft) return;
+    try {
+      const profile=createSkeletalRigProfile(draft);
+      const blob=new Blob([JSON.stringify(profile,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;link.download=(owner?.id||"character")+".rig.json";
+      document.body.appendChild(link);link.click();link.remove();
+      URL.revokeObjectURL(url);
+      setMessage("تم تصدير ملف JSON للهيكل.");
+    } catch(error) { setMessage("تعذر تصدير JSON: "+error.message); }
+  }
+
   async function save() {
     if (!owner || !draft) return;
     let profile;
@@ -500,6 +514,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
         <button type="button" className={mode === "setup" ? "on" : ""} onClick={() => { setMode("setup"); setPlaying(false); }}>الهيكل (Setup)</button>
       </div>
       <button type="button" className="rig-primary" disabled={busy || !draft || Boolean(validation.error) || !dirty} onClick={save}>{busy ? "…" : "حفظ في الشخصية"}</button>
+      <button type="button" disabled={!draft || Boolean(validation.error)} onClick={exportRigJson}>تصدير JSON</button>
       {owner?.rigProfile && <button type="button" disabled={busy} onClick={removeRigFromAsset}>حذف الـRig</button>}
       {dirty && <span className="rig-dirty">● تعديلات غير محفوظة</span>}
     </section>
