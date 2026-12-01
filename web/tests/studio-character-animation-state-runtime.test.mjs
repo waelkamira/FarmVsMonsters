@@ -35,6 +35,15 @@ test("attack is selected while biting and a one-shot attack can finish", () => {
   }), "attack");
 });
 
+test("jump is selected during airborne movement and falls back when absent", () => {
+  assert.equal(resolveCharacterAnimationState({
+    requestedState: "jump", availableStates: all, moving: true
+  }), "jump");
+  assert.equal(resolveCharacterAnimationState({
+    requestedState: "jump", availableStates: ["idle", "walk"], moving: true
+  }), "walk");
+});
+
 test("movement falls back safely when run or walk is not authored", () => {
   assert.equal(resolveCharacterAnimationState({
     requestedState: "run", availableStates: ["idle", "walk"], moving: true
