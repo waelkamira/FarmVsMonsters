@@ -58,7 +58,7 @@ export default function GamePage() {
   const [monsterTestProgress,setMonsterTestProgress] = useState({});
   const [monsterTestStatus,setMonsterTestStatus] = useState("");
   const monsterTestRecordRef = useRef("");
-  const studioMonsterTestId = new URLSearchParams(locationSearch).get("studioMonsterTest");
+  const studioMonsterTestId = new URLSearchParams(locationSearch).get("monsterId");
   const isMonsterTestArena = Boolean(studioMonsterTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioMonsterTestId));
   const [studioSession, setStudioSession] = useState({ checked: false, authenticated: false });
   const [stageEncounter, setStageEncounter] = useState(null);

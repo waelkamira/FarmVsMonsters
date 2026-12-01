@@ -18,7 +18,7 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
- const iframeUrl="/game?studioPlaytest=1&studioMonsterTest="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey;
+ const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey;
 
  useEffect(()=>{
   setObserved({});
@@ -29,9 +29,9 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
    if(event.origin!==window.location.origin)return;
    const data=event.data||{};
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
-   if(data.type==="farm-monster-test-event"){
-    setObserved(current=>({...current,[data.eventId]:true}));
-    if(data.eventId==="spawn")setMonsterReady(true);
+   if(data.type==="farm-monster-test-scenario"&&data.assetId===asset.id){
+    setObserved(current=>({...current,[data.scenario]:true}));
+    if(data.scenario==="idle")setMonsterReady(true);
    }
   };
   window.addEventListener("message",listener);

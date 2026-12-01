@@ -303,6 +303,18 @@ export default class BattleScene extends Scene {
     ).reduce((sum, count) => sum + count, 0);
     this.stagePlantRosterConfigured = true;
     this.stagePlantEntries = (this.stageEncounterConfig?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false);
+    if (this.studioMonsterTestId) {
+      const targetPoint = this.gridCellCenter(5, 2);
+      const targetView = this.add.container(targetPoint.x, targetPoint.y).setDepth(10 + targetPoint.y / 1000);
+      const targetArt = this.add.graphics();
+      targetArt.fillStyle(0x5d9d4b, 1); targetArt.fillRoundedRect(-22, -24, 44, 58, 14);
+      targetArt.fillStyle(0xe4c36e, 1); targetArt.fillCircle(0, -22, 23);
+      targetArt.lineStyle(4, 0x315b31, 1); targetArt.strokeRoundedRect(-22, -24, 44, 58, 14);
+      targetView.add(targetArt);
+      const lanePoint = this.worldToLane(targetPoint);
+      this.testArenaTarget = { id: "studio-monster-test-target", type: "test-dummy", col: 5, row: 2, x: targetPoint.x, y: targetPoint.y, localX: lanePoint.localX, hp: 100000, maxHp: 100000, alive: true, view: targetView };
+      this.plants.push(this.testArenaTarget);
+    }
     // Keep every battle VFX subsystem on the same hardware-aware quality budget.
     this.graphicsQuality = detectEffectQuality(this);
     this.vfxManager = new VFXManager(this, {
@@ -332,6 +344,23 @@ export default class BattleScene extends Scene {
     });
     // Unified monster events: the same module the Studio test arena uses.
     this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
+    if (this.studioMonsterTestId && typeof window !== "undefined") {
+      this.handleMonsterTestCommand = (event) => {
+        if (event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command") return;
+        const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
+        if (!monster) return;
+        const command = event.data.command;
+        const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
+        if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); this.recordStudioMonsterTestScenario(monster, "idle"); }
+        else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); this.recordStudioMonsterTestScenario(monster, "walk"); }
+        else if (command === "attack") { monster.attackCooldown = 0; this.emitMonsterEvent(monster, "attack", { target: this.testArenaTarget }); }
+        else if (command === "hurt") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08)));
+        else if (command === "death") this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1));
+      };
+      window.addEventListener("message", this.handleMonsterTestCommand);
+      window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId }, window.location.origin);
+      this.events.once("shutdown", () => window.removeEventListener("message", this.handleMonsterTestCommand));
+    }
     this.events.once("shutdown", () => {
       this.monsterEvents?.dispose();
       this.monsterEvents = null;
@@ -1613,6 +1642,7 @@ export default class BattleScene extends Scene {
       window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
         detail: { assetId: this.studioMonsterTestId, scenario, observedAt: Date.now() }
       }));
+      if (window.parent !== window) window.parent.postMessage({ type: "farm-monster-test-scenario", assetId: this.studioMonsterTestId, scenario }, window.location.origin);
     }
     return true;
   }
