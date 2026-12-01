@@ -1,4 +1,4 @@
-import { createSkeletalRigProfile, evaluateSkeletalClip } from "./skeletalAnimation.mjs";
+import { collectSkeletalClipEvents, createSkeletalRigProfile, evaluateSkeletalClip } from "./skeletalAnimation.mjs";
 
 function blendAngle(from, to, amount) {
   const delta = ((to - from + 540) % 360) - 180;
@@ -37,13 +37,21 @@ function makeWorldPose(profile, clipId, timeMs, localBones) {
   return { clipId, timeMs, localBones, bones: world };
 }
 
-export function createSkeletalAnimationController(profileInput, initialClipId = null) {
+/**
+ * @param {object} profileInput  rig profile
+ * @param {string|null} initialClipId
+ * @param {{onEvent?: (event: {id:string,type:string,timeMs:number,data?:string}, clipId: string) => void}} [options]
+ *   onEvent fires once per authored clip event (e.g. "fire", "hit") when playback crosses its time.
+ */
+export function createSkeletalAnimationController(profileInput, initialClipId = null, options = {}) {
   const profile = createSkeletalRigProfile(profileInput);
   if (!profile.clips.length) throw new RangeError("An animation controller requires at least one clip.");
   const initial = profile.clips.find((clip) => clip.id === initialClipId) || profile.clips[0];
   let currentClipId = initial.id;
   let elapsedMs = 0;
   let transition = null;
+  let eventCursorMs = -1;
+  let onEvent = typeof options?.onEvent === "function" ? options.onEvent : null;
 
   function currentPose() {
     return evaluateSkeletalClip(profile, currentClipId, elapsedMs);
@@ -66,11 +74,17 @@ export function createSkeletalAnimationController(profileInput, initialClipId = 
     }
     return makeWorldPose(profile, currentClipId, pose.timeMs, localBones);
   }
+  function emitEvents(previousMs, nextMs) {
+    if (!onEvent) return;
+    const clip = profile.clips.find((entry) => entry.id === currentClipId);
+    for (const event of collectSkeletalClipEvents(clip, previousMs, nextMs)) onEvent(event, currentClipId);
+  }
 
   return {
     profile,
     get state() { return currentClipId; },
     get elapsedMs() { return elapsedMs; },
+    setEventHandler(handler) { onEvent = typeof handler === "function" ? handler : null; },
     setState(nextClipId, blendDurationMs = 140) {
       const next = profile.clips.find((clip) => clip.id === nextClipId);
       if (!next) throw new RangeError("Unknown skeletal animation state: " + nextClipId + ".");
@@ -78,22 +92,26 @@ export function createSkeletalAnimationController(profileInput, initialClipId = 
       const fromPose = getPose();
       currentClipId = nextClipId;
       elapsedMs = 0;
+      eventCursorMs = -1;
       const duration = Math.max(0, Math.min(2000, Number(blendDurationMs) || 0));
       transition = duration > 0 ? { fromPose, elapsedMs: 0, durationMs: duration } : null;
       return true;
     },
-    restart() { elapsedMs = 0; transition = null; return getPose(); },
+    restart() { elapsedMs = 0; eventCursorMs = -1; transition = null; return getPose(); },
     update(deltaMs) {
       const delta = Math.max(0, Math.min(250, Number(deltaMs) || 0));
       elapsedMs += delta;
       if (transition) {
         transition.elapsedMs = Math.min(transition.durationMs, transition.elapsedMs + delta);
       }
+      emitEvents(eventCursorMs, elapsedMs);
+      eventCursorMs = elapsedMs;
       return getPose();
     },
     getPose,
     reset() {
       elapsedMs = 0;
+      eventCursorMs = -1;
       transition = null;
       return getPose();
     }

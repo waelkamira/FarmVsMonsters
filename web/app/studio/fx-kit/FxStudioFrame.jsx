@@ -1,6 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createSaveQueue, createSerialExecutor } from "./saveQueue.mjs";
+
+async function patchAsset(body, options = {}) {
+  const response = await fetch("/api/studio/assets", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    keepalive: Boolean(options.keepalive),
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || "تعذر الحفظ.");
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
 
 export default function FxStudioFrame({ assetId = "" }) {
   const frameRef = useRef(null);
@@ -10,10 +28,24 @@ export default function FxStudioFrame({ assetId = "" }) {
 
   useEffect(() => {
     let active = true;
-    let saveTimer = null;
-    let latest = null;
     let assetLoadStarted = false;
     const frame = frameRef.current;
+    // Every registry write (profile autosave AND facing direction) goes through ONE serial executor, so two
+    // quick edits can never overlap and trigger a 409 from the commit-based storage.
+    const enqueue = createSerialExecutor();
+    const queue = createSaveQueue({
+      delayMs: 700,
+      send: (profile, options) => enqueue(() => patchAsset({ id: assetId, operation: "set-fx-profile", profile }, options)),
+      onStatus: (status, error) => {
+        if (!active) return;
+        if (status === "pending" || status === "saving") setSaveState("pending");
+        else if (status === "saved") setSaveState("saved");
+        else if (status === "error") { setSaveState("error"); setMessage((error && error.message) || "تعذر حفظ إعدادات FX."); }
+      }
+    });
+    const onPageHide = () => queue.flushKeepalive();
+    window.addEventListener("pagehide", onPageHide);
+
     const onMessage = async (event) => {
       if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
       const data = event.data || {};
@@ -24,12 +56,7 @@ export default function FxStudioFrame({ assetId = "" }) {
       }
       if (data.type === "FVM_FX_FACING_CHANGE" && assetId && data.id === assetId && typeof data.flipX === "boolean") {
         try {
-          const response = await fetch("/api/studio/assets", {
-            method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
-            body: JSON.stringify({ id: assetId, operation: "set-facing-direction", flipX: data.flipX })
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(result.error || "تعذر حفظ اتجاه الشخصية.");
+          await enqueue(() => patchAsset({ id: assetId, operation: "set-facing-direction", flipX: data.flipX }));
           if (active) { setSaveState("saved"); setMessage(data.flipX ? "تم حفظ اتجاه الشخصية نحو اليسار." : "تم حفظ اتجاه الشخصية نحو اليمين."); }
         } catch (error) {
           if (active) { setSaveState("error"); setMessage(error.message || "تعذر حفظ اتجاه الشخصية."); }
@@ -41,27 +68,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         return;
       }
       if (data.type !== "FVM_FX_PROFILE_CHANGE" || !assetId || data.id !== assetId || !data.profile) return;
-      latest = data.profile;
-      setSaveState("pending");
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        try {
-          const response = await fetch("/api/studio/assets", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            credentials: "same-origin",
-            body: JSON.stringify({ id: assetId, operation: "set-fx-profile", profile: latest })
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(result.error || "تعذر حفظ إعدادات FX.");
-          if (active) setSaveState("saved");
-        } catch (error) {
-          if (active) {
-            setSaveState("error");
-            setMessage(error.message || "تعذر حفظ إعدادات FX.");
-          }
-        }
-      }, 700);
+      queue.schedule(data.profile);
     };
     window.addEventListener("message", onMessage);
 
@@ -116,10 +123,10 @@ export default function FxStudioFrame({ assetId = "" }) {
           if (projectileAsset?.path) {
             const projectileResponse = await fetch(projectileAsset.previewUrl || projectileAsset.path, { credentials: "same-origin" });
             if (projectileResponse.ok) {
-            projectileBitmap = await createImageBitmap(await projectileResponse.blob());
-            projectileWidth = projectileBitmap.width;
-            projectileHeight = projectileBitmap.height;
-          }
+              projectileBitmap = await createImageBitmap(await projectileResponse.blob());
+              projectileWidth = projectileBitmap.width;
+              projectileHeight = projectileBitmap.height;
+            }
           }
         }
         const atlasCanvas = document.createElement("canvas");
@@ -176,8 +183,10 @@ export default function FxStudioFrame({ assetId = "" }) {
     return () => {
       loadAssetRef.current = null;
       active = false;
-      clearTimeout(saveTimer);
       window.removeEventListener("message", onMessage);
+      window.removeEventListener("pagehide", onPageHide);
+      // Do NOT drop the pending edit: send it now. The queue keeps running (and retrying) after unmount.
+      queue.flush();
     };
   }, [assetId]);
 

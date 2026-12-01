@@ -1,7 +1,21 @@
 const MAX_BONES = 64;
 const MAX_CLIPS = 16;
 const MAX_KEYS_PER_TRACK = 256;
+const MAX_EVENTS_PER_CLIP = 32;
 const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/;
+
+/** Easing applied to the segment that STARTS at a keyframe (Spine-style). "linear" is the default. */
+export const SKELETAL_EASES = Object.freeze(["linear", "in", "out", "inout", "stepped"]);
+/** Suggested event types. Any safe ID is accepted so games can add their own. */
+export const SKELETAL_EVENT_TYPES = Object.freeze(["fire", "hit", "footstep", "sound", "spawn", "death"]);
+
+const EASE_FUNCTIONS = Object.freeze({
+  linear: (t) => t,
+  in: (t) => t * t,
+  out: (t) => 1 - (1 - t) * (1 - t),
+  inout: (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2),
+  stepped: () => 0
+});
 
 function finite(value, field, min, max, fallback) {
   const number = Number(value ?? fallback);
@@ -38,6 +52,14 @@ function readTransform(input, field, defaults = {}) {
     scaleX: finite(value.scaleX, field + ".scaleX", 0.01, 20, defaults.scaleX ?? 1),
     scaleY: finite(value.scaleY, field + ".scaleY", 0.01, 20, defaults.scaleY ?? 1)
   };
+}
+
+function readEase(value, field) {
+  if (value == null || value === "linear") return null;
+  if (!SKELETAL_EASES.includes(value)) {
+    throw new RangeError(field + " must be one of: " + SKELETAL_EASES.join(", ") + ".");
+  }
+  return value;
 }
 
 function validateParentGraph(bones) {
@@ -182,11 +204,34 @@ export function createSkeletalRigProfile(input) {
           throw new RangeError("Keyframes must use strictly increasing integer times.");
         }
         previousTime = timeMs;
-        return { timeMs, ...readTransform(key, "keyframe", boneBase) };
+        const ease = readEase(key.ease, "keyframe.ease");
+        return { timeMs, ...readTransform(key, "keyframe", boneBase), ...(ease ? { ease } : {}) };
       });
       return { boneId, keyframes };
     });
-    return { id, name: String(entry.name ?? id).slice(0, 80), durationMs, fps, loop: Boolean(entry.loop), tracks };
+
+    const eventsInput = entry.events ?? [];
+    if (!Array.isArray(eventsInput) || eventsInput.length > MAX_EVENTS_PER_CLIP) {
+      throw new RangeError("A clip may contain at most " + MAX_EVENTS_PER_CLIP + " events.");
+    }
+    const eventIds = new Set();
+    const events = eventsInput.map((rawEvent, eventIndex) => {
+      const field = "clips[" + clipIndex + "].events[" + eventIndex + "]";
+      const event = requireObject(rawEvent, field);
+      const type = readId(event.type, field + ".type");
+      const eventId = event.id == null ? type + "-" + eventIndex : readId(event.id, field + ".id");
+      if (eventIds.has(eventId)) throw new RangeError("Duplicate event ID: " + eventId + ".");
+      eventIds.add(eventId);
+      const timeMs = finite(event.timeMs, field + ".timeMs", 0, durationMs, 0);
+      if (!Number.isInteger(timeMs)) throw new RangeError(field + ".timeMs must be an integer.");
+      const data = event.data == null ? "" : String(event.data).slice(0, 64);
+      return { id: eventId, type, timeMs, ...(data ? { data } : {}) };
+    }).sort((a, b) => a.timeMs - b.timeMs);
+
+    return {
+      id, name: String(entry.name ?? id).slice(0, 80), durationMs, fps, loop: Boolean(entry.loop), tracks,
+      ...(events.length ? { events } : {})
+    };
   });
 
   return freezeDeep({ version: 1, canvas, bones, attachments, hitboxes, clips });
@@ -213,7 +258,8 @@ function sampleTrack(track, base, timeMs) {
   while (rightIndex < keys.length && keys[rightIndex].timeMs < timeMs) rightIndex += 1;
   const left = keys[rightIndex - 1];
   const right = keys[rightIndex];
-  const amount = (timeMs - left.timeMs) / (right.timeMs - left.timeMs);
+  const linear = (timeMs - left.timeMs) / (right.timeMs - left.timeMs);
+  const amount = (EASE_FUNCTIONS[left.ease] || EASE_FUNCTIONS.linear)(linear);
   return {
     x: left.x + (right.x - left.x) * amount,
     y: left.y + (right.y - left.y) * amount,
@@ -261,6 +307,36 @@ export function evaluateSkeletalClip(profileInput, clipId, elapsedMs) {
 
   for (const bone of profile.bones) resolve(bone.id);
   return { clipId, timeMs, localBones: Object.fromEntries(localPose), bones: Object.fromEntries(world) };
+}
+
+/**
+ * Events whose time was crossed while playback advanced from previousMs (exclusive) to currentMs (inclusive).
+ * Pass previousMs = -1 on the first update so events authored at 0 ms fire once.
+ * Looping clips handle wrap-around; one-shot clips never fire twice.
+ */
+export function collectSkeletalClipEvents(clipInput, previousMs, currentMs) {
+  const events = Array.isArray(clipInput?.events) ? clipInput.events : [];
+  if (!events.length) return [];
+  const duration = Math.max(1, Number(clipInput.durationMs) || 1);
+  let from = Number(previousMs);
+  let to = Number(currentMs);
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return [];
+  if (!clipInput.loop) {
+    from = Math.min(from, duration);
+    to = Math.min(to, duration);
+    if (to <= from) return [];
+    return events.filter((event) => event.timeMs > from && event.timeMs <= to);
+  }
+  const firstCycle = Math.max(0, Math.floor(Math.max(from, 0) / duration));
+  const lastCycle = Math.min(firstCycle + 16, Math.floor(to / duration));
+  const fired = [];
+  for (let cycle = firstCycle; cycle <= lastCycle; cycle += 1) {
+    for (const event of events) {
+      const absolute = cycle * duration + event.timeMs;
+      if (absolute > from && absolute <= to) fired.push(event);
+    }
+  }
+  return fired;
 }
 
 function transformPoint(transform, point) {
