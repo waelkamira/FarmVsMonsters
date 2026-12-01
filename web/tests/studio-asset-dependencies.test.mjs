@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { buildAssetDependencyReport, getAssetDependents } from "../game/studio/assetDependencies.mjs";
 import { getAssetReleasePaths } from "../game/studio/assetDeletion.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const routeSource = readFileSync(path.join(here, "../app/api/studio/assets/route.js"), "utf8");
@@ -346,7 +347,6 @@ test("monster combat projectile dependencies resolve only against the monster pr
 
 
 test("published monster catalog retains its complete combat profile for release review", () => {
-  const { createStudioCatalogRecord } = await import("../game/studio/catalogRecords.mjs");
   const record = createStudioCatalogRecord({
     id: "cave-scout", type: "monster", name: "Cave Scout", path: "/assets/monsters/cave-scout.png",
     monsterProfile: { baseArchetype: "standard" },
