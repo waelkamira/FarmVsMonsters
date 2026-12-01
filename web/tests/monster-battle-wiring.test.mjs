@@ -48,7 +48,7 @@ test("authored motion overrides drive the single-image controller and projectile
   assert.ok(scene.includes("const authoredMotion=monster.eventMotion"));
   assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
   assert.ok(scene.includes("spawnProjectile: (monster, action, context = {})"));
-  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, attack.projectile || null)"));
+  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, { ...attack.projectile, damageMultiplier: attack.damageMultiplier })"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster,"attack",{target:blocker})'));
 });
 

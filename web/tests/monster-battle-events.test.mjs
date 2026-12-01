@@ -110,7 +110,7 @@ test("release, re-attach and dispose leave no active players or pending work", (
   assert.equal(log.filter((entry) => entry[0] === "projectile").length, 0);
   events.dispose();
   assert.equal(events.activeCount, 0);
-  assert.deepEqual(events.emit(b, "hurt"), { handled: false, hasSound: false });
+  assert.deepEqual(events.emit(b, "hurt"), { handled: false, hasSound: false, hasProjectile: false });
   assert.equal(events.attach({}, behavior), false);
 });
 
