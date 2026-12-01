@@ -4457,7 +4457,7 @@ export default class BattleScene extends Scene {
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
-    const launchPoint = attachment.anchor && bounds?.width > 0 && bounds?.height > 0
+    const launchPoint = attachment?.anchor && bounds?.width > 0 && bounds?.height > 0
       ? {
           x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(attachment.anchor.x) || 0)),
           y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(attachment.anchor.y) || 0))
