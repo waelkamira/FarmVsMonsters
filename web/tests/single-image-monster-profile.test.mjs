@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSingleImageMonsterProfile } from "../game/studio/singleImageMonsterProfile.mjs";
+import { validateCharacterStateAnimation } from "../game/studio/characterStateAnimations.mjs";
+
+test("single-image profiles preserve safe custom state toggles", () => {
+  const profile = createSingleImageMonsterProfile({ states: { acid-burn: false, "bad state": false } });
+  assert.equal(profile.states["acid-burn"], false);
+  assert.equal(profile.states["bad state"], undefined);
+  assert.equal(profile.states.burn, true);
+});
+
+test("single-image motion overrides are bounded and retained", () => {
+  const profile = createSingleImageMonsterProfile({ motionOverrides: { attack: { duration: 9000, windup: 0.2 }, invalid: { duration: 500 } } });
+  assert.equal(profile.motionOverrides.attack.duration, 3000);
+  assert.equal(profile.motionOverrides.attack.windup, 0.2);
+  assert.equal(profile.motionOverrides.invalid, undefined);
+});
+
+test("custom state IDs are accepted only for single-image uploads", () => {
+  const input = { stateId: "acid-burn", path: "/assets/monsters/states/acid.png", rows: 1, columns: 1, frameCount: 1, fps: 1, loop: false };
+  assert.equal(validateCharacterStateAnimation(input, { allowSingleImage: true }).valid, true);
+  assert.equal(validateCharacterStateAnimation(input).valid, false);
+});
