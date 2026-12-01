@@ -22,6 +22,7 @@ import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
+import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3913,15 +3914,14 @@ export default class BattleScene extends Scene {
       monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:{...(profile.motionOverrides||{}),...(fxAttack?.durationMs?{attack:{...(profile.motionOverrides?.attack||{}),duration:fxAttack.durationMs}}:{})}}),sprite,phase:0,attackElapsed:0,textureKey:sprite.texture?.key,displayWidth:Math.max(1,Number(sprite.displayWidth)||Number(sprite.width)||100),displayHeight:Math.max(1,Number(sprite.displayHeight)||Number(sprite.height)||100),base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
     }
     const now=Number(this.time?.now)||0;
-    let visualState="";
-    if((monster.freezeStage||0)>0)visualState="freeze";
-    else if(monster.singleImageStatus&&now<(monster.singleImageStatusUntil||0))visualState=monster.singleImageStatus;
-    else if(monster.hitAnimUntil>now)visualState="hit";
-    else if(!monster.alive)visualState="death";
-    else if(monster.isEating)visualState="attack";
-    else if(monster.isJumping)visualState="jump";
-    else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
-    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]!==false;
+    const movementState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
+    const visualState=resolveSingleImageMonsterVisualState({
+      alive:monster.alive,freezeStage:monster.freezeStage,
+      status:monster.singleImageStatus,statusUntil:monster.singleImageStatusUntil,
+      hitUntil:monster.hitAnimUntil,now,isEating:monster.isEating,
+      isJumping:monster.isJumping,movementState
+    });
+    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState]||asset.animationStates?.some?.((state)=>state?.id===visualState))&&profile.states?.[visualState]!==false;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
       if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
@@ -4241,59 +4241,34 @@ export default class BattleScene extends Scene {
 
       let movementSpeed = monster.speed;
       let jumpOffset = 0;
-      if (false) {
-        const profile = monster.combatProfile;
-        const jumpWillStart = !monster.isJumping && monster.jumpCooldown - delta <= 0;
-        const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
-        const burstWillStart = monster.burstCooldown - delta <= 0 && monster.burstRemaining <= 0;
-        const motion = resolveMonsterMovementEffectsStep({
-          isJumping: monster.isJumping,
-          jumpCooldownMs: monster.jumpCooldown,
-          jumpElapsedMs: monster.jumpElapsed,
-          jumpDurationMs: monster.jumpDuration,
-          deltaMs: delta,
-          jumpSpeedMultiplier: profile.jumpSpeedMultiplier,
-          jumpVisualHeight: 34,
-          visualScale: monster.view.scaleY,
-          nextJumpDurationMs: jumpWillStart
-            ? this.simulationRandom.nextInt(profile.jumpDurationMinMs, profile.jumpDurationMaxMs)
-            : null,
-          nextJumpResetCooldownMs: jumpWillLand
-            ? this.simulationRandom.nextInt(profile.jumpResetCooldownMinMs, profile.jumpResetCooldownMaxMs)
-            : null,
-          burstCooldownMs: monster.burstCooldown,
-          burstRemainingMs: monster.burstRemaining,
-          burstDurationMs: profile.burstDurationMs,
-          burstSpeedMultiplier: profile.burstSpeedMultiplier,
-          nextBurstCooldownMs: burstWillStart
-            ? this.simulationRandom.nextInt(profile.burstCooldownMinMs, profile.burstCooldownMaxMs)
-            : null,
-          enableJump: true
+      // Re-enable the authored jump cycle without changing the separately
+      // disabled burst-speed mechanic.
+      const jumpProfile = monster.combatProfile;
+      const jumpWillStart = !monster.isEating && !monster.isJumping && monster.jumpCooldown - delta <= 0;
+      const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
+      const jump = resolveSingleImageMonsterJumpStep({
+        isJumping: monster.isJumping, cooldownMs: monster.jumpCooldown,
+        elapsedMs: monster.jumpElapsed, durationMs: monster.jumpDuration,
+        deltaMs: delta, speedMultiplier: Math.max(1, Number(jumpProfile.jumpSpeedMultiplier) || 1),
+        visualHeight: 34, visualScale: monster.view.scaleY,
+        nextDurationMs: jumpWillStart ? this.simulationRandom.nextInt(jumpProfile.jumpDurationMinMs, jumpProfile.jumpDurationMaxMs) : null,
+        nextCooldownMs: jumpWillLand ? this.simulationRandom.nextInt(jumpProfile.jumpResetCooldownMinMs, jumpProfile.jumpResetCooldownMaxMs) : null,
+        enabled: !monster.isEating
+      });
+      monster.isJumping = jump.isJumping;
+      monster.jumpCooldown = jump.cooldownMs;
+      monster.jumpElapsed = jump.elapsedMs;
+      monster.jumpDuration = jump.durationMs;
+      jumpOffset = jump.jumpOffset;
+      movementSpeed *= jump.movementMultiplier;
+      if (jump.jumpStarted) this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+        preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
+      });
+      if (jump.jumpLanded) {
+        this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+          preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
         });
-        if (jumpWillStart) {
-          this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
-            preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
-          });
-        }
-        if (jumpWillLand) {
-          this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
-            preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
-          });
-          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
-        }
-        monster.isJumping = motion.isJumping;
-        monster.jumpCooldown = motion.jumpCooldownMs;
-        monster.jumpElapsed = motion.jumpElapsedMs;
-        monster.jumpDuration = motion.jumpDurationMs;
-        monster.burstCooldown = motion.burstCooldownMs;
-        monster.burstRemaining = motion.burstRemainingMs;
-        jumpOffset = motion.jumpOffset;
-        movementSpeed *= motion.movementMultiplier;
-        if (motion.burstStarted) {
-          const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
-          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15, dustAsset, monster.view);
-          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY, dustAsset, monster.view);
-        }
+        this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
       }
 
       // Stop just outside the plant's bite reach. Clamp the step so even a
@@ -4330,7 +4305,7 @@ export default class BattleScene extends Scene {
       monster.x = position.x; monster.y = position.y;
       monster.view.setPosition(position.x, position.y);
       this.ambientFx?.spawnFootstepDust(monster, position.x, position.y, delta);
-      if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+      if (monster.monster01Sprite?.active) monster.monster01Sprite.y = jumpOffset;
       if ((monster.monster01Sprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
         // The corrected 15-frame run sheet belongs to the fast monster 01.
         // Keep it running for the full advance so its new crop can be tested
@@ -4929,7 +4904,7 @@ export default class BattleScene extends Scene {
         const incoming=this.effectIdsForPlantType(plantType);
         this.playEffects(incoming, "hit", effectPoint);
         if(monster.studioMonster?.singleImageProfile?.enabled){
-          const status=({"fire":"burn","burning":"burn","ice":"freeze","shock":"electric-shock","electric":"electric-shock","toxin":"poison","blast":"explosion"})[incoming.find((id)=>["fire","burning","ice","shock","electric","toxin","blast","burn","freeze","electric-shock","poison","explosion","stun-stars"].includes(id))]||incoming.find((id)=>["burn","freeze","electric-shock","poison","explosion","stun-stars"].includes(id));
+          const status=resolveSingleImageMonsterStatus(incoming);
           if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);}
         }
       }
