@@ -3,7 +3,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {inferSpriteGrid} from "../../game/studio/spriteSheetGrid.mjs";
 
 const BASE={monster:[["walk","المشي"],["run","الركض"],["jump","القفز"],["idle","الخمول"],["attack","الهجوم"],["hit","الإصابة"],["death","الموت"]],plant:[["idle","الخمول"],["attack","الهجوم"],["hit","الإصابة"],["death","الموت"]]};
-const slug=s=>String(s||"state").trim().toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"custom-state";
+const slug=s=>String(s||"state").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"custom-state";
 const defaultLoop=id=>["walk","run","idle"].includes(id);
 
 function AnimationPreview({state,playing}){
@@ -52,7 +52,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function saveSettings(){
   setBusy("settings");setMessage("");
   try{
-   const payload=rows.map(s=>({id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),loop:Boolean(s.loop)}));
+   const payload=rows.map(s=>({id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),loop:s.loop??defaultLoop(s.id)}));
    const r=await fetch("/api/studio/character-states",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,states:payload})}),d=await r.json();
    if(!r.ok)throw Error(d.error||"تعذر حفظ إعدادات الحركات.");
    onSaved?.(d.asset);setExtra([]);setDrafts({});setMessage("تم حفظ إعدادات الحركات وربطها بإصدار الشخصية "+(d.asset?.revision||"الجديد")+".");
