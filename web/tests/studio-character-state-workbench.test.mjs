@@ -186,3 +186,24 @@ test("Studio exposes the sprite-sheet uploader for both plants and monsters and 
   assert.match(route, /if\(existing&&existing\.type!==type\)return NextResponse\.json\(\{error:/);
   assert.match(route, /id,type,name:String\(form\.get\("name"\)\|\|id\)/);
 });
+
+
+test("monster creation exposes the complete plant combat form but saves through a dedicated monster route and projectile namespace", () => {
+  const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  const assetRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+  const monsterRoute = readFileSync(new URL("../app/api/studio/monsters/route.js", import.meta.url), "utf8");
+  const dependencies = readFileSync(new URL("../game/studio/assetDependencies.mjs", import.meta.url), "utf8");
+  assert.match(page, /data-testid="studio-combat-fields"/);
+  assert.match(page, /\(type==="plant"\|\|type==="monster"\).*studio-combat-settings/);
+  assert.match(page, /type==="monster"\?"\/api\/studio\/monsters":"\/api\/studio\/assets"/);
+  assert.match(page, /type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(page, /type==="monster"\?"تكلفة استدعاء الوحش":"تكلفة زراعة النبتة"/);
+  assert.match(assetRoute, /if\(type==="plant"\|\|type==="monster"\)/);
+  assert.match(assetRoute, /expectedProjectileType=type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(assetRoute, /createImmutableAssetPath\(type==="monster"\?"projectiles\/monsters":"projectiles\/plants"/);
+  assert.match(assetRoute, /\(type==="plant"\|\|type==="monster"\)\?\{combat:combatProfile\}/);
+  assert.match(monsterRoute, /form\.get\("type"\).*monster/);
+  assert.match(monsterRoute, /saveStudioAsset\(request\)/);
+  assert.match(dependencies, /expectedCombatProjectileType/);
+  assert.match(dependencies, /managedTarget\?\.type === \(asset\.type === "monster" \? "monsterProjectile" : "plantProjectile"\)/);
+});
