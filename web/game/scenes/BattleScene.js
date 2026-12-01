@@ -22,7 +22,7 @@ import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
-import { resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -4244,34 +4244,31 @@ export default class BattleScene extends Scene {
       // Re-enable the authored jump cycle without changing the separately
       // disabled burst-speed mechanic.
       const jumpProfile = monster.combatProfile;
-      monster.jumpCooldown = Math.max(0, monster.jumpCooldown - delta);
-      if (!monster.isEating && !monster.isJumping && monster.jumpCooldown <= 0) {
-        monster.isJumping = true;
-        monster.jumpElapsed = 0;
-        monster.jumpDuration = this.simulationRandom.nextInt(
-          jumpProfile.jumpDurationMinMs, jumpProfile.jumpDurationMaxMs
-        );
+      const jumpWillStart = !monster.isEating && !monster.isJumping && monster.jumpCooldown - delta <= 0;
+      const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
+      const jump = resolveSingleImageMonsterJumpStep({
+        isJumping: monster.isJumping, cooldownMs: monster.jumpCooldown,
+        elapsedMs: monster.jumpElapsed, durationMs: monster.jumpDuration,
+        deltaMs: delta, speedMultiplier: Math.max(1, Number(jumpProfile.jumpSpeedMultiplier) || 1),
+        visualHeight: 34, visualScale: monster.view.scaleY,
+        nextDurationMs: jumpWillStart ? this.simulationRandom.nextInt(jumpProfile.jumpDurationMinMs, jumpProfile.jumpDurationMaxMs) : null,
+        nextCooldownMs: jumpWillLand ? this.simulationRandom.nextInt(jumpProfile.jumpResetCooldownMinMs, jumpProfile.jumpResetCooldownMaxMs) : null,
+        enabled: !monster.isEating
+      });
+      monster.isJumping = jump.isJumping;
+      monster.jumpCooldown = jump.cooldownMs;
+      monster.jumpElapsed = jump.elapsedMs;
+      monster.jumpDuration = jump.durationMs;
+      jumpOffset = jump.jumpOffset;
+      movementSpeed *= jump.movementMultiplier;
+      if (jump.jumpStarted) this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+        preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
+      });
+      if (jump.jumpLanded) {
         this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
-          preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
+          preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
         });
-      }
-      if (monster.isJumping) {
-        monster.jumpElapsed += delta;
-        const jumpProgress = Math.max(0, Math.min(1, monster.jumpElapsed / Math.max(1, monster.jumpDuration)));
-        jumpOffset = -Math.sin(jumpProgress * Math.PI) * 34 * monster.view.scaleY;
-        movementSpeed *= Math.max(1, Number(jumpProfile.jumpSpeedMultiplier) || 1);
-        if (jumpProgress >= 1) {
-          monster.isJumping = false;
-          monster.jumpElapsed = 0;
-          monster.jumpCooldown = this.simulationRandom.nextInt(
-            jumpProfile.jumpResetCooldownMinMs, jumpProfile.jumpResetCooldownMaxMs
-          );
-          jumpOffset = 0;
-          this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
-            preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
-          });
-          this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
-        }
+        this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
       }
 
       // Stop just outside the plant's bite reach. Clamp the step so even a
