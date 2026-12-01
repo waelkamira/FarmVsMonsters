@@ -128,7 +128,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
    <button type="button" role="tab" aria-selected={tab==="custom"} className={tab==="custom"?"selected":""} onClick={()=>setTab("custom")}>الحالات المخصصة</button>
   </div>
   <section className="studio-animation-preview-stage" aria-label="معاينة الحركات الأساسية">
-   <div className="studio-animation-preview-heading"><div><small>LIVE MOTION PREVIEW</small><b>معاينة الحركة</b><span>عرض الإطار منفرداً بعد تقسيم الصورة وفق شبكة Sprite Sheet الفعلية</span></div>
+   <div className="studio-animation-preview-heading"><div><small>LIVE MOTION PREVIEW</small><b>شاشة معاينة الحركات الأساسية</b><span>عرض الإطار منفرداً بعد تقسيم الصورة وفق شبكة Sprite Sheet الفعلية</span></div>
     <label>الحركة<select value={selectedPreview?.id||""} onChange={e=>setPreviewId(e.target.value)}>{rows.filter(s=>s.path).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
    </div>
    {selectedPreview?<><div className="studio-animation-preview-canvas"><AnimationPreview key={selectedPreview.id+"-"+selectedPreview.path} state={selectedPreview} playing={playing}/></div><div className="studio-animation-preview-controls"><div><b>{selectedPreview.name}</b><span>{selectedPreview.frameCount||1} إطار</span><span>{selectedPreview.rows||1} صف × {selectedPreview.columns||1} أعمدة</span><span>{selectedPreview.fps||10} FPS</span></div><button type="button" onClick={()=>setPlaying(v=>!v)}>{playing?"إيقاف المعاينة":"تشغيل المعاينة"}</button></div></>:<div className="studio-animation-preview-empty"><b>لا توجد حركة جاهزة للمعاينة</b><span>ارفع Sprite Sheet لحالة واحدة على الأقل، وستظهر هنا بالحجم المقصوص لكل إطار.</span></div>}
