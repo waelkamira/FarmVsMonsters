@@ -34,10 +34,10 @@ test("Studio thumbnails crop frame zero from one canonical source image", () => 
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {
   assert.deepEqual(plantCatalog.plants, []);
   assert.deepEqual(monsterCatalog.monsters, []);
-  // Testing assets remain available to authenticated Studio playtests; only published assets enter the public catalog.
+  assert.ok(Array.isArray(registry.assets));
   assert.deepEqual(registry.assets.filter((asset) => asset.status !== "testing" && asset.status !== "archived"), []);
-  assert.equal(new Set(registry.assets.map((asset) => asset.id)).size, registry.assets.length);
-  assert.equal(new Set(registry.assets.map((asset) => asset.path)).size, registry.assets.length);
+  assert.equal(new Set(registry.assets.map((item) => item.id)).size, registry.assets.length);
+  assert.equal(new Set(registry.assets.map((item) => item.path)).size, registry.assets.length);
   for (const catalog of [plantCatalog.plants, monsterCatalog.monsters]) {
     assert.equal(new Set(catalog.map((item) => item.id)).size, catalog.length);
     assert.equal(new Set(catalog.map((item) => item.path)).size, catalog.length);

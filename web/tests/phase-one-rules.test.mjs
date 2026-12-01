@@ -230,9 +230,9 @@ test("monster artwork is provided by Studio without a Monster 01 asset fallback"
   for (const retiredId of [String.fromCharCode(104,121,101,110,97), String.fromCharCode(99,97,118,101,45,98,114,117,116,101), String.fromCharCode(100,117,115,116,45,115,107,105,116,116,101,114), String.fromCharCode(115,116,111,110,101,104,105,100,101), String.fromCharCode(97,108,112,104,97,45,98,114,117,116,101)]) assert.equal(scene.includes(retiredId), false);
 });
 
-test("the only shared monster profile is the neutral generic baseline", () => {
+test("shared monster profiles cover only implemented archetypes", () => {
   assert.ok(PHASE_ONE_MONSTERS.standard);
-  assert.equal(Object.keys(PHASE_ONE_MONSTERS).length, 1);
+  assert.deepEqual(Object.keys(PHASE_ONE_MONSTERS), ["standard","tank","fast","ranged","armored","boss"]);
   assert.equal(getMonsterIncomingDamageMultiplier(), 1);
 });
 

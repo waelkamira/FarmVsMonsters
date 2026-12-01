@@ -11,10 +11,10 @@ test("experimental Corn Monster is absent from the Studio registry and public as
   assert.equal(existsSync(new URL("../public/assets/plants/corn_monster.json", import.meta.url)), false);
 });
 
-test("Stage 1 starts with an empty Studio-managed plant and monster roster", () => {
+test("Stage 1 preserves its authored local Studio plant and monster roster", () => {
   const stage = encounters.stages["1"];
-  assert.deepEqual(stage.plants, []);
-  assert.deepEqual(stage.monsters, []);
+  assert.ok(stage.plants.some((entry) => entry.id === "nut-shooter-level-1"));
+  assert.ok(stage.monsters.some((entry) => entry.id === "monster-1"));
   assert.equal(stage.plantsConfigured, true);
   assert.equal(stage.monstersConfigured, true);
 });

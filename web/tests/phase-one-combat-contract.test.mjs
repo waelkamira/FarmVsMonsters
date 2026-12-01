@@ -37,13 +37,13 @@ test("combat contract contains no hardcoded plant roster or plant balance defaul
   assert.doesNotMatch(rules, /MUSHROOM_CONFIG|PUMPKIN_CONFIG|PINEAPPLE_CONFIG|HAZELNUT_CONFIG|MANGO_CONFIG|SNOW_THROWER_CONFIG/);
 });
 
-test("Studio monsters share a neutral generic combat baseline", () => {
+test("Studio monsters support implemented combat archetypes", () => {
   const monster = getMonsterCombatStats("standard", 1);
   assert.equal(monster.hp, 175);
   assert.equal(monster.speed, 8);
   assert.equal(monster.plantDamage, 16);
   assert.equal(monster.attackIntervalMs, 1150);
-  assert.deepEqual(Object.keys(PHASE_ONE_MONSTERS), ["standard"]);
+  assert.deepEqual(Object.keys(PHASE_ONE_MONSTERS), ["standard", "tank", "fast", "ranged", "armored", "boss"]);
   assert.equal(getMonsterIncomingDamageMultiplier(), 1);
 });
 

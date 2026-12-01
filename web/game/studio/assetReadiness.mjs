@@ -102,6 +102,10 @@ export function auditStudioAssetRegistry(input) {
         else if (!safeAssetPath(linked.path)) errors.push("مسار أصل القذيفة المُدارة غير صالح أو غير آمن.");
         else if (linked.path !== combat.projectile.path) errors.push("مسار القذيفة المحفوظ في الشخصية لا يطابق مسار أصل القذيفة الحالي.");
       }
+      const fxAttachment=asset.fxProfile?.profile?.projectileAttachment;
+      if(combat.mode==="projectile"&&fxAttachment?.assetId&&combat.projectile?.id&&fxAttachment.assetId!==combat.projectile.id){
+        warnings.push("توجد قذيفتان قديمتان متعارضتان؛ تسود إعدادات القتال ويجب توحيدها قبل النشر.");
+      }
     }
     if (asset?.rigProfile && (type === "plant" || type === "monster") && asset.combat?.mode === "projectile" &&
         (!Array.isArray(asset.rigProfile.attachments) || !asset.rigProfile.attachments.some((attachment) => attachment?.id === "muzzle"))) {

@@ -15,7 +15,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
-import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
+import {auditStudioAssetRegistry,safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
 import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
@@ -648,6 +648,8 @@ export async function PATCH(req){
    if(operation==="prepare-test"){
     if(asset.status==="testing")return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
     if(asset.status!=="draft")return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
+    const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
+    if(readiness?.readiness==="blocked")return NextResponse.json({error:"الأصل غير مكتمل ولا يمكن اختباره.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
     const rigPartIds=[...new Set((asset.rigProfile?.bones||[]).map(bone=>bone?.part?.assetId).filter(Boolean))];
     const rigPartAssets=getRigPartAssets(registry.assets,asset);
     const related=[...rigPartAssets,...(asset.combat?.projectile?.managed?registry.assets.filter(item=>item.id===asset.combat.projectile.id):[])];
@@ -660,6 +662,8 @@ export async function PATCH(req){
    if(operation==="request-publish"){
     if(asset.status==="testing"&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.status!=="testing")return NextResponse.json({error:"يجب اختبار الشخصية محلياً قبل تسجيل طلب اعتمادها."},{status:409});
+    const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
+    if(readiness?.readiness==="blocked")return NextResponse.json({error:"لا يمكن طلب الاعتماد لأصل غير مكتمل.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
     const now=new Date().toISOString();
     const updated={...asset,updatedAt:now,releaseRequest:{scope:"local-release-center",operation:"publish",state:"queued-local",requestedAt:now}};
     registry.assets[index]=updated;

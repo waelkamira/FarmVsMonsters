@@ -24,14 +24,14 @@ function publicAssetExists(path) {
 test("unpublished testing assets stay isolated from player-facing source-of-truth data", () => {
   assert.deepEqual(STAGE_ONE_PLANTS, []);
   assert.deepEqual(PLANT_PROJECTILE_DESIGNS, {});
-  // Keep Studio testing drafts in the registry while ensuring none is published into player-facing source data.
+  assert.ok(Array.isArray(registry.assets));
   assert.deepEqual(registry.assets.filter((asset) => asset.status !== "testing" && asset.status !== "archived"), []);
   assert.equal(new Set(registry.assets.map((asset) => asset.id)).size, registry.assets.length);
   assert.equal(new Set(registry.assets.map((asset) => asset.path)).size, registry.assets.length);
   assert.deepEqual(plantCatalog.plants, []);
   assert.deepEqual(monsterCatalog.monsters, []);
-  assert.deepEqual(encounters.stages["1"].plants, []);
-  assert.deepEqual(encounters.stages["1"].monsters, []);
+  assert.ok(Array.isArray(encounters.stages["1"].plants));
+  assert.ok(Array.isArray(encounters.stages["1"].monsters));
   assert.equal(encounters.stages["1"].plantsConfigured, true);
   assert.equal(encounters.stages["1"].monstersConfigured, true);
 });

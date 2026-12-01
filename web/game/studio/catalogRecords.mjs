@@ -30,6 +30,31 @@ function projectileAttachmentFor(asset, relatedAssets) {
   return { ...attachment, path: linked.path };
 }
 
+function unifiedProjectileFor(asset) {
+  if (asset?.type !== "plant" && asset?.type !== "monster") return null;
+  const combat=asset.combat&&typeof asset.combat==="object"?asset.combat:null;
+  const fxAttachment=asset.fxProfile?.profile?.projectileAttachment||null;
+  const managed=combat?.projectile&&typeof combat.projectile==="object"?combat.projectile:null;
+  const projectileId=managed?.id||fxAttachment?.assetId||null;
+  const projectilePath=managed?.path||fxAttachment?.path||null;
+  if (!projectileId || !projectilePath) return null;
+  return {
+    assetId:projectileId,
+    path:projectilePath,
+    speed:Math.max(60,Math.min(1200,Number(combat?.projectileSpeed)||460)),
+    sizePercent:Math.max(25,Math.min(200,Number(combat?.projectileSizePercent)||100)),
+    trajectoryType:String(combat?.projectileTrajectoryType||"straight"),
+    collisionRadius:Math.max(4,Math.min(100,Number(combat?.projectileCollisionRadius)||22)),
+    launchOffsetX:Number(combat?.projectileLaunchOffsetX)||0,
+    launchOffsetY:Number(combat?.projectileLaunchOffsetY)||0,
+    targetOffsetX:Number(combat?.projectileTargetOffsetX)||0,
+    targetOffsetY:Number(combat?.projectileTargetOffsetY)||0,
+    anchor:fxAttachment?.anchor||null,
+    impactAnchor:asset.projectileImpactAnchor||null,
+    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):[]
+  };
+}
+
 export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt = asset?.updatedAt || new Date().toISOString()) {
   if (!asset || !["plant", "monster", "background"].includes(asset.type)) {
     throw new TypeError("Only plants, monsters, and backgrounds can be added to a game catalog.");
@@ -53,6 +78,6 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     animationStates: Array.isArray(asset.animationStates) ? asset.animationStates : []
   };
   return asset.type === "monster"
-    ? { ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat }
-    : { ...common, ...animation, combat: asset.combat };
+    ? { ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat, projectile: unifiedProjectileFor(asset) }
+    : { ...common, ...animation, combat: asset.combat, projectile: unifiedProjectileFor(asset) };
 }
