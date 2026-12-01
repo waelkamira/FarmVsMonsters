@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "stages": {
+    "1": {
+      "monsters": [],
+      "plants": [
+        {
+          "id": "nut-shooter-level-1",
+          "count": 16,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        }
+      ],
+      "background": "/assets/backgrounds/farm-battlefield-clean.svg",
+      "published": false,
+      "monstersConfigured": true,
+      "plantsConfigured": true
+    }
+  }
+}

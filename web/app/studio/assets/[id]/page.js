@@ -64,7 +64,7 @@ export default function StudioAssetDetailsPage() {
       const nextAsset = nextAssets.find((item) => item.id === asset.id);
       setAssets(nextAssets);
       if (nextAsset) setAsset(nextAsset);
-      setActionMessage(operation === "prepare-test" ? "أصبح الأصل جاهزاً للاختبار داخل اللعبة." : operation === "publish" ? "تم نشر الأصل بنجاح." : operation === "archive" ? "تمت أرشفة الأصل مع الاحتفاظ بملفاته." : "تمت استعادة الأصل.");
+      setActionMessage(operation === "prepare-test" ? "أصبح الأصل جاهزاً للاختبار داخل اللعبة." : operation === "request-publish" ? "تم تسجيل طلب الاعتماد. لم يتم النشر للاعبين." : operation === "archive" ? "تمت أرشفة الأصل مع الاحتفاظ بملفاته." : "تمت استعادة الأصل.");
     } catch (actionError) {
       setActionMessage(actionError.message || "فشل تنفيذ الإجراء.");
     } finally {
@@ -95,7 +95,7 @@ export default function StudioAssetDetailsPage() {
         {(asset.type === "plant" || asset.type === "monster") && <Link className="studio-asset-details-link" href={"/fx-studio?asset=" + encodeURIComponent(asset.id)}>فتح FX Studio الكامل لهذا الأصل</Link>}
         {awaitingArtwork && <p className="studio-detail-muted">هذا سجل إداري فقط؛ لا يوجد ملف صورة مرتبط به حتى الآن. ارفع الرسومات من شاشة تعديل الأصل قبل الاختبار أو النشر.</p>}
         {!awaitingArtwork && asset.status === "draft" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("prepare-test")}>{asset.type === "monster" ? "اختبار الوحش داخل اللعبة" : asset.type === "background" ? "اختبار الخلفية في المرحلة" : "اختبار داخل اللعبة"}</button>}
-        {!awaitingArtwork && asset.status === "testing" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("publish")}>{asset.type === "monster" ? "نشر الوحش الآن" : asset.type === "background" ? "نشر الخلفية" : "نشر الآن"}</button>}
+        {!awaitingArtwork && asset.status === "testing" && (asset.type === "plant" || asset.type === "monster" || asset.type === "background") && <button type="button" disabled={busy} onClick={() => runAssetAction("request-publish")}>{asset.type === "monster" ? "طلب اعتماد الوحش" : asset.type === "background" ? "طلب اعتماد الخلفية" : "طلب الاعتماد للنشر"}</button>}
         {!awaitingArtwork && (asset.status === "draft" || asset.status === "testing") && <button type="button" disabled={busy} onClick={() => window.confirm("أرشفة هذا الأصل؟ ستبقى ملفاته محفوظة ويمكن استعادته.") && runAssetAction("archive")}>أرشفة</button>}
         {asset.status === "archived" && <button type="button" disabled={busy} onClick={() => runAssetAction("restore")}>استعادة</button>}
         {(asset.type === "monster" || asset.type === "plant") && <Link className="studio-asset-details-link" href={asset.type === "monster" ? "/studio/stages/monsters" : "/studio/stages/plants"}>{asset.type === "monster" ? "إدارة وحوش المراحل" : "إدارة نباتات المراحل"}</Link>}

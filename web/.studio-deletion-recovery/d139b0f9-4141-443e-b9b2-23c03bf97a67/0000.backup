@@ -1,0 +1,621 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "monster-1",
+      "type": "monster",
+      "name": "monster-1",
+      "filename": "monster-1.png",
+      "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-11-30T04:28:35.790Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T04:09:38.062Z",
+      "updatedAt": "2026-11-30T04:32:05.134Z",
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "flipX": true,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "revision": 2,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-11-30T04:09:38.062Z",
+          "id": "monster-1",
+          "type": "monster",
+          "name": "monster-1",
+          "filename": "monster-1.png",
+          "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+          "rows": 3,
+          "columns": 4,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 12,
+              "loop": false,
+              "frameDurationsMs": [
+                180,
+                180,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70
+              ]
+            }
+          },
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        }
+      ],
+      "effects": [
+        "chew-crumbs"
+      ]
+    },
+    {
+      "id": "nut-shooter-level-1",
+      "type": "plant",
+      "name": "nut-shooter-level-1",
+      "filename": "nut-shooter-level-1.webp",
+      "path": "/assets/plants/nut-shooter-level-1-d65c2d27bc21b6c097b077850790f6b8c7d7635c4c7b70d0ad6c92d40dcd49c0.webp",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-11-30T04:29:52.731Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T04:23:18.424Z",
+      "updatedAt": "2026-11-30T04:32:27.092Z",
+      "combat": {
+        "mode": "projectile",
+        "projectile": {
+          "id": "nut-shooter-level-1-projectile",
+          "path": "/assets/projectiles/plants/nut-shooter-level-1-projectile-9716a823cbe8e32b997df944a5fbe34c7b530fb7d5951e4df19b044fdbbc2ffe.png",
+          "filename": "nut-shooter-level-1-projectile.png",
+          "managed": false,
+          "frameCount": 1,
+          "rows": 1,
+          "columns": 1
+        },
+        "energyCost": 60,
+        "hp": 150,
+        "cooldownMs": 1800,
+        "damage": 30,
+        "range": 500,
+        "projectileSpeed": 280,
+        "projectileHeight": 0,
+        "projectileEffectColor": "#ffc247",
+        "projectileRotation": 0,
+        "projectileRotationMode": "auto",
+        "projectileRotationOffset": 0,
+        "projectileRotationSmoothing": 35,
+        "projectileRotationKeyframes": [
+          {
+            "progress": 0,
+            "angle": 0
+          },
+          {
+            "progress": 1,
+            "angle": 0
+          }
+        ],
+        "projectileTrajectoryType": "custom",
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "projectileCurveX": 0,
+        "projectileCurveY": 110,
+        "projectileLaunchOffsetX": 40,
+        "projectileLaunchOffsetY": -53,
+        "projectileTargetOffsetX": 0,
+        "projectileTargetOffsetY": 0,
+        "projectileCollisionRadius": 22,
+        "projectileSizePercent": 50,
+        "energyAmount": 15,
+        "energyIntervalMs": 12000,
+        "sizePercent": 100
+      },
+      "flipX": false,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "revision": 2,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-11-30T04:23:18.424Z",
+          "id": "nut-shooter-level-1",
+          "type": "plant",
+          "name": "nut-shooter-level-1",
+          "filename": "nut-shooter-level-1.webp",
+          "path": "/assets/plants/nut-shooter-level-1-d65c2d27bc21b6c097b077850790f6b8c7d7635c4c7b70d0ad6c92d40dcd49c0.webp",
+          "rows": 3,
+          "columns": 4,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "projectile",
+            "projectile": {
+              "id": "nut-shooter-level-1-projectile",
+              "path": "/assets/projectiles/plants/nut-shooter-level-1-projectile-9716a823cbe8e32b997df944a5fbe34c7b530fb7d5951e4df19b044fdbbc2ffe.png",
+              "filename": "nut-shooter-level-1-projectile.png",
+              "managed": false,
+              "frameCount": 1,
+              "rows": 1,
+              "columns": 1
+            },
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 180,
+            "projectileSpeed": 280,
+            "projectileHeight": 0,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "custom",
+            "projectilePathPoints": [
+              {
+                "progress": 0,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "progress": 0.5,
+                "x": 0,
+                "y": 110
+              },
+              {
+                "progress": 1,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 40,
+            "projectileLaunchOffsetY": -53,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 50,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 12,
+              "loop": false,
+              "frameDurationsMs": [
+                180,
+                180,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70
+              ]
+            }
+          },
+          "rigProfile": null
+        }
+      ],
+      "effects": [
+        "juice-splat",
+        "stun-stars",
+        "stone-shatter"
+      ]
+    },
+    {
+      "id": "monster-2-walk-level-1",
+      "type": "plant",
+      "name": "monster-2-walk-level-1",
+      "filename": "monster-2-walk-level-1.png",
+      "path": "/assets/plants/monster-2-walk-level-1-6859f3c19d530902226a9de683b62d4c8a689becab4ac5b280ee17c04833bdc2.png",
+      "rows": 1,
+      "columns": 4,
+      "frameCount": 4,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-12-01T03:36:02.036Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-01T01:02:18.446Z",
+      "updatedAt": "2026-12-01T03:26:33.113Z",
+      "combat": {
+        "mode": "projectile",
+        "projectile": {
+          "id": "monster-2-walk-level-1-projectile",
+          "path": "/assets/projectiles/plants/monster-2-walk-level-1-projectile-5776b826571d324e44e06fbf2a740169614edbc6801f7f66bacf22c564092b69.png",
+          "filename": "monster-2-walk-level-1-projectile.png",
+          "managed": false,
+          "frameCount": 1,
+          "rows": 1,
+          "columns": 1
+        },
+        "energyCost": 60,
+        "hp": 150,
+        "cooldownMs": 5000,
+        "damage": 30,
+        "range": 500,
+        "projectileSpeed": 280,
+        "projectileHeight": 0,
+        "projectileEffectColor": "#f7cb73",
+        "projectileRotation": 0,
+        "projectileRotationMode": "auto",
+        "projectileRotationOffset": 0,
+        "projectileRotationSmoothing": 35,
+        "projectileRotationKeyframes": [
+          {
+            "progress": 0,
+            "angle": 0
+          },
+          {
+            "progress": 1,
+            "angle": 0
+          }
+        ],
+        "projectileTrajectoryType": "custom",
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "projectileCurveX": 0,
+        "projectileCurveY": 110,
+        "projectileLaunchOffsetX": 45,
+        "projectileLaunchOffsetY": -65,
+        "projectileTargetOffsetX": 0,
+        "projectileTargetOffsetY": 0,
+        "projectileCollisionRadius": 22,
+        "projectileSizePercent": 100,
+        "energyAmount": 15,
+        "energyIntervalMs": 12000,
+        "sizePercent": 100
+      },
+      "flipX": true,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 3,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 3,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "revision": 2,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-12-01T01:02:18.446Z",
+          "id": "monster-2-walk-level-1",
+          "type": "plant",
+          "name": "monster-2-walk-level-1",
+          "filename": "monster-2-walk-level-1.png",
+          "path": "/assets/plants/monster-2-walk-level-1-6859f3c19d530902226a9de683b62d4c8a689becab4ac5b280ee17c04833bdc2.png",
+          "rows": 1,
+          "columns": 4,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "projectile",
+            "projectile": {
+              "id": "monster-2-walk-level-1-projectile",
+              "path": "/assets/projectiles/plants/monster-2-walk-level-1-projectile-5776b826571d324e44e06fbf2a740169614edbc6801f7f66bacf22c564092b69.png",
+              "filename": "monster-2-walk-level-1-projectile.png",
+              "managed": false,
+              "frameCount": 1,
+              "rows": 1,
+              "columns": 1
+            },
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 5000,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 280,
+            "projectileHeight": 0,
+            "projectileEffectColor": "#f7cb73",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "custom",
+            "projectilePathPoints": [
+              {
+                "progress": 0,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "progress": 0.5,
+                "x": 0,
+                "y": 110
+              },
+              {
+                "progress": 1,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 45,
+            "projectileLaunchOffsetY": -65,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 3,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 3,
+              "fps": 12,
+              "loop": false,
+              "frameDurationsMs": [
+                180,
+                180,
+                70,
+                70
+              ]
+            }
+          },
+          "rigProfile": null
+        }
+      ],
+      "animationStates": [
+        {
+          "id": "idle",
+          "name": "الخمول",
+          "fps": 1,
+          "loop": true,
+          "updatedAt": "2026-12-01T03:26:33.113Z"
+        },
+        {
+          "id": "attack",
+          "name": "الهجوم",
+          "fps": 7,
+          "loop": true,
+          "updatedAt": "2026-12-01T03:26:33.113Z"
+        },
+        {
+          "id": "hit",
+          "name": "الإصابة",
+          "fps": 10,
+          "loop": false,
+          "updatedAt": "2026-12-01T03:26:33.113Z"
+        },
+        {
+          "id": "death",
+          "name": "الموت",
+          "fps": 10,
+          "loop": false,
+          "updatedAt": "2026-12-01T03:26:33.113Z"
+        }
+      ]
+    }
+  ],
+  "deletedAssetIds": [
+    {
+      "id": "monster-2-level-1",
+      "type": "monster",
+      "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+      "filename": "monster-2-level-1.png",
+      "deletedAt": "2026-12-01T00:55:10.346Z"
+    },
+    {
+      "id": "fx-monster-incendiary-shell",
+      "type": "monsterProjectile",
+      "path": "/assets/projectiles/monsters/fx-monster-incendiary-shell-c1e5f49abbe984436677572e80661e08cb111b68e9a3250b102e186acb0b51db.png",
+      "filename": "fx-monster-incendiary-shell.png",
+      "deletedAt": "2026-12-01T00:55:24.958Z"
+    }
+  ]
+}

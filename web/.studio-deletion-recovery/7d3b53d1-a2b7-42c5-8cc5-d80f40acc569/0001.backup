@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "stages": {
+    "1": {
+      "monsters": [],
+      "plants": [],
+      "background": "/assets/backgrounds/farm-battlefield-clean.svg",
+      "published": false,
+      "monstersConfigured": true,
+      "plantsConfigured": true
+    }
+  }
+}

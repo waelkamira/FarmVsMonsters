@@ -8,11 +8,11 @@ const studio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "
 test("asset details expose lifecycle actions for plants, monsters, and backgrounds", () => {
   assert.match(detail, /href=\{"\/studio\?edit=" \+ encodeURIComponent\(asset\.id\)\}/);
   assert.match(detail, /runAssetAction\("prepare-test"\)/);
-  assert.match(detail, /runAssetAction\("publish"\)/);
+  assert.match(detail, /runAssetAction\("request-publish"\)/);
   assert.match(detail, /runAssetAction\("archive"\)/);
   assert.match(detail, /runAssetAction\("restore"\)/);
   assert.match(detail, /asset\.type === "background" \? "اختبار الخلفية في المرحلة"/);
-  assert.match(detail, /asset\.type === "background" \? "نشر الخلفية"/);
+  assert.match(detail, /asset\.type === "background" \? "طلب اعتماد الخلفية"/);
   assert.match(detail, /إدارة وحوش المراحل/);
   assert.match(detail, /إدارة نباتات المراحل/);
 });

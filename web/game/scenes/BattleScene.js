@@ -222,6 +222,11 @@ export default class BattleScene extends Scene {
             clearStudioTexture(attachmentKey);
             this.load.image(attachmentKey, attachment.path);
           }
+          if (entry.combat?.projectile?.path && (entry.combat.projectile.path.startsWith("/assets/") || entry.combat.projectile.path.startsWith("/api/studio/assets?preview="))) {
+            const projectileKey = "studio-projectile-" + variant + "-" + entry.id;
+            clearStudioTexture(projectileKey);
+            this.load.image(projectileKey, entry.combat.projectile.path);
+          }
           queueRigPartTextures(entry, variant);
           queueCharacterStateTextures(entry, variant, "monster");
         }
@@ -452,6 +457,7 @@ export default class BattleScene extends Scene {
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
+            projectileTextureKey: "studio-projectile-" + variant + "-" + entry.id,
             stateAnimationTextureKeys: Object.fromEntries([...Object.keys(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state.id).filter(Boolean) : [])].map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
           });
         } catch (error) {
@@ -3622,7 +3628,7 @@ export default class BattleScene extends Scene {
     const row = this.simulationRandom.nextInt(0, LANES - 1);
     const archetype = studioMonster.monsterProfile.baseArchetype;
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
-    const resolvedProfile = resolveStudioMonsterRuntimeProfile(baseProfile, studioMonster.monsterProfile);
+    const resolvedProfile = resolveStudioMonsterRuntimeProfile(baseProfile, studioMonster.monsterProfile, studioMonster.combat);
     const profile = {
       ...resolvedProfile,
       hp: Math.max(1, Math.round(resolvedProfile.hp * (Number(stageEntry.hpMultiplier) || 1))),
@@ -3954,15 +3960,24 @@ export default class BattleScene extends Scene {
       const withinBiteRange = Boolean(blocker && monster.localX - blockerLocalX <= biteReach);
       const monsterAttachment = monster.studioMonster?.fxProfile?.profile?.projectileAttachment;
       const monsterProjectileKey = monster.studioMonster?.fxLoadoutProjectileTextureKey;
+      const managedMonsterProjectileKey = monster.studioMonster?.projectileTextureKey;
+      const hasManagedMonsterProjectile = Boolean(
+        monster.studioMonster?.combat?.mode === "projectile" &&
+        monster.studioMonster?.combat?.projectile?.id &&
+        managedMonsterProjectileKey &&
+        this.textures.exists(managedMonsterProjectileKey)
+      );
       const hasMonsterRangedLoadout = Boolean(
-        monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)
+        (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
+        hasManagedMonsterProjectile
       );
       const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
+      const attackRange = Math.max(24, Number(monster.combatProfile?.attackRange) || 170);
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
-      if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= 170) {
+      if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
         // Stop at the ranged firing line instead of walking through the blocker.
-        const firingDistance = 170;
+        const firingDistance = attackRange;
         monster.localX = blockerLocalX + firingDistance;
         const firingPoint = this.monsterLanePoint(monster.localX, monster.row);
         monster.view.setPosition(firingPoint.x, firingPoint.y);
@@ -4256,9 +4271,14 @@ export default class BattleScene extends Scene {
   fireMonsterLoadoutProjectile(monster, target) {
     const asset = monster?.studioMonster;
     const attachment = asset?.fxProfile?.profile?.projectileAttachment;
-    const textureKey = asset?.fxLoadoutProjectileTextureKey;
-    if (!monster?.alive || !target?.alive || !attachment?.assetId ||
-        !textureKey || !this.textures.exists(textureKey)) return false;
+    const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
+    const managedTextureKey = asset?.projectileTextureKey;
+    const textureKey = fxTextureKey && this.textures.exists(fxTextureKey)
+      ? fxTextureKey
+      : managedTextureKey && this.textures.exists(managedTextureKey)
+        ? managedTextureKey
+        : null;
+    if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
     const launchPoint = attachment.anchor && bounds?.width > 0 && bounds?.height > 0
@@ -4267,23 +4287,37 @@ export default class BattleScene extends Scene {
           y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(attachment.anchor.y) || 0))
         }
       : { x: bounds?.left + (bounds?.width || 0) * 0.28 || monster.view.x, y: bounds?.centerY || monster.view.y };
+    launchPoint.x += Number(asset?.combat?.projectileLaunchOffsetX) || 0;
+    launchPoint.y += Number(asset?.combat?.projectileLaunchOffsetY) || 0;
     const targetBounds = target.view?.getBounds?.();
     const impactPoint = {
-      x: targetBounds?.centerX ?? target.view.x,
-      y: targetBounds?.centerY ?? target.view.y
+      x: (targetBounds?.centerX ?? target.view.x) + (Number(asset?.combat?.projectileTargetOffsetX) || 0),
+      y: (targetBounds?.centerY ?? target.view.y) + (Number(asset?.combat?.projectileTargetOffsetY) || 0)
     };
     const frame = this.textures.getFrame(textureKey);
-    const scale = Math.max(0.25, Math.min(2.5, Number(attachment.scale) || 1));
+    const scale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale) || (Number(asset?.combat?.projectileSizePercent) || 100) / 100));
     const height = 28 * scale;
     const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
     const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
       .setDisplaySize(width, height)
       .setDepth(16 + launchPoint.y / 1000);
-    const effects = Array.isArray(attachment.effects) ? attachment.effects.slice(0, 4) : [];
+    const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : [];
     this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
+    const combat = asset?.combat || {};
+    const trajectory = {
+      type: combat.projectileTrajectoryType || "straight",
+      height: Number(combat.projectileHeight) || 0,
+      curveX: Number(combat.projectileCurveX) || 0,
+      curveY: Number(combat.projectileCurveY) || 0,
+      targetX: 0,
+      targetY: 0,
+      points: Array.isArray(combat.projectilePathPoints) ? combat.projectilePathPoints : null
+    };
     this.monsterProjectiles.push({
       view: sprite, target, targetPoint: impactPoint, x: launchPoint.x, y: launchPoint.y,
-      speed: 460, damage: monster.plantDamage, effects, alive: true,
+      startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
+      trajectory, progress: 0, speed: monster.combatProfile?.projectileSpeed || 460,
+      damage: monster.plantDamage, effects, alive: true,
       monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
@@ -4295,7 +4329,6 @@ export default class BattleScene extends Scene {
 
   updateMonsterProjectiles(dt) {
     if (!this.monsterProjectiles?.length) return;
-    const step = Math.max(0, Number(dt) || 0) * 460;
     for (const shot of this.monsterProjectiles) {
       if (!shot.alive) continue;
       if (!shot.target?.alive || !shot.target.view?.active) {
@@ -4306,17 +4339,27 @@ export default class BattleScene extends Scene {
       const bounds = shot.target.view.getBounds?.();
       const targetX = bounds?.centerX ?? shot.target.view.x;
       const targetY = bounds?.centerY ?? shot.target.view.y;
-      const dx = targetX - shot.x;
-      const dy = targetY - shot.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance <= step || distance < 8) {
-        shot.x = targetX;
-        shot.y = targetY;
-        shot.view?.setPosition(targetX, targetY);
+      const endX = shot.endX = targetX;
+      const endY = shot.endY = targetY;
+      const travelDistance = Math.max(1, Math.hypot(endX - shot.startX, endY - shot.startY));
+      const step = Math.max(0, Number(dt) || 0) * (Number(shot.speed) || 460);
+      shot.progress = Math.min(1, (Number(shot.progress) || 0) + step / travelDistance);
+      const point = getProjectileTrajectoryPoint({
+        progress: shot.progress,
+        startX: shot.startX,
+        startY: shot.startY,
+        endX,
+        endY,
+        trajectory: shot.trajectory
+      });
+      if (shot.progress >= 1) {
+        shot.x = point.x;
+        shot.y = point.y;
+        shot.view?.setPosition(point.x, point.y);
         shot.alive = false;
         shot.view?.destroy();
         shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
-        this.effectDirector?.playAssigned(shot.effects, "hit", { x: targetX, y: targetY, view: shot.target.view });
+        this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
         this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
         this.recordCombatEvent("monster_projectile_hit", {
           monsterId: shot.monsterId, plantCol: shot.target.col, plantRow: shot.target.row,
@@ -4325,11 +4368,18 @@ export default class BattleScene extends Scene {
         if (shot.target.hp <= 0) this.destroyPlant(shot.target);
         continue;
       }
-      const ratio = step / Math.max(1, distance);
-      shot.x += dx * ratio;
-      shot.y += dy * ratio;
-      shot.view?.setPosition(shot.x, shot.y);
-      shot.view?.setRotation(Math.atan2(dy, dx));
+      const previous = getProjectileTrajectoryPoint({
+        progress: Math.max(0, shot.progress - 0.01),
+        startX: shot.startX,
+        startY: shot.startY,
+        endX,
+        endY,
+        trajectory: shot.trajectory
+      });
+      shot.x = point.x;
+      shot.y = point.y;
+      shot.view?.setPosition(point.x, point.y);
+      shot.view?.setRotation(Math.atan2(point.y - previous.y, point.x - previous.x));
     }
     this.monsterProjectiles = this.monsterProjectiles.filter((shot) => shot.alive);
   }

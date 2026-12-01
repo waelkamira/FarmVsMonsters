@@ -72,6 +72,7 @@ test("manifest import is an explicit authenticated local-only operation", () => 
   assert.match(action, /if\s*\(!canWriteStudioStorage\(\)\)/);
   assert.match(action, /asset-manifest\.json/);
   assert.match(action, /importManifestPlants\(/);
+  assert.match(action, /importManifestMonsters\(/);
   assert.match(action, /saveLocalRegistry\(result\.registry,registrySha\)/);
   assert.doesNotMatch(action, /fetch\(|githubPut|STUDIO_GITHUB_TOKEN/);
 });

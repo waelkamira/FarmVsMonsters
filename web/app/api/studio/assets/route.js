@@ -22,7 +22,7 @@ import {validateProjectileImpactAnchor} from "../../../../game/studio/projectile
 import {validateCharacterStateAnimation} from "../../../../game/studio/characterStateAnimations.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
-import {importManifestPlants} from "../../../../game/studio/assetLibraryImport.mjs";
+import {importManifestAssets,importManifestPlants,importManifestMonsters} from "../../../../game/studio/assetLibraryImport.mjs";
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
@@ -532,9 +532,13 @@ export async function PATCH(req){
   try{
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
    const manifest=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/asset-manifest.json"),"utf8"));
-   let catalog={plants:[]};
+   let catalog={plants:[],monsters:[]};
    try{catalog=JSON.parse(await readFile(path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
-   const result=importManifestPlants(registry,manifest,catalog);
+   const monsterCatalog={...catalog,monsters:[]};
+   try{monsterCatalog.monsters=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/studio-monster-catalog.json"),"utf8")).monsters||[];}catch(error){if(error.code!=="ENOENT")throw error;}
+   const plants=importManifestPlants(registry,manifest,{...catalog,...monsterCatalog});
+   const monsters=importManifestMonsters(plants.registry,manifest,{...catalog,...monsterCatalog});
+   const result={registry:monsters.registry,imported:plants.imported+monsters.imported,skippedDeleted:[...new Set([...plants.skippedDeleted,...monsters.skippedDeleted])]};
    if(result.imported)await saveLocalRegistry(result.registry,registrySha);
    return NextResponse.json({success:true,operation,imported:result.imported,skippedDeleted:result.skippedDeleted,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
@@ -646,7 +650,7 @@ export async function PATCH(req){
     const rigPartAssets=getRigPartAssets(registry.assets,asset);
     const related=[...rigPartAssets,...(asset.combat?.projectile?.managed?registry.assets.filter(item=>item.id===asset.combat.projectile.id):[])];
     if(rigPartAssets.length!==rigPartIds.length||related.some(item=>!item||item.status==="archived"||!safeAssetPath(item.path)))return NextResponse.json({error:"A required rig or projectile dependency is missing or invalid."},{status:409});
-    const required=[asset.path,...(asset.combat?.projectile?.path?[asset.combat.projectile.path]:[]),...Object.values(asset.stateAnimations||{}).map(state=>state?.path),...related.map(item=>item.path)];
+    const required=[asset.path,...(asset.combat?.projectile?.path?[asset.combat.projectile.path]:[]),...Object.values(asset.stateAnimations||{}).map(state=>state?.path),...(Array.isArray(asset.animationStates)?asset.animationStates.map(state=>state?.path):[]),...related.map(item=>item.path)];
     if(required.some(assetPath=>!safeAssetPath(assetPath)))return NextResponse.json({error:"A required artwork, state, or projectile reference has an invalid path."},{status:409});
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
