@@ -12,6 +12,7 @@ import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
+import { resolveCharacterAnimationState } from "../studio/characterAnimationStateRuntime.mjs";
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
@@ -3808,16 +3809,76 @@ export default class BattleScene extends Scene {
     this.playMonsterLandSound();
   }
 
-  playStudioAnimationState(view, asset, kind, stateId) {
-    if (!view?.active || !asset?.stateAnimationTextureKeys?.[stateId]) return false;
-    const textureKey = asset.stateAnimationTextureKeys[stateId];
-    const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + stateId;
-    if (!this.textures.exists(textureKey) || !this.anims.exists(animationKey)) return false;
+  playStudioAnimationState(view, asset, kind, requestedState) {
+    if (!view?.active || !asset?.stateAnimationTextureKeys) return false;
     const sprite = view.list?.find((child) =>
       child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
     );
     if (!sprite?.active) return false;
-    if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== animationKey) sprite.play(animationKey);
+
+    const states = new Map([
+      ...Object.entries(asset.stateAnimations || {}),
+      ...(Array.isArray(asset.animationStates)
+        ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item])
+        : [])
+    ]);
+    const availableStates = [...states.keys()].filter((id) =>
+      Boolean(asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]))
+    );
+    if (!availableStates.length) return false;
+
+    const currentState = sprite.getData?.("studioAnimationState") || "";
+    const currentAnimation = sprite.anims?.currentAnim;
+    const currentAnimationKey = currentAnimation?.key || "";
+    const currentPlaying = Boolean(sprite.anims?.isPlaying);
+    const currentLoop = Number(currentAnimation?.repeat) < 0;
+    const now = Number(this.time?.now) || 0;
+    let hitUntil = Number(sprite.getData?.("studioHitStateUntil")) || 0;
+
+    if (requestedState === "hit") {
+      const hit = states.get("hit") || {};
+      const frameCount = Math.max(1, Number(hit.frameCount) || Number(hit.rows || 1) * Number(hit.columns || 1));
+      const fps = Math.max(1, Math.min(30, Number(hit.fps) || 10));
+      const duration = hit.loop === false
+        ? Math.max(180, Math.min(1400, frameCount / fps * 1000))
+        : 260;
+      hitUntil = now + duration;
+      sprite.setData("studioHitStateUntil", hitUntil);
+    }
+
+    const resolvedState = resolveCharacterAnimationState({
+      requestedState,
+      availableStates,
+      currentState,
+      currentPlaying,
+      currentLoop,
+      now,
+      hitUntil,
+      alive: requestedState !== "death",
+      attacking: requestedState === "attack",
+      moving: requestedState === "walk" || requestedState === "run"
+    });
+    if (!resolvedState) return false;
+
+    const textureKey = asset.stateAnimationTextureKeys[resolvedState];
+    const state = states.get(resolvedState) || {};
+    const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + resolvedState;
+    if (!textureKey || !this.textures.exists(textureKey)) return false;
+
+    if (this.anims.exists(animationKey)) {
+      if (currentAnimationKey !== animationKey || !currentPlaying) {
+        sprite.play(animationKey);
+      }
+    } else {
+      // A one-frame state is a valid authored pose, not a missing animation.
+      // Switch to its texture directly when Phaser has no timeline to play.
+      if (sprite.texture?.key !== textureKey || sprite.frame?.name !== "0") {
+        sprite.anims?.stop();
+        sprite.setTexture(textureKey, "0");
+      }
+    }
+    sprite.setData("studioAnimationState", resolvedState);
+    if (resolvedState !== "hit" && now >= hitUntil) sprite.setData("studioHitStateUntil", 0);
     return true;
   }
 
@@ -4038,6 +4099,7 @@ export default class BattleScene extends Scene {
         // The bite sheet animates the mouth/body (including the legs); movement
         // coordinates are deliberately not advanced anywhere in this branch.
         if (!monster.isEating) monster.isEating = true;
+        this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack");
         if ((monster.monster01Sprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
           this.playMonster01Animation(monster, "monster-01-bite");
         }
