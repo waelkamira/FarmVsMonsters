@@ -35,10 +35,7 @@ async function update(id,fn){
    await Promise.all(written.map(target=>unlink(target).catch(()=>{})));
    throw error;
   }
-  const removePaths=[...(change.removePaths||[]),...(change.removePath?[change.removePath]:[])];
-  for(const oldPath of new Set(removePaths)){
-   try{await unlink(path.join(process.cwd(),"public",oldPath.slice(1)))}catch(error){if(error.code!=="ENOENT")throw error;}
-  }
+  // Replaced and removed sheets remain on disk because the previous revision references them.
   return NextResponse.json({success:true,asset:updated,storage:"local",uploadedStates:(change.writeFiles||[]).length});
  });
 }
