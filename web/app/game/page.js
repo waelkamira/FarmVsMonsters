@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, useState, useEffect, useRef } from "react";
+import { useSyncExternalStore, useState, useEffect } from "react";
 import PhaserGame from "../../game/PhaserGame";
 import { loadUnlockedPlantIds } from "../../game/rules/phaseOneRules.mjs";
 import {
@@ -54,10 +54,6 @@ export default function GamePage() {
   const stageParam = new URLSearchParams(locationSearch).get("stage");
   const isStagePlaytest = stageParam !== null && Number.isInteger(Number(stageParam)) && Number(stageParam) >= 1;
   const studioPlaytestRequested = new URLSearchParams(locationSearch).get("studioPlaytest") === "1";
-  const monsterTestId = new URLSearchParams(locationSearch).get("monsterId") || "";
-  const [monsterTestProgress,setMonsterTestProgress] = useState({});
-  const [monsterTestStatus,setMonsterTestStatus] = useState("");
-  const monsterTestRecordRef = useRef("");
   const studioMonsterTestId = new URLSearchParams(locationSearch).get("monsterId");
   const isMonsterTestArena = Boolean(studioMonsterTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioMonsterTestId));
   const [studioSession, setStudioSession] = useState({ checked: false, authenticated: false });
@@ -103,40 +99,6 @@ export default function GamePage() {
       .catch(() => { if (active) setStudioSession({ checked: true, authenticated: false }); });
     return () => { active = false; };
   }, [studioPlaytestRequested]);
-  useEffect(() => {
-    if (!studioPlaytestRequested || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monsterTestId)) return undefined;
-    const observed = new Set();
-    monsterTestRecordRef.current = "";
-    setMonsterTestProgress({});
-    setMonsterTestStatus("بانتظار أحداث الوحش الفعلية داخل المعركة…");
-    const required = ["idle", "walk", "attack", "hurt", "death"];
-    const onScenario = (event) => {
-      const detail = event.detail || {};
-      if (detail.assetId !== monsterTestId || !required.includes(detail.scenario)) return;
-      observed.add(detail.scenario);
-      const results = Object.fromEntries(required.map((scenario) => [scenario, observed.has(scenario)]));
-      setMonsterTestProgress(results);
-      const complete = required.every((scenario) => observed.has(scenario));
-      if (!complete || monsterTestRecordRef.current === monsterTestId) return;
-      monsterTestRecordRef.current = monsterTestId;
-      setMonsterTestStatus("اكتملت سيناريوهات المعركة؛ جارٍ حفظ نتيجة الاختبار…");
-      fetch("/api/studio/assets", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ id: monsterTestId, operation: "record-test", results })
-      }).then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "تعذر تسجيل نتيجة الاختبار.");
-        setMonsterTestStatus(data.passed ? "اجتاز الوحش سيناريوهات المعركة الخمسة." : "لم يجتز الوحش جميع السيناريوهات المطلوبة.");
-      }).catch((error) => {
-        monsterTestRecordRef.current = "";
-        setMonsterTestStatus(error.message || "تعذر تسجيل نتيجة الاختبار.");
-      });
-    };
-    window.addEventListener("farm-monster-test-scenario", onScenario);
-    return () => window.removeEventListener("farm-monster-test-scenario", onScenario);
-  }, [studioPlaytestRequested, monsterTestId]);
   const authorizedStudioPlaytest = studioPlaytestRequested && studioSession.checked && studioSession.authenticated;
   const blockStudioPlaytest = studioPlaytestRequested && (!studioSession.checked || !studioSession.authenticated);
   const { unlocked, selected, ready } = JSON.parse(loadoutSnapshot);
@@ -274,20 +236,10 @@ export default function GamePage() {
       </div>
     </section> : <>
       <section className="game-panel" aria-label={t("Stone age battle arena")}>
-        {studioPlaytestRequested && monsterTestId && <div className="monster-test-progress" role="status" aria-live="polite">
-          <strong>اختبار الوحش: {monsterTestId}</strong>
-          <div>{["idle","walk","attack","hurt","death"].map((scenario) => <span key={scenario} className={monsterTestProgress[scenario] ? "passed" : ""}>{monsterTestProgress[scenario] ? "✓" : "○"} {({idle:"الخمول",walk:"المشي",attack:"الهجوم",hurt:"الإصابة",death:"الموت"})[scenario]}</span>)}</div>
-          <small>{monsterTestStatus}</small>
-        </div>}
         <PhaserGame />
       </section>
     </>}
     <style jsx global>{`
-      .game-shell .monster-test-progress{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#e8f4df;border:1px solid #8eae7c;border-radius:12px;color:#24452a;font-size:13px}
-      .game-shell .monster-test-progress>div{display:flex;flex-wrap:wrap;gap:7px}
-      .game-shell .monster-test-progress span{padding:4px 8px;border-radius:999px;background:#f7ead1;color:#775329;font-weight:750}
-      .game-shell .monster-test-progress span.passed{background:#d4edcf;color:#245f32}
-      .game-shell .monster-test-progress small{flex-basis:100%;opacity:.82}
       .game-shell-seed-entry { min-height: 100dvh; padding: clamp(10px, 2vw, 24px); }
       .game-shell-seed-entry .seed-start-button-clay {
         position: relative; isolation: isolate; overflow: hidden;
