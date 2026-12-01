@@ -112,16 +112,24 @@ export function normalizeMonsterBehavior(input, known = null) {
       kind, enabled: attack?.enabled !== false,
       cooldownMs: num(attack?.cooldownMs, 250, 30000, 1800),
       damageMultiplier: num(attack?.damageMultiplier, 0, 5, 1),
-      projectile: kind === "projectile" ? Object.freeze({
-        speed: num(projectile.speed, 60, 1200, 460),
-        range: num(projectile.range, 24, 1200, 500),
-        sizePercent: num(projectile.sizePercent, 25, 200, 100),
-        collisionRadius: num(projectile.collisionRadius, 4, 100, 22),
-        trajectoryType: ["straight", "arc", "sine", "bezier"].includes(projectile.trajectoryType) ? projectile.trajectoryType : "straight",
-        curveX: num(projectile.curveX, -300, 300, 0), curveY: num(projectile.curveY, -300, 300, 110),
-        launchOffsetX: num(projectile.launchOffsetX, -300, 300, 0), launchOffsetY: num(projectile.launchOffsetY, -300, 300, 0),
-        targetOffsetX: num(projectile.targetOffsetX, -100, 100, 0), targetOffsetY: num(projectile.targetOffsetY, -100, 100, 0)
-      }) : null
+      projectile: kind === "projectile" ? (() => {
+        const assetId = typeof projectile.assetId === "string" && ID_PATTERN.test(projectile.assetId) ? projectile.assetId : null;
+        const path = typeof projectile.path === "string" ? projectile.path : null;
+        const key = typeof projectile.key === "string" && projectile.key.startsWith("studio-monster-projectile-") ? projectile.key : null;
+        if (assetId && (!path || !path.startsWith("/assets/projectiles/monsters/") || path.split("/").includes("..") || key !== "studio-monster-projectile-" + assetId)) errors.push("مسار أو مفتاح قذيفة الهجوم غير صالح: " + id);
+        if (!assetId && (path || key)) errors.push("قذيفة الهجوم يجب أن تشير إلى أصل محفوظ في المكتبة: " + id);
+        return Object.freeze({
+          ...(assetId ? { assetId } : {}), ...(path ? { path } : {}), ...(key ? { key } : {}),
+          speed: num(projectile.speed, 60, 1200, 460),
+          range: num(projectile.range, 24, 1200, 500),
+          sizePercent: num(projectile.sizePercent, 25, 200, 100),
+          collisionRadius: num(projectile.collisionRadius, 4, 100, 22),
+          trajectoryType: ["straight", "arc", "sine", "bezier"].includes(projectile.trajectoryType) ? projectile.trajectoryType : "straight",
+          curveX: num(projectile.curveX, -300, 300, 0), curveY: num(projectile.curveY, -300, 300, 110),
+          launchOffsetX: num(projectile.launchOffsetX, -300, 300, 0), launchOffsetY: num(projectile.launchOffsetY, -300, 300, 0),
+          targetOffsetX: num(projectile.targetOffsetX, -100, 100, 0), targetOffsetY: num(projectile.targetOffsetY, -100, 100, 0)
+        });
+      })() : null
     });
   });
   const knownWithAttacks = known ? { ...known, attackIds: (id) => attackIds.has(id) && (!known.attackIds || known.attackIds(id)) } : { attackIds: (id) => attackIds.has(id) };
