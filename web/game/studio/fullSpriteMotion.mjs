@@ -56,13 +56,13 @@ export function createFullSpriteMotionController(options={}) {
     let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
     const moving=state==="walk"||state==="run";
     if(state==="idle"&&profile.idle){
-      const wave=Math.sin(phase*(Number(p.speed)||1)*TAU);
+      const wave=Math.sin(phase*(Number(p.speed)||1)*Math.max(0,intensity)*TAU);
       const breath=(Number(p.breath)||0)*intensity;
-      y-=Math.abs(wave)*((Number(p.bob)||0)*100);
+      y-=Math.abs(wave)*((Number(p.bob)||0)*100)*intensity;
       sx+=breath*wave;sy-=breath*wave;
       rotation+=Math.sin(phase*(Number(p.speed)||1)*TAU*.5)*(Number(p.sway)||0)*intensity;
     } else if(moving&&profile.locomotion){
-      const rate=(Number(p.speed)||6)*profile.speed;
+      const rate=(Number(p.speed)||6)*profile.speed*Math.max(0,intensity);
       const wave=Math.sin(phase*rate);
       const amp=intensity*(state==="run"?1.25:1);
       y-=Math.abs(wave)*(Number(p.bob)||0)*100*amp;
