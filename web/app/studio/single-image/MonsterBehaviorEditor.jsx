@@ -28,13 +28,17 @@ const newStep=(kind,eventId)=>({
 });
 const slug=value=>String(value||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
 
-export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onAudioUploaded,previewSrc="",busy=false}){
+export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],projectileAssets=[],onAudioUploaded,onProjectileUploaded,onAttackModeChange,previewSrc="",busy=false}){
  const [eventId,setEventId]=useState("attack");
  const [uploadId,setUploadId]=useState("");
  const [uploadName,setUploadName]=useState("");
  const [uploadFile,setUploadFile]=useState(null);
  const [message,setMessage]=useState("");
  const [uploading,setUploading]=useState(false);
+ const [uploadProjectileId,setUploadProjectileId]=useState("");
+ const [uploadProjectileName,setUploadProjectileName]=useState("");
+ const [uploadProjectileFile,setUploadProjectileFile]=useState(null);
+ const [uploadingProjectile,setUploadingProjectile]=useState(false);
  const audioRef=useRef(null);
  const previewAdapterRef=useRef(null);
  const previewMonsterRef=useRef({alive:true});
@@ -96,11 +100,21 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
    const nextEvents=Object.fromEntries(Object.entries(events).map(([key,event])=>[key,{...event,steps:(event.steps||[]).map(step=>step.attackId===previous.id?{...step,attackId:patch.id}:step)}]));
    update({attacks:nextAttacks,events:nextEvents});
   }else update({attacks:nextAttacks});
+  if(patch.kind==="projectile")onAttackModeChange?.("projectile");
+  if(patch.kind==="melee"&&!nextAttacks.some(item=>item.kind==="projectile"&&item.enabled!==false))onAttackModeChange?.("melee");
  }
  function removeAttack(index){
   const removed=attacks[index]?.id;
   const nextEvents=Object.fromEntries(Object.entries(events).map(([key,event])=>[key,{...event,steps:(event.steps||[]).filter(step=>step.kind!=="projectile"||step.attackId!==removed)}]));
   update({attacks:attacks.filter((_,i)=>i!==index),events:nextEvents});
+ }
+ function chooseProjectile(index,assetId){
+  const attack=attacks[index],projectile={...(attack.projectile||{})};
+  if(!assetId){delete projectile.assetId;delete projectile.path;delete projectile.key;updateAttack(index,{projectile});return;}
+  const asset=projectileAssets.find(item=>item.id===assetId);
+  if(!asset)return;
+  updateAttack(index,{kind:"projectile",projectile:{...projectile,assetId:asset.id,path:asset.path,key:"studio-monster-projectile-"+asset.id}});
+  onAttackModeChange?.("projectile");
  }
  function updateSound(index,soundIndex,patch){
   const step=current.steps[index],sounds=[...(step.sounds||[])];
@@ -116,6 +130,21 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
   if(!path)return;
   try{audioRef.current?.pause();const audio=new Audio(path);audio.volume=.85;audioRef.current=audio;audio.play().catch(()=>setMessage("تعذر تشغيل معاينة الصوت في المتصفح."));}
   catch{setMessage("تعذر تشغيل معاينة الصوت.");}
+ }
+ async function uploadProjectile(){
+  if(!uploadProjectileFile){setMessage("اختر صورة قذيفة أولاً.");return;}
+  const id=slug(uploadProjectileId||uploadProjectileFile.name.replace(/\\.[^.]+$/,""));
+  if(!id){setMessage("أدخل معرّفاً صالحاً للقذيفة.");return;}
+  if(!["image/png","image/webp"].includes(uploadProjectileFile.type)){setMessage("القذيفة يجب أن تكون PNG أو WebP ثابتة.");return;}
+  const form=new FormData();form.set("type","monsterProjectile");form.set("id",id);form.set("name",uploadProjectileName||uploadProjectileFile.name);form.set("rows","1");form.set("columns","1");form.set("frameCount","1");form.set("replace","false");form.set("file",uploadProjectileFile);
+  setUploadingProjectile(true);setMessage("جارٍ رفع القذيفة إلى المكتبة…");
+  try{
+   const response=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر رفع القذيفة.");
+   setMessage("تمت إضافة القذيفة إلى مكتبة القذائف.");
+   setUploadProjectileFile(null);setUploadProjectileId("");setUploadProjectileName("");onProjectileUploaded?.(id);
+  }catch(error){setMessage(error.message||"تعذر رفع القذيفة.");}
+  finally{setUploadingProjectile(false);}
  }
  async function uploadAudio(){
   if(!uploadFile){setMessage("اختر ملفاً صوتياً أولاً.");return;}
@@ -158,6 +187,8 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
     {attack.kind==="projectile"&&<div className="monster-attack-projectile">
      {["speed","range","sizePercent","collisionRadius","curveX","curveY","launchOffsetX","launchOffsetY"].map(field=><label key={field}>{field}<input type="number" value={attack.projectile?.[field]??({speed:460,range:500,sizePercent:100,collisionRadius:22,curveX:0,curveY:110,launchOffsetX:0,launchOffsetY:0}[field])} onChange={e=>updateAttack(index,{projectile:{...(attack.projectile||{}),[field]:Number(e.target.value)}})}/></label>)}
      <label>مسار القذيفة<select value={attack.projectile?.trajectoryType||"straight"} onChange={e=>updateAttack(index,{projectile:{...(attack.projectile||{}),trajectoryType:e.target.value}})}><option value="straight">مستقيم</option><option value="arc">قوسي</option><option value="sine">موجي</option><option value="bezier">Bezier</option></select></label>
+     <label>قذيفة هذا الهجوم<select value={attack.projectile?.assetId||""} onChange={e=>chooseProjectile(index,e.target.value)}><option value="">استخدم القذيفة الأساسية</option>{projectileAssets.filter(item=>item.status!=="archived").map(item=><option key={item.id} value={item.id}>{item.name||item.id}</option>)}</select></label>
+     {attack.projectile?.assetId&&<small>القذيفة المختارة: {projectileAssets.find(item=>item.id===attack.projectile.assetId)?.name||attack.projectile.assetId}</small>}
     </div>}
    </div>)}
   </div>
@@ -203,6 +234,8 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
    <b>إضافة صوت إلى مكتبة الاستديو</b>
    <div className="monster-step-fields"><label>معرّف الصوت<input value={uploadId} onChange={e=>setUploadId(e.target.value)} placeholder="ogre-growl"/></label><label>اسم الصوت<input value={uploadName} onChange={e=>setUploadName(e.target.value)} placeholder="زئير الغول"/></label><label>ملف صوتي<input type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></label></div>
    <button type="button" onClick={uploadAudio} disabled={uploading||!uploadFile||busy}>{uploading?"جارٍ الرفع…":"رفع الصوت إلى المكتبة"}</button>
+   <div className="monster-step-fields"><label>معرّف القذيفة<input value={uploadProjectileId} onChange={e=>setUploadProjectileId(e.target.value)} placeholder="fire-orb"/></label><label>اسم القذيفة<input value={uploadProjectileName} onChange={e=>setUploadProjectileName(e.target.value)} placeholder="كرة نارية"/></label><label>صورة القذيفة<input type="file" accept="image/png,image/webp" onChange={e=>setUploadProjectileFile(e.target.files?.[0]||null)}/></label></div>
+   <button type="button" onClick={uploadProjectile} disabled={uploadingProjectile||!uploadProjectileFile||busy}>{uploadingProjectile?"جارٍ الرفع…":"رفع القذيفة إلى المكتبة"}</button>
    {message&&<p className="single-note" role="status">{message}</p>}
   </div>
  </section>;
