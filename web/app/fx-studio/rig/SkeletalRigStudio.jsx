@@ -54,7 +54,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const draft = history.present;
 
   const owner = useMemo(() => registry.find((asset) => asset.id === assetId && ["plant", "monster"].includes(asset.type)) || null, [registry, assetId]);
-  useEffect(() => { setRigTemplateId(owner?.type === "plant" ? "plant_stem" : "humanoid"); }, [owner?.id]);
+  useEffect(() => { setRigTemplateId(owner?.type === "plant" ? "plant_stem" : "humanoid"); }, [owner?.id, owner?.type]);
   const characters = useMemo(() => registry.filter((asset) => ["plant", "monster"].includes(asset.type)), [registry]);
   const activeOwnerInfo = ownerInfo?.ownerId === owner?.id ? ownerInfo : null;
   const partAssets = useMemo(() => registry.filter((asset) => ["item", "plant", "monster", "effect"].includes(asset.type) && asset.path && asset.status !== "archived" && asset.id !== assetId), [registry, assetId]);
