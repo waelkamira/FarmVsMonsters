@@ -12,7 +12,7 @@ import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
-import { resolveCharacterAnimationState } from "../studio/characterAnimationStateRuntime.mjs";
+import { resolveCharacterAnimationState, resolveCharacterMovementState } from "../studio/characterAnimationStateRuntime.mjs";
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
@@ -3891,7 +3891,11 @@ export default class BattleScene extends Scene {
     const move = asset?.fxProfile?.profile?.move;
     if (!asset || monster.hitAnimUntil > this.time.now) return;
     const movementState = monster.isEating ? "attack" : (monster.isJumping && asset.stateAnimationTextureKeys?.jump ? "jump"
-      : Number(monster.speed) > 0 ? (asset.stateAnimationTextureKeys?.run ? "run" : "walk") : "idle");
+      : resolveCharacterMovementState({
+        speed: monster.speed,
+        runThreshold: Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6),
+        availableStates: Object.keys(asset.stateAnimationTextureKeys || {})
+      }) || "idle");
     this.playStudioAnimationState(monster.view, asset, "monster", movementState);
     if (!move || monster.isEating) return;
     const idleAmplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
