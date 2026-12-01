@@ -514,7 +514,7 @@ export async function POST(req){
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
  const singleImageStateUploads=[];
  let singleImageStateIds=[];
- try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>8||singleImageStateIds.some((value)=>typeof value!=="string"))throw new Error("قائمة صور الحالات غير صالحة.");}
+ try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>9||singleImageStateIds.some((value)=>typeof value!=="string"))throw new Error("قائمة صور الحالات غير صالحة.");}
  catch(error){return NextResponse.json({error:error.message||"قائمة صور الحالات غير صالحة."},{status:400});}
  if(singleImageStateIds.length&&type!=="monster")return NextResponse.json({error:"صور نظام الصورة الواحدة مخصصة للوحوش فقط."},{status:400});
  for(const singleStateId of [...new Set(singleImageStateIds)]){
