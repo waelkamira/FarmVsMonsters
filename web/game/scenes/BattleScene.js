@@ -488,6 +488,9 @@ export default class BattleScene extends Scene {
         .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
     ).reduce((sum, count) => sum + count, 0);
     for (const monster of this.studioMonsters) {
+      // State sheets are independent of the character's legacy base sheet:
+      // register them even when the base artwork is a single static image.
+      registerCharacterStateAnimations(monster, "monster");
       if (!monster.spriteSheet || monster.frameCount <= 1 || !this.registerStudioGridSheet(monster.textureKey, monster.rows, monster.columns)) continue;
       monster.runtimeReady = true;
       for (const [clipName, clip] of [["idle", monster.animationProfile.idle], ["move", monster.animationProfile.move], ["attack", monster.animationProfile.attack]]) {
@@ -511,7 +514,6 @@ export default class BattleScene extends Scene {
           });
         }
       }
-      registerCharacterStateAnimations(monster, "monster");
     }
     // Client-local deterministic seed for reproducible development sessions only.
     // The authoritative server must issue and retain its own seed per game session.
