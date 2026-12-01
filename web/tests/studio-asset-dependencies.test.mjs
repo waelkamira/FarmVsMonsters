@@ -329,3 +329,16 @@ test("historical revisions keep their files and managed dependencies alive", () 
   const report = buildAssetDependencyReport(assets, "old-shot");
   assert.deepEqual(report.dependents.map((item) => item.assetId), ["owner"]);
 });
+
+
+test("monster combat projectile dependencies resolve only against the monster projectile library", () => {
+  const assets = [
+    { id: "cave-scout", type: "monster", path: "/assets/monsters/cave-scout.png", combat: { projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png", managed: true } } },
+    { id: "cave-shot", type: "monsterProjectile", name: "Cave Shot", path: "/assets/projectiles/monsters/cave-shot.png", status: "draft" },
+    { id: "plant-shot", type: "plantProjectile", path: "/assets/projectiles/plants/plant-shot.png" }
+  ];
+  const report = buildAssetDependencyReport(assets, "cave-shot");
+  assert.deepEqual(report.dependents.map((item) => item.assetId), ["cave-scout"]);
+  assert.equal(report.canArchive, false);
+  assert.equal(buildAssetDependencyReport(assets, "plant-shot").dependents.length, 0);
+});
