@@ -81,5 +81,6 @@ Supported effects: `freeze`, `burn`, `poison`, `shock`, and `slow`. Freeze and s
 1. Runtime contracts and standard templates (this change).
 2. Validate a humanoid character with equipment attachments without changing template code.
 3. Validate a plant using `plant_stem`.
-4. Build a small editor/preview workflow over the stable JSON contract.
-5. Add atlas generation and optional baked sprite sheets for high-density crowds.
+4. Add standard-template creation and per-bone part assignment to the existing FX Studio Rig editor (initial editor integration).
+5. Extend editor support for equipment editing, status-effect preview, and one-click character JSON import/export.
+6. Add atlas generation and optional baked sprite sheets for high-density crowds.
