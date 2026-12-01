@@ -7,4 +7,4 @@ test("only known single-frame status image slots are exposed",()=>{assert.ok(SIN
 
 test("single-image motion settings are retained independently for each preview state",()=>{const p=createSingleImageMonsterProfile({stateMotionOverrides:{"electric-shock":{recoil:19,tilt:27},run:{speed:17}}});assert.equal(p.stateMotionOverrides["electric-shock"].recoil,19);assert.equal(p.stateMotionOverrides["electric-shock"].tilt,27);assert.equal(p.stateMotionOverrides.run.speed,17);assert.equal(p.stateMotionOverrides.walk,undefined);});
 
-test("single-image monster jumping is opt-in and can be explicitly enabled",()=>{assert.equal(createSingleImageMonsterProfile().jump,false);assert.equal(createSingleImageMonsterProfile({jump:true}).jump,true);});
+test("single-image monster jumping is opt-in and can be explicitly enabled",()=>{assert.equal(createSingleImageMonsterProfile().jump,false);assert.equal(createSingleImageMonsterProfile({jump:true,version:2}).jump,true);assert.equal(createSingleImageMonsterProfile({jump:true,version:1}).jump,false);});
