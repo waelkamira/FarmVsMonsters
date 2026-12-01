@@ -541,6 +541,11 @@ export async function POST(req){
      }
     }
    }
+   for(const attack of normalized.behavior.attacks||[]){
+    if(attack.kind!=="projectile"||!attack.projectile?.assetId)continue;
+    const projectileAsset=old.assets.find(item=>item.id===attack.projectile.assetId&&item.type==="monsterProjectile"&&item.status!=="archived");
+    if(!projectileAsset||projectileAsset.path!==attack.projectile.path||attack.projectile.key!=="studio-monster-projectile-"+projectileAsset.id)return NextResponse.json({error:"قذيفة الهجوم غير موجودة في مكتبة القذائف أو تغير مسارها: "+attack.projectile.assetId},{status:409});
+   }
    monsterBehavior=normalized.behavior;
   }catch(error){return NextResponse.json({error:error.message||"Invalid monster behavior."},{status:400});}
  }

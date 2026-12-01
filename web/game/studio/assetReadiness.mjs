@@ -29,7 +29,7 @@ export function applyStudioAssetFileAudit(report, assets, statusByPath = {}) {
   const sourceAssets = Array.isArray(assets) ? assets : [];
   const auditedAssets = report.assets.map((entry, index) => {
     const source = sourceAssets[index];
-    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path), ...(Array.isArray(source?.animationStates) ? source.animationStates.map((state) => state?.path) : []), ...Object.values(source?.monsterProductionProfile?.behavior?.events || source?.monsterBehavior?.events || {}).flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound").flatMap((step) => (step?.sounds || []).map((sound) => sound?.path)))].filter((value) => safeAssetPath(value)))];
+    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path), ...(Array.isArray(source?.animationStates) ? source.animationStates.map((state) => state?.path) : []), ...Object.values(source?.monsterProductionProfile?.behavior?.events || source?.monsterBehavior?.events || {}).flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound").flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))), ...(source?.monsterProductionProfile?.behavior?.attacks || source?.monsterBehavior?.attacks || []).map((attack) => attack?.projectile?.path)].filter((value) => safeAssetPath(value)))];
     const fileChecks = paths.map((assetPath) => {
       checkedPaths.add(assetPath);
       const status = statusByPath[assetPath] === "present" || statusByPath[assetPath] === "missing" ? statusByPath[assetPath] : "unknown";
@@ -167,7 +167,11 @@ export function auditStudioAssetRegistry(input) {
         }
       }
       for (const attack of normalizedBehavior.behavior.attacks || []) {
-        if (attack.kind === "projectile" && !asset.combat?.projectile?.path && !asset.fxProfile?.profile?.projectileAttachment?.path) {
+        if (attack.kind !== "projectile") continue;
+        if (attack.projectile?.assetId) {
+          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && candidate.type === "monsterProjectile" && candidate.status !== "archived");
+          if (!projectileAsset || projectileAsset.path !== attack.projectile.path || attack.projectile.key !== "studio-monster-projectile-" + projectileAsset.id) errors.push("قذيفة الهجوم " + attack.label + " غير موجودة أو غير متطابقة مع المكتبة.");
+        } else if (!(asset.combat?.mode === "projectile" && asset.combat?.projectile?.path) && !asset.fxProfile?.profile?.projectileAttachment?.path) {
           errors.push("الهجوم " + attack.label + " يطلب قذيفة لكن لم تُربط قذيفة صالحة بالوحش.");
         }
       }
