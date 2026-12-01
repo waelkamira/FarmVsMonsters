@@ -151,7 +151,7 @@ export default class BattleScene extends Scene {
       }
     };
     const queueCharacterStateTextures = (entry, variant, kind) => {
-      for (const [stateId, state] of Object.entries(entry.stateAnimations || {})) {
+      for (const [stateId, state] of [...Object.entries(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])]) {
         const statePath = state?.previewUrl || state?.path;
         if (!state || !/^[a-z0-9-]+$/.test(stateId) || typeof statePath !== "string" ||
             !(statePath.startsWith("/assets/") || statePath.startsWith("/api/studio/assets?preview="))) continue;
@@ -336,7 +336,7 @@ export default class BattleScene extends Scene {
           textureKey: "studio-plant-" + variant + "-" + entry.id,
           projectileTextureKey: "studio-projectile-" + variant + "-" + entry.id,
           fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
-          stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId]))
+          stateAnimationTextureKeys: Object.fromEntries([...Object.keys(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state.id).filter(Boolean) : [])].map((stateId) => [stateId, "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId]))
         });
       }
     };
@@ -352,7 +352,7 @@ export default class BattleScene extends Scene {
       }));
     }
     const registerCharacterStateAnimations = (asset, kind) => {
-      for (const [stateId, state] of Object.entries(asset.stateAnimations || {})) {
+      for (const [stateId, state] of [...Object.entries(asset.stateAnimations || {}), ...(Array.isArray(asset.animationStates) ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])]) {
         const textureKey = asset.stateAnimationTextureKeys?.[stateId];
         const frameCount = Math.max(1, Number(state.frameCount) || Number(state.rows || 1) * Number(state.columns || 1));
         const rows = Math.max(1, Number(state.rows) || 1);
@@ -452,7 +452,7 @@ export default class BattleScene extends Scene {
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
-            stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
+            stateAnimationTextureKeys: Object.fromEntries([...Object.keys(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state.id).filter(Boolean) : [])].map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
           });
         } catch (error) {
           console.warn("Skipping invalid Studio monster profile:", entry.id, error);
@@ -2741,8 +2741,11 @@ export default class BattleScene extends Scene {
           : this.add.image(0, -height / 2 + 2, textureKey).setDisplaySize(width, height);
         artwork.setData("studioPlantSprite", sheet);
         if (sheet) {
-          const idleAnimationKey = "studio-" + studioPlant.id + "-idle";
-          if (this.anims.exists(idleAnimationKey)) artwork.play(idleAnimationKey);
+          const idleAnimationKey = "studio-plant-" + studioPlant.id + "-state-idle";
+          if (!this.playStudioAnimationState(container, studioPlant, "plant", "idle")) {
+            const fallbackIdleKey = "studio-" + studioPlant.id + "-idle";
+            if (this.anims.exists(fallbackIdleKey)) artwork.play(fallbackIdleKey);
+          }
         }
         container.add(artwork);
       }
@@ -2842,9 +2845,10 @@ export default class BattleScene extends Scene {
         child?.active && child.getData?.("studioPlantSprite")
       );
       if (!sprite) return;
+      const stateIdle = this.playStudioAnimationState(plant.view, studioPlant, "plant", "idle");
       const idleKey = "studio-" + studioPlant.id + "-idle";
-      if (this.anims.exists(idleKey)) {
-        if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey) {
+      if (stateIdle || this.anims.exists(idleKey)) {
+        if (!stateIdle && (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey)) {
           sprite.play(idleKey);
         }
         this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
@@ -2900,6 +2904,7 @@ export default class BattleScene extends Scene {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
         const attackSprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantSprite"));
         const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
+        const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack");
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
           if (!plant.alive || !target.alive || (studioProfile.mode === "contact" && !target.isEating) || this.gameOver) return;
@@ -2923,12 +2928,12 @@ export default class BattleScene extends Scene {
             plant.studioAttacking = false;
             applyStudioHit();
           });
-        } else if (attackSprite?.active && this.anims.exists(animationKey)) {
+        } else if (attackSprite?.active && (hasStateAttack || this.anims.exists(animationKey))) {
           if (plant.studioAttacking) continue;
           plant.studioAttacking = true;
-          attackSprite.play(animationKey);
+          if (!hasStateAttack) attackSprite.play(animationKey);
           attackSprite.once("animationcomplete", () => {
-            if (attackSprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
+            if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); } }
             plant.studioAttacking = false;
             applyStudioHit();
           });
@@ -2992,6 +2997,7 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
+      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack");
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantSprite"));
       const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
@@ -3004,7 +3010,7 @@ export default class BattleScene extends Scene {
           plant.studioThrowing = false;
           if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
         });
-      } else if (sprite?.active && this.anims.exists(animationKey)) {
+      } else if (sprite?.active && (hasStateAttack || this.anims.exists(animationKey))) {
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
         const attackTuning = resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile);
@@ -3018,7 +3024,7 @@ export default class BattleScene extends Scene {
         const fireTimer = attackTuning.durationMs && Number.isFinite(attackTuning.fireAt)
           ? this.time.delayedCall(attackTuning.durationMs * attackTuning.fireAt, fireProjectile)
           : null;
-        sprite.play(animationKey);
+        if (!hasStateAttack) sprite.play(animationKey);
         const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
         if (attackTuning.durationMs && baseAnimationDuration > 0) {
           sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
@@ -3781,10 +3787,27 @@ export default class BattleScene extends Scene {
     this.playMonsterLandSound();
   }
 
+  playStudioAnimationState(view, asset, kind, stateId) {
+    if (!view?.active || !asset?.stateAnimationTextureKeys?.[stateId]) return false;
+    const textureKey = asset.stateAnimationTextureKeys[stateId];
+    const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + stateId;
+    if (!this.textures.exists(textureKey) || !this.anims.exists(animationKey)) return false;
+    const sprite = view.list?.find((child) =>
+      child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
+    );
+    if (!sprite?.active) return false;
+    if (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== animationKey) sprite.play(animationKey);
+    return true;
+  }
+
   applyFxKitMonsterMotion(monster, deltaMs = 0) {
     const asset = monster?.studioMonster;
     const move = asset?.fxProfile?.profile?.move;
-    if (!asset || !move || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    if (!asset || monster.hitAnimUntil > this.time.now) return;
+    const movementState = monster.isEating ? "attack" : (Number(monster.speed) > 0
+      ? (asset.stateAnimationTextureKeys?.run ? "run" : "walk") : "idle");
+    this.playStudioAnimationState(monster.view, asset, "monster", movementState);
+    if (!move || monster.isEating) return;
     const idleAmplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
     const speedFactor = Math.max(0, Math.min(1.6, (Number(monster.speed) || 0) / Math.max(1, Number(move.refSpeed) || 60)));
     const amplitude = idleAmplitude + (1 - idleAmplitude) * Math.max(0, Math.min(1, speedFactor));
@@ -4658,6 +4681,7 @@ export default class BattleScene extends Scene {
     const attackedByPlant = arguments.length >= 3;
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
+      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
       if (attackedByPlant) this.playEffects(this.effectIdsForPlantType(plantType), "hit", effectPoint);
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
@@ -4693,6 +4717,7 @@ export default class BattleScene extends Scene {
       this.juiceCameraImpact({ heavy: false });
     }
     this.playMonsterDefeatSound();
+    this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.88);
     // Play the authored death sequence before removing the creature.
@@ -4752,6 +4777,7 @@ export default class BattleScene extends Scene {
 
   applyPlantHitStop(plant, durationMs = 80) {
     if (!plant?.alive || !plant.view?.active) return;
+    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "hit");
     if (plant.hitStopTimer) {
       plant.hitStopTimer.remove(false);
       plant.hitStopTimer = null;

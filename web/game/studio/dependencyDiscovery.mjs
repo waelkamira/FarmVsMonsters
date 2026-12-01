@@ -238,6 +238,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
     snapshot.path, snapshot.atlasMetadataPath, snapshot.atlas?.jsonPath, snapshot.atlas?.imagePath,
     snapshot.audio?.path, snapshot.combat?.projectile?.path,
     ...Object.values(snapshot.stateAnimations || {}).map((animation) => animation?.path),
+    ...(Array.isArray(snapshot.animationStates) ? snapshot.animationStates.map((animation) => animation?.path) : []),
     ...(Array.isArray(snapshot.dependencies) ? snapshot.dependencies.map((dependency) => typeof dependency === "object" ? dependency.path : null) : []),
     ...Object.values(snapshot.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path))
   ]).filter(Boolean) : [];
