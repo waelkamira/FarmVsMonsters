@@ -118,7 +118,7 @@ export function createStudioPlantCombatProfile({
       return frames;
     })(),
     projectileTrajectoryType: (() => { const value = String(projectileTrajectoryType || "arc"); if (!["straight","arc","sine","bezier","custom"].includes(value)) throw new RangeError("Invalid projectile trajectory type."); return value; })(),
-    projectilePathPoints: projectilePathPoints == null ? null : normalizeProjectilePathPoints(projectilePathPoints),
+    projectilePathPoints: projectilePathPoints == null || (Array.isArray(projectilePathPoints) && projectilePathPoints.length === 0) ? null : normalizeProjectilePathPoints(projectilePathPoints),
     projectileCurveX: Math.max(-180, Math.min(180, Math.round(Number(projectileCurveX) || 0))),
     projectileCurveY: Math.max(-300, Math.min(300, Math.round(Number(projectileCurveY) || 0))),
     projectileLaunchOffsetX: Math.max(-300, Math.min(300, Math.round(Number(projectileLaunchOffsetX) || 0))),
