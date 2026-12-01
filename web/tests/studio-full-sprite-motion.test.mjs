@@ -39,3 +39,14 @@ test("unsupported states are rejected and destroyed controllers stay inert",()=>
   motion.destroy();
   assert.equal(motion.update(16),null);
 });
+
+test("single-image motion accepts per-state intensity and can disable jump motion",()=>{
+ const active=createFullSpriteMotionController({archetype:"monster",profile:{jump:true},overrides:{jump:{duration:500,height:80,squashX:.1,squashY:.12,intensity:2}}});
+ active.setState("jump");
+ const lifted=active.update(125);
+ assert.ok(lifted.y<0);
+ assert.ok(lifted.sx<1);
+ const disabled=createFullSpriteMotionController({archetype:"monster",profile:{jump:false},overrides:{jump:{duration:500,height:80}}});
+ disabled.setState("jump");
+ assert.equal(disabled.update(125).y,0);
+});
