@@ -49,6 +49,35 @@ export default function CharacterAnimationStates({asset,onSaved}){
    onSaved?.(d.asset);setPreviewId(state.id);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
   }catch(e){setMessage(e.message)}finally{setBusy("")}
  }
+ async function uploadBatch(fileList){
+  const files=Array.from(fileList||[]);
+  if(!files.length)return;
+  setBusy("batch");setMessage("");
+  try{
+   const uploads=[],used=new Set();
+   for(const file of files){
+    const base=file.name.replace(/\\.[^.]+$/,"").trim().toLocaleLowerCase("ar").replace(/(?:[-_ ]?(?:sprite)?sheet)$/i,"");
+    const state=rows.find(item=>item.id.toLocaleLowerCase("ar")===base||String(item.name||"").trim().toLocaleLowerCase("ar")===base);
+    if(!state)throw Error("اسم الملف «"+file.name+"» لا يطابق حالة معروفة. استخدم معرف الحركة مثل idle.png أو walk.png أو death.png.");
+    if(used.has(state.id))throw Error("تم اختيار أكثر من ملف للحالة «"+state.name+"».");
+    if(!["image/png","image/webp"].includes(file.type))throw Error("ملف «"+file.name+"» يجب أن يكون PNG أو WebP.");
+    used.add(state.id);
+    const bitmap=await createImageBitmap(file);
+    const grid=inferSpriteGrid(bitmap.width,bitmap.height,9);
+    bitmap.close();
+    uploads.push({state,file,grid});
+   }
+   const form=new FormData();
+   form.set("id",asset.id);form.set("type",asset.type);
+   form.set("batchStates",JSON.stringify(uploads.map(({state,grid})=>({id:state.id,name:String(state.name||state.id),rows:grid.rows,columns:grid.columns,frameCount:grid.frameCount,fps:Math.max(1,Math.min(30,Number(state.fps)||10)),loop:state.loop??defaultLoop(state.id)}))));
+   for(const item of uploads)form.append("file:"+item.state.id,item.file);
+   const response=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:form}),data=await response.json();
+   if(!response.ok)throw Error(data.error||"تعذر رفع الحركات دفعة واحدة.");
+   onSaved?.(data.asset);setPreviewId(uploads[0]?.state.id||"");
+   setMessage("تم رفع "+uploads.length+" حالة دفعة واحدة وحفظها ضمن إصدار واحد للشخصية.");
+  }catch(error){setMessage(error.message||"فشل رفع الحركات دفعة واحدة.");}
+  finally{setBusy("");}
+ }
  async function saveSettings(){
   setBusy("settings");setMessage("");
   try{
@@ -73,6 +102,12 @@ export default function CharacterAnimationStates({asset,onSaved}){
    </div>
    {selectedPreview?<><div className="studio-animation-preview-canvas"><AnimationPreview key={selectedPreview.id+"-"+selectedPreview.path} state={selectedPreview} playing={playing}/></div><div className="studio-animation-preview-controls"><span>{selectedPreview.name} · {selectedPreview.frameCount||1} إطار · {selectedPreview.fps||10} FPS</span><button type="button" onClick={()=>setPlaying(v=>!v)}>{playing?"إيقاف المعاينة":"تشغيل المعاينة"}</button></div></>:<div className="studio-animation-preview-empty">ارفع Sprite Sheet لإحدى الحركات لتظهر هنا المعاينة المتحركة.</div>}
   </section>
+  <div className="studio-animation-batch-upload">
+   <label>رفع جميع الحركات دفعة واحدة
+    <input type="file" accept="image/png,image/webp" multiple disabled={!!busy} onChange={e=>{const files=e.target.files;e.target.value="";uploadBatch(files)}}/>
+   </label>
+   <small>اختر عدة ملفات معاً. يجب أن يطابق اسم كل ملف معرّف الحركة: idle.png، walk.png، run.png، attack.png، hit.png، death.png. للحالات المخصصة استخدم معرّفها المحفوظ.</small>
+  </div>
   <div className="studio-animation-list-toolbar"><label>بحث عن حركة<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="المشي، الهجوم، الموت…"/></label><span>{visibleRows.length} / {rows.length} حالات</span></div>
   <div className="studio-animation-state-list" role="list" aria-label="قائمة حالات الحركة">
    {visibleRows.map((s,i)=><article className="studio-animation-state-row" key={s.id}>
