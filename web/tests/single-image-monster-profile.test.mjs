@@ -4,7 +4,7 @@ import { createSingleImageMonsterProfile } from "../game/studio/singleImageMonst
 import { validateCharacterStateAnimation } from "../game/studio/characterStateAnimations.mjs";
 
 test("single-image profiles preserve safe custom state toggles", () => {
-  const profile = createSingleImageMonsterProfile({ states: { acid-burn: false, "bad state": false } });
+  const profile = createSingleImageMonsterProfile({ states: { "acid-burn": false, "bad state": false } });
   assert.equal(profile.states["acid-burn"], false);
   assert.equal(profile.states["bad state"], undefined);
   assert.equal(profile.states.burn, true);
