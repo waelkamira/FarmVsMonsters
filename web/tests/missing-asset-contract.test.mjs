@@ -21,7 +21,7 @@ function publicAssetExists(path) {
   return existsSync(resolve(publicRoot, path.replace(/^\//, "")));
 }
 
-test("all experimental plant and monster content is absent from the source-of-truth data", () => {
+test("unpublished testing assets stay isolated from player-facing source-of-truth data", () => {
   assert.deepEqual(STAGE_ONE_PLANTS, []);
   assert.deepEqual(PLANT_PROJECTILE_DESIGNS, {});
   // Keep Studio testing drafts in the registry while ensuring none is published into player-facing source data.
