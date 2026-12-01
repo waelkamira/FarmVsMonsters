@@ -3914,10 +3914,11 @@ export default class BattleScene extends Scene {
     }
     const now=Number(this.time?.now)||0;
     let visualState="";
-    if((monster.freezeStage||0)>0)visualState="freeze";
+    // Death is terminal and must never be hidden by a stale freeze/status timer.
+    if(!monster.alive)visualState="death";
+    else if((monster.freezeStage||0)>0)visualState="freeze";
     else if(monster.singleImageStatus&&now<(monster.singleImageStatusUntil||0))visualState=monster.singleImageStatus;
     else if(monster.hitAnimUntil>now)visualState="hit";
-    else if(!monster.alive)visualState="death";
     else if(monster.isEating)visualState="attack";
     else if(monster.isJumping)visualState="jump";
     else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
