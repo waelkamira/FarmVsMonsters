@@ -512,6 +512,7 @@ export async function POST(req){
  const statePath=stateRelative?"/assets/"+stateRelative:null;
  const stateLoop=String(form.get("stateLoop")||"true")==="true";
  let stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:{...(existing?.stateAnimations||{})};
+ if(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true")stateAnimations={};
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
  const singleImageStateUploads=[];
  let singleImageStateIds=[];
