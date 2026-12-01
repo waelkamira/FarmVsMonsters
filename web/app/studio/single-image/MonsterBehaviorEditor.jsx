@@ -144,7 +144,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
   <div className="monster-audio-upload">
    <b>إضافة صوت إلى مكتبة الاستديو</b>
    <div className="monster-step-fields"><label>معرّف الصوت<input value={uploadId} onChange={e=>setUploadId(e.target.value)} placeholder="ogre-growl"/></label><label>اسم الصوت<input value={uploadName} onChange={e=>setUploadName(e.target.value)} placeholder="زئير الغول"/></label><label>ملف صوتي<input type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></label></div>
-   <button type="button" onClick={uploadAudio} disabled={uploading||!uploadFile}>{uploading?"جارٍ الرفع…":"رفع الصوت إلى المكتبة"}</button>
+   <button type="button" onClick={uploadAudio} disabled={uploading||!uploadFile||busy}>{uploading?"جارٍ الرفع…":"رفع الصوت إلى المكتبة"}</button>
    {message&&<p className="single-note" role="status">{message}</p>}
   </div>
  </section>;
