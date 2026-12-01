@@ -3909,7 +3909,7 @@ export default class BattleScene extends Scene {
     const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
     if(!monster.singleImageMotion||monster.singleImageMotion.signature!==signature){
       monster.singleImageMotion?.controller?.destroy?.();
-      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:fxAttack?.durationMs?{attack:{duration:fxAttack.durationMs}}:{}}),sprite,phase:0,attackElapsed:0,base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
+      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:fxAttack?.durationMs?{attack:{duration:fxAttack.durationMs}}:{}}),sprite,phase:0,attackElapsed:0,textureKey:sprite.texture?.key,displayWidth:Math.max(1,Number(sprite.displayWidth)||Number(sprite.width)||100),displayHeight:Math.max(1,Number(sprite.displayHeight)||Number(sprite.height)||100),base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
     }
     const now=Number(this.time?.now)||0;
     let visualState="";
@@ -3933,7 +3933,13 @@ export default class BattleScene extends Scene {
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const pose=monster.singleImageMotion.controller.update(deltaMs);
     if(!pose||!sprite.active)return;
-    const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
+    const motion=monster.singleImageMotion,textureKey=sprite.texture?.key;
+    if(motion.textureKey!==textureKey){
+      const fitScale=Math.min(motion.displayWidth/Math.max(1,Number(sprite.width)||1),motion.displayHeight/Math.max(1,Number(sprite.height)||1));
+      sprite.setScale(fitScale,fitScale);
+      motion.base.scaleX=sprite.scaleX;motion.base.scaleY=sprite.scaleY;motion.textureKey=textureKey;
+    }
+    const base=motion.base,height=motion.referenceHeight;
     let x=pose.x,y=pose.y,rotation=pose.rotation,sx=pose.sx,sy=pose.sy;
     if(profile.enabled&&fxMove&&((visualState==="idle"&&profile.idle)||(["walk","run"].includes(visualState)&&profile.locomotion))){
       monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0)*profile.speed;
