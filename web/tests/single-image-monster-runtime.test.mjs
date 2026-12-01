@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  resolveSingleImageMonsterJumpRandomRanges,
   resolveSingleImageMonsterStatus,
   resolveSingleImageMonsterVisualState
 } from "../game/studio/singleImageMonsterRuntime.mjs";
@@ -74,4 +75,29 @@ test("disabled jump stays grounded and does not alter movement speed", async () 
   assert.equal(result.elapsedMs, 0);
   assert.equal(result.jumpOffset, 0);
   assert.equal(result.movementMultiplier, 1);
+});
+
+
+test("monster jump random ranges fall back safely when combat profiles omit timing fields", () => {
+  assert.deepEqual(resolveSingleImageMonsterJumpRandomRanges({}), {
+    durationMinMs: 480, durationMaxMs: 640,
+    cooldownMinMs: 1800, cooldownMaxMs: 3000
+  });
+});
+
+test("monster jump random ranges preserve valid authored bounds and repair invalid bounds", () => {
+  assert.deepEqual(resolveSingleImageMonsterJumpRandomRanges({
+    jumpDurationMinMs: 520, jumpDurationMaxMs: 720,
+    jumpResetCooldownMinMs: 2100, jumpResetCooldownMaxMs: 3300
+  }), {
+    durationMinMs: 520, durationMaxMs: 720,
+    cooldownMinMs: 2100, cooldownMaxMs: 3300
+  });
+  assert.deepEqual(resolveSingleImageMonsterJumpRandomRanges({
+    jumpDurationMinMs: 700, jumpDurationMaxMs: 500,
+    jumpResetCooldownMinMs: undefined, jumpResetCooldownMaxMs: 2800
+  }), {
+    durationMinMs: 480, durationMaxMs: 640,
+    cooldownMinMs: 1800, cooldownMaxMs: 3000
+  });
 });
