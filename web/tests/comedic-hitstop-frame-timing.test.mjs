@@ -72,7 +72,7 @@ test("moving monsters create bounded footstep dust and skitter jumps squash on l
   const source = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(source, /monster\.dustTimer -= dt \* 1000/);
   assert.match(source, /this\.createFootstepDust\(position\.x - 9/);
-  assert.match(source, /if \(jumpWillLand\)/);
+  assert.match(source, /if \(jump\.jumpLanded\)/);
   assert.match(source, /createFootstepDust\(monster\.x, monster\.y \+ 6/);
 });
 
