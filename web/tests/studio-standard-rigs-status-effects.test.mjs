@@ -18,12 +18,22 @@ test("standard humanoid maps art parts to stable bones and exposes equipment/FX 
   assert.equal(character.rigProfile.bones.find(x=>x.id==="head").part.assetId,"ogre-head");
   assert.ok(character.rigProfile.attachments.some(x=>x.id==="hand_front"));
   assert.ok(character.rigProfile.attachments.some(x=>x.id==="fx_head"));
+  const equipped=createCharacterRigDefinition({id:"ogre-equipped",rig:"humanoid",equipment:{
+    hand_front:{assetId:"stone-axe",x:8,y:4,rotation:-12},
+    head_top:{assetId:"straw-hat"}
+  }});
+  const axe=equipped.rigProfile.bones.find(x=>x.id==="gear-hand-front");
+  const hat=equipped.rigProfile.bones.find(x=>x.id==="gear-head-top");
+  assert.equal(axe.parentId,"hand_front");
+  assert.equal(axe.part.assetId,"stone-axe");
+  assert.equal(hat.parentId,"head");
   const animator=createSkeletalAnimationController(character.rigProfile,"idle");
   assert.equal(animator.setState("walk"),true);
   assert.equal(animator.update(100).clipId,"walk");
 });
 test("rejects unknown rig templates and unknown attachment overrides",()=>{
   assert.throws(()=>createStandardRigProfile({rigId:"winged-beast"}),/Unknown standard rig/);
+  assert.throws(()=>createStandardRigProfile({rigId:"plant_stem",equipment:{hand_front:"axe"}}),/Equipment slot is not supported/);
   assert.throws(()=>createCharacterRigDefinition({id:"x",attachments:{unknown:{x:1}}}),/Unknown standard attachment/);
 });
 test("status effects have deterministic stacking, cancellation, expiry and movement rules",()=>{
