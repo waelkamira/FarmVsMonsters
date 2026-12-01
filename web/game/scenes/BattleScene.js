@@ -3907,10 +3907,10 @@ export default class BattleScene extends Scene {
     if(!profile?.enabled||!sprite?.active)return;
     const fxMove=asset.fxProfile?.profile?.move||null;
     const fxAttack=resolveFxKitAttackRuntime(asset.fxProfile?.profile);
-    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
+    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,JSON.stringify(profile.motionOverrides||{}),asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
     if(!monster.singleImageMotion||monster.singleImageMotion.signature!==signature){
       monster.singleImageMotion?.controller?.destroy?.();
-      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:fxAttack?.durationMs?{attack:{duration:fxAttack.durationMs}}:{}}),sprite,phase:0,attackElapsed:0,textureKey:sprite.texture?.key,displayWidth:Math.max(1,Number(sprite.displayWidth)||Number(sprite.width)||100),displayHeight:Math.max(1,Number(sprite.displayHeight)||Number(sprite.height)||100),base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
+      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:{...(profile.motionOverrides||{}),...(fxAttack?.durationMs?{attack:{...(profile.motionOverrides?.attack||{}),duration:fxAttack.durationMs}}:{})}}),sprite,phase:0,attackElapsed:0,textureKey:sprite.texture?.key,displayWidth:Math.max(1,Number(sprite.displayWidth)||Number(sprite.width)||100),displayHeight:Math.max(1,Number(sprite.displayHeight)||Number(sprite.height)||100),base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
     }
     const now=Number(this.time?.now)||0;
     let visualState="";
@@ -3921,7 +3921,7 @@ export default class BattleScene extends Scene {
     else if(monster.isEating)visualState="attack";
     else if(monster.isJumping)visualState="jump";
     else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
-    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]===true;
+    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]!==false;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
       if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
