@@ -3932,7 +3932,9 @@ export default class BattleScene extends Scene {
     if(motionState==="attack"&&previousState!=="attack")monster.singleImageMotion.attackElapsed=0;
     else if(motionState==="attack")monster.singleImageMotion.attackElapsed+=Math.max(0,Number(deltaMs)||0)*profile.speed;
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
-    const pose=monster.singleImageMotion.controller.update(deltaMs);
+    const baseSpeed=Math.max(1,Number(monster.combatProfile?.maxSpeed)||30);
+    const movementTempo=fxMove?1:(["walk","run"].includes(visualState)?Math.max(.5,Math.min(1.8,(Number(monster.speed)||baseSpeed)/baseSpeed)):1);
+    const pose=monster.singleImageMotion.controller.update(deltaMs*movementTempo);
     if(!pose||!sprite.active)return;
     const motion=monster.singleImageMotion,textureKey=sprite.texture?.key;
     if(motion.textureKey!==textureKey){
@@ -3943,9 +3945,10 @@ export default class BattleScene extends Scene {
     const base=motion.base,height=motion.referenceHeight;
     let x=pose.x,y=pose.y,rotation=pose.rotation,sx=pose.sx,sy=pose.sy;
     if(profile.enabled&&fxMove&&((visualState==="idle"&&profile.idle)||(["walk","run"].includes(visualState)&&profile.locomotion))){
-      monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0)*profile.speed;
       const idleAmp=Math.max(0,Math.min(1,Number(fxMove.idleAmp??.25)));
       const speedFactor=Math.max(0,Math.min(1.6,(Number(monster.speed)||0)/Math.max(1,Number(fxMove.refSpeed)||60)));
+      const tempo=visualState==="idle"?1:Math.max(.5,Math.min(1.8,speedFactor));
+      monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0)*profile.speed*tempo;
       const amplitude=(idleAmp+(1-idleAmp)*speedFactor)*profile.intensity;
       const offset=moveOffsets(fxMove,monster.singleImageMotion.phase,amplitude);
       x+=offset.x;y+=offset.y;rotation+=offset.r;sx*=offset.sx;sy*=offset.sy;
