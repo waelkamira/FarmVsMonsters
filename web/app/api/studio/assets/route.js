@@ -292,7 +292,7 @@ export async function GET(req){
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
     }));
-    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
+    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }catch(error){return NextResponse.json({error:error.message||"Could not load testing monster catalog."},{status:502});}
   }
@@ -389,7 +389,7 @@ export async function GET(req){
    const type=localCatalog==="testing-monsters"?"monster":"plant";
    const candidates=(registry.assets||[]).filter(asset=>asset.type===type&&asset.status==="testing");
    if(type==="monster"){
-    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),...(asset.fxProfile?.profile?.projectileAttachment?{fxProfile:{...asset.fxProfile,profile:{...asset.fxProfile.profile,projectileAttachment:serializeFxProjectileAttachment(registry.assets||[],asset)}}}:{})}));
+    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),testOnly:true,rigParts:serializeRigParts(registry.assets||[],asset),...(asset.fxProfile?.profile?.projectileAttachment?{fxProfile:{...asset.fxProfile,profile:{...asset.fxProfile.profile,projectileAttachment:serializeFxProjectileAttachment(registry.assets||[],asset)}}}:{})}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }
    const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),...(asset.fxProfile?.profile?.projectileAttachment?{fxProfile:{...asset.fxProfile,profile:{...asset.fxProfile.profile,projectileAttachment:serializeFxProjectileAttachment(registry.assets||[],asset)}}}:{})}));

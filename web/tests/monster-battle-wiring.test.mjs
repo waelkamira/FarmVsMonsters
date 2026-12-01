@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const count = (needle) => scene.split(needle).length - 1;
 
 test("BattleScene builds the unified event controller once and disposes it on shutdown", () => {
@@ -67,4 +68,11 @@ test("the embedded arena records only scenarios observed through live BattleScen
 test("test arena target is added only after BattleScene initializes its plant and monster collections", () => {
   assert.ok(scene.indexOf("this.plants = [];") < scene.indexOf("this.plants.push(this.testArenaTarget)"));
   assert.ok(scene.indexOf("this.monsters = [];") < scene.indexOf("this.plants.push(this.testArenaTarget)"));
+});
+
+
+test("testing monster catalogs explicitly mark entries for the dedicated BattleScene arena", () => {
+  assert.ok(assetsRoute.includes('testOnly:true,path:"/api/studio/assets?preview="'));
+  assert.ok(assetsRoute.includes('testOnly:true,rigParts:serializeRigParts'));
+  assert.ok(scene.includes("requestedMonster?.testOnly && this.textures.exists(requestedMonster.textureKey)"));
 });
