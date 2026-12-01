@@ -25,7 +25,7 @@ function StateMotionControls({state,profile,onToggle,onChange}){
  return <section className="single-card single-state-controls" aria-live="polite">
   <div className="single-section-head"><div><small>LIVE STATE CONTROLS</small><h3>إعدادات حالة: {config.label}</h3></div><span>تتغير حسب وضع المعاينة</span></div>
   <p className="single-note">هذه الإعدادات تخص الحالة المحددة فقط، وتحفظ مع الوحش وتُستخدم في معاينة الاستديو ومحرك المعركة.</p>
-  <label className="single-state-enable"><input type="checkbox" checked={profile.states?.[state]!==false} onChange={event=>onToggle(state,event.target.checked)}/> تفعيل حركة {config.label}</label>
+  <label className="single-state-enable"><input type="checkbox" checked={state==="jump"?profile.jump:profile.states?.[state]!==false} onChange={event=>onToggle(state,event.target.checked)}/> تفعيل حركة {config.label}</label>
   <div className="single-grid">{config.fields.map(([field,label,min,max,step])=><label key={field}>{label}<input type="number" min={min} max={max} step={step} value={overrides[field]??defaults[field]??0} onChange={event=>onChange(state,config.motion,field,event.target.value)}/></label>)}</div>
   <label>قوة تأثير هذه الحركة <b>{Number(overrides.intensity??profile.intensity).toFixed(2)}</b><input type="range" min="0" max="2.5" step=".05" value={overrides.intensity??profile.intensity} onChange={event=>onChange(state,config.motion,"intensity",event.target.value)}/></label>
  </section>;
