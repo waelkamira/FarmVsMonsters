@@ -61,3 +61,12 @@ test("a single available pose remains usable and missing states return null", ()
     requestedState: "death", availableStates: ["idle"], alive: false
   }), null);
 });
+
+test("monster movement chooses walk at normal speed and run above the speed threshold", async () => {
+  const { resolveCharacterMovementState } = await import("../game/studio/characterAnimationStateRuntime.mjs");
+  const availableStates = ["idle", "walk", "run"];
+  assert.equal(resolveCharacterMovementState({ speed: 8, runThreshold: 18, availableStates }), "walk");
+  assert.equal(resolveCharacterMovementState({ speed: 22, runThreshold: 18, availableStates }), "run");
+  assert.equal(resolveCharacterMovementState({ speed: 22, runThreshold: 18, availableStates: ["idle", "walk"] }), "walk");
+  assert.equal(resolveCharacterMovementState({ speed: 8, runThreshold: 18, availableStates: ["idle", "run"] }), "run");
+});
