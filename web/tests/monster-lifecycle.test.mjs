@@ -128,3 +128,14 @@ test("jump and landing are not mandatory when the single-image jump option is di
   assert.equal(required.includes("jump"), false);
   assert.equal(required.includes("land"), false);
 });
+
+
+test("non-attacking monsters are not blocked by an attack scenario", () => {
+  const required = getRequiredMonsterTestScenarios({
+    singleImageProfile: { jump: false },
+    monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: false }], events: {} },
+    combat: { mode: "melee" }
+  });
+  assert.equal(required.includes("attack"), false);
+  assert.deepEqual(required, ["idle", "walk", "hurt", "death"]);
+});

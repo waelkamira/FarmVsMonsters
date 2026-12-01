@@ -26,13 +26,18 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const behavior = config.monsterBehavior || config.behavior || {};
   const events = behavior.events || {};
   const configured = (id) => events[id]?.enabled !== false && Array.isArray(events[id]?.steps) && events[id].steps.length > 0;
+  const attacks = Array.isArray(behavior.attacks) ? behavior.attacks : null;
+  const enabledAttacks = (attacks || []).filter((attack) => attack?.enabled !== false);
+  const combatMode = String(config.combat?.mode || config.combat?.behavior || "").toLowerCase();
+  const isAttacker = attacks ? enabledAttacks.length > 0 : ["melee", "projectile", "contact", "ranged"].includes(combatMode);
   const required = ["idle", "walk"];
   if (configured("spawn")) required.push("spawn");
   if (configured("run")) required.push("run");
   if (profile.jump === true) required.push("jump");
   if (profile.jump === true && configured("land")) required.push("land");
-  required.push("attack");
-  const hasProjectileAttack = (behavior.attacks || []).some((attack) => attack?.enabled !== false && attack?.kind === "projectile");
+  if (isAttacker) required.push("attack");
+  const hasProjectileAttack = enabledAttacks.some((attack) => attack?.kind === "projectile") ||
+    (!attacks && combatMode === "projectile" && Boolean(config.combat?.projectile?.path));
   if (hasProjectileAttack) required.push("projectile");
   if (hasProjectileAttack && configured("projectile-impact")) required.push("projectile-impact");
   required.push("hurt");
