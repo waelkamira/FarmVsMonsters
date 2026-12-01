@@ -118,6 +118,19 @@ export function normalizeMonsterBehavior(input, known = null) {
         const key = typeof projectile.key === "string" && projectile.key.startsWith("studio-monster-projectile-") ? projectile.key : null;
         if (assetId && (!path || !path.startsWith("/assets/projectiles/monsters/") || path.split("/").includes("..") || key !== "studio-monster-projectile-" + assetId)) errors.push("مسار أو مفتاح قذيفة الهجوم غير صالح: " + id);
         if (!assetId && (path || key)) errors.push("قذيفة الهجوم يجب أن تشير إلى أصل محفوظ في المكتبة: " + id);
+        const numericSettings = {
+          speed: [60, 1200, 460], range: [24, 1200, 500], sizePercent: [25, 200, 100],
+          collisionRadius: [4, 100, 22], curveX: [-300, 300, 0], curveY: [-300, 300, 110],
+          launchOffsetX: [-300, 300, 0], launchOffsetY: [-300, 300, 0],
+          targetOffsetX: [-100, 100, 0], targetOffsetY: [-100, 100, 0]
+        };
+        const settings = {};
+        for (const [field, [min, max, fallback]] of Object.entries(numericSettings)) {
+          if (Object.prototype.hasOwnProperty.call(projectile, field)) settings[field] = num(projectile[field], min, max, fallback);
+        }
+        if (Object.prototype.hasOwnProperty.call(projectile, "trajectoryType")) {
+          settings.trajectoryType = ["straight", "arc", "sine", "bezier"].includes(projectile.trajectoryType) ? projectile.trajectoryType : "straight";
+        }
         return Object.freeze({
           ...(assetId ? { assetId } : {}), ...(path ? { path } : {}), ...(key ? { key } : {}),
           speed: num(projectile.speed, 60, 1200, 460),
@@ -127,7 +140,8 @@ export function normalizeMonsterBehavior(input, known = null) {
           trajectoryType: ["straight", "arc", "sine", "bezier"].includes(projectile.trajectoryType) ? projectile.trajectoryType : "straight",
           curveX: num(projectile.curveX, -300, 300, 0), curveY: num(projectile.curveY, -300, 300, 110),
           launchOffsetX: num(projectile.launchOffsetX, -300, 300, 0), launchOffsetY: num(projectile.launchOffsetY, -300, 300, 0),
-          targetOffsetX: num(projectile.targetOffsetX, -100, 100, 0), targetOffsetY: num(projectile.targetOffsetY, -100, 100, 0)
+          targetOffsetX: num(projectile.targetOffsetX, -100, 100, 0), targetOffsetY: num(projectile.targetOffsetY, -100, 100, 0),
+          settings: Object.freeze(settings)
         });
       })() : null
     });

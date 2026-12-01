@@ -185,3 +185,14 @@ test("every documented event id is accepted by the schema", () => {
   const events = Object.fromEntries(MONSTER_EVENT_IDS.map((id) => [id, { steps: [{ kind: "motion", state: "idle", atMs: 0 }] }]));
   assert.equal(normalizeMonsterBehavior({ events }).valid, true);
 });
+
+
+test("per-attack projectile settings preserve only explicit overrides for the battle projectile config", () => {
+  const result = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", projectile: { assetId: "spit-orb", path: "/assets/projectiles/monsters/spit-orb.png", key: "studio-monster-projectile-spit-orb", speed: 720, trajectoryType: "arc" } }]
+  });
+  assert.equal(result.valid, true, result.errors.join("|"));
+  const projectile = result.behavior.attacks[0].projectile;
+  assert.deepEqual(projectile.settings, { speed: 720, trajectoryType: "arc" });
+  assert.equal(projectile.range, 500);
+});
