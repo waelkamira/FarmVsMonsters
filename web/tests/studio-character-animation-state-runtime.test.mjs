@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveCharacterAnimationState } from "../game/studio/characterAnimationStateRuntime.mjs";
 
-const all = ["idle", "walk", "run", "attack", "hit", "death"];
+const all = ["idle", "walk", "run", "jump", "attack", "hit", "death"];
 
 test("death always wins and remains locked", () => {
   assert.equal(resolveCharacterAnimationState({
