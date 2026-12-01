@@ -230,7 +230,7 @@ test("Studio uploads multiple named character states in one atomic character rev
   assert.match(panel, /multiple disabled=\{!!busy\}/);
   assert.match(panel, /uploadBatch\(files\)/);
   assert.match(panel, /batchStates/);
-  assert.match(panel, /file:\\"\+item\.state\.id/);
+  assert.match(panel, /form\.append\("file:"\+item\.state\.id/);
   assert.match(panel, /frameCount=9,grid=inferSpriteGrid/);
   assert.match(route, /batchRaw=f\.get\("batchStates"\)/);
   assert.match(route, /batch\.length>12/);
