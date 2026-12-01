@@ -106,3 +106,12 @@ test("loads a non-humanoid plant definition on plant_stem without new animation 
   assert.ok(plant.rigProfile.clips.some(x=>x.id==="move"));
   assert.ok(plant.rigProfile.clips.some(x=>x.id==="death"));
 });
+
+test("loads a composite rider rig with independently attached mount equipment",()=>{
+  const definition=JSON.parse(readFileSync(new URL("../game/data/rig-examples/caveman-raptor-rider-01.character.json",import.meta.url),"utf8"));
+  const rider=createCharacterRigDefinition(definition);
+  assert.equal(rider.rig,"rider");
+  assert.equal(rider.rigProfile.bones.find(x=>x.id==="mount_body").part.assetId,"raptor-mount-body");
+  assert.equal(rider.rigProfile.bones.find(x=>x.id==="gear-mount-front").parentId,"mount_head");
+  assert.equal(rider.rigProfile.bones.find(x=>x.id==="gear-hand-front").parentId,"hand_front");
+});
