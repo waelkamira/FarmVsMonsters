@@ -55,3 +55,12 @@ export function resolveCharacterAnimationState({
       available.has(currentState)) return currentState;
   return desired;
 }
+
+/** Choose walk vs run from the authored movement speed and available sheets. */
+export function resolveCharacterMovementState({ speed = 0, runThreshold = 18, availableStates = [] } = {}) {
+  const available = new Set(Array.isArray(availableStates) ? availableStates : []);
+  if (available.has("run") && Number(speed) >= Number(runThreshold)) return "run";
+  if (available.has("walk")) return "walk";
+  if (available.has("run")) return "run";
+  return available.has("idle") ? "idle" : null;
+}
