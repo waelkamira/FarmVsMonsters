@@ -40,7 +40,7 @@ test("monster sounds route through playSfx so global mute and volume are respect
 });
 
 test("catalog entries get a normalized behavior so old monsters without one still load", () => {
-  assert.ok(scene.includes("monsterBehavior: normalizeMonsterBehavior(entry.monsterBehavior).behavior"));
+  assert.ok(scene.includes("monsterBehavior: normalizeMonsterBehavior(entry.monsterProductionProfile?.behavior || entry.monsterBehavior).behavior"));
 });
 
 

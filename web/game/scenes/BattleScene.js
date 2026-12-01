@@ -540,7 +540,7 @@ export default class BattleScene extends Scene {
             spriteSheet: Boolean(entry.spriteSheet && frameCount > 1),
             monsterProfile,
             animationProfile,
-            monsterBehavior: normalizeMonsterBehavior(entry.monsterBehavior).behavior,
+            monsterBehavior: normalizeMonsterBehavior(entry.monsterProductionProfile?.behavior || entry.monsterBehavior).behavior,
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
