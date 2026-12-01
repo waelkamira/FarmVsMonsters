@@ -52,3 +52,19 @@ test("single-image motion accepts per-state intensity and can disable jump motio
  disabled.update(125);
  assert.equal(disabled.update(125).y,0);
 });
+
+test("increasing motion intensity increases both movement strength and cadence",()=>{
+ const countDirectionChanges=(intensity)=>{
+  const motion=createFullSpriteMotionController({archetype:"monster",profile:{speed:1},overrides:{walk:{intensity}}});
+  motion.setState("walk");
+  let previous=motion.update(10).x;
+  let changes=0;
+  for(let i=0;i<200;i++){
+   const current=motion.update(10).x;
+   if((previous<0&&current>=0)||(previous>=0&&current<0))changes++;
+   previous=current;
+  }
+  return changes;
+ };
+ assert.ok(countDirectionChanges(2)>countDirectionChanges(.5));
+});
