@@ -137,6 +137,7 @@ export default class BattleScene extends Scene {
     }
     const queuedRigPartTextures = new Set();
     const queuedMonsterAudio = new Set();
+    const queuedMonsterProjectileTextures = new Set();
     // Studio keeps stable texture keys per asset ID. A scene restart can therefore
     // otherwise retain the previous image from Phaser's global texture/animation caches.
     const clearStudioTexture = (key) => {
@@ -193,6 +194,14 @@ export default class BattleScene extends Scene {
             clearStudioTexture(projectileTextureKey);
             clearStudioAnimation("studio-projectile-" + entry.id);
             this.load.image(projectileTextureKey, entry.combat.projectile.path);
+          }
+          const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
+          for (const attack of behaviorAttacks) {
+            const projectile = attack?.projectile;
+            if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
+            queuedMonsterProjectileTextures.add(projectile.key);
+            clearStudioTexture(projectile.key);
+            this.load.image(projectile.key, projectile.path);
           }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
@@ -375,8 +384,8 @@ export default class BattleScene extends Scene {
           target.row = monster.row;
           target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
           target.view.setPosition(targetPoint.x, targetPoint.y);
-          const rangedAttack = monster.studioMonster?.combat?.mode === "projectile" && monster.studioMonster?.combat?.projectile?.path;
-          const configuredAttack = (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.id === "primary" && attack.enabled !== false);
+          const configuredAttack = (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.kind === "projectile" && attack.enabled !== false) || (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.id === "primary" && attack.enabled !== false);
+          const rangedAttack = (monster.studioMonster?.combat?.mode === "projectile" && monster.studioMonster?.combat?.projectile?.path) || (configuredAttack?.kind === "projectile" && (configuredAttack.projectile?.key || monster.studioMonster?.combat?.projectile?.path));
           const attackRange = Math.max(24, Number(configuredAttack?.projectile?.range) || Number(monster.combatProfile?.attackRange) || 170);
           const biteReach = Math.max(24, Number(monster.combatProfile?.biteReach) || 92);
           monster.localX = target.localX + (rangedAttack ? attackRange - 12 : biteReach + 8);
@@ -1713,7 +1722,7 @@ export default class BattleScene extends Scene {
         if (!attack || attack.enabled === false || attack.kind !== "projectile") return false;
         const target = context.target;
         if (!target?.alive || !target.view?.active) return false;
-        return this.fireMonsterLoadoutProjectile(monster, target, attack.projectile || null);
+        return this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier });
       }
     };
   }
@@ -4314,9 +4323,10 @@ export default class BattleScene extends Scene {
         managedMonsterProjectileKey &&
         this.textures.exists(managedMonsterProjectileKey)
       );
+      const hasAttackProjectile = (monster.studioMonster?.monsterBehavior?.attacks || []).some((attack) => attack.kind === "projectile" && attack.enabled !== false && attack.projectile?.key && this.textures.exists(attack.projectile.key));
       const hasMonsterRangedLoadout = Boolean(
         (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
-        hasManagedMonsterProjectile
+        hasManagedMonsterProjectile || hasAttackProjectile
       );
       const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
       const primaryProjectileAttack = monster.studioMonster?.monsterBehavior?.attacks?.find((item) => item.kind === "projectile" && item.enabled !== false);
@@ -4628,11 +4638,12 @@ export default class BattleScene extends Scene {
     const attachment = asset?.fxProfile?.profile?.projectileAttachment;
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
-    const textureKey = fxTextureKey && this.textures.exists(fxTextureKey)
+    const authoredTextureKey = authoredProjectile?.key && this.textures.exists(authoredProjectile.key) ? authoredProjectile.key : null;
+    const textureKey = authoredTextureKey || (fxTextureKey && this.textures.exists(fxTextureKey)
       ? fxTextureKey
       : managedTextureKey && this.textures.exists(managedTextureKey)
         ? managedTextureKey
-        : null;
+        : null);
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
