@@ -14,6 +14,11 @@ import {createStudioAnimationProfile} from "../../../../game/studio/animationPro
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
+import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash} from "../../../../game/studio/monsterLifecycle.mjs";
+import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
+import soundAssets from "../../../../game/data/sound-assets.json";
+import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
 import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.mjs";
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
@@ -501,6 +506,33 @@ export async function POST(req){
    monsterProfile=createStudioMonsterProfile(rawMonsterProfile?JSON.parse(rawMonsterProfile):(existing?.monsterProfile||{}));
   }catch(error){return NextResponse.json({error:error.message||"Invalid monster profile."},{status:400});}
  }
+ let monsterBehavior=null;
+ if(type==="monster"){
+  try{
+   const rawBehavior=String(form.get("monsterBehavior")||"");
+   const submitted=rawBehavior?JSON.parse(rawBehavior):(existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{});
+   const knownSounds=new Set([
+    ...(soundAssets.assets||[]).map(item=>item.key),
+    ...(effectSoundAssets.assets||[]).map(item=>item.key),
+    ...old.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id)
+   ]);
+   const normalized=normalizeMonsterBehavior(submitted,{effectIds:isKnownEffectId,soundKeys:key=>knownSounds.has(key)});
+   if(!normalized.valid)return NextResponse.json({error:"إعدادات أحداث الوحش غير صالحة.",details:normalized.errors},{status:400});
+   for(const event of Object.values(normalized.behavior.events)){
+    for(const step of event.steps){
+     if(step.kind!=="sound")continue;
+     for(const sound of step.sounds||[]){
+      if(sound.assetId){
+       const audio=old.assets.find(item=>item.id===sound.assetId&&item.type==="audio"&&item.status!=="archived");
+       if(!audio||audio.path!==sound.path)return NextResponse.json({error:"مرجع الصوت غير موجود أو لا يطابق الملف المحفوظ: "+sound.assetId},{status:409});
+       if(sound.key!=="studio-monster-sound-"+audio.id)return NextResponse.json({error:"مفتاح الصوت المرفوع غير مطابق لمعرّف الأصل."},{status:400});
+      }
+     }
+    }
+   }
+   monsterBehavior=normalized.behavior;
+  }catch(error){return NextResponse.json({error:error.message||"Invalid monster behavior."},{status:400});}
+ }
  const extension=hasFile?ext(file.type):(existing?.filename?path.extname(existing.filename):path.extname(existing?.path||""));
  if(!extension)return NextResponse.json({error:"Unknown file extension."},{status:415});
  const bytes=hasFile?Buffer.from(await file.arrayBuffer()):null;
@@ -541,8 +573,29 @@ export async function POST(req){
   stateAnimations[singleStateId]={stateId:singleStateId,...(stateLabel?{label:stateLabel}:{}),path:imagePath,rows:1,columns:1,frameCount:1,fps:1,loop:false,spriteSheet:true,updatedAt:new Date().toISOString()};
   singleImageStateUploads.push({relative:imageRelative,bytes:imageBytes});
  }
+ let monsterProductionProfile=null;
+ if(type==="monster"){
+  const productionConfig={
+   path:hasFile?"/assets/"+relative:existing?.path,
+   singleImageProfile,monsterProfile,combat:combatProfile,monsterBehavior,
+   stateAnimations,fxProfile:existing?.fxProfile||null
+  };
+  const priorLifecycle=existing?.monsterProductionProfile?.lifecycle;
+  const initialLifecycle=existing?.status==="published"
+   ?createMonsterLifecycle({stage:"draft"})
+   :createMonsterLifecycle(priorLifecycle||{},{legacyStatus:existing?.status});
+  const lifecycle=existing?.status==="published"
+   ?initialLifecycle
+   :applyConfigChange(initialLifecycle,productionConfig);
+  monsterProductionProfile={
+   version:3,
+   behavior:monsterBehavior,
+   lifecycle,
+   configHash:computeMonsterConfigHash(productionConfig)
+  };
+ }
  const now=new Date().toISOString();
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record],deletedAssetIds:(Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[]).filter(entry=>(typeof entry==="string"?entry:entry?.id)!==id)};
  const transactionPaths=[
