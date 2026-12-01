@@ -25,6 +25,11 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/singleImageStateUploads/);
  assert.match(api,/singleImageStateUploads\.map/);
  assert.match(api,/singleImageStateUploads\)\{/);
+ assert.match(api,/singleImageProfile\?\.mode==="single-image"/);
+ assert.ok(api.indexOf("singleImageProfile=createSingleImageMonsterProfile")<api.indexOf("const projectileBytes"));
+ assert.match(api,/singleImageResetStates/);
+ assert.match(page,/hasLegacyFrames/);
+ assert.match(api,/hasAnimatedImagePayload/);
  assert.match(api,/projectileFile/);
 });
 test("single-image profile and one-frame status images are included in published monster catalog records",()=>{
