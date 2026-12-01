@@ -544,7 +544,7 @@ export async function PATCH(req){
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
@@ -648,6 +648,15 @@ export async function PATCH(req){
     if(required.some(assetPath=>!safeAssetPath(assetPath)))return NextResponse.json({error:"A required artwork, state, or projectile reference has an invalid path."},{status:409});
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+   }
+   if(operation==="request-publish"){
+    if(asset.status==="approved"&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
+    if(asset.status!=="testing")return NextResponse.json({error:"يجب اختبار الشخصية محلياً قبل تسجيل طلب اعتمادها."},{status:409});
+    const now=new Date().toISOString();
+    const updated={...asset,status:"approved",updatedAt:now,releaseRequest:{scope:"local-release-center",operation:"publish",state:"queued-local",requestedAt:now}};
+    registry.assets[index]=updated;
+    await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,asset:updated,storage:"local",message:"تم حفظ طلب اعتماد الشخصية محلياً على جهازك. لن يتم الاتصال بـ GitHub أو نشر أي شيء للاعبين الآن. انشر جميع التعديلات لاحقاً من مركز الإصدار."});
    }
    if(operation==="delete")return NextResponse.json({error:"Local deletion requires a dependency preview. Use plan-delete and confirm-delete.",code:"STUDIO_DELETE_PLAN_REQUIRED"},{status:409});
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
