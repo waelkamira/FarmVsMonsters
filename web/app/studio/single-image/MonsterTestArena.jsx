@@ -3,7 +3,8 @@ import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {getRequiredMonsterTestScenarios} from "../../../game/studio/monsterLifecycle.mjs";
 
-const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"القفز",attack:"الهجوم",projectile:"إطلاق القذيفة",hurt:"الإصابة",death:"الموت","status-burn":"الحرق","status-freeze":"التجمّد","status-poison":"التسمّم","status-electric-shock":"الصعق الكهربائي","status-stun-stars":"الذهول"};
+const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"القفز",attack:"الهجوم",projectile:"إطلاق القذيفة",hurt:"الإصابة","hurt-heavy":"إصابة قوية",death:"الموت",spawn:"الظهور",land:"الهبوط","projectile-impact":"اصطدام القذيفة",explosion:"الانفجار","status-burn":"الحرق","status-freeze":"التجمّد","status-poison":"التسمّم","status-electric-shock":"الصعق الكهربائي","status-stun-stars":"الذهول"};
+const AUTO_SCENARIOS=new Set(["spawn","projectile","projectile-impact","land"]);
 const STAGES={draft:"مسودة",preparing:"قيد التجهيز","ready-to-test":"جاهز للاختبار","passed-test":"اجتاز الاختبار","ready-to-publish":"جاهز للنشر",published:"منشور داخل اللعبة"};
 
 export default function MonsterTestArena({asset,onAssetUpdated}){
@@ -68,7 +69,7 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
    <div className="monster-test-frame-wrap"><iframe id="monster-production-test-frame" key={frameKey} title="ساحة اختبار الوحش داخل BattleScene" src={iframeUrl} allow="autoplay" /></div>
    <div className="monster-test-controls">
     <div className="monster-test-toolbar"><b>اختبار السيناريوهات الفعلية</b><button type="button" onClick={restart}>إعادة تشغيل الساحة</button></div>
-    <div className="monster-test-actions">{required.map((id,index)=><button type="button" key={id} onClick={()=>send(id)} disabled={!monsterReady||Boolean(busy)||required.slice(0,index).some(previous=>observed[previous]!==true)} data-passed={observed[id]===true}>{observed[id]?"✓ ":""}{LABELS[id]}</button>)}</div>
+    <div className="monster-test-actions">{required.map((id,index)=><button type="button" key={id} onClick={()=>send(id)} disabled={!monsterReady||Boolean(busy)||AUTO_SCENARIOS.has(id)||required.slice(0,index).some(previous=>observed[previous]!==true)} data-passed={observed[id]===true}>{observed[id]?"✓ ":""}{LABELS[id]||id}{AUTO_SCENARIOS.has(id)?" · تلقائي":""}</button>)}</div>
     <div className="monster-test-progress"><span>{completed} / {required.length} سيناريوهات تم تنفيذها</span><div><i style={{width:(completed/required.length*100)+"%"}}/></div></div>
     <button type="button" className="monster-test-record" disabled={!canRecord||Boolean(busy)} onClick={()=>action("record-test",{results:Object.fromEntries(required.map(id=>[id,observed[id]===true]))})}>{busy==="record-test"?"جارٍ حفظ نتيجة الاختبار…":"تسجيل نتيجة الاختبار الفعلية"}</button>
     <small>{!iframeReady?"جارٍ تشغيل BattleScene…":!monsterReady?"جارٍ ظهور الوحش داخل الساحة…":canRecord?"اكتملت جميع السيناريوهات ويمكن تسجيل النتيجة.":"نفّذ السيناريوهات الخمسة بالترتيب الذي تريده."}</small>

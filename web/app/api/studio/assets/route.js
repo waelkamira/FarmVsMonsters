@@ -15,7 +15,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
-import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,REQUIRED_TEST_SCENARIOS} from "../../../../game/studio/monsterLifecycle.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json";
 import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
@@ -759,7 +759,7 @@ export async function PATCH(req){
     const productionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,configHash:computeMonsterConfigHash(config)};
     const updated={...asset,monsterProductionProfile:productionProfile,status:legacyStatusForStage(nextLifecycle.stage),updatedAt:new Date().toISOString(),lastTestRecord:record};
     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
-    return NextResponse.json({success:true,operation,passed:record.passed,requiredScenarios:REQUIRED_TEST_SCENARIOS,record,asset:updated,storage:"local"});
+    return NextResponse.json({success:true,operation,passed:record.passed,requiredScenarios:record.requiredScenarios,record,asset:updated,storage:"local"});
    }
    if(operation==="approve-readiness"){
     if(asset.type!=="monster")return NextResponse.json({error:"Production readiness approval is supported for monsters only."},{status:400});
