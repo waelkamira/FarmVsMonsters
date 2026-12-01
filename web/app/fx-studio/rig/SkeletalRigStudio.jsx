@@ -98,15 +98,15 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       const columns = owner.spriteSheet ? Math.max(1, Number(owner.columns) || 1) : 1;
       const rows = owner.spriteSheet ? Math.max(1, Number(owner.rows) || 1) : 1;
       setOwnerInfo({ ownerId: owner.id, image, frameWidth: Math.floor(image.naturalWidth / columns), frameHeight: Math.floor(image.naturalHeight / rows) });
+      const existing = owner.rigProfile ? Rig.cloneDraft(owner.rigProfile) : null;
+      setHistory({ past: [], present: existing, future: [] });
+      setSavedJson(existing ? JSON.stringify(existing) : "");
+      setClipId(existing?.clips?.[0]?.id || "idle");
+      setSelectedBone(existing?.bones?.find((bone) => bone.parentId === null)?.id || "root");
+      setTime(0); setPlaying(false); setSelectedKey(null);
     };
     image.onerror = () => { if (active) setMessage("تعذر تحميل صورة الشخصية."); };
     image.src = owner.previewUrl || owner.path;
-    const existing = owner.rigProfile ? Rig.cloneDraft(owner.rigProfile) : null;
-    setHistory({ past: [], present: existing, future: [] });
-    setSavedJson(existing ? JSON.stringify(existing) : "");
-    setClipId(existing?.clips?.[0]?.id || "idle");
-    setSelectedBone(existing?.bones?.find((bone) => bone.parentId === null)?.id || "root");
-    setTime(0); setPlaying(false); setSelectedKey(null);
     return () => { active = false; image.onload = null; image.onerror = null; };
     // Reload only when switching character, not when the registry refreshes after a save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
