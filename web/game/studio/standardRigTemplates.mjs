@@ -75,11 +75,14 @@ export function listStandardRigTemplates() {
 export function createStandardRigProfile({rigId="humanoid",parts={},equipment={},canvas={width:256,height:256},motion={},id="character",overrides={}}={}) {
   const rows=TEMPLATE_ROWS[rigId];
   if(!rows) throw new RangeError("Unknown standard rig template: "+rigId);
-  const bones=rows.map(([boneId,parentId,x,y,slot])=>({
-    id:boneId,name:slot,parentId,x,y,rotation:0,scaleX:1,scaleY:1,
-    pivot:{x:0,y:0},
-    part:parts[slot]?{assetId:parts[slot].assetId||parts[slot],frame:Number(parts[slot].frame)||0}:null
-  }));
+  const bones=rows.map(([boneId,parentId,x,y,slot])=>{
+    const descriptor=parts[slot];
+    return {
+      id:boneId,name:slot,parentId,x,y,rotation:0,scaleX:1,scaleY:1,
+      pivot:{x:Number(descriptor?.pivot?.x)||0,y:Number(descriptor?.pivot?.y)||0},
+      part:descriptor?{assetId:descriptor.assetId||descriptor,frame:Number(descriptor.frame)||0}:null
+    };
+  });
   const equipmentParents={hand_front:"hand_front",hand_back:"hand_back",head_top:"head",mount_front:"mount_head"};
   for(const [slot,entry] of Object.entries(equipment)) {
     const parentId=equipmentParents[slot];
@@ -93,7 +96,8 @@ export function createStandardRigProfile({rigId="humanoid",parts={},equipment={}
       rotation:Number.isFinite(Number(entry?.rotation))?Number(entry.rotation):0,
       scaleX:Number.isFinite(Number(entry?.scaleX))&&Number(entry.scaleX)>0?Number(entry.scaleX):1,
       scaleY:Number.isFinite(Number(entry?.scaleY))&&Number(entry.scaleY)>0?Number(entry.scaleY):1,
-      pivot:{x:0,y:0},part:{assetId,frame:Number(entry?.frame)||0}
+      pivot:{x:Number.isFinite(Number(entry?.pivot?.x))?Number(entry.pivot.x):0,y:Number.isFinite(Number(entry?.pivot?.y))?Number(entry.pivot.y):0},
+      part:{assetId,frame:Number(entry?.frame)||0}
     });
   }
   const {speedMul=1,amp=1,...clipMotion}=motion;
