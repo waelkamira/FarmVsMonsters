@@ -780,6 +780,14 @@ export async function PATCH(req){
    }
    if(operation==="prepare-test"){
     const currentLifecycle=asset.type==="monster"?(asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status})):null;
+    if(asset.status==="testing"&&asset.type==="monster"&&!asset.monsterProductionProfile?.lifecycle){
+      const config=monsterProductionConfig(asset);
+      const normalized=normalizeMonsterBehavior(asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{});
+      if(!normalized.valid)return NextResponse.json({error:"إعدادات أحداث الوحش القديمة غير صالحة.",details:normalized.errors},{status:409});
+      const migrated={...asset,monsterBehavior:normalized.behavior,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:currentLifecycle,configHash:computeMonsterConfigHash(config)}};
+      registry.assets[index]=migrated;await saveLocalRegistry(registry,registrySha);
+      return NextResponse.json({success:true,operation,asset:migrated,alreadyPrepared:true,migratedLifecycle:true,storage:"local"});
+    }
     if(asset.status==="testing"&&(!currentLifecycle||currentLifecycle.stage==="ready-to-test"||currentLifecycle.stage==="passed-test"))return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
     if(asset.status!=="draft"&&!(asset.type==="monster"&&currentLifecycle?.stage==="preparing"))return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);

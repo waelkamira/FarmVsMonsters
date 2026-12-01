@@ -7,7 +7,7 @@ import { buildAssetDependencyReport } from "./assetDependencies.mjs";
 import { validateCharacterStateAnimations } from "./characterStateAnimations.mjs";
 import { validateProjectileImpactAnchor } from "./projectileImpactAnchor.mjs";
 import { normalizeMonsterBehavior } from "./monsterEventRuntime.mjs";
-import { computeMonsterConfigHash, isTestRecordValidFor, legacyStatusForStage } from "./monsterLifecycle.mjs";
+import { computeMonsterConfigHash, isTestRecordValidFor, legacyStatusForStage, isMonsterStage } from "./monsterLifecycle.mjs";
 import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
 import soundAssets from "../data/sound-assets.json";
 import effectSoundAssets from "../data/effect-sound-assets.json";
@@ -188,7 +188,8 @@ export function auditStudioAssetRegistry(input) {
         const config = { path: asset.path, singleImageProfile: asset.singleImageProfile || null, monsterProfile: asset.monsterProfile || null, combat: asset.combat || null, monsterBehavior: behavior, stateAnimations: asset.stateAnimations || {}, fxProfile: asset.fxProfile || null };
         if (production.configHash && production.configHash !== computeMonsterConfigHash(config)) errors.push("بصمة إعدادات الإنتاج قديمة؛ احفظ الوحش من جديد قبل الاختبار أو النشر.");
         const stage = production.lifecycle?.stage;
-        if (stage && legacyStatusForStage(stage) !== asset.status) errors.push("مرحلة إنتاج الوحش لا تتطابق مع حالة الأصل في مكتبة Studio.");
+        if (stage && !isMonsterStage(stage)) errors.push("مرحلة إنتاج الوحش غير معروفة في مخطط البيانات الحالي.");
+        else if (stage && legacyStatusForStage(stage) !== asset.status) errors.push("مرحلة إنتاج الوحش لا تتطابق مع حالة الأصل في مكتبة Studio.");
         if (["passed-test", "ready-to-publish", "published"].includes(stage) && !isTestRecordValidFor(production.lifecycle?.testRecord, config)) errors.push("سجل الاختبار لا يطابق إعدادات الوحش الحالية.");
       }
     }

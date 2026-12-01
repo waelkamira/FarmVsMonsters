@@ -49,7 +49,7 @@ export function resolveStudioReleaseAsset(asset, pullRequest) {
   if (pullRequest.state === "open") {
     return { ...asset, status: "approved", releaseRequest: { ...asset.releaseRequest, state: "open" } };
   }
-  return { ...asset, status: "testing", releaseRequest: null };
+  return { ...asset, status: asset.type === "monster" && asset.monsterProductionProfile?.lifecycle?.stage === "ready-to-publish" ? "approved" : "testing", releaseRequest: null };
 }
 
 export function applyProductionDeletionTombstones(assets, tombstones) {
