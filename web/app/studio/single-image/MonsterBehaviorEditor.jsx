@@ -12,7 +12,7 @@ const EVENT_LABELS={
  death:"الموت",explosion:"الانفجار","status-burn":"الحرق","status-freeze":"التجمّد",
  "status-poison":"التسمّم","status-electric-shock":"الصعق الكهربائي","status-stun-stars":"الذهول"
 };
-const MOTION_STATES=["idle","walk","run","jump","attack","hurt","death","spawn"];
+const MOTION_STATES=["idle","walk","run","jump","attack","hurt","hit","death","spawn","land","burn","freeze","poison","electric-shock","stun-stars","explosion"];
 const EFFECTS=listEffects({appliesTo:"monster"});
 const BUILTIN_SOUNDS=[
  ...soundAssets.assets.map(item=>({...item,label:item.sourceName||item.key})),

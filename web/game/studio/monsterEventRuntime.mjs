@@ -17,7 +17,7 @@ export const MONSTER_EVENT_IDS = Object.freeze([
 ]);
 
 export const MONSTER_STEP_KINDS = Object.freeze(["motion", "fx", "sound", "projectile"]);
-export const MONSTER_MOTION_STATES = Object.freeze(["idle", "walk", "run", "jump", "attack", "hurt", "death", "spawn"]);
+export const MONSTER_MOTION_STATES = Object.freeze(["idle", "walk", "run", "jump", "attack", "hurt", "hit", "death", "spawn", "land", "burn", "freeze", "poison", "electric-shock", "stun-stars", "explosion"]);
 export const MAX_STEPS_PER_EVENT = 24;
 export const MAX_EVENT_DURATION_MS = 10000;
 export const MAX_SOUNDS_PER_STEP = 6;

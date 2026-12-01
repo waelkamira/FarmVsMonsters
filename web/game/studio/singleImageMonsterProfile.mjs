@@ -6,7 +6,7 @@ const TEMPLATES = Object.freeze({
 });
 
 const STATES = Object.freeze(["burn", "freeze", "electric-shock", "poison", "stun-stars", "attack", "hit", "death", "explosion"]);
-const MOTION_STATES = new Set(["idle", "walk", "run", "attack", "hurt", "death", "spawn", "jump"]);
+const MOTION_STATES = new Set(["idle", "walk", "run", "attack", "hurt", "hit", "death", "spawn", "jump", "land", "burn", "freeze", "poison", "electric-shock", "stun-stars", "explosion"]);
 const MOTION_FIELDS = new Set(["duration", "windup", "strike", "recover", "lean", "recoil", "tilt", "fall", "drop", "height", "squash", "intensity", "squashX", "squashY", "breath", "sway", "bob", "speed", "pop"]);
 
 const bounded = (value, min, max, fallback) => {
