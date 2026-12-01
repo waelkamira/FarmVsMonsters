@@ -3730,6 +3730,7 @@ export default class BattleScene extends Scene {
     // Monster visuals must always use the authored monster 01 artwork. Never show
     // the old programmatically drawn creature as a fallback.
     if (monster01Sprite) {
+      monster01Sprite.setData("studioMonsterSprite", true);
       view.add(monster01Sprite);
       monster01Sprite.setTint(tierTint);
       monster01Sprite.setFlipX(Boolean(studioMonster.flipX));
@@ -3921,10 +3922,15 @@ export default class BattleScene extends Scene {
     }else{
       this.playStudioAnimationState(monster.view,asset,"monster",visualState==="run"?"run":visualState);
     }
-    const motionState=visualState==="freeze"?"idle":visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
+    const motionState=visualState==="freeze"?"idle":visualState==="hit"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const pose=monster.singleImageMotion.controller.update(deltaMs);
     if(!pose||!sprite.active)return;
+    const activeStatus=["freeze","burn","electric-shock","poison","stun-stars","explosion","hit"];
+    if(!activeStatus.includes(visualState)&&sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
+      if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey,"0");
+      sprite.setData("studioAnimationState","");
+    }
     const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
     sprite.setPosition(base.x+pose.x*height,base.y+pose.y*height);
     sprite.setRotation(base.rotation+pose.rotation*Math.PI/180);
@@ -4383,13 +4389,18 @@ export default class BattleScene extends Scene {
       if (restoreClip) this.playStudioSkeletalRig(rig, restoreClip);
     }
     if (sprite?.active) {
-      if(monster.studioMonster?.singleImageProfile?.enabled){monster.singleImageStatus=null;monster.singleImageStatusUntil=0;this.playStudioAnimationState(monster.view,monster.studioMonster,"monster","idle");}
-      sprite.setTint(monster.tierTint ?? 0xffffff);
-      sprite.setScale(0.918);
-      sprite.setOrigin(0.5, 1);
-      this.playMonster01Animation(monster, monster.frozenAnimationKey || (false ? "monster-01-run" : "monster-01-walk"), true);
+      if(monster.studioMonster?.singleImageProfile?.enabled){
+        monster.singleImageStatus=null;monster.singleImageStatusUntil=0;
+        if(monster.studioMonster.textureKey&&this.textures.exists(monster.studioMonster.textureKey))sprite.setTexture(monster.studioMonster.textureKey,"0");
+        sprite.setData("studioAnimationState","");
+      }else{
+        sprite.setTint(monster.tierTint ?? 0xffffff);
+        sprite.setScale(0.918);
+        sprite.setOrigin(0.5, 1);
+        this.playMonster01Animation(monster, monster.frozenAnimationKey || (false ? "monster-01-run" : "monster-01-walk"), true);
+      }
     }
-    if (true && monster.view?.active) {
+    if (!monster.studioMonster?.singleImageProfile?.enabled && true && monster.view?.active) {
       this.tweens.add({
         targets: monster.view, angle: { from: -2.5, to: 2.5 },
         duration: monster.combatProfile.wobbleDurationMs, ease: "Sine.easeInOut",
