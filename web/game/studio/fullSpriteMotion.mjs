@@ -98,7 +98,7 @@ export function createFullSpriteMotionController(options={}) {
     } else if(state==="jump"&&profile.jump){
       const arc=Math.sin(Math.PI*t);
       y-=arc*(Number(p.height)||28);
-      sy+=arc*.05;sx-=arc*.025;
+      sy+=arc*(Number.isFinite(Number(p.squashY))?Number(p.squashY):.05);sx-=arc*(Number.isFinite(Number(p.squashX))?Number(p.squashX):.025);
     }
     elapsed+=dt*profile.speed;
     const duration=Number(p.duration)||0;
