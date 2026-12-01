@@ -75,3 +75,10 @@ test("new single-image monsters are verified in the Studio registry and prepared
  assert.match(page,/operation:"prepare-test"/);
  assert.match(page,/مكتبة اختبار الوحوش/);
 });
+
+test("single-image save does not submit an empty custom projectile path and state controls keep per-preview-state overrides",()=>{
+ assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
+ assert.match(page,/stateMotionOverrides\?\.\[state\]/);
+ assert.match(page,/stateMotionOverrides:\{\.\.\.\(current\.stateMotionOverrides\|\|\{\}\)/);
+ assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
+});
