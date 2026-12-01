@@ -33,6 +33,14 @@ function AssetCard({entry,asset,kind,index}){
    <Detail label="الضرر" value={multiplier(entry.damageMultiplier)}/>
    <Detail label="فاصل الهجوم" value={multiplier(entry.attackIntervalMultiplier)}/>
    <Detail label="معامل الحجم" value={multiplier(meta.monsterProfile?.widthScale)}/>
+   <Detail label="نمط القتال" value={combat.mode||"غير محدد"}/>
+   <Detail label="الصحة الأساسية" value={fmt(combat.hp)}/>
+   <Detail label="الضرر الأساسي" value={fmt(combat.damage)}/>
+   <Detail label="تكلفة الطاقة" value={fmt(combat.energyCost)}/>
+   <Detail label="زمن التهدئة" value={fmt(combat.cooldownMs," ms")}/>
+   <Detail label="مدى الهجوم" value={fmt(combat.range)}/>
+   <Detail label="سرعة القذيفة" value={fmt(combat.projectileSpeed)}/>
+   <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
   </div>:<div className="sr-detail-grid">
    <Detail label="نمط الهجوم" value={combat.mode||"غير محدد"}/>
    <Detail label="نقاط الصحة" value={fmt(combat.hp)}/>
