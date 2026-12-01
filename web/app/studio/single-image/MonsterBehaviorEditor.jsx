@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {MONSTER_EVENT_IDS} from "../../../game/studio/monsterEventRuntime.mjs";
 import {listEffects} from "../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../game/data/sound-assets.json";
@@ -35,6 +35,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
  const [message,setMessage]=useState("");
  const [uploading,setUploading]=useState(false);
  const audioRef=useRef(null);
+ useEffect(()=>()=>{audioRef.current?.pause();audioRef.current=null;},[]);
  const behavior=value&&typeof value==="object"?value:{version:2,attacks:[],events:{}};
  const events=behavior.events||{};
  const current=events[eventId]||emptyEvent();
@@ -54,8 +55,18 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
  function removeStep(index){updateEvent({steps:current.steps.filter((_,i)=>i!==index)});}
  function addStep(kind){updateEvent({steps:[...current.steps,newStep(kind,eventId)].sort((a,b)=>a.atMs-b.atMs)});}
  function addAttack(){const id="attack-"+(attacks.length+1);update({attacks:[...attacks,{id,label:"هجوم جديد",kind:"melee",enabled:true,cooldownMs:1800,damageMultiplier:1,projectile:null}]});}
- function updateAttack(index,patch){update({attacks:attacks.map((attack,i)=>i===index?{...attack,...patch}:attack)});}
- function removeAttack(index){update({attacks:attacks.filter((_,i)=>i!==index)});}
+ function updateAttack(index,patch){
+  const previous=attacks[index],nextAttacks=attacks.map((attack,i)=>i===index?{...attack,...patch}:attack);
+  if(patch.id&&previous?.id&&patch.id!==previous.id){
+   const nextEvents=Object.fromEntries(Object.entries(events).map(([key,event])=>[key,{...event,steps:(event.steps||[]).map(step=>step.attackId===previous.id?{...step,attackId:patch.id}:step)}]));
+   update({attacks:nextAttacks,events:nextEvents});
+  }else update({attacks:nextAttacks});
+ }
+ function removeAttack(index){
+  const removed=attacks[index]?.id;
+  const nextEvents=Object.fromEntries(Object.entries(events).map(([key,event])=>[key,{...event,steps:(event.steps||[]).filter(step=>step.kind!=="projectile"||step.attackId!==removed)}]));
+  update({attacks:attacks.filter((_,i)=>i!==index),events:nextEvents});
+ }
  function updateSound(index,soundIndex,patch){
   const step=current.steps[index],sounds=[...(step.sounds||[])];
   sounds[soundIndex]={...sounds[soundIndex],...patch};
@@ -114,7 +125,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
      <div className="monster-step-fields">
       <label>التوقيت (ms)<input type="number" min="0" max="10000" step="10" value={step.atMs||0} onChange={e=>updateStep(originalIndex,{atMs:Number(e.target.value)})}/></label>
       <label>نوع الإجراء<select value={step.kind} onChange={e=>{const base=newStep(e.target.value,eventId);updateStep(originalIndex,{...base,id:step.id,atMs:step.atMs||0});}}><option value="motion">حركة</option><option value="fx">مؤثر بصري</option><option value="sound">صوت</option><option value="projectile">قذيفة</option></select></label>
-      {step.kind==="motion"&&<label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{MOTION_STATES.map(state=><option key={state} value={state}>{EVENT_LABELS[state]||state}</option>)}</select></label>}
+      {step.kind==="motion"&&<><label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{MOTION_STATES.map(state=><option key={state} value={state}>{EVENT_LABELS[state]||state}</option>)}</select></label><label>المدة ms<input type="number" min="80" max="10000" value={step.durationMs||900} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label></>}
       {step.kind==="fx"&&<>
        <label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{EFFECTS.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label>
        <label>الحجم<input type="number" min=".05" max="6" step=".05" value={step.scale??1} onChange={e=>updateStep(originalIndex,{scale:Number(e.target.value)})}/></label>
@@ -133,7 +144,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
         <label>Pitch<input type="number" min=".5" max="2" step=".05" value={sound.rate??1} onChange={e=>updateSound(originalIndex,soundIndex,{rate:Number(e.target.value)})}/></label>
        </div>})}
        <button type="button" onClick={()=>updateStep(originalIndex,{sounds:[...(step.sounds||[]),{key:"sfx-monster-hit",weight:1,probability:1,volume:.8,rate:1}]})} disabled={(step.sounds||[]).length>=6}>＋ صوت بديل</button>
-       <div className="monster-step-fields"><label>Cooldown ms<input type="number" min="0" max="10000" value={step.cooldownMs||0} onChange={e=>updateStep(originalIndex,{cooldownMs:Number(e.target.value)})}/></label><label>الأولوية<input type="number" min="0" max="10" value={step.priority??5} onChange={e=>updateStep(originalIndex,{priority:Number(e.target.value)})}/></label><label className="monster-event-enabled"><input type="checkbox" checked={Boolean(step.loop)} onChange={e=>updateStep(originalIndex,{loop:e.target.checked})}/> تكرار Loop</label></div>
+       <div className="monster-step-fields"><label>Cooldown ms<input type="number" min="0" max="10000" value={step.cooldownMs||0} onChange={e=>updateStep(originalIndex,{cooldownMs:Number(e.target.value)})}/></label><label>الأولوية<input type="number" min="0" max="10" value={step.priority??5} onChange={e=>updateStep(originalIndex,{priority:Number(e.target.value)})}/></label><label>مدة الصوت ms<input type="number" min="20" max="10000" value={step.durationMs||1000} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label><label className="monster-event-enabled"><input type="checkbox" checked={Boolean(step.loop)} onChange={e=>updateStep(originalIndex,{loop:e.target.checked})}/> تكرار Loop</label></div>
       </div>}
       {step.kind==="projectile"&&<label>الهجوم المرتبط<select value={step.attackId||"primary"} onChange={e=>updateStep(originalIndex,{attackId:e.target.value})}>{attacks.map(attack=><option key={attack.id} value={attack.id}>{attack.label||attack.id}</option>)}</select></label>}
      </div>

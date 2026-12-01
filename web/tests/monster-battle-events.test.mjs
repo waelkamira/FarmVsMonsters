@@ -47,7 +47,7 @@ test("real hurt event plays authored sound and effect with its volume", () => {
   const monster = { alive: true };
   events.attach(monster, behavior);
   const result = events.emit(monster, "hurt");
-  assert.deepEqual(result, { handled: true, hasSound: true });
+  assert.deepEqual(result, { handled: true, hasSound: true, hasProjectile: false });
   assert.deepEqual(log, [["sound", "sfx-monster-hit", 0.5], ["fx", "hit"]]);
 });
 
@@ -56,8 +56,8 @@ test("events without a sound step report hasSound=false so legacy audio can stay
   const events = createMonsterBattleEvents({ host });
   const monster = { alive: true };
   events.attach(monster, behavior);
-  assert.deepEqual(events.emit(monster, "spawn"), { handled: true, hasSound: false });
-  assert.deepEqual(events.emit(monster, "walk"), { handled: false, hasSound: false });
+  assert.deepEqual(events.emit(monster, "spawn"), { handled: true, hasSound: false, hasProjectile: false });
+  assert.deepEqual(events.emit(monster, "walk"), { handled: false, hasSound: false, hasProjectile: false });
 });
 
 test("unattached monsters and empty behaviors are not handled", () => {

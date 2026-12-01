@@ -30,6 +30,7 @@ test("hurt, death and attack sounds come from real battle events, legacy sound o
 test("monster sounds route through playSfx so global mute and volume are respected", () => {
   const host = scene.slice(scene.indexOf("  createMonsterEventHost() {"), scene.indexOf("  playAuthoredSfx("));
   assert.ok(host.includes("this.playAuthoredSfx("));
+  assert.ok(host.includes("loop = false") || scene.includes("loop = false"));
   assert.ok(!host.includes("new AudioContext"));
   assert.ok(!host.includes("this.sound.play("));
   const authored = scene.slice(scene.indexOf("  playAuthoredSfx("), scene.indexOf("  playSfx(key"));
