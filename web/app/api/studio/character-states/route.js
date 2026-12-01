@@ -24,7 +24,7 @@ async function update(id,fn){
   const written=[];
   try{
    for(const item of change.writeFiles||[]){
-    const target=path.join(process.cwd(),"public",item.path.replace(/^\\//,""));
+    const target=path.join(process.cwd(),"public",item.path.slice(1));
     await mkdir(path.dirname(target),{recursive:true});
     await atomicWriteFile(target,item.bytes);
     written.push(target);
@@ -37,7 +37,7 @@ async function update(id,fn){
   }
   const removePaths=[...(change.removePaths||[]),...(change.removePath?[change.removePath]:[])];
   for(const oldPath of new Set(removePaths)){
-   try{await unlink(path.join(process.cwd(),"public",oldPath.replace(/^\\//,"")))}catch(error){if(error.code!=="ENOENT")throw error;}
+   try{await unlink(path.join(process.cwd(),"public",oldPath.slice(1)))}catch(error){if(error.code!=="ENOENT")throw error;}
   }
   return NextResponse.json({success:true,asset:updated,storage:"local",uploadedStates:(change.writeFiles||[]).length});
  });
@@ -47,10 +47,10 @@ export async function POST(req){
  if(!auth(req))return NextResponse.json({error:"Unauthorized."},{status:401});
  if(!canWriteStudioStorage())return NextResponse.json({error:"رفع الحالات متاح من بيئة التطوير المحلية فقط."},{status:403});
  let f;try{f=await req.formData()}catch{return NextResponse.json({error:"طلب رفع غير صالح."},{status:400})}
- const id=String(f.get("id")||""),batchRaw=f.get("batchStates");
+ const id=String(f.get("id")||""),batchRaw=f.get("batchStates"),assetType=String(f.get("type")||"");
  if(batchRaw!==null){
   let batch;try{batch=JSON.parse(String(batchRaw))}catch{return NextResponse.json({error:"قائمة الحركات المرفوعة غير صالحة."},{status:400})}
-  if(!STUDIO_ID_PATTERN.test(id)||!Array.isArray(batch)||batch.length<1||batch.length>12)return NextResponse.json({error:"اختر من 1 إلى 12 حركة لرفعها دفعة واحدة."},{status:400});
+  if(!STUDIO_ID_PATTERN.test(id)||!["plant","monster"].includes(assetType)||!Array.isArray(batch)||batch.length<1||batch.length>12)return NextResponse.json({error:"اختر من 1 إلى 12 حركة لرفعها دفعة واحدة."},{status:400});
   const seen=new Set(),uploads=[];let totalBytes=0;
   for(const item of batch){
    const sid=String(item?.id||""),name=String(item?.name||"").trim(),fps=Number(item?.fps||10),rows=Number(item?.rows),columns=Number(item?.columns),frameCount=Number(item?.frameCount),loop=item?.loop!==false,file=f.get("file:"+sid);
@@ -62,10 +62,11 @@ export async function POST(req){
    const bytes=Buffer.from(await file.arrayBuffer()),check=validateStudioAssetBytes(file.type,bytes);
    if(!check.valid)return NextResponse.json({error:name+": "+check.reason},{status:415});
    const extension=file.type==="image/png"?".png":".webp";
-   const relative=createImmutableAssetPath("character-states/"+(String(f.get("type")||"")==="monster"?"monsters":"plants"),id+"-"+sid,extension,bytes);
+   const relative=createImmutableAssetPath("character-states/"+(assetType==="monster"?"monsters":"plants"),id+"-"+sid,extension,bytes);
    uploads.push({id:sid,name,rows,columns,frameCount,fps,loop,path:"/assets/"+relative,filename:path.basename(relative),bytes});
   }
   return update(id,async current=>{
+   if(current.type!==assetType)return NextResponse.json({error:"فئة الشخصية لا تطابق بيانات رفع الحركات."},{status:409});
    const states=Array.isArray(current.animationStates)?[...current.animationStates]:[],removePaths=[];
    for(const upload of uploads){
     const index=states.findIndex(state=>state.id===upload.id),old=index>=0?states[index]:null;
