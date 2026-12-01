@@ -15,7 +15,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
-import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash} from "../../../../game/studio/monsterLifecycle.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,REQUIRED_TEST_SCENARIOS} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json";
 import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
@@ -231,6 +231,17 @@ async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
 function addStatePreviewUrls(asset){return asset;}
 function addPreviewUrls(registry){const driver=getStudioStorageDriver(),github=driver==="github";const assets=(registry.assets||[]).filter(asset=>!isRetiredEnemyAsset(asset));return {...registry,storage:driver,assets:assets.map(asset=>({...asset,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path,...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}]))}:{}),...(Array.isArray(asset.animationStates)?{animationStates:asset.animationStates.map(state=>({...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}))}:{}),rigParts:serializeRigParts(assets,asset),...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})}))};}
+function monsterProductionConfig(asset){
+ return {
+  path:asset?.path,
+  singleImageProfile:asset?.singleImageProfile||null,
+  monsterProfile:asset?.monsterProfile||null,
+  combat:asset?.combat||null,
+  monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{},
+  stateAnimations:asset?.stateAnimations||{},
+  fxProfile:asset?.fxProfile||null
+ };
+}
 function readCombatForm(form,projectile,existing){
  const previous=existing?.combat;
  return createStudioPlantCombatProfile({
@@ -644,7 +655,7 @@ export async function PATCH(req){
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
@@ -737,9 +748,35 @@ export async function PATCH(req){
     });
     return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
    }
+   if(operation==="record-test"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل نتيجة المحاكاة."},{status:409});
+    const config=monsterProductionConfig(asset);
+    const record=createTestRecord({config,results:body.results});
+    let nextLifecycle=attachTestRecord(lifecycle,record);
+    if(record.passed)nextLifecycle=transitionMonsterStage(nextLifecycle,"passed-test",{config});
+    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,configHash:computeMonsterConfigHash(config)};
+    const updated={...asset,monsterProductionProfile:productionProfile,status:legacyStatusForStage(nextLifecycle.stage),updatedAt:new Date().toISOString(),lastTestRecord:record};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,passed:record.passed,requiredScenarios:REQUIRED_TEST_SCENARIOS,record,asset:updated,storage:"local"});
+   }
+   if(operation==="approve-readiness"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Production readiness approval is supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(lifecycle.stage!=="passed-test")return NextResponse.json({error:"يجب اجتياز جميع سيناريوهات الاختبار أولاً."},{status:409});
+    const readiness=auditStudioAssetRegistry(registry.assets).assets.find(entry=>entry.id===id);
+    if(!readiness||readiness.errors.length)return NextResponse.json({error:"فحص الجاهزية لم ينجح.",missing:readiness?.errors||["تعذر العثور على تقرير الأصل."]},{status:409});
+    const config=monsterProductionConfig(asset);
+    const nextLifecycle=transitionMonsterStage(lifecycle,"ready-to-publish",{config});
+    const updated={...asset,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,lifecycle:nextLifecycle},status:legacyStatusForStage(nextLifecycle.stage),updatedAt:new Date().toISOString()};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,asset:updated,readiness,storage:"local"});
+   }
    if(operation==="prepare-test"){
-    if(asset.status==="testing")return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
-    if(asset.status!=="draft")return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
+    const currentLifecycle=asset.type==="monster"?(asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status})):null;
+    if(asset.status==="testing"&&(!currentLifecycle||currentLifecycle.stage==="ready-to-test"||currentLifecycle.stage==="passed-test"))return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
+    if(asset.status!=="draft"&&!(asset.type==="monster"&&currentLifecycle?.stage==="preparing"))return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
     if(readiness?.readiness==="blocked")return NextResponse.json({error:"الأصل غير مكتمل ولا يمكن اختباره.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
     const rigPartIds=[...new Set((asset.rigProfile?.bones||[]).map(bone=>bone?.part?.assetId).filter(Boolean))];
@@ -749,11 +786,21 @@ export async function PATCH(req){
     const required=[asset.path,...(asset.combat?.projectile?.path?[asset.combat.projectile.path]:[]),...Object.values(asset.stateAnimations||{}).map(state=>state?.path),...(Array.isArray(asset.animationStates)?asset.animationStates.map(state=>state?.path):[]),...related.map(item=>item.path)];
     if(required.some(assetPath=>!safeAssetPath(assetPath)))return NextResponse.json({error:"A required artwork, state, or projectile reference has an invalid path."},{status:409});
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
+    if(asset.type==="monster"){
+     const config=monsterProductionConfig(asset);
+     let nextLifecycle=currentLifecycle;
+     if(nextLifecycle.stage==="draft")nextLifecycle=transitionMonsterStage(nextLifecycle,"preparing",{config});
+     if(nextLifecycle.stage==="preparing")nextLifecycle=transitionMonsterStage(nextLifecycle,"ready-to-test",{config});
+     if(nextLifecycle.stage!=="ready-to-test")return NextResponse.json({error:"لا يمكن بدء الاختبار من مرحلة الإنتاج الحالية: "+nextLifecycle.stage},{status:409});
+     const updated={...asset,status:legacyStatusForStage(nextLifecycle.stage),testingAt:new Date().toISOString(),releaseRequest:null,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,configHash:computeMonsterConfigHash(config)}};
+     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+    }
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
-    if(asset.status==="testing"&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
-    if(asset.status!=="testing")return NextResponse.json({error:"يجب اختبار الشخصية محلياً قبل تسجيل طلب اعتمادها."},{status:409});
+    const monsterReady=asset.type==="monster"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish";
+    if((asset.status==="testing"||monsterReady)&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
+    if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
     if(readiness?.readiness==="blocked")return NextResponse.json({error:"لا يمكن طلب الاعتماد لأصل غير مكتمل.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
     const now=new Date().toISOString();
