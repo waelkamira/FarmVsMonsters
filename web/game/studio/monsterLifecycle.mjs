@@ -18,8 +18,8 @@ export const MONSTER_STAGES = Object.freeze([
   "published"
 ]);
 
-/** Scenarios that must all pass in the test arena before "passed-test". */
-export const REQUIRED_TEST_SCENARIOS = Object.freeze(["idle", "walk", "run", "attack", "hurt", "death"]);
+/** Baseline scenarios; getRequiredMonsterTestScenarios adds configured actions and statuses. */
+export const REQUIRED_TEST_SCENARIOS = Object.freeze(["idle", "walk", "hurt", "death"]);
 
 export function getRequiredMonsterTestScenarios(config = {}) {
   const profile = config.singleImageProfile || {};
@@ -32,7 +32,7 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const isAttacker = attacks ? enabledAttacks.length > 0 : ["melee", "projectile", "contact", "ranged"].includes(combatMode);
   const required = ["idle", "walk"];
   if (configured("spawn")) required.push("spawn");
-  if (configured("run")) required.push("run");
+  if (configured("run") || (profile.stateMotionOverrides?.run && Object.keys(profile.stateMotionOverrides.run).length > 0)) required.push("run");
   if (profile.jump === true) required.push("jump");
   if (profile.jump === true && configured("land")) required.push("land");
   if (isAttacker) required.push("attack");
