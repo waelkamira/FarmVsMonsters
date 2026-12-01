@@ -155,6 +155,18 @@ test("asset animation panel previews movement sheets and explicitly saves per-ch
   const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(panel, /شاشة معاينة الحركات الأساسية/);
   assert.match(panel, /AnimationPreview/);
+  assert.match(panel, /image\.naturalWidth\/columns/);
+  assert.match(panel, /image\.naturalHeight\/rows/);
+  assert.match(panel, /Math\.floor\(Number\(state\.frameCount\)\|\|rows\*columns\)/);
+  assert.match(panel, /ctx\.drawImage\(image,x,y,frameWidth,frameHeight,0,0,canvasWidth,canvasHeight\)/);
+  assert.match(panel, /async function updateFrameCount\(state,value\)/);
+  assert.match(panel, /inferExactSpriteGrid\(image\.naturalWidth,image\.naturalHeight,frameCount\)/);
+  assert.match(panel, /rows:Number\(s\.rows\)\|\|1,columns:Number\(s\.columns\)\|\|frameCount/);
+  assert.match(route, /rows=Number\(item\?\.rows\?\?previous\?\.rows\?\?1\)/);
+  assert.match(route, /rows\*columns!==frameCount/);
+  assert.match(panel, /canvas\.dataset\.sheetWidth/);
+  assert.match(panel, /معاينة الحركة/);
+  assert.match(styles, /\.studio-animation-preview-canvas\{position:relative;display:flex/);
   assert.match(panel, /حفظ إعدادات الحركات/);
   assert.match(panel, /method:"PATCH"/);
   assert.match(panel, /سرعة الحركة/);

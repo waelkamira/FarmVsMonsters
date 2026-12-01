@@ -23,13 +23,19 @@ function AnimationPreview({state,playing}){
   const image=new Image();
   image.onload=()=>{
    if(!active)return;
-   const rows=Math.max(1,Number(state.rows)||1),columns=Math.max(1,Number(state.columns)||1);
-   const count=Math.max(1,Math.min(rows*columns,Number(state.frameCount)||rows*columns));
-   const width=Math.floor(image.naturalWidth/columns),height=Math.floor(image.naturalHeight/rows);
-   if(!width||!height)return;
-   canvas.width=width;canvas.height=height;
+   const rows=Math.max(1,Math.floor(Number(state.rows)||1)),columns=Math.max(1,Math.floor(Number(state.columns)||1));
+   const count=Math.max(1,Math.min(rows*columns,Math.floor(Number(state.frameCount)||rows*columns)));
+   // Keep source cell geometry fractional: flooring here used to shave pixels off
+   // every frame and could leak a neighbouring frame into the preview.
+   const frameWidth=image.naturalWidth/columns,frameHeight=image.naturalHeight/rows;
+   if(!Number.isFinite(frameWidth)||!Number.isFinite(frameHeight)||frameWidth<=0||frameHeight<=0||count>rows*columns)return;
+   const canvasWidth=Math.max(1,Math.ceil(frameWidth)),canvasHeight=Math.max(1,Math.ceil(frameHeight));
+   canvas.width=canvasWidth;canvas.height=canvasHeight;
+   canvas.dataset.sheetWidth=String(image.naturalWidth);canvas.dataset.sheetHeight=String(image.naturalHeight);
+   canvas.dataset.frameWidth=String(frameWidth);canvas.dataset.frameHeight=String(frameHeight);
    const ctx=canvas.getContext("2d");
-   const draw=()=>{if(!active)return;const x=(frame%columns)*width,y=Math.floor(frame/columns)*height;ctx.clearRect(0,0,width,height);ctx.drawImage(image,x,y,width,height,0,0,width,height);};
+   ctx.imageSmoothingEnabled=false;
+   const draw=()=>{if(!active)return;const x=(frame%columns)*frameWidth,y=Math.floor(frame/columns)*frameHeight;ctx.clearRect(0,0,canvasWidth,canvasHeight);ctx.drawImage(image,x,y,frameWidth,frameHeight,0,0,canvasWidth,canvasHeight);};
    draw();
    if(playing&&count>1)timer=window.setInterval(()=>{frame=state.loop===false?Math.min(count-1,frame+1):(frame+1)%count;draw();},Math.max(33,1000/Math.max(1,Math.min(30,Number(state.fps)||10))));
   };
@@ -49,6 +55,17 @@ export default function CharacterAnimationStates({asset,onSaved}){
  const visibleRows=tabRows.filter(s=>(s.name+" "+s.id).toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
  const selectedPreview=rows.find(s=>s.id===previewId&&s.path)||rows.find(s=>s.path)||null;
  function updateDraft(id,patch){setDrafts(current=>({...current,[id]:{...(current[id]||{}),...patch}}))}
+ async function updateFrameCount(state,value){
+  const frameCount=Math.max(1,Math.min(24,Number(value)||1)),patch={frameCount},src=state.previewUrl||state.path;
+  if(src){
+   try{
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("تعذر قراءة أبعاد صورة الحركة."));image.src=src;});
+    Object.assign(patch,inferExactSpriteGrid(image.naturalWidth,image.naturalHeight,frameCount));
+   }catch(error){setMessage(error.message);return;}
+  }
+  updateDraft(state.id,patch);
+ }
  async function upload(state,file){
   if(!file)return;setBusy(state.id);setMessage("");
   try{
@@ -91,7 +108,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function saveSettings(){
   setBusy("settings");setMessage("");
   try{
-   const payload=rows.map(s=>({id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),frameCount:Math.max(1,Math.min(24,Number(s.frameCount)||9)),loop:s.loop??defaultLoop(s.id)}));
+   const payload=rows.map(s=>{const frameCount=Math.max(1,Math.min(24,Number(s.frameCount)||9)),grid={rows:Number(s.rows)||1,columns:Number(s.columns)||frameCount};return {id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),frameCount,rows:grid.rows,columns:grid.columns,loop:s.loop??defaultLoop(s.id)}});
    const r=await fetch("/api/studio/character-states",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,states:payload})}),d=await r.json();
    if(!r.ok)throw Error(d.error||"تعذر حفظ إعدادات الحركات.");
    onSaved?.(d.asset);setExtra([]);setDrafts({});setMessage("تم حفظ إعدادات الحركات وربطها بإصدار الشخصية "+(d.asset?.revision||"الجديد")+".");
@@ -111,10 +128,10 @@ export default function CharacterAnimationStates({asset,onSaved}){
    <button type="button" role="tab" aria-selected={tab==="custom"} className={tab==="custom"?"selected":""} onClick={()=>setTab("custom")}>الحالات المخصصة</button>
   </div>
   <section className="studio-animation-preview-stage" aria-label="معاينة الحركات الأساسية">
-   <div className="studio-animation-preview-heading"><div><b>شاشة معاينة الحركات الأساسية</b><small>اختر حالة لعرض Sprite Sheet متحرك قبل اعتمادها</small></div>
+   <div className="studio-animation-preview-heading"><div><small>LIVE MOTION PREVIEW</small><b>شاشة معاينة الحركات الأساسية</b><span>عرض الإطار منفرداً بعد تقسيم الصورة وفق شبكة Sprite Sheet الفعلية</span></div>
     <label>الحركة<select value={selectedPreview?.id||""} onChange={e=>setPreviewId(e.target.value)}>{rows.filter(s=>s.path).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
    </div>
-   {selectedPreview?<><div className="studio-animation-preview-canvas"><AnimationPreview key={selectedPreview.id+"-"+selectedPreview.path} state={selectedPreview} playing={playing}/></div><div className="studio-animation-preview-controls"><span>{selectedPreview.name} · {selectedPreview.frameCount||1} إطار · {selectedPreview.fps||10} FPS</span><button type="button" onClick={()=>setPlaying(v=>!v)}>{playing?"إيقاف المعاينة":"تشغيل المعاينة"}</button></div></>:<div className="studio-animation-preview-empty">ارفع Sprite Sheet لإحدى الحركات لتظهر هنا المعاينة المتحركة.</div>}
+   {selectedPreview?<><div className="studio-animation-preview-canvas"><AnimationPreview key={selectedPreview.id+"-"+selectedPreview.path} state={selectedPreview} playing={playing}/></div><div className="studio-animation-preview-controls"><div><b>{selectedPreview.name}</b><span>{selectedPreview.frameCount||1} إطار</span><span>{selectedPreview.rows||1} صف × {selectedPreview.columns||1} أعمدة</span><span>{selectedPreview.fps||10} FPS</span></div><button type="button" onClick={()=>setPlaying(v=>!v)}>{playing?"إيقاف المعاينة":"تشغيل المعاينة"}</button></div></>:<div className="studio-animation-preview-empty"><b>لا توجد حركة جاهزة للمعاينة</b><span>ارفع Sprite Sheet لحالة واحدة على الأقل، وستظهر هنا بالحجم المقصوص لكل إطار.</span></div>}
   </section>
   <div className="studio-animation-batch-upload">
    <label>رفع جميع الحركات دفعة واحدة
@@ -131,7 +148,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
     <div className="studio-animation-state-actions">
      <label className="studio-animation-upload">إضافة / استبدال Sprite Sheet<input type="file" accept="image/png,image/webp" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";upload(s,f)}}/></label>
      <label className="studio-animation-setting">سرعة الحركة (FPS)<input type="number" min="1" max="30" value={s.fps??10} disabled={!!busy} onChange={e=>updateDraft(s.id,{fps:Math.max(1,Math.min(30,Number(e.target.value)||1))})}/></label>
-     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={!!busy} onChange={e=>updateDraft(s.id,{frameCount:Math.max(1,Math.min(24,Number(e.target.value)||1))})}/></label>
+     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={!!busy} onChange={e=>updateFrameCount(s,Math.max(1,Math.min(24,Number(e.target.value)||1)))}/></label>
      <label className="studio-animation-loop"><input type="checkbox" checked={s.loop??defaultLoop(s.id)} disabled={!!busy} onChange={e=>updateDraft(s.id,{loop:e.target.checked})}/> تكرار مستمر</label>
      {(s.path||s.custom)&&<button type="button" className="studio-animation-delete" disabled={!!busy} onClick={()=>s.path?remove(s):setExtra(v=>v.filter(x=>x.id!==s.id))}>حذف الحالة</button>}
     </div>
