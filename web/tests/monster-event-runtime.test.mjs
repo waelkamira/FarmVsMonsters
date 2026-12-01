@@ -15,7 +15,7 @@ const attackEvent = {
     { id: "spawn-shot", atMs: 450, kind: "projectile", attackId: "main-shot" }
   ]
 };
-const behavior = () => normalizeMonsterBehavior({ events: { attack: attackEvent } }).behavior;
+const behavior = () => normalizeMonsterBehavior({ attacks: [{ id: "main-shot", label: "Main Shot", kind: "projectile" }], events: { attack: attackEvent } }).behavior;
 
 function makeHost() {
   const calls = [];
@@ -25,7 +25,7 @@ function makeHost() {
 
 test("validation accepts the documented attack timeline and sorts steps by time", () => {
   const shuffled = { ...attackEvent, steps: [...attackEvent.steps].reverse() };
-  const { valid, errors, behavior: b } = normalizeMonsterBehavior({ events: { attack: shuffled } });
+  const { valid, errors, behavior: b } = normalizeMonsterBehavior({ attacks: [{ id: "main-shot", label: "Main Shot", kind: "projectile" }], events: { attack: shuffled } });
   assert.equal(valid, true, errors.join("|"));
   const times = b.events.attack.steps.map((step) => step.atMs);
   assert.deepEqual(times, [...times].sort((x, y) => x - y));
