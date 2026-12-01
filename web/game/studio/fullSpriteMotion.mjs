@@ -9,11 +9,11 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(va
 const TAU=Math.PI*2;
 const PRESETS=Object.freeze({
   plant:Object.freeze({idle:{breath:.018,sway:2.2,bob:.006,speed:1.15},walk:{breath:.012,sway:4,bob:.035,lean:2.5,speed:7},run:{breath:.015,sway:6,bob:.065,lean:5,speed:10},attack:{duration:460,windup:.12,strike:.22,recover:.66,squashX:.16,squashY:.18,lean:9},hurt:{duration:260,recoil:5,squashX:.12,squashY:.16,tilt:8},death:{duration:760,fall:78,squash:.22},spawn:{duration:420,pop:.24}}),
-  monster:Object.freeze({idle:{breath:.022,sway:2.8,bob:.008,speed:.9},walk:{breath:.014,sway:4.5,bob:.028,lean:3.5,speed:6},run:{breath:.018,sway:6.5,bob:.055,lean:6,speed:9},attack:{duration:520,windup:.16,strike:.2,recover:.64,squashX:.19,squashY:.2,lean:12},hurt:{duration:300,recoil:7,squashX:.16,squashY:.18,tilt:11},death:{duration:850,fall:88,squash:.28},spawn:{duration:480,pop:.28}}),
+  monster:Object.freeze({idle:{breath:.022,sway:2.8,bob:.008,speed:.9},walk:{breath:.014,sway:4.5,bob:.028,lean:3.5,speed:6},run:{breath:.018,sway:6.5,bob:.055,lean:6,speed:9},attack:{duration:520,windup:.16,strike:.2,recover:.64,squashX:.19,squashY:.2,lean:12},hurt:{duration:300,recoil:7,squashX:.16,squashY:.18,tilt:11},death:{duration:850,fall:88,squash:.28},spawn:{duration:480,pop:.28},jump:{duration:520,height:28,squashX:.025,squashY:.05,speed:1}}),
   machine:Object.freeze({idle:{breath:.006,sway:.5,bob:.002,speed:.6},walk:{breath:.004,sway:1.2,bob:.018,lean:1.5,speed:5},run:{breath:.006,sway:1.8,bob:.03,lean:2.5,speed:7},attack:{duration:600,windup:.2,strike:.18,recover:.62,squashX:.08,squashY:.07,lean:5},hurt:{duration:240,recoil:3,squashX:.06,squashY:.08,tilt:3},death:{duration:900,fall:42,squash:.12},spawn:{duration:500,pop:.16}}),
   generic:Object.freeze({idle:{breath:.018,sway:2,bob:.006,speed:1},walk:{breath:.012,sway:4,bob:.03,lean:3,speed:6},run:{breath:.015,sway:6,bob:.055,lean:5,speed:9},attack:{duration:480,windup:.14,strike:.2,recover:.66,squashX:.16,squashY:.16,lean:9},hurt:{duration:280,recoil:6,squashX:.13,squashY:.16,tilt:8},death:{duration:820,fall:75,squash:.22},spawn:{duration:440,pop:.22}})
 });
-const DEFAULT_PROFILE=Object.freeze({enabled:true,intensity:1,speed:1,idle:true,locomotion:true,attack:true,hurt:true,death:true,spawn:true});
+const DEFAULT_PROFILE=Object.freeze({enabled:true,intensity:1,speed:1,idle:true,locomotion:true,attack:true,hurt:true,death:true,spawn:true,jump:true});
 const EASE=(t)=>t*t*(3-2*t);
 function readProfile(input={}) {
   const p=input&&typeof input==="object"?input:{};
@@ -50,7 +50,7 @@ export function createFullSpriteMotionController(options={}) {
     lastDelta=dt;phase+=dt/1000*profile.speed;
     const custom=overrides[state]||context.motionOverride;
     const p=statePreset(preset,state,custom);
-    const intensity=profile.intensity;
+    const intensity=clamp(p.intensity??profile.intensity,0,2.5);
     const t=p.duration?clamp(elapsed/p.duration,0,1):0;
     if(!profile.enabled){elapsed+=dt;return Object.freeze({state,elapsedMs:elapsed,progress:t,x:0,y:0,rotation:0,sx:1,sy:1,alpha:1,complete:Boolean(p.duration&&elapsed>=p.duration),deltaMs:lastDelta});}
     let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
@@ -95,10 +95,13 @@ export function createFullSpriteMotionController(options={}) {
       const amount=(Number(p.pop)||.22)*intensity;
       sx=sy=Math.max(.05,mix(1-amount,1+amount*.18,pop));
       y-=pulse(t)*4;
-    } else if(state==="jump"){
+    } else if(state==="jump"&&profile.jump){
       const arc=Math.sin(Math.PI*t);
-      y-=arc*(Number(p.height)||28);
-      sy+=arc*.05;sx-=arc*.025;
+      const jumpHeight=Number.isFinite(Number(p.height))?Number(p.height):28;
+      const jumpSquashY=Number.isFinite(Number(p.squashY))?Number(p.squashY):.05;
+      const jumpSquashX=Number.isFinite(Number(p.squashX))?Number(p.squashX):.025;
+      y-=arc*jumpHeight*intensity;
+      sy+=arc*jumpSquashY*intensity;sx-=arc*jumpSquashX*intensity;
     }
     elapsed+=dt*profile.speed;
     const duration=Number(p.duration)||0;

@@ -7,7 +7,7 @@ const TEMPLATES = Object.freeze({
 
 const STATES = Object.freeze(["burn", "freeze", "electric-shock", "poison", "stun-stars", "attack", "hit", "death", "explosion"]);
 const MOTION_STATES = new Set(["idle", "walk", "run", "attack", "hurt", "death", "spawn", "jump"]);
-const MOTION_FIELDS = new Set(["duration", "windup", "strike", "recover", "lean", "recoil", "tilt", "fall", "drop", "height", "squash", "squashX", "squashY", "breath", "sway", "bob", "speed", "pop"]);
+const MOTION_FIELDS = new Set(["duration", "windup", "strike", "recover", "lean", "recoil", "tilt", "fall", "drop", "height", "squash", "intensity", "squashX", "squashY", "breath", "sway", "bob", "speed", "pop"]);
 
 const bounded = (value, min, max, fallback) => {
   const number = Number(value ?? fallback);
@@ -24,7 +24,7 @@ function normalizeMotionOverrides(input) {
     for (const [field, value] of Object.entries(values)) {
       if (!MOTION_FIELDS.has(field)) continue;
       const min = field === "duration" ? 80 : 0;
-      const max = field === "duration" ? 3000 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
+      const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
       normalized[field] = bounded(value, min, max, 0);
     }
     if (Object.keys(normalized).length) result[state] = Object.freeze(normalized);
@@ -64,6 +64,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     hurt: profile.hurt !== false,
     death: profile.death !== false,
     spawn: profile.spawn !== false,
+    jump: profile.jump !== false,
     states: Object.freeze(enabledStates),
     motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
     updatedAt: typeof profile.updatedAt === "string" ? profile.updatedAt : null
