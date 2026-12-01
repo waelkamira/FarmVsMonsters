@@ -28,8 +28,9 @@ const ATTACHMENTS = Object.freeze({
   plant_stem: [["fx_head","head",0,-20],["fx_center","stem",0,0],["fx_feet","root",0,0],["leaf_front","leaf_front",0,0]],
   plant_static: [["fx_center","body",0,0],["fx_feet","root",0,0]]
 });
-const CLIP_IDS = Object.freeze(["idle","walk","attack","hurt","die"]);
-const LOOPING = new Set(["idle","walk"]);
+const CLIP_IDS = Object.freeze(["idle","walk","move","attack","hurt","hit","die","death","frozen"]);
+const LOOPING = new Set(["idle","walk","move","frozen"]);
+const CLIP_ALIASES = Object.freeze({move:"walk",hit:"hurt",death:"die"});
 const MOTIONS = Object.freeze({
   humanoid: {
     idle:{head:2,torso:1,arm_front:2,arm_back:-2},
@@ -54,16 +55,17 @@ function buildClips(rigId, bones, motion={}, tuning={}) {
   const speedMul=Math.max(0.1,Math.min(4,Number.isFinite(speedInput)?speedInput:1));
   const amp=Math.max(0,Math.min(4,Number.isFinite(ampInput)?ampInput:1));
   return CLIP_IDS.map((id) => {
-    const baseDuration=id==="idle"?1200:id==="walk"?720:id==="attack"?520:id==="hurt"?360:700;
-    const durationMs=Math.max(1,Math.round(baseDuration/(id==="idle"?1:speedMul)));
+    const sourceId=CLIP_ALIASES[id]||id;
+    const baseDuration=id==="idle"?1200:(id==="walk"||id==="move")?720:(id==="attack")?520:(id==="hurt"||id==="hit")?360:(id==="frozen")?1000:700;
+    const durationMs=Math.max(1,Math.round(baseDuration/(id==="idle"||id==="frozen"?1:speedMul)));
     const tracks = [];
     for (const bone of bones) {
-      const amount = Number(motion[id]?.[bone.id] || 0)*amp;
+      const amount = Number(motion[sourceId]?.[bone.id] || 0)*amp;
       if (!amount) continue;
       const base = {x:bone.x,y:bone.y};
       const sign = id==="idle" ? 1 : -1;
       const mid = keyframe(Math.round(durationMs/2), amount*sign, base.x, base.y);
-      const end = keyframe(durationMs, id==="idle"||id==="walk" ? -amount*sign : 0, base.x, base.y);
+      const end = keyframe(durationMs, id==="idle"||id==="walk"||id==="move" ? -amount*sign : 0, base.x, base.y);
       tracks.push({boneId:bone.id,keyframes:[keyframe(0,0,base.x,base.y),mid,end]});
     }
     return {id,name:id,durationMs,fps:24,loop:LOOPING.has(id),tracks};
@@ -101,7 +103,7 @@ export function createStandardRigProfile({rigId="humanoid",parts={},equipment={}
     });
   }
   const {speedMul=1,amp=1,...clipMotion}=motion;
-  const clipOverrides=Object.fromEntries(Object.entries(clipMotion).map(([clipId,values])=>[clipId,{...MOTIONS[rigId][clipId],...values}]));
+  const clipOverrides=Object.fromEntries(Object.entries(clipMotion).map(([clipId,values])=>[clipId,{...(MOTIONS[rigId][CLIP_ALIASES[clipId]||clipId]||{}),...values}]));
   const clips=buildClips(rigId,bones,{...MOTIONS[rigId],...clipOverrides},{speedMul,amp});
   const attachments=(ATTACHMENTS[rigId]||[]).map(([attachmentId,boneId,x,y])=>({id:attachmentId,name:attachmentId,boneId,x,y}));
   const profile={
