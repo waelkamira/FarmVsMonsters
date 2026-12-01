@@ -238,5 +238,7 @@ test("Studio uploads multiple named character states in one atomic character rev
   assert.match(route, /writeFiles:uploads\.map/);
   assert.match(route, /createStudioAssetRevision/);
   assert.match(route, /writeLocalRegistryAtomically/);
+  assert.match(route, /access\(target\)/);
+  assert.match(route, /if\(!existed\)written\.push\(target\)/);
   assert.match(route, /previous revision references them/);
 });
