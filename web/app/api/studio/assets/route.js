@@ -438,7 +438,7 @@ export async function POST(req){
   }catch(error){return NextResponse.json({error:error.message||"Invalid animation profile."},{status:400});}
  }
  let rigProfile=null;
- if(config.spriteSheet&&(type==="plant"||type==="monster")){
+ if(config.spriteSheet&&(type==="plant"||type==="monster")&&singleImageProfile?.mode!=="single-image"){
   try{
    const rawRigProfile=String(form.get("rigProfile")||"");
    const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):null;
