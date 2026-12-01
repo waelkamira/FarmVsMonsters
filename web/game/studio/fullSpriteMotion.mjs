@@ -13,7 +13,7 @@ const PRESETS=Object.freeze({
   machine:Object.freeze({idle:{breath:.006,sway:.5,bob:.002,speed:.6},walk:{breath:.004,sway:1.2,bob:.018,lean:1.5,speed:5},run:{breath:.006,sway:1.8,bob:.03,lean:2.5,speed:7},attack:{duration:600,windup:.2,strike:.18,recover:.62,squashX:.08,squashY:.07,lean:5},hurt:{duration:240,recoil:3,squashX:.06,squashY:.08,tilt:3},death:{duration:900,fall:42,squash:.12},spawn:{duration:500,pop:.16}}),
   generic:Object.freeze({idle:{breath:.018,sway:2,bob:.006,speed:1},walk:{breath:.012,sway:4,bob:.03,lean:3,speed:6},run:{breath:.015,sway:6,bob:.055,lean:5,speed:9},attack:{duration:480,windup:.14,strike:.2,recover:.66,squashX:.16,squashY:.16,lean:9},hurt:{duration:280,recoil:6,squashX:.13,squashY:.16,tilt:8},death:{duration:820,fall:75,squash:.22},spawn:{duration:440,pop:.22}})
 });
-const DEFAULT_PROFILE=Object.freeze({enabled:true,intensity:1,speed:1,idle:true,locomotion:true,attack:true,hurt:true,death:true,spawn:true});
+const DEFAULT_PROFILE=Object.freeze({enabled:true,intensity:1,speed:1,idle:true,locomotion:true,attack:true,hurt:true,death:true,spawn:true,jump:true});
 const EASE=(t)=>t*t*(3-2*t);
 function readProfile(input={}) {
   const p=input&&typeof input==="object"?input:{};
@@ -50,7 +50,7 @@ export function createFullSpriteMotionController(options={}) {
     lastDelta=dt;phase+=dt/1000*profile.speed;
     const custom=overrides[state]||context.motionOverride;
     const p=statePreset(preset,state,custom);
-    const intensity=profile.intensity;
+    const intensity=clamp(p.intensity??profile.intensity,0,2.5);
     const t=p.duration?clamp(elapsed/p.duration,0,1):0;
     if(!profile.enabled){elapsed+=dt;return Object.freeze({state,elapsedMs:elapsed,progress:t,x:0,y:0,rotation:0,sx:1,sy:1,alpha:1,complete:Boolean(p.duration&&elapsed>=p.duration),deltaMs:lastDelta});}
     let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
@@ -95,7 +95,7 @@ export function createFullSpriteMotionController(options={}) {
       const amount=(Number(p.pop)||.22)*intensity;
       sx=sy=Math.max(.05,mix(1-amount,1+amount*.18,pop));
       y-=pulse(t)*4;
-    } else if(state==="jump"){
+    } else if(state==="jump"&&profile.jump){
       const arc=Math.sin(Math.PI*t);
       y-=arc*(Number(p.height)||28);
       sy+=arc*.05;sx-=arc*.025;
