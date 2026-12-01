@@ -3024,7 +3024,7 @@ export default class BattleScene extends Scene {
         const fireTimer = attackTuning.durationMs && Number.isFinite(attackTuning.fireAt)
           ? this.time.delayedCall(attackTuning.durationMs * attackTuning.fireAt, fireProjectile)
           : null;
-        sprite.play(animationKey);
+        if (!hasStateAttack) sprite.play(animationKey);
         const baseAnimationDuration = Number(sprite.anims?.currentAnim?.duration) || 0;
         if (attackTuning.durationMs && baseAnimationDuration > 0) {
           sprite.anims.timeScale = Math.max(0.25, Math.min(3, baseAnimationDuration / attackTuning.durationMs));
@@ -3803,7 +3803,11 @@ export default class BattleScene extends Scene {
   applyFxKitMonsterMotion(monster, deltaMs = 0) {
     const asset = monster?.studioMonster;
     const move = asset?.fxProfile?.profile?.move;
-    if (!asset || !move || monster.isEating || monster.hitAnimUntil > this.time.now) return;
+    if (!asset || monster.hitAnimUntil > this.time.now) return;
+    const movementState = monster.isEating ? "attack" : (Number(monster.speed) > 0
+      ? (asset.stateAnimationTextureKeys?.run ? "run" : "walk") : "idle");
+    this.playStudioAnimationState(monster.view, asset, "monster", movementState);
+    if (!move || monster.isEating) return;
     const idleAmplitude = Math.max(0, Math.min(1, Number(move.idleAmp ?? 0.25)));
     const speedFactor = Math.max(0, Math.min(1.6, (Number(monster.speed) || 0) / Math.max(1, Number(move.refSpeed) || 60)));
     const amplitude = idleAmplitude + (1 - idleAmplitude) * Math.max(0, Math.min(1, speedFactor));
