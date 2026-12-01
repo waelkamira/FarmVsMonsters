@@ -3732,7 +3732,8 @@ export default class BattleScene extends Scene {
     if (monster01Sprite) {
       monster01Sprite.setData("studioMonsterSprite", true);
       view.add(monster01Sprite);
-      monster01Sprite.setTint(tierTint);
+      if(studioMonster.singleImageProfile?.enabled)monster01Sprite.clearTint();
+      else monster01Sprite.setTint(tierTint);
       monster01Sprite.setFlipX(Boolean(studioMonster.flipX));
       const idleKey = "studio-monster-" + studioMonster.id + "-idle";
       if (this.anims.exists(idleKey)) monster01Sprite.play(idleKey);
@@ -3919,10 +3920,11 @@ export default class BattleScene extends Scene {
     else if(monster.isEating)visualState="attack";
     else if(monster.isJumping)visualState="jump";
     else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
-    if(visualState==="freeze"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"||visualState==="hit"||visualState==="death"){
-      this.playStudioAnimationState(monster.view,asset,"monster",visualState);
-    }else{
-      this.playStudioAnimationState(monster.view,asset,"monster",visualState==="run"?"run":visualState);
+    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]!==false;
+    if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
+    else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
+      if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
+      sprite.setData("studioAnimationState","");
     }
     const motionState=visualState==="freeze"?"idle":visualState==="hit"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
     const previousState=monster.singleImageMotion.controller.state;
@@ -3931,11 +3933,6 @@ export default class BattleScene extends Scene {
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const pose=monster.singleImageMotion.controller.update(deltaMs);
     if(!pose||!sprite.active)return;
-    const activeStatus=["freeze","burn","electric-shock","poison","stun-stars","explosion","attack","hit"];
-    if(!activeStatus.includes(visualState)&&sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
-      if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
-      sprite.setData("studioAnimationState","");
-    }
     const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
     let x=pose.x,y=pose.y,rotation=pose.rotation,sx=pose.sx,sy=pose.sy;
     if(profile.enabled&&fxMove&&((visualState==="idle"&&profile.idle)||(["walk","run"].includes(visualState)&&profile.locomotion))){
@@ -4412,6 +4409,7 @@ export default class BattleScene extends Scene {
         monster.singleImageStatus=null;monster.singleImageStatusUntil=0;
         if(monster.studioMonster.textureKey&&this.textures.exists(monster.studioMonster.textureKey))sprite.setTexture(monster.studioMonster.textureKey);
         sprite.setData("studioAnimationState","");
+        sprite.clearTint();
       }else{
         sprite.setTint(monster.tierTint ?? 0xffffff);
         sprite.setScale(0.918);
