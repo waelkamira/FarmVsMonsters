@@ -19,7 +19,7 @@ export function validateCharacterStateAnimation(input, { maxFrames = 24, allowSi
   const frameCount = Number(input?.frameCount);
   const fps = Number(input?.fps ?? 10);
   const path = input?.path;
-  if (!STATE_IDS.has(stateId) && !(allowSingleImage && SINGLE_IMAGE_ONLY_STATE_IDS.has(stateId))) errors.push("حالة الشخصية غير مدعومة.");
+  if (!STATE_IDS.has(stateId) && !(allowSingleImage && (SINGLE_IMAGE_ONLY_STATE_IDS.has(stateId) || (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stateId) && stateId.length <= 48)))) errors.push("معرّف حالة الشخصية غير مدعوم.");
   if (typeof path !== "string" || !path.startsWith("/assets/") || /[?#\\\\]/.test(path) || path.slice(1).split("/").some((part) => part === "." || part === ".." || !part)) errors.push("مسار إطارات الحالة غير صالح.");
   if (!Number.isInteger(rows) || rows < 1 || rows > 24) errors.push("عدد صفوف الحالة يجب أن يكون بين 1 و24.");
   if (!Number.isInteger(columns) || columns < 1 || columns > 24) errors.push("عدد أعمدة الحالة يجب أن يكون بين 1 و24.");

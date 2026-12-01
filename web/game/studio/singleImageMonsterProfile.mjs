@@ -1,21 +1,71 @@
-const TEMPLATES=Object.freeze({
- "monster-standard":Object.freeze({archetype:"monster",intensity:1,speed:1}),
- "monster-heavy":Object.freeze({archetype:"monster",intensity:1.2,speed:.78}),
- "monster-fast":Object.freeze({archetype:"monster",intensity:.82,speed:1.35}),
- "monster-boss":Object.freeze({archetype:"monster",intensity:1.55,speed:.9})
+const TEMPLATES = Object.freeze({
+  "monster-standard": Object.freeze({ archetype: "monster", intensity: 1, speed: 1 }),
+  "monster-heavy": Object.freeze({ archetype: "monster", intensity: 1.2, speed: 0.78 }),
+  "monster-fast": Object.freeze({ archetype: "monster", intensity: 0.82, speed: 1.35 }),
+  "monster-boss": Object.freeze({ archetype: "monster", intensity: 1.55, speed: 0.9 })
 });
-const STATES=Object.freeze(["burn","freeze","electric-shock","poison","stun-stars","attack","hit","death","explosion"]);
-const bounded=(value,min,max,fallback)=>{const n=Number(value??fallback);if(!Number.isFinite(n))throw new TypeError("قيمة الحركة يجب أن تكون رقماً.");return Math.round(Math.max(min,Math.min(max,n))*100)/100;};
-export const SINGLE_IMAGE_MONSTER_STATES=STATES;
-export const SINGLE_IMAGE_MONSTER_TEMPLATES=Object.freeze(Object.entries(TEMPLATES).map(([id,value])=>({id,...value})));
-export function createSingleImageMonsterProfile(input={}) {
- const p=input&&typeof input==="object"?input:{};
- const templateId=TEMPLATES[p.templateId]?p.templateId:"monster-standard";
- const template=TEMPLATES[templateId];
- const states=p.states&&typeof p.states==="object"&&!Array.isArray(p.states)?p.states:{};
- const enabledStates={}; for(const id of STATES) enabledStates[id]=states[id]!==false;
- return Object.freeze({version:1,enabled:p.enabled!==false,mode:"single-image",templateId,archetype:"monster",
-  intensity:bounded(p.intensity,0,2.5,template.intensity),speed:bounded(p.speed,.25,3,template.speed),
-  idle:p.idle!==false,locomotion:p.locomotion!==false,attack:p.attack!==false,hurt:p.hurt!==false,death:p.death!==false,spawn:p.spawn!==false,
-  states:Object.freeze(enabledStates),updatedAt:typeof p.updatedAt==="string"?p.updatedAt:null});
+
+const STATES = Object.freeze(["burn", "freeze", "electric-shock", "poison", "stun-stars", "attack", "hit", "death", "explosion"]);
+const MOTION_STATES = new Set(["idle", "walk", "run", "attack", "hurt", "death", "spawn", "jump"]);
+const MOTION_FIELDS = new Set(["duration", "windup", "strike", "recover", "lean", "recoil", "tilt", "fall", "drop", "height", "squash", "squashX", "squashY", "breath", "sway", "bob", "speed", "pop"]);
+
+const bounded = (value, min, max, fallback) => {
+  const number = Number(value ?? fallback);
+  if (!Number.isFinite(number)) throw new TypeError("قيمة الحركة يجب أن تكون رقماً.");
+  return Math.round(Math.max(min, Math.min(max, number)) * 100) / 100;
+};
+
+function normalizeMotionOverrides(input) {
+  const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const result = {};
+  for (const [state, values] of Object.entries(source)) {
+    if (!MOTION_STATES.has(state) || !values || typeof values !== "object" || Array.isArray(values)) continue;
+    const normalized = {};
+    for (const [field, value] of Object.entries(values)) {
+      if (!MOTION_FIELDS.has(field)) continue;
+      const min = field === "duration" ? 80 : 0;
+      const max = field === "duration" ? 3000 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
+      normalized[field] = bounded(value, min, max, 0);
+    }
+    if (Object.keys(normalized).length) result[state] = Object.freeze(normalized);
+  }
+  return Object.freeze(result);
+}
+
+export const SINGLE_IMAGE_MONSTER_STATES = STATES;
+export const SINGLE_IMAGE_MONSTER_TEMPLATES = Object.freeze(
+  Object.entries(TEMPLATES).map(([id, value]) => ({ id, ...value }))
+);
+
+export function createSingleImageMonsterProfile(input = {}) {
+  const profile = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const templateId = TEMPLATES[profile.templateId] ? profile.templateId : "monster-standard";
+  const template = TEMPLATES[templateId];
+  const inputStates = profile.states && typeof profile.states === "object" && !Array.isArray(profile.states)
+    ? profile.states
+    : {};
+  const enabledStates = {};
+  for (const id of STATES) enabledStates[id] = inputStates[id] !== false;
+  for (const [id, enabled] of Object.entries(inputStates)) {
+    if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length <= 48) enabledStates[id] = enabled !== false;
+  }
+
+  return Object.freeze({
+    version: 1,
+    enabled: profile.enabled !== false,
+    mode: "single-image",
+    templateId,
+    archetype: "monster",
+    intensity: bounded(profile.intensity, 0, 2.5, template.intensity),
+    speed: bounded(profile.speed, 0.25, 3, template.speed),
+    idle: profile.idle !== false,
+    locomotion: profile.locomotion !== false,
+    attack: profile.attack !== false,
+    hurt: profile.hurt !== false,
+    death: profile.death !== false,
+    spawn: profile.spawn !== false,
+    states: Object.freeze(enabledStates),
+    motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
+    updatedAt: typeof profile.updatedAt === "string" ? profile.updatedAt : null
+  });
 }

@@ -515,14 +515,14 @@ export async function POST(req){
  let stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:{...(existing?.stateAnimations||{})};
  if(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true")stateAnimations={};
  let singleImageRemoveStateIds=[];
- try{const raw=String(form.get("singleImageRemoveStateIds")||"[]");singleImageRemoveStateIds=JSON.parse(raw);if(!Array.isArray(singleImageRemoveStateIds)||singleImageRemoveStateIds.length>SINGLE_IMAGE_MONSTER_STATES.length||singleImageRemoveStateIds.some(value=>typeof value!=="string"||!SINGLE_IMAGE_MONSTER_STATES.includes(value)))throw new Error("قائمة حذف صور الحالات غير صالحة.");}
+ try{const raw=String(form.get("singleImageRemoveStateIds")||"[]");singleImageRemoveStateIds=JSON.parse(raw);if(!Array.isArray(singleImageRemoveStateIds)||singleImageRemoveStateIds.length>24||singleImageRemoveStateIds.some(value=>typeof value!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)||value.length>48))throw new Error("قائمة حذف صور الحالات غير صالحة.");}
  catch(error){return NextResponse.json({error:error.message||"قائمة حذف صور الحالات غير صالحة."},{status:400});}
  if(singleImageRemoveStateIds.length&&type!=="monster")return NextResponse.json({error:"حذف صور نظام الصورة الواحدة مخصص للوحوش فقط."},{status:400});
  for(const stateId of singleImageRemoveStateIds)delete stateAnimations[stateId];
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
  const singleImageStateUploads=[];
  let singleImageStateIds=[];
- try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>9||singleImageStateIds.some((value)=>typeof value!=="string"))throw new Error("قائمة صور الحالات غير صالحة.");}
+ try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>24||singleImageStateIds.some((value)=>typeof value!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)||value.length>48))throw new Error("قائمة صور الحالات غير صالحة.");}
  catch(error){return NextResponse.json({error:error.message||"قائمة صور الحالات غير صالحة."},{status:400});}
  if(singleImageStateIds.length&&type!=="monster")return NextResponse.json({error:"صور نظام الصورة الواحدة مخصصة للوحوش فقط."},{status:400});
  for(const singleStateId of [...new Set(singleImageStateIds)]){
@@ -536,7 +536,9 @@ export async function POST(req){
   if(hasAnimatedImagePayload(upload.type,imageBytes))return NextResponse.json({error:"صور الحالات يجب أن تكون ثابتة بإطار واحد."},{status:415});
   const imageExtension=ext(upload.type),imageRelative=createImmutableAssetPath(config.folder+"/states",id+"-"+singleStateId,imageExtension,imageBytes);
   const imagePath="/assets/"+imageRelative;
-  stateAnimations[singleStateId]={stateId:singleStateId,path:imagePath,rows:1,columns:1,frameCount:1,fps:1,loop:false,spriteSheet:true,updatedAt:new Date().toISOString()};
+  let customLabels={};try{customLabels=JSON.parse(String(form.get("singleImageStateLabels")||"{}"));}catch{return NextResponse.json({error:"أسماء حالات الصور غير صالحة."},{status:400});}
+  const stateLabel=typeof customLabels[singleStateId]==="string"?customLabels[singleStateId].trim().slice(0,48):"";
+  stateAnimations[singleStateId]={stateId:singleStateId,...(stateLabel?{label:stateLabel}:{}),path:imagePath,rows:1,columns:1,frameCount:1,fps:1,loop:false,spriteSheet:true,updatedAt:new Date().toISOString()};
   singleImageStateUploads.push({relative:imageRelative,bytes:imageBytes});
  }
  const now=new Date().toISOString();
