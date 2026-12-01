@@ -71,7 +71,7 @@ function normalizeStep(step, index, eventId, errors, knownWithAttacks) {
     const hasEffect = typeof step.effectId === "string" && step.effectId;
     const hasChannel = typeof step.channel === "string" && step.channel;
     if (hasEffect === hasChannel) { errors.push(label + ": المؤثر يحتاج effectId أو channel (أحدهما فقط)."); return null; }
-    if (hasEffect && known?.effectIds && !known.effectIds(step.effectId)) errors.push(label + ": مؤثر غير موجود في المكتبة: " + step.effectId);
+    if (hasEffect && knownWithAttacks?.effectIds && !known.effectIds(step.effectId)) errors.push(label + ": مؤثر غير موجود في المكتبة: " + step.effectId);
     const offset = step.offset && typeof step.offset === "object" ? step.offset : {};
     return {
       ...base,
@@ -84,10 +84,10 @@ function normalizeStep(step, index, eventId, errors, knownWithAttacks) {
   }
   if (kind === "projectile") {
     if (typeof step.attackId !== "string" || !ID_PATTERN.test(step.attackId)) { errors.push(label + ": معرّف الهجوم غير صالح."); return null; }
-    if (known?.attackIds && !known.attackIds(step.attackId)) errors.push(label + ": هجوم غير معرّف: " + step.attackId);
+    if (knownWithAttacks?.attackIds && !known.attackIds(step.attackId)) errors.push(label + ": هجوم غير معرّف: " + step.attackId);
     return { ...base, attackId: step.attackId };
   }
-  return { ...base, ...normalizeSoundStep(step, errors, label, known) };
+  return { ...base, ...normalizeSoundStep(step, errors, label, knownWithAttacks) };
 }
 
 /**
