@@ -21,7 +21,7 @@ const BUILTIN_SOUNDS=[
 const emptyEvent=()=>({enabled:true,steps:[]});
 const newStep=(kind,eventId)=>({
  id:"step-"+Math.random().toString(36).slice(2,9),atMs:0,kind,
- ...(kind==="motion"?{state:eventId==="attack"?"attack":"idle"}:{}),
+ ...(kind==="motion"?{state:eventId.startsWith("status-")?eventId.slice(7):eventId==="hurt-heavy"?"hurt":MOTION_STATES.includes(eventId)?eventId:"idle"}:{}),
  ...(kind==="fx"?{effectId:"burn",scale:1,alpha:1,rotation:0,intensity:1,speed:1,offset:{x:0,y:0}}:{}),
  ...(kind==="sound"?{sounds:[{key:"sfx-monster-hit",weight:1,probability:1,volume:.8,rate:1}],cooldownMs:300,priority:5,loop:false}:{}),
  ...(kind==="projectile"?{attackId:"primary"}:{})
