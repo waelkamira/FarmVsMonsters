@@ -27,7 +27,6 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [frameCount, setFrameCount] = useState(9);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [releaseSubmittedKey, setReleaseSubmittedKey] = useState("");
 
   const refresh = useCallback(async (preferredId = "") => {
     const response = await fetch("/api/studio/assets", { cache: "no-store", credentials: "same-origin" });
@@ -125,7 +124,6 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الإجراء.");
-      if (isPublish) setReleaseSubmittedKey(selected.id + ":" + selected.revision + ":" + selected.updatedAt);
       await refresh(selected.id);
       setMessage(isPublish
         ? (data.message || "تم إرسال الشخصية إلى بوابة النشر والتحقق الآلي.")
@@ -152,7 +150,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
 
   return <main className="fx-standalone" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · CHARACTER ANIMATION & VFX</small><h1>FX Studio</h1><p>ارفع الشخصية، اضبط الإطارات والمؤثرات، اختبرها، ثم أرسلها للنشر. جميع إعدادات FX تحفظ ضمن نسخة الشخصية نفسها.</p></div>
+      <div><small>FARM VS MONSTERS · CHARACTER ANIMATION & VFX</small><h1>FX Studio</h1><p>ارفع الشخصية، اضبط الإطارات والمؤثرات واختبرها. طلب الاعتماد يُحفظ محلياً، والنشر الفعلي لكل التعديلات يتم لاحقاً من مركز الإصدار.</p></div>
       <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
     </header>
 
