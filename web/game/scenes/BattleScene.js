@@ -4874,9 +4874,12 @@ export default class BattleScene extends Scene {
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     const hasDeathAnimation = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "death");
     plant.alive = false;
+    let deathCleanupComplete = false;
     const finishDestroy = () => {
+      if (deathCleanupComplete) return;
+      deathCleanupComplete = true;
       if (plant.view?.active) plant.view.destroy();
-      if (plant.energyCounter) plant.energyCounter.destroy();
+      if (plant.energyCounter?.active) plant.energyCounter.destroy();
     };
     const deathSprite = hasDeathAnimation
       ? plant.view?.list?.find((child) => child?.active && child.anims?.currentAnim?.key === "studio-plant-" + plant.studioPlant?.id + "-state-death")
