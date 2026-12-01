@@ -41,3 +41,35 @@
  .studio-animation-add{grid-template-columns:1fr}
  .studio-animation-add button{width:100%}
 }
+
+
+/* Basic movement preview and explicit per-character save controls. */
+.studio-animation-preview-stage{display:grid;gap:12px;padding:16px;border:1px solid rgba(220,190,125,.24);border-radius:14px;background:linear-gradient(145deg,rgba(43,74,43,.5),rgba(8,18,12,.45))}
+.studio-animation-preview-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.studio-animation-preview-heading>div{display:grid;gap:5px;color:#f3e5c4}
+.studio-animation-preview-heading>div small{color:#bfc3ad;font-size:11px}
+.studio-animation-preview-heading label,.studio-animation-list-toolbar label{display:grid;gap:6px;color:#e0d1aa;font-size:12px;font-weight:800}
+.studio-animation-preview-heading select{min-width:180px;padding:9px 11px;border:1px solid rgba(220,190,125,.3);border-radius:9px;background:#171d16;color:#fff0ce}
+.studio-animation-preview-canvas{display:grid;place-items:center;min-height:180px;padding:12px;border:1px solid rgba(220,190,125,.18);border-radius:12px;background:repeating-conic-gradient(rgba(255,255,255,.035) 0% 25%,rgba(0,0,0,.12) 0% 50%) 50%/18px 18px}
+.studio-animation-live-canvas{display:block;max-width:100%;max-height:230px;width:auto;height:auto;image-rendering:pixelated;object-fit:contain}
+.studio-animation-preview-empty,.studio-animation-empty{padding:18px;text-align:center;color:#c5c6af}
+.studio-animation-preview-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#d9d4b8;font-size:12px}
+.studio-animation-preview-controls button{padding:8px 13px;border:1px solid #b5d77b;border-radius:9px;background:#31552e;color:#fff;font-weight:800;cursor:pointer}
+.studio-animation-list-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px}
+.studio-animation-list-toolbar label{flex:1 1 260px}
+.studio-animation-list-toolbar input{box-sizing:border-box;width:100%;min-height:40px;padding:8px 11px;border:1px solid rgba(220,190,125,.3);border-radius:9px;background:#171d16;color:#fff0ce}
+.studio-animation-list-toolbar>span{color:#c6c5a9;font-size:11px}
+.studio-animation-state-list{max-height:640px;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 8px 2px;scrollbar-width:thin;scrollbar-color:#9bb96c #172219}
+.studio-animation-state-list::-webkit-scrollbar{width:10px}
+.studio-animation-state-list::-webkit-scrollbar-track{background:#172219;border-radius:10px}
+.studio-animation-state-list::-webkit-scrollbar-thumb{background:#9bb96c;border:2px solid #172219;border-radius:10px}
+.studio-animation-state-actions{grid-template-columns:1fr}
+.studio-animation-setting{display:grid;gap:5px;color:#d9d4b8;font-size:11px}
+.studio-animation-setting input{box-sizing:border-box;width:100%;min-height:32px;padding:5px 8px;border:1px solid rgba(220,190,125,.24);border-radius:8px;background:#171d16;color:#fff0ce}
+.studio-animation-loop{display:flex;align-items:center;gap:7px;color:#d9d4b8;font-size:11px}
+.studio-animation-loop input{accent-color:#a8cf68}
+.studio-animation-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;border:1px solid rgba(181,215,123,.25);border-radius:12px;background:rgba(38,67,37,.22)}
+.studio-animation-save-row>span{flex:1 1 260px;color:#c4c9b2;font-size:11px;line-height:1.7}
+.studio-animation-save{min-height:40px;padding:9px 16px;border:1px solid #b5d77b;border-radius:9px;background:linear-gradient(135deg,#547d3d,#31552e);color:#fff;font-size:12px;font-weight:900;cursor:pointer}
+.studio-animation-save:disabled{opacity:.5;cursor:wait}
+@media(max-width:760px){.studio-animation-preview-heading{align-items:stretch;flex-direction:column}.studio-animation-preview-heading select{width:100%}.studio-animation-state-list{max-height:560px}}
