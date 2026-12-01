@@ -96,7 +96,10 @@ export function createCharacterRigDefinition({id,rig="humanoid",parts={},motion=
   const patchedAttachments=base.attachments.map((entry)=>({...entry,...(attachments[entry.id]||{})}));
   return Object.freeze({
     version:1,id,rig,rigProfile:createSkeletalRigProfile({...base,attachments:patchedAttachments}),
-    motion:Object.freeze({speedMul:Math.max(0.1,Math.min(4,Number(motion.speedMul)||1)),amp:Math.max(0,Math.min(4,Number(motion.amp)||1)}),
+    motion:Object.freeze({
+      speedMul:Math.max(0.1,Math.min(4,Number.isFinite(Number(motion.speedMul))?Number(motion.speedMul):1)),
+      amp:Math.max(0,Math.min(4,Number.isFinite(Number(motion.amp))?Number(motion.amp):1))
+    }),
     stats:Object.freeze({hp:100,speed:30,...stats})
   });
 }
