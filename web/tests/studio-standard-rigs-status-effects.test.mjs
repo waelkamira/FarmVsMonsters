@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createStandardRigProfile, createCharacterRigDefinition, listStandardRigTemplates } from "../game/studio/standardRigTemplates.mjs";
 import { createCharacterStatusEffects } from "../game/studio/characterStatusEffects.mjs";
 import { createSkeletalAnimationController } from "../game/studio/animationStateMachine.mjs";
@@ -78,4 +79,13 @@ test("status damage ticks are not lost when a frame update crosses effect expiry
   const result=status.update(900);
   assert.equal(result.events.length,2);
   assert.equal(status.has("burn"),false);
+});
+
+test("loads the humanoid equipment example from plain JSON without template-specific code",()=>{
+  const definition=JSON.parse(readFileSync(new URL("../game/data/rig-examples/ogre-axe-01.character.json",import.meta.url),"utf8"));
+  const character=createCharacterRigDefinition(definition);
+  assert.equal(character.id,"ogre-axe-01");
+  assert.equal(character.rigProfile.bones.find(x=>x.id==="gear-hand-front").part.assetId,"stone-axe-01");
+  assert.equal(character.rigProfile.bones.find(x=>x.id==="gear-head-top").part.assetId,"straw-hat-01");
+  assert.equal(character.stats.hp,300);
 });
