@@ -151,7 +151,7 @@ export default class BattleScene extends Scene {
       }
     };
     const queueCharacterStateTextures = (entry, variant, kind) => {
-      for (const [stateId, state] of Object.entries(entry.stateAnimations || {})) {
+      for (const [stateId, state] of [...Object.entries(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])]) {
         const statePath = state?.previewUrl || state?.path;
         if (!state || !/^[a-z0-9-]+$/.test(stateId) || typeof statePath !== "string" ||
             !(statePath.startsWith("/assets/") || statePath.startsWith("/api/studio/assets?preview="))) continue;
@@ -336,7 +336,7 @@ export default class BattleScene extends Scene {
           textureKey: "studio-plant-" + variant + "-" + entry.id,
           projectileTextureKey: "studio-projectile-" + variant + "-" + entry.id,
           fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
-          stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId]))
+          stateAnimationTextureKeys: Object.fromEntries([...Object.keys(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state.id).filter(Boolean) : [])].map((stateId) => [stateId, "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId]))
         });
       }
     };
@@ -352,7 +352,7 @@ export default class BattleScene extends Scene {
       }));
     }
     const registerCharacterStateAnimations = (asset, kind) => {
-      for (const [stateId, state] of Object.entries(asset.stateAnimations || {})) {
+      for (const [stateId, state] of [...Object.entries(asset.stateAnimations || {}), ...(Array.isArray(asset.animationStates) ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])]) {
         const textureKey = asset.stateAnimationTextureKeys?.[stateId];
         const frameCount = Math.max(1, Number(state.frameCount) || Number(state.rows || 1) * Number(state.columns || 1));
         const rows = Math.max(1, Number(state.rows) || 1);
@@ -452,7 +452,7 @@ export default class BattleScene extends Scene {
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
-            stateAnimationTextureKeys: Object.fromEntries(Object.keys(entry.stateAnimations || {}).map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
+            stateAnimationTextureKeys: Object.fromEntries([...Object.keys(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state.id).filter(Boolean) : [])].map((stateId) => [stateId, "studio-monster-state-" + variant + "-" + entry.id + "-" + stateId]))
           });
         } catch (error) {
           console.warn("Skipping invalid Studio monster profile:", entry.id, error);
