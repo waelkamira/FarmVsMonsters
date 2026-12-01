@@ -53,7 +53,7 @@ function normalizeSoundStep(step, errors, label, known) {
   };
 }
 
-function normalizeStep(step, index, eventId, errors, known) {
+function normalizeStep(step, index, eventId, errors, knownWithAttacks) {
   const label = eventId + " #" + (index + 1);
   const kind = step?.kind;
   if (!MONSTER_STEP_KINDS.includes(kind)) { errors.push(label + ": نوع الخطوة غير مدعوم."); return null; }
@@ -98,6 +98,33 @@ function normalizeStep(step, index, eventId, errors, known) {
 export function normalizeMonsterBehavior(input, known = null) {
   const errors = [];
   const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const rawAttacks = Array.isArray(source.attacks) ? source.attacks : [];
+  if (rawAttacks.length > 8) errors.push("الحد الأقصى 8 هجمات لكل وحش.");
+  const attackIds = new Set();
+  const attacks = rawAttacks.slice(0, 8).map((attack, index) => {
+    const id = typeof attack?.id === "string" && ID_PATTERN.test(attack.id) ? attack.id : "attack-" + (index + 1);
+    if (attackIds.has(id)) errors.push("معرّف هجوم مكرر: " + id);
+    attackIds.add(id);
+    const kind = attack?.kind === "projectile" ? "projectile" : "melee";
+    const projectile = attack?.projectile && typeof attack.projectile === "object" ? attack.projectile : {};
+    return Object.freeze({
+      id, label: typeof attack?.label === "string" ? attack.label.slice(0, 48) : id,
+      kind, enabled: attack?.enabled !== false,
+      cooldownMs: num(attack?.cooldownMs, 250, 30000, 1800),
+      damageMultiplier: num(attack?.damageMultiplier, 0, 5, 1),
+      projectile: kind === "projectile" ? Object.freeze({
+        speed: num(projectile.speed, 60, 1200, 460),
+        range: num(projectile.range, 24, 1200, 500),
+        sizePercent: num(projectile.sizePercent, 25, 200, 100),
+        collisionRadius: num(projectile.collisionRadius, 4, 100, 22),
+        trajectoryType: ["straight", "arc", "sine", "bezier"].includes(projectile.trajectoryType) ? projectile.trajectoryType : "straight",
+        curveX: num(projectile.curveX, -300, 300, 0), curveY: num(projectile.curveY, -300, 300, 110),
+        launchOffsetX: num(projectile.launchOffsetX, -300, 300, 0), launchOffsetY: num(projectile.launchOffsetY, -300, 300, 0),
+        targetOffsetX: num(projectile.targetOffsetX, -100, 100, 0), targetOffsetY: num(projectile.targetOffsetY, -100, 100, 0)
+      }) : null
+    });
+  });
+  const knownWithAttacks = known ? { ...known, attackIds: (id) => attackIds.has(id) && (!known.attackIds || known.attackIds(id)) } : { attackIds: (id) => attackIds.has(id) };
   const rawEvents = source.events && typeof source.events === "object" && !Array.isArray(source.events) ? source.events : {};
   const events = {};
   for (const [eventId, entry] of Object.entries(rawEvents)) {
@@ -117,7 +144,7 @@ export function normalizeMonsterBehavior(input, known = null) {
     }
     events[eventId] = Object.freeze({ enabled: entry?.enabled !== false, steps: Object.freeze(steps) });
   }
-  return { valid: errors.length === 0, errors, behavior: Object.freeze({ version: 1, events: Object.freeze(events) }) };
+  return { valid: errors.length === 0, errors, behavior: Object.freeze({ version: 2, attacks: Object.freeze(attacks), events: Object.freeze(events) }) };
 }
 
 /** Mulberry32: deterministic RNG so tests and the arena can replay a scenario. */
