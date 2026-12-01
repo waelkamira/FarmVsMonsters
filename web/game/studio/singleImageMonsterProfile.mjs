@@ -66,7 +66,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     spawn: profile.spawn !== false,
     jump: profile.jump !== false,
     states: Object.freeze(enabledStates),
-    motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
+    motionOverrides: normalizeMotionOverrides(profile.motionOverrides),\n    stateMotionOverrides: Object.freeze(stateMotionOverrides),
     updatedAt: typeof profile.updatedAt === "string" ? profile.updatedAt : null
   });
 }
