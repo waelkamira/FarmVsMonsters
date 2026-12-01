@@ -13,7 +13,7 @@ import {getStageAssetReferences} from "../../../../game/studio/stageMonsterRefer
 import {createStudioAnimationProfile} from "../../../../game/studio/animationProfiles.mjs";
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
-import {createSingleImageMonsterProfile} from "../../../../game/studio/singleImageMonsterProfile.mjs";
+import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.mjs";
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
@@ -514,6 +514,11 @@ export async function POST(req){
  const stateLoop=String(form.get("stateLoop")||"true")==="true";
  let stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:{...(existing?.stateAnimations||{})};
  if(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true")stateAnimations={};
+ let singleImageRemoveStateIds=[];
+ try{const raw=String(form.get("singleImageRemoveStateIds")||"[]");singleImageRemoveStateIds=JSON.parse(raw);if(!Array.isArray(singleImageRemoveStateIds)||singleImageRemoveStateIds.length>SINGLE_IMAGE_MONSTER_STATES.length||singleImageRemoveStateIds.some(value=>typeof value!=="string"||!SINGLE_IMAGE_MONSTER_STATES.includes(value)))throw new Error("قائمة حذف صور الحالات غير صالحة.");}
+ catch(error){return NextResponse.json({error:error.message||"قائمة حذف صور الحالات غير صالحة."},{status:400});}
+ if(singleImageRemoveStateIds.length&&type!=="monster")return NextResponse.json({error:"حذف صور نظام الصورة الواحدة مخصص للوحوش فقط."},{status:400});
+ for(const stateId of singleImageRemoveStateIds)delete stateAnimations[stateId];
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
  const singleImageStateUploads=[];
  let singleImageStateIds=[];
