@@ -3921,7 +3921,7 @@ export default class BattleScene extends Scene {
       hitUntil:monster.hitAnimUntil,now,isEating:monster.isEating,
       isJumping:monster.isJumping,movementState
     });
-    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]!==false;
+    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState]||asset.animationStates?.some?.((state)=>state?.id===visualState))&&profile.states?.[visualState]!==false;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
       if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
@@ -4241,58 +4241,36 @@ export default class BattleScene extends Scene {
 
       let movementSpeed = monster.speed;
       let jumpOffset = 0;
-      if (false) {
-        const profile = monster.combatProfile;
-        const jumpWillStart = !monster.isJumping && monster.jumpCooldown - delta <= 0;
-        const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
-        const burstWillStart = monster.burstCooldown - delta <= 0 && monster.burstRemaining <= 0;
-        const motion = resolveMonsterMovementEffectsStep({
-          isJumping: monster.isJumping,
-          jumpCooldownMs: monster.jumpCooldown,
-          jumpElapsedMs: monster.jumpElapsed,
-          jumpDurationMs: monster.jumpDuration,
-          deltaMs: delta,
-          jumpSpeedMultiplier: profile.jumpSpeedMultiplier,
-          jumpVisualHeight: 34,
-          visualScale: monster.view.scaleY,
-          nextJumpDurationMs: jumpWillStart
-            ? this.simulationRandom.nextInt(profile.jumpDurationMinMs, profile.jumpDurationMaxMs)
-            : null,
-          nextJumpResetCooldownMs: jumpWillLand
-            ? this.simulationRandom.nextInt(profile.jumpResetCooldownMinMs, profile.jumpResetCooldownMaxMs)
-            : null,
-          burstCooldownMs: monster.burstCooldown,
-          burstRemainingMs: monster.burstRemaining,
-          burstDurationMs: profile.burstDurationMs,
-          burstSpeedMultiplier: profile.burstSpeedMultiplier,
-          nextBurstCooldownMs: burstWillStart
-            ? this.simulationRandom.nextInt(profile.burstCooldownMinMs, profile.burstCooldownMaxMs)
-            : null,
-          enableJump: true
+      // Re-enable the authored jump cycle without changing the separately
+      // disabled burst-speed mechanic.
+      const jumpProfile = monster.combatProfile;
+      monster.jumpCooldown = Math.max(0, monster.jumpCooldown - delta);
+      if (!monster.isEating && !monster.isJumping && monster.jumpCooldown <= 0) {
+        monster.isJumping = true;
+        monster.jumpElapsed = 0;
+        monster.jumpDuration = this.simulationRandom.nextInt(
+          jumpProfile.jumpDurationMinMs, jumpProfile.jumpDurationMaxMs
+        );
+        this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+          preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
         });
-        if (jumpWillStart) {
-          this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
-            preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
-          });
-        }
-        if (jumpWillLand) {
+      }
+      if (monster.isJumping) {
+        monster.jumpElapsed += delta;
+        const jumpProgress = Math.max(0, Math.min(1, monster.jumpElapsed / Math.max(1, monster.jumpDuration)));
+        jumpOffset = -Math.sin(jumpProgress * Math.PI) * 34 * monster.view.scaleY;
+        movementSpeed *= Math.max(1, Number(jumpProfile.jumpSpeedMultiplier) || 1);
+        if (jumpProgress >= 1) {
+          monster.isJumping = false;
+          monster.jumpElapsed = 0;
+          monster.jumpCooldown = this.simulationRandom.nextInt(
+            jumpProfile.jumpResetCooldownMinMs, jumpProfile.jumpResetCooldownMaxMs
+          );
+          jumpOffset = 0;
           this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
             preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
           });
           this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
-        }
-        monster.isJumping = motion.isJumping;
-        monster.jumpCooldown = motion.jumpCooldownMs;
-        monster.jumpElapsed = motion.jumpElapsedMs;
-        monster.jumpDuration = motion.jumpDurationMs;
-        monster.burstCooldown = motion.burstCooldownMs;
-        monster.burstRemaining = motion.burstRemainingMs;
-        jumpOffset = motion.jumpOffset;
-        movementSpeed *= motion.movementMultiplier;
-        if (motion.burstStarted) {
-          const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
-          this.createFootstepDust(monster.x - 10, monster.y + 3, monster.view.scaleY * 1.15, dustAsset, monster.view);
-          this.createFootstepDust(monster.x + 4, monster.y + 1, monster.view.scaleY, dustAsset, monster.view);
         }
       }
 
@@ -4330,7 +4308,7 @@ export default class BattleScene extends Scene {
       monster.x = position.x; monster.y = position.y;
       monster.view.setPosition(position.x, position.y);
       this.ambientFx?.spawnFootstepDust(monster, position.x, position.y, delta);
-      if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+      if (monster.monster01Sprite?.active) monster.monster01Sprite.y = jumpOffset;
       if ((monster.monster01Sprite || monster.studioRig) && monster.hitAnimUntil <= this.time.now) {
         // The corrected 15-frame run sheet belongs to the fast monster 01.
         // Keep it running for the full advance so its new crop can be tested
