@@ -49,12 +49,15 @@ const MOTIONS = Object.freeze({
   plant_static:{idle:{body:1},walk:{body:2},attack:{body:-8},hurt:{body:12},die:{body:70}}
 });
 function keyframe(timeMs, rotation, x, y, ease="inout") { return {timeMs,rotation,x,y,ease}; }
-function buildClips(rigId, bones, motion={}) {
+function buildClips(rigId, bones, motion={}, tuning={}) {
+  const speedMul=Math.max(0.1,Math.min(4,Number(tuning.speedMul)||1));
+  const amp=Math.max(0,Math.min(4,Number(tuning.amp)||1));
   return CLIP_IDS.map((id) => {
-    const durationMs = id==="idle"?1200:id==="walk"?720:id==="attack"?520:id==="hurt"?360:700;
+    const baseDuration=id==="idle"?1200:id==="walk"?720:id==="attack"?520:id==="hurt"?360:700;
+    const durationMs=Math.max(1,Math.round(baseDuration/(id==="idle"?1:speedMul)));
     const tracks = [];
     for (const bone of bones) {
-      const amount = Number(motion[id]?.[bone.id] || 0);
+      const amount = Number(motion[id]?.[bone.id] || 0)*amp;
       if (!amount) continue;
       const base = {x:bone.x,y:bone.y};
       const sign = id==="idle" ? 1 : -1;
@@ -76,7 +79,8 @@ export function createStandardRigProfile({rigId="humanoid",parts={},canvas={widt
     pivot:{x:0,y:0},
     part:parts[slot]?{assetId:parts[slot].assetId||parts[slot],frame:Number(parts[slot].frame)||0}:null
   }));
-  const clips=buildClips(rigId,bones,{...MOTIONS[rigId],...motion});
+  const {speedMul=1,amp=1,...clipMotion}=motion;
+  const clips=buildClips(rigId,bones,{...MOTIONS[rigId],...clipMotion},{speedMul,amp});
   const attachments=(ATTACHMENTS[rigId]||[]).map(([attachmentId,boneId,x,y])=>({id:attachmentId,name:attachmentId,boneId,x,y}));
   const profile={
     version:1,canvas,bones,attachments,hitboxes:[],clips,
@@ -92,7 +96,7 @@ export function createCharacterRigDefinition({id,rig="humanoid",parts={},motion=
   const patchedAttachments=base.attachments.map((entry)=>({...entry,...(attachments[entry.id]||{})}));
   return Object.freeze({
     version:1,id,rig,rigProfile:createSkeletalRigProfile({...base,attachments:patchedAttachments}),
-    motion:Object.freeze({speedMul:1,amp:1,...motion}),
+    motion:Object.freeze({speedMul:Math.max(0.1,Math.min(4,Number(motion.speedMul)||1)),amp:Math.max(0,Math.min(4,Number(motion.amp)||1)}),
     stats:Object.freeze({hp:100,speed:30,...stats})
   });
 }
