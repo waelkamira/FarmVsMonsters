@@ -376,7 +376,7 @@ export default class BattleScene extends Scene {
         if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); this.recordStudioMonsterTestScenario(monster, "idle"); }
         else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); }
         else if (command === "run") { resetMovementTestPosition(); monster.speed = baseSpeed * 1.5; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
-        else if (command === "jump" && monster.studioMonster?.singleImageProfile?.jump === true) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
+        else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
         else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
           const target = this.testArenaTarget;
           const targetPoint = this.gridCellCenter(target.col, monster.row);
@@ -394,6 +394,7 @@ export default class BattleScene extends Scene {
           monster.view.setPosition(monsterPoint.x, monsterPoint.y);
           monster.isEating = false; monster.attackCooldown = 0; monster.speed = baseSpeed;
         }
+        else if (command === "land") { monster.eventMotion = null; monster.isJumping = false; this.emitMonsterEvent(monster, "land"); this.recordStudioMonsterTestScenario(monster, "land"); }
         else if (command === "hurt") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08)));
         else if (command === "hurt-heavy") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3)));
         else if (command === "explosion") { monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
