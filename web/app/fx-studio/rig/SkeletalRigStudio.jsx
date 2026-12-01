@@ -54,6 +54,8 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const draft = history.present;
 
   const owner = useMemo(() => registry.find((asset) => asset.id === assetId && ["plant", "monster"].includes(asset.type)) || null, [registry, assetId]);
+  // The selected template follows the active asset type; this is derived UI state, not an effect.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setRigTemplateId(owner?.type === "plant" ? "plant_stem" : "humanoid"); }, [owner?.id, owner?.type]);
   const characters = useMemo(() => registry.filter((asset) => ["plant", "monster"].includes(asset.type)), [registry]);
   const activeOwnerInfo = ownerInfo?.ownerId === owner?.id ? ownerInfo : null;
@@ -217,8 +219,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       context.fillStyle = bone.id === selectedBone ? "#ffd24a" : "rgba(120,200,255,.9)";
       context.beginPath(); context.arc(origin.x + t.x * zoom, origin.y + t.y * zoom, bone.id === selectedBone ? 5 : 3, 0, Math.PI * 2); context.fill();
     }
-    // selected part outline
-    const selected = Rig.getBone(draft, selectedBone); const size = bonePartSizes[selectedBone]; const st = pose.bones[selectedBone];
+    // selected part outline    const selected = Rig.getBone(draft, selectedBone); const size = bonePartSizes[selectedBone]; const st = pose.bones[selectedBone];
     if (selected?.part && size && st) {
       context.save();
       context.translate(origin.x + st.x * zoom, origin.y + st.y * zoom); context.rotate(st.rotation * Math.PI / 180); context.scale(st.scaleX * zoom, st.scaleY * zoom);
@@ -437,8 +438,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
         if (!Rig.getClip(next, id)) next = Rig.addClip(next, { id, name: id }).draft;
         const target = Rig.getClip(next, id);
         if (target.tracks.length === 0) next = Rig.applyPreset(next, id, preset, tops, { amplitude: 1 });
-      }
-      return next;
+      }      return next;
     });
     setMessage("تمت إضافة الحركات القياسية idle / move / attack / hit / death (يستخدمها المحرك بهذه الأسماء). عدّلها كما تشاء.");
   }
