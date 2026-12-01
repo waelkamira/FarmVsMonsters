@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {mkdir,unlink} from "node:fs/promises";
+import {access,mkdir,unlink} from "node:fs/promises";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
@@ -26,8 +26,9 @@ async function update(id,fn){
    for(const item of change.writeFiles||[]){
     const target=path.join(process.cwd(),"public",item.path.slice(1));
     await mkdir(path.dirname(target),{recursive:true});
+    let existed=true;try{await access(target)}catch{existed=false;}
     await atomicWriteFile(target,item.bytes);
-    written.push(target);
+    if(!existed)written.push(target);
    }
    reg.assets[index]=updated;
    await writeLocalRegistryAtomically(REG,reg,snap.sha);
