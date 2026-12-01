@@ -15,11 +15,12 @@ export default function MonsterTestArena({asset,onAssetUpdated,readOnly=false}){
  const [busy,setBusy]=useState("");
  const [message,setMessage]=useState("");
  const stage=asset?.monsterProductionProfile?.lifecycle?.stage||"draft";
+ const configHash=asset?.monsterProductionProfile?.configHash||"";
  const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{}}),[asset]);
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
- const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey;
+ const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey+"&configHash="+encodeURIComponent(configHash);
 
  useEffect(()=>{
   setObserved({});
@@ -37,7 +38,7 @@ export default function MonsterTestArena({asset,onAssetUpdated,readOnly=false}){
   };
   window.addEventListener("message",listener);
   return()=>window.removeEventListener("message",listener);
- },[asset?.id,frameKey]);
+ },[asset?.id,configHash,frameKey]);
 
  async function action(operation,extra={}){
   if(readOnly){setMessage("وضع المستودع البعيد للقراءة فقط؛ نفّذ الاختبار من بيئة التطوير المحلية.");return;}
