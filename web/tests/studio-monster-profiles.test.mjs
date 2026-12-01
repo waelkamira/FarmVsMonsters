@@ -91,3 +91,19 @@ test("normalizes monster projectile settings into a single runtime contract", ()
   assert.equal(projectile.targetOffsetY, -8);
   assert.equal(projectile.collisionRadius, 18);
 });
+
+test("supports a managed single-image monster projectile without an FX attachment", () => {
+  const combat = {
+    mode: "projectile",
+    projectileSpeed: 520,
+    projectileSizePercent: 125,
+    projectileTrajectoryType: "arc",
+    projectile: { id: "managed-shot", path: "/assets/projectiles/managed-shot.png", managed: true }
+  };
+  const projectile = normalizeStudioMonsterProjectile({ combat });
+  assert.equal(projectile.assetId, "managed-shot");
+  assert.equal(projectile.anchor, null);
+  assert.equal(projectile.speed, 520);
+  assert.equal(projectile.sizePercent, 125);
+  assert.equal(projectile.trajectoryType, "arc");
+});
