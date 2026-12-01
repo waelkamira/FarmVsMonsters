@@ -165,7 +165,7 @@ test("asset animation panel previews movement sheets and explicitly saves per-ch
   assert.match(route, /rows=Number\(item\?\.rows\?\?previous\?\.rows\?\?1\)/);
   assert.match(route, /rows\*columns!==frameCount/);
   assert.match(panel, /canvas\.dataset\.sheetWidth/);
-  assert.match(panel, /معاينة الحركة/);
+  assert.match(panel, /معاينة حركة/);
   assert.match(styles, /\.studio-animation-preview-canvas\{position:relative;display:flex/);
   assert.match(panel, /حفظ إعدادات الحركات/);
   assert.match(panel, /method:"PATCH"/);

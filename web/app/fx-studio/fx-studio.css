@@ -95,3 +95,5 @@
 .fx-effect-library-step>div:first-child h2{margin:5px 0;color:#f5e8c9;font-size:17px}
 .fx-effect-library-step>div:first-child p{margin:0;color:#bdc5b2;font-size:12px;line-height:1.7}
 @media(max-width:1050px){.fx-workflow-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.fx-single-image-badge{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border:1px solid rgba(164,205,111,.42);border-radius:999px;background:rgba(95,139,61,.16);color:#d9edbd;font-size:11px;font-weight:800;white-space:nowrap}

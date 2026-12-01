@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=(path)=>readFileSync(new URL(path,import.meta.url),"utf8");
+const page=read("../app/studio/single-image/page.jsx");
+const mainStudio=read("../app/studio/page.js");
+const fxStudio=read("../app/fx-studio/FxStudioWorkspace.jsx");
+const api=read("../app/api/studio/assets/route.js");
+const catalog=read("../game/studio/catalogRecords.mjs");
+const battle=read("../game/scenes/BattleScene.js");
+const states=read("../game/studio/characterStateAnimations.mjs");
+
+test("Studio exposes a separate monster-only single-image workspace",()=>{
+ assert.match(page,/نظام الصورة الواحدة/);
+ assert.match(page,/type:"monster"/);
+ assert.match(page,/rows:"1",columns:"1",frameCount:"1"/);
+ assert.match(page,/SINGLE_IMAGE_MONSTER_STATES/);
+ assert.ok(page.includes("/fx-studio?asset="));
+ assert.match(mainStudio,/window\.location\.href="\/studio\/single-image"/);
+ assert.match(mainStudio,/\/studio\/single-image\?asset=/);
+ assert.match(page,/speedMultiplier/);
+ assert.match(fxStudio,/singleImageProfile\?\.mode==="single-image"/);
+ assert.match(battle,/singleImageProfile\?\.enabled\)return false/);
+ assert.doesNotMatch(page,/rigProfile|createSkeletalRigProfile/);
+});
+test("single-image base, status art, and optional projectile are persisted in the existing Studio registry transaction",()=>{
+ assert.match(api,/singleImageProfile=createSingleImageMonsterProfile/);
+ assert.match(api,/singleImageStateIds/);
+ assert.match(api,/singleImageStateUploads/);
+ assert.match(api,/singleImageStateUploads\.map/);
+ assert.match(api,/singleImageStateUploads\)\{/);
+ assert.match(api,/singleImageProfile\?\.mode==="single-image"/);
+ assert.ok(api.indexOf("singleImageProfile=createSingleImageMonsterProfile")<api.indexOf("const projectileBytes"));
+ assert.match(api,/singleImageResetStates/);
+ assert.match(page,/hasLegacyFrames/);
+ assert.match(api,/hasAnimatedImagePayload/);
+ assert.match(api,/projectileFile/);
+});
+test("single-image profile and one-frame status images are included in published monster catalog records",()=>{
+ assert.match(catalog,/singleImageProfile: asset\.singleImageProfile \|\| null/);
+ assert.match(states,/allowSingleImage = false/);
+ assert.match(states,/SINGLE_IMAGE_ONLY_STATE_IDS/);
+});
+test("BattleScene uses whole-sprite motion and FX Studio templates without constructing a rig for single-image monsters",()=>{
+ assert.match(battle,/createFullSpriteMotionController/);
+ assert.match(battle,/applySingleImageMonsterMotion/);
+ assert.match(battle,/asset\.fxProfile\?\.profile\?\.move/);
+ assert.match(battle,/fxAttack\?\.keys/);
+ assert.match(battle,/!studioMonster\.singleImageProfile\?\.enabled && studioMonster\.rigProfile/);
+ assert.match(battle,/setData\("studioMonsterSprite", true\)/);
+});

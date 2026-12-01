@@ -284,7 +284,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           <div className="fx-selected-character">
             <div><small>CHARACTER WORKSPACE</small><h2>{selected.name || selected.id}</h2><p>{typeNames[selected.type]} · {selected.id} · {selected.frameCount || 1} إطار</p></div>
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
-            <Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>
+            {selected.singleImageProfile?.mode==="single-image"?<span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span>:<Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>}
           </div>
           <div className="fx-editor-instructions"><b>STEP 02 · ضبط الحركة والمؤثرات ومعاينة الهجوم</b><p>اضبط الإطارات والحركة والغبار والدخان والهجوم، وشاهد الشخصية وهي تنفذ هجومها داخل المعاينة.</p></div>
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>

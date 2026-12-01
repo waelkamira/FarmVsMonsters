@@ -13,6 +13,8 @@ import {getStageAssetReferences} from "../../../../game/studio/stageMonsterRefer
 import {createStudioAnimationProfile} from "../../../../game/studio/animationProfiles.mjs";
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
+import {createSingleImageMonsterProfile} from "../../../../game/studio/singleImageMonsterProfile.mjs";
+import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.mjs";
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import {auditStudioAssetRegistry,safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
@@ -44,6 +46,7 @@ let localRegistryMutationTail=Promise.resolve();
 function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
 function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
+function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
 function getRigPartAssets(assets,asset){const bones=Array.isArray(asset?.rigProfile?.bones)?asset.rigProfile.bones:[];const ids=[...new Set(bones.map(bone=>bone?.part?.assetId).filter(Boolean))];return ids.map(id=>assets.find(item=>item.id===id));}
 function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacity=Math.max(1,Number(part.rows||1)*Number(part.columns||1));const count=Number(part.frameCount)||capacity;return Math.max(1,Math.min(capacity,Number.isInteger(count)?count:capacity));}
 function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath};}
@@ -110,7 +113,7 @@ function releaseAssetFingerprint(asset){
   id:asset?.id,type:asset?.type,revision:asset?.revision||1,path:asset?.path,
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
   spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
-  combat:asset?.combat,monsterProfile:asset?.monsterProfile,flipX:asset?.flipX,
+  combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
   effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
@@ -221,7 +224,6 @@ const localRegistryPath=()=>path.join(process.cwd(),"game/data/studioAssetRegist
 async function localRegistrySnapshot(){return readLocalRegistrySnapshot(localRegistryPath());}
 async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
-function isRetiredEnemyAsset(asset){return /hyena|dragon/i.test(JSON.stringify(asset||{}));}
 function addStatePreviewUrls(asset){return asset;}
 function addPreviewUrls(registry){const driver=getStudioStorageDriver(),github=driver==="github";const assets=(registry.assets||[]).filter(asset=>!isRetiredEnemyAsset(asset));return {...registry,storage:driver,assets:assets.map(asset=>({...asset,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path,...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}]))}:{}),...(Array.isArray(asset.animationStates)?{animationStates:asset.animationStates.map(state=>({...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}))}:{}),rigParts:serializeRigParts(assets,asset),...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})}))};}
 function readCombatForm(form,projectile,existing){
@@ -399,6 +401,14 @@ export async function POST(req){
   if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
+ let singleImageProfile=null;
+ if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
+  try{
+   const rawSingleImageProfile=String(form.get("singleImageProfile")||"");
+   singleImageProfile=createSingleImageMonsterProfile(rawSingleImageProfile?JSON.parse(rawSingleImageProfile):existing?.singleImageProfile||{});
+  }catch(error){return NextResponse.json({error:error.message||"Invalid single-image monster profile."},{status:400});}
+ }
+
  if(existing&&existing.type!==type)return NextResponse.json({error:"لا يمكن تغيير فئة الأصل أثناء تعديله. أنشئ أصلاً جديداً للفئة الأخرى حتى لا تنتقل الشخصية بين قوائم النباتات والوحوش."},{status:409});
  if(type==="plant"&&STUDIO_RESERVED_PLANT_IDS.includes(id)&&!existing)return NextResponse.json({error:"هذا المعرّف محجوز لنبتة أساسية في اللعبة. اختر معرّفاً جديداً."},{status:409});
  const projectileAssetId=String(form.get("projectileAssetId")||"").trim();
@@ -436,7 +446,7 @@ export async function POST(req){
   }catch(error){return NextResponse.json({error:error.message||"Invalid animation profile."},{status:400});}
  }
  let rigProfile=null;
- if(config.spriteSheet&&(type==="plant"||type==="monster")){
+ if(config.spriteSheet&&(type==="plant"||type==="monster")&&singleImageProfile?.mode!=="single-image"){
   try{
    const rawRigProfile=String(form.get("rigProfile")||"");
    const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):null;
@@ -461,7 +471,7 @@ export async function POST(req){
  if(projectileAssetId&&removeProjectile)return NextResponse.json({error:"لا يمكن ربط قذيفة وإزالة القذيفة الحالية في العملية نفسها."},{status:400});
  if(hasProjectile&&(!(type==="plant"||type==="monster")||!STUDIO_ASSET_TYPES[expectedProjectileType].accepts.includes(projectileFile.type)||projectileFile.size>STUDIO_MAX_UPLOAD_BYTES))return NextResponse.json({error:"Projectile must be a supported PNG/WebP/GIF file up to 8 MB and can only be attached to a plant or monster."},{status:415});
  const projectileBytes=hasProjectile?Buffer.from(await projectileFile.arrayBuffer()):null;
- if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
+ if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});if(singleImageProfile&&hasAnimatedImagePayload(projectileFile.type,projectileBytes))return NextResponse.json({error:"قذيفة نظام الصورة الواحدة يجب أن تكون صورة ثابتة بإطار واحد."},{status:415});}
  let combatProfile=null;
  if(type==="plant"||type==="monster"){
   const behavior=String(form.get("behavior")||existing?.combat?.mode||"melee");
@@ -494,7 +504,7 @@ export async function POST(req){
  const extension=hasFile?ext(file.type):(existing?.filename?path.extname(existing.filename):path.extname(existing?.path||""));
  if(!extension)return NextResponse.json({error:"Unknown file extension."},{status:415});
  const bytes=hasFile?Buffer.from(await file.arrayBuffer()):null;
- if(hasFile){const signature=validateStudioAssetBytes(file.type,bytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
+ if(hasFile){const signature=validateStudioAssetBytes(file.type,bytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});if(singleImageProfile&&hasAnimatedImagePayload(file.type,bytes))return NextResponse.json({error:"نظام الصورة الواحدة يقبل صوراً ثابتة غير متحركة فقط."},{status:415});}
  const stateAnimationBytes=hasStateAnimation?Buffer.from(await stateAnimationFile.arrayBuffer()):null;
  if(hasStateAnimation){const signature=validateStudioAssetBytes(stateAnimationFile.type,stateAnimationBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
  const relative=hasFile?createImmutableAssetPath(config.folder,id,extension,bytes):(existing?.path||"").replace(/^\/assets\//,"");
@@ -502,21 +512,43 @@ export async function POST(req){
  const stateRelative=hasStateAnimation?createImmutableAssetPath(config.folder+"/states",id+"-"+stateId,stateExtension,stateAnimationBytes):null;
  const statePath=stateRelative?"/assets/"+stateRelative:null;
  const stateLoop=String(form.get("stateLoop")||"true")==="true";
- const stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:(existing?.stateAnimations||{});
+ let stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:{...(existing?.stateAnimations||{})};
+ if(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true")stateAnimations={};
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
+ const singleImageStateUploads=[];
+ let singleImageStateIds=[];
+ try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>9||singleImageStateIds.some((value)=>typeof value!=="string"))throw new Error("قائمة صور الحالات غير صالحة.");}
+ catch(error){return NextResponse.json({error:error.message||"قائمة صور الحالات غير صالحة."},{status:400});}
+ if(singleImageStateIds.length&&type!=="monster")return NextResponse.json({error:"صور نظام الصورة الواحدة مخصصة للوحوش فقط."},{status:400});
+ for(const singleStateId of [...new Set(singleImageStateIds)]){
+  const upload=form.get("singleImageState_"+singleStateId);
+  if(!upload||typeof upload.arrayBuffer!=="function"||!upload.size)continue;
+  if(upload.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/jpeg","image/webp"].includes(upload.type))return NextResponse.json({error:"صور الحالات يجب أن تكون PNG أو WebP حتى 8 MB."},{status:415});
+  const validation=validateCharacterStateAnimation({stateId:singleStateId,path:"/assets/single-image-validation.png",rows:1,columns:1,frameCount:1,fps:1,loop:false},{allowSingleImage:true});
+  if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});
+  const imageBytes=Buffer.from(await upload.arrayBuffer()),signature=validateStudioAssetBytes(upload.type,imageBytes);
+  if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});
+  if(hasAnimatedImagePayload(upload.type,imageBytes))return NextResponse.json({error:"صور الحالات يجب أن تكون ثابتة بإطار واحد."},{status:415});
+  const imageExtension=ext(upload.type),imageRelative=createImmutableAssetPath(config.folder+"/states",id+"-"+singleStateId,imageExtension,imageBytes);
+  const imagePath="/assets/"+imageRelative;
+  stateAnimations[singleStateId]={stateId:singleStateId,path:imagePath,rows:1,columns:1,frameCount:1,fps:1,loop:false,spriteSheet:true,updatedAt:new Date().toISOString()};
+  singleImageStateUploads.push({relative:imageRelative,bytes:imageBytes});
+ }
  const now=new Date().toISOString();
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(Object.keys(stateAnimations).length?{stateAnimations}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record],deletedAssetIds:(Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[]).filter(entry=>(typeof entry==="string"?entry:entry?.id)!==id)};
  const transactionPaths=[
   ...(hasFile?[path.join(process.cwd(),"public/assets",relative)]:[]),
   ...(hasStateAnimation?[path.join(process.cwd(),"public/assets",stateRelative)]:[]),
+  ...singleImageStateUploads.map((entry)=>path.join(process.cwd(),"public/assets",entry.relative)),
   ...(hasProjectile?[path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""))]:[]),
  ];
  try{
   await withFileRollback(transactionPaths,async()=>{
    if(hasFile){const target=path.join(process.cwd(),"public/assets",relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);}
    if(hasStateAnimation){const stateTarget=path.join(process.cwd(),"public/assets",stateRelative);await mkdir(path.dirname(stateTarget),{recursive:true});await atomicWriteFile(stateTarget,stateAnimationBytes);}
+   for(const entry of singleImageStateUploads){const target=path.join(process.cwd(),"public/assets",entry.relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,entry.bytes);}
    if(hasProjectile){const pTarget=path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""));await mkdir(path.dirname(pTarget),{recursive:true});await atomicWriteFile(pTarget,projectileBytes);}
    await saveLocalRegistry(next,registrySha);
   });

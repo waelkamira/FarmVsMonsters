@@ -1,0 +1,113 @@
+/**
+ * Shared procedural animation for whole-image characters.
+ *
+ * One controller is reused by every plant, monster, and machine. It animates
+ * the complete sprite (never cuts artwork into parts) and is deterministic,
+ * allocation-light, and independent from Phaser.
+ */
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(value))?Number(value):min));
+const TAU=Math.PI*2;
+const PRESETS=Object.freeze({
+  plant:Object.freeze({idle:{breath:.018,sway:2.2,bob:.006,speed:1.15},walk:{breath:.012,sway:4,bob:.035,lean:2.5,speed:7},run:{breath:.015,sway:6,bob:.065,lean:5,speed:10},attack:{duration:460,windup:.12,strike:.22,recover:.66,squashX:.16,squashY:.18,lean:9},hurt:{duration:260,recoil:5,squashX:.12,squashY:.16,tilt:8},death:{duration:760,fall:78,squash:.22},spawn:{duration:420,pop:.24}}),
+  monster:Object.freeze({idle:{breath:.022,sway:2.8,bob:.008,speed:.9},walk:{breath:.014,sway:4.5,bob:.028,lean:3.5,speed:6},run:{breath:.018,sway:6.5,bob:.055,lean:6,speed:9},attack:{duration:520,windup:.16,strike:.2,recover:.64,squashX:.19,squashY:.2,lean:12},hurt:{duration:300,recoil:7,squashX:.16,squashY:.18,tilt:11},death:{duration:850,fall:88,squash:.28},spawn:{duration:480,pop:.28}}),
+  machine:Object.freeze({idle:{breath:.006,sway:.5,bob:.002,speed:.6},walk:{breath:.004,sway:1.2,bob:.018,lean:1.5,speed:5},run:{breath:.006,sway:1.8,bob:.03,lean:2.5,speed:7},attack:{duration:600,windup:.2,strike:.18,recover:.62,squashX:.08,squashY:.07,lean:5},hurt:{duration:240,recoil:3,squashX:.06,squashY:.08,tilt:3},death:{duration:900,fall:42,squash:.12},spawn:{duration:500,pop:.16}}),
+  generic:Object.freeze({idle:{breath:.018,sway:2,bob:.006,speed:1},walk:{breath:.012,sway:4,bob:.03,lean:3,speed:6},run:{breath:.015,sway:6,bob:.055,lean:5,speed:9},attack:{duration:480,windup:.14,strike:.2,recover:.66,squashX:.16,squashY:.16,lean:9},hurt:{duration:280,recoil:6,squashX:.13,squashY:.16,tilt:8},death:{duration:820,fall:75,squash:.22},spawn:{duration:440,pop:.22}})
+});
+const DEFAULT_PROFILE=Object.freeze({enabled:true,intensity:1,speed:1,idle:true,locomotion:true,attack:true,hurt:true,death:true,spawn:true});
+const EASE=(t)=>t*t*(3-2*t);
+function readProfile(input={}) {
+  const p=input&&typeof input==="object"?input:{};
+  return Object.freeze({...DEFAULT_PROFILE,...p,
+    enabled:p.enabled!==false,
+    intensity:clamp(p.intensity??1,0,2.5),
+    speed:clamp(p.speed??1,.25,3)
+  });
+}
+function mix(a,b,t){return a+(b-a)*t;}
+function pulse(t){return Math.sin(Math.PI*clamp(t,0,1));}
+function statePreset(preset,state,custom) {
+  const base=preset[state]||preset.idle;
+  return custom&&typeof custom==="object"?{...base,...custom}:base;
+}
+export function getFullSpriteMotionDefaults(archetype="generic") {
+  return PRESETS[PRESETS[archetype]?archetype:"generic"];
+}
+export function createFullSpriteMotionController(options={}) {
+  const archetype=PRESETS[options.archetype]?options.archetype:"generic";
+  const preset=PRESETS[archetype];
+  const profile=readProfile(options.profile);
+  let state="idle",elapsed=0,phase=0,disposed=false;
+  let lastDelta=0;
+  const overrides=options.overrides&&typeof options.overrides==="object"?options.overrides:{};
+  function setState(next,{restart=true}={}) {
+    if(disposed||!["idle","walk","run","attack","hurt","death","spawn","jump"].includes(next))return false;
+    if(next===state&&!restart)return false;
+    state=next;elapsed=0;return true;
+  }
+  function update(deltaMs=0,context={}) {
+    if(disposed)return null;
+    const dt=clamp(deltaMs,0,100);
+    lastDelta=dt;phase+=dt/1000*profile.speed;
+    const custom=overrides[state]||context.motionOverride;
+    const p=statePreset(preset,state,custom);
+    const intensity=profile.intensity;
+    const t=p.duration?clamp(elapsed/p.duration,0,1):0;
+    if(!profile.enabled){elapsed+=dt;return Object.freeze({state,elapsedMs:elapsed,progress:t,x:0,y:0,rotation:0,sx:1,sy:1,alpha:1,complete:Boolean(p.duration&&elapsed>=p.duration),deltaMs:lastDelta});}
+    let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
+    const moving=state==="walk"||state==="run";
+    if(state==="idle"&&profile.idle){
+      const wave=Math.sin(phase*(Number(p.speed)||1)*TAU);
+      const breath=(Number(p.breath)||0)*intensity;
+      y-=Math.abs(wave)*((Number(p.bob)||0)*100);
+      sx+=breath*wave;sy-=breath*wave;
+      rotation+=Math.sin(phase*(Number(p.speed)||1)*TAU*.5)*(Number(p.sway)||0)*intensity;
+    } else if(moving&&profile.locomotion){
+      const rate=(Number(p.speed)||6)*profile.speed;
+      const wave=Math.sin(phase*rate);
+      const amp=intensity*(state==="run"?1.25:1);
+      y-=Math.abs(wave)*(Number(p.bob)||0)*100*amp;
+      x+=Math.cos(phase*rate)*1.2*amp;
+      rotation+=(Math.sin(phase*rate)* (Number(p.sway)||0) - (Number(p.lean)||0))*amp;
+      sx+=Math.abs(wave)*.018*amp;sy-=Math.abs(wave)*.025*amp;
+    } else if(state==="attack"&&profile.attack){
+      const wind=clamp(t/(p.windup||.14),0,1),strike=clamp((t-(p.windup||.14))/(p.strike||.2),0,1),recover=clamp((t-(p.windup||.14)-(p.strike||.2))/(p.recover||.66),0,1);
+      const hit=pulse(strike);
+      const windEase=EASE(wind),recoverEase=EASE(recover);
+      const lean=Number(p.lean)||9;
+      rotation+=mix(-lean,lean,windEase)*(t<(p.windup||.14)?1:0)+(1-recoverEase)*lean*.45;
+      x+=mix(-3,Number(p.recoil)||7,hit)*intensity;
+      sx+=((Number(p.squashX)||.16)*hit-(Number(p.squashX)||.16)*.35*windEase)*intensity;
+      sy-=((Number(p.squashY)||.16)*hit-(Number(p.squashY)||.16)*.25*windEase)*intensity;
+    } else if(state==="hurt"&&profile.hurt){
+      const decay=1-EASE(t);
+      x+=(Number(p.recoil)||6)*decay*intensity;
+      rotation+=(Number(p.tilt)||8)*decay*intensity;
+      sx+=(Number(p.squashX)||.13)*pulse(t)*intensity;
+      sy-=(Number(p.squashY)||.16)*pulse(t)*intensity;
+    } else if(state==="death"&&profile.death){
+      const fall=EASE(t);
+      rotation+=(Number(p.fall)||75)*fall;
+      y+=(Number(p.drop)||8)*fall;
+      sy-= (Number(p.squash)||.22)*pulse(t);
+      alpha=1-.12*fall;
+    } else if(state==="spawn"&&profile.spawn){
+      const pop=EASE(t);
+      const amount=(Number(p.pop)||.22)*intensity;
+      sx=sy=Math.max(.05,mix(1-amount,1+amount*.18,pop));
+      y-=pulse(t)*4;
+    } else if(state==="jump"){
+      const arc=Math.sin(Math.PI*t);
+      y-=arc*(Number(p.height)||28);
+      sy+=arc*.05;sx-=arc*.025;
+    }
+    elapsed+=dt*profile.speed;
+    const duration=Number(p.duration)||0;
+    const complete=duration>0&&elapsed>=duration;
+    const result=Object.freeze({state,elapsedMs:elapsed,progress:t,x,y,rotation,sx,sy,alpha,complete,deltaMs:lastDelta});
+    return result;
+  }
+  function reset(){state="idle";elapsed=0;phase=0;}
+  function destroy(){disposed=true;}
+  return Object.freeze({setState,update,reset,destroy,get state(){return state;},get elapsedMs(){return elapsed;},get profile(){return profile;}});
+}
+export const FULL_SPRITE_MOTION_ARCHETYPES=Object.freeze(Object.keys(PRESETS));
