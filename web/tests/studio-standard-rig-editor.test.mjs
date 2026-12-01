@@ -10,4 +10,6 @@ test("FX Studio rig editor starts from standard templates and binds cut parts to
   assert.match(editor,/startFromStandardTemplate/);
   assert.match(editor,/صورة هذا الجزء/);
   assert.match(editor,/Rig\.updateBone\(current,selectedBone,\{part:/);
+  assert.match(editor,/function exportRigJson/);
+  assert.match(editor,/تصدير JSON/);
 });
