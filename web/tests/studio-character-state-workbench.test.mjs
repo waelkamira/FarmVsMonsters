@@ -64,6 +64,9 @@ test("Studio exposes the workbench before effect assignment and persists status 
   assert.ok(details.indexOf("<InteractionWorkbench") < details.indexOf("<CharacterStateWorkbench"));
   assert.match(readFileSync(new URL("../app/studio/InteractionWorkbench.jsx", import.meta.url), "utf8"), /EffectPicker/);
   assert.match(workbench, /CHARACTER_STATUS_STATES/);
+  assert.match(workbench, /FxProjectileLibrary/);
+  assert.match(workbench, /monster-projectile-controls/);
+  assert.match(workbench, /asset\.type === "monster"/);
   assert.match(workbench, /FramePreview/);
   assert.match(workbench, /الصفوف/);
   assert.match(workbench, /الأعمدة/);
