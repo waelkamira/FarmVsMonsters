@@ -7,7 +7,7 @@ const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"ال�
 const AUTO_SCENARIOS=new Set(["spawn","projectile","projectile-impact","land"]);
 const STAGES={draft:"مسودة",preparing:"قيد التجهيز","ready-to-test":"جاهز للاختبار","passed-test":"اجتاز الاختبار","ready-to-publish":"جاهز للنشر",published:"منشور داخل اللعبة"};
 
-export default function MonsterTestArena({asset,onAssetUpdated}){
+export default function MonsterTestArena({asset,onAssetUpdated,readOnly=false}){
  const [frameKey,setFrameKey]=useState(0);
  const [iframeReady,setIframeReady]=useState(false);
  const [monsterReady,setMonsterReady]=useState(false);
@@ -40,6 +40,7 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
  },[asset?.id,frameKey]);
 
  async function action(operation,extra={}){
+  if(readOnly){setMessage("وضع المستودع البعيد للقراءة فقط؛ نفّذ الاختبار من بيئة التطوير المحلية.");return;}
   setBusy(operation);setMessage("");
   try{
    const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation,...extra})});
@@ -65,18 +66,18 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
  return <section className="single-card monster-test-arena">
   <div className="single-section-head"><div><small>REAL BATTLESCENE TEST · SAME GAME RUNTIME</small><h3>ساحة الاختبار الحقيقية</h3></div><span>{STAGES[stage]||stage}</span></div>
   <p className="single-note">هذه ليست معاينة رسومية منفصلة؛ إنها نسخة اختبار من BattleScene نفسها، وتستخدم محرك الحركة والأحداث والمؤثرات والصوت والقذائف الفعلي.</p>
-  {stage==="draft"||stage==="preparing"?<div className="monster-test-gate"><p>يجب تجهيز سجل الوحش أولاً. لن يتم نشره للاعبين عند هذه الخطوة.</p><button type="button" disabled={Boolean(busy)} onClick={()=>action("prepare-test")}>{busy==="prepare-test"?"جارٍ التجهيز…":"تجهيز الوحش للاختبار"}</button></div>:null}
+  {stage==="draft"||stage==="preparing"?<div className="monster-test-gate"><p>يجب تجهيز سجل الوحش أولاً. لن يتم نشره للاعبين عند هذه الخطوة.</p><button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("prepare-test")}>{busy==="prepare-test"?"جارٍ التجهيز…":"تجهيز الوحش للاختبار"}</button></div>:null}
   {prepared&&<>
    <div className="monster-test-frame-wrap"><iframe id="monster-production-test-frame" key={frameKey} title="ساحة اختبار الوحش داخل BattleScene" src={iframeUrl} allow="autoplay" /></div>
    <div className="monster-test-controls">
     <div className="monster-test-toolbar"><b>اختبار السيناريوهات الفعلية</b><button type="button" onClick={restart}>إعادة تشغيل الساحة</button></div>
-    <div className="monster-test-actions">{required.map((id,index)=><button type="button" key={id} onClick={()=>send(id)} disabled={!monsterReady||Boolean(busy)||AUTO_SCENARIOS.has(id)||required.slice(0,index).some(previous=>observed[previous]!==true)} data-passed={observed[id]===true}>{observed[id]?"✓ ":""}{LABELS[id]||id}{AUTO_SCENARIOS.has(id)?" · تلقائي":""}</button>)}</div>
+    <div className="monster-test-actions">{required.map((id,index)=><button type="button" key={id} onClick={()=>send(id)} disabled={readOnly||!monsterReady||Boolean(busy)||AUTO_SCENARIOS.has(id)||required.slice(0,index).some(previous=>observed[previous]!==true)} data-passed={observed[id]===true}>{observed[id]?"✓ ":""}{LABELS[id]||id}{AUTO_SCENARIOS.has(id)?" · تلقائي":""}</button>)}</div>
     <div className="monster-test-progress"><span>{completed} / {required.length} سيناريوهات تم تنفيذها</span><div><i style={{width:(completed/required.length*100)+"%"}}/></div></div>
-    <button type="button" className="monster-test-record" disabled={!canRecord||Boolean(busy)} onClick={()=>action("record-test",{results:Object.fromEntries(required.map(id=>[id,observed[id]===true]))})}>{busy==="record-test"?"جارٍ حفظ نتيجة الاختبار…":"تسجيل نتيجة الاختبار الفعلية"}</button>
+    <button type="button" className="monster-test-record" disabled={readOnly||!canRecord||Boolean(busy)} onClick={()=>action("record-test",{results:Object.fromEntries(required.map(id=>[id,observed[id]===true]))})}>{busy==="record-test"?"جارٍ حفظ نتيجة الاختبار…":"تسجيل نتيجة الاختبار الفعلية"}</button>
     <small>{!iframeReady?"جارٍ تشغيل BattleScene…":!monsterReady?"جارٍ ظهور الوحش داخل الساحة…":canRecord?"اكتملت جميع السيناريوهات ويمكن تسجيل النتيجة.":"نفّذ السيناريوهات الخمسة بالترتيب الذي تريده."}</small>
    </div>
   </>}
-  {passed&&<div className="monster-test-gate"><p>تم تسجيل اجتياز الاختبار. لا تُعاد صلاحية الاختبار إلا إذا تغيّرت إعدادات الوحش.</p>{stage==="passed-test"&&<button type="button" disabled={Boolean(busy)} onClick={()=>action("approve-readiness")}>{busy==="approve-readiness"?"جارٍ فحص الجاهزية…":"فحص جاهزية الوحش للنشر"}</button>}{stage==="ready-to-publish"&&<><b>{asset?.releaseRequest?.state==="queued-local"?"تم حفظ طلب النشر في مركز الإصدار":"جاهز لطلب النشر"}</b>{asset?.releaseRequest?.state!=="queued-local"&&<button type="button" disabled={Boolean(busy)} onClick={()=>action("request-publish")}>طلب النشر عبر مركز الإصدار</button>}<Link href="/studio/release">فتح مركز الإصدار ↗</Link></>}{stage==="published"&&<b>هذا الوحش منشور داخل اللعبة.</b>}</div>}
+  {passed&&<div className="monster-test-gate"><p>تم تسجيل اجتياز الاختبار. لا تُعاد صلاحية الاختبار إلا إذا تغيّرت إعدادات الوحش.</p>{stage==="passed-test"&&<button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("approve-readiness")}>{busy==="approve-readiness"?"جارٍ فحص الجاهزية…":"فحص جاهزية الوحش للنشر"}</button>}{stage==="ready-to-publish"&&<><b>{asset?.releaseRequest?.state==="queued-local"?"تم حفظ طلب النشر في مركز الإصدار":"جاهز لطلب النشر"}</b>{asset?.releaseRequest?.state!=="queued-local"&&<button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("request-publish")}>طلب النشر عبر مركز الإصدار</button>}<Link href="/studio/release">فتح مركز الإصدار ↗</Link></>}{stage==="published"&&<b>هذا الوحش منشور داخل اللعبة.</b>}</div>}
   {message&&<p className="single-note" role="status">{message}</p>}
  </section>;
 }
