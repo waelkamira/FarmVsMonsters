@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {MONSTER_EVENT_IDS} from "../../../game/studio/monsterEventRuntime.mjs";
+import {createMonsterBattleEvents} from "../../../game/studio/monsterBattleEvents.mjs";
 import {listEffects} from "../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../game/data/sound-assets.json";
 import effectSoundAssets from "../../../game/data/effect-sound-assets.json";
@@ -27,7 +28,7 @@ const newStep=(kind,eventId)=>({
 });
 const slug=value=>String(value||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
 
-export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onAudioUploaded,busy=false}){
+export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onAudioUploaded,previewSrc="",busy=false}){
  const [eventId,setEventId]=useState("attack");
  const [uploadId,setUploadId]=useState("");
  const [uploadName,setUploadName]=useState("");
@@ -35,7 +36,15 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
  const [message,setMessage]=useState("");
  const [uploading,setUploading]=useState(false);
  const audioRef=useRef(null);
- useEffect(()=>()=>{audioRef.current?.pause();audioRef.current=null;},[]);
+ const previewAdapterRef=useRef(null);
+ const previewMonsterRef=useRef({alive:true});
+ const previewAudioRef=useRef(null);
+ const [previewRunKey,setPreviewRunKey]=useState(0);
+ const [previewMotion,setPreviewMotion]=useState("idle");
+ const [previewEffects,setPreviewEffects]=useState([]);
+ const [previewProjectile,setPreviewProjectile]=useState(false);
+ const [previewPlaying,setPreviewPlaying]=useState(false);
+ useEffect(()=>()=>{audioRef.current?.pause();audioRef.current=null;previewAudioRef.current?.pause();previewAudioRef.current=null;previewAdapterRef.current?.dispose();},[]);
  const behavior=value&&typeof value==="object"?value:{version:2,attacks:[],events:{}};
  const events=behavior.events||{};
  const current=events[eventId]||emptyEvent();
@@ -49,6 +58,32 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
    label:asset.name||asset.id
   }))
  ],[audioAssets]);
+ useEffect(()=>{
+  if(!previewRunKey)return undefined;
+  const monster=previewMonsterRef.current;
+  monster.alive=true;
+  setPreviewMotion("idle");setPreviewEffects([]);setPreviewProjectile(false);setPreviewPlaying(true);
+  const adapter=createMonsterBattleEvents({host:{
+   setMotion:(_monster,action)=>{setPreviewMotion(action.state);return true;},
+   playEffect:(action)=>{setPreviewEffects(items=>[...items.slice(-5),{id:action.id,effectId:action.effectId,scale:action.scale||1,alpha:action.alpha??1,rotation:action.rotation||0}]);return true;},
+   playSound:(key,options={})=>{
+    const asset=soundOptions.find(item=>item.key===key);
+    const path=options.path||asset?.path;
+    if(!path)return false;
+    try{previewAudioRef.current?.pause();const audio=new Audio(path);audio.volume=Math.max(0,Math.min(1,Number(options.volume)||0));audio.playbackRate=Math.max(.5,Math.min(2,Number(options.rate)||1));audio.loop=Boolean(options.loop);previewAudioRef.current=audio;audio.play().catch(()=>setMessage("تعذر تشغيل صوت المعاينة."));return true;}catch{return false;}
+   },
+   spawnProjectile:()=>{setPreviewProjectile(true);return true;}
+  }});
+  previewAdapterRef.current=adapter;
+  adapter.attach(monster,behavior);
+  adapter.emit(monster,eventId);
+  let frame=0,last=0,stopTimer=0;
+  const tick=now=>{if(!last)last=now;adapter.update(Math.min(50,now-last));last=now;frame=requestAnimationFrame(tick);};
+  frame=requestAnimationFrame(tick);
+  const duration=Math.max(500,...(current.steps||[]).map(step=>Number(step.atMs)||0))+500;
+  stopTimer=window.setTimeout(()=>setPreviewPlaying(false),duration);
+  return()=>{cancelAnimationFrame(frame);window.clearTimeout(stopTimer);adapter.dispose();previewAdapterRef.current=null;previewAudioRef.current?.pause();previewAudioRef.current=null;};
+ },[previewRunKey]);
  function update(next){onChange({...behavior,version:2,...next});}
  function updateEvent(patch){update({events:{...events,[eventId]:{...current,...patch}}});}
  function updateStep(index,patch){const steps=current.steps.map((step,i)=>i===index?{...step,...patch}:step);updateEvent({steps});}
@@ -99,7 +134,19 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
  }
  return <section className="single-card monster-behavior-editor">
   <div className="single-section-head"><div><small>MONSTER EVENT ENGINE · SCHEMA V2</small><h3>السلوك والأحداث المتزامنة</h3></div><span>نفس جدول الأحداث للمحاكاة والمعركة</span></div>
-  <p className="single-note">كل خطوة مرتبطة بحدث فعلي: الحركة والمؤثر والصوت والقذيفة تُنفّذ وفق توقيتها، ولا تُشغّل الأصوات لمجرد فتح المعاينة.</p>
+  <p className="single-note">كل خطوة مرتبطة بحدث فعلي في محرك الأحداث المشترك مع BattleScene. معاينة التوقيت تستخدم محرك الجدولة نفسه؛ النتيجة النهائية تحتاج اختباراً داخل ساحة المعركة.</p>
+  <div className="monster-event-preview">
+   <div className={"monster-event-preview-stage motion-"+previewMotion}>
+    {previewSrc?<img src={previewSrc} alt="معاينة الوحش أثناء الحدث"/>:<span>ارفع الصورة الأساسية لعرض الوحش هنا</span>}
+    {previewEffects.map(effect=><i key={effect.id} className="monster-preview-fx" style={{opacity:effect.alpha,transform:"scale("+effect.scale+") rotate("+effect.rotation+"deg)"}}>{EFFECTS.find(item=>item.id===effect.effectId)?.nameAr||"FX"}</i>)}
+    {previewProjectile&&<b className="monster-preview-projectile" aria-label="قذيفة"/>}
+   </div>
+   <div className="monster-event-preview-actions">
+    <button type="button" onClick={()=>setPreviewRunKey(key=>key+1)} disabled={busy||!current.steps.length}>▶ تشغيل {EVENT_LABELS[eventId]||eventId}</button>
+    <button type="button" onClick={()=>{setPreviewRunKey(0);setPreviewPlaying(false);previewAudioRef.current?.pause();setPreviewProjectile(false);setPreviewEffects([]);setPreviewMotion("idle");}}>إيقاف وإعادة ضبط</button>
+    <span>{previewPlaying?"تعمل المعاينة…":"المعاينة متوقفة"}</span>
+   </div>
+  </div>
   <div className="monster-attack-list">
    <div className="monster-event-toolbar"><b>الهجمات المعرفة</b><button type="button" onClick={addAttack} disabled={attacks.length>=8}>＋ إضافة هجوم</button></div>
    {attacks.map((attack,index)=><div className="monster-attack-row" key={attack.id||index}>
