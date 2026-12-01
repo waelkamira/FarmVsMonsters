@@ -2928,12 +2928,12 @@ export default class BattleScene extends Scene {
             plant.studioAttacking = false;
             applyStudioHit();
           });
-        } else if (attackSprite?.active && this.anims.exists(animationKey)) {
+        } else if (attackSprite?.active && (hasStateAttack || this.anims.exists(animationKey))) {
           if (plant.studioAttacking) continue;
           plant.studioAttacking = true;
-          attackSprite.play(animationKey);
+          if (!hasStateAttack) attackSprite.play(animationKey);
           attackSprite.once("animationcomplete", () => {
-            if (attackSprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
+            if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); } }
             plant.studioAttacking = false;
             applyStudioHit();
           });
@@ -4777,6 +4777,7 @@ export default class BattleScene extends Scene {
 
   applyPlantHitStop(plant, durationMs = 80) {
     if (!plant?.alive || !plant.view?.active) return;
+    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "hit");
     if (plant.hitStopTimer) {
       plant.hitStopTimer.remove(false);
       plant.hitStopTimer = null;
@@ -4866,7 +4867,6 @@ export default class BattleScene extends Scene {
 
   destroyPlant(plant) {
     if (!plant.alive) return;
-    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "death");
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     plant.alive = false; plant.view.destroy();
     if (plant.energyCounter) plant.energyCounter.destroy();
