@@ -1,0 +1,35 @@
+{
+  "id": "ogre-axe-01",
+  "rig": "humanoid",
+  "parts": {
+    "head": "ogre-axe-01-head",
+    "torso": "ogre-axe-01-torso",
+    "arm_front": "ogre-axe-01-arm-front",
+    "forearm_front": "ogre-axe-01-forearm-front",
+    "hand_front": "ogre-axe-01-hand-front",
+    "arm_back": "ogre-axe-01-arm-back",
+    "forearm_back": "ogre-axe-01-forearm-back",
+    "hand_back": "ogre-axe-01-hand-back",
+    "leg_front": "ogre-axe-01-leg-front",
+    "leg_back": "ogre-axe-01-leg-back"
+  },
+  "equipment": {
+    "hand_front": {
+      "assetId": "stone-axe-01",
+      "x": 8,
+      "y": 4,
+      "rotation": -12
+    },
+    "head_top": {
+      "assetId": "straw-hat-01"
+    }
+  },
+  "motion": {
+    "speedMul": 0.8,
+    "amp": 1.15
+  },
+  "stats": {
+    "hp": 300,
+    "speed": 30
+  }
+}
