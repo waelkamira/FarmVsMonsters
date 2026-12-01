@@ -50,5 +50,5 @@ test("FX authoring is isolated in the standalone workspace", () => {
   assert.match(page, /fx-studio\?asset=/);
   assert.match(workspace, /رفع شخصية جديدة/);
   assert.match(workspace, /ضبط الحركة والمؤثرات/);
-  assert.match(workspace, /طلب نشر الشخصية/);
+  assert.match(workspace, /طلب اعتماد الشخصية محلياً/);
 });
