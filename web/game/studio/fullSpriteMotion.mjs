@@ -100,7 +100,7 @@ export function createFullSpriteMotionController(options={}) {
       y-=arc*(Number(p.height)||28);
       sy+=arc*.05;sx-=arc*.025;
     }
-    elapsed+=dt;
+    elapsed+=dt*profile.speed;
     const duration=Number(p.duration)||0;
     const complete=duration>0&&elapsed>=duration;
     const result=Object.freeze({state,elapsedMs:elapsed,progress:t,x,y,rotation,sx,sy,alpha,complete,deltaMs:lastDelta});
