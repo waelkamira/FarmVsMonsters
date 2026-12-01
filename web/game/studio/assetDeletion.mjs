@@ -24,6 +24,7 @@ export function assetOwnedPaths(asset) {
     snapshot?.audio?.path,
     snapshot?.combat?.projectile?.path,
     ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
+    ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
     ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).filter((dependency) => dependency?.ownership === "owned").map((dependency) => dependency.path)),
     ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object" && dependency.ownership === "owned").map((dependency) => dependency.path) : [])
   ]).filter((value) => typeof value === "string" && safeAssetPath(value)))];
@@ -39,6 +40,7 @@ export function assetPathStillUsed(assets, assetPath) {
       snapshot?.audio?.path,
       snapshot?.combat?.projectile?.path,
       ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
+    ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
       ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path)),
       ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object").map((dependency) => dependency.path) : [])
     ].includes(assetPath))

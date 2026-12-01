@@ -49,7 +49,8 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     effects: Array.isArray(asset.effects) ? asset.effects : [],
     effectAnchors: asset.effectAnchors || {},
     projectileImpactAnchor: asset.projectileImpactAnchor || null,
-    stateAnimations: asset.stateAnimations || {}
+    stateAnimations: asset.stateAnimations || {},
+    animationStates: Array.isArray(asset.animationStates) ? asset.animationStates : []
   };
   return asset.type === "monster"
     ? { ...common, ...animation, monsterProfile: asset.monsterProfile }

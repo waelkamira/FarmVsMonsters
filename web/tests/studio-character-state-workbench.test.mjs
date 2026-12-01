@@ -122,3 +122,20 @@ test("permanent deletion owns state sheets across all revisions and protects sha
   assert.equal(assetPathStillUsed([{ id: "other", stateAnimations: { burn: { path: "/assets/monsters/states/burn.png" } } }], "/assets/monsters/states/burn.png"), true);
   assert.equal(assetPathStillUsed([], "/assets/monsters/states/freeze.png"), false);
 });
+
+test("expandable movement-state panel defines seven monster and four plant defaults and uses an array", () => {
+  const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
+  const deletion = readFileSync(new URL("../game/studio/assetDeletion.mjs", import.meta.url), "utf8");
+  assert.match(panel, /monster:\[\["walk","المشي"\],\["run","الركض"\],\["jump","القفز"\],\["idle","الخمول"\],\["attack","الهجوم"\],\["hit","الإصابة"\],\["death","الموت"\]\]/);
+  assert.match(panel, /plant:\[\["idle","الخمول"\],\["attack","الهجوم"\],\["hit","الإصابة"\],\["death","الموت"\]\]/);
+  assert.match(panel, /Array\.isArray\(asset\.animationStates\)/);
+  assert.match(panel, /إضافة حالة جديدة/);
+  assert.match(panel, /image\/png,image\/webp/);
+  assert.match(route, /animationStates/);
+  assert.match(route, /createStudioAssetRevision/);
+  assert.match(deletion, /snapshot\?\.animationStates/);
+  const versions = readFileSync(new URL("../game/studio/assetVersions.mjs", import.meta.url), "utf8");
+  assert.match(versions, /animationStates: copyJson\(asset\.animationStates\)/);
+  assert.match(versions, /animationStates: copyJson\(target\.animationStates\)/);
+});

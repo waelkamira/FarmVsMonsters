@@ -31,7 +31,7 @@ function fingerprint(asset) {
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, flipX: asset?.flipX,
     effects: asset?.effects, effectAnchors: asset?.effectAnchors,
-    projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations
+    projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
   };
   return identity;
 }
@@ -68,7 +68,8 @@ function validateDeclaredPaths(asset) {
   const declared = [
     asset.path, asset.atlasMetadataPath, asset.atlas?.jsonPath, asset.audio?.path,
     asset.combat?.projectile?.path,
-    ...Object.values(asset.stateAnimations || {}).map((state) => state?.path)
+    ...Object.values(asset.stateAnimations || {}).map((state) => state?.path),
+    ...(Array.isArray(asset.animationStates) ? asset.animationStates.map((state) => state?.path) : [])
   ].filter((value) => value !== undefined && value !== null && value !== "");
   for (const assetPath of declared) {
     if (!safeAssetPath(assetPath)) throw new Error("Invalid declared asset path on " + asset.id + ": " + assetPath);
