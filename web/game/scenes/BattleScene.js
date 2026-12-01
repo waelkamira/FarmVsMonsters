@@ -353,7 +353,9 @@ export default class BattleScene extends Scene {
         const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
         if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); this.recordStudioMonsterTestScenario(monster, "idle"); }
         else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); }
-        else if (command === "attack" && this.testArenaTarget?.view?.active) {
+        else if (command === "run") { monster.speed = baseSpeed * 1.5; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 850 }; this.emitMonsterEvent(monster, "run"); }
+        else if (command === "jump") { monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 850 }; this.emitMonsterEvent(monster, "jump"); }
+        else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
           const target = this.testArenaTarget;
           const targetPoint = this.gridCellCenter(target.col, monster.row);
           const targetLanePoint = this.worldToLane(targetPoint);
@@ -372,6 +374,7 @@ export default class BattleScene extends Scene {
         }
         else if (command === "hurt") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08)));
         else if (command === "death") this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1));
+        else if (typeof command === "string" && command.startsWith("status-")) { const status = command.slice(7); monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; this.emitMonsterEvent(monster, command); }
       };
       window.addEventListener("message", this.handleMonsterTestCommand);
       window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId }, window.location.origin);
@@ -1651,8 +1654,9 @@ export default class BattleScene extends Scene {
   }
 
   recordStudioMonsterTestScenario(monster, scenario) {
+    const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {} });
     if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
-        !["idle", "walk", "attack", "hurt", "death"].includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
+        !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
     this.studioMonsterTestScenarios.add(scenario);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
@@ -1664,7 +1668,7 @@ export default class BattleScene extends Scene {
   }
 
   emitMonsterEvent(monster, eventId, extra = {}) {
-    if (eventId === "attack" || eventId === "hurt" || eventId === "death") {
+    if (eventId === "attack" || eventId === "hurt" || eventId === "death" || eventId.startsWith("status-")) {
       this.recordStudioMonsterTestScenario(monster, eventId);
     }
     if (!this.monsterEvents) return { handled: false, hasSound: false, hasProjectile: false };
@@ -1674,7 +1678,7 @@ export default class BattleScene extends Scene {
   createMonsterEventHost() {
     return {
       // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
-      playSound: (key, { volume = 1, rate = 1, loop = false } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop),
+      playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs),
       playEffect: (action, { monster } = {}) => {
         if (!monster?.view?.active || !this.effectDirector) return false;
         const base = this.effectPoint(monster.view);
@@ -1700,10 +1704,25 @@ export default class BattleScene extends Scene {
   }
 
   /** Authored Studio sound: explicit pitch, same guards as playSfx (cache, volume, mute via Phaser). */
-  playAuthoredSfx(key, volume, rate = 1, loop = false) {
+  playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null) {
     if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
+    const config = { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) };
     try {
-      this.sound.play(key, { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) });
+      if (loop || Number(durationMs) > 0) {
+        const sound = this.sound.add(key, config);
+        let released = false;
+        const release = () => {
+          if (released) return;
+          released = true;
+          sound.stop();
+          sound.destroy();
+        };
+        sound.once("complete", release);
+        if (Number(durationMs) > 0) this.time?.delayedCall?.(Math.max(20, Math.min(10000, Number(durationMs))), release);
+        sound.play();
+        return true;
+      }
+      this.sound.play(key, config);
       return true;
     } catch {
       return false;
@@ -4069,6 +4088,7 @@ export default class BattleScene extends Scene {
     const authoredMotion=monster.eventMotion&&now<monster.eventMotion.until&&!statusHasPriority&&monster.alive?monster.eventMotion:null;
     if(monster.eventMotion&&!authoredMotion&&now>=monster.eventMotion.until)monster.eventMotion=null;
     const visualState=authoredMotion?.state||resolvedVisualState;
+    if (visualState === "run" || visualState === "jump") this.recordStudioMonsterTestScenario(monster, visualState);
     const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState]||asset.animationStates?.some?.((state)=>state?.id===visualState))&&profile.states?.[visualState]!==false;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
@@ -4636,6 +4656,7 @@ export default class BattleScene extends Scene {
       monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
       damage: monster.plantDamage
     });
+    this.recordStudioMonsterTestScenario(monster, "projectile");
     return true;
   }
 
