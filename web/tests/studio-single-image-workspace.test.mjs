@@ -81,5 +81,8 @@ test("single-image save does not submit an empty custom projectile path and stat
  assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
  assert.match(page,/stateMotionOverrides\?\.\[state\]/);
  assert.match(page,/stateMotionOverrides:\{\.\.\.\(current\.stateMotionOverrides\|\|\{\}\)/);
+ assert.match(page,/const libraryRecord=\{\.\.\.saved,previewUrl:saved\.path/);
+ assert.match(page,/motionOverride:profile\.stateMotionOverrides\?\.\[activeState\]/);
+ assert.match(battle,/motionOverride:profile\.stateMotionOverrides\?\.\[visualState\]/);
  assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
 });
