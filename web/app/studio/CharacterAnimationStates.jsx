@@ -42,9 +42,9 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function upload(state,file){
   if(!file)return;setBusy(state.id);setMessage("");
   try{
-   const bitmap=await createImageBitmap(file),grid=inferSpriteGrid(bitmap.width,bitmap.height,9);bitmap.close();
+   const bitmap=await createImageBitmap(file),frameCount=9,grid=inferSpriteGrid(bitmap.width,bitmap.height,frameCount);bitmap.close();
    const settings={...state,...(drafts[state.id]||{})},f=new FormData();
-   f.set("id",asset.id);f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(grid.frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
+   f.set("id",asset.id);f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
    const r=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:f}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر حفظ الحالة.");
    onSaved?.(d.asset);setPreviewId(state.id);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
   }catch(e){setMessage(e.message)}finally{setBusy("")}
@@ -63,13 +63,13 @@ export default function CharacterAnimationStates({asset,onSaved}){
     if(!["image/png","image/webp"].includes(file.type))throw Error("ملف «"+file.name+"» يجب أن يكون PNG أو WebP.");
     used.add(state.id);
     const bitmap=await createImageBitmap(file);
-    const grid=inferSpriteGrid(bitmap.width,bitmap.height,9);
+    const frameCount=9,grid=inferSpriteGrid(bitmap.width,bitmap.height,frameCount);
     bitmap.close();
-    uploads.push({state,file,grid});
+    uploads.push({state,file,grid,frameCount});
    }
    const form=new FormData();
    form.set("id",asset.id);form.set("type",asset.type);
-   form.set("batchStates",JSON.stringify(uploads.map(({state,grid})=>({id:state.id,name:String(state.name||state.id),rows:grid.rows,columns:grid.columns,frameCount:grid.frameCount,fps:Math.max(1,Math.min(30,Number(state.fps)||10)),loop:state.loop??defaultLoop(state.id)}))));
+   form.set("batchStates",JSON.stringify(uploads.map(({state,grid,frameCount})=>({id:state.id,name:String(state.name||state.id),rows:grid.rows,columns:grid.columns,frameCount,fps:Math.max(1,Math.min(30,Number(state.fps)||10)),loop:state.loop??defaultLoop(state.id)}))));
    for(const item of uploads)form.append("file:"+item.state.id,item.file);
    const response=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:form}),data=await response.json();
    if(!response.ok)throw Error(data.error||"تعذر رفع الحركات دفعة واحدة.");
