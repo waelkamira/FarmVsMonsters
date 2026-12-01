@@ -13,7 +13,7 @@ test("Studio exposes a separate monster-only single-image workspace",()=>{
  assert.match(page,/type:"monster"/);
  assert.match(page,/rows:"1",columns:"1",frameCount:"1"/);
  assert.match(page,/SINGLE_IMAGE_MONSTER_STATES/);
- assert.match(page,//fx-studio\?asset=/);
+ assert.ok(page.includes("/fx-studio?asset="));
  assert.doesNotMatch(page,/rigProfile|createSkeletalRigProfile/);
 });
 test("single-image base, status art, and optional projectile are persisted in the existing Studio registry transaction",()=>{
