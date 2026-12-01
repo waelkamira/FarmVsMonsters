@@ -3909,7 +3909,7 @@ export default class BattleScene extends Scene {
     const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
     if(!monster.singleImageMotion||monster.singleImageMotion.signature!==signature){
       monster.singleImageMotion?.controller?.destroy?.();
-      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack}}),sprite,phase:0,attackElapsed:0,base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
+      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:fxAttack?.durationMs?{attack:{duration:fxAttack.durationMs}}:{}}),sprite,phase:0,attackElapsed:0,base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
     }
     const now=Number(this.time?.now)||0;
     let visualState="";
