@@ -1,9 +1,9 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {REQUIRED_TEST_SCENARIOS} from "../../../game/studio/monsterLifecycle.mjs";
+import {getRequiredMonsterTestScenarios} from "../../../game/studio/monsterLifecycle.mjs";
 
-const LABELS={idle:"الخمول",walk:"المشي",attack:"الهجوم",hurt:"الإصابة",death:"الموت"};
+const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"القفز",attack:"الهجوم",projectile:"إطلاق القذيفة",hurt:"الإصابة",death:"الموت","status-burn":"الحرق","status-freeze":"التجمّد","status-poison":"التسمّم","status-electric-shock":"الصعق الكهربائي","status-stun-stars":"الذهول"};
 const STAGES={draft:"مسودة",preparing:"قيد التجهيز","ready-to-test":"جاهز للاختبار","passed-test":"اجتاز الاختبار","ready-to-publish":"جاهز للنشر",published:"منشور داخل اللعبة"};
 
 export default function MonsterTestArena({asset,onAssetUpdated}){
@@ -14,7 +14,7 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
  const [busy,setBusy]=useState("");
  const [message,setMessage]=useState("");
  const stage=asset?.monsterProductionProfile?.lifecycle?.stage||"draft";
- const required=useMemo(()=>REQUIRED_TEST_SCENARIOS,[ ]);
+ const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{}}),[asset]);
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
