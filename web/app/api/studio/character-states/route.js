@@ -85,10 +85,10 @@ export async function PATCH(req){
   const existing=Array.isArray(current.animationStates)?current.animationStates:[];
   const next=[];const seen=new Set();
   for(const item of body.states){
-   const stateId=String(item?.id||""),name=String(item?.name||"").trim(),fps=Number(item?.fps??10);
-   if(!/^[a-z0-9][a-z0-9_-]{0,47}$/.test(stateId)||!name||name.length>64||!Number.isInteger(fps)||fps<1||fps>30||seen.has(stateId))return NextResponse.json({error:"اسم أو معرّف أو سرعة إحدى الحركات غير صالح."},{status:400});
-   seen.add(stateId);const previous=existing.find(state=>state.id===stateId);
-   next.push({...previous,id:stateId,name,fps,loop:item.loop!==false,updatedAt:new Date().toISOString()});
+   const stateId=String(item?.id||""),name=String(item?.name||"").trim(),fps=Number(item?.fps??10),previous=existing.find(state=>state.id===stateId),frameCount=Number(item?.frameCount??previous?.frameCount??9);
+   if(!/^[a-z0-9][a-z0-9_-]{0,47}$/.test(stateId)||!name||name.length>64||!Number.isInteger(fps)||fps<1||fps>30||!Number.isInteger(frameCount)||frameCount<1||frameCount>24||seen.has(stateId))return NextResponse.json({error:"اسم أو معرّف أو سرعة أو عدد إطارات إحدى الحركات غير صالح."},{status:400});
+   seen.add(stateId);
+   next.push({...previous,id:stateId,name,fps,frameCount,loop:item.loop!==false,updatedAt:new Date().toISOString()});
   }
   for(const state of existing)if(!seen.has(state.id))next.push(state);
   return {states:next};

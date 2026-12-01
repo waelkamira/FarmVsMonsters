@@ -138,6 +138,9 @@ test("expandable movement-state panel defines seven monster and four plant defau
   assert.match(panelStyles, /\.studio-animation-add/);
   assert.match(route, /animationStates/);
   assert.match(route, /createStudioAssetRevision/);
+  assert.match(panel, /عدد الإطارات/);
+  assert.match(panel, /Number\(state\.frameCount\)\|\|9/);
+  assert.match(route, /frameCount=Number\(item\?\.frameCount\?\?previous\?\.frameCount\?\?9\)/);
   assert.match(deletion, /snapshot\?\.animationStates/);
   const versions = readFileSync(new URL("../game/studio/assetVersions.mjs", import.meta.url), "utf8");
   assert.match(versions, /animationStates: copyJson\(asset\.animationStates\)/);
@@ -231,7 +234,8 @@ test("Studio uploads multiple named character states in one atomic character rev
   assert.match(panel, /uploadBatch\(files\)/);
   assert.match(panel, /batchStates/);
   assert.match(panel, /form\.append\("file:"\+item\.state\.id/);
-  assert.match(panel, /frameCount=9,grid=inferExactSpriteGrid/);
+  assert.match(panel, /frameCount=Math\.max\(1,Math\.min\(24,Number\(settings\.frameCount\)\|\|9\)\)/);
+  assert.match(panel, /Number\(state\.frameCount\)\|\|9/);
   assert.match(route, /batchRaw=f\.get\("batchStates"\)/);
   assert.match(route, /batch\.length>12/);
   assert.match(route, /totalBytes>32\*1024\*1024/);
