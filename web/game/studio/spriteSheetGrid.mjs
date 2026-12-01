@@ -1,3 +1,9 @@
+export function isValidSpriteGrid(rows, columns, frameCount) {
+  return Number.isInteger(rows) && rows >= 1 && Number.isInteger(columns) && columns >= 1 &&
+    Number.isInteger(frameCount) && frameCount >= 1 && rows * columns >= frameCount &&
+    (rows - 1) * columns < frameCount;
+}
+
 export function inferSpriteGrid(width, height, frameCount) {
   if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0 ||
       !Number.isInteger(frameCount) || frameCount < 1 || frameCount > 24) {
