@@ -27,14 +27,14 @@ export default function SingleImageStudioPage(){
  const [hp,setHp]=useState(150),[damage,setDamage]=useState(30),[speed,setSpeed]=useState(30),[cooldown,setCooldown]=useState(1800);
  const [previewState,setPreviewState]=useState("idle"),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[search,setSearch]=useState("");
  const basePreview=useMemo(()=>baseFile?URL.createObjectURL(baseFile):"",[baseFile]);
- const statusSources=useMemo(()=>Object.fromEntries(SINGLE_IMAGE_MONSTER_STATES.map(state=>[state,statusFiles[state]?URL.createObjectURL(statusFiles[state]):selected?.stateAnimations?.[state]?.previewUrl||selected?.stateAnimations?.[state]?.path||""]).filter(([,src])=>Boolean(src))),[statusFiles,selected]);
  const refresh=useCallback(async(preferred="")=>{const response=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تحميل مكتبة الوحوش.");const list=(data.assets||[]).filter(a=>a.type==="monster"&&a.status!=="archived");setAssets(list);setSelectedId(current=>{const next=preferred||current;return list.some(a=>a.id===next)?next:"";});return list;},[]);
  useEffect(()=>()=>{if(basePreview)URL.revokeObjectURL(basePreview);},[basePreview]);
- useEffect(()=>()=>{for(const src of Object.values(statusSources))if(src.startsWith("blob:"))URL.revokeObjectURL(src);},[statusSources]);
  // eslint-disable-next-line react-hooks/set-state-in-effect -- open the requested monster from the main Studio library
  useEffect(()=>{const requested=new URLSearchParams(window.location.search).get("asset");if(requested)setSelectedId(requested);},[]);
  useEffect(()=>{let active=true;(async()=>{try{const r=await fetch("/api/studio/session",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error();if(!active)return;const session=await r.json();setStorage(session.storage||"");setAuthenticated(true);await refresh();}catch{if(active)setAuthenticated(false);}finally{if(active)setChecking(false);}})();return()=>{active=false;};},[refresh]);
  const selected=assets.find(a=>a.id===selectedId)||null;
+ const statusSources=useMemo(()=>Object.fromEntries(SINGLE_IMAGE_MONSTER_STATES.map(state=>[state,statusFiles[state]?URL.createObjectURL(statusFiles[state]):selected?.stateAnimations?.[state]?.previewUrl||selected?.stateAnimations?.[state]?.path||""]).filter(([,src])=>Boolean(src))),[statusFiles,selected]);
+ useEffect(()=>()=>{for(const src of Object.values(statusSources))if(src.startsWith("blob:"))URL.revokeObjectURL(src);},[statusSources]);
  // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate the editor when the selected library record changes
  useEffect(()=>{if(!selected)return;setId(selected.id);setName(selected.name||selected.id);setProfile(createSingleImageMonsterProfile(selected.singleImageProfile||{}));setMonsterProfile({...DEFAULT_MONSTER,...(selected.monsterProfile||{})});setHp(selected.combat?.hp||150);setDamage(selected.combat?.damage||30);setSpeed(selected.combat?.maxSpeed||selected.combat?.speed||30);setCooldown(selected.combat?.cooldownMs||1800);setBehavior(selected.combat?.mode||"melee");setStatusFiles({});setBaseFile(null);setProjectileFile(null);},[selected]);
  const filtered=assets.filter(a=>(a.name+" "+a.id).toLowerCase().includes(search.toLowerCase()));
