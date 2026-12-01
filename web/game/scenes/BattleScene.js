@@ -4244,9 +4244,11 @@ export default class BattleScene extends Scene {
       // Re-enable the authored jump cycle without changing the separately
       // disabled burst-speed mechanic.
       const jumpProfile = monster.combatProfile;
+      const singleImageProfile = monster.studioMonster?.singleImageProfile;
+      const jumpEnabled = !monster.isEating && (singleImageProfile?.enabled ? singleImageProfile.jump === true : true);
       const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
-      const jumpWillStart = !monster.isEating && !monster.isJumping && monster.jumpCooldown - delta <= 0;
-      const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
+      const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - delta <= 0;
+      const jumpWillLand = jumpEnabled && monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
       const jump = resolveSingleImageMonsterJumpStep({
         isJumping: monster.isJumping, cooldownMs: monster.jumpCooldown,
         elapsedMs: monster.jumpElapsed, durationMs: monster.jumpDuration,
@@ -4254,7 +4256,7 @@ export default class BattleScene extends Scene {
         visualHeight: 34, visualScale: monster.view.scaleY,
         nextDurationMs: jumpWillStart ? this.simulationRandom.nextInt(jumpRandomRanges.durationMinMs, jumpRandomRanges.durationMaxMs) : null,
         nextCooldownMs: jumpWillLand ? this.simulationRandom.nextInt(jumpRandomRanges.cooldownMinMs, jumpRandomRanges.cooldownMaxMs) : null,
-        enabled: !monster.isEating
+        enabled: jumpEnabled
       });
       monster.isJumping = jump.isJumping;
       monster.jumpCooldown = jump.cooldownMs;
