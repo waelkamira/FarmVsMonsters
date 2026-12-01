@@ -4782,41 +4782,51 @@ export default class BattleScene extends Scene {
       this.juiceCameraImpact({ heavy: false });
     }
     this.playMonsterDefeatSound();
-    this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
+    const hasStudioDeathAnimation = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.88);
-    // Play the authored death sequence before removing the creature.
+    // Keep an authored Studio death sheet visible until its one-shot animation
+    // completes. The previous fixed 430ms fade could cut off longer death clips.
     // Currency is intentionally not granted by client-side combat outcomes.
     if (monster.view && monster.view.active) {
       this.tweens.killTweensOf(monster.view);
-      if ((monster.monster01Sprite && monster.monster01Sprite.active) || monster.studioRig?.root?.active) {
+      const deathAnimationKey = "studio-monster-" + monster.studioMonster?.id + "-state-death";
+      const deathSprite = hasStudioDeathAnimation
+        ? monster.view.list?.find((child) => child?.active && child.anims?.currentAnim?.key === deathAnimationKey)
+        : null;
+      const hasOneShotStudioDeath = deathSprite?.anims?.currentAnim?.repeat === 0;
+      const fadeAndDestroy = (duration = 180, delay = 0) => {
+        if (!monster.view?.active) return;
+        this.tweens.add({
+          targets: monster.view,
+          alpha: 0,
+          angle: monster.view.angle + (monster.row % 2 === 0 ? 18 : -18),
+          y: monster.view.y + 18,
+          scale: (monster.view.scaleX || 1) * 0.82,
+          duration,
+          delay,
+          ease: "Cubic.easeIn",
+          onComplete: () => {
+            if (monster.view && monster.view.active) monster.view.destroy(true);
+          }
+        });
+      };
+      if (hasOneShotStudioDeath) {
+        let finished = false;
+        const finishDeath = () => {
+          if (finished) return;
+          finished = true;
+          if (deathSprite?.active) deathSprite.off("animationcomplete", finishDeath);
+          fadeAndDestroy();
+        };
+        deathSprite.once("animationcomplete", finishDeath);
+        // A corrupt or interrupted animation must never leave a corpse forever.
+        this.time.delayedCall(2200, finishDeath);
+      } else if ((monster.monster01Sprite && monster.monster01Sprite.active) || monster.studioRig?.root?.active) {
         this.playMonster01Animation(monster, "monster-01-death", true);
-        this.tweens.add({
-          targets: monster.view,
-          alpha: 0,
-          angle: monster.view.angle + (monster.row % 2 === 0 ? 18 : -18),
-          y: monster.view.y + 18,
-          scale: (monster.view.scaleX || 1) * 0.82,
-          duration: 760,
-          delay: 120,
-          ease: "Cubic.easeIn",
-          onComplete: () => {
-            if (monster.view && monster.view.active) monster.view.destroy(true);
-          }
-        });
+        fadeAndDestroy(760, 120);
       } else {
-        this.tweens.add({
-          targets: monster.view,
-          alpha: 0,
-          angle: monster.view.angle + (monster.row % 2 === 0 ? 18 : -18),
-          y: monster.view.y + 18,
-          scale: (monster.view.scaleX || 1) * 0.82,
-          duration: 430,
-          ease: "Cubic.easeIn",
-          onComplete: () => {
-            if (monster.view && monster.view.active) monster.view.destroy(true);
-          }
-        });
+        fadeAndDestroy(430);
       }
     }
     this.totalDefeatedMonsters += 1;
