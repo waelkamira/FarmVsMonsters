@@ -22,6 +22,7 @@ import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
+import { resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3913,15 +3914,13 @@ export default class BattleScene extends Scene {
       monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:{...(profile.motionOverrides||{}),...(fxAttack?.durationMs?{attack:{...(profile.motionOverrides?.attack||{}),duration:fxAttack.durationMs}}:{})}}),sprite,phase:0,attackElapsed:0,textureKey:sprite.texture?.key,displayWidth:Math.max(1,Number(sprite.displayWidth)||Number(sprite.width)||100),displayHeight:Math.max(1,Number(sprite.displayHeight)||Number(sprite.height)||100),base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
     }
     const now=Number(this.time?.now)||0;
-    let visualState="";
-    // Death is terminal and must never be hidden by a stale freeze/status timer.
-    if(!monster.alive)visualState="death";
-    else if((monster.freezeStage||0)>0)visualState="freeze";
-    else if(monster.singleImageStatus&&now<(monster.singleImageStatusUntil||0))visualState=monster.singleImageStatus;
-    else if(monster.hitAnimUntil>now)visualState="hit";
-    else if(monster.isEating)visualState="attack";
-    else if(monster.isJumping)visualState="jump";
-    else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
+    const movementState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
+    const visualState=resolveSingleImageMonsterVisualState({
+      alive:monster.alive,freezeStage:monster.freezeStage,
+      status:monster.singleImageStatus,statusUntil:monster.singleImageStatusUntil,
+      hitUntil:monster.hitAnimUntil,now,isEating:monster.isEating,
+      isJumping:monster.isJumping,movementState
+    });
     const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]!==false;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
@@ -4930,7 +4929,7 @@ export default class BattleScene extends Scene {
         const incoming=this.effectIdsForPlantType(plantType);
         this.playEffects(incoming, "hit", effectPoint);
         if(monster.studioMonster?.singleImageProfile?.enabled){
-          const status=({"fire":"burn","burning":"burn","ice":"freeze","shock":"electric-shock","electric":"electric-shock","toxin":"poison","blast":"explosion"})[incoming.find((id)=>["fire","burning","ice","shock","electric","toxin","blast","burn","freeze","electric-shock","poison","explosion","stun-stars"].includes(id))]||incoming.find((id)=>["burn","freeze","electric-shock","poison","explosion","stun-stars"].includes(id));
+          const status=resolveSingleImageMonsterStatus(incoming);
           if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);}
         }
       }
