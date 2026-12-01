@@ -21,6 +21,7 @@ import { createStudioMonsterProfile, normalizeStudioMonsterProjectile, resolveSt
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
+import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3704,7 +3705,7 @@ export default class BattleScene extends Scene {
 
     let monsterRecord = null;
     let studioRig = null;
-    if (studioMonster.rigProfile && studioMonster.rigPartTextures) {
+    if (!studioMonster.singleImageProfile?.enabled && studioMonster.rigProfile && studioMonster.rigPartTextures) {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
@@ -3897,10 +3898,49 @@ export default class BattleScene extends Scene {
     return true;
   }
 
+  applySingleImageMonsterMotion(monster, deltaMs = 0) {
+    const asset=monster?.studioMonster,profile=asset?.singleImageProfile;
+    const sprite=monster?.monster01Sprite||monster?.view?.list?.find((child)=>child?.active&&child.getData?.("studioMonsterSprite"));
+    if(!profile?.enabled||!sprite?.active)return;
+    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn].join(":");
+    if(!monster.singleImageMotion||monster.singleImageMotion.signature!==signature){
+      monster.singleImageMotion?.controller?.destroy?.();
+      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile}) ,sprite,base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
+    }
+    const now=Number(this.time?.now)||0;
+    let visualState="";
+    if((monster.freezeStage||0)>0)visualState="freeze";
+    else if(monster.singleImageStatus&&now<(monster.singleImageStatusUntil||0))visualState=monster.singleImageStatus;
+    else if(monster.hitAnimUntil>now)visualState="hit";
+    else if(!monster.alive)visualState="death";
+    else if(monster.isEating)visualState="attack";
+    else if(monster.isJumping)visualState="jump";
+    else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
+    if(visualState==="freeze"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"||visualState==="hit"||visualState==="death"){
+      this.playStudioAnimationState(monster.view,asset,"monster",visualState);
+    }else{
+      this.playStudioAnimationState(monster.view,asset,"monster",visualState==="run"?"run":visualState);
+    }
+    const motionState=visualState==="freeze"?"idle":visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
+    monster.singleImageMotion.controller.setState(motionState,{restart:false});
+    const pose=monster.singleImageMotion.controller.update(deltaMs);
+    if(!pose||!sprite.active)return;
+    const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
+    sprite.setPosition(base.x+pose.x*height,base.y+pose.y*height);
+    sprite.setRotation(base.rotation+pose.rotation*Math.PI/180);
+    sprite.setScale(base.scaleX*pose.sx,base.scaleY*pose.sy);
+    sprite.setAlpha?.(pose.alpha);
+  }
+
   applyFxKitMonsterMotion(monster, deltaMs = 0) {
     const asset = monster?.studioMonster;
     const move = asset?.fxProfile?.profile?.move;
-    if (!asset || monster.hitAnimUntil > this.time.now) return;
+    if (!asset) return;
+    if(asset.singleImageProfile?.enabled&&asset.singleImageProfile.mode==="single-image"){
+      this.applySingleImageMonsterMotion(monster,deltaMs);
+      return;
+    }
+    if(monster.hitAnimUntil>this.time.now)return;
     const movementState = monster.isEating ? "attack" : (monster.isJumping && asset.stateAnimationTextureKeys?.jump ? "jump"
       : resolveCharacterMovementState({
         speed: monster.speed,
@@ -4308,6 +4348,10 @@ export default class BattleScene extends Scene {
         monster.frozenAnimationKey = "monster-01-idle";
         monster.frozenSpriteSize = { width: sprite.displayWidth, height: sprite.displayHeight };
       }
+      if(monster.studioMonster?.singleImageProfile?.enabled&&monster.studioMonster.stateAnimationTextureKeys?.freeze){
+        this.playStudioAnimationState(monster.view,monster.studioMonster,"monster","freeze");
+        sprite.clearTint();
+      }
       if (typeof sprite.stop === "function") sprite.stop();
       if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
         sprite.setTexture(monster.frozenTextureKey);
@@ -4339,6 +4383,7 @@ export default class BattleScene extends Scene {
       if (restoreClip) this.playStudioSkeletalRig(rig, restoreClip);
     }
     if (sprite?.active) {
+      if(monster.studioMonster?.singleImageProfile?.enabled){monster.singleImageStatus=null;monster.singleImageStatusUntil=0;this.playStudioAnimationState(monster.view,monster.studioMonster,"monster","idle");}
       sprite.setTint(monster.tierTint ?? 0xffffff);
       sprite.setScale(0.918);
       sprite.setOrigin(0.5, 1);
@@ -4841,7 +4886,14 @@ export default class BattleScene extends Scene {
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
       this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
-      if (attackedByPlant) this.playEffects(this.effectIdsForPlantType(plantType), "hit", effectPoint);
+      if (attackedByPlant) {
+        const incoming=this.effectIdsForPlantType(plantType);
+        this.playEffects(incoming, "hit", effectPoint);
+        if(monster.studioMonster?.singleImageProfile?.enabled){
+          const status=({"fire":"burn","burning":"burn","ice":"freeze","shock":"electric-shock","electric":"electric-shock","toxin":"poison","blast":"explosion"})[incoming.find((id)=>["fire","burning","ice","shock","electric","toxin","blast","burn","freeze","electric-shock","poison","explosion","stun-stars"].includes(id))]||incoming.find((id)=>["burn","freeze","electric-shock","poison","explosion","stun-stars"].includes(id));
+          if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);}
+        }
+      }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
