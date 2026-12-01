@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createFullSpriteMotionController,getFullSpriteMotionDefaults,FULL_SPRITE_MOTION_ARCHETYPES} from "../game/studio/fullSpriteMotion.mjs";
+
+test("whole-sprite motion exposes reusable archetype presets",()=>{
+  assert.deepEqual(FULL_SPRITE_MOTION_ARCHETYPES,["plant","monster","machine","generic"]);
+  assert.ok(getFullSpriteMotionDefaults("plant").attack.duration>0);
+});
+test("idle motion animates a complete sprite with bounded transforms",()=>{
+  const motion=createFullSpriteMotionController({archetype:"plant"});
+  motion.update(16);
+  const pose=motion.update(90);
+  assert.equal(pose.state,"idle");
+  assert.ok(Number.isFinite(pose.sx)&&pose.sx>0);
+  assert.ok(Number.isFinite(pose.rotation));
+});
+test("attack, hurt, death and spawn are deterministic one-shot poses",()=>{
+  for(const state of ["attack","hurt","death","spawn"]){
+    const motion=createFullSpriteMotionController({archetype:"monster"});
+    assert.equal(motion.setState(state),true);
+    const pose=motion.update(40);
+    assert.equal(pose.state,state);
+    assert.ok(Number.isFinite(pose.x)&&Number.isFinite(pose.y));
+    const end=motion.update(100);
+    assert.ok(end.progress>=pose.progress);
+  }
+});
+test("custom tuning is clamped and can disable all procedural motion",()=>{
+  const motion=createFullSpriteMotionController({archetype:"machine",profile:{intensity:99,speed:0,enabled:false}});
+  assert.equal(motion.profile.intensity,2.5);
+  assert.equal(motion.profile.speed,.25);
+  assert.equal(motion.setState("run"),true);
+  const pose=motion.update(50);
+  assert.equal(pose.state,"run");
+});
+test("unsupported states are rejected and destroyed controllers stay inert",()=>{
+  const motion=createFullSpriteMotionController();
+  assert.equal(motion.setState("dance"),false);
+  motion.destroy();
+  assert.equal(motion.update(16),null);
+});
