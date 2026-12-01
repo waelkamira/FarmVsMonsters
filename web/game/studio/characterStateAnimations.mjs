@@ -9,7 +9,7 @@ export const CHARACTER_STATUS_STATES = Object.freeze([
 ]);
 
 const STATE_IDS = new Set(CHARACTER_STATUS_STATES.map((state) => state.id));
-const SINGLE_IMAGE_ONLY_STATE_IDS = new Set(["hit", "death", "explosion"]);
+const SINGLE_IMAGE_ONLY_STATE_IDS = new Set(["attack", "hit", "death", "explosion"]);
 
 export function validateCharacterStateAnimation(input, { maxFrames = 24, allowSingleImage = false } = {}) {
   const errors = [];
