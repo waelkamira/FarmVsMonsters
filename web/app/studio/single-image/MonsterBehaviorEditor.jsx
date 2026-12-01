@@ -39,6 +39,9 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
  const [uploadProjectileName,setUploadProjectileName]=useState("");
  const [uploadProjectileFile,setUploadProjectileFile]=useState(null);
  const [uploadingProjectile,setUploadingProjectile]=useState(false);
+ const [soundSearch,setSoundSearch]=useState("");
+ const [effectSearch,setEffectSearch]=useState("");
+ const [effectCategory,setEffectCategory]=useState("all");
  const audioRef=useRef(null);
  const previewAdapterRef=useRef(null);
  const previewMonsterRef=useRef({alive:true});
@@ -62,6 +65,9 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
    label:asset.name||asset.id
   }))
  ],[audioAssets]);
+ const filteredSoundOptions=useMemo(()=>soundOptions.filter(item=>(item.label+" "+item.key).toLowerCase().includes(soundSearch.toLowerCase())),[soundOptions,soundSearch]);
+ const effectCategories=useMemo(()=>[...new Set(EFFECTS.map(item=>item.category).filter(Boolean))],[]);
+ const filteredEffects=useMemo(()=>EFFECTS.filter(item=>(effectCategory==="all"||item.category===effectCategory)&&(item.nameAr+" "+item.id+" "+item.category).toLowerCase().includes(effectSearch.toLowerCase())),[effectCategory,effectSearch]);
  useEffect(()=>{
   if(!previewRunKey)return undefined;
   const monster=previewMonsterRef.current;
@@ -205,7 +211,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
       <label>نوع الإجراء<select value={step.kind} onChange={e=>{const base=newStep(e.target.value,eventId);updateStep(originalIndex,{...base,id:step.id,atMs:step.atMs||0});}}><option value="motion">حركة</option><option value="fx">مؤثر بصري</option><option value="sound">صوت</option><option value="projectile">قذيفة</option></select></label>
       {step.kind==="motion"&&<><label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{MOTION_STATES.map(state=><option key={state} value={state}>{EVENT_LABELS[state]||state}</option>)}</select></label><label>المدة ms<input type="number" min="80" max="10000" value={step.durationMs||900} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label></>}
       {step.kind==="fx"&&<>
-       <label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{EFFECTS.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label>
+       <label>بحث المؤثر<input value={effectSearch} onChange={e=>setEffectSearch(e.target.value)} placeholder="ابحث باسم المؤثر أو نوعه"/></label><label>تصنيف المؤثر<select value={effectCategory} onChange={e=>setEffectCategory(e.target.value)}><option value="all">كل التصنيفات</option>{effectCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{filteredEffects.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label>
        <label>الحجم<input type="number" min=".05" max="6" step=".05" value={step.scale??1} onChange={e=>updateStep(originalIndex,{scale:Number(e.target.value)})}/></label>
        <label>الشفافية<input type="number" min="0" max="1" step=".05" value={step.alpha??1} onChange={e=>updateStep(originalIndex,{alpha:Number(e.target.value)})}/></label>
        <label>الدوران<input type="number" min="-360" max="360" value={step.rotation||0} onChange={e=>updateStep(originalIndex,{rotation:Number(e.target.value)})}/></label>
@@ -213,8 +219,9 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
        <label>إزاحة Y<input type="number" value={step.offset?.y||0} onChange={e=>updateStep(originalIndex,{offset:{...(step.offset||{}),y:Number(e.target.value)}})}/></label>
       </>}
       {step.kind==="sound"&&<div className="monster-sound-steps">
+       <label>بحث مكتبة الأصوات<input value={soundSearch} onChange={e=>setSoundSearch(e.target.value)} placeholder="ابحث باسم الصوت أو معرّفه"/></label>
        {(step.sounds||[]).map((sound,soundIndex)=>{const option=soundOptions.find(item=>item.key===sound.key);return <div className="monster-sound-row" key={soundIndex}>
-        <label>الصوت<select value={sound.key} onChange={e=>chooseSound(originalIndex,soundIndex,e.target.value)}>{soundOptions.map(item=><option key={item.key} value={item.key}>{item.label} · {item.key}</option>)}</select></label>
+        <label>الصوت<select value={sound.key} onChange={e=>chooseSound(originalIndex,soundIndex,e.target.value)}>{filteredSoundOptions.map(item=><option key={item.key} value={item.key}>{item.label} · {item.key}</option>)}</select></label>
         <button type="button" onClick={()=>previewSound(option?.path||sound.path)}>استماع</button>
         <label>الاحتمال<input type="number" min="0" max="1" step=".05" value={sound.probability??1} onChange={e=>updateSound(originalIndex,soundIndex,{probability:Number(e.target.value)})}/></label>
         <label>الوزن<input type="number" min=".01" max="100" step=".1" value={sound.weight??1} onChange={e=>updateSound(originalIndex,soundIndex,{weight:Number(e.target.value)})}/></label>
