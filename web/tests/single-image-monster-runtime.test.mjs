@@ -41,3 +41,37 @@ test("expired status returns to hit, attack, jump or locomotion state", () => {
   assert.equal(resolveSingleImageMonsterVisualState({ ...base, movementState: "run" }), "run");
   assert.equal(resolveSingleImageMonsterVisualState({ ...base, movementState: "unknown" }), "idle");
 });
+
+test("jump cycle starts, lifts, lands and returns to grounded movement", async () => {
+  const { resolveSingleImageMonsterJumpStep } = await import("../game/studio/singleImageMonsterRuntime.mjs");
+  const started = resolveSingleImageMonsterJumpStep({
+    isJumping: false, cooldownMs: 20, elapsedMs: 0, durationMs: 500,
+    deltaMs: 40, speedMultiplier: 1.12, visualHeight: 34, visualScale: 0.8,
+    nextDurationMs: 500, nextCooldownMs: 2400
+  });
+  assert.equal(started.jumpStarted, true);
+  assert.equal(started.isJumping, true);
+  assert.ok(started.jumpOffset < 0);
+  assert.equal(started.movementMultiplier, 1.12);
+  const landed = resolveSingleImageMonsterJumpStep({
+    isJumping: true, cooldownMs: 800, elapsedMs: 480, durationMs: 500,
+    deltaMs: 40, speedMultiplier: 1.12, visualHeight: 34, visualScale: 0.8,
+    nextDurationMs: null, nextCooldownMs: 2400
+  });
+  assert.equal(landed.jumpLanded, true);
+  assert.equal(landed.isJumping, false);
+  assert.equal(landed.jumpOffset, 0);
+  assert.equal(landed.cooldownMs, 2400);
+});
+
+test("disabled jump stays grounded and does not alter movement speed", async () => {
+  const { resolveSingleImageMonsterJumpStep } = await import("../game/studio/singleImageMonsterRuntime.mjs");
+  const result = resolveSingleImageMonsterJumpStep({
+    isJumping: true, cooldownMs: 800, elapsedMs: 150, durationMs: 500,
+    deltaMs: 30, enabled: false
+  });
+  assert.equal(result.isJumping, false);
+  assert.equal(result.elapsedMs, 0);
+  assert.equal(result.jumpOffset, 0);
+  assert.equal(result.movementMultiplier, 1);
+});
