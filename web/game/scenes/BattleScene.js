@@ -366,7 +366,7 @@ export default class BattleScene extends Scene {
         if (!textureKey || !this.textures.exists(textureKey) || rows * columns !== frameCount || !this.registerStudioGridSheet(textureKey, rows, columns)) continue;
         const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + stateId;
         if (!this.anims.exists(animationKey) && frameCount > 1) {
-          this.anims.create({ key: animationKey, frames: this.anims.generateFrameNumbers(textureKey, { start: 0, end: frameCount - 1 }), frameRate: Math.max(1, Math.min(30, Number(state.fps) || 10)), repeat: state.loop === false ? 0 : -1 });
+          this.anims.create({ key: animationKey, frames: this.anims.generateFrameNumbers(textureKey, { start: 0, end: frameCount - 1 }), frameRate: Math.max(1, Math.min(30, Number(state.fps) || 10)), repeat: stateId === "death" || state.loop === false ? 0 : -1 });
         }
       }
     };
@@ -5015,11 +5015,22 @@ export default class BattleScene extends Scene {
       if (plant.energyCounter?.active) plant.energyCounter.destroy();
     };
     const deathSprite = hasDeathAnimation
-      ? plant.view?.list?.find((child) => child?.active && child.anims?.currentAnim?.key === "studio-plant-" + plant.studioPlant?.id + "-state-death")
+      ? plant.view?.list?.find((child) => child?.active && child.getData?.("studioAnimationState") === "death")
       : null;
-    if (deathSprite?.anims?.currentAnim?.repeat === 0) {
-      deathSprite.once("animationcomplete", finishDestroy);
-      this.time.delayedCall(1800, finishDestroy);
+    if (deathSprite?.anims?.currentAnim) {
+      const animation = deathSprite.anims.currentAnim;
+      if (animation.repeat === 0) {
+        deathSprite.once("animationcomplete", finishDestroy);
+        this.time.delayedCall(1800, finishDestroy);
+      } else {
+        // Death is registered as a one-shot; this is a defensive fallback for
+        // older cached animations that were created before that rule existed.
+        this.time.delayedCall(Math.max(450, Number(animation.duration) || 0), finishDestroy);
+      }
+    } else if (deathSprite) {
+      // A one-frame death pose has no Phaser animation event, but must remain
+      // visible long enough to read before the entity is removed.
+      this.time.delayedCall(450, finishDestroy);
     } else finishDestroy();
     this.setMessage((plant.studioPlant?.name || plant.studioPlant?.nameAr || "A plant") + " has been destroyed!");
     this.updateEmergencyMode();
