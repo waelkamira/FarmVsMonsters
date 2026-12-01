@@ -48,7 +48,7 @@ export function createFullSpriteMotionController(options={}) {
     if(disposed)return null;
     const dt=clamp(deltaMs,0,100);
     lastDelta=dt;phase+=dt/1000*profile.speed;
-    const custom=overrides[state]||context.motionOverride;
+    const custom=context.motionOverride||overrides[state];
     const p=statePreset(preset,state,custom);
     const intensity=clamp(p.intensity??profile.intensity,0,2.5);
     const t=p.duration?clamp(elapsed/p.duration,0,1):0;
