@@ -13,6 +13,7 @@ import {getStageAssetReferences} from "../../../../game/studio/stageMonsterRefer
 import {createStudioAnimationProfile} from "../../../../game/studio/animationProfiles.mjs";
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
+import {createSingleImageMonsterProfile} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import {auditStudioAssetRegistry,safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
@@ -110,7 +111,7 @@ function releaseAssetFingerprint(asset){
   id:asset?.id,type:asset?.type,revision:asset?.revision||1,path:asset?.path,
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
   spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
-  combat:asset?.combat,monsterProfile:asset?.monsterProfile,flipX:asset?.flipX,
+  combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
   effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
@@ -484,6 +485,13 @@ export async function POST(req){
   if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
   if(rigProfile&&combatProfile.mode==="projectile"&&!rigProfile.attachments.some(item=>item.id==="muzzle"))return NextResponse.json({error:"الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle لإطلاق القذيفة من فوهة السلاح."},{status:400});
  }
+ let singleImageProfile=null;
+ if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
+  try{
+   const rawSingleImageProfile=String(form.get("singleImageProfile")||"");
+   singleImageProfile=createSingleImageMonsterProfile(rawSingleImageProfile?JSON.parse(rawSingleImageProfile):existing?.singleImageProfile||{});
+  }catch(error){return NextResponse.json({error:error.message||"Invalid single-image monster profile."},{status:400});}
+ }
  let monsterProfile=null;
  if(type==="monster"){
   try{
@@ -505,7 +513,7 @@ export async function POST(req){
  const stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:(existing?.stateAnimations||{});
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
  const now=new Date().toISOString();
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(Object.keys(stateAnimations).length?{stateAnimations}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(Object.keys(stateAnimations).length?{stateAnimations}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record],deletedAssetIds:(Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[]).filter(entry=>(typeof entry==="string"?entry:entry?.id)!==id)};
  const transactionPaths=[
