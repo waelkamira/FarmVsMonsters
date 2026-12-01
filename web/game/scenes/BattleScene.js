@@ -3920,7 +3920,7 @@ export default class BattleScene extends Scene {
     else if(monster.isEating)visualState="attack";
     else if(monster.isJumping)visualState="jump";
     else visualState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
-    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]!==false;
+    const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState])&&profile.states?.[visualState]===true;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
       if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
