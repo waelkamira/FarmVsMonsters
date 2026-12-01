@@ -88,4 +88,4 @@ test("single-image save does not submit an empty custom projectile path and stat
 });
 
 
-test("catalog records migrate legacy single-image monster jump defaults to grounded movement",()=>{const {createStudioCatalogRecord}=await import("../game/studio/catalogRecords.mjs");const record=createStudioCatalogRecord({id:"legacy-single",type:"monster",name:"Legacy",path:"/legacy.png",singleImageProfile:{version:1,mode:"single-image",jump:true}});assert.equal(record.singleImageProfile.jump,false);assert.equal(record.singleImageProfile.version,2);});
+test("catalog records migrate legacy single-image monster jump defaults to grounded movement",async()=>{const {createStudioCatalogRecord}=await import("../game/studio/catalogRecords.mjs");const record=createStudioCatalogRecord({id:"legacy-single",type:"monster",name:"Legacy",path:"/legacy.png",singleImageProfile:{version:1,mode:"single-image",jump:true}});assert.equal(record.singleImageProfile.jump,false);assert.equal(record.singleImageProfile.version,2);});
