@@ -35,6 +35,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const [zoom, setZoom] = useState(1);
   const [showHitboxes, setShowHitboxes] = useState(true);
   const [ownerInfo, setOwnerInfo] = useState(null);
+  const [partSizes, setPartSizes] = useState({});
   const [imageVersion, setImageVersion] = useState(0);
   const [cutting, setCutting] = useState(false);
   const [presetId, setPresetId] = useState(Rig.RIG_PRESETS[0].id);
@@ -52,6 +53,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
 
   const owner = useMemo(() => registry.find((asset) => asset.id === assetId && ["plant", "monster"].includes(asset.type)) || null, [registry, assetId]);
   const characters = useMemo(() => registry.filter((asset) => ["plant", "monster"].includes(asset.type)), [registry]);
+  const activeOwnerInfo = ownerInfo?.ownerId === owner?.id ? ownerInfo : null;
   const partAssets = useMemo(() => registry.filter((asset) => ["item", "plant", "monster", "effect"].includes(asset.type) && asset.path && asset.status !== "archived" && asset.id !== assetId), [registry, assetId]);
   const dirty = Boolean(draft) && JSON.stringify(draft) !== savedJson;
   const rootId = draft?.bones?.find((bone) => bone.parentId === null)?.id || "root";
@@ -90,13 +92,12 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   useEffect(() => {
     if (!owner) return;
     let active = true;
-    setOwnerInfo(null);
     const image = new Image();
     image.onload = () => {
       if (!active) return;
       const columns = owner.spriteSheet ? Math.max(1, Number(owner.columns) || 1) : 1;
       const rows = owner.spriteSheet ? Math.max(1, Number(owner.rows) || 1) : 1;
-      setOwnerInfo({ image, frameWidth: Math.floor(image.naturalWidth / columns), frameHeight: Math.floor(image.naturalHeight / rows) });
+      setOwnerInfo({ ownerId: owner.id, image, frameWidth: Math.floor(image.naturalWidth / columns), frameHeight: Math.floor(image.naturalHeight / rows) });
     };
     image.onerror = () => { if (active) setMessage("تعذر تحميل صورة الشخصية."); };
     image.src = owner.previewUrl || owner.path;
@@ -125,7 +126,10 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       image.onload = () => {
         const columns = asset.spriteSheet ? Math.max(1, Number(asset.columns) || 1) : 1;
         const rows = asset.spriteSheet ? Math.max(1, Number(asset.rows) || 1) : 1;
-        imagesRef.current.set(partId, { image, columns, rows, frameWidth: Math.floor(image.naturalWidth / columns), frameHeight: Math.floor(image.naturalHeight / rows) });
+        const frameWidth = Math.floor(image.naturalWidth / columns);
+        const frameHeight = Math.floor(image.naturalHeight / rows);
+        imagesRef.current.set(partId, { image, columns, rows, frameWidth, frameHeight });
+        setPartSizes((current) => ({ ...current, [partId]: { width: frameWidth, height: frameHeight } }));
         setImageVersion((value) => value + 1);
       };
       image.onerror = () => imagesRef.current.delete(partId);
@@ -133,15 +137,14 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
     });
   }, [draft, registry]);
 
-  const partSizes = useMemo(() => {
+  const bonePartSizes = useMemo(() => {
     const sizes = {};
     (draft?.bones || []).forEach((bone) => {
-      const info = bone.part && imagesRef.current.get(bone.part.assetId);
-      if (info?.image) sizes[bone.id] = { width: info.frameWidth, height: info.frameHeight };
+      const size = bone.part && partSizes[bone.part.assetId];
+      if (size) sizes[bone.id] = size;
     });
     return sizes;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, imageVersion]);
+  }, [draft, partSizes]);
 
   // ---------- profile + pose ----------
   const validation = useMemo(() => {
@@ -212,7 +215,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       context.beginPath(); context.arc(origin.x + t.x * zoom, origin.y + t.y * zoom, bone.id === selectedBone ? 5 : 3, 0, Math.PI * 2); context.fill();
     }
     // selected part outline
-    const selected = Rig.getBone(draft, selectedBone); const size = partSizes[selectedBone]; const st = pose.bones[selectedBone];
+    const selected = Rig.getBone(draft, selectedBone); const size = bonePartSizes[selectedBone]; const st = pose.bones[selectedBone];
     if (selected?.part && size && st) {
       context.save();
       context.translate(origin.x + st.x * zoom, origin.y + st.y * zoom); context.rotate(st.rotation * Math.PI / 180); context.scale(st.scaleX * zoom, st.scaleY * zoom);
@@ -236,7 +239,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       context.strokeStyle = hitbox.kind === "attack" ? "#ff7a45" : "#6bff9a"; context.lineWidth = 1.5; context.setLineDash([]);
       context.strokeRect(hitbox.x - hitbox.width / 2, hitbox.y - hitbox.height / 2, hitbox.width, hitbox.height); context.restore();
     }
-  }, [draft, pose, zoom, selectedBone, partSizes, showHitboxes, origin, imageVersion]);
+  }, [draft, pose, zoom, selectedBone, bonePartSizes, showHitboxes, origin, imageVersion]);
 
   // ---------- editing helpers ----------
   const animating = mode === "animate";
@@ -331,6 +334,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
     const url = URL.createObjectURL(blob);
     await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = url; });
     imagesRef.current.set(data.asset?.id || id, { image, columns: 1, rows: 1, frameWidth: image.naturalWidth, frameHeight: image.naturalHeight });
+    setPartSizes((current) => ({ ...current, [data.asset?.id || id]: { width: image.naturalWidth, height: image.naturalHeight } }));
     setImageVersion((value) => value + 1);
     loadRegistry().catch(() => {});
     return data.asset?.id || id;
@@ -352,18 +356,18 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       const name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "part";
       const assetPartId = await uploadPartAsset(name, file);
       const info = imagesRef.current.get(assetPartId);
-      const base = draft || Rig.createEmptyDraft({ width: ownerInfo?.frameWidth || 256, height: ownerInfo?.frameHeight || 256 });
+      const base = draft || Rig.createEmptyDraft({ width: activeOwnerInfo?.frameWidth || 256, height: activeOwnerInfo?.frameHeight || 256 });
       const { draft: next, boneId } = Rig.addBone(base, { name, id: name, parentId: base.bones.find((bone) => bone.parentId === null)?.id || "root", part: { assetId: assetPartId, frame: 0 }, pivot: { x: info.frameWidth / 2, y: info.frameHeight / 2 }, x: 0, y: -info.frameHeight / 2 });
       commit(next); setSelectedBone(boneId); setMessage("تمت إضافة الجزء. حرّكه إلى مكانه بأداة التحريك.");
     } catch (error) { setMessage(error.message || "تعذر رفع الجزء."); } finally { setBusy(false); }
   }
   async function startFromWholeImage() {
-    if (!ownerInfo) return;
+    if (!activeOwnerInfo) return;
     setBusy(true); setMessage("جارٍ تجهيز الهيكل من الصورة كاملة…");
     try {
       const canvas = document.createElement("canvas");
-      canvas.width = ownerInfo.frameWidth; canvas.height = ownerInfo.frameHeight;
-      canvas.getContext("2d").drawImage(ownerInfo.image, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+      canvas.width = activeOwnerInfo.frameWidth; canvas.height = activeOwnerInfo.frameHeight;
+      canvas.getContext("2d").drawImage(activeOwnerInfo.image, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       const assetPartId = await uploadPartAsset("body", blob);
       const { draft: next, boneId } = Rig.addCutPart(Rig.createEmptyDraft({ width: canvas.width, height: canvas.height }), { assetId: assetPartId, name: "body", rect: { x: 0, y: 0, width: canvas.width, height: canvas.height }, source: { width: canvas.width, height: canvas.height }, pivot: { x: canvas.width / 2, y: canvas.height } });
@@ -384,9 +388,10 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
         const rows = asset.spriteSheet ? Math.max(1, Number(asset.rows) || 1) : 1;
         info = { image, columns, rows, frameWidth: Math.floor(image.naturalWidth / columns), frameHeight: Math.floor(image.naturalHeight / rows) };
         imagesRef.current.set(assetPartId, info);
+        setPartSizes((current) => ({ ...current, [assetPartId]: { width: info.frameWidth, height: info.frameHeight } }));
         setImageVersion((value) => value + 1);
       }
-      const base = draft || Rig.createEmptyDraft({ width: ownerInfo?.frameWidth || 256, height: ownerInfo?.frameHeight || 256 });
+      const base = draft || Rig.createEmptyDraft({ width: activeOwnerInfo?.frameWidth || 256, height: activeOwnerInfo?.frameHeight || 256 });
       const { draft: next, boneId } = Rig.addBone(base, { name: asset.name || asset.id, id: asset.id, parentId: base.bones.find((bone) => bone.parentId === null)?.id || "root", part: { assetId: assetPartId, frame: 0 }, pivot: { x: info.frameWidth / 2, y: info.frameHeight / 2 }, x: 0, y: -info.frameHeight / 2 });
       commit(next); setSelectedBone(boneId);
     } catch (error) { setMessage(error.message || "تعذر تحميل الجزء."); } finally { setBusy(false); }
@@ -487,8 +492,8 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       <h2>ابدأ الهيكل</h2>
       <p>{owner ? "«" + (owner.name || owner.id) + "» ليس له هيكل بعد." : "اختر شخصية."} أسرع طريقة: ابدأ بالصورة كاملة كجزء واحد وطبّق حركات جاهزة، ثم اقتطع أجزاء أدق لاحقاً.</p>
       <div className="rig-row">
-        <button type="button" className="rig-primary" disabled={!ownerInfo || busy} onClick={startFromWholeImage}>ابدأ من الصورة كاملة</button>
-        <button type="button" disabled={!ownerInfo || busy} onClick={() => setCutting(true)}>اقتطع الجزء الأول</button>
+        <button type="button" className="rig-primary" disabled={!activeOwnerInfo || busy} onClick={startFromWholeImage}>ابدأ من الصورة كاملة</button>
+        <button type="button" disabled={!activeOwnerInfo || busy} onClick={() => setCutting(true)}>اقتطع الجزء الأول</button>
         <label className="rig-file">رفع جزء جاهز (PNG)<input type="file" accept="image/png,image/webp" disabled={busy || !owner} onChange={(event) => { addUploadedPart(event.target.files?.[0]); event.target.value = ""; }} /></label>
       </div>
     </section> : <div className="rig-grid">
@@ -496,7 +501,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
         <h3>العظام والأجزاء</h3>
         <ul className="rig-tree">{draft.bones.map((bone) => <li key={bone.id} style={{ paddingInlineStart: depthOf(bone) * 14 }}><button type="button" className={bone.id === selectedBone ? "on" : ""} onClick={() => setSelectedBone(bone.id)}>{bone.part ? "🖼 " : "◦ "}{bone.name || bone.id}</button></li>)}</ul>
         <div className="rig-row">
-          <button type="button" disabled={!ownerInfo || busy} onClick={() => setCutting(true)}>＋ اقتطاع جزء</button>
+          <button type="button" disabled={!activeOwnerInfo || busy} onClick={() => setCutting(true)}>＋ اقتطاع جزء</button>
           <label className="rig-file">＋ رفع جزء<input type="file" accept="image/png,image/webp" disabled={busy} onChange={(event) => { addUploadedPart(event.target.files?.[0]); event.target.value = ""; }} /></label>
         </div>
         {partAssets.length > 0 && <label>استخدام جزء موجود<select value="" onChange={(event) => handleUseExistingPart(event.target.value)}><option value="">اختر…</option>{partAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}</select></label>}
@@ -506,8 +511,8 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
           {selectedBoneData.parentId !== null && <label>الأب<select value={selectedBoneData.parentId} onChange={(event) => { if (!Rig.getBone(draft, selectedBone) || window.confirm("تغيير الأب يمسح مفاتيح هذه العظمة. المتابعة؟")) mutate((current) => Rig.setBoneParent(current, selectedBone, event.target.value)); }}>{draft.bones.filter((bone) => bone.id !== selectedBone && !descendants(selectedBone).has(bone.id)).map((bone) => <option key={bone.id} value={bone.id}>{bone.name || bone.id}</option>)}</select></label>}
           {selectedBoneData.parentId !== null && <div className="rig-row"><button type="button" onClick={() => mutate((current) => Rig.moveBoneOrder(current, selectedBone, -1))}>▲ خلف</button><button type="button" onClick={() => mutate((current) => Rig.moveBoneOrder(current, selectedBone, 1))}>▼ أمام</button><button type="button" onClick={() => { if (window.confirm("حذف العظمة؟ يُنقل أبناؤها إلى أبيها.")) { mutate((current) => Rig.removeBone(current, selectedBone)); setSelectedBone(rootId); } }}>حذف</button></div>}
           <div className="rig-nums">{numberField("X", "x")}{numberField("Y", "y")}{numberField("دوران°", "rotation", 1)}{numberField("حجم X", "scaleX", .05)}{numberField("حجم Y", "scaleY", .05)}</div>
-          {selectedBoneData.part && <div className="rig-row"><button type="button" onClick={() => { const size = partSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: size.height / 2 })); }}>المحور: المركز</button><button type="button" onClick={() => { const size = partSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: size.height })); }}>المحور: القاعدة</button><button type="button" onClick={() => { const size = partSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: 0 })); }}>المحور: الأعلى</button></div>}
-          <div className="rig-row"><button type="button" disabled={!partSizes[selectedBone]} onClick={() => { const size = partSizes[selectedBone]; mutate((current) => Rig.setHitbox(current, { id: selectedBone, boneId: selectedBone, x: size.width / 2 - selectedBoneData.pivot.x, y: size.height / 2 - selectedBoneData.pivot.y, width: size.width, height: size.height, kind: "hurt" })); }}>إنشاء Hitbox للجزء</button><label className="rig-check"><input type="checkbox" checked={showHitboxes} onChange={(event) => setShowHitboxes(event.target.checked)} /> إظهار</label></div>
+          {selectedBoneData.part && <div className="rig-row"><button type="button" onClick={() => { const size = bonePartSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: size.height / 2 })); }}>المحور: المركز</button><button type="button" onClick={() => { const size = bonePartSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: size.height })); }}>المحور: القاعدة</button><button type="button" onClick={() => { const size = bonePartSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: 0 })); }}>المحور: الأعلى</button></div>}
+          <div className="rig-row"><button type="button" disabled={!bonePartSizes[selectedBone]} onClick={() => { const size = bonePartSizes[selectedBone]; mutate((current) => Rig.setHitbox(current, { id: selectedBone, boneId: selectedBone, x: size.width / 2 - selectedBoneData.pivot.x, y: size.height / 2 - selectedBoneData.pivot.y, width: size.width, height: size.height, kind: "hurt" })); }}>إنشاء Hitbox للجزء</button><label className="rig-check"><input type="checkbox" checked={showHitboxes} onChange={(event) => setShowHitboxes(event.target.checked)} /> إظهار</label></div>
         </div>}
         {draft.attachments.length > 0 && <div className="rig-box"><h4>نقاط الربط</h4>{draft.attachments.map((item) => <div key={item.id} className="rig-row"><span>{item.id} ← {item.boneId}</span><button type="button" onClick={() => commit(Rig.removeAttachment(draft, item.id))}>حذف</button></div>)}</div>}
       </aside>
@@ -564,6 +569,6 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       </section>
     </div>}
 
-    {cutting && ownerInfo && <PartCutter image={ownerInfo.image} frameWidth={ownerInfo.frameWidth} frameHeight={ownerInfo.frameHeight} defaultName="" onCancel={() => setCutting(false)} onDone={addCutPart} />}
+    {cutting && ownerInfo && <PartCutter image={activeOwnerInfo.image} frameWidth={activeOwnerInfo.frameWidth} frameHeight={activeOwnerInfo.frameHeight} defaultName="" onCancel={() => setCutting(false)} onDone={addCutPart} />}
   </main>;
 }
