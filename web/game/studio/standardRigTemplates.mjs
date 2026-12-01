@@ -86,14 +86,12 @@ export function createStandardRigProfile({rigId="humanoid",parts={},canvas={widt
 }
 export function createCharacterRigDefinition({id,rig="humanoid",parts={},motion={},stats={},attachments={}}={}) {
   if(typeof id!=="string"||!id.trim()) throw new TypeError("Character id is required.");
-  const profile=createStandardRigProfile({rigId:rig,parts,motion});
-  const attachmentMap=Object.fromEntries(profile.attachments.map((entry)=>[entry.id,entry]));
-  for(const [name,patch] of Object.entries(attachments)) {
-    if(!attachmentMap[name]) throw new RangeError("Unknown standard attachment: "+name);
-    Object.assign(attachmentMap[name],patch);
-  }
+  const base=createStandardRigProfile({rigId:rig,parts,motion});
+  const attachmentIds=new Set(base.attachments.map((entry)=>entry.id));
+  for(const name of Object.keys(attachments)) if(!attachmentIds.has(name)) throw new RangeError("Unknown standard attachment: "+name);
+  const patchedAttachments=base.attachments.map((entry)=>({...entry,...(attachments[entry.id]||{})}));
   return Object.freeze({
-    version:1,id,rig,rigProfile:createSkeletalRigProfile({...profile,attachments:Object.values(attachmentMap)}),
+    version:1,id,rig,rigProfile:createSkeletalRigProfile({...base,attachments:patchedAttachments}),
     motion:Object.freeze({speedMul:1,amp:1,...motion}),
     stats:Object.freeze({hp:100,speed:30,...stats})
   });
