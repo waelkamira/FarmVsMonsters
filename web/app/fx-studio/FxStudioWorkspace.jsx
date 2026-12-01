@@ -27,6 +27,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [frameCount, setFrameCount] = useState(9);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [releaseSubmittedKey, setReleaseSubmittedKey] = useState("");
 
   const refresh = useCallback(async (preferredId = "") => {
     const response = await fetch("/api/studio/assets", { cache: "no-store", credentials: "same-origin" });
@@ -115,11 +116,20 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch("/api/studio/assets", { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id: selected.id, operation }) });
+      const isPublish = operation === "publish";
+      const response = await fetch(isPublish ? "/api/studio/asset-release" : "/api/studio/assets", {
+        method: isPublish ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(isPublish ? { id: selected.id } : { id: selected.id, operation })
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الإجراء.");
+      if (isPublish) setReleaseSubmittedKey(selected.id + ":" + selected.revision + ":" + selected.updatedAt);
       await refresh(selected.id);
-      setMessage(operation === "prepare-test" ? "تم تجهيز الشخصية للاختبار. راجعها داخل اللعبة، ثم اطلب نشرها." : "تم إرسال طلب نشر الشخصية عبر دورة إصدار Studio.");
+      setMessage(isPublish
+        ? (data.message || "تم إرسال الشخصية إلى بوابة النشر والتحقق الآلي.")
+        : "تم تجهيز الشخصية للاختبار. راجعها داخل اللعبة، ثم اطلب نشرها.");
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
@@ -191,7 +201,8 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             <div><small>STEP 05</small><h3>الاختبار والنشر</h3><p>تنتقل الشخصية من المسودة إلى الاختبار، ثم تدخل مسار النشر والمراجعة المعتمد في Studio.</p></div>
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
-              {selected.status === "testing" && <button type="button" disabled={busy} onClick={() => assetAction("publish")}>طلب نشر الشخصية</button>}
+              {selected.status === "testing" && releaseSubmittedKey !== (selected.id + ":" + selected.revision + ":" + selected.updatedAt) && <button type="button" disabled={busy} onClick={() => assetAction("publish")}>طلب نشر الشخصية</button>}
+              {selected.status === "testing" && releaseSubmittedKey === (selected.id + ":" + selected.revision + ":" + selected.updatedAt) && <span>تم إرسال طلب النشر إلى بوابة التحقق الآلي.</span>}
               {selected.status === "approved" && <span>طلب النشر قيد المراجعة.</span>}
               {selected.status === "published" && <span className="fx-published-label">هذه الشخصية منشورة بالفعل.</span>}
               {selected.status === "archived" && <span>الشخصية مؤرشفة؛ استعدها من الاستديو الرئيسي.</span>}
