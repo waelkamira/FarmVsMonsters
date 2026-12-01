@@ -55,6 +55,17 @@ export default function CharacterAnimationStates({asset,onSaved}){
  const visibleRows=tabRows.filter(s=>(s.name+" "+s.id).toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
  const selectedPreview=rows.find(s=>s.id===previewId&&s.path)||rows.find(s=>s.path)||null;
  function updateDraft(id,patch){setDrafts(current=>({...current,[id]:{...(current[id]||{}),...patch}}))}
+ async function updateFrameCount(state,value){
+  const frameCount=Math.max(1,Math.min(24,Number(value)||1)),patch={frameCount},src=state.previewUrl||state.path;
+  if(src){
+   try{
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("تعذر قراءة أبعاد صورة الحركة."));image.src=src;});
+    Object.assign(patch,inferExactSpriteGrid(image.naturalWidth,image.naturalHeight,frameCount));
+   }catch(error){setMessage(error.message);return;}
+  }
+  updateDraft(state.id,patch);
+ }
  async function upload(state,file){
   if(!file)return;setBusy(state.id);setMessage("");
   try{
@@ -97,7 +108,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function saveSettings(){
   setBusy("settings");setMessage("");
   try{
-   const payload=rows.map(s=>({id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),frameCount:Math.max(1,Math.min(24,Number(s.frameCount)||9)),loop:s.loop??defaultLoop(s.id)}));
+   const payload=rows.map(s=>{const frameCount=Math.max(1,Math.min(24,Number(s.frameCount)||9)),grid={rows:Number(s.rows)||1,columns:Number(s.columns)||frameCount};return {id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),frameCount,rows:grid.rows,columns:grid.columns,loop:s.loop??defaultLoop(s.id)}});
    const r=await fetch("/api/studio/character-states",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,states:payload})}),d=await r.json();
    if(!r.ok)throw Error(d.error||"تعذر حفظ إعدادات الحركات.");
    onSaved?.(d.asset);setExtra([]);setDrafts({});setMessage("تم حفظ إعدادات الحركات وربطها بإصدار الشخصية "+(d.asset?.revision||"الجديد")+".");
@@ -137,7 +148,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
     <div className="studio-animation-state-actions">
      <label className="studio-animation-upload">إضافة / استبدال Sprite Sheet<input type="file" accept="image/png,image/webp" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";upload(s,f)}}/></label>
      <label className="studio-animation-setting">سرعة الحركة (FPS)<input type="number" min="1" max="30" value={s.fps??10} disabled={!!busy} onChange={e=>updateDraft(s.id,{fps:Math.max(1,Math.min(30,Number(e.target.value)||1))})}/></label>
-     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={!!busy} onChange={e=>updateDraft(s.id,{frameCount:Math.max(1,Math.min(24,Number(e.target.value)||1))})}/></label>
+     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={!!busy} onChange={e=>updateFrameCount(s,Math.max(1,Math.min(24,Number(e.target.value)||1)))}/></label>
      <label className="studio-animation-loop"><input type="checkbox" checked={s.loop??defaultLoop(s.id)} disabled={!!busy} onChange={e=>updateDraft(s.id,{loop:e.target.checked})}/> تكرار مستمر</label>
      {(s.path||s.custom)&&<button type="button" className="studio-animation-delete" disabled={!!busy} onClick={()=>s.path?remove(s):setExtra(v=>v.filter(x=>x.id!==s.id))}>حذف الحالة</button>}
     </div>
