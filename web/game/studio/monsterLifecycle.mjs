@@ -22,17 +22,20 @@ export const MONSTER_STAGES = Object.freeze([
 export const REQUIRED_TEST_SCENARIOS = Object.freeze(["idle", "walk", "run", "attack", "hurt", "death"]);
 
 export function getRequiredMonsterTestScenarios(config = {}) {
-  const required = REQUIRED_TEST_SCENARIOS.filter((id) => id !== "death");
   const profile = config.singleImageProfile || {};
   const behavior = config.monsterBehavior || config.behavior || {};
   const events = behavior.events || {};
   const configured = (id) => events[id]?.enabled !== false && Array.isArray(events[id]?.steps) && events[id].steps.length > 0;
-  if (profile.jump === true || configured("jump")) required.push("jump");
-  if (configured("run")) required.push("run");
+  const required = ["idle", "walk"];
   if (configured("spawn")) required.push("spawn");
-  if (configured("land")) required.push("land");
-  if ((behavior.attacks || []).some((attack) => attack?.enabled !== false && attack?.kind === "projectile")) required.push("projectile");
-  if ((behavior.attacks || []).some((attack) => attack?.enabled !== false && attack?.kind === "projectile") && configured("projectile-impact")) required.push("projectile-impact");
+  if (configured("run")) required.push("run");
+  if (profile.jump === true) required.push("jump");
+  if (profile.jump === true && configured("land")) required.push("land");
+  required.push("attack");
+  const hasProjectileAttack = (behavior.attacks || []).some((attack) => attack?.enabled !== false && attack?.kind === "projectile");
+  if (hasProjectileAttack) required.push("projectile");
+  if (hasProjectileAttack && configured("projectile-impact")) required.push("projectile-impact");
+  required.push("hurt");
   if (configured("hurt-heavy")) required.push("hurt-heavy");
   if (configured("explosion")) required.push("explosion");
   for (const [eventId, event] of Object.entries(events)) {
