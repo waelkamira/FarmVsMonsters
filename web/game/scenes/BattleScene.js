@@ -4681,6 +4681,7 @@ export default class BattleScene extends Scene {
     const attackedByPlant = arguments.length >= 3;
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
+      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
       if (attackedByPlant) this.playEffects(this.effectIdsForPlantType(plantType), "hit", effectPoint);
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
@@ -4716,6 +4717,7 @@ export default class BattleScene extends Scene {
       this.juiceCameraImpact({ heavy: false });
     }
     this.playMonsterDefeatSound();
+    this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.88);
     // Play the authored death sequence before removing the creature.
@@ -4864,6 +4866,7 @@ export default class BattleScene extends Scene {
 
   destroyPlant(plant) {
     if (!plant.alive) return;
+    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "death");
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     plant.alive = false; plant.view.destroy();
     if (plant.energyCounter) plant.energyCounter.destroy();
