@@ -4996,6 +4996,9 @@ export default class BattleScene extends Scene {
         deathSprite.once("animationcomplete", finishDeath);
         // A corrupt or interrupted animation must never leave a corpse forever.
         this.time.delayedCall(2200, finishDeath);
+      } else if (monster.studioMonster?.singleImageProfile?.enabled && hasStudioDeathAnimation) {
+        // A single-frame death portrait has no Phaser animation event; hold the authored image before fading.
+        fadeAndDestroy(760, 120);
       } else if ((monster.monster01Sprite && monster.monster01Sprite.active) || monster.studioRig?.root?.active) {
         this.playMonster01Animation(monster, "monster-01-death", true);
         fadeAndDestroy(760, 120);
