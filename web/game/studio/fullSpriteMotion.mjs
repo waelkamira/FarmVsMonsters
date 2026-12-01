@@ -97,8 +97,11 @@ export function createFullSpriteMotionController(options={}) {
       y-=pulse(t)*4;
     } else if(state==="jump"&&profile.jump){
       const arc=Math.sin(Math.PI*t);
-      y-=arc*(Number(p.height)||28);
-      sy+=arc*(Number.isFinite(Number(p.squashY))?Number(p.squashY):.05);sx-=arc*(Number.isFinite(Number(p.squashX))?Number(p.squashX):.025);
+      const jumpHeight=Number.isFinite(Number(p.height))?Number(p.height):28;
+      const jumpSquashY=Number.isFinite(Number(p.squashY))?Number(p.squashY):.05;
+      const jumpSquashX=Number.isFinite(Number(p.squashX))?Number(p.squashX):.025;
+      y-=arc*jumpHeight*intensity;
+      sy+=arc*jumpSquashY*intensity;sx-=arc*jumpSquashX*intensity;
     }
     elapsed+=dt*profile.speed;
     const duration=Number(p.duration)||0;
