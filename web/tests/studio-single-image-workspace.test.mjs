@@ -49,3 +49,17 @@ test("BattleScene uses whole-sprite motion and FX Studio templates without const
  assert.match(battle,/!studioMonster\.singleImageProfile\?\.enabled && studioMonster\.rigProfile/);
  assert.match(battle,/setData\("studioMonsterSprite", true\)/);
 });
+
+test("legacy multi-frame monsters retain their existing Rig and animation runtime",()=>{
+ assert.match(battle,/if\s*\(!studioMonster\.singleImageProfile\?\.enabled\s*&&\s*studioMonster\.rigProfile/);
+ assert.match(battle,/if\s*\(monster\?\.studioMonster\?\.singleImageProfile\?\.enabled\)return false/);
+ assert.match(battle,/if\(asset\.singleImageProfile\?\.enabled&&asset\.singleImageProfile\.mode===\"single-image\"\)/);
+ assert.match(battle,/Object\.keys\(asset\.stateAnimationTextureKeys\s*\|\|\s*\{\}\)/);
+});
+test("single-image custom state arrays are eligible for automatic battle playback",()=>{
+ assert.match(battle,/asset\.animationStates\?\.some\?\.\(\(state\)=>state\?\.id===visualState\)/);
+});
+test("single-image monster jump lifecycle is enabled through its deterministic runtime step",()=>{
+ assert.match(battle,/resolveSingleImageMonsterJumpStep\(/);
+ assert.doesNotMatch(battle,/if\s*\(false\)\s*\{\s*const profile = monster\.combatProfile/);
+});
