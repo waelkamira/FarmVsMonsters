@@ -521,7 +521,7 @@ export async function POST(req){
   const upload=form.get("singleImageState_"+singleStateId);
   if(!upload||typeof upload.arrayBuffer!=="function"||!upload.size)continue;
   if(upload.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(upload.type))return NextResponse.json({error:"صور الحالات يجب أن تكون PNG أو WebP حتى 8 MB."},{status:415});
-  const validation=validateCharacterStateAnimation({stateId:singleStateId,path:"/assets/single-image-validation.png",rows:1,columns:1,frameCount:1,fps:1,loop:false});
+  const validation=validateCharacterStateAnimation({stateId:singleStateId,path:"/assets/single-image-validation.png",rows:1,columns:1,frameCount:1,fps:1,loop:false},{allowSingleImage:true});
   if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});
   const imageBytes=Buffer.from(await upload.arrayBuffer()),signature=validateStudioAssetBytes(upload.type,imageBytes);
   if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});
