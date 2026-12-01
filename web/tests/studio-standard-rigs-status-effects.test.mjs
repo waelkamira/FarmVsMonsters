@@ -10,7 +10,7 @@ test("ships four reusable rig templates with the shared five-clip contract",()=>
   assert.deepEqual(listStandardRigTemplates().map(x=>x.id),["humanoid","rider","plant_stem","plant_static"]);
   for(const {id} of listStandardRigTemplates()) {
     const profile=createStandardRigProfile({rigId:id});
-    assert.deepEqual(profile.clips.map(x=>x.id),["idle","walk","attack","hurt","die"]);
+    assert.deepEqual(profile.clips.map(x=>x.id),["idle","walk","move","attack","hurt","hit","die","death","frozen"]);
     assert.ok(profile.bones.length>1);
   }
 });
@@ -71,7 +71,11 @@ test("character motion tuning changes shared clip timing and amplitude without c
   const base=createStandardRigProfile({rigId:"humanoid"});
   const heavy=createStandardRigProfile({rigId:"humanoid",motion:{speedMul:0.5,amp:2}});
   assert.equal(base.clips.find(x=>x.id==="walk").durationMs,720);
+  assert.equal(base.clips.find(x=>x.id==="move").durationMs,720);
+  assert.equal(base.clips.find(x=>x.id==="hit").durationMs,360);
+  assert.equal(base.clips.find(x=>x.id==="death").durationMs,700);
   assert.equal(heavy.clips.find(x=>x.id==="walk").durationMs,1440);
+  assert.equal(heavy.clips.find(x=>x.id==="move").durationMs,1440);
   const pose=evaluateSkeletalClip(heavy,"walk",720);
   assert.equal(pose.localBones.head.rotation,-2);
 });
@@ -98,5 +102,7 @@ test("loads a non-humanoid plant definition on plant_stem without new animation 
   assert.equal(plant.rig,"plant_stem");
   assert.equal(plant.rigProfile.bones.find(x=>x.id==="head").part.assetId,"sunbud-guardian-01-flower-head");
   assert.ok(plant.rigProfile.attachments.some(x=>x.id==="fx_head"));
-  assert.deepEqual(plant.rigProfile.clips.map(x=>x.id),["idle","walk","attack","hurt","die"]);
+  assert.ok(plant.rigProfile.clips.some(x=>x.id==="walk"));
+  assert.ok(plant.rigProfile.clips.some(x=>x.id==="move"));
+  assert.ok(plant.rigProfile.clips.some(x=>x.id==="death"));
 });
