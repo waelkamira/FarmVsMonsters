@@ -27,7 +27,6 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [frameCount, setFrameCount] = useState(9);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [releaseSubmittedKey, setReleaseSubmittedKey] = useState("");
 
   const refresh = useCallback(async (preferredId = "") => {
     const response = await fetch("/api/studio/assets", { cache: "no-store", credentials: "same-origin" });
@@ -116,16 +115,15 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     setBusy(true);
     setMessage("");
     try {
-      const isPublish = operation === "publish";
-      const response = await fetch(isPublish ? "/api/studio/asset-release" : "/api/studio/assets", {
-        method: isPublish ? "POST" : "PATCH",
+      const isPublish = operation === "request-publish";
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify(isPublish ? { id: selected.id } : { id: selected.id, operation })
+        body: JSON.stringify({ id: selected.id, operation })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الإجراء.");
-      if (isPublish) setReleaseSubmittedKey(selected.id + ":" + selected.revision + ":" + selected.updatedAt);
       await refresh(selected.id);
       setMessage(isPublish
         ? (data.message || "تم إرسال الشخصية إلى بوابة النشر والتحقق الآلي.")
@@ -152,7 +150,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
 
   return <main className="fx-standalone" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · CHARACTER ANIMATION & VFX</small><h1>FX Studio</h1><p>ارفع الشخصية، اضبط الإطارات والمؤثرات، اختبرها، ثم أرسلها للنشر. جميع إعدادات FX تحفظ ضمن نسخة الشخصية نفسها.</p></div>
+      <div><small>FARM VS MONSTERS · CHARACTER ANIMATION & VFX</small><h1>FX Studio</h1><p>ارفع الشخصية، اضبط الإطارات والمؤثرات واختبرها. طلب الاعتماد يُحفظ محلياً، والنشر الفعلي لكل التعديلات يتم لاحقاً من مركز الإصدار.</p></div>
       <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
     </header>
 
@@ -198,11 +196,11 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           <FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/>
           <section className="fx-effect-library-step"><div><small>STEP 04 · EFFECT LIBRARY</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)} showCharacterPreview/></section>
           <section className="fx-publish-panel">
-            <div><small>STEP 05</small><h3>الاختبار والنشر</h3><p>تنتقل الشخصية من المسودة إلى الاختبار، ثم تدخل مسار النشر والمراجعة المعتمد في Studio.</p></div>
+            <div><small>STEP 05</small><h3>الاختبار والنشر</h3><p>اختبر الشخصية أولاً، ثم احفظ طلب اعتمادها محلياً. النشر الفعلي لكل التعديلات يتم لاحقاً من مركز الإصدار فقط.</p></div>
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
-              {selected.status === "testing" && releaseSubmittedKey !== (selected.id + ":" + selected.revision + ":" + selected.updatedAt) && <button type="button" disabled={busy} onClick={() => assetAction("publish")}>طلب نشر الشخصية</button>}
-              {selected.status === "testing" && releaseSubmittedKey === (selected.id + ":" + selected.revision + ":" + selected.updatedAt) && <span>تم إرسال طلب النشر إلى بوابة التحقق الآلي.</span>}
+              {selected.status === "testing" && !selected.releaseRequest?.scope && <button type="button" disabled={busy} onClick={() => assetAction("request-publish")}>طلب اعتماد الشخصية محلياً</button>}
+              {selected.status === "testing" && releaseSubmittedKey === (selected.id + ":" + selected.revision + ":" + selected.updatedAt) && <span>تم حفظ طلب الاعتماد محلياً. يمكنك نشر جميع التعديلات لاحقاً من مركز الإصدار.</span>}
               {selected.status === "approved" && <span>طلب النشر قيد المراجعة.</span>}
               {selected.status === "published" && <span className="fx-published-label">هذه الشخصية منشورة بالفعل.</span>}
               {selected.status === "archived" && <span>الشخصية مؤرشفة؛ استعدها من الاستديو الرئيسي.</span>}
