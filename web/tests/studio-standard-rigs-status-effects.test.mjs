@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createStandardRigProfile, createCharacterRigDefinition, listStandardRigTemplates } from "../game/studio/standardRigTemplates.mjs";
 import { createCharacterStatusEffects } from "../game/studio/characterStatusEffects.mjs";
 import { createSkeletalAnimationController } from "../game/studio/animationStateMachine.mjs";
+import { evaluateSkeletalClip } from "../game/studio/skeletalAnimation.mjs";
 
 test("ships four reusable rig templates with the shared five-clip contract",()=>{
   assert.deepEqual(listStandardRigTemplates().map(x=>x.id),["humanoid","rider","plant_stem","plant_static"]);
@@ -51,4 +52,20 @@ test("shock blocks actions and poison emits timed damage without coupling to HP 
   assert.equal(status.update(650).events.length,2);
   assert.equal(status.has("shock"),false);
   assert.equal(status.has("poison"),true);
+});
+
+test("character motion tuning changes shared clip timing and amplitude without changing the template",()=>{
+  const base=createStandardRigProfile({rigId:"humanoid"});
+  const heavy=createStandardRigProfile({rigId:"humanoid",motion:{speedMul:0.5,amp:2}});
+  assert.equal(base.clips.find(x=>x.id==="walk").durationMs,720);
+  assert.equal(heavy.clips.find(x=>x.id==="walk").durationMs,1440);
+  const pose=evaluateSkeletalClip(heavy,"walk",720);
+  assert.equal(pose.localBones.head.rotation,-2);
+});
+test("status damage ticks are not lost when a frame update crosses effect expiry",()=>{
+  const status=createCharacterStatusEffects();
+  status.apply("burn",{durationMs:500,damagePerTick:2,tickMs:250});
+  const result=status.update(900);
+  assert.equal(result.events.length,2);
+  assert.equal(status.has("burn"),false);
 });
