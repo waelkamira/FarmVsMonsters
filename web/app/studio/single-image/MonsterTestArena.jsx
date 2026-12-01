@@ -55,7 +55,8 @@ export default function MonsterTestArena({asset,onAssetUpdated}){
  }
  function send(command){
   const frame=document.getElementById("monster-production-test-frame");
-  frame?.contentWindow?.postMessage({type:"farm-monster-test-command",command},window.location.origin);
+  const actualCommand=command==="projectile-impact"?"projectile":command;
+  frame?.contentWindow?.postMessage({type:"farm-monster-test-command",command:actualCommand},window.location.origin);
  }
  function restart(){
   setObserved({});setMonsterReady(false);setIframeReady(false);setFrameKey(value=>value+1);
