@@ -68,3 +68,6 @@ test("increasing motion intensity increases both movement strength and cadence",
  };
  assert.ok(countDirectionChanges(2)>countDirectionChanges(.5));
 });
+
+
+test("state-specific tuning overrides shared motion defaults for the active preview state",()=>{const motion=createFullSpriteMotionController({archetype:"monster",overrides:{hurt:{duration:300,recoil:6,tilt:8}}});motion.setState("hurt");const shared=motion.update(50);motion.reset();motion.setState("hurt");const specific=motion.update(50,{motionOverride:{duration:300,recoil:24,tilt:32}});assert.ok(specific.x>shared.x);assert.ok(specific.rotation>shared.rotation);});
