@@ -46,6 +46,22 @@ test("validation reports unknown events, bad steps and missing library reference
   assert.equal(result.valid, false);
   assert.ok(result.errors.length >= 5);
   assert.ok(result.errors.some((e) => e.includes("no-such-event")));
+  assert.ok(result.errors.some((e) => e.includes("مؤثر غير موجود")));
+  assert.ok(result.errors.some((e) => e.includes("هجوم غير معرّف")));
+});
+
+test("projectile steps validate against the normalized attack registry", () => {
+  const valid = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", enabled: true }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "spit", atMs: 200 }] } }
+  });
+  assert.equal(valid.valid, true, valid.errors.join("|"));
+  const invalid = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", enabled: true }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "missing", atMs: 200 }] } }
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.some((error) => error.includes("هجوم غير معرّف")));
 });
 
 test("step count and time ranges are bounded", () => {

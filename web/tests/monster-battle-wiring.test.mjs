@@ -41,3 +41,12 @@ test("monster sounds route through playSfx so global mute and volume are respect
 test("catalog entries get a normalized behavior so old monsters without one still load", () => {
   assert.ok(scene.includes("monsterBehavior: normalizeMonsterBehavior(entry.monsterBehavior).behavior"));
 });
+
+
+test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {
+  assert.ok(scene.includes("const authoredMotion=monster.eventMotion"));
+  assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
+  assert.ok(scene.includes("spawnProjectile: (monster, action, context = {})"));
+  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, attack.projectile || null)"));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster,"attack",{target:blocker})'));
+});
