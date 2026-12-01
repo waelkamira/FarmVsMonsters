@@ -3927,7 +3927,7 @@ export default class BattleScene extends Scene {
     const motionState=visualState==="freeze"?"idle":visualState==="hit"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
     const previousState=monster.singleImageMotion.controller.state;
     if(motionState==="attack"&&previousState!=="attack")monster.singleImageMotion.attackElapsed=0;
-    else if(motionState==="attack")monster.singleImageMotion.attackElapsed+=Math.max(0,Number(deltaMs)||0);
+    else if(motionState==="attack")monster.singleImageMotion.attackElapsed+=Math.max(0,Number(deltaMs)||0)*profile.speed;
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const pose=monster.singleImageMotion.controller.update(deltaMs);
     if(!pose||!sprite.active)return;
@@ -3938,22 +3938,23 @@ export default class BattleScene extends Scene {
     }
     const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
     let x=pose.x,y=pose.y,rotation=pose.rotation,sx=pose.sx,sy=pose.sy;
-    if(fxMove){
-      monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0);
+    if(profile.enabled&&fxMove&&((visualState==="idle"&&profile.idle)||(["walk","run"].includes(visualState)&&profile.locomotion))){
+      monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0)*profile.speed;
       const idleAmp=Math.max(0,Math.min(1,Number(fxMove.idleAmp??.25)));
       const speedFactor=Math.max(0,Math.min(1.6,(Number(monster.speed)||0)/Math.max(1,Number(fxMove.refSpeed)||60)));
-      const amplitude=idleAmp+(1-idleAmp)*speedFactor;
+      const amplitude=(idleAmp+(1-idleAmp)*speedFactor)*profile.intensity;
       const offset=moveOffsets(fxMove,monster.singleImageMotion.phase,amplitude);
       x+=offset.x;y+=offset.y;rotation+=offset.r;sx*=offset.sx;sy*=offset.sy;
     }
-    if(motionState==="attack"&&fxAttack?.keys?.length&&fxAttack.durationMs){
-      const attackPose=scalePose(sampleKeys(fxAttack.keys,Math.min(1,monster.singleImageMotion.attackElapsed/fxAttack.durationMs)),fxAttack.power);
+    if(profile.enabled&&profile.attack&&motionState==="attack"&&fxAttack?.keys?.length&&fxAttack.durationMs){
+      const attackPose=scalePose(sampleKeys(fxAttack.keys,Math.min(1,monster.singleImageMotion.attackElapsed/fxAttack.durationMs)),fxAttack.power*profile.intensity);
       x+=attackPose.x;y+=attackPose.y;rotation+=attackPose.r;sx*=attackPose.sx;sy*=attackPose.sy;
     }
     sprite.setPosition(base.x+x*height,base.y+y*height);
     sprite.setRotation(base.rotation+rotation*Math.PI/180);
     sprite.setScale(base.scaleX*sx,base.scaleY*sy);
     sprite.setAlpha?.(pose.alpha);
+    if(motionState==="attack"&&pose.complete){monster.singleImageMotion.controller.setState("attack");monster.singleImageMotion.attackElapsed=0;}
   }
 
   applyFxKitMonsterMotion(monster, deltaMs = 0) {
