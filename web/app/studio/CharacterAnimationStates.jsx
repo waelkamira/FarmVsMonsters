@@ -50,8 +50,8 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function upload(state,file){
   if(!file)return;setBusy(state.id);setMessage("");
   try{
-   const bitmap=await createImageBitmap(file),frameCount=9,grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);bitmap.close();
-   const settings={...state,...(drafts[state.id]||{})},f=new FormData();
+   const settings={...state,...(drafts[state.id]||{})},frameCount=Math.max(1,Math.min(24,Number(settings.frameCount)||9)),bitmap=await createImageBitmap(file),grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);bitmap.close();
+   const f=new FormData();
    f.set("id",asset.id);f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
    const r=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:f}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر حفظ الحالة.");
    onSaved?.(d.asset);setPreviewId(state.id);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
@@ -71,7 +71,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
     if(!["image/png","image/webp"].includes(file.type))throw Error("ملف «"+file.name+"» يجب أن يكون PNG أو WebP.");
     used.add(state.id);
     const bitmap=await createImageBitmap(file);
-    const frameCount=9,grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);
+    const frameCount=Math.max(1,Math.min(24,Number(state.frameCount)||9)),grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);
     bitmap.close();
     uploads.push({state,file,grid,frameCount});
    }
@@ -89,7 +89,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function saveSettings(){
   setBusy("settings");setMessage("");
   try{
-   const payload=rows.map(s=>({id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),loop:s.loop??defaultLoop(s.id)}));
+   const payload=rows.map(s=>({id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),frameCount:Math.max(1,Math.min(24,Number(s.frameCount)||9)),loop:s.loop??defaultLoop(s.id)}));
    const r=await fetch("/api/studio/character-states",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,states:payload})}),d=await r.json();
    if(!r.ok)throw Error(d.error||"تعذر حفظ إعدادات الحركات.");
    onSaved?.(d.asset);setExtra([]);setDrafts({});setMessage("تم حفظ إعدادات الحركات وربطها بإصدار الشخصية "+(d.asset?.revision||"الجديد")+".");
@@ -125,6 +125,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
     <div className="studio-animation-state-actions">
      <label className="studio-animation-upload">إضافة / استبدال Sprite Sheet<input type="file" accept="image/png,image/webp" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";upload(s,f)}}/></label>
      <label className="studio-animation-setting">سرعة الحركة (FPS)<input type="number" min="1" max="30" value={s.fps??10} disabled={!!busy} onChange={e=>updateDraft(s.id,{fps:Math.max(1,Math.min(30,Number(e.target.value)||1))})}/></label>
+     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={!!busy} onChange={e=>updateDraft(s.id,{frameCount:Math.max(1,Math.min(24,Number(e.target.value)||1))})}/></label>
      <label className="studio-animation-loop"><input type="checkbox" checked={s.loop??defaultLoop(s.id)} disabled={!!busy} onChange={e=>updateDraft(s.id,{loop:e.target.checked})}/> تكرار مستمر</label>
      {(s.path||s.custom)&&<button type="button" className="studio-animation-delete" disabled={!!busy} onClick={()=>s.path?remove(s):setExtra(v=>v.filter(x=>x.id!==s.id))}>حذف الحالة</button>}
     </div>
