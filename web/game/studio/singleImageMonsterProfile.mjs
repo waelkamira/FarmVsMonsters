@@ -65,7 +65,7 @@ export function createSingleImageMonsterProfile(input = {}) {
   }
 
   return Object.freeze({
-    version: 1,
+    version: 2,
     enabled: profile.enabled !== false,
     mode: "single-image",
     templateId,
@@ -78,7 +78,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     hurt: profile.hurt !== false,
     death: profile.death !== false,
     spawn: profile.spawn !== false,
-    jump: profile.jump !== false,
+    jump: Number(profile.version) >= 2 && profile.jump === true,
     states: Object.freeze(enabledStates),
     motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
     stateMotionOverrides: Object.freeze(stateMotionOverrides),

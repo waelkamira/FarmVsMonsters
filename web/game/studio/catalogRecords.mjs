@@ -1,3 +1,4 @@
+import { createSingleImageMonsterProfile } from "./singleImageMonsterProfile.mjs";
 function rigPartFrameCount(part) {
   if (!part?.spriteSheet) return 1;
   const capacity = Math.max(1, Number(part.rows || 1) * Number(part.columns || 1));
@@ -76,7 +77,7 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     projectileImpactAnchor: asset.projectileImpactAnchor || null,
     stateAnimations: asset.stateAnimations || {},
     animationStates: Array.isArray(asset.animationStates) ? asset.animationStates : [],
-    singleImageProfile: asset.singleImageProfile || null
+    singleImageProfile: asset.singleImageProfile ? createSingleImageMonsterProfile(asset.singleImageProfile) : null
   };
   return asset.type === "monster"
     ? { ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat, projectile: unifiedProjectileFor(asset) }

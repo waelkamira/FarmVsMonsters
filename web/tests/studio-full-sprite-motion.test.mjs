@@ -68,3 +68,9 @@ test("increasing motion intensity increases both movement strength and cadence",
  };
  assert.ok(countDirectionChanges(2)>countDirectionChanges(.5));
 });
+
+
+test("state-specific tuning overrides shared motion defaults for the active preview state",()=>{const motion=createFullSpriteMotionController({archetype:"monster",overrides:{hurt:{duration:300,recoil:6,tilt:8}}});motion.setState("hurt");const shared=motion.update(50);motion.reset();motion.setState("hurt");const specific=motion.update(50,{motionOverride:{duration:300,recoil:24,tilt:32}});assert.ok(specific.x>shared.x);assert.ok(specific.rotation>shared.rotation);});
+
+
+test("a disabled individual state returns a neutral pose without disabling other states",()=>{const motion=createFullSpriteMotionController({archetype:"monster"});motion.setState("hurt");const pose=motion.update(50,{enabled:false,motionOverride:{recoil:30,tilt:40}});assert.equal(pose.x,0);assert.equal(pose.rotation,0);assert.equal(pose.sx,1);assert.equal(pose.sy,1);});

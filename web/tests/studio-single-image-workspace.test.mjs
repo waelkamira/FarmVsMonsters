@@ -38,7 +38,7 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/projectileFile/);
 });
 test("single-image profile and one-frame status images are included in published monster catalog records",()=>{
- assert.match(catalog,/singleImageProfile: asset\.singleImageProfile \|\| null/);
+ assert.match(catalog,/singleImageProfile: asset\.singleImageProfile \? createSingleImageMonsterProfile\(asset\.singleImageProfile\) : null/);
  assert.match(states,/allowSingleImage = false/);
  assert.match(states,/SINGLE_IMAGE_ONLY_STATE_IDS/);
 });
@@ -81,5 +81,11 @@ test("single-image save does not submit an empty custom projectile path and stat
  assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
  assert.match(page,/stateMotionOverrides\?\.\[state\]/);
  assert.match(page,/stateMotionOverrides:\{\.\.\.\(current\.stateMotionOverrides\|\|\{\}\)/);
+ assert.match(page,/const libraryRecord=\{\.\.\.saved,previewUrl:saved\.path/);
+ assert.match(page,/motionOverride:profile\.stateMotionOverrides\?\.\[activeState\]/);
+ assert.match(battle,/motionOverride:profile\.stateMotionOverrides\?\.\[visualState\]/);
  assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
 });
+
+
+test("catalog records migrate legacy single-image monster jump defaults to grounded movement",async()=>{const {createStudioCatalogRecord}=await import("../game/studio/catalogRecords.mjs");const record=createStudioCatalogRecord({id:"legacy-single",type:"monster",name:"Legacy",path:"/legacy.png",singleImageProfile:{version:1,mode:"single-image",jump:true}});assert.equal(record.singleImageProfile.jump,false);assert.equal(record.singleImageProfile.version,2);});
