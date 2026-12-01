@@ -29,7 +29,7 @@ function fingerprint(asset) {
     id: asset?.id, type: asset?.type, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, fxProfile: asset?.fxProfile,
-    combat: asset?.combat, monsterProfile: asset?.monsterProfile, flipX: asset?.flipX,
+    combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
     effects: asset?.effects, effectAnchors: asset?.effectAnchors,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
   };
