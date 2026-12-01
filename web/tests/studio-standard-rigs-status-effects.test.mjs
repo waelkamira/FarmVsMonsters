@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createStandardRigProfile, createCharacterRigDefinition, listStandardRigTemplates } from "../game/studio/standardRigTemplates.mjs";
+import { createCharacterStatusEffects } from "../game/studio/characterStatusEffects.mjs";
+import { createSkeletalAnimationController } from "../game/studio/animationStateMachine.mjs";
+
+test("ships four reusable rig templates with the shared five-clip contract",()=>{
+  assert.deepEqual(listStandardRigTemplates().map(x=>x.id),["humanoid","rider","plant_stem","plant_static"]);
+  for(const {id} of listStandardRigTemplates()) {
+    const profile=createStandardRigProfile({rigId:id});
+    assert.deepEqual(profile.clips.map(x=>x.id),["idle","walk","attack","hurt","die"]);
+    assert.ok(profile.bones.length>1);
+  }
+});
+test("standard humanoid maps art parts to stable bones and exposes equipment/FX anchors",()=>{
+  const character=createCharacterRigDefinition({id:"test-ogre",rig:"humanoid",parts:{head:"ogre-head",torso:"ogre-body",hand_front:{assetId:"axe",frame:0}}});
+  assert.equal(character.rigProfile.bones.find(x=>x.id==="head").part.assetId,"ogre-head");
+  assert.ok(character.rigProfile.attachments.some(x=>x.id==="hand_front"));
+  assert.ok(character.rigProfile.attachments.some(x=>x.id==="fx_head"));
+  const animator=createSkeletalAnimationController(character.rigProfile,"idle");
+  assert.equal(animator.setState("walk"),true);
+  assert.equal(animator.update(100).clipId,"walk");
+});
+test("rejects unknown rig templates and unknown attachment overrides",()=>{
+  assert.throws(()=>createStandardRigProfile({rigId:"winged-beast"}),/Unknown standard rig/);
+  assert.throws(()=>createCharacterRigDefinition({id:"x",attachments:{unknown:{x:1}}}),/Unknown standard attachment/);
+});
+test("status effects have deterministic stacking, cancellation, expiry and movement rules",()=>{
+  const events=[];
+  const status=createCharacterStatusEffects({onEvent:event=>events.push(event)});
+  status.apply("slow",{durationMs:3000,intensity:2});
+  status.apply("slow",{durationMs:1000,intensity:1});
+  assert.equal(status.getMovementMultiplier(),0.7);
+  status.apply("freeze",{durationMs:2000});
+  assert.equal(status.getMovementMultiplier(),0);
+  status.apply("burn",{durationMs:1000,damagePerTick:4,tickMs:250});
+  assert.equal(status.has("freeze"),false);
+  assert.equal(status.has("burn"),true);
+  const step=status.update(500);
+  assert.equal(step.events.length,2);
+  assert.equal(status.has("burn"),true);
+  status.update(600);
+  assert.equal(status.has("burn"),false);
+  assert.ok(events.some(x=>x.reason==="melted_by_burn"));
+});
+test("shock blocks actions and poison emits timed damage without coupling to HP storage",()=>{
+  const status=createCharacterStatusEffects();
+  status.apply("shock",{durationMs:400});
+  status.apply("poison",{durationMs:1200,damagePerTick:3,tickMs:300});
+  assert.equal(status.isAttackBlocked(),true);
+  assert.equal(status.update(650).events.length,2);
+  assert.equal(status.has("shock"),false);
+  assert.equal(status.has("poison"),true);
+});
