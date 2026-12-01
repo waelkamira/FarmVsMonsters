@@ -231,11 +231,12 @@ test("Studio uploads multiple named character states in one atomic character rev
   assert.match(panel, /uploadBatch\(files\)/);
   assert.match(panel, /batchStates/);
   assert.match(panel, /form\.append\("file:"\+item\.state\.id/);
-  assert.match(panel, /frameCount=9,grid=inferSpriteGrid/);
+  assert.match(panel, /frameCount=9,grid=inferExactSpriteGrid/);
   assert.match(route, /batchRaw=f\.get\("batchStates"\)/);
   assert.match(route, /batch\.length>12/);
   assert.match(route, /totalBytes>32\*1024\*1024/);
   assert.match(route, /writeFiles:uploads\.map/);
   assert.match(route, /createStudioAssetRevision/);
   assert.match(route, /writeLocalRegistryAtomically/);
+  assert.match(route, /previous revision references them/);
 });
