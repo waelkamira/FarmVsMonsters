@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SKELETAL_EASES, SKELETAL_EVENT_TYPES, collectSkeletalClipEvents, createSkeletalRigProfile, evaluateSkeletalClip, snapSkeletalKeyframeTime } from "../../../game/studio/skeletalAnimation.mjs";
 import * as Rig from "../../../game/studio/rigEditorModel.mjs";
+import { createStandardRigProfile, listStandardRigTemplates } from "../../../game/studio/standardRigTemplates.mjs";
 import { appendExistingCombat } from "../assetFormData.js";
 import PartCutter from "./PartCutter.jsx";
 import "./rig-editor.css";
@@ -39,6 +40,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const [imageVersion, setImageVersion] = useState(0);
   const [cutting, setCutting] = useState(false);
   const [presetId, setPresetId] = useState(Rig.RIG_PRESETS[0].id);
+  const [rigTemplateId, setRigTemplateId] = useState("humanoid");
   const [amplitude, setAmplitude] = useState(1);
   const [eventType, setEventType] = useState("fire");
   const [lastEvent, setLastEvent] = useState("");
@@ -52,6 +54,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const draft = history.present;
 
   const owner = useMemo(() => registry.find((asset) => asset.id === assetId && ["plant", "monster"].includes(asset.type)) || null, [registry, assetId]);
+  useEffect(() => { setRigTemplateId(owner?.type === "plant" ? "plant_stem" : "humanoid"); }, [owner?.id]);
   const characters = useMemo(() => registry.filter((asset) => ["plant", "monster"].includes(asset.type)), [registry]);
   const activeOwnerInfo = ownerInfo?.ownerId === owner?.id ? ownerInfo : null;
   const partAssets = useMemo(() => registry.filter((asset) => ["item", "plant", "monster", "effect"].includes(asset.type) && asset.path && asset.status !== "archived" && asset.id !== assetId), [registry, assetId]);
@@ -361,6 +364,21 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       commit(next); setSelectedBone(boneId); setMessage("تمت إضافة الجزء. حرّكه إلى مكانه بأداة التحريك.");
     } catch (error) { setMessage(error.message || "تعذر رفع الجزء."); } finally { setBusy(false); }
   }
+  function startFromStandardTemplate() {
+    if (!owner) return;
+    try {
+      const profile=createStandardRigProfile({
+        rigId:rigTemplateId,
+        canvas:{width:activeOwnerInfo?.frameWidth||256,height:activeOwnerInfo?.frameHeight||256}
+      });
+      const next=Rig.cloneDraft(profile);
+      setHistory({past:[],present:next,future:[]});
+      setSavedJson("");
+      setClipId("idle");setSelectedBone("root");setTime(0);setPlaying(false);setSelectedKey(null);setMode("setup");
+      setMessage("تم إنشاء هيكل "+rigTemplateId+" القياسي. اختر العظام واربط بها الأجزاء المقصوصة من مكتبة الشخصية.");
+    } catch(error) { setMessage(error.message||"تعذر إنشاء الهيكل القياسي."); }
+  }
+
   async function startFromWholeImage() {
     if (!activeOwnerInfo) return;
     setBusy(true); setMessage("جارٍ تجهيز الهيكل من الصورة كاملة…");
@@ -492,7 +510,9 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       <h2>ابدأ الهيكل</h2>
       <p>{owner ? "«" + (owner.name || owner.id) + "» ليس له هيكل بعد." : "اختر شخصية."} أسرع طريقة: ابدأ بالصورة كاملة كجزء واحد وطبّق حركات جاهزة، ثم اقتطع أجزاء أدق لاحقاً.</p>
       <div className="rig-row">
-        <button type="button" className="rig-primary" disabled={!activeOwnerInfo || busy} onClick={startFromWholeImage}>ابدأ من الصورة كاملة</button>
+        <label>قالب الهيكل القياسي<select value={rigTemplateId} onChange={(event)=>setRigTemplateId(event.target.value)}>{listStandardRigTemplates().map((template)=><option key={template.id} value={template.id}>{template.id} · {template.boneCount} عظمة</option>)}</select></label>
+        <button type="button" className="rig-primary" disabled={!owner || busy} onClick={startFromStandardTemplate}>إنشاء هيكل قياسي</button>
+        <button type="button" disabled={!activeOwnerInfo || busy} onClick={startFromWholeImage}>ابدأ من الصورة كاملة</button>
         <button type="button" disabled={!activeOwnerInfo || busy} onClick={() => setCutting(true)}>اقتطع الجزء الأول</button>
         <label className="rig-file">رفع جزء جاهز (PNG)<input type="file" accept="image/png,image/webp" disabled={busy || !owner} onChange={(event) => { addUploadedPart(event.target.files?.[0]); event.target.value = ""; }} /></label>
       </div>
@@ -511,6 +531,11 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
           {selectedBoneData.parentId !== null && <label>الأب<select value={selectedBoneData.parentId} onChange={(event) => { if (!Rig.getBone(draft, selectedBone) || window.confirm("تغيير الأب يمسح مفاتيح هذه العظمة. المتابعة؟")) mutate((current) => Rig.setBoneParent(current, selectedBone, event.target.value)); }}>{draft.bones.filter((bone) => bone.id !== selectedBone && !descendants(selectedBone).has(bone.id)).map((bone) => <option key={bone.id} value={bone.id}>{bone.name || bone.id}</option>)}</select></label>}
           {selectedBoneData.parentId !== null && <div className="rig-row"><button type="button" onClick={() => mutate((current) => Rig.moveBoneOrder(current, selectedBone, -1))}>▲ خلف</button><button type="button" onClick={() => mutate((current) => Rig.moveBoneOrder(current, selectedBone, 1))}>▼ أمام</button><button type="button" onClick={() => { if (window.confirm("حذف العظمة؟ يُنقل أبناؤها إلى أبيها.")) { mutate((current) => Rig.removeBone(current, selectedBone)); setSelectedBone(rootId); } }}>حذف</button></div>}
           <div className="rig-nums">{numberField("X", "x")}{numberField("Y", "y")}{numberField("دوران°", "rotation", 1)}{numberField("حجم X", "scaleX", .05)}{numberField("حجم Y", "scaleY", .05)}</div>
+          <label>صورة هذا الجزء<select value={selectedBoneData.part?.assetId||""} onChange={(event)=>{
+            const assetId=event.target.value;
+            const size=partSizes[assetId];
+            mutate((current)=>Rig.updateBone(current,selectedBone,{part:assetId?{assetId,frame:0}:null,pivot:size?{x:size.width/2,y:size.height/2}:{x:0,y:0}}));
+          }}><option value="">بدون صورة</option>{partAssets.map((asset)=><option key={asset.id} value={asset.id}>{asset.name||asset.id}</option>)}</select></label>
           {selectedBoneData.part && <div className="rig-row"><button type="button" onClick={() => { const size = bonePartSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: size.height / 2 })); }}>المحور: المركز</button><button type="button" onClick={() => { const size = bonePartSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: size.height })); }}>المحور: القاعدة</button><button type="button" onClick={() => { const size = bonePartSizes[selectedBone]; if (size) mutate((current) => Rig.setPivotKeepImage(current, selectedBone, { x: size.width / 2, y: 0 })); }}>المحور: الأعلى</button></div>}
           <div className="rig-row"><button type="button" disabled={!bonePartSizes[selectedBone]} onClick={() => { const size = bonePartSizes[selectedBone]; mutate((current) => Rig.setHitbox(current, { id: selectedBone, boneId: selectedBone, x: size.width / 2 - selectedBoneData.pivot.x, y: size.height / 2 - selectedBoneData.pivot.y, width: size.width, height: size.height, kind: "hurt" })); }}>إنشاء Hitbox للجزء</button><label className="rig-check"><input type="checkbox" checked={showHitboxes} onChange={(event) => setShowHitboxes(event.target.checked)} /> إظهار</label></div>
         </div>}
