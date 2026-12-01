@@ -19,7 +19,19 @@ export const MONSTER_STAGES = Object.freeze([
 ]);
 
 /** Scenarios that must all pass in the test arena before "passed-test". */
-export const REQUIRED_TEST_SCENARIOS = Object.freeze(["idle", "walk", "attack", "hurt", "death"]);
+export const REQUIRED_TEST_SCENARIOS = Object.freeze(["idle", "walk", "run", "attack", "hurt", "death"]);
+
+export function getRequiredMonsterTestScenarios(config = {}) {
+  const required = [...REQUIRED_TEST_SCENARIOS];
+  const profile = config.singleImageProfile || {};
+  const behavior = config.monsterBehavior || config.behavior || {};
+  if (profile.jump === true) required.push("jump");
+  if ((behavior.attacks || []).some((attack) => attack?.enabled !== false && attack?.kind === "projectile")) required.push("projectile");
+  for (const [eventId, event] of Object.entries(behavior.events || {})) {
+    if (eventId.startsWith("status-") && event?.enabled !== false && Array.isArray(event.steps) && event.steps.length) required.push(eventId);
+  }
+  return Object.freeze([...new Set(required)]);
+}
 
 const TRANSITIONS = Object.freeze({
   draft: ["preparing"],
@@ -132,7 +144,8 @@ export function createMonsterLifecycle(input = {}, { legacyStatus } = {}) {
  */
 export function createTestRecord({ config, results, now = new Date().toISOString() }) {
   const source = results && typeof results === "object" ? results : {};
-  const scenarios = REQUIRED_TEST_SCENARIOS.map((id) => {
+  const requiredScenarios = getRequiredMonsterTestScenarios(config);
+  const scenarios = requiredScenarios.map((id) => {
     const value = source[id];
     const ok = value === true || (value && typeof value === "object" && value.ok === true);
     return { id, ok };
@@ -140,6 +153,7 @@ export function createTestRecord({ config, results, now = new Date().toISOString
   return Object.freeze({
     configHash: computeMonsterConfigHash(config),
     testedAt: now,
+    requiredScenarios,
     scenarios: Object.freeze(scenarios),
     passed: scenarios.every((entry) => entry.ok)
   });
@@ -148,7 +162,7 @@ export function createTestRecord({ config, results, now = new Date().toISOString
 export function isTestRecordValidFor(record, config) {
   return Boolean(
     record && record.passed === true &&
-    REQUIRED_TEST_SCENARIOS.every((id) => record.scenarios?.some((entry) => entry.id === id && entry.ok === true)) &&
+    getRequiredMonsterTestScenarios(config).every((id) => record.scenarios?.some((entry) => entry.id === id && entry.ok === true)) &&
     record.configHash === computeMonsterConfigHash(config)
   );
 }
