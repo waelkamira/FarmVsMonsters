@@ -352,8 +352,24 @@ export default class BattleScene extends Scene {
         const command = event.data.command;
         const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
         if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); this.recordStudioMonsterTestScenario(monster, "idle"); }
-        else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); this.recordStudioMonsterTestScenario(monster, "walk"); }
-        else if (command === "attack") { monster.attackCooldown = 0; this.emitMonsterEvent(monster, "attack", { target: this.testArenaTarget }); }
+        else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); }
+        else if (command === "attack" && this.testArenaTarget?.view?.active) {
+          const target = this.testArenaTarget;
+          const targetPoint = this.gridCellCenter(target.col, monster.row);
+          const targetLanePoint = this.worldToLane(targetPoint);
+          target.row = monster.row;
+          target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
+          target.view.setPosition(targetPoint.x, targetPoint.y);
+          const rangedAttack = monster.studioMonster?.combat?.mode === "projectile" && monster.studioMonster?.combat?.projectile?.path;
+          const configuredAttack = (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.id === "primary" && attack.enabled !== false);
+          const attackRange = Math.max(24, Number(configuredAttack?.projectile?.range) || Number(monster.combatProfile?.attackRange) || 170);
+          const biteReach = Math.max(24, Number(monster.combatProfile?.biteReach) || 92);
+          monster.localX = target.localX + (rangedAttack ? attackRange - 12 : biteReach + 8);
+          const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
+          monster.x = monsterPoint.x; monster.y = monsterPoint.y;
+          monster.view.setPosition(monsterPoint.x, monsterPoint.y);
+          monster.isEating = false; monster.attackCooldown = 0; monster.speed = baseSpeed;
+        }
         else if (command === "hurt") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08)));
         else if (command === "death") this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1));
       };
