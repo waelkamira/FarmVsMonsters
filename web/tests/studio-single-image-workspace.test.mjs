@@ -63,3 +63,15 @@ test("single-image monster jump lifecycle is enabled through its deterministic r
  assert.match(battle,/resolveSingleImageMonsterJumpStep\(/);
  assert.doesNotMatch(battle,/if\s*\(false\)\s*\{\s*const profile = monster\.combatProfile/);
 });
+
+test("single-image state controls are selected from the preview and saved as per-state motion overrides",()=>{
+ assert.match(page,/StateMotionControls state=\{previewState\}/);
+ assert.match(page,/LIVE STATE CONTROLS/);
+ assert.match(page,/MOTION_STATE_UI/);
+ assert.match(page,/motionOverrides/);
+});
+test("new single-image monsters are verified in the Studio registry and prepared for the in-game test monster library",()=>{
+ assert.match(page,/refreshed\.some\(asset=>asset\.id===savedId\)/);
+ assert.match(page,/operation:"prepare-test"/);
+ assert.match(page,/مكتبة اختبار الوحوش/);
+});
