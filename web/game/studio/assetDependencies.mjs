@@ -59,20 +59,21 @@ function declaredDependencies(asset, byId) {
       : { ...normalizedRelation(asset, { id: String(fxProjectile.assetId), relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: String(fxProjectile.assetId), targetType: expectedType, resolved: false });
   }
   const projectile = asset?.combat?.projectile;
+  const expectedCombatProjectileType = asset?.type === "monster" ? "monsterProjectile" : "plantProjectile";
   if (projectile && (projectile.id || projectile.path)) {
     const projectileId = projectile.id ? String(projectile.id) : "";
     const target = projectileId ? byId.get(projectileId) : null;
     if (projectile.managed === true) {
-      const validTarget = target?.type === "plantProjectile" && target.id !== asset.id ? target : null;
+      const validTarget = target?.type === expectedCombatProjectileType && target.id !== asset.id ? target : null;
       dependencies.push(validTarget
         ? { ...normalizedRelation(asset, { id: validTarget.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: validTarget.name || validTarget.id, targetType: validTarget.type, path: normalizePath(projectile.path || validTarget.path), resolved: true }
-        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: "plantProjectile", path: normalizePath(projectile.path), resolved: false });
+        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: expectedCombatProjectileType, path: normalizePath(projectile.path), resolved: false });
     } else if (projectile.managed === false) {
-      dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", managedWithOwner: true });
+      dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     } else {
-      dependencies.push(target?.type === "plantProjectile" && target.id !== asset.id
+      dependencies.push(target?.type === expectedCombatProjectileType && target.id !== asset.id
         ? { ...normalizedRelation(asset, { id: target.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
-        : { ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", managedWithOwner: true });
+        : { ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     }
   }
   for (const bone of asList(asset?.rigProfile?.bones)) {
@@ -125,7 +126,7 @@ function collectFileUses(assets) {
       }
       const projectile = snapshot.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
-      const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === "plantProjectile");
+      const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile"));
       if (!managed) add(asset, "projectile", projectile?.path);
     }
   }
