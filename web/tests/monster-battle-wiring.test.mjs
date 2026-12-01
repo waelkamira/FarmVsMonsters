@@ -62,3 +62,9 @@ test("the embedded arena records only scenarios observed through live BattleScen
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt-heavy")'));
   assert.ok(scene.includes('this.emitMonsterEvent(shot.monster, "projectile-impact"'));
 });
+
+
+test("test arena target is added only after BattleScene initializes its plant and monster collections", () => {
+  assert.ok(scene.indexOf("this.plants = [];") < scene.indexOf("this.plants.push(this.testArenaTarget)"));
+  assert.ok(scene.indexOf("this.monsters = [];") < scene.indexOf("this.plants.push(this.testArenaTarget)"));
+});

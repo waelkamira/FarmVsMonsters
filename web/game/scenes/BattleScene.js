@@ -313,18 +313,6 @@ export default class BattleScene extends Scene {
     ).reduce((sum, count) => sum + count, 0);
     this.stagePlantRosterConfigured = true;
     this.stagePlantEntries = (this.stageEncounterConfig?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false);
-    if (this.studioMonsterTestId) {
-      const targetPoint = this.gridCellCenter(5, 2);
-      const targetView = this.add.container(targetPoint.x, targetPoint.y).setDepth(10 + targetPoint.y / 1000);
-      const targetArt = this.add.graphics();
-      targetArt.fillStyle(0x5d9d4b, 1); targetArt.fillRoundedRect(-22, -24, 44, 58, 14);
-      targetArt.fillStyle(0xe4c36e, 1); targetArt.fillCircle(0, -22, 23);
-      targetArt.lineStyle(4, 0x315b31, 1); targetArt.strokeRoundedRect(-22, -24, 44, 58, 14);
-      targetView.add(targetArt);
-      const lanePoint = this.worldToLane(targetPoint);
-      this.testArenaTarget = { id: "studio-monster-test-target", type: "test-dummy", col: 5, row: 2, x: targetPoint.x, y: targetPoint.y, localX: lanePoint.localX, hp: 100000, maxHp: 100000, alive: true, view: targetView };
-      this.plants.push(this.testArenaTarget);
-    }
     // Keep every battle VFX subsystem on the same hardware-aware quality budget.
     this.graphicsQuality = detectEffectQuality(this);
     this.vfxManager = new VFXManager(this, {
@@ -666,6 +654,18 @@ export default class BattleScene extends Scene {
     this.monsters = [];
     this.projectiles = [];
     this.monsterProjectiles = [];
+    if (this.studioMonsterTestId) {
+      const targetPoint = this.gridCellCenter(5, 2);
+      const targetView = this.add.container(targetPoint.x, targetPoint.y).setDepth(10 + targetPoint.y / 1000);
+      const targetArt = this.add.graphics();
+      targetArt.fillStyle(0x5d9d4b, 1); targetArt.fillRoundedRect(-22, -24, 44, 58, 14);
+      targetArt.fillStyle(0xe4c36e, 1); targetArt.fillCircle(0, -22, 23);
+      targetArt.lineStyle(4, 0x315b31, 1); targetArt.strokeRoundedRect(-22, -24, 44, 58, 14);
+      targetView.add(targetArt);
+      const lanePoint = this.worldToLane(targetPoint);
+      this.testArenaTarget = { id: "studio-monster-test-target", type: "test-dummy", col: 5, row: 2, x: targetPoint.x, y: targetPoint.y, localX: lanePoint.localX, hp: 1000000000, maxHp: 1000000000, alive: true, view: targetView };
+      this.plants.push(this.testArenaTarget);
+    }
     this.energyPickups = [];
     this.nextEnergyPickupId = 1;
     this.sfxCooldowns = new Map();
