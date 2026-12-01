@@ -51,3 +51,13 @@ test("authored motion overrides drive the single-image controller and projectile
   assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, attack.projectile || null)"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster,"attack",{target:blocker})'));
 });
+
+test("the embedded arena records only scenarios observed through live BattleScene transitions", () => {
+  assert.ok(scene.includes("getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile"));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "jump")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "land")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "run")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "spawn")'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt-heavy")'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "projectile-impact"'));
+});

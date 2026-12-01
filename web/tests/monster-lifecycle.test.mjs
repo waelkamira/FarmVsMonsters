@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   MONSTER_STAGES, REQUIRED_TEST_SCENARIOS, MonsterLifecycleError, legacyStatusForStage,
   migrateLegacyStatusToStage, canTransition, computeMonsterConfigHash, createMonsterLifecycle,
-  createTestRecord, isTestRecordValidFor, transitionMonsterStage, applyConfigChange, attachTestRecord
+  createTestRecord, isTestRecordValidFor, transitionMonsterStage, applyConfigChange, attachTestRecord, getRequiredMonsterTestScenarios
 } from "../game/studio/monsterLifecycle.mjs";
 
 const config = { motion: { idle: { speed: 1 } }, sounds: [] };
@@ -92,4 +92,39 @@ test("ready-to-publish cannot be reached with a forged record for other settings
   const lc = advanceToReadyToTest();
   const forged = { passed: true, configHash: "0".repeat(14), scenarios: REQUIRED_TEST_SCENARIOS.map((id) => ({ id, ok: true })) };
   assert.throws(() => transitionMonsterStage(attachTestRecord(lc, forged), "passed-test", { config }), { code: "TEST_RECORD_REQUIRED" });
+});
+
+
+test("configured monster events expand the required live-arena scenarios in executable order", () => {
+  const config = {
+    singleImageProfile: { jump: true },
+    monsterBehavior: {
+      attacks: [{ id: "primary", kind: "projectile", enabled: true }],
+      events: {
+        spawn: { enabled: true, steps: [{ kind: "motion" }] },
+        run: { enabled: true, steps: [{ kind: "motion" }] },
+        land: { enabled: true, steps: [{ kind: "motion" }] },
+        "projectile-impact": { enabled: true, steps: [{ kind: "fx" }] },
+        "hurt-heavy": { enabled: true, steps: [{ kind: "fx" }] },
+        explosion: { enabled: true, steps: [{ kind: "fx" }] },
+        "status-burn": { enabled: true, steps: [{ kind: "fx" }] }
+      }
+    }
+  };
+  const required = getRequiredMonsterTestScenarios(config);
+  assert.deepEqual(required, ["idle", "walk", "spawn", "run", "jump", "land", "attack", "projectile", "projectile-impact", "hurt", "hurt-heavy", "explosion", "status-burn", "death"]);
+  const results = Object.fromEntries(required.map((id) => [id, true]));
+  const record = createTestRecord({ config, results });
+  assert.equal(record.passed, true);
+  assert.deepEqual(record.requiredScenarios, required);
+  assert.equal(createTestRecord({ config, results: { ...results, "projectile-impact": false } }).passed, false);
+});
+
+test("jump and landing are not mandatory when the single-image jump option is disabled", () => {
+  const required = getRequiredMonsterTestScenarios({
+    singleImageProfile: { jump: false },
+    monsterBehavior: { events: { land: { enabled: true, steps: [{ kind: "motion" }] } } }
+  });
+  assert.equal(required.includes("jump"), false);
+  assert.equal(required.includes("land"), false);
 });

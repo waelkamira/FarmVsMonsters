@@ -171,6 +171,14 @@ export function auditStudioAssetRegistry(input) {
           errors.push("الهجوم " + attack.label + " يطلب قذيفة لكن لم تُربط قذيفة صالحة بالوحش.");
         }
       }
+      const jumpEvent = normalizedBehavior.behavior.events?.jump;
+      const landEvent = normalizedBehavior.behavior.events?.land;
+      if (jumpEvent?.enabled !== false && jumpEvent?.steps?.length && asset.singleImageProfile?.jump !== true) {
+        errors.push("حدث القفز مضبوط في Timeline لكن خيار القفز الاختياري معطّل في إعدادات الحركة.");
+      }
+      if (landEvent?.enabled !== false && landEvent?.steps?.length && asset.singleImageProfile?.jump !== true) {
+        errors.push("حدث الهبوط لا يمكن اختباره لأن القفز معطّل.");
+      }
       const production = asset.monsterProductionProfile;
       if (production) {
         const config = { path: asset.path, singleImageProfile: asset.singleImageProfile || null, monsterProfile: asset.monsterProfile || null, combat: asset.combat || null, monsterBehavior: behavior, stateAnimations: asset.stateAnimations || {}, fxProfile: asset.fxProfile || null };
