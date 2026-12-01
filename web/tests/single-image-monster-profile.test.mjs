@@ -22,3 +22,10 @@ test("custom state IDs are accepted only for single-image uploads", () => {
   assert.equal(validateCharacterStateAnimation(input, { allowSingleImage: true }).valid, true);
   assert.equal(validateCharacterStateAnimation(input).valid, false);
 });
+
+test("single-image profiles retain per-state intensity and jump enable settings",()=>{
+ const profile=createSingleImageMonsterProfile({jump:false,motionOverrides:{attack:{intensity:9},hurt:{intensity:1.4}}});
+ assert.equal(profile.jump,false);
+ assert.equal(profile.motionOverrides.attack.intensity,2.5);
+ assert.equal(profile.motionOverrides.hurt.intensity,1.4);
+});
