@@ -52,6 +52,7 @@ export function createFullSpriteMotionController(options={}) {
     const p=statePreset(preset,state,custom);
     const intensity=profile.intensity;
     const t=p.duration?clamp(elapsed/p.duration,0,1):0;
+    if(!profile.enabled){elapsed+=dt;return Object.freeze({state,elapsedMs:elapsed,progress:t,x:0,y:0,rotation:0,sx:1,sy:1,alpha:1,complete:Boolean(p.duration&&elapsed>=p.duration),deltaMs:lastDelta});}
     let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
     const moving=state==="walk"||state==="run";
     if(state==="idle"&&profile.idle){
