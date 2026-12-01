@@ -296,3 +296,20 @@ test("readiness rejects invalid projectile impact anchor coordinates", () => {
   assert.equal(report.blocked, 1);
   assert.ok(report.assets[0].errors.some((message) => message.includes("نقطة وصول المقذوف")));
 });
+
+
+test("readiness validates a monster combat profile against its dedicated monster projectile asset", () => {
+  const monster = validMonster({
+    combat: createStudioPlantCombatProfile({
+      behavior: "projectile",
+      projectile: { id: "cave-shot", filename: "cave-shot.png", path: "/assets/projectiles/monsters/cave-shot.png", managed: true }
+    })
+  });
+  const projectile = validProjectile({
+    id: "cave-shot", name: "Cave Shot", type: "monsterProjectile",
+    path: "/assets/projectiles/monsters/cave-shot.png"
+  });
+  const report = auditStudioAssetRegistry([monster, projectile]);
+  assert.equal(report.blocked, 0);
+  assert.equal(report.ready, 2);
+});

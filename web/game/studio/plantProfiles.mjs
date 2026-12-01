@@ -29,7 +29,7 @@ function boundedNumber(value, field, fallback) {
   const numeric = Number(value ?? fallback);
   const [min, max] = LIMITS[field];
   if (!Number.isFinite(numeric) || numeric < min || numeric > max) {
-    throw new RangeError(`Invalid plant setting: ${field} must be between ${min} and ${max}.`);
+    throw new RangeError(`Invalid character combat setting: ${field} must be between ${min} and ${max}.`);
   }
   return Math.round(numeric);
 }
@@ -66,10 +66,10 @@ export function createStudioPlantCombatProfile({
 } = {}) {
   const mode = behavior;
   if (mode !== "projectile" && !Object.hasOwn(STUDIO_PLANT_BEHAVIORS, mode)) {
-    throw new RangeError("Choose a supported attack or defense behavior for this plant.");
+    throw new RangeError("Choose a supported attack or defense behavior for this character.");
   }
   if (mode === "projectile" && (!projectile?.path || !projectile?.id)) {
-    throw new RangeError("A projectile plant must have an associated projectile asset.");
+    throw new RangeError("A projectile character must have an associated projectile asset.");
   }
   const projectileFrameCount = Number(projectile?.frameCount ?? 1);
   const projectileRows = Number(projectile?.rows ?? 1);
@@ -103,7 +103,7 @@ export function createStudioPlantCombatProfile({
     range: boundedNumber(range, "range", 180),
     projectileSpeed: boundedNumber(projectileSpeed, "projectileSpeed", 280),
     projectileHeight: boundedNumber(projectileHeight, "projectileHeight", 0),
-    projectileEffectColor: (() => { const color = String(projectileEffectColor ?? "#ffc247").trim().toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(color)) throw new RangeError("Invalid plant setting: projectileEffectColor must be a six-digit hex color."); return color; })(),
+    projectileEffectColor: (() => { const color = String(projectileEffectColor ?? "#ffc247").trim().toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(color)) throw new RangeError("Invalid character combat setting: projectileEffectColor must be a six-digit hex color."); return color; })(),
     projectileRotation: boundedNumber(projectileRotation, "projectileRotation", 0),
     projectileRotationMode: (() => { const value = String(projectileRotationMode || "auto"); if (!["fixed","auto","keyframed"].includes(value)) throw new RangeError("Invalid projectile rotation mode."); return value; })(),
     projectileRotationOffset: boundedNumber(projectileRotationOffset, "projectileRotationOffset", 0),

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { buildAssetDependencyReport, getAssetDependents } from "../game/studio/assetDependencies.mjs";
 import { getAssetReleasePaths } from "../game/studio/assetDeletion.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const routeSource = readFileSync(path.join(here, "../app/api/studio/assets/route.js"), "utf8");
@@ -163,6 +164,7 @@ test("plant projectile references resolve to a managed projectile asset and bloc
   assert.match(routeSource, /getAssetDependents/);
   assert.match(routeSource, /managed:true/);
   assert.match(routeSource, /managed:false/);
+  assert.match(catalogRecordsSource, /monsterProfile: asset\.monsterProfile, combat: asset\.combat/);
   assert.match(routeSource, /managed:old\.assets\.some/);
 });
 
@@ -239,7 +241,7 @@ test("testing catalogs include the referenced rig bitmap assets", () => {
 test("rigged projectile assets require the standard muzzle attachment", () => {
   assert.match(routeSource, /rigProfile\.attachments\.some\(item=>item\.id==="muzzle"\)/);
   assert.match(routeSource, /نقطة تثبيت باسم muzzle/);
-  assert.match(routeSource, /النبتة ذات الهيكل تحتاج نقطة تثبيت باسم muzzle/);
+  assert.match(routeSource, /الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle/);
 });
 
 
@@ -328,4 +330,29 @@ test("historical revisions keep their files and managed dependencies alive", () 
   ];
   const report = buildAssetDependencyReport(assets, "old-shot");
   assert.deepEqual(report.dependents.map((item) => item.assetId), ["owner"]);
+});
+
+
+test("monster combat projectile dependencies resolve only against the monster projectile library", () => {
+  const assets = [
+    { id: "cave-scout", type: "monster", path: "/assets/monsters/cave-scout.png", combat: { projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png", managed: true } } },
+    { id: "cave-shot", type: "monsterProjectile", name: "Cave Shot", path: "/assets/projectiles/monsters/cave-shot.png", status: "draft" },
+    { id: "plant-shot", type: "plantProjectile", path: "/assets/projectiles/plants/plant-shot.png" }
+  ];
+  const report = buildAssetDependencyReport(assets, "cave-shot");
+  assert.deepEqual(report.dependents.map((item) => item.assetId), ["cave-scout"]);
+  assert.equal(report.canArchive, false);
+  assert.equal(buildAssetDependencyReport(assets, "plant-shot").dependents.length, 0);
+});
+
+
+test("published monster catalog retains its complete combat profile for release review", () => {
+  const record = createStudioCatalogRecord({
+    id: "cave-scout", type: "monster", name: "Cave Scout", path: "/assets/monsters/cave-scout.png",
+    monsterProfile: { baseArchetype: "standard" },
+    combat: { mode: "projectile", hp: 220, damage: 35, projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png" } }
+  });
+  assert.equal(record.combat.mode, "projectile");
+  assert.equal(record.combat.hp, 220);
+  assert.equal(record.combat.projectile.id, "cave-shot");
 });

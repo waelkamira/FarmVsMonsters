@@ -53,15 +53,15 @@ test("Studio plant editor follows the name, code, plant image, plant attributes,
     "المعرّف البرمجي",
     '(type==="plant"||type==="monster")&&<label className="studio-drop" data-testid="studio-character-sprite-upload"',
     "عدد الإطارات",
-    "سلوك النبتة في اللعبة",
-    "حجم النبتة (%)",
-    "صورة القذيفة",
+    'سلوك {type==="monster"?"الوحش":"النبتة"} في المعركة',
+    'حجم {type==="monster"?"الوحش":"النبتة"} (%)',
+    'صورة قذيفة {type==="monster"?"الوحش":"النبتة"}',
     "عدد إطارات القذيفة",
-    "إعدادات القذيفة"
+    'إعدادات قذيفة {type==="monster"?"الوحش":"النبتة"}'
   ].map((label) => form.indexOf(label));
   assert.ok(order.every((index) => index >= 0), "all plant and projectile sections should be present");
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "plant form sections should appear in the requested order");
-  assert.match(page, /\{type!=="plant"&&<label className="studio-drop">/);
+  assert.match(page, /\{type!=="plant"&&type!=="monster"&&<label className="studio-drop">/);
   assert.match(page, /type==="monster"\?"اختر Sprite Sheet الوحش للرفع"/);
 });
 

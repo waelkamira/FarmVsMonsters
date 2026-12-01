@@ -85,27 +85,27 @@ export function auditStudioAssetRegistry(input) {
         Number(asset.rows) < 1 || Number(asset.columns) < 1 || frameCount > 100)) {
       errors.push("شبكة Sprite Sheet غير صالحة؛ يجب أن يكون مجموع الإطارات بين 1 و100.");
     }
-    if (type === "plant") {
+    if (type === "plant" || type === "monster") {
       const combat = asset.combat || {};
       const validation = validateStudioPlantCombatProfile({
         ...combat,
         behavior: combat.mode,
         projectile: combat.projectile || null
       });
-      if (!validation.valid) validation.errors.forEach((message) => errors.push("إعدادات النبتة: " + message));
-      if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك النبتة لا يطلق مقذوفات.");
+      if (!validation.valid) validation.errors.forEach((message) => errors.push((type === "monster" ? "إعدادات الوحش: " : "إعدادات النبتة: ") + message));
+      if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك الشخصية لا يطلق مقذوفات.");
       if (combat.projectile && !safeAssetPath(combat.projectile.path)) errors.push("مسار القذيفة المرتبطة غير صالح أو غير آمن.");
       if (combat.projectile?.managed === true) {
-        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && candidate.type === "plantProjectile");
+        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && candidate.type === (type === "monster" ? "monsterProjectile" : "plantProjectile"));
         if (!linked) errors.push("القذيفة المُدارة المرتبطة غير موجودة في مكتبة الأصول.");
         else if (linked.status === "archived") errors.push("القذيفة المرتبطة مؤرشفة ولا يمكن استخدامها.");
         else if (!safeAssetPath(linked.path)) errors.push("مسار أصل القذيفة المُدارة غير صالح أو غير آمن.");
-        else if (linked.path !== combat.projectile.path) errors.push("مسار القذيفة المحفوظ في النبتة لا يطابق مسار أصل القذيفة الحالي.");
+        else if (linked.path !== combat.projectile.path) errors.push("مسار القذيفة المحفوظ في الشخصية لا يطابق مسار أصل القذيفة الحالي.");
       }
     }
-    if (asset?.rigProfile && type === "plant" && asset.combat?.mode === "projectile" &&
+    if (asset?.rigProfile && (type === "plant" || type === "monster") && asset.combat?.mode === "projectile" &&
         (!Array.isArray(asset.rigProfile.attachments) || !asset.rigProfile.attachments.some((attachment) => attachment?.id === "muzzle"))) {
-      errors.push("النبتة الهيكلية التي تطلق قذيفة تحتاج نقطة تثبيت باسم muzzle.");
+      errors.push("الشخصية الهيكلية التي تطلق قذيفة تحتاج نقطة تثبيت باسم muzzle.");
     }
     if (asset?.rigProfile && (!Array.isArray(asset.rigProfile.bones) || !asset.rigProfile.bones.some((bone) => bone?.part))) {
       errors.push("يجب أن يحتوي الهيكل على صورة جزء واحدة على الأقل.");

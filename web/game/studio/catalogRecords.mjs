@@ -53,6 +53,6 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     animationStates: Array.isArray(asset.animationStates) ? asset.animationStates : []
   };
   return asset.type === "monster"
-    ? { ...common, ...animation, monsterProfile: asset.monsterProfile }
+    ? { ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat }
     : { ...common, ...animation, combat: asset.combat };
 }
