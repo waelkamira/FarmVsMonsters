@@ -59,5 +59,5 @@ test("the embedded arena records only scenarios observed through live BattleScen
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "run")'));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "spawn")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt-heavy")'));
-  assert.ok(scene.includes('this.emitMonsterEvent(monster, "projectile-impact"'));
+  assert.ok(scene.includes('this.emitMonsterEvent(shot.monster, "projectile-impact"'));
 });
