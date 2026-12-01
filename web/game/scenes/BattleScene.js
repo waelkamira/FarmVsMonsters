@@ -3868,7 +3868,8 @@ export default class BattleScene extends Scene {
     if (!textureKey || !this.textures.exists(textureKey)) return false;
 
     if (this.anims.exists(animationKey)) {
-      if (currentAnimationKey !== animationKey || !currentPlaying) {
+      const completedHitHold = resolvedState === "hit" && requestedState !== "hit" && now < hitUntil && currentAnimationKey === animationKey && !currentPlaying;
+      if (currentAnimationKey !== animationKey || (!currentPlaying && !completedHitHold)) {
         sprite.play(animationKey);
       }
     } else {
