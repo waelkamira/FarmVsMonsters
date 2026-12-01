@@ -40,7 +40,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const [imageVersion, setImageVersion] = useState(0);
   const [cutting, setCutting] = useState(false);
   const [presetId, setPresetId] = useState(Rig.RIG_PRESETS[0].id);
-  const [rigTemplateId, setRigTemplateId] = useState("humanoid");
+  const [rigTemplateSelection, setRigTemplateSelection] = useState({});
   const [amplitude, setAmplitude] = useState(1);
   const [eventType, setEventType] = useState("fire");
   const [lastEvent, setLastEvent] = useState("");
@@ -54,9 +54,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
   const draft = history.present;
 
   const owner = useMemo(() => registry.find((asset) => asset.id === assetId && ["plant", "monster"].includes(asset.type)) || null, [registry, assetId]);
-  // The selected template follows the active asset type; this is derived UI state, not an effect.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setRigTemplateId(owner?.type === "plant" ? "plant_stem" : "humanoid"); }, [owner?.id, owner?.type]);
+  const rigTemplateId = rigTemplateSelection[assetId] || (owner?.type === "plant" ? "plant_stem" : "humanoid");
   const characters = useMemo(() => registry.filter((asset) => ["plant", "monster"].includes(asset.type)), [registry]);
   const activeOwnerInfo = ownerInfo?.ownerId === owner?.id ? ownerInfo : null;
   const partAssets = useMemo(() => registry.filter((asset) => ["item", "plant", "monster", "effect"].includes(asset.type) && asset.path && asset.status !== "archived" && asset.id !== assetId), [registry, assetId]);
@@ -217,8 +215,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       const parent = bone.parentId ? pose.bones[bone.parentId] : null;
       if (parent) { context.strokeStyle = "rgba(120,200,255,.5)"; context.beginPath(); context.moveTo(origin.x + parent.x * zoom, origin.y + parent.y * zoom); context.lineTo(origin.x + t.x * zoom, origin.y + t.y * zoom); context.stroke(); }
       context.fillStyle = bone.id === selectedBone ? "#ffd24a" : "rgba(120,200,255,.9)";
-      context.beginPath(); context.arc(origin.x + t.x * zoom, origin.y + t.y * zoom, bone.id === selectedBone ? 5 : 3, 0, Math.PI * 2); context.fill();
-    }
+      context.beginPath(); context.arc(origin.x + t.x * zoom, origin.y + t.y * zoom, bone.id === selectedBone ? 5 : 3, 0, Math.PI * 2); context.fill();    }
     // selected part outline    const selected = Rig.getBone(draft, selectedBone); const size = bonePartSizes[selectedBone]; const st = pose.bones[selectedBone];
     if (selected?.part && size && st) {
       context.save();
@@ -437,8 +434,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       for (const [id, preset] of plan) {
         if (!Rig.getClip(next, id)) next = Rig.addClip(next, { id, name: id }).draft;
         const target = Rig.getClip(next, id);
-        if (target.tracks.length === 0) next = Rig.applyPreset(next, id, preset, tops, { amplitude: 1 });
-      }      return next;
+        if (target.tracks.length === 0) next = Rig.applyPreset(next, id, preset, tops, { amplitude: 1 });      }      return next;
     });
     setMessage("تمت إضافة الحركات القياسية idle / move / attack / hit / death (يستخدمها المحرك بهذه الأسماء). عدّلها كما تشاء.");
   }
@@ -525,7 +521,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       <h2>ابدأ الهيكل</h2>
       <p>{owner ? "«" + (owner.name || owner.id) + "» ليس له هيكل بعد." : "اختر شخصية."} أسرع طريقة: ابدأ بالصورة كاملة كجزء واحد وطبّق حركات جاهزة، ثم اقتطع أجزاء أدق لاحقاً.</p>
       <div className="rig-row">
-        <label>قالب الهيكل القياسي<select value={rigTemplateId} onChange={(event)=>setRigTemplateId(event.target.value)}>{listStandardRigTemplates().map((template)=><option key={template.id} value={template.id}>{template.id} · {template.boneCount} عظمة</option>)}</select></label>
+        <label>قالب الهيكل القياسي<select value={rigTemplateId} onChange={(event)=>setRigTemplateSelection((current)=>({...current,[assetId]:event.target.value}))}>{listStandardRigTemplates().map((template)=><option key={template.id} value={template.id}>{template.id} · {template.boneCount} عظمة</option>)}</select></label>
         <button type="button" className="rig-primary" disabled={!owner || busy} onClick={startFromStandardTemplate}>إنشاء هيكل قياسي</button>
         <button type="button" disabled={!activeOwnerInfo || busy} onClick={startFromWholeImage}>ابدأ من الصورة كاملة</button>
         <button type="button" disabled={!activeOwnerInfo || busy} onClick={() => setCutting(true)}>اقتطع الجزء الأول</button>
