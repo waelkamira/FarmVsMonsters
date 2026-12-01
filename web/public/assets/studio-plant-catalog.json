@@ -41,6 +41,7 @@
         }
       },
       "rigProfile": null,
+      "fxProfile": null,
       "rigParts": [],
       "flipX": false,
       "effects": [

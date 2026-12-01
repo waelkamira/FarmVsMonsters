@@ -355,6 +355,5875 @@
         "stun-stars",
         "stone-shatter"
       ]
+    },
+    {
+      "id": "monster-2-level-1",
+      "type": "monster",
+      "name": "monster-2-level-1",
+      "filename": "monster-2-level-1.png",
+      "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-11-30T23:49:36.253Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T19:45:19.272Z",
+      "updatedAt": "2026-12-01T00:21:25.653Z",
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "flipX": false,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 12,
+          "loop": false
+        }
+      },
+      "rigProfile": null,
+      "revision": 30,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-11-30T19:45:19.272Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 2,
+          "savedAt": "2026-11-30T20:37:58.126Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 10,
+                "bob": 0.022,
+                "tilt": 3.2,
+                "squash": 0.045,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:37:58.126Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 3,
+          "savedAt": "2026-11-30T20:38:17.640Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 6.5,
+                "bob": 0.022,
+                "tilt": 3.2,
+                "squash": 0.045,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:17.640Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 4,
+          "savedAt": "2026-11-30T20:38:20.633Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.022,
+                "tilt": 3.2,
+                "squash": 0.045,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:20.633Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 5,
+          "savedAt": "2026-11-30T20:38:25.757Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0,
+                "tilt": 3.2,
+                "squash": 0.045,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:25.757Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 6,
+          "savedAt": "2026-11-30T20:38:28.984Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.045,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:28.984Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 7,
+          "savedAt": "2026-11-30T20:38:30.951Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.012,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:30.951Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 8,
+          "savedAt": "2026-11-30T20:38:33.275Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.018,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:33.275Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 9,
+          "savedAt": "2026-11-30T20:38:34.503Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:34.503Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 10,
+          "savedAt": "2026-11-30T20:38:51.442Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": null,
+                "ay": 1,
+                "front": false,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:51.442Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 11,
+          "savedAt": "2026-11-30T20:38:59.002Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.013,
+                "ay": 0.598,
+                "front": false,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:38:59.002Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 12,
+          "savedAt": "2026-11-30T20:39:04.229Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.013,
+                "ay": 0.598,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:04.229Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 13,
+          "savedAt": "2026-11-30T20:39:06.963Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.013,
+                "ay": 0.598,
+                "front": true,
+                "reverse": false
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:06.963Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 14,
+          "savedAt": "2026-11-30T20:39:08.451Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.32,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.013,
+                "ay": 0.598,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:08.451Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 15,
+          "savedAt": "2026-11-30T20:39:21.531Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.86,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.013,
+                "ay": 0.598,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:21.531Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 16,
+          "savedAt": "2026-11-30T20:39:23.315Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.013,
+                "ay": 0.598,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:23.315Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 17,
+          "savedAt": "2026-11-30T20:39:27.390Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 0.42,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:27.390Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 18,
+          "savedAt": "2026-11-30T20:39:35.237Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 18,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:35.237Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 19,
+          "savedAt": "2026-11-30T20:39:57.192Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  260,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:39:57.192Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 20,
+          "savedAt": "2026-11-30T20:40:08.863Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  1540,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:08.863Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 21,
+          "savedAt": "2026-11-30T20:40:12.111Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  690,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:12.111Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 22,
+          "savedAt": "2026-11-30T20:40:12.865Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  670,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:12.865Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 23,
+          "savedAt": "2026-11-30T20:40:14.265Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 2.1,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:14.265Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 24,
+          "savedAt": "2026-11-30T20:40:19.854Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 5,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:19.854Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 25,
+          "savedAt": "2026-11-30T20:40:21.474Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 1,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:21.474Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 26,
+          "savedAt": "2026-11-30T20:40:23.686Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 1.3,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:23.686Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 27,
+          "savedAt": "2026-11-30T20:40:24.498Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 1.4,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:24.498Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 28,
+          "savedAt": "2026-11-30T23:46:54.501Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 1.4,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "swing",
+                "role": "melee",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "none",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": null,
+                "arc": null,
+                "speed": 0.55,
+                "trail": {
+                  "enabled": false,
+                  "rate": 30,
+                  "color": "#ffffff",
+                  "size": [
+                    0.015,
+                    0.035
+                  ],
+                  "life": [
+                    200,
+                    420
+                  ],
+                  "alpha": [
+                    0.6,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 12,
+                  "color": "#c4a27a",
+                  "size": [
+                    0.035,
+                    0.075
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "speed": 0.7
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null
+            },
+            "updatedAt": "2026-11-30T20:40:24.498Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 29,
+          "savedAt": "2026-11-30T23:47:35.777Z",
+          "id": "monster-2-level-1",
+          "type": "monster",
+          "name": "monster-2-level-1",
+          "filename": "monster-2-level-1.png",
+          "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "move": {
+                "speed": 3.5,
+                "bob": 0.002,
+                "tilt": 3.2,
+                "squash": 0.02,
+                "stretch": 0.018,
+                "lean": 2.2,
+                "shake": 0.15,
+                "idleAmp": 0.18,
+                "refSpeed": 72,
+                "startSquash": 0.12,
+                "stopSquash": 0.08,
+                "fireSquash": 0.1,
+                "stepShake": 0
+              },
+              "dust": {
+                "enabled": true,
+                "rate": 60,
+                "stepBurst": 2,
+                "size": [
+                  0.045,
+                  0.09
+                ],
+                "grow": 1.4,
+                "life": [
+                  410,
+                  560
+                ],
+                "color": "#b69a73",
+                "colorVar": 0.08,
+                "alpha": [
+                  0.58,
+                  0
+                ],
+                "spread": 0.98,
+                "drift": 1.5,
+                "rise": 0.09,
+                "ax": 0.562,
+                "ay": 0.951,
+                "front": true,
+                "reverse": true
+              },
+              "smoke": {
+                "enabled": false,
+                "rate": 7,
+                "idleFactor": 0.35,
+                "color": "#e6e6e6",
+                "colorVar": 0.15,
+                "alpha": [
+                  0.55,
+                  0
+                ],
+                "size": [
+                  0.04,
+                  0.08
+                ],
+                "grow": 3,
+                "life": [
+                  700,
+                  1300
+                ],
+                "rise": 0.25,
+                "drift": 0.25,
+                "wobble": 0.05,
+                "jitter": 0.04,
+                "behind": true,
+                "reverse": false,
+                "emitters": [
+                  {
+                    "x": 0.12,
+                    "y": 0.82
+                  }
+                ]
+              },
+              "attack": {
+                "preset": "lob",
+                "role": "ranged",
+                "power": 1,
+                "durScale": 1,
+                "shake": 0.006
+              },
+              "muzzleFx": {
+                "enabled": false,
+                "type": "puff",
+                "count": 6,
+                "color": "#ffe9a8",
+                "size": [
+                  0.03,
+                  0.06
+                ],
+                "life": [
+                  200,
+                  420
+                ],
+                "speed": 0.6,
+                "smoke": false
+              },
+              "projectile": {
+                "source": "sheet",
+                "frame": null,
+                "custom": null,
+                "scale": 1,
+                "spin": 3,
+                "arc": 0.34,
+                "speed": 0.48,
+                "trail": {
+                  "enabled": true,
+                  "rate": 34,
+                  "color": "#ff5a24",
+                  "size": [
+                    0.025,
+                    0.06
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "alpha": [
+                    0.72,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 22,
+                  "color": "#ff5a24",
+                  "size": [
+                    0.04,
+                    0.11
+                  ],
+                  "life": [
+                    260,
+                    560
+                  ],
+                  "speed": 1
+                }
+              },
+              "hit": {
+                "flashColor": "#ff746d",
+                "flash": 110,
+                "shake": 0.014,
+                "knockback": 1.15,
+                "deathPuff": 16,
+                "deathColor": "#d9d2c8"
+              },
+              "muzzle": null,
+              "projectileAttachment": {
+                "assetId": "fx-monster-incendiary-shell",
+                "presetId": "incendiary-shell",
+                "anchor": {
+                  "x": 0.74,
+                  "y": 0.42
+                },
+                "scale": 1,
+                "effects": [
+                  "muzzle-flare",
+                  "burn"
+                ],
+                "kind": "monsterProjectile"
+              }
+            },
+            "updatedAt": "2026-11-30T23:47:35.777Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          },
+          "effects": [
+            "muzzle-flare",
+            "burn"
+          ]
+        }
+      ],
+      "fxProfile": {
+        "version": 1,
+        "profile": {
+          "move": {
+            "speed": 3.5,
+            "bob": 0.002,
+            "tilt": 3.2,
+            "squash": 0.02,
+            "stretch": 0.018,
+            "lean": 2.2,
+            "shake": 0.15,
+            "idleAmp": 0.18,
+            "refSpeed": 72,
+            "startSquash": 0.12,
+            "stopSquash": 0.08,
+            "fireSquash": 0.1,
+            "stepShake": 0
+          },
+          "dust": {
+            "enabled": true,
+            "rate": 60,
+            "stepBurst": 2,
+            "size": [
+              0.045,
+              0.09
+            ],
+            "grow": 1.4,
+            "life": [
+              410,
+              560
+            ],
+            "color": "#b69a73",
+            "colorVar": 0.08,
+            "alpha": [
+              0.58,
+              0
+            ],
+            "spread": 0.98,
+            "drift": 1.5,
+            "rise": 0.09,
+            "ax": 0.562,
+            "ay": 0.951,
+            "front": true,
+            "reverse": true
+          },
+          "smoke": {
+            "enabled": false,
+            "rate": 7,
+            "idleFactor": 0.35,
+            "color": "#e6e6e6",
+            "colorVar": 0.15,
+            "alpha": [
+              0.55,
+              0
+            ],
+            "size": [
+              0.04,
+              0.08
+            ],
+            "grow": 3,
+            "life": [
+              700,
+              1300
+            ],
+            "rise": 0.25,
+            "drift": 0.25,
+            "wobble": 0.05,
+            "jitter": 0.04,
+            "behind": true,
+            "reverse": false,
+            "emitters": [
+              {
+                "x": 0.12,
+                "y": 0.82
+              }
+            ]
+          },
+          "attack": {
+            "preset": "lob",
+            "role": "ranged",
+            "power": 1,
+            "durScale": 1,
+            "shake": 0.006
+          },
+          "muzzleFx": {
+            "enabled": false,
+            "type": "puff",
+            "count": 6,
+            "color": "#ffe9a8",
+            "size": [
+              0.03,
+              0.06
+            ],
+            "life": [
+              200,
+              420
+            ],
+            "speed": 0.6,
+            "smoke": false
+          },
+          "projectile": {
+            "source": "sheet",
+            "frame": null,
+            "custom": null,
+            "scale": 1,
+            "spin": 3,
+            "arc": 0.34,
+            "speed": 0.48,
+            "trail": {
+              "enabled": true,
+              "rate": 34,
+              "color": "#ff5a24",
+              "size": [
+                0.025,
+                0.06
+              ],
+              "life": [
+                220,
+                420
+              ],
+              "alpha": [
+                0.72,
+                0
+              ]
+            },
+            "impact": {
+              "enabled": true,
+              "type": "puff",
+              "count": 22,
+              "color": "#ff5a24",
+              "size": [
+                0.04,
+                0.11
+              ],
+              "life": [
+                260,
+                560
+              ],
+              "speed": 1
+            }
+          },
+          "hit": {
+            "flashColor": "#ff746d",
+            "flash": 110,
+            "shake": 0.014,
+            "knockback": 1.15,
+            "deathPuff": 16,
+            "deathColor": "#d9d2c8"
+          },
+          "muzzle": null,
+          "projectileAttachment": {
+            "assetId": "fx-monster-incendiary-shell",
+            "presetId": "incendiary-shell",
+            "anchor": {
+              "x": 0.74,
+              "y": 0.42
+            },
+            "scale": 1,
+            "effects": [
+              "muzzle-flare",
+              "burn"
+            ],
+            "kind": "monsterProjectile"
+          }
+        },
+        "updatedAt": "2026-11-30T23:47:35.777Z"
+      },
+      "effects": [
+        "muzzle-flare",
+        "burn"
+      ],
+      "effectAnchors": {
+        "muzzle-flare": {
+          "x": 0.09585876091329996,
+          "y": 0.2904614595826017
+        },
+        "burn": {
+          "x": 0.5,
+          "y": 0.16
+        },
+        "stun-stars": {
+          "x": 0.5,
+          "y": 0.16
+        }
+      }
+    },
+    {
+      "id": "fx-monster-incendiary-shell",
+      "type": "monsterProjectile",
+      "name": "قذيفة حارقة",
+      "filename": "fx-monster-incendiary-shell.png",
+      "path": "/assets/projectiles/monsters/fx-monster-incendiary-shell-c1e5f49abbe984436677572e80661e08cb111b68e9a3250b102e186acb0b51db.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": false,
+      "status": "draft",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T23:47:35.630Z",
+      "updatedAt": "2026-11-30T23:47:35.630Z",
+      "flipX": false,
+      "revision": 1,
+      "versions": []
     }
   ],
   "deletedAssetIds": []
