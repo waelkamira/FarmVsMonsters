@@ -164,7 +164,7 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
   assert.match(scene, /applyHitPointsDamage\(/);
   assert.match(scene, /monster\.attackCooldown = bite\.cooldownMs/);
   assert.match(scene, /plant\.cooldown = advanceCooldown\(/);
-  assert.match(scene, /resolveMonsterMovementEffectsStep\(/);
+  assert.match(scene, /resolveSingleImageMonsterJumpStep\(/);
   assert.match(scene, /resolveBiteAttack\(/);
 });
 
