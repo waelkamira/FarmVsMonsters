@@ -1,10 +1,18 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {inferSpriteGrid} from "../../game/studio/spriteSheetGrid.mjs";
 
 const BASE={monster:[["walk","المشي"],["run","الركض"],["jump","القفز"],["idle","الخمول"],["attack","الهجوم"],["hit","الإصابة"],["death","الموت"]],plant:[["idle","الخمول"],["attack","الهجوم"],["hit","الإصابة"],["death","الموت"]]};
 const slug=s=>String(s||"state").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"custom-state";
 const defaultLoop=id=>["walk","run","idle"].includes(id);
+function inferExactSpriteGrid(width,height,frameCount){
+ let best={rows:1,columns:frameCount,score:Infinity};
+ for(let rows=1;rows<=frameCount;rows++){
+  if(frameCount%rows!==0)continue;
+  const columns=frameCount/rows,aspect=(width/columns)/(height/rows),score=Math.abs(Math.log(aspect));
+  if(score<best.score)best={rows,columns,score};
+ }
+ return {rows:best.rows,columns:best.columns};
+}
 
 function AnimationPreview({state,playing}){
  const canvasRef=useRef(null);
@@ -42,7 +50,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
  async function upload(state,file){
   if(!file)return;setBusy(state.id);setMessage("");
   try{
-   const bitmap=await createImageBitmap(file),frameCount=9,grid=inferSpriteGrid(bitmap.width,bitmap.height,frameCount);bitmap.close();
+   const bitmap=await createImageBitmap(file),frameCount=9,grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);bitmap.close();
    const settings={...state,...(drafts[state.id]||{})},f=new FormData();
    f.set("id",asset.id);f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
    const r=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:f}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر حفظ الحالة.");
@@ -63,7 +71,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
     if(!["image/png","image/webp"].includes(file.type))throw Error("ملف «"+file.name+"» يجب أن يكون PNG أو WebP.");
     used.add(state.id);
     const bitmap=await createImageBitmap(file);
-    const frameCount=9,grid=inferSpriteGrid(bitmap.width,bitmap.height,frameCount);
+    const frameCount=9,grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);
     bitmap.close();
     uploads.push({state,file,grid,frameCount});
    }
