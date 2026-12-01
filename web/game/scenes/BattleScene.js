@@ -3903,10 +3903,12 @@ export default class BattleScene extends Scene {
     const asset=monster?.studioMonster,profile=asset?.singleImageProfile;
     const sprite=monster?.monster01Sprite||monster?.view?.list?.find((child)=>child?.active&&child.getData?.("studioMonsterSprite"));
     if(!profile?.enabled||!sprite?.active)return;
-    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn].join(":");
+    const fxMove=asset.fxProfile?.profile?.move||null;
+    const fxAttack=resolveFxKitAttackRuntime(asset.fxProfile?.profile);
+    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
     if(!monster.singleImageMotion||monster.singleImageMotion.signature!==signature){
       monster.singleImageMotion?.controller?.destroy?.();
-      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile}) ,sprite,base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
+      monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack}}),sprite,phase:0,attackElapsed:0,base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
     }
     const now=Number(this.time?.now)||0;
     let visualState="";
@@ -3923,6 +3925,9 @@ export default class BattleScene extends Scene {
       this.playStudioAnimationState(monster.view,asset,"monster",visualState==="run"?"run":visualState);
     }
     const motionState=visualState==="freeze"?"idle":visualState==="hit"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
+    const previousState=monster.singleImageMotion.controller.state;
+    if(motionState==="attack"&&previousState!=="attack")monster.singleImageMotion.attackElapsed=0;
+    else if(motionState==="attack")monster.singleImageMotion.attackElapsed+=Math.max(0,Number(deltaMs)||0);
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const pose=monster.singleImageMotion.controller.update(deltaMs);
     if(!pose||!sprite.active)return;
@@ -3932,9 +3937,22 @@ export default class BattleScene extends Scene {
       sprite.setData("studioAnimationState","");
     }
     const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
-    sprite.setPosition(base.x+pose.x*height,base.y+pose.y*height);
-    sprite.setRotation(base.rotation+pose.rotation*Math.PI/180);
-    sprite.setScale(base.scaleX*pose.sx,base.scaleY*pose.sy);
+    let x=pose.x,y=pose.y,rotation=pose.rotation,sx=pose.sx,sy=pose.sy;
+    if(fxMove){
+      monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0);
+      const idleAmp=Math.max(0,Math.min(1,Number(fxMove.idleAmp??.25)));
+      const speedFactor=Math.max(0,Math.min(1.6,(Number(monster.speed)||0)/Math.max(1,Number(fxMove.refSpeed)||60)));
+      const amplitude=idleAmp+(1-idleAmp)*speedFactor;
+      const offset=moveOffsets(fxMove,monster.singleImageMotion.phase,amplitude);
+      x+=offset.x;y+=offset.y;rotation+=offset.r;sx*=offset.sx;sy*=offset.sy;
+    }
+    if(motionState==="attack"&&fxAttack?.keys?.length&&fxAttack.durationMs){
+      const attackPose=scalePose(sampleKeys(fxAttack.keys,Math.min(1,monster.singleImageMotion.attackElapsed/fxAttack.durationMs)),fxAttack.power);
+      x+=attackPose.x;y+=attackPose.y;rotation+=attackPose.r;sx*=attackPose.sx;sy*=attackPose.sy;
+    }
+    sprite.setPosition(base.x+x*height,base.y+y*height);
+    sprite.setRotation(base.rotation+rotation*Math.PI/180);
+    sprite.setScale(base.scaleX*sx,base.scaleY*sy);
     sprite.setAlpha?.(pose.alpha);
   }
 
