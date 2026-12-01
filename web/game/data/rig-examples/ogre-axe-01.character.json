@@ -2,7 +2,7 @@
   "id": "ogre-axe-01",
   "rig": "humanoid",
   "parts": {
-    "head": "ogre-axe-01-head",
+    "head": { "assetId": "ogre-axe-01-head", "pivot": { "x": 48, "y": 82 } },
     "torso": "ogre-axe-01-torso",
     "arm_front": "ogre-axe-01-arm-front",
     "forearm_front": "ogre-axe-01-forearm-front",
@@ -18,7 +18,8 @@
       "assetId": "stone-axe-01",
       "x": 8,
       "y": 4,
-      "rotation": -12
+      "rotation": -12,
+      "pivot": { "x": 20, "y": 8 }
     },
     "head_top": {
       "assetId": "straw-hat-01"
