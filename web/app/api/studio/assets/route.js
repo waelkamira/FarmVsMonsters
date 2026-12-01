@@ -401,6 +401,14 @@ export async function POST(req){
   if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
+ let singleImageProfile=null;
+ if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
+  try{
+   const rawSingleImageProfile=String(form.get("singleImageProfile")||"");
+   singleImageProfile=createSingleImageMonsterProfile(rawSingleImageProfile?JSON.parse(rawSingleImageProfile):existing?.singleImageProfile||{});
+  }catch(error){return NextResponse.json({error:error.message||"Invalid single-image monster profile."},{status:400});}
+ }
+
  if(existing&&existing.type!==type)return NextResponse.json({error:"لا يمكن تغيير فئة الأصل أثناء تعديله. أنشئ أصلاً جديداً للفئة الأخرى حتى لا تنتقل الشخصية بين قوائم النباتات والوحوش."},{status:409});
  if(type==="plant"&&STUDIO_RESERVED_PLANT_IDS.includes(id)&&!existing)return NextResponse.json({error:"هذا المعرّف محجوز لنبتة أساسية في اللعبة. اختر معرّفاً جديداً."},{status:409});
  const projectileAssetId=String(form.get("projectileAssetId")||"").trim();
@@ -485,13 +493,6 @@ export async function POST(req){
   try{combatProfile=readCombatForm(form,currentProjectile,existing);}catch(error){return NextResponse.json({error:error.message},{status:400});}
   if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
   if(rigProfile&&combatProfile.mode==="projectile"&&!rigProfile.attachments.some(item=>item.id==="muzzle"))return NextResponse.json({error:"الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle لإطلاق القذيفة من فوهة السلاح."},{status:400});
- }
- let singleImageProfile=null;
- if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
-  try{
-   const rawSingleImageProfile=String(form.get("singleImageProfile")||"");
-   singleImageProfile=createSingleImageMonsterProfile(rawSingleImageProfile?JSON.parse(rawSingleImageProfile):existing?.singleImageProfile||{});
-  }catch(error){return NextResponse.json({error:error.message||"Invalid single-image monster profile."},{status:400});}
  }
  let monsterProfile=null;
  if(type==="monster"){
