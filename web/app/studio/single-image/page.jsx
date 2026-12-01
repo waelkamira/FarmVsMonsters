@@ -27,6 +27,8 @@ export default function SingleImageStudioPage(){
  const basePreview=useMemo(()=>baseFile?URL.createObjectURL(baseFile):"",[baseFile]);
  const refresh=useCallback(async(preferred="")=>{const response=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تحميل مكتبة الوحوش.");const list=(data.assets||[]).filter(a=>a.type==="monster"&&a.status!=="archived");setAssets(list);setSelectedId(current=>{const next=preferred||current;return list.some(a=>a.id===next)?next:"";});return list;},[]);
  useEffect(()=>()=>{if(basePreview)URL.revokeObjectURL(basePreview);},[basePreview]);
+ // eslint-disable-next-line react-hooks/set-state-in-effect -- open the requested monster from the main Studio library
+ useEffect(()=>{const requested=new URLSearchParams(window.location.search).get("asset");if(requested)setSelectedId(requested);},[]);
  useEffect(()=>{let active=true;(async()=>{try{const r=await fetch("/api/studio/session",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error();if(!active)return;setAuthenticated(true);await refresh();}catch{if(active)setAuthenticated(false);}finally{if(active)setChecking(false);}})();return()=>{active=false;};},[refresh]);
  const selected=assets.find(a=>a.id===selectedId)||null;
  // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate the editor when the selected library record changes
