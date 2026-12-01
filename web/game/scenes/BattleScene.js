@@ -286,6 +286,9 @@ export default class BattleScene extends Scene {
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
     this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    const requestedMonsterTestId = new URLSearchParams(window.location.search).get("monsterId") || "";
+    this.studioMonsterTestId = this.isStudioPlaytest && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedMonsterTestId) ? requestedMonsterTestId : "";
+    this.studioMonsterTestScenarios = new Set();
     const stageConfigPayload = this.cache.json.get("stage-encounter-config") || {};
     this.isLocalStagePlaytest = stageConfigPayload.localPlaytest === true;
     this.stageEncounterConfig = stageConfigPayload.stages?.[String(this.stageNumber)] || null;
@@ -503,6 +506,14 @@ export default class BattleScene extends Scene {
       const studioMonster = this.studioMonstersById[entry.id];
       return Boolean(studioMonster?.textureKey && this.textures.exists(studioMonster.textureKey));
     });
+    if (this.studioMonsterTestId) {
+      const requestedMonster = this.studioMonstersById[this.studioMonsterTestId];
+      if (requestedMonster?.testOnly && this.textures.exists(requestedMonster.textureKey)) {
+        this.stageMonsterEntries = [{ id: requestedMonster.id, wave: 1, count: 1, enabled: true }];
+      } else {
+        this.studioMonsterTestId = "";
+      }
+    }
     this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map((entry) => Math.max(1, Number(entry.wave) || 1)));
     this.totalConfiguredMonsters = Array.from({ length: this.stageWaveCount }, (_, index) =>
       this.stageMonsterEntries.filter((entry) => Number(entry.wave || 1) === index + 1)
@@ -1594,7 +1605,22 @@ export default class BattleScene extends Scene {
     }
   }
 
+  recordStudioMonsterTestScenario(monster, scenario) {
+    if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
+        !["idle", "walk", "attack", "hurt", "death"].includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
+    this.studioMonsterTestScenarios.add(scenario);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
+        detail: { assetId: this.studioMonsterTestId, scenario, observedAt: Date.now() }
+      }));
+    }
+    return true;
+  }
+
   emitMonsterEvent(monster, eventId, extra = {}) {
+    if (eventId === "attack" || eventId === "hurt" || eventId === "death") {
+      this.recordStudioMonsterTestScenario(monster, eventId);
+    }
     if (!this.monsterEvents) return { handled: false, hasSound: false, hasProjectile: false };
     return this.monsterEvents.emit(monster, eventId, extra);
   }
@@ -3857,6 +3883,7 @@ export default class BattleScene extends Scene {
     this.monsters.push(monsterRecord);
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
+    this.recordStudioMonsterTestScenario(monsterRecord, "idle");
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
@@ -4354,6 +4381,7 @@ export default class BattleScene extends Scene {
 
       // Stop just outside the plant's bite reach. Clamp the step so even a
       // fast skitter cannot tunnel through a plant between two update frames.
+      const previousLocalX = monster.localX;
       const laneStep = resolveMonsterLaneStep({
         localX: monster.localX,
         speed: movementSpeed,
@@ -4362,6 +4390,7 @@ export default class BattleScene extends Scene {
         biteReach
       });
       monster.localX = laneStep.localX;
+      if (movementSpeed > 0 && laneStep.localX < previousLocalX) this.recordStudioMonsterTestScenario(monster, "walk");
       monster.replayMoveElapsedMs += delta;
       const blockerCol = blocker ? blocker.col : null;
       const movementTick = Math.floor(this.combatClockMs);
