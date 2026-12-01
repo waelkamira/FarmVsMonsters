@@ -6,6 +6,7 @@ const page=read("../app/studio/single-image/page.jsx");
 const mainStudio=read("../app/studio/page.js");
 const fxStudio=read("../app/fx-studio/FxStudioWorkspace.jsx");
 const api=read("../app/api/studio/assets/route.js");
+const combat=read("../game/studio/plantProfiles.mjs");
 const catalog=read("../game/studio/catalogRecords.mjs");
 const battle=read("../game/scenes/BattleScene.js");
 const states=read("../game/studio/characterStateAnimations.mjs");
@@ -74,4 +75,11 @@ test("new single-image monsters are verified in the Studio registry and prepared
  assert.match(page,/refreshed\.some\(asset=>asset\.id===savedId\)/);
  assert.match(page,/operation:"prepare-test"/);
  assert.match(page,/مكتبة اختبار الوحوش/);
+});
+
+test("single-image save does not submit an empty custom projectile path and state controls keep per-preview-state overrides",()=>{
+ assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
+ assert.match(page,/stateMotionOverrides\?\.\[state\]/);
+ assert.match(page,/stateMotionOverrides:\{\.\.\.\(current\.stateMotionOverrides\|\|\{\}\)/);
+ assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
 });
