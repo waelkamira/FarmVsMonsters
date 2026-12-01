@@ -193,6 +193,7 @@ test("monster creation exposes the complete plant combat form but saves through 
   const assetRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
   const monsterRoute = readFileSync(new URL("../app/api/studio/monsters/route.js", import.meta.url), "utf8");
   const dependencies = readFileSync(new URL("../game/studio/assetDependencies.mjs", import.meta.url), "utf8");
+  const readiness = readFileSync(new URL("../game/studio/assetReadiness.mjs", import.meta.url), "utf8");
   assert.match(page, /data-testid="studio-combat-fields"/);
   assert.match(page, /\(type==="plant"\|\|type==="monster"\).*studio-combat-settings/);
   assert.match(page, /type==="monster"\?"\/api\/studio\/monsters":"\/api\/studio\/assets"/);
@@ -205,5 +206,7 @@ test("monster creation exposes the complete plant combat form but saves through 
   assert.match(monsterRoute, /form\.get\("type"\).*monster/);
   assert.match(monsterRoute, /saveStudioAsset\(request\)/);
   assert.match(dependencies, /expectedCombatProjectileType/);
+  assert.match(readiness, /type === "plant" \\|\\| type === "monster"/);
+  assert.match(readiness, /type === "monster" \\? "monsterProjectile" : "plantProjectile"/);
   assert.match(dependencies, /managedTarget\?\.type === \(asset\.type === "monster" \? "monsterProjectile" : "plantProjectile"\)/);
 });
