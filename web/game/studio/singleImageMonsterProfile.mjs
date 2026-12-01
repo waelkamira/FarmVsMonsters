@@ -24,7 +24,7 @@ function normalizeMotionOverrides(input) {
     for (const [field, value] of Object.entries(values)) {
       if (!MOTION_FIELDS.has(field)) continue;
       const min = field === "duration" ? 80 : 0;
-      const max = field === "duration" ? 3000 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
+      const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
       normalized[field] = bounded(value, min, max, 0);
     }
     if (Object.keys(normalized).length) result[state] = Object.freeze(normalized);
