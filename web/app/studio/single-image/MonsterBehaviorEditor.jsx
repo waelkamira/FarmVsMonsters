@@ -81,9 +81,9 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],onA
   const tick=now=>{if(!last)last=now;adapter.update(Math.min(50,now-last));last=now;frame=requestAnimationFrame(tick);};
   frame=requestAnimationFrame(tick);
   const duration=Math.max(500,...(current.steps||[]).map(step=>Number(step.atMs)||0))+500;
-  stopTimer=window.setTimeout(()=>setPreviewPlaying(false),duration);
+  stopTimer=window.setTimeout(()=>{setPreviewPlaying(false);cancelAnimationFrame(frame);adapter.dispose();previewAdapterRef.current=null;previewAudioRef.current?.pause();previewAudioRef.current=null;setPreviewProjectile(false);setPreviewEffects([]);setPreviewMotion("idle");},duration);
   return()=>{cancelAnimationFrame(frame);window.clearTimeout(stopTimer);adapter.dispose();previewAdapterRef.current=null;previewAudioRef.current?.pause();previewAudioRef.current=null;};
- },[previewRunKey]);
+ },[previewRunKey,behavior,eventId,current.steps,soundOptions]);
  function update(next){onChange({...behavior,version:2,...next});}
  function updateEvent(patch){update({events:{...events,[eventId]:{...current,...patch}}});}
  function updateStep(index,patch){const steps=current.steps.map((step,i)=>i===index?{...step,...patch}:step);updateEvent({steps});}
