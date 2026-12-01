@@ -19,7 +19,7 @@ This is the first implementation layer for the reusable character-rig plan. It e
 | `plant_stem` | Plants with a flexible stem | Root, stem, head and paired leaves |
 | `plant_static` | Traps, walls and near-static plants | Root and body |
 
-Each template supplies `idle`, `walk`, `attack`, `hurt`, and `die` clips, plus stable attachment IDs where relevant. The factory can bind image assets by semantic slot, for example `head`, `torso`, `arm_front`, or `leaf_front`. A missing part remains an empty bone; this allows different silhouettes to reuse the same rig.
+Each template supplies `idle`, `walk`, `attack`, `hurt`, and `die` clips, plus stable attachment IDs where relevant. The factory can bind image assets by semantic slot, for example `head`, `torso`, `arm_front`, or `leaf_front`. Equipment can be supplied independently at `hand_front`, `hand_back`, `head_top`, and `mount_front`; each item becomes a child bone of its attachment anchor and is therefore rendered by the same Phaser rig hierarchy. A missing part remains an empty bone; this allows different silhouettes to reuse the same rig.
 
 ## Character definition example
 
@@ -36,6 +36,10 @@ const ogre = createCharacterRigDefinition({
     arm_front: "ogre-front-arm",
     hand_front: "ogre-front-hand",
     leg_front: "ogre-front-leg"
+  },
+  equipment: {
+    hand_front: { assetId: "stone-axe", x: 8, y: 4, rotation: -12 },
+    head_top: { assetId: "straw-hat" }
   },
   motion: { speedMul: 0.8, amp: 1.15 },
   stats: { hp: 300, speed: 30 }
