@@ -650,10 +650,10 @@ export async function PATCH(req){
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
-    if(asset.status==="approved"&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
+    if(asset.status==="testing"&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.status!=="testing")return NextResponse.json({error:"يجب اختبار الشخصية محلياً قبل تسجيل طلب اعتمادها."},{status:409});
     const now=new Date().toISOString();
-    const updated={...asset,status:"approved",updatedAt:now,releaseRequest:{scope:"local-release-center",operation:"publish",state:"queued-local",requestedAt:now}};
+    const updated={...asset,updatedAt:now,releaseRequest:{scope:"local-release-center",operation:"publish",state:"queued-local",requestedAt:now}};
     registry.assets[index]=updated;
     await saveLocalRegistry(registry,registrySha);
     return NextResponse.json({success:true,operation,asset:updated,storage:"local",message:"تم حفظ طلب اعتماد الشخصية محلياً على جهازك. لن يتم الاتصال بـ GitHub أو نشر أي شيء للاعبين الآن. انشر جميع التعديلات لاحقاً من مركز الإصدار."});
