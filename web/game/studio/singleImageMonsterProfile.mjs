@@ -78,7 +78,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     hurt: profile.hurt !== false,
     death: profile.death !== false,
     spawn: profile.spawn !== false,
-    jump: profile.jump !== false,
+    jump: profile.jump === true,
     states: Object.freeze(enabledStates),
     motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
     stateMotionOverrides: Object.freeze(stateMotionOverrides),
