@@ -6,6 +6,7 @@ const page=read("../app/studio/single-image/page.jsx");
 const mainStudio=read("../app/studio/page.js");
 const fxStudio=read("../app/fx-studio/FxStudioWorkspace.jsx");
 const api=read("../app/api/studio/assets/route.js");
+const combat=read("../game/studio/plantProfiles.mjs");
 const catalog=read("../game/studio/catalogRecords.mjs");
 const battle=read("../game/scenes/BattleScene.js");
 const states=read("../game/studio/characterStateAnimations.mjs");
