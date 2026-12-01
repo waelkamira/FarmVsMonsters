@@ -4913,6 +4913,7 @@ export default class BattleScene extends Scene {
     const attackedByPlant = arguments.length >= 3;
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
+      if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
       this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
       if (attackedByPlant) {
         const incoming=this.effectIdsForPlantType(plantType);
