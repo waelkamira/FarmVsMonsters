@@ -273,7 +273,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
     }
     let boneId = selectedBone;
     if (tool !== "pivot") {
-      const hit = Rig.pickBoneAt(draft, pose.bones, partSizes, p.x, p.y);
+      const hit = Rig.pickBoneAt(draft, pose.bones, bonePartSizes, p.x, p.y);
       if (hit) { boneId = hit; setSelectedBone(hit); }
     }
     const bone = Rig.getBone(draft, boneId); const world = pose.bones[boneId]; if (!bone || !world) return;
@@ -569,6 +569,6 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       </section>
     </div>}
 
-    {cutting && ownerInfo && <PartCutter image={activeOwnerInfo.image} frameWidth={activeOwnerInfo.frameWidth} frameHeight={activeOwnerInfo.frameHeight} defaultName="" onCancel={() => setCutting(false)} onDone={addCutPart} />}
+    {cutting && activeOwnerInfo && <PartCutter image={activeOwnerInfo.image} frameWidth={activeOwnerInfo.frameWidth} frameHeight={activeOwnerInfo.frameHeight} defaultName="" onCancel={() => setCutting(false)} onDone={addCutPart} />}
   </main>;
 }
