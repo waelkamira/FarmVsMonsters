@@ -85,7 +85,7 @@ test("Studio provides a live size preview for the selected or edited plant",()=>
   assert.match(studioPage,/studio-live-preview-stage/);
   assert.match(studioPage,/sprite&&\(previewUrl\|\|editingAsset\?\.previewUrl/);
   assert.match(studioPage,/معاينة حركة Sprite Sheet/);
-  assert.match(studioPage,/scale\(\$\{type==="plant"\?plantSizePercent\/100:1\}\)/);
+  assert.match(studioPage,/scale\(\$\{type==="plant"\|\|type==="monster"\?plantSizePercent\/100:1\}\)/);
   assert.match(studioPage,/setEditingAsset\(asset\)/);
 });
 
