@@ -3183,8 +3183,12 @@ export default class BattleScene extends Scene {
     const plantId = view.getData?.("studioPlantId");
     const monsterId = view.getData?.("studioMonsterId");
     const asset = plantId ? this.studioPlantsByType?.[plantId] : monsterId ? this.studioMonstersById?.[monsterId] : null;
-    if (!asset?.stateAnimations || !asset.stateAnimationTextureKeys) return;
-    const stateId = (effectIds || []).find((id) => asset.stateAnimations[id] && asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]));
+    const animationStates = Object.fromEntries([
+      ...Object.entries(asset?.stateAnimations || {}),
+      ...(Array.isArray(asset?.animationStates) ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])
+    ]);
+    if (!Object.keys(animationStates).length || !asset.stateAnimationTextureKeys) return;
+    const stateId = (effectIds || []).find((id) => animationStates[id] && asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]));
     if (!stateId) return;
     const kind = plantId ? "plant" : "monster";
     const textureKey = asset.stateAnimationTextureKeys[stateId];
@@ -4868,8 +4872,19 @@ export default class BattleScene extends Scene {
   destroyPlant(plant) {
     if (!plant.alive) return;
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
-    plant.alive = false; plant.view.destroy();
-    if (plant.energyCounter) plant.energyCounter.destroy();
+    const hasDeathAnimation = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "death");
+    plant.alive = false;
+    const finishDestroy = () => {
+      if (plant.view?.active) plant.view.destroy();
+      if (plant.energyCounter) plant.energyCounter.destroy();
+    };
+    const deathSprite = hasDeathAnimation
+      ? plant.view?.list?.find((child) => child?.active && child.anims?.currentAnim?.key === "studio-plant-" + plant.studioPlant?.id + "-state-death")
+      : null;
+    if (deathSprite?.anims?.currentAnim?.repeat === 0) {
+      deathSprite.once("animationcomplete", finishDestroy);
+      this.time.delayedCall(1800, finishDestroy);
+    } else finishDestroy();
     this.setMessage((plant.studioPlant?.name || plant.studioPlant?.nameAr || "A plant") + " has been destroyed!");
     this.updateEmergencyMode();
   }
