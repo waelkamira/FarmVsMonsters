@@ -200,7 +200,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
               {selected.status === "testing" && !selected.releaseRequest?.scope && <button type="button" disabled={busy} onClick={() => assetAction("request-publish")}>طلب اعتماد الشخصية محلياً</button>}
-              {selected.status === "testing" && releaseSubmittedKey === (selected.id + ":" + selected.revision + ":" + selected.updatedAt) && <span>تم حفظ طلب الاعتماد محلياً. يمكنك نشر جميع التعديلات لاحقاً من مركز الإصدار.</span>}
+              {selected.status === "testing" && selected.releaseRequest?.scope === "local-release-center" && <span>تم حفظ طلب الاعتماد محلياً. يمكنك نشر جميع التعديلات لاحقاً من مركز الإصدار.</span>}
               {selected.status === "approved" && <span>طلب النشر قيد المراجعة.</span>}
               {selected.status === "published" && <span className="fx-published-label">هذه الشخصية منشورة بالفعل.</span>}
               {selected.status === "archived" && <span>الشخصية مؤرشفة؛ استعدها من الاستديو الرئيسي.</span>}

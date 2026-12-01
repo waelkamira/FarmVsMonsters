@@ -33,6 +33,8 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(assetPage.includes("/fx-studio?asset="));
   assert.ok(workspace.includes("رفع شخصية جديدة"));
   assert.ok(workspace.includes("طلب اعتماد الشخصية محلياً"));
+  assert.ok(!workspace.includes("releaseSubmittedKey"), "release confirmation must derive from the persisted local release request, not an undefined transient variable");
+  assert.ok(workspace.includes('selected.releaseRequest?.scope === "local-release-center"'), "local release confirmation must survive a page reload");
   assert.match(workspace, /selected\.fxProfile\?\.updatedAt \|\| selected\.updatedAt/, "saved FX profile revisions must reload the live preview frame");
   assert.ok(workspace.includes("prepare-test"));
   assert.ok(workspace.includes("set-fx-profile") || frame.includes("set-fx-profile"));
