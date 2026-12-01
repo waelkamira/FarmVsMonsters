@@ -397,6 +397,7 @@ export async function POST(req){
   if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
+ if(existing&&existing.type!==type)return NextResponse.json({error:"لا يمكن تغيير فئة الأصل أثناء تعديله. أنشئ أصلاً جديداً للفئة الأخرى حتى لا تنتقل الشخصية بين قوائم النباتات والوحوش."},{status:409});
  if(type==="plant"&&STUDIO_RESERVED_PLANT_IDS.includes(id)&&!existing)return NextResponse.json({error:"هذا المعرّف محجوز لنبتة أساسية في اللعبة. اختر معرّفاً جديداً."},{status:409});
  const projectileAssetId=String(form.get("projectileAssetId")||"").trim();
  const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&asset.type==="plantProjectile"):null;
