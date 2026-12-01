@@ -1,7 +1,7 @@
-const PRIORITY = Object.freeze({ idle: 0, walk: 10, run: 10, attack: 20, hit: 30, death: 40 });
+const PRIORITY = Object.freeze({ idle: 0, walk: 10, run: 10, jump: 15, attack: 20, hit: 30, death: 40 });
 
 function fallbackFor(state, available) {
-  const candidates = state === "run" ? ["walk", "idle"]
+  const candidates = state === "run" || state === "jump" ? ["walk", "idle"]
     : state === "walk" || state === "attack" || state === "hit" ? ["idle"]
     : [];
   return candidates.find((candidate) => available.has(candidate)) || null;
@@ -40,7 +40,8 @@ export function resolveCharacterAnimationState({
   }
 
   let desired = moving
-    ? (requestedState === "run" && available.has("run") ? "run" : "walk")
+    ? (requestedState === "jump" && available.has("jump") ? "jump"
+      : requestedState === "run" && available.has("run") ? "run" : "walk")
     : requestedState === "walk" || requestedState === "run" ? "idle" : requestedState;
 
   if (!available.has(desired)) desired = fallbackFor(desired, available);
