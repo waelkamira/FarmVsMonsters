@@ -63,7 +63,7 @@ test("events without a sound step report hasSound=false so legacy audio can stay
 test("unattached monsters and empty behaviors are not handled", () => {
   const { host } = makeHost();
   const events = createMonsterBattleEvents({ host });
-  assert.deepEqual(events.emit({}, "hurt"), { handled: false, hasSound: false });
+  assert.deepEqual(events.emit({}, "hurt"), { handled: false, hasSound: false, hasProjectile: false });
   assert.equal(events.attach({}, { events: {} }), false);
   assert.equal(events.attach({}, null), false);
 });

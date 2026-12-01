@@ -3,8 +3,8 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {MONSTER_EVENT_IDS} from "../../../game/studio/monsterEventRuntime.mjs";
 import {createMonsterBattleEvents} from "../../../game/studio/monsterBattleEvents.mjs";
 import {listEffects} from "../../../game/vfx/effects/effectLibrary.mjs";
-import soundAssets from "../../../game/data/sound-assets.json";
-import effectSoundAssets from "../../../game/data/effect-sound-assets.json";
+import soundAssets from "../../../game/data/sound-assets.json" with { type: "json" };
+import effectSoundAssets from "../../../game/data/effect-sound-assets.json" with { type: "json" };
 
 const EVENT_LABELS={
  spawn:"الظهور",idle:"الخمول",walk:"المشي",run:"الركض",jump:"القفز",land:"الهبوط",

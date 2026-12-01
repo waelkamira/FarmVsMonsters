@@ -21,7 +21,7 @@ test("monsters attach their behavior at spawn and events tick with the paused-aw
 test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
-  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "attack").hasSound) this.playMonsterBiteSound();'));
+  assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
   // the hurt emit must live inside real damage handling, never in a preview path
   const damageBody = scene.slice(scene.indexOf("  applyMonsterDamage("), scene.indexOf("  damageMonsterIfNeeded("));
   assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
@@ -58,7 +58,7 @@ test("the embedded arena records only scenarios observed through live BattleScen
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "jump")'));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "land")'));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "run")'));
-  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "spawn")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monsterRecord, "spawn")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt-heavy")'));
   assert.ok(scene.includes('this.emitMonsterEvent(shot.monster, "projectile-impact"'));
 });

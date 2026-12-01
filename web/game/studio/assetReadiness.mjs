@@ -9,8 +9,8 @@ import { validateProjectileImpactAnchor } from "./projectileImpactAnchor.mjs";
 import { normalizeMonsterBehavior } from "./monsterEventRuntime.mjs";
 import { computeMonsterConfigHash, isTestRecordValidFor, legacyStatusForStage, isMonsterStage } from "./monsterLifecycle.mjs";
 import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
-import soundAssets from "../data/sound-assets.json";
-import effectSoundAssets from "../data/effect-sound-assets.json";
+import soundAssets from "../data/sound-assets.json" with { type: "json" };
+import effectSoundAssets from "../data/effect-sound-assets.json" with { type: "json" };
 
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;

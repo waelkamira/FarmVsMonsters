@@ -146,7 +146,7 @@ export function normalizeMonsterBehavior(input, known = null) {
       })() : null
     });
   });
-  const knownWithAttacks = known ? { ...known, attackIds: (id) => attackIds.has(id) && (!known.attackIds || known.attackIds(id)) } : { attackIds: (id) => attackIds.has(id) };
+  const knownWithAttacks = known ? { ...known, attackIds: (id) => attackIds.has(id) || Boolean(known.attackIds?.(id)) } : { attackIds: (id) => attackIds.has(id) };
   const rawEvents = source.events && typeof source.events === "object" && !Array.isArray(source.events) ? source.events : {};
   const events = {};
   for (const [eventId, entry] of Object.entries(rawEvents)) {
