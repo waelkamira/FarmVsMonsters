@@ -7,7 +7,7 @@ const TEMPLATES = Object.freeze({
 
 const STATES = Object.freeze(["burn", "freeze", "electric-shock", "poison", "stun-stars", "attack", "hit", "death", "explosion"]);
 const MOTION_STATES = new Set(["idle", "walk", "run", "attack", "hurt", "death", "spawn", "jump"]);
-const MOTION_FIELDS = new Set(["duration", "windup", "strike", "recover", "lean", "recoil", "tilt", "fall", "drop", "height", "squash", "squashX", "squashY", "breath", "sway", "bob", "speed", "pop"]);
+const MOTION_FIELDS = new Set(["duration", "windup", "strike", "recover", "lean", "recoil", "tilt", "fall", "drop", "height", "squash", "intensity", "squashX", "squashY", "breath", "sway", "bob", "speed", "pop"]);
 
 const bounded = (value, min, max, fallback) => {
   const number = Number(value ?? fallback);
@@ -63,7 +63,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     attack: profile.attack !== false,
     hurt: profile.hurt !== false,
     death: profile.death !== false,
-    spawn: profile.spawn !== false,
+    spawn: profile.spawn !== false,\n    jump: profile.jump !== false,
     states: Object.freeze(enabledStates),
     motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
     updatedAt: typeof profile.updatedAt === "string" ? profile.updatedAt : null
