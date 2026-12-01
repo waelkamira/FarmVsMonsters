@@ -4,7 +4,7 @@ const TEMPLATES=Object.freeze({
  "monster-fast":Object.freeze({archetype:"monster",intensity:.82,speed:1.35}),
  "monster-boss":Object.freeze({archetype:"monster",intensity:1.55,speed:.9})
 });
-const STATES=Object.freeze(["burn","freeze","electric-shock","poison","stun-stars","hit","death","explosion"]);
+const STATES=Object.freeze(["burn","freeze","electric-shock","poison","stun-stars","attack","hit","death","explosion"]);
 const bounded=(value,min,max,fallback)=>{const n=Number(value??fallback);if(!Number.isFinite(n))throw new TypeError("قيمة الحركة يجب أن تكون رقماً.");return Math.round(Math.max(min,Math.min(max,n))*100)/100;};
 export const SINGLE_IMAGE_MONSTER_STATES=STATES;
 export const SINGLE_IMAGE_MONSTER_TEMPLATES=Object.freeze(Object.entries(TEMPLATES).map(([id,value])=>({id,...value})));
