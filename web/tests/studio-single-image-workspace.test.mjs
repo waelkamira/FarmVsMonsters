@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=(path)=>readFileSync(new URL(path,import.meta.url),"utf8");
 const page=read("../app/studio/single-image/page.jsx");
+const mainStudio=read("../app/studio/page.js");
 const api=read("../app/api/studio/assets/route.js");
 const catalog=read("../game/studio/catalogRecords.mjs");
 const battle=read("../game/scenes/BattleScene.js");
@@ -14,6 +15,8 @@ test("Studio exposes a separate monster-only single-image workspace",()=>{
  assert.match(page,/rows:"1",columns:"1",frameCount:"1"/);
  assert.match(page,/SINGLE_IMAGE_MONSTER_STATES/);
  assert.ok(page.includes("/fx-studio?asset="));
+ assert.match(mainStudio,/window\.location\.href="\/studio\/single-image"/);
+ assert.match(mainStudio,/\/studio\/single-image\?asset=/);
  assert.doesNotMatch(page,/rigProfile|createSkeletalRigProfile/);
 });
 test("single-image base, status art, and optional projectile are persisted in the existing Studio registry transaction",()=>{
