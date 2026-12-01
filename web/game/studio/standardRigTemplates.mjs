@@ -50,8 +50,9 @@ const MOTIONS = Object.freeze({
 });
 function keyframe(timeMs, rotation, x, y, ease="inout") { return {timeMs,rotation,x,y,ease}; }
 function buildClips(rigId, bones, motion={}, tuning={}) {
-  const speedMul=Math.max(0.1,Math.min(4,Number(tuning.speedMul)||1));
-  const amp=Math.max(0,Math.min(4,Number(tuning.amp)||1));
+  const speedInput=Number(tuning.speedMul),ampInput=Number(tuning.amp);
+  const speedMul=Math.max(0.1,Math.min(4,Number.isFinite(speedInput)?speedInput:1));
+  const amp=Math.max(0,Math.min(4,Number.isFinite(ampInput)?ampInput:1));
   return CLIP_IDS.map((id) => {
     const baseDuration=id==="idle"?1200:id==="walk"?720:id==="attack"?520:id==="hurt"?360:700;
     const durationMs=Math.max(1,Math.round(baseDuration/(id==="idle"?1:speedMul)));
