@@ -510,8 +510,26 @@ export async function POST(req){
  const stateRelative=hasStateAnimation?createImmutableAssetPath(config.folder+"/states",id+"-"+stateId,stateExtension,stateAnimationBytes):null;
  const statePath=stateRelative?"/assets/"+stateRelative:null;
  const stateLoop=String(form.get("stateLoop")||"true")==="true";
- const stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:(existing?.stateAnimations||{});
+ let stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:{...(existing?.stateAnimations||{})};
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
+ const singleImageStateUploads=[];
+ let singleImageStateIds=[];
+ try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>8||singleImageStateIds.some((value)=>typeof value!=="string"))throw new Error("قائمة صور الحالات غير صالحة.");}
+ catch(error){return NextResponse.json({error:error.message||"قائمة صور الحالات غير صالحة."},{status:400});}
+ if(singleImageStateIds.length&&type!=="monster")return NextResponse.json({error:"صور نظام الصورة الواحدة مخصصة للوحوش فقط."},{status:400});
+ for(const singleStateId of [...new Set(singleImageStateIds)]){
+  const upload=form.get("singleImageState_"+singleStateId);
+  if(!upload||typeof upload.arrayBuffer!=="function"||!upload.size)continue;
+  if(upload.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(upload.type))return NextResponse.json({error:"صور الحالات يجب أن تكون PNG أو WebP حتى 8 MB."},{status:415});
+  const validation=validateCharacterStateAnimation({stateId:singleStateId,path:"/assets/single-image-validation.png",rows:1,columns:1,frameCount:1,fps:1,loop:false});
+  if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});
+  const imageBytes=Buffer.from(await upload.arrayBuffer()),signature=validateStudioAssetBytes(upload.type,imageBytes);
+  if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});
+  const imageExtension=ext(upload.type),imageRelative=createImmutableAssetPath(config.folder+"/states",id+"-"+singleStateId,imageExtension,imageBytes);
+  const imagePath="/assets/"+imageRelative;
+  stateAnimations[singleStateId]={stateId:singleStateId,path:imagePath,rows:1,columns:1,frameCount:1,fps:1,loop:false,spriteSheet:true,updatedAt:new Date().toISOString()};
+  singleImageStateUploads.push({relative:imageRelative,bytes:imageBytes});
+ }
  const now=new Date().toISOString();
  const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(Object.keys(stateAnimations).length?{stateAnimations}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
@@ -519,12 +537,14 @@ export async function POST(req){
  const transactionPaths=[
   ...(hasFile?[path.join(process.cwd(),"public/assets",relative)]:[]),
   ...(hasStateAnimation?[path.join(process.cwd(),"public/assets",stateRelative)]:[]),
+  ...singleImageStateUploads.map((entry)=>path.join(process.cwd(),"public/assets",entry.relative)),
   ...(hasProjectile?[path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""))]:[]),
  ];
  try{
   await withFileRollback(transactionPaths,async()=>{
    if(hasFile){const target=path.join(process.cwd(),"public/assets",relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);}
    if(hasStateAnimation){const stateTarget=path.join(process.cwd(),"public/assets",stateRelative);await mkdir(path.dirname(stateTarget),{recursive:true});await atomicWriteFile(stateTarget,stateAnimationBytes);}
+   for(const entry of singleImageStateUploads){const target=path.join(process.cwd(),"public/assets",entry.relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,entry.bytes);}
    if(hasProjectile){const pTarget=path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""));await mkdir(path.dirname(pTarget),{recursive:true});await atomicWriteFile(pTarget,projectileBytes);}
    await saveLocalRegistry(next,registrySha);
   });
