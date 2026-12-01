@@ -38,3 +38,65 @@ export function resolveSingleImageMonsterVisualState({
   if (isJumping) return "jump";
   return ["walk", "run", "idle"].includes(movementState) ? movementState : "idle";
 }
+
+export function resolveSingleImageMonsterJumpStep({
+  isJumping = false,
+  cooldownMs = 0,
+  elapsedMs = 0,
+  durationMs = 560,
+  deltaMs = 0,
+  speedMultiplier = 1.12,
+  visualHeight = 34,
+  visualScale = 1,
+  nextDurationMs = durationMs,
+  nextCooldownMs = 2400,
+  enabled = true
+} = {}) {
+  const finite = [cooldownMs, elapsedMs, durationMs, deltaMs, speedMultiplier, visualHeight, visualScale];
+  if (typeof isJumping !== "boolean" || typeof enabled !== "boolean" ||
+      !finite.every(Number.isFinite) || deltaMs < 0 || durationMs <= 0 ||
+      speedMultiplier <= 0 || visualHeight < 0 || visualScale < 0) {
+    throw new RangeError("INVALID_SINGLE_IMAGE_MONSTER_JUMP_STEP");
+  }
+  if (!enabled) return Object.freeze({
+    isJumping: false, cooldownMs: Math.max(0, cooldownMs), elapsedMs: 0,
+    durationMs, jumpOffset: 0, movementMultiplier: 1, jumpStarted: false, jumpLanded: false
+  });
+  let jumping = isJumping;
+  let cooldown = Math.max(0, cooldownMs - deltaMs);
+  let elapsed = elapsedMs;
+  let currentDuration = durationMs;
+  let jumpStarted = false;
+  let jumpLanded = false;
+  if (!jumping && cooldown <= 0) {
+    if (!Number.isFinite(nextDurationMs) || nextDurationMs <= 0) {
+      throw new RangeError("MISSING_SINGLE_IMAGE_MONSTER_JUMP_DURATION");
+    }
+    jumping = true;
+    elapsed = 0;
+    currentDuration = nextDurationMs;
+    jumpStarted = true;
+  }
+  let jumpOffset = 0;
+  let movementMultiplier = 1;
+  if (jumping) {
+    elapsed += deltaMs;
+    const progress = Math.max(0, Math.min(1, elapsed / currentDuration));
+    jumpOffset = -Math.sin(progress * Math.PI) * visualHeight * visualScale;
+    movementMultiplier = speedMultiplier;
+    if (progress >= 1) {
+      jumping = false;
+      elapsed = 0;
+      if (!Number.isFinite(nextCooldownMs) || nextCooldownMs < 0) {
+        throw new RangeError("MISSING_SINGLE_IMAGE_MONSTER_JUMP_COOLDOWN");
+      }
+      cooldown = nextCooldownMs;
+      jumpLanded = true;
+      jumpOffset = 0;
+    }
+  }
+  return Object.freeze({
+    isJumping: jumping, cooldownMs: cooldown, elapsedMs: elapsed,
+    durationMs: currentDuration, jumpOffset, movementMultiplier, jumpStarted, jumpLanded
+  });
+}
