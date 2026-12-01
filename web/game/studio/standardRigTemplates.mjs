@@ -87,8 +87,11 @@ export function createStandardRigProfile({rigId="humanoid",parts={},equipment={}
     if(typeof assetId!=="string"||!assetId.trim()) throw new TypeError("Equipment "+slot+" requires an assetId.");
     bones.push({
       id:"gear-"+slot.replace(/_/g,"-"),name:"equipment:"+slot,parentId,
-      x:Number(entry?.x)||0,y:Number(entry?.y)||(slot==="head_top"?-42:0),
-      rotation:Number(entry?.rotation)||0,scaleX:Number(entry?.scaleX)||1,scaleY:Number(entry?.scaleY)||1,
+      x:Number.isFinite(Number(entry?.x))?Number(entry.x):0,
+      y:Number.isFinite(Number(entry?.y))?Number(entry.y):(slot==="head_top"?-42:0),
+      rotation:Number.isFinite(Number(entry?.rotation))?Number(entry.rotation):0,
+      scaleX:Number.isFinite(Number(entry?.scaleX))&&Number(entry.scaleX)>0?Number(entry.scaleX):1,
+      scaleY:Number.isFinite(Number(entry?.scaleY))&&Number(entry.scaleY)>0?Number(entry.scaleY):1,
       pivot:{x:0,y:0},part:{assetId,frame:Number(entry?.frame)||0}
     });
   }
