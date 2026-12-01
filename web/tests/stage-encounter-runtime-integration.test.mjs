@@ -9,7 +9,7 @@ import { isWaveComplete } from "../game/rules/phaseOneRules.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (relativePath) => JSON.parse(readFileSync(path.join(root, relativePath), "utf8"));
 
-test("the committed stage-one roster is empty and ready for Studio-authored assets", () => {
+test("the committed stage-one roster preserves authored Studio assets", () => {
   const stageConfig = readJson("game/data/stageEncounterConfig.json");
   const battleScene = readFileSync(path.join(root, "game/scenes/BattleScene.js"), "utf8");
   const stageRoute = readFileSync(path.join(root, "app/api/studio/stage-encounters/route.js"), "utf8");
@@ -18,9 +18,9 @@ test("the committed stage-one roster is empty and ready for Studio-authored asse
   assert.equal(stage.monstersConfigured, true);
   assert.equal(stage.plantsConfigured, true);
   assert.equal(stage.published, false);
-  assert.deepEqual(stage.monsters, []);
-  assert.deepEqual(stage.plants, []);
-  assert.equal(findNextConfiguredMonsterWave(stage.monsters, 1, 5), null);
+  assert.ok(stage.monsters.some((entry) => entry.id === "monster-1"));
+  assert.ok(stage.plants.some((entry) => entry.id === "nut-shooter-level-1"));
+  assert.equal(findNextConfiguredMonsterWave(stage.monsters, 1, 5), 1);
   assert.match(stageRoute, /if\(driver==="local"\)[\s\S]*localPlaytest:true/);
   assert.match(battleScene, /this\.stageMonsterEntries = \(this\.stageEncounterConfig\?\.monsters \|\| \[\]\)\.filter/);
   assert.match(battleScene, /if \(!stageEntry\)/);

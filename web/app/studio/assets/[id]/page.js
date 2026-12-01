@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { buildAssetDependencyReport } from "../../../../game/studio/assetDependencies.mjs";
+import { auditStudioAssetRegistry } from "../../../../game/studio/assetReadiness.mjs";
 import "../../studio.css";
 import EffectBadges from "../../EffectBadges.jsx";
 import SpriteThumbnail from "../../../components/SpriteThumbnail.jsx";
@@ -72,6 +73,7 @@ export default function StudioAssetDetailsPage() {
     }
   }
   const report = useMemo(() => asset ? buildAssetDependencyReport(assets, asset.id) : null, [assets, asset]);
+  const readiness = useMemo(() => asset ? auditStudioAssetRegistry(assets).assets.find((entry) => entry.id === asset.id) : null, [assets, asset]);
   if (state === "loading") return <main className="studio-shell" dir="rtl"><section className="studio-detail-panel">جارٍ تحميل تفاصيل الأصل…</section></main>;
   if (state === "error") return <main className="studio-shell" dir="rtl"><section className="studio-detail-panel"><h1>تعذر فتح صفحة الأصل</h1><p>{error}</p><Link href="/studio">العودة إلى Studio</Link>{error.toLowerCase().includes("unauthorized") && <p>سجّل الدخول إلى Studio أولاً ثم افتح صفحة التفاصيل.</p>}</section></main>;
   if (state === "missing" || !asset) return <main className="studio-shell" dir="rtl"><section className="studio-detail-panel"><h1>الأصل غير موجود</h1><p>قد يكون قد نُقل أو أُزيل من سجل Studio.</p><Link href="/studio">العودة إلى مكتبة الأصول</Link></section></main>;
@@ -88,7 +90,19 @@ export default function StudioAssetDetailsPage() {
         <DetailRow label="المعرّف" value={asset.id} /><DetailRow label="النوع" value={TYPE_LABELS[asset.type] || asset.type} /><DetailRow label="اسم الملف" value={asset.filename} /><DetailRow label="مسار الملف" value={asset.path} /><DetailRow label="معاينة الصورة" value="تُعرض من الإطار الأول للملف الأصلي دون إنشاء نسخة منفصلة" /><DetailRow label="تاريخ الإنشاء" value={asset.createdAt} /><DetailRow label="آخر تعديل" value={asset.updatedAt} /><DetailRow label="تم نسخه من" value={asset.clonedFrom} />
       </div>
     </section>
-    <section className="studio-detail-panel studio-detail-actions-panel">
+    <nav className="studio-production-nav" aria-label="خطوات ورشة إنتاج الشخصية">
+      {[["identity","1 · الهوية والرسومات"],["animations","2 · الحركات"],["combat","3 · القتال"],["projectiles","4 · المقذوفات والأسلحة"],["effects","5 · المؤثرات والصوت"],["anchors","6 · نقاط التثبيت"],["testing","7 · الاختبار"],["publish","8 · الحفظ والنشر"]].map(([id,label])=>(
+        <a key={id} href={"#studio-"+id}>{label}</a>
+      ))}
+    </nav>
+    {readiness && <section id="studio-testing" className="studio-detail-panel studio-readiness-panel">
+      <h2>جاهزية الأصل</h2>
+      <div className="studio-readiness-summary" data-readiness={readiness.readiness}>
+        <b>{readiness.readiness==="ready"?"جاهز":readiness.readiness==="warning"?"يتطلب اختباراً":"غير مكتمل"}</b>
+        <span>{readiness.errors.length?readiness.errors.join(" · "):readiness.warnings.length?readiness.warnings.join(" · "):"جميع متطلبات السجل مكتملة."}</span>
+      </div>
+    </section>}
+    <section id="studio-publish" className="studio-detail-panel studio-detail-actions-panel">
       <h2>إجراءات الأصل</h2>
       <div className="studio-asset-actions">
         <Link className="studio-asset-details-link" href={"/studio?edit=" + encodeURIComponent(asset.id)}>تعديل الأصل</Link>
@@ -102,11 +116,11 @@ export default function StudioAssetDetailsPage() {
       </div>
       {actionMessage && <p className="studio-message" role="status" aria-live="polite">{actionMessage}</p>}
     </section>
-    {(asset.type === "plant" || asset.type === "monster") && <CharacterAnimationStates key={"animation-states-" + asset.id} asset={asset} onSaved={(updated) => updated && setAsset((current) => ({ ...current, ...updated }))} />}
-    {(asset.type === "plant" || asset.type === "monster") && <InteractionWorkbench key={"interaction-lab-" + asset.id} asset={asset} assets={assets} onAssetUpdated={(updated) => { if (!updated) return; setAssets((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item)); if (updated.id === asset.id) setAsset((current) => ({ ...current, ...updated })); }} />}
-    {(asset.type === "plant" || asset.type === "monster") && <CharacterStateWorkbench key={"character-workbench-" + asset.id} asset={asset} onSaved={(updated) => updated && setAsset((current) => ({ ...current, ...updated }))} />}
-    {asset.type === "monster" && asset.monsterProfile && <section className="studio-detail-panel"><h2>خصائص الوحش في المعركة</h2><div className="studio-detail-grid"><DetailRow label="نموذج السلوك" value={asset.monsterProfile.baseArchetype}/><DetailRow label="مضاعف الصحة" value={asset.monsterProfile.hpMultiplier}/><DetailRow label="مضاعف السرعة" value={asset.monsterProfile.speedMultiplier}/><DetailRow label="مضاعف الضرر" value={asset.monsterProfile.damageMultiplier}/><DetailRow label="مضاعف زمن الهجوم" value={asset.monsterProfile.attackIntervalMultiplier}/><DetailRow label="مقياس العرض" value={asset.monsterProfile.widthScale}/><DetailRow label="مقياس الارتفاع" value={asset.monsterProfile.heightScale}/><DetailRow label="وزن الظهور" value={asset.monsterProfile.spawnWeight}/><DetailRow label="أول موجة" value={asset.monsterProfile.firstWave}/></div><p className="studio-detail-muted">وزن الظهور صفر يعني أن الوحش غير مضاف إلى جدول الموجات.</p></section>}
-    {asset.type === "plant" && <section className="studio-detail-panel"><h2>إعدادات النبتة داخل اللعبة</h2><div className="studio-detail-grid">
+    {(asset.type === "plant" || asset.type === "monster") && <div id="studio-animations"><CharacterAnimationStates key={"animation-states-" + asset.id} asset={asset} onSaved={(updated) => updated && setAsset((current) => ({ ...current, ...updated }))} /></div>}
+    {(asset.type === "plant" || asset.type === "monster") && <div id="studio-combat"><InteractionWorkbench key={"interaction-lab-" + asset.id} asset={asset} assets={assets} onAssetUpdated={(updated) => { if (!updated) return; setAssets((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item)); if (updated.id === asset.id) setAsset((current) => ({ ...current, ...updated })); }} /></div>}
+    {(asset.type === "plant" || asset.type === "monster") && <div id="studio-effects"><CharacterStateWorkbench key={"character-workbench-" + asset.id} asset={asset} onSaved={(updated) => updated && setAsset((current) => ({ ...current, ...updated }))} /></div>}
+    {asset.type === "monster" && asset.monsterProfile && <section id="studio-combat" className="studio-detail-panel"><h2>خصائص الوحش في المعركة</h2><div className="studio-detail-grid"><DetailRow label="نموذج السلوك" value={asset.monsterProfile.baseArchetype}/><DetailRow label="مضاعف الصحة" value={asset.monsterProfile.hpMultiplier}/><DetailRow label="مضاعف السرعة" value={asset.monsterProfile.speedMultiplier}/><DetailRow label="مضاعف الضرر" value={asset.monsterProfile.damageMultiplier}/><DetailRow label="مضاعف زمن الهجوم" value={asset.monsterProfile.attackIntervalMultiplier}/><DetailRow label="مقياس العرض" value={asset.monsterProfile.widthScale}/><DetailRow label="مقياس الارتفاع" value={asset.monsterProfile.heightScale}/><DetailRow label="وزن الظهور" value={asset.monsterProfile.spawnWeight}/><DetailRow label="أول موجة" value={asset.monsterProfile.firstWave}/></div><p className="studio-detail-muted">وزن الظهور صفر يعني أن الوحش غير مضاف إلى جدول الموجات.</p></section>}
+    {asset.type === "plant" && <section id="studio-combat" className="studio-detail-panel"><h2>إعدادات النبتة داخل اللعبة</h2><div className="studio-detail-grid">
       <DetailRow label="نظام السلوك" value={BEHAVIOR_LABELS[combat.mode] || combat.mode} /><DetailRow label="حجم النبتة" value={(combat.sizePercent ?? 100) + "%"} /><DetailRow label="تكلفة الزراعة" value={combat.energyCost} /><DetailRow label="نقاط الصحة" value={combat.hp} /><DetailRow label="الضرر" value={combat.damage} /><DetailRow label="المدى" value={combat.range} /><DetailRow label="فترة التهدئة" value={combat.cooldownMs && combat.cooldownMs + " ms"} /><DetailRow label="سرعة المقذوف" value={combat.projectileSpeed} /><DetailRow label="حجم القذيفة" value={(combat.projectileSizePercent ?? 100) + "%"} /><DetailRow label="ارتفاع مسار المقذوف" value={combat.projectileHeight} /><DetailRow label="لون تأثير المقذوف" value={combat.projectileEffectColor} /><DetailRow label="دوران المقذوف" value={combat.projectileRotation && combat.projectileRotation + "°"} /><DetailRow label="صفوف Sprite Sheet" value={asset.rows} /><DetailRow label="أعمدة Sprite Sheet" value={asset.columns} />
     </div>{combat.projectile && <div className="studio-detail-related"><h3>القذيفة المرتبطة</h3><DetailRow label="معرّف القذيفة" value={combat.projectile.id} /><DetailRow label="مصدر القذيفة" value={combat.projectile.managed ? "أصل مستقل من مكتبة Studio" : "ملف مضمّن مع النبتة"} /><DetailRow label="اسم الملف" value={combat.projectile.filename} /><DetailRow label="مسار القذيفة" value={combat.projectile.path} /></div>}</section>}
     {(asset.type === "plant" || asset.type === "monster") && asset.spriteSheet && asset.animationProfile && <section className="studio-detail-panel"><h2>ملف الأنيميشن المحفوظ</h2><div className="studio-detail-grid"><div><b>الخمول</b><p>{asset.animationProfile.idle?.startFrame ?? 0}–{asset.animationProfile.idle?.endFrame ?? 0}</p><small>{asset.animationProfile.idle?.fps ?? 6} FPS · تكرار مستمر</small></div>{asset.type === "monster" && <div><b>التنقل</b><p>{asset.animationProfile.move?.startFrame ?? 0}–{asset.animationProfile.move?.endFrame ?? 0}</p><small>{asset.animationProfile.move?.fps ?? 10} FPS · تكرار مستمر</small></div>}<div><b>الهجوم</b><p>{asset.animationProfile.attack?.startFrame ?? 0}–{asset.animationProfile.attack?.endFrame ?? 0}</p><small>{asset.animationProfile.attack?.fps ?? 12} FPS · تشغيل مرة واحدة</small></div></div></section>}

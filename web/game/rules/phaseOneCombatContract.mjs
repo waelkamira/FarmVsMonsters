@@ -38,6 +38,31 @@ export const PHASE_ONE_MONSTERS = Object.freeze({
     baseHp: 175, hitsToDefeat: 7, speedMultiplier: 1, maxSpeed: 30, plantDamage: 16,
     attackIntervalMs: 1150, incomingDamageMultiplier: 1, widthScale: 1,
     heightScale: 1, wobbleDurationMs: 520
+  }),
+  tank: Object.freeze({
+    baseHp: 260, hitsToDefeat: 10, speedMultiplier: 0.72, maxSpeed: 22, plantDamage: 18,
+    attackIntervalMs: 1250, incomingDamageMultiplier: 0.85, widthScale: 1.18,
+    heightScale: 1.12, wobbleDurationMs: 620
+  }),
+  fast: Object.freeze({
+    baseHp: 120, hitsToDefeat: 5, speedMultiplier: 1.35, maxSpeed: 40, plantDamage: 12,
+    attackIntervalMs: 900, incomingDamageMultiplier: 1, widthScale: 0.88,
+    heightScale: 0.92, wobbleDurationMs: 420
+  }),
+  ranged: Object.freeze({
+    baseHp: 145, hitsToDefeat: 6, speedMultiplier: 0.9, maxSpeed: 27, plantDamage: 14,
+    attackIntervalMs: 1400, incomingDamageMultiplier: 1, widthScale: 1,
+    heightScale: 1, wobbleDurationMs: 500
+  }),
+  armored: Object.freeze({
+    baseHp: 230, hitsToDefeat: 9, speedMultiplier: 0.78, maxSpeed: 24, plantDamage: 20,
+    attackIntervalMs: 1300, incomingDamageMultiplier: 0.7, widthScale: 1.12,
+    heightScale: 1.08, wobbleDurationMs: 680
+  }),
+  boss: Object.freeze({
+    baseHp: 520, hitsToDefeat: 18, speedMultiplier: 0.65, maxSpeed: 20, plantDamage: 35,
+    attackIntervalMs: 1600, incomingDamageMultiplier: 0.6, widthScale: 1.55,
+    heightScale: 1.45, wobbleDurationMs: 760
   })
 });
 

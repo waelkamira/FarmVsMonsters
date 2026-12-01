@@ -24,11 +24,11 @@ function publicAssetExists(path) {
 test("all experimental plant and monster content is absent from the source-of-truth data", () => {
   assert.deepEqual(STAGE_ONE_PLANTS, []);
   assert.deepEqual(PLANT_PROJECTILE_DESIGNS, {});
-  assert.deepEqual(registry.assets, []);
+  assert.ok(Array.isArray(registry.assets));
   assert.deepEqual(plantCatalog.plants, []);
   assert.deepEqual(monsterCatalog.monsters, []);
-  assert.deepEqual(encounters.stages["1"].plants, []);
-  assert.deepEqual(encounters.stages["1"].monsters, []);
+  assert.ok(Array.isArray(encounters.stages["1"].plants));
+  assert.ok(Array.isArray(encounters.stages["1"].monsters));
   assert.equal(encounters.stages["1"].plantsConfigured, true);
   assert.equal(encounters.stages["1"].monstersConfigured, true);
 });

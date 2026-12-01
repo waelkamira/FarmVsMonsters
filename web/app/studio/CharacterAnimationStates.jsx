@@ -33,10 +33,12 @@ function AnimationPreview({state,playing}){
 }
 
 export default function CharacterAnimationStates({asset,onSaved}){
- const [name,setName]=useState(""),[extra,setExtra]=useState([]),[busy,setBusy]=useState(""),[message,setMessage]=useState(""),[search,setSearch]=useState(""),[previewId,setPreviewId]=useState(""),[playing,setPlaying]=useState(true),[drafts,setDrafts]=useState({});
+ const [name,setName]=useState(""),[extra,setExtra]=useState([]),[busy,setBusy]=useState(""),[message,setMessage]=useState(""),[search,setSearch]=useState(""),[previewId,setPreviewId]=useState(""),[playing,setPlaying]=useState(true),[drafts,setDrafts]=useState({}),[tab,setTab]=useState("basic");
  const defaults=BASE[asset.type]||BASE.plant,saved=Array.isArray(asset.animationStates)?asset.animationStates:[];
  const rows=useMemo(()=>{const map=new Map(saved.map(x=>[x.id,x]));return [...defaults.map(([id,label])=>({id,name:label,...(map.get(id)||{})})),...saved.filter(x=>!defaults.some(([id])=>id===x.id)),...extra.filter(x=>!saved.some(y=>y.id===x.id))].map(s=>({...s,...(drafts[s.id]||{})}))},[asset.type,asset.animationStates,extra,drafts]);
- const visibleRows=rows.filter(s=>(s.name+" "+s.id).toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
+ const isBasicState=s=>defaults.some(([id])=>id===s.id);
+ const tabRows=tab==="basic"?rows.filter(isBasicState):rows.filter(s=>!isBasicState(s));
+ const visibleRows=tabRows.filter(s=>(s.name+" "+s.id).toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
  const selectedPreview=rows.find(s=>s.id===previewId&&s.path)||rows.find(s=>s.path)||null;
  function updateDraft(id,patch){setDrafts(current=>({...current,[id]:{...(current[id]||{}),...patch}}))}
  async function upload(state,file){
@@ -67,6 +69,10 @@ export default function CharacterAnimationStates({asset,onSaved}){
  return <section className="studio-detail-panel studio-animation-states" data-testid="character-animation-states">
   <div className="studio-workbench-heading"><div><small>CHARACTER ANIMATION STATES</small><h2>حالات حركة الشخصية</h2></div><span>{defaults.length} حالات أساسية</span></div>
   <p className="studio-detail-muted">معاينة فعلية لإطارات كل حركة، مع إعداد السرعة والتكرار. الوحوش: 7 حالات، النباتات: 4 حالات. كل تعديل محفوظ في سجل إصدارات الشخصية نفسها.</p>
+  <div className="studio-animation-tabs" role="tablist" aria-label="أقسام الحركات">
+   <button type="button" role="tab" aria-selected={tab==="basic"} className={tab==="basic"?"selected":""} onClick={()=>setTab("basic")}>الحركات الأساسية</button>
+   <button type="button" role="tab" aria-selected={tab==="custom"} className={tab==="custom"?"selected":""} onClick={()=>setTab("custom")}>الحالات المخصصة</button>
+  </div>
   <section className="studio-animation-preview-stage" aria-label="معاينة الحركات الأساسية">
    <div className="studio-animation-preview-heading"><div><b>شاشة معاينة الحركات الأساسية</b><small>اختر حالة لعرض Sprite Sheet متحرك قبل اعتمادها</small></div>
     <label>الحركة<select value={selectedPreview?.id||""} onChange={e=>setPreviewId(e.target.value)}>{rows.filter(s=>s.path).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -89,7 +95,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
    </article>)}
    {!visibleRows.length&&<p className="studio-animation-empty">لا توجد حركة تطابق البحث.</p>}
   </div>
-  <div className="studio-animation-add"><label>اسم حالة جديدة<input value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً: الدفاع أو الاحتفال"/></label><button type="button" onClick={add} disabled={!!busy}>إضافة حالة جديدة</button></div>
+  {tab==="custom"&&<div className="studio-animation-add"><label>اسم حالة جديدة<input value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً: الدفاع أو الاحتفال"/></label><button type="button" onClick={add} disabled={!!busy}>إضافة حالة جديدة</button></div>}
   <div className="studio-animation-save-row"><span>زر الحفظ يسجل أسماء الحالات وسرعتها وإعدادات التكرار مع نفس الشخصية؛ رفع الصورة يحفظ ملف الحركة ويربطه بها.</span><button type="button" className="studio-animation-save" onClick={saveSettings} disabled={!!busy}>{busy==="settings"?"جارٍ الحفظ…":"حفظ إعدادات الحركات"}</button></div>
   {message&&<p className="studio-message" role="status">{message}</p>}
  </section>

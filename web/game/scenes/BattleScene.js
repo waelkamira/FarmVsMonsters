@@ -16,7 +16,7 @@ import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
-import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../studio/monsterProfiles.mjs";
+import { createStudioMonsterProfile, normalizeStudioMonsterProjectile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
@@ -3483,7 +3483,18 @@ export default class BattleScene extends Scene {
 
   getStageMonsterEntry(spawnIndex = 0) {
     let offset = Math.max(0, spawnIndex);
-    for (const entry of this.getStageWaveEntries(this.wave)) {
+    const entries = this.getStageWaveEntries(this.wave);
+    const weighted = entries.map((entry) => this.studioMonstersById?.[entry.id]).filter((monster) =>
+      monster?.monsterProfile?.spawnWeight > 0 &&
+      Number(monster.monsterProfile.firstWave || 1) <= this.wave
+    );
+    if (weighted.length) {
+      const selected = selectWeightedStudioMonster(weighted, this.wave, (min, max) =>
+        this.simulationRandom.nextInt(min, max)
+      );
+      if (selected) return entries.find((entry) => entry.id === selected.id) || null;
+    }
+    for (const entry of entries) {
       const count = Math.max(1, Number(entry.count) || 1);
       if (offset < count) return entry;
       offset -= count;
@@ -4270,6 +4281,7 @@ export default class BattleScene extends Scene {
 
   fireMonsterLoadoutProjectile(monster, target) {
     const asset = monster?.studioMonster;
+    const projectileConfig = normalizeStudioMonsterProjectile(asset);
     const attachment = asset?.fxProfile?.profile?.projectileAttachment;
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
@@ -4287,15 +4299,15 @@ export default class BattleScene extends Scene {
           y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(attachment.anchor.y) || 0))
         }
       : { x: bounds?.left + (bounds?.width || 0) * 0.28 || monster.view.x, y: bounds?.centerY || monster.view.y };
-    launchPoint.x += Number(asset?.combat?.projectileLaunchOffsetX) || 0;
-    launchPoint.y += Number(asset?.combat?.projectileLaunchOffsetY) || 0;
+    launchPoint.x += projectileConfig?.launchOffsetX || 0;
+    launchPoint.y += projectileConfig?.launchOffsetY || 0;
     const targetBounds = target.view?.getBounds?.();
     const impactPoint = {
-      x: (targetBounds?.centerX ?? target.view.x) + (Number(asset?.combat?.projectileTargetOffsetX) || 0),
-      y: (targetBounds?.centerY ?? target.view.y) + (Number(asset?.combat?.projectileTargetOffsetY) || 0)
+      x: (targetBounds?.centerX ?? target.view.x) + (projectileConfig?.targetOffsetX || 0),
+      y: (targetBounds?.centerY ?? target.view.y) + (projectileConfig?.targetOffsetY || 0)
     };
     const frame = this.textures.getFrame(textureKey);
-    const scale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale) || (Number(asset?.combat?.projectileSizePercent) || 100) / 100));
+    const scale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale) || (projectileConfig?.sizePercent || 100) / 100));
     const height = 28 * scale;
     const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
     const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
@@ -4305,18 +4317,23 @@ export default class BattleScene extends Scene {
     this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
     const combat = asset?.combat || {};
     const trajectory = {
-      type: combat.projectileTrajectoryType || "straight",
-      height: Number(combat.projectileHeight) || 0,
-      curveX: Number(combat.projectileCurveX) || 0,
-      curveY: Number(combat.projectileCurveY) || 0,
+      type: projectileConfig?.trajectoryType || combat.projectileTrajectoryType || "straight",
+      height: (projectileConfig?.height ?? Number(combat.projectileHeight)) || 0,
+      curveX: (projectileConfig?.curveX ?? Number(combat.projectileCurveX)) || 0,
+      curveY: (projectileConfig?.curveY ?? Number(combat.projectileCurveY)) || 0,
       targetX: 0,
       targetY: 0,
-      points: Array.isArray(combat.projectilePathPoints) ? combat.projectilePathPoints : null
+      points: projectileConfig?.pathPoints || (Array.isArray(combat.projectilePathPoints) ? combat.projectilePathPoints : null)
     };
     this.monsterProjectiles.push({
       view: sprite, target, targetPoint: impactPoint, x: launchPoint.x, y: launchPoint.y,
       startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
-      trajectory, progress: 0, speed: monster.combatProfile?.projectileSpeed || 460,
+      trajectory, progress: 0,       speed: projectileConfig?.speed || monster.combatProfile?.projectileSpeed || 460,
+      collisionRadius: projectileConfig?.collisionRadius || monster.combatProfile?.projectileCollisionRadius || 22,
+      rotationMode: projectileConfig?.rotationMode || "auto",
+      rotation: projectileConfig?.rotation || 0,
+      rotationOffset: projectileConfig?.rotationOffset || 0,
+      rotationKeyframes: projectileConfig?.rotationKeyframes,
       damage: monster.plantDamage, effects, alive: true,
       monsterId: monster.combatId, row: monster.row
     });
@@ -4352,6 +4369,9 @@ export default class BattleScene extends Scene {
         endY,
         trajectory: shot.trajectory
       });
+      const collisionRadius = Math.max(4, Number(shot.collisionRadius) || 22);
+      const pointDistanceToTarget = Math.hypot(point.x - endX, point.y - endY);
+      if (shot.progress < 1 && pointDistanceToTarget <= collisionRadius) shot.progress = 1;
       if (shot.progress >= 1) {
         shot.x = point.x;
         shot.y = point.y;
@@ -4368,18 +4388,22 @@ export default class BattleScene extends Scene {
         if (shot.target.hp <= 0) this.destroyPlant(shot.target);
         continue;
       }
-      const previous = getProjectileTrajectoryPoint({
-        progress: Math.max(0, shot.progress - 0.01),
-        startX: shot.startX,
-        startY: shot.startY,
-        endX,
-        endY,
-        trajectory: shot.trajectory
-      });
       shot.x = point.x;
       shot.y = point.y;
       shot.view?.setPosition(point.x, point.y);
-      shot.view?.setRotation(Math.atan2(point.y - previous.y, point.x - previous.x));
+      const authoredAngle = getProjectileTrajectoryAngle({
+        mode: shot.rotationMode,
+        progress: shot.progress,
+        fixedAngle: shot.rotation,
+        directionOffset: shot.rotationOffset,
+        keyframes: shot.rotationKeyframes,
+        trajectory: shot.trajectory,
+        startX: shot.startX,
+        startY: shot.startY,
+        endX,
+        endY
+      });
+      shot.view?.setRotation(authoredAngle * Math.PI / 180);
     }
     this.monsterProjectiles = this.monsterProjectiles.filter((shot) => shot.alive);
   }

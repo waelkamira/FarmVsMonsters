@@ -43,7 +43,8 @@ test("Phaser loads Studio monster catalogs and uses saved profiles for real wave
   assert.match(battleScene, /resolveStudioMonsterRuntimeProfile/);
   assert.match(battleScene, /customMonsterTexture/);
   assert.match(battleScene, /studioMonster,/);
-  assert.doesNotMatch(battleScene, /selectWeightedStudioMonster|createMonster01Animations|monster01AnimationsReady/);
+  assert.match(battleScene, /selectWeightedStudioMonster/);
+  assert.doesNotMatch(battleScene, /createMonster01Animations|monster01AnimationsReady/);
 });
 
 test("Unified asset details show the monster combat and animation profiles", () => {

@@ -34,7 +34,9 @@ test("Studio thumbnails crop frame zero from one canonical source image", () => 
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {
   assert.deepEqual(plantCatalog.plants, []);
   assert.deepEqual(monsterCatalog.monsters, []);
-  assert.deepEqual(registry.assets, []);
+  assert.ok(Array.isArray(registry.assets));
+  assert.equal(new Set(registry.assets.map((item) => item.id)).size, registry.assets.length);
+  assert.equal(new Set(registry.assets.map((item) => item.path)).size, registry.assets.length);
   for (const catalog of [plantCatalog.plants, monsterCatalog.monsters]) {
     assert.equal(new Set(catalog.map((item) => item.id)).size, catalog.length);
     assert.equal(new Set(catalog.map((item) => item.path)).size, catalog.length);
