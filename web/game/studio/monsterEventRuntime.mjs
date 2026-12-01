@@ -17,6 +17,7 @@ export const MONSTER_EVENT_IDS = Object.freeze([
 ]);
 
 export const MONSTER_STEP_KINDS = Object.freeze(["motion", "fx", "sound", "projectile"]);
+export const MONSTER_MOTION_STATES = Object.freeze(["idle", "walk", "run", "jump", "attack", "hurt", "death", "spawn"]);
 export const MAX_STEPS_PER_EVENT = 24;
 export const MAX_EVENT_DURATION_MS = 10000;
 export const MAX_SOUNDS_PER_STEP = 6;
@@ -37,7 +38,10 @@ function normalizeSoundStep(step, errors, label, known) {
     const key = typeof item?.key === "string" ? item.key : "";
     if (!/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(key)) { errors.push(label + ": مفتاح الصوت غير صالح."); continue; }
     if (known?.soundKeys && !known.soundKeys(key)) errors.push(label + ": الصوت غير موجود في المكتبة: " + key);
-    sounds.push({ key, weight: num(item.weight, 0.01, 100, 1), volume: num(item.volume, 0, 1, 1), rate: num(item.rate, 0.5, 2, 1), probability: num(item.probability, 0, 1, 1) });
+    const path = typeof item.path === "string" ? item.path : null;
+    if (path && (!path.startsWith("/assets/audio/") || path.split("/").includes("..") || path.includes("?") || path.includes("#"))) errors.push(label + ": مسار الصوت غير آمن.");
+    const assetId = typeof item.assetId === "string" && ID_PATTERN.test(item.assetId) ? item.assetId : null;
+    sounds.push({ key, ...(path ? { path } : {}), ...(assetId ? { assetId } : {}), weight: num(item.weight, 0.01, 100, 1), volume: num(item.volume, 0, 1, 1), rate: num(item.rate, 0.5, 2, 1), probability: num(item.probability, 0, 1, 1) });
   }
   return {
     sounds,
@@ -60,7 +64,7 @@ function normalizeStep(step, index, eventId, errors, known) {
   };
   if (Number(step.atMs) < 0 || Number(step.atMs) > MAX_EVENT_DURATION_MS) errors.push(label + ": التوقيت خارج المدى المسموح.");
   if (kind === "motion") {
-    if (typeof step.state !== "string" || !ID_PATTERN.test(step.state)) { errors.push(label + ": حالة الحركة غير صالحة."); return null; }
+    if (typeof step.state !== "string" || !MONSTER_MOTION_STATES.includes(step.state)) { errors.push(label + ": حالة الحركة غير صالحة."); return null; }
     return { ...base, state: step.state, override: step.override && typeof step.override === "object" ? { ...step.override } : null };
   }
   if (kind === "fx") {
@@ -191,7 +195,7 @@ export function createSoundGate({ maxConcurrent = 6, defaultDurationMs = 800 } =
  * Player. executors: { motion(action,ctx), fx(action,ctx), sound(action,ctx), projectile(action,ctx) }.
  * Each executor is optional; a missing executor makes that action kind a reported no-op.
  */
-export function createMonsterEventPlayer({ behavior, executors = {}, random = Math.random, soundGate = createSoundGate(), maxPending = 128, onError = null } = {}) {
+export function createMonsterEventPlayer({ behavior, executors = {}, random = Math.random, soundGate = createSoundGate(), maxPending = 128, onError = null, nowProvider = null } = {}) {
   let clock = 0;
   let pending = [];
   let disposed = false;
@@ -205,7 +209,7 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
       if (action.kind === "sound") {
         const verdict = soundGate.request({
           key: action.chosen.key, group: action.group, priority: action.priority,
-          cooldownMs: action.cooldownMs, durationMs: action.durationMs, now: clock
+          cooldownMs: action.cooldownMs, durationMs: action.durationMs, now: typeof nowProvider === "function" ? nowProvider() : clock
         });
         if (!verdict.play) return false;
       }
