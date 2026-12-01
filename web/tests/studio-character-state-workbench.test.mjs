@@ -223,3 +223,19 @@ test("monster combat trajectory preview launches from the monster side toward pl
   assert.match(editor, /characterLabel/);
   assert.match(editor, /targetLabel/);
 });
+
+test("Studio uploads multiple named character states in one atomic character revision", () => {
+  const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
+  assert.match(panel, /multiple disabled=\{!!busy\}/);
+  assert.match(panel, /uploadBatch\(files\)/);
+  assert.match(panel, /batchStates/);
+  assert.match(panel, /file:\\"\+item\.state\.id/);
+  assert.match(panel, /frameCount=9,grid=inferSpriteGrid/);
+  assert.match(route, /batchRaw=f\.get\("batchStates"\)/);
+  assert.match(route, /batch\.length>12/);
+  assert.match(route, /totalBytes>32\*1024\*1024/);
+  assert.match(route, /writeFiles:uploads\.map/);
+  assert.match(route, /createStudioAssetRevision/);
+  assert.match(route, /writeLocalRegistryAtomically/);
+});
