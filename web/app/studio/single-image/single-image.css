@@ -12,3 +12,5 @@
 .single-library-limit{color:#a9bea0;font-size:11px;line-height:1.6}
 
 .single-status-file{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #55774a;border-radius:8px;background:#213a27;color:#dcedcc;font-size:11px;cursor:pointer}.single-status-file input{max-width:100%;font-size:10px}.single-remove{padding:7px 9px;border:1px solid #895b4b;border-radius:8px;background:#3b2520;color:#ffd7c9;font-size:11px;cursor:pointer}.single-status-upload{align-content:start}.single-status-upload .single-status-file{font-weight:700}
+
+.single-workflow-actions{display:flex;gap:9px;flex-wrap:wrap}.single-workflow-actions button,.single-workflow-actions a{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border:1px solid #66864f;border-radius:9px;background:#233d29;color:#e3f3d6;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}.single-workflow-actions button:disabled{opacity:.5;cursor:not-allowed}.single-workflow-actions a:last-child{background:#31472a;border-color:#9ab96d;color:#e6f2c8}
