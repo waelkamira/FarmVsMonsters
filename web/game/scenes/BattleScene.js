@@ -2618,7 +2618,18 @@ export default class BattleScene extends Scene {
     if (!clip || !rig.root?.active) return false;
     rig._animationEvent?.remove?.();
     if (!rig._animationController) {
-      rig._animationController = createSkeletalAnimationController(rig.profile, clipId);
+      rig._animationController = createSkeletalAnimationController(rig.profile, clipId, {
+        onEvent: (event, activeClipId) => {
+          // Expose authored Studio timeline events to battle systems (projectiles,
+          // hit reactions, footsteps, sounds) without coupling the rig editor to
+          // a specific gameplay action.
+          this.events.emit("studio-skeletal-event", {
+            rig,
+            event,
+            clipId: activeClipId
+          });
+        }
+      });
     } else if (rig._animationController.state === clipId) {
       rig._animationController.restart();
     } else {
