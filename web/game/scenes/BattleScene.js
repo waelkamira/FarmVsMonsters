@@ -3518,6 +3518,7 @@ export default class BattleScene extends Scene {
   }
 
   playMonster01Animation(monster, key, force = false) {
+    if(monster?.studioMonster?.singleImageProfile?.enabled)return false;
     if (monster?.studioMonster?.rigProfile && monster.studioRig) {
       const action = key === "monster-01-death" ? "death"
         : key === "monster-01-hit" ? "hit"
