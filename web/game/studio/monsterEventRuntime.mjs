@@ -132,7 +132,7 @@ export function normalizeMonsterBehavior(input, known = null) {
     const rawSteps = Array.isArray(entry?.steps) ? entry.steps : [];
     if (rawSteps.length > MAX_STEPS_PER_EVENT) errors.push(eventId + ": الحد الأقصى " + MAX_STEPS_PER_EVENT + " خطوة.");
     const steps = rawSteps.slice(0, MAX_STEPS_PER_EVENT)
-      .map((step, index) => normalizeStep(step, index, eventId, errors, known))
+      .map((step, index) => normalizeStep(step, index, eventId, errors, knownWithAttacks))
       .filter(Boolean)
       .map((step, order) => ({ ...step, order }))
       .sort((a, b) => a.atMs - b.atMs || a.order - b.order)
