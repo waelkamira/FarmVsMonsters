@@ -5,6 +5,7 @@ import { inferSpriteGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import { CHARACTER_STATUS_STATES } from "../../game/studio/characterStateAnimations.mjs";
 import { getEffect, listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
 import { createEffectPreview } from "../../game/vfx/effects/effectPreview.mjs";
+import FxProjectileLibrary from "../fx-studio/FxProjectileLibrary.jsx";
 
 function FramePreview({ src, rows = 1, columns = 1, frameCount = 1, fps = 8, loop = true, label, startFrame = 0 }) {
   const [frame, setFrame] = useState(0);
@@ -252,6 +253,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
 
   return <section className="studio-detail-panel studio-character-workbench" data-testid="character-state-workbench">
     <div className="studio-workbench-heading"><div><small>CHARACTER ANIMATION LAB</small><h2>مختبر حركة وحالات الشخصية</h2></div><span>{asset.type === "monster" ? "مختبر الوحوش" : "مختبر النباتات"}</span></div>
+    {asset.type === "monster" && <section className="studio-state-stage" data-testid="monster-projectile-controls"><div className="studio-state-section-head"><h3>إضافة قذيفة الوحش والتحكم بها</h3><span>مكتبة القذائف والمؤثرات</span></div><p className="studio-detail-muted">ارفع صورة قذيفة مخصصة أو اختر قالباً جاهزاً، ثم اضبط نقطة الإطلاق والحجم واحفظ الربط والمؤثرات مع الوحش.</p><FxProjectileLibrary key={"monster-projectile-" + asset.id} asset={asset} onSaved={onSaved} /></section>}
     <p className="studio-detail-muted">اختبر إطارات الشخصية الأساسية أولاً، ثم جهّز Sprite Sheet منفصلاً لكل حالة وتأكّد من شكله وسرعته قبل اعتماد الأصل.</p>
     {asset.type === "plant" && asset.combat?.mode === "projectile" && <section className="studio-state-stage" data-testid="projectile-rotation-controls">
       <div className="studio-state-section-head"><h3>توجيه دوران القذيفة</h3><span>يُطبّق في Studio وPhaser</span></div>
