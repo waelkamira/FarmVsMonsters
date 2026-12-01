@@ -135,4 +135,7 @@ test("expandable movement-state panel defines seven monster and four plant defau
   assert.match(route, /animationStates/);
   assert.match(route, /createStudioAssetRevision/);
   assert.match(deletion, /snapshot\?\.animationStates/);
+  const versions = readFileSync(new URL("../game/studio/assetVersions.mjs", import.meta.url), "utf8");
+  assert.match(versions, /animationStates: copyJson\(asset\.animationStates\)/);
+  assert.match(versions, /animationStates: copyJson\(target\.animationStates\)/);
 });
