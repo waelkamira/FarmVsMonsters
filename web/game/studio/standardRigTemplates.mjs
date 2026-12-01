@@ -71,7 +71,7 @@ function buildClips(rigId, bones, motion={}, tuning={}) {
 export function listStandardRigTemplates() {
   return Object.keys(TEMPLATE_ROWS).map((id)=>({id,boneCount:TEMPLATE_ROWS[id].length,clipIds:[...CLIP_IDS]}));
 }
-export function createStandardRigProfile({rigId="humanoid",parts={},canvas={width:256,height:256},motion={},id="character",overrides={}}={}) {
+export function createStandardRigProfile({rigId="humanoid",parts={},equipment={},canvas={width:256,height:256},motion={},id="character",overrides={}}={}) {
   const rows=TEMPLATE_ROWS[rigId];
   if(!rows) throw new RangeError("Unknown standard rig template: "+rigId);
   const bones=rows.map(([boneId,parentId,x,y,slot])=>({
@@ -79,8 +79,22 @@ export function createStandardRigProfile({rigId="humanoid",parts={},canvas={widt
     pivot:{x:0,y:0},
     part:parts[slot]?{assetId:parts[slot].assetId||parts[slot],frame:Number(parts[slot].frame)||0}:null
   }));
+  const equipmentParents={hand_front:"hand_front",hand_back:"hand_back",head_top:"head",mount_front:"mount_head"};
+  for(const [slot,entry] of Object.entries(equipment)) {
+    const parentId=equipmentParents[slot];
+    if(!parentId||!bones.some((bone)=>bone.id===parentId)) throw new RangeError("Equipment slot is not supported by "+rigId+": "+slot);
+    const assetId=typeof entry==="string"?entry:entry?.assetId;
+    if(typeof assetId!=="string"||!assetId.trim()) throw new TypeError("Equipment "+slot+" requires an assetId.");
+    bones.push({
+      id:"gear-"+slot.replace(/_/g,"-"),name:"equipment:"+slot,parentId,
+      x:Number(entry?.x)||0,y:Number(entry?.y)||(slot==="head_top"?-42:0),
+      rotation:Number(entry?.rotation)||0,scaleX:Number(entry?.scaleX)||1,scaleY:Number(entry?.scaleY)||1,
+      pivot:{x:0,y:0},part:{assetId,frame:Number(entry?.frame)||0}
+    });
+  }
   const {speedMul=1,amp=1,...clipMotion}=motion;
-  const clips=buildClips(rigId,bones,{...MOTIONS[rigId],...clipMotion},{speedMul,amp});
+  const clipOverrides=Object.fromEntries(Object.entries(clipMotion).map(([clipId,values])=>[clipId,{...MOTIONS[rigId][clipId],...values}]));
+  const clips=buildClips(rigId,bones,{...MOTIONS[rigId],...clipOverrides},{speedMul,amp});
   const attachments=(ATTACHMENTS[rigId]||[]).map(([attachmentId,boneId,x,y])=>({id:attachmentId,name:attachmentId,boneId,x,y}));
   const profile={
     version:1,canvas,bones,attachments,hitboxes:[],clips,
@@ -88,14 +102,15 @@ export function createStandardRigProfile({rigId="humanoid",parts={},canvas={widt
   };
   return createSkeletalRigProfile(profile);
 }
-export function createCharacterRigDefinition({id,rig="humanoid",parts={},motion={},stats={},attachments={}}={}) {
+export function createCharacterRigDefinition({id,rig="humanoid",parts={},equipment={},motion={},stats={},attachments={}}={}) {
   if(typeof id!=="string"||!id.trim()) throw new TypeError("Character id is required.");
-  const base=createStandardRigProfile({rigId:rig,parts,motion});
+  const base=createStandardRigProfile({rigId:rig,parts,equipment,motion});
   const attachmentIds=new Set(base.attachments.map((entry)=>entry.id));
   for(const name of Object.keys(attachments)) if(!attachmentIds.has(name)) throw new RangeError("Unknown standard attachment: "+name);
   const patchedAttachments=base.attachments.map((entry)=>({...entry,...(attachments[entry.id]||{})}));
   return Object.freeze({
     version:1,id,rig,rigProfile:createSkeletalRigProfile({...base,attachments:patchedAttachments}),
+    equipment:Object.freeze({...equipment}),
     motion:Object.freeze({
       speedMul:Math.max(0.1,Math.min(4,Number.isFinite(Number(motion.speedMul))?Number(motion.speedMul):1)),
       amp:Math.max(0,Math.min(4,Number.isFinite(Number(motion.amp))?Number(motion.amp):1))
