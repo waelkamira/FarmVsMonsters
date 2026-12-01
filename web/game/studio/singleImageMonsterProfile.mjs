@@ -50,6 +50,20 @@ export function createSingleImageMonsterProfile(input = {}) {
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length <= 48) enabledStates[id] = enabled !== false;
   }
 
+  const stateMotionSource = profile.stateMotionOverrides && typeof profile.stateMotionOverrides === "object" && !Array.isArray(profile.stateMotionOverrides) ? profile.stateMotionOverrides : {};
+  const stateMotionOverrides = {};
+  for (const [state, values] of Object.entries(stateMotionSource)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(state) || state.length > 48 || !values || typeof values !== "object" || Array.isArray(values)) continue;
+    const normalized = {};
+    for (const [field, value] of Object.entries(values)) {
+      if (!MOTION_FIELDS.has(field)) continue;
+      const min = field === "duration" ? 80 : 0;
+      const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : ["windup", "strike", "recover"].includes(field) ? 1 : 200;
+      normalized[field] = bounded(value, min, max, 0);
+    }
+    if (Object.keys(normalized).length) stateMotionOverrides[state] = Object.freeze(normalized);
+  }
+
   return Object.freeze({
     version: 1,
     enabled: profile.enabled !== false,
@@ -66,7 +80,8 @@ export function createSingleImageMonsterProfile(input = {}) {
     spawn: profile.spawn !== false,
     jump: profile.jump !== false,
     states: Object.freeze(enabledStates),
-    motionOverrides: normalizeMotionOverrides(profile.motionOverrides),\n    stateMotionOverrides: Object.freeze(stateMotionOverrides),
+    motionOverrides: normalizeMotionOverrides(profile.motionOverrides),
+    stateMotionOverrides: Object.freeze(stateMotionOverrides),
     updatedAt: typeof profile.updatedAt === "string" ? profile.updatedAt : null
   });
 }
