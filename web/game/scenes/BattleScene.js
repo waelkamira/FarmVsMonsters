@@ -22,7 +22,7 @@ import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
-import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -4244,6 +4244,7 @@ export default class BattleScene extends Scene {
       // Re-enable the authored jump cycle without changing the separately
       // disabled burst-speed mechanic.
       const jumpProfile = monster.combatProfile;
+      const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
       const jumpWillStart = !monster.isEating && !monster.isJumping && monster.jumpCooldown - delta <= 0;
       const jumpWillLand = monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
       const jump = resolveSingleImageMonsterJumpStep({
@@ -4251,8 +4252,8 @@ export default class BattleScene extends Scene {
         elapsedMs: monster.jumpElapsed, durationMs: monster.jumpDuration,
         deltaMs: delta, speedMultiplier: Math.max(1, Number(jumpProfile.jumpSpeedMultiplier) || 1),
         visualHeight: 34, visualScale: monster.view.scaleY,
-        nextDurationMs: jumpWillStart ? this.simulationRandom.nextInt(jumpProfile.jumpDurationMinMs, jumpProfile.jumpDurationMaxMs) : null,
-        nextCooldownMs: jumpWillLand ? this.simulationRandom.nextInt(jumpProfile.jumpResetCooldownMinMs, jumpProfile.jumpResetCooldownMaxMs) : null,
+        nextDurationMs: jumpWillStart ? this.simulationRandom.nextInt(jumpRandomRanges.durationMinMs, jumpRandomRanges.durationMaxMs) : null,
+        nextCooldownMs: jumpWillLand ? this.simulationRandom.nextInt(jumpRandomRanges.cooldownMinMs, jumpRandomRanges.cooldownMaxMs) : null,
         enabled: !monster.isEating
       });
       monster.isJumping = jump.isJumping;
