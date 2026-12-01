@@ -3933,7 +3933,7 @@ export default class BattleScene extends Scene {
     if(!pose||!sprite.active)return;
     const activeStatus=["freeze","burn","electric-shock","poison","stun-stars","explosion","hit"];
     if(!activeStatus.includes(visualState)&&sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
-      if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey,"0");
+      if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
       sprite.setData("studioAnimationState","");
     }
     const base=monster.singleImageMotion.base,height=monster.singleImageMotion.referenceHeight;
@@ -4410,7 +4410,7 @@ export default class BattleScene extends Scene {
     if (sprite?.active) {
       if(monster.studioMonster?.singleImageProfile?.enabled){
         monster.singleImageStatus=null;monster.singleImageStatusUntil=0;
-        if(monster.studioMonster.textureKey&&this.textures.exists(monster.studioMonster.textureKey))sprite.setTexture(monster.studioMonster.textureKey,"0");
+        if(monster.studioMonster.textureKey&&this.textures.exists(monster.studioMonster.textureKey))sprite.setTexture(monster.studioMonster.textureKey);
         sprite.setData("studioAnimationState","");
       }else{
         sprite.setTint(monster.tierTint ?? 0xffffff);
