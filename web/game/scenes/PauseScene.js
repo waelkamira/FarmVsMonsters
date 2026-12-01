@@ -3,6 +3,7 @@ import { translate } from "../../app/LocaleProvider";
 import { readBrowserLocale, readStorageValue, writeStorageValue } from "../services/browserStorage.mjs";
 import { getPauseMenuControlIndex, isPauseMenuActivationKey } from "../services/pauseMenuNavigation.mjs";
 import { claimPauseSceneTransition, resolvePauseSceneMenuMode } from "../services/pauseSceneLifecycle.mjs";
+import { resolveAudioVolumePreference } from "../services/audioPreferences.mjs";
 
 const AUDIO_CHANNELS = [
   { key: "musicVolume", label: "Background music", initial: 70 },
@@ -153,9 +154,13 @@ export default class PauseScene extends Scene {
   }
 
   readVolume(key, initial) {
-    const raw = readStorageValue(window, "farmVsMonsters.audio." + key, null);
-    const value = Number(raw);
-    return raw !== null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : initial;
+    const battle = this.scene.get("BattleScene");
+    const stored = readStorageValue(
+      typeof window !== "undefined" ? window : null,
+      "farmVsMonsters.audio." + key,
+      null
+    );
+    return resolveAudioVolumePreference(battle, key, stored, initial);
   }
 
   drawSettingsMenu() {

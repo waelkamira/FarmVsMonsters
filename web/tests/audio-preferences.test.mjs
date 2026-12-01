@@ -5,7 +5,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   applyAudioVolumePreference,
-  normalizeAudioVolume
+  normalizeAudioVolume,
+  resolveAudioVolumePreference
 } from "../game/services/audioPreferences.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -82,6 +83,41 @@ test("unknown channels, invalid values and scenes without a persistence hook are
   assert.equal(applyAudioVolumePreference({ musicVolume: 70 }, "musicVolume", 20), false);
   assert.equal(scene.musicVolume, 70);
   assert.equal(scene.saves, 0);
+});
+
+test("the active battle volume takes precedence over stale persisted values", () => {
+  const scene = createBattleScene();
+  assert.equal(resolveAudioVolumePreference(scene, "effectsVolume", 25, 80), 80);
+
+  scene.effectsVolume = 0;
+  assert.equal(resolveAudioVolumePreference(scene, "effectsVolume", 80, 80), 0);
+});
+
+test("stored values and safe defaults are used only when the live channel is unavailable", () => {
+  assert.equal(resolveAudioVolumePreference({}, "musicVolume", "35", 70), 35);
+  assert.equal(resolveAudioVolumePreference({}, "musicVolume", null, 70), 70);
+  assert.equal(resolveAudioVolumePreference({ musicVolume: Number.NaN }, "musicVolume", "invalid", 70), 70);
+});
+
+test("repeated volume changes use the last in-memory value when browser storage is blocked", () => {
+  const scene = createBattleScene();
+  scene.effectsVolume = 80;
+
+  for (const expected of [75, 70, 65]) {
+    const next = resolveAudioVolumePreference(scene, "effectsVolume", null, 80) - 5;
+    assert.equal(applyAudioVolumePreference(scene, "effectsVolume", next), true);
+    assert.equal(scene.effectsVolume, expected);
+  }
+  assert.equal(scene.saves, 3);
+});
+
+test("PauseScene reads the active BattleScene channel before using stored fallback", () => {
+  const readVolume = pauseScene.slice(
+    pauseScene.indexOf("  readVolume(key, initial) {"),
+    pauseScene.indexOf("  drawSettingsMenu() {")
+  );
+  assert.match(readVolume, /this\.scene\.get\("BattleScene"\)/);
+  assert.match(readVolume, /resolveAudioVolumePreference\(battle, key, stored, initial\)/);
 });
 
 test("PauseScene forwards live changes and BattleScene resumes the soundtrack after pause", () => {

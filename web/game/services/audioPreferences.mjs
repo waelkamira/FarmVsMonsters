@@ -20,6 +20,21 @@ export function normalizeAudioVolume(rawValue) {
 }
 
 /**
+ * Resolves the value shown by the pause menu.
+ * Prefer the active battle scene so repeated adjustments still work when
+ * localStorage is blocked or a previous write failed.
+ */
+export function resolveAudioVolumePreference(scene, key, storedValue, fallback) {
+  const liveValue = normalizeAudioVolume(scene?.[key]);
+  if (liveValue !== null) return liveValue;
+
+  const persistedValue = normalizeAudioVolume(storedValue);
+  if (persistedValue !== null) return persistedValue;
+
+  return normalizeAudioVolume(fallback) ?? 0;
+}
+
+/**
  * Applies an in-battle preference to the live Phaser scene and persists all
  * channels through its existing preference writer. The scene may be paused:
  * music is re-armed by resumeFromPause() after the audio context resumes.
