@@ -3908,7 +3908,7 @@ export default class BattleScene extends Scene {
     if(!profile?.enabled||!sprite?.active)return;
     const fxMove=asset.fxProfile?.profile?.move||null;
     const fxAttack=resolveFxKitAttackRuntime(asset.fxProfile?.profile);
-    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,JSON.stringify(profile.motionOverrides||{}),JSON.stringify(profile.stateMotionOverrides||{}),asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
+    const signature=[profile.templateId,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,JSON.stringify(profile.motionOverrides||{}),JSON.stringify(profile.stateMotionOverrides||{}),JSON.stringify(profile.states||{}),asset.fxProfile?.updatedAt||"",fxMove?.speed||"",fxMove?.bob||"",fxMove?.tilt||"",fxAttack?.preset||"",fxAttack?.durationMs||""].join(":");
     if(!monster.singleImageMotion||monster.singleImageMotion.signature!==signature){
       monster.singleImageMotion?.controller?.destroy?.();
       monster.singleImageMotion={signature,controller:createFullSpriteMotionController({archetype:"monster",profile:{...profile,idle:fxMove?false:profile.idle,locomotion:fxMove?false:profile.locomotion,attack:fxAttack?.keys?.length?false:profile.attack},overrides:{...(profile.motionOverrides||{}),...(fxAttack?.durationMs?{attack:{...(profile.motionOverrides?.attack||{}),duration:fxAttack.durationMs}}:{})}}),sprite,phase:0,attackElapsed:0,textureKey:sprite.texture?.key,displayWidth:Math.max(1,Number(sprite.displayWidth)||Number(sprite.width)||100),displayHeight:Math.max(1,Number(sprite.displayHeight)||Number(sprite.height)||100),base:{x:sprite.x,y:sprite.y,rotation:sprite.rotation,scaleX:sprite.scaleX,scaleY:sprite.scaleY},referenceHeight:Math.max(32,Number(sprite.displayHeight)||Number(sprite.height)||100)};
@@ -3934,7 +3934,7 @@ export default class BattleScene extends Scene {
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const baseSpeed=Math.max(1,Number(monster.combatProfile?.maxSpeed)||30);
     const movementTempo=fxMove?1:(["walk","run"].includes(visualState)?Math.max(.5,Math.min(1.8,(Number(monster.speed)||baseSpeed)/baseSpeed)):1);
-    const pose=monster.singleImageMotion.controller.update(deltaMs*movementTempo,{motionOverride:profile.stateMotionOverrides?.[visualState]});
+    const pose=monster.singleImageMotion.controller.update(deltaMs*movementTempo,{motionOverride:profile.stateMotionOverrides?.[visualState],enabled:profile.states?.[visualState]!==false});
     if(!pose||!sprite.active)return;
     const motion=monster.singleImageMotion,textureKey=sprite.texture?.key;
     if(motion.textureKey!==textureKey){
