@@ -1,0 +1,43 @@
+/* Character animation-state editor: compact responsive cards with a clear upload/preview hierarchy. */
+.studio-animation-states{display:grid;gap:16px;min-width:0}
+.studio-animation-states .studio-workbench-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.studio-animation-states .studio-workbench-heading h2{margin:5px 0 0;color:#f4e7c7;font-size:20px}
+.studio-animation-states .studio-workbench-heading small{color:#e5bd70;font-size:10px;font-weight:900;letter-spacing:.08em}
+.studio-animation-states .studio-workbench-heading>span{flex:0 0 auto;padding:6px 10px;border:1px solid rgba(220,190,125,.24);border-radius:20px;background:rgba(0,0,0,.14);color:#e9d4a3;font-size:11px}
+.studio-animation-states>.studio-detail-muted{margin:0;color:#bfc3ad;font-size:12px;line-height:1.75}
+.studio-animation-state-list{display:grid;gap:10px;min-width:0}
+.studio-animation-state-row{display:grid;grid-template-columns:34px 104px minmax(0,1fr) minmax(170px,220px);align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid rgba(220,190,125,.2);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(0,0,0,.14))}
+.studio-animation-state-number{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(220,190,125,.3);border-radius:9px;background:rgba(0,0,0,.18);color:#e8c77f;font-size:12px}
+.studio-animation-state-preview{display:grid;place-items:center;width:104px;height:82px;overflow:hidden;border:1px solid rgba(220,190,125,.2);border-radius:9px;background:repeating-conic-gradient(rgba(255,255,255,.035) 0% 25%,rgba(0,0,0,.12) 0% 50%) 50%/14px 14px}
+.studio-animation-state-preview img{display:block;width:100%;height:100%;object-fit:contain}
+.studio-animation-state-preview>span{padding:6px;color:#aeb39b;font-size:10px;text-align:center}
+.studio-animation-state-info{display:grid;gap:5px;min-width:0}
+.studio-animation-state-info>b{color:#f3e5c4;font-size:14px;overflow-wrap:anywhere}
+.studio-animation-state-info>small{color:#b9bea6;font-size:11px;line-height:1.5}
+.studio-animation-state-info>.studio-animation-state-path{direction:ltr;text-align:right;overflow-wrap:anywhere;opacity:.8}
+.studio-animation-state-actions{display:grid;gap:7px;min-width:0}
+.studio-animation-upload{display:grid;gap:6px;place-items:center;min-height:38px;padding:8px 10px;border:1px dashed rgba(220,190,125,.42);border-radius:9px;background:rgba(220,190,125,.07);color:#f0d7a1;font-size:11px;font-weight:800;text-align:center;cursor:pointer}
+.studio-animation-upload:hover{background:rgba(220,190,125,.13);border-color:rgba(220,190,125,.7)}
+.studio-animation-upload input{width:100%;max-width:100%;color:#c9cbb9;font-size:10px;cursor:pointer}
+.studio-animation-delete{min-height:32px;padding:6px 10px;border:1px solid rgba(190,92,79,.45);border-radius:8px;background:rgba(120,48,42,.22);color:#ffd2c9;font-size:11px;font-weight:700;cursor:pointer}
+.studio-animation-state-row button:disabled,.studio-animation-upload:has(input:disabled){opacity:.5;cursor:not-allowed}
+.studio-animation-add{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding-top:14px;border-top:1px solid rgba(220,190,125,.18)}
+.studio-animation-add label{display:grid;gap:7px;color:#e0d1aa;font-size:12px;font-weight:700}
+.studio-animation-add input{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid rgba(220,190,125,.3);border-radius:9px;background:#171d16;color:#fff0ce}
+.studio-animation-add button{min-height:40px;padding:9px 14px;border:1px solid #d5ad61;border-radius:9px;background:linear-gradient(135deg,#e7c477,#b17e3e);color:#261b0e;font-size:12px;font-weight:900;cursor:pointer}
+.studio-animation-states .studio-message{margin:0;padding:10px 12px;border:1px solid rgba(142,203,147,.25);border-radius:9px;background:rgba(49,84,58,.2);color:#cfe4bf;font-size:12px;line-height:1.6}
+@media(max-width:760px){
+ .studio-animation-state-row{grid-template-columns:30px 84px minmax(0,1fr);gap:9px;padding:10px}
+ .studio-animation-state-preview{width:84px;height:72px}
+ .studio-animation-state-actions{grid-column:2/-1;grid-template-columns:minmax(0,1fr) auto}
+ .studio-animation-upload{min-height:34px}
+}
+@media(max-width:480px){
+ .studio-animation-states .studio-workbench-heading{display:grid}
+ .studio-animation-state-row{grid-template-columns:28px 72px minmax(0,1fr);gap:8px}
+ .studio-animation-state-preview{width:72px;height:66px}
+ .studio-animation-state-info>b{font-size:12px}
+ .studio-animation-state-actions{grid-template-columns:1fr}
+ .studio-animation-add{grid-template-columns:1fr}
+ .studio-animation-add button{width:100%}
+}

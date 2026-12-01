@@ -125,6 +125,7 @@ test("permanent deletion owns state sheets across all revisions and protects sha
 
 test("expandable movement-state panel defines seven monster and four plant defaults and uses an array", () => {
   const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const panelStyles = readFileSync(new URL("../app/studio/assets/[id]/animation-states.css", import.meta.url), "utf8");
   const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
   const deletion = readFileSync(new URL("../game/studio/assetDeletion.mjs", import.meta.url), "utf8");
   assert.match(panel, /monster:\[\["walk","المشي"\],\["run","الركض"\],\["jump","القفز"\],\["idle","الخمول"\],\["attack","الهجوم"\],\["hit","الإصابة"\],\["death","الموت"\]\]/);
@@ -132,6 +133,9 @@ test("expandable movement-state panel defines seven monster and four plant defau
   assert.match(panel, /Array\.isArray\(asset\.animationStates\)/);
   assert.match(panel, /إضافة حالة جديدة/);
   assert.match(panel, /image\/png,image\/webp/);
+  assert.match(panelStyles, /\.studio-animation-state-row/);
+  assert.match(panelStyles, /@media\(max-width:760px\)/);
+  assert.match(panelStyles, /\.studio-animation-add/);
   assert.match(route, /animationStates/);
   assert.match(route, /createStudioAssetRevision/);
   assert.match(deletion, /snapshot\?\.animationStates/);
