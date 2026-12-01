@@ -46,7 +46,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
    const settings={...state,...(drafts[state.id]||{})},f=new FormData();
    f.set("id",asset.id);f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(grid.frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
    const r=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:f}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر حفظ الحالة.");
-   onSaved?.(d.asset);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
+   onSaved?.(d.asset);setPreviewId(state.id);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
   }catch(e){setMessage(e.message)}finally{setBusy("")}
  }
  async function saveSettings(){
@@ -63,7 +63,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
   try{const r=await fetch("/api/studio/character-states",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,stateId:state.id})}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر الحذف.");onSaved?.(d.asset);setExtra(v=>v.filter(x=>x.id!==state.id));setMessage("تم حذف الحالة وملفها.");}
   catch(e){setMessage(e.message)}finally{setBusy("")}
  }
- function add(){const n=name.trim(),id=slug(n);if(!n){setMessage("اكتب اسم الحالة.");return}if(rows.some(x=>x.id===id)){setMessage("الحالة موجودة بالفعل.");return}setExtra(v=>[...v,{id,name:n,custom:true,fps:10,loop:false}]);setName("");setMessage("أضيفت الحالة. اضغط حفظ الإعدادات لتسجيلها مع الشخصية، ثم ارفع Sprite Sheet لها.")}
+ function add(){const n=name.trim();if(!n){setMessage("اكتب اسم الحالة.");return}const baseId=slug(n);let id=baseId,suffix=1;while(rows.some(x=>x.id===id))id=baseId+"-"+suffix++;setExtra(v=>[...v,{id,name:n,custom:true,fps:10,loop:false}]);setName("");setMessage("أضيفت الحالة. اضغط حفظ الإعدادات لتسجيلها مع الشخصية، ثم ارفع Sprite Sheet لها.")}
  return <section className="studio-detail-panel studio-animation-states" data-testid="character-animation-states">
   <div className="studio-workbench-heading"><div><small>CHARACTER ANIMATION STATES</small><h2>حالات حركة الشخصية</h2></div><span>{defaults.length} حالات أساسية</span></div>
   <p className="studio-detail-muted">معاينة فعلية لإطارات كل حركة، مع إعداد السرعة والتكرار. الوحوش: 7 حالات، النباتات: 4 حالات. كل تعديل محفوظ في سجل إصدارات الشخصية نفسها.</p>
