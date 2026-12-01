@@ -980,3 +980,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Pause-menu volume changes now update the active BattleScene's in-memory channel values and enabled flags, then reuse `saveAudioPreferences()` to persist all three channels. Muting music stops its timer; raising music while paused leaves playback to `resumeFromPause()` after the audio context resumes.
 - Added focused tests for volume normalization, clamping, mute/unmute behavior, channel flags, persistence, invalid inputs, and PauseScene/BattleScene integration.
 - Browser audio behavior remains unverified; the workflow triggered by this commit must pass before this change is considered CI-verified.
+
+
+## 2026-12-01 — Pause-menu audio fallback without browser storage
+
+- Fixed a pause-menu state bug: volume adjustments previously reread only localStorage. When storage was blocked or a write failed, every adjustment restarted from the channel's default instead of the active BattleScene value.
+- Added `resolveAudioVolumePreference`, which prefers the live scene value, then a valid stored value, then a validated default. A live zero remains authoritative so muting is not undone by stale storage.
+- Updated PauseScene to read the current BattleScene channel before falling back to browser storage. This preserves repeated volume changes for the current battle even when persistence is unavailable.
+- Added regression coverage for stale storage, live mute precedence, invalid/missing values, and repeated adjustments with blocked storage.
+- Validation for this commit is pending its GitHub Actions run; no Chrome audio playback claim is made.
