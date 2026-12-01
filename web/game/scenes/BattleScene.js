@@ -3931,7 +3931,7 @@ export default class BattleScene extends Scene {
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const pose=monster.singleImageMotion.controller.update(deltaMs);
     if(!pose||!sprite.active)return;
-    const activeStatus=["freeze","burn","electric-shock","poison","stun-stars","explosion","hit"];
+    const activeStatus=["freeze","burn","electric-shock","poison","stun-stars","explosion","attack","hit"];
     if(!activeStatus.includes(visualState)&&sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
       if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
       sprite.setData("studioAnimationState","");
