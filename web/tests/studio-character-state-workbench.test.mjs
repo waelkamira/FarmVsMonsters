@@ -174,3 +174,15 @@ test("effect assignment browser has a searchable list constrained by a visible s
   assert.match(styles, /\.fx-browser-scroll\{max-height:520px;overflow-y:auto/);
   assert.match(styles, /::-webkit-scrollbar-thumb/);
 });
+
+
+test("Studio exposes the sprite-sheet uploader for both plants and monsters and keeps the selected asset category immutable on edit", () => {
+  const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+  assert.match(page, /\(type==="plant"\|\|type==="monster"\)&&<label className="studio-drop"/);
+  assert.match(page, /data-testid="studio-character-sprite-upload" data-asset-type=\{type\}/);
+  assert.match(page, /type==="monster"\?"اختر Sprite Sheet الوحش للرفع"/);
+  assert.match(page, /Object\.entries\(\{type,id:targetId/);
+  assert.match(route, /if\(existing&&existing\.type!==type\)return NextResponse\.json\(\{error:/);
+  assert.match(route, /id,type,name:String\(form\.get\("name"\)\|\|id\)/);
+});
