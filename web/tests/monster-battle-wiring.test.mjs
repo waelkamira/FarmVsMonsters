@@ -53,6 +53,7 @@ test("authored motion overrides drive the single-image controller and projectile
 });
 
 test("the embedded arena records only scenarios observed through live BattleScene transitions", () => {
+  assert.ok(scene.includes('import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";'));
   assert.ok(scene.includes("getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile"));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "jump")'));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "land")'));

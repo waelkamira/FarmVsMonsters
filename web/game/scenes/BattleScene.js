@@ -24,6 +24,7 @@ import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs"
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
+import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
