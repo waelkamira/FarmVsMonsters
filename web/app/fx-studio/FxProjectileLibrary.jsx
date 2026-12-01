@@ -83,7 +83,10 @@ export default function FxProjectileLibrary({asset,onSaved}){
  useEffect(()=>{let active=true;fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");if(active)setLibrary((d.assets||[]).filter(item=>item.type===kind&&item.status!=="archived"));}).catch(error=>{if(active)setMessage(error.message||"تعذر قراءة مكتبة القذائف.");});return()=>{active=false;};},[kind]);
  // Selecting a template only PREVIEWS it. Nothing is uploaded or committed until "تطبيق القالب" is pressed.
  useEffect(()=>{
-  if(!pendingPreset){setPendingUrl("");return;}
+  if(!pendingPreset){
+   // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the prior object URL when the preview is dismissed
+   setPendingUrl("");return;
+  }
   let active=true,url="";
   makeProjectilePng(pendingPreset.shape,pendingPreset.color).then(blob=>{if(!active)return;url=URL.createObjectURL(blob);setPendingUrl(url);}).catch(()=>{});
   return()=>{active=false;if(url)URL.revokeObjectURL(url);};

@@ -36,6 +36,7 @@ export default function PartCutter({ image, frameWidth, frameHeight, defaultName
   const undoRef = useRef([]);
   const dragRef = useRef(null);
   const [phase, setPhase] = useState("select");
+  const [work, setWork] = useState(null);
   const [rect, setRect] = useState(null);
   const [name, setName] = useState(defaultName);
   const [brush, setBrush] = useState(14);
@@ -43,7 +44,6 @@ export default function PartCutter({ image, frameWidth, frameHeight, defaultName
   const [error, setError] = useState("");
 
   const selectScale = Math.min(MAX_W / frameWidth, MAX_H / frameHeight);
-  const work = workRef.current;
   const eraseScale = work ? Math.min(MAX_W / work.width, MAX_H / work.height, 6) : 1;
   const scale = phase === "select" ? selectScale : eraseScale;
 
@@ -72,9 +72,9 @@ export default function PartCutter({ image, frameWidth, frameHeight, defaultName
     }
   }, [phase, rect, tick, image, frameWidth, frameHeight, selectScale, eraseScale, work]);
 
-  function point(event) {
-    const box = canvasRef.current.getBoundingClientRect();
-    return { x: (event.clientX - box.left) * (canvasRef.current.width / box.width) / scale, y: (event.clientY - box.top) * (canvasRef.current.height / box.height) / scale };
+  function point(event, canvas) {
+    const box = canvas.getBoundingClientRect();
+    return { x: (event.clientX - box.left) * (canvas.width / box.width) / scale, y: (event.clientY - box.top) * (canvas.height / box.height) / scale };
   }
   function eraseAt(p) {
     const context = workRef.current.getContext("2d");
@@ -84,7 +84,7 @@ export default function PartCutter({ image, frameWidth, frameHeight, defaultName
   }
   function down(event) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    const p = point(event);
+    const p = point(event, event.currentTarget);
     if (phase === "select") { dragRef.current = p; setRect({ x: Math.round(p.x), y: Math.round(p.y), width: 0, height: 0 }); return; }
     const context = workRef.current.getContext("2d");
     undoRef.current.push(context.getImageData(0, 0, workRef.current.width, workRef.current.height));
@@ -93,7 +93,7 @@ export default function PartCutter({ image, frameWidth, frameHeight, defaultName
   }
   function move(event) {
     if (!dragRef.current || event.buttons !== 1) return;
-    const p = point(event);
+    const p = point(event, event.currentTarget);
     if (phase === "select") {
       const start = dragRef.current;
       const x = Math.max(0, Math.min(start.x, p.x)), y = Math.max(0, Math.min(start.y, p.y));
@@ -108,7 +108,7 @@ export default function PartCutter({ image, frameWidth, frameHeight, defaultName
     const canvas = document.createElement("canvas");
     canvas.width = rect.width; canvas.height = rect.height;
     canvas.getContext("2d").drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
-    workRef.current = canvas; undoRef.current = [];
+    workRef.current = canvas; setWork(canvas); undoRef.current = [];
     setPhase("erase");
   }
   function undo() {

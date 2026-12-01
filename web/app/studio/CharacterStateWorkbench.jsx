@@ -87,7 +87,10 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
 
   // The object URL is created and revoked inside one effect so React StrictMode's double-invoke cannot revoke a live URL.
   useEffect(() => {
-    if (!file) { setPreviewUrl(""); return; }
+    if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the previous file preview URL when selection is removed
+      setPreviewUrl(""); return;
+    }
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
@@ -166,7 +169,10 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   // Read the chosen sheet's size once, then guess a grid for the CURRENT frame count (not a hard-coded 9).
   useEffect(() => {
     let active = true;
-    if (!file) { setImageSize(null); return; }
+    if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear dimensions associated with the previous sprite sheet
+      setImageSize(null); return;
+    }
     createImageBitmap(file).then((image) => {
       const size = { width: image.width, height: image.height };
       image.close();

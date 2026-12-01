@@ -370,7 +370,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       commit(next); setSelectedBone(boneId); setMessage("تم. الآن اقتطع أجزاء إضافية (رأس، ورقة…) أو طبّق حركة جاهزة.");
     } catch (error) { setMessage(error.message || "تعذر إنشاء الهيكل."); } finally { setBusy(false); }
   }
-  async function useExistingPart(assetPartId) {
+  async function handleUseExistingPart(assetPartId) {
     if (!assetPartId) return;
     const asset = registry.find((item) => item.id === assetPartId);
     if (!asset) return;
@@ -499,7 +499,7 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
           <button type="button" disabled={!ownerInfo || busy} onClick={() => setCutting(true)}>＋ اقتطاع جزء</button>
           <label className="rig-file">＋ رفع جزء<input type="file" accept="image/png,image/webp" disabled={busy} onChange={(event) => { addUploadedPart(event.target.files?.[0]); event.target.value = ""; }} /></label>
         </div>
-        {partAssets.length > 0 && <label>استخدام جزء موجود<select value="" onChange={(event) => useExistingPart(event.target.value)}><option value="">اختر…</option>{partAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}</select></label>}
+        {partAssets.length > 0 && <label>استخدام جزء موجود<select value="" onChange={(event) => handleUseExistingPart(event.target.value)}><option value="">اختر…</option>{partAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}</select></label>}
         {selectedBoneData && <div className="rig-box">
           <h4>{selectedBoneData.name || selectedBoneData.id}</h4>
           <label>الاسم<input value={selectedBoneData.name || ""} onChange={(event) => commit(Rig.updateBone(draft, selectedBone, { name: event.target.value }))} /></label>

@@ -29,7 +29,10 @@ function SheetGridPreview({ file, rows, columns, frameCount }) {
   const [bitmap, setBitmap] = useState(null);
   useEffect(() => {
     let active = true; let created = null;
-    if (!file) { setBitmap(null); return; }
+    if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- discard the previous decoded bitmap when the selected file is cleared
+      setBitmap(null); return;
+    }
     createImageBitmap(file).then((image) => { if (!active) { image.close(); return; } created = image; setBitmap(image); }).catch(() => { if (active) setBitmap(null); });
     return () => { active = false; created?.close?.(); };
   }, [file]);
@@ -116,7 +119,10 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   // Choosing an image fills in a sensible grid for the CURRENT frame count and shows it immediately.
   useEffect(() => {
     let active = true;
-    if (!file) { setImageSize(null); return; }
+    if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear dimensions associated with the previous upload
+      setImageSize(null); return;
+    }
     createImageBitmap(file).then((image) => {
       const size = { width: image.width, height: image.height };
       image.close();
