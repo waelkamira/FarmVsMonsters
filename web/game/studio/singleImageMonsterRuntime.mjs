@@ -100,3 +100,31 @@ export function resolveSingleImageMonsterJumpStep({
     durationMs: currentDuration, jumpOffset, movementMultiplier, jumpStarted, jumpLanded
   });
 }
+
+
+const DEFAULT_JUMP_RANDOM_RANGES = Object.freeze({
+  durationMinMs: 480,
+  durationMaxMs: 640,
+  cooldownMinMs: 1800,
+  cooldownMaxMs: 3000
+});
+
+function resolveSafeIntegerRange(min, max, fallbackMin, fallbackMax) {
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || max < min) {
+    return [fallbackMin, fallbackMax];
+  }
+  return [min, max];
+}
+
+export function resolveSingleImageMonsterJumpRandomRanges(profile = {}) {
+  const source = profile && typeof profile === "object" ? profile : {};
+  const [durationMinMs, durationMaxMs] = resolveSafeIntegerRange(
+    source.jumpDurationMinMs, source.jumpDurationMaxMs,
+    DEFAULT_JUMP_RANDOM_RANGES.durationMinMs, DEFAULT_JUMP_RANDOM_RANGES.durationMaxMs
+  );
+  const [cooldownMinMs, cooldownMaxMs] = resolveSafeIntegerRange(
+    source.jumpResetCooldownMinMs, source.jumpResetCooldownMaxMs,
+    DEFAULT_JUMP_RANDOM_RANGES.cooldownMinMs, DEFAULT_JUMP_RANDOM_RANGES.cooldownMaxMs
+  );
+  return Object.freeze({ durationMinMs, durationMaxMs, cooldownMinMs, cooldownMaxMs });
+}
