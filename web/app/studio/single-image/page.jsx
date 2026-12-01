@@ -4,6 +4,7 @@ import Link from "next/link";
 import {createFullSpriteMotionController,getFullSpriteMotionDefaults} from "../../../game/studio/fullSpriteMotion.mjs";
 import {normalizeMonsterBehavior} from "../../../game/studio/monsterEventRuntime.mjs";
 import MonsterBehaviorEditor from "./MonsterBehaviorEditor.jsx";
+import MonsterTestArena from "./MonsterTestArena.jsx";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES,SINGLE_IMAGE_MONSTER_TEMPLATES} from "../../../game/studio/singleImageMonsterProfile.mjs";
 import "./single-image.css";
 const STATUS_LABELS={burn:"حرق",freeze:"تجمّد","electric-shock":"صعق كهربائي",poison:"تسمّم","stun-stars":"ذهول",attack:"هجوم",hit:"إصابة",death:"موت",explosion:"انفجار"};
