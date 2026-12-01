@@ -89,3 +89,12 @@ test("loads the humanoid equipment example from plain JSON without template-spec
   assert.equal(character.rigProfile.bones.find(x=>x.id==="gear-head-top").part.assetId,"straw-hat-01");
   assert.equal(character.stats.hp,300);
 });
+
+test("loads a non-humanoid plant definition on plant_stem without new animation code",()=>{
+  const definition=JSON.parse(readFileSync(new URL("../game/data/rig-examples/sunbud-guardian-01.character.json",import.meta.url),"utf8"));
+  const plant=createCharacterRigDefinition(definition);
+  assert.equal(plant.rig,"plant_stem");
+  assert.equal(plant.rigProfile.bones.find(x=>x.id==="head").part.assetId,"sunbud-guardian-01-flower-head");
+  assert.ok(plant.rigProfile.attachments.some(x=>x.id==="fx_head"));
+  assert.deepEqual(plant.rigProfile.clips.map(x=>x.id),["idle","walk","attack","hurt","die"]);
+});
