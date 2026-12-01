@@ -5,10 +5,7 @@ export const CHARACTER_STATUS_STATES = Object.freeze([
   Object.freeze({ id: "freeze", effectId: "freeze", label: "متجمّد", hint: "إطارات بديلة للشخصية أثناء حالة التجمد." }),
   Object.freeze({ id: "electric-shock", effectId: "electric-shock", label: "مصدوم كهربائياً", hint: "إطارات بديلة للشخصية أثناء الصعق." }),
   Object.freeze({ id: "poison", effectId: "poison", label: "مسموم", hint: "إطارات بديلة للشخصية أثناء التسمم." }),
-  Object.freeze({ id: "stun-stars", effectId: "stun-stars", label: "مذهول", hint: "إطارات بديلة للشخصية أثناء الدوخة." }),
-  Object.freeze({ id: "hit", effectId: "hit", label: "إصابة", hint: "صورة ثابتة بديلة عند تلقي الضرر." }),
-  Object.freeze({ id: "death", effectId: "death", label: "موت", hint: "صورة ثابتة بديلة عند الموت." }),
-  Object.freeze({ id: "explosion", effectId: "explosion", label: "انفجار", hint: "صورة ثابتة بديلة عند الانفجار." })
+  Object.freeze({ id: "stun-stars", effectId: "stun-stars", label: "مذهول", hint: "إطارات بديلة للشخصية أثناء الدوخة." })
 ]);
 
 const STATE_IDS = new Set(CHARACTER_STATUS_STATES.map((state) => state.id));
