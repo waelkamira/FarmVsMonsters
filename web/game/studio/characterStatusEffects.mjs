@@ -50,14 +50,15 @@ export function createCharacterStatusEffects(options={}) {
     update(deltaMs) {
       const delta=Math.max(0,Math.min(10000,finite(deltaMs,0))),events=[];
       for(const effect of [...active.values()]) {
-        effect.remainingMs=Math.max(0,effect.remainingMs-delta);
-        if(effect.damagePerTick>0&&effect.remainingMs>0) {
-          effect.tickRemainingMs-=delta;
-          while(effect.tickRemainingMs<=0&&effect.remainingMs>0) {
+        const activeDelta=Math.min(delta,effect.remainingMs);
+        if(effect.damagePerTick>0&&activeDelta>0) {
+          effect.tickRemainingMs-=activeDelta;
+          while(effect.tickRemainingMs<=0) {
             const event={type:"damage",effect:effect.type,amount:effect.damagePerTick*effect.intensity,source:effect.source};
             events.push(event);emit(event);effect.tickRemainingMs+=effect.tickMs;
           }
         }
+        effect.remainingMs=Math.max(0,effect.remainingMs-delta);
         if(effect.remainingMs<=0) this.remove(effect.type,"expired");
       }
       return Object.freeze({events:Object.freeze(events),effects:snapshot(),movementMultiplier:this.getMovementMultiplier(),isMovementBlocked:this.isMovementBlocked(),isAttackBlocked:this.isAttackBlocked()});
