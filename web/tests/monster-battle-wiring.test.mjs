@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const count = (needle) => scene.split(needle).length - 1;
+
+test("BattleScene builds the unified event controller once and disposes it on shutdown", () => {
+  assert.equal(count("createMonsterBattleEvents({ host: this.createMonsterEventHost() })"), 1);
+  assert.equal(count("this.monsterEvents?.dispose();"), 1);
+});
+
+test("monsters attach their behavior at spawn and events tick with the paused-aware update loop", () => {
+  assert.equal(count("this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);"), 1);
+  assert.equal(count("this.monsterEvents?.update(deltaMs);"), 1);
+  const tick = scene.indexOf("this.monsterEvents?.update(deltaMs);");
+  const updateBody = scene.slice(scene.indexOf("  update(_time, delta) {"), tick);
+  assert.ok(updateBody.includes("this.isPaused"), "events must tick after the pause guard");
+});
+
+test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
+  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
+  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
+  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "attack").hasSound) this.playMonsterBiteSound();'));
+  // the hurt emit must live inside real damage handling, never in a preview path
+  const damageBody = scene.slice(scene.indexOf("  applyMonsterDamage("), scene.indexOf("  damageMonsterIfNeeded("));
+  assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
+});
+
+test("monster sounds route through playSfx so global mute and volume are respected", () => {
+  const host = scene.slice(scene.indexOf("  createMonsterEventHost() {"), scene.indexOf("  playAuthoredSfx("));
+  assert.ok(host.includes("this.playAuthoredSfx("));
+  assert.ok(!host.includes("new AudioContext"));
+  assert.ok(!host.includes("this.sound.play("));
+  const authored = scene.slice(scene.indexOf("  playAuthoredSfx("), scene.indexOf("  playSfx(key"));
+  assert.ok(authored.includes("this.cache.audio.exists(key)"));
+  assert.ok(authored.includes("volume > 0"));
+  assert.ok(!authored.includes("new AudioContext"));
+});
+
+test("catalog entries get a normalized behavior so old monsters without one still load", () => {
+  assert.ok(scene.includes("monsterBehavior: normalizeMonsterBehavior(entry.monsterBehavior).behavior"));
+});

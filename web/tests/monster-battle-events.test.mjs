@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeMonsterBehavior } from "../game/studio/monsterEventRuntime.mjs";
+import { createMonsterBattleEvents } from "../game/studio/monsterBattleEvents.mjs";
+
+const behavior = normalizeMonsterBehavior({ events: {
+  hurt: { steps: [
+    { kind: "sound", atMs: 0, sounds: [{ key: "sfx-monster-hit", volume: 0.5 }], cooldownMs: 70 },
+    { kind: "fx", atMs: 0, channel: "hit" }
+  ] },
+  death: { steps: [
+    { kind: "sound", atMs: 120, sounds: [{ key: "sfx-monster-defeat" }] },
+    { kind: "fx", atMs: 200, effectId: "poof-vanish" }
+  ] },
+  attack: { steps: [
+    { kind: "motion", atMs: 0, state: "attack" },
+    { kind: "projectile", atMs: 300, attackId: "main-shot" }
+  ] },
+  spawn: { steps: [{ kind: "fx", atMs: 0, channel: "dust" }] }
+} }).behavior;
+
+function makeHost() {
+  const log = [];
+  return {
+    log,
+    host: {
+      playSound: (key, o) => { log.push(["sound", key, o.volume]); return true; },
+      playEffect: (a) => { log.push(["fx", a.effectId || a.channel]); return true; },
+      setMotion: (m, a) => { log.push(["motion", a.state]); return true; },
+      spawnProjectile: (m, a) => { log.push(["projectile", a.attackId]); return true; }
+    }
+  };
+}
+
+test("nothing plays until a real event is emitted (no sound just from loading a monster)", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const monster = { alive: true };
+  assert.equal(events.attach(monster, behavior), true);
+  events.update(5000);
+  assert.deepEqual(log, []);
+});
+
+test("real hurt event plays authored sound and effect with its volume", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const monster = { alive: true };
+  events.attach(monster, behavior);
+  const result = events.emit(monster, "hurt");
+  assert.deepEqual(result, { handled: true, hasSound: true });
+  assert.deepEqual(log, [["sound", "sfx-monster-hit", 0.5], ["fx", "hit"]]);
+});
+
+test("events without a sound step report hasSound=false so legacy audio can stay", () => {
+  const { host } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const monster = { alive: true };
+  events.attach(monster, behavior);
+  assert.deepEqual(events.emit(monster, "spawn"), { handled: true, hasSound: false });
+  assert.deepEqual(events.emit(monster, "walk"), { handled: false, hasSound: false });
+});
+
+test("unattached monsters and empty behaviors are not handled", () => {
+  const { host } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  assert.deepEqual(events.emit({}, "hurt"), { handled: false, hasSound: false });
+  assert.equal(events.attach({}, { events: {} }), false);
+  assert.equal(events.attach({}, null), false);
+});
+
+test("attack timeline fires motion now and projectile at its authored time", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const monster = { alive: true };
+  events.attach(monster, behavior);
+  events.emit(monster, "attack");
+  assert.deepEqual(log, [["motion", "attack"]]);
+  events.update(299);
+  assert.equal(log.length, 1);
+  events.update(1);
+  assert.deepEqual(log.at(-1), ["projectile", "main-shot"]);
+});
+
+test("a dead monster still plays its delayed death steps, then is pruned", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const monster = { alive: true };
+  events.attach(monster, behavior);
+  events.emit(monster, "death");
+  monster.alive = false;
+  events.update(100);
+  assert.equal(events.activeCount, 1);
+  events.update(30);
+  events.update(100);
+  assert.deepEqual(log.map((entry) => entry[0]), ["sound", "fx"]);
+  assert.equal(events.activeCount, 0);
+});
+
+test("release, re-attach and dispose leave no active players or pending work", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const a = { alive: true }, b = { alive: true };
+  events.attach(a, behavior);
+  events.attach(b, behavior);
+  events.attach(a, behavior);
+  assert.equal(events.activeCount, 2);
+  events.emit(a, "attack");
+  assert.equal(events.release(a), true);
+  events.update(1000);
+  assert.equal(log.filter((entry) => entry[0] === "projectile").length, 0);
+  events.dispose();
+  assert.equal(events.activeCount, 0);
+  assert.deepEqual(events.emit(b, "hurt"), { handled: false, hasSound: false });
+  assert.equal(events.attach({}, behavior), false);
+});
+
+test("many monsters hurting at once are limited by the shared sound gate", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const crowd = Array.from({ length: 40 }, () => ({ alive: true }));
+  for (const monster of crowd) { events.attach(monster, behavior); events.emit(monster, "hurt"); }
+  const sounds = log.filter((entry) => entry[0] === "sound").length;
+  assert.ok(sounds >= 1 && sounds < 40, "sounds=" + sounds);
+});

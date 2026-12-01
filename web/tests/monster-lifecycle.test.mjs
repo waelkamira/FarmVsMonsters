@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  MONSTER_STAGES, REQUIRED_TEST_SCENARIOS, MonsterLifecycleError, legacyStatusForStage,
+  migrateLegacyStatusToStage, canTransition, computeMonsterConfigHash, createMonsterLifecycle,
+  createTestRecord, isTestRecordValidFor, transitionMonsterStage, applyConfigChange, attachTestRecord
+} from "../game/studio/monsterLifecycle.mjs";
+
+const config = { motion: { idle: { speed: 1 } }, sounds: [] };
+const allPass = Object.fromEntries(REQUIRED_TEST_SCENARIOS.map((id) => [id, true]));
+const advanceToReadyToTest = () => {
+  let lc = createMonsterLifecycle({ stage: "draft" });
+  lc = transitionMonsterStage(lc, "preparing", { config });
+  return transitionMonsterStage(lc, "ready-to-test", { config });
+};
+
+test("six stages exist in order and every stage maps to a legacy status", () => {
+  assert.deepEqual([...MONSTER_STAGES], ["draft", "preparing", "ready-to-test", "passed-test", "ready-to-publish", "published"]);
+  for (const stage of MONSTER_STAGES) assert.ok(["draft", "testing", "approved", "published"].includes(legacyStatusForStage(stage)));
+  assert.throws(() => legacyStatusForStage("nope"), MonsterLifecycleError);
+});
+
+test("legacy migration never grants passed-test", () => {
+  assert.equal(migrateLegacyStatusToStage("draft"), "draft");
+  assert.equal(migrateLegacyStatusToStage("testing"), "ready-to-test");
+  assert.equal(migrateLegacyStatusToStage("approved"), "ready-to-publish");
+  assert.equal(migrateLegacyStatusToStage("published"), "published");
+  assert.equal(migrateLegacyStatusToStage("archived"), "draft");
+  assert.equal(migrateLegacyStatusToStage(undefined), "draft");
+  const migrated = createMonsterLifecycle({}, { legacyStatus: "testing" });
+  assert.equal(migrated.stage, "ready-to-test");
+  assert.equal(migrated.migratedFromLegacy, true);
+  assert.equal(migrated.testRecord, null);
+});
+
+test("saving or skipping stages is not allowed", () => {
+  assert.equal(canTransition("draft", "published"), false);
+  assert.equal(canTransition("draft", "ready-to-test"), false);
+  assert.throws(() => transitionMonsterStage({ stage: "draft" }, "published", { config }), { code: "TRANSITION_NOT_ALLOWED" });
+  assert.throws(() => transitionMonsterStage({ stage: "published" }, "draft", { config }), { code: "TRANSITION_NOT_ALLOWED" });
+});
+
+test("config hash is stable, key-order independent and ignores volatile fields", () => {
+  const a = computeMonsterConfigHash({ x: 1, y: { b: 2, a: 1 }, updatedAt: "1" });
+  const b = computeMonsterConfigHash({ y: { a: 1, b: 2 }, x: 1, updatedAt: "2", lifecycle: { stage: "draft" } });
+  assert.equal(a, b);
+  assert.notEqual(a, computeMonsterConfigHash({ x: 2, y: { a: 1, b: 2 } }));
+});
+
+test("passed-test requires a passing record matching the current config", () => {
+  const lc = advanceToReadyToTest();
+  assert.throws(() => transitionMonsterStage(lc, "passed-test", { config }), { code: "TEST_RECORD_REQUIRED" });
+  const failing = createTestRecord({ config, results: { ...allPass, attack: false } });
+  assert.equal(failing.passed, false);
+  assert.throws(() => transitionMonsterStage(attachTestRecord(lc, failing), "passed-test", { config }), { code: "TEST_RECORD_REQUIRED" });
+  const missing = createTestRecord({ config, results: { idle: true } });
+  assert.equal(missing.passed, false);
+  const good = createTestRecord({ config, results: allPass });
+  assert.equal(isTestRecordValidFor(good, config), true);
+  const passed = transitionMonsterStage(attachTestRecord(lc, good), "passed-test", { config });
+  assert.equal(passed.stage, "passed-test");
+});
+
+test("a test record for different settings cannot be used", () => {
+  const lc = advanceToReadyToTest();
+  const record = createTestRecord({ config, results: allPass });
+  const changed = { ...config, motion: { idle: { speed: 2 } } };
+  assert.throws(() => transitionMonsterStage(attachTestRecord(lc, record), "passed-test", { config: changed }), { code: "TEST_RECORD_REQUIRED" });
+});
+
+test("editing after passing invalidates the test and returns to ready-to-test", () => {
+  let lc = attachTestRecord(advanceToReadyToTest(), createTestRecord({ config, results: allPass }));
+  lc = transitionMonsterStage(lc, "passed-test", { config });
+  lc = transitionMonsterStage(lc, "ready-to-publish", { config });
+  assert.equal(applyConfigChange(lc, config).stage, "ready-to-publish");
+  const edited = applyConfigChange(lc, { ...config, sounds: [{ id: "x" }] });
+  assert.equal(edited.stage, "ready-to-test");
+  assert.equal(edited.testRecord, null);
+  assert.throws(() => transitionMonsterStage(edited, "ready-to-publish", { config }), { code: "TRANSITION_NOT_ALLOWED" });
+});
+
+test("full path reaches published only through every stage; published is terminal", () => {
+  let lc = attachTestRecord(advanceToReadyToTest(), createTestRecord({ config, results: allPass }));
+  for (const stage of ["passed-test", "ready-to-publish", "published"]) lc = transitionMonsterStage(lc, stage, { config });
+  assert.equal(lc.stage, "published");
+  assert.equal(legacyStatusForStage(lc.stage), "published");
+  assert.equal(applyConfigChange(lc, { changed: true }).stage, "published");
+  assert.throws(() => transitionMonsterStage(lc, "draft", { config }), { code: "TRANSITION_NOT_ALLOWED" });
+});
+
+test("ready-to-publish cannot be reached with a forged record for other settings", () => {
+  const lc = advanceToReadyToTest();
+  const forged = { passed: true, configHash: "0".repeat(14), scenarios: REQUIRED_TEST_SCENARIOS.map((id) => ({ id, ok: true })) };
+  assert.throws(() => transitionMonsterStage(attachTestRecord(lc, forged), "passed-test", { config }), { code: "TEST_RECORD_REQUIRED" });
+});

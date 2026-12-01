@@ -22,6 +22,8 @@ import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
+import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
+import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
@@ -315,6 +317,12 @@ export default class BattleScene extends Scene {
       this.effectDirector?.destroy();
       this.effectDirector = null;
     });
+    // Unified monster events: the same module the Studio test arena uses.
+    this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
+    this.events.once("shutdown", () => {
+      this.monsterEvents?.dispose();
+      this.monsterEvents = null;
+    });
     this.ambientFx = new AmbientFX(this, {
       quality: this.graphicsQuality,
       reducedMotion: typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)
@@ -457,6 +465,7 @@ export default class BattleScene extends Scene {
             spriteSheet: Boolean(entry.spriteSheet && frameCount > 1),
             monsterProfile,
             animationProfile,
+            monsterBehavior: normalizeMonsterBehavior(entry.monsterBehavior).behavior,
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
@@ -1575,6 +1584,42 @@ export default class BattleScene extends Scene {
     }
   }
 
+  emitMonsterEvent(monster, eventId, extra = {}) {
+    if (!this.monsterEvents) return { handled: false, hasSound: false };
+    return this.monsterEvents.emit(monster, eventId, extra);
+  }
+
+  createMonsterEventHost() {
+    return {
+      // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
+      playSound: (key, { volume = 1, rate = 1 } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate),
+      playEffect: (action, { monster } = {}) => {
+        if (!monster?.view?.active || !this.effectDirector) return false;
+        const base = this.effectPoint(monster.view);
+        if (!base) return false;
+        const point = { ...base, x: base.x + (action.offset?.x || 0), y: base.y + (action.offset?.y || 0), facing: -1 };
+        if (action.channel) return Boolean(this.playFxKitProfileEffect(this.fxKitAssetForTarget(point), action.channel, point));
+        return Boolean(this.effectDirector.play(action.effectId, { ...point, depth: (Number(monster.view.depth) || 0) + 1, scale: action.scale, alpha: action.alpha }));
+      },
+      setMotion: (monster, action) => {
+        if (!monster) return false;
+        monster.eventMotion = { state: action.state, override: action.override, until: (Number(this.time?.now) || 0) + 600 };
+        return true;
+      }
+    };
+  }
+
+  /** Authored Studio sound: explicit pitch, same guards as playSfx (cache, volume, mute via Phaser). */
+  playAuthoredSfx(key, volume, rate = 1) {
+    if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
+    try {
+      this.sound.play(key, { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2) });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   playSfx(key, volume = this.effectsVolume, cooldownMs = 0) {
     if (!this.sound || !this.cache.audio.exists(key) || volume <= 0) return false;
     const now = this.time ? this.time.now : 0;
@@ -2207,6 +2252,7 @@ export default class BattleScene extends Scene {
     this.updatePlants(deltaMs);
     this.updateMonsters(dt, deltaMs);
     if (this.gameOver) return;
+    this.monsterEvents?.update(deltaMs);
     if (this.storySequenceActive || this.gameOver) {
       this.refreshHud();
       return;
@@ -3791,6 +3837,8 @@ export default class BattleScene extends Scene {
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
     this.monsters.push(monsterRecord);
+    this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
+    this.emitMonsterEvent(monsterRecord, "spawn");
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
@@ -4208,7 +4256,7 @@ export default class BattleScene extends Scene {
           const plantRig = blocker.view?.getData?.("studioSkeletalRig");
           if (monster.studioRig && plantRig && !this.studioRigHitboxesOverlap(monster.studioRig, monster.view, plantRig, blocker.view)) continue;
           blocker.hp = applyHitPointsDamage(blocker.hp, monster.plantDamage).hp;
-          this.playMonsterBiteSound();
+          if (!this.emitMonsterEvent(monster, "attack").hasSound) this.playMonsterBiteSound();
           this.flashEatenPlant(blocker);
           this.playEffects(this.effectIdsForMonster(monster), "fire", this.effectPoint(monster.view), { facing: -1 });
           this.playEffects(this.effectIdsForMonster(monster), "hit", this.effectPoint(blocker.view), { facing: -1 });
@@ -4914,7 +4962,7 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
-    this.playMonsterHitSound();
+    if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.82);
     this.flashMonsterOnHit(monster, plantType);
     if ((false || false) && monster.hp <= monster.maxHp * 0.3) {
@@ -4944,7 +4992,7 @@ export default class BattleScene extends Scene {
     if (false || false) {
       this.juiceCameraImpact({ heavy: false });
     }
-    this.playMonsterDefeatSound();
+    if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();
     const hasStudioDeathAnimation = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.88);
