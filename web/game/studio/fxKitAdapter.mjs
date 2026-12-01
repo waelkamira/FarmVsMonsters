@@ -42,12 +42,16 @@ function sampleKeys(keys, progress) {
 function rootKeyframe(pose, timeMs, height) {
   return { timeMs, x: pose.x * height, y: pose.y * height, rotation: pose.r, scaleX: pose.sx, scaleY: pose.sy };
 }
+// The shake multipliers MUST be integers: phase runs 0..2π, so only whole cycles make the
+// last keyframe equal the first and keep the loop seamless when shake > 0.
+const SHAKE_X_CYCLES = 12;
+const SHAKE_Y_CYCLES = 13;
 function sampleLoop(move, phase, amplitude) {
   const sin = Math.sin(phase), double = Math.sin(phase * 2), abs = Math.abs(sin);
   const jitter = (move.shake || 0) * .01 * amplitude;
   return {
-    x: Math.sin(phase * 11.7) * jitter,
-    y: -abs * move.bob * amplitude + Math.cos(phase * 13.1) * jitter,
+    x: Math.sin(phase * SHAKE_X_CYCLES) * jitter,
+    y: -abs * move.bob * amplitude + Math.cos(phase * SHAKE_Y_CYCLES) * jitter,
     r: (move.lean || 0) * Math.min(1, amplitude * 1.5) + sin * move.tilt * amplitude,
     sx: 1 + double * move.squash * amplitude - (move.stretch || 0) * .5 * abs * amplitude,
     sy: 1 - double * move.squash * amplitude + (move.stretch || 0) * abs * amplitude
@@ -100,10 +104,12 @@ export function convertFxKitProfileToSkeletalRig({ partAssetId, canvas, frame = 
     }, Math.round((entry.t / fireAt) * attackDuration), height);
   });
   const makeClip = (id, durationMs, loop, keyframes) => ({ id, name: id, durationMs, fps: rate, loop, tracks: [{ boneId: "root", keyframes }] });
+  // A launch point may legitimately sit slightly outside the sprite (long weapons), so allow a
+  // generous margin instead of throwing; only absurd values are rejected.
   const attachments = muzzle ? [{
     id: "muzzle", name: "Projectile launch point", boneId: "root",
-    x: finite(muzzle.x, width * .75, 0, width, "muzzle.x"),
-    y: finite(muzzle.y, height * .4, 0, height, "muzzle.y"),
+    x: finite(muzzle.x, width * .75, -width, width * 2, "muzzle.x"),
+    y: finite(muzzle.y, height * .4, -height, height * 2, "muzzle.y"),
     rotation: 0, scaleX: 1, scaleY: 1
   }] : [];
   return createSkeletalRigProfile({

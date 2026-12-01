@@ -14,11 +14,12 @@ test("projectile display size is a bounded percentage with a backward-compatible
 });
 
 test("Studio saves, reloads, previews, and preserves projectile size", async () => {
-  const [page, editor, api, workbench] = await Promise.all([
+  const [page, editor, api, workbench, combatForm] = await Promise.all([
     read("../app/studio/page.js"),
     read("../app/studio/ProjectileTrajectoryEditor.jsx"),
     read("../app/api/studio/assets/route.js"),
-    read("../app/studio/CharacterStateWorkbench.jsx")
+    read("../app/studio/CharacterStateWorkbench.jsx"),
+    read("../app/fx-studio/assetFormData.js")
   ]);
   assert.match(page, /projectileSizePercent,setProjectileSizePercent/);
   assert.match(page, /setProjectileSizePercent\(asset\.combat\?\.projectileSizePercent\?\?100\)/);
@@ -27,7 +28,8 @@ test("Studio saves, reloads, previews, and preserves projectile size", async () 
   assert.match(editor, /حجم القذيفة \(%\)/);
   assert.match(editor, /projectilePreviewSize=48\*projectileScale/);
   assert.match(api, /projectileSizePercent:form\.get\("projectileSizePercent"\)\?\?previous\?\.projectileSizePercent\?\?100/);
-  assert.match(workbench, /projectileSizePercent: String\(combat\.projectileSizePercent \?\? 100\)/);
+  assert.match(workbench, /appendExistingCombat\(form, asset\)/);
+  assert.match(combatForm, /projectileSizePercent: String\(combat\.projectileSizePercent \?\? 100\)/);
 });
 
 test("Phaser scales projectile artwork without changing collision radius", async () => {

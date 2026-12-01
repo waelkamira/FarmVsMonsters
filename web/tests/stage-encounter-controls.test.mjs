@@ -382,9 +382,11 @@ test("missing or unpublished stage data never restores built-in plant or monster
  assert.doesNotMatch(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
 });
 
-test("the Studio monster registry contains only explicitly authored local assets and has no Monster 01 fallback",()=>{
+test("the Studio monster registry contains authored local assets without published monster fallbacks",()=>{
   const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
   assert.ok(registry.assets.filter(asset=>asset.type==="monster").every(asset=>asset.id&&asset.path));
+  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"&&asset.status!=="testing"&&asset.status!=="archived"),[]);
+ 
   const catalog=JSON.parse(read("public/assets/studio-monster-catalog.json"));
   assert.deepEqual(catalog.monsters,[]);
   const battle=read("game/scenes/BattleScene.js");

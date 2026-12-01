@@ -125,6 +125,7 @@ test("player plant identities are not hardcoded outside Studio", () => {
   const registry = JSON.parse(readFileSync(resolve(here, "../game/data/studioAssetRegistry.json"), "utf8"));
   assert.match(catalog, /STAGE_ONE_PLANTS = Object\.freeze\(\[\]\)/);
   assert.ok(Array.isArray(registry.assets));
+  assert.deepEqual(registry.assets.filter((asset) => asset.status !== "testing" && asset.status !== "archived"), []);
   assert.doesNotMatch(catalog, /energy-mushroom|pumpkin-guard|pineapple|hazelnut|mango|snow-thrower/);
 });
 

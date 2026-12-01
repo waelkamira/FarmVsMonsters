@@ -35,6 +35,7 @@ test("plant and monster catalogs are clean and future entries must own unique so
   assert.deepEqual(plantCatalog.plants, []);
   assert.deepEqual(monsterCatalog.monsters, []);
   assert.ok(Array.isArray(registry.assets));
+  assert.deepEqual(registry.assets.filter((asset) => asset.status !== "testing" && asset.status !== "archived"), []);
   assert.equal(new Set(registry.assets.map((item) => item.id)).size, registry.assets.length);
   assert.equal(new Set(registry.assets.map((item) => item.path)).size, registry.assets.length);
   for (const catalog of [plantCatalog.plants, monsterCatalog.monsters]) {
