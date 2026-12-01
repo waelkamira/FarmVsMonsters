@@ -136,6 +136,7 @@ export default class BattleScene extends Scene {
       this.load.audio(asset.key, asset.path);
     }
     const queuedRigPartTextures = new Set();
+    const queuedMonsterAudio = new Set();
     // Studio keeps stable texture keys per asset ID. A scene restart can therefore
     // otherwise retain the previous image from Phaser's global texture/animation caches.
     const clearStudioTexture = (key) => {
@@ -221,6 +222,15 @@ export default class BattleScene extends Scene {
           clearStudioAnimation("studio-monster-" + entry.id + "-move");
           clearStudioAnimation("studio-monster-" + entry.id + "-attack");
           this.load.image(monsterTextureKey, entry.path);
+          const behaviorEvents = entry.monsterProductionProfile?.behavior?.events || entry.monsterBehavior?.events || {};
+          for (const event of Object.values(behaviorEvents)) for (const step of event?.steps || []) {
+            if (step?.kind !== "sound") continue;
+            for (const sound of step.sounds || []) {
+              if (!sound?.assetId || !sound.key?.startsWith("studio-monster-sound-") || typeof sound.path !== "string" || !sound.path.startsWith("/assets/audio/") || sound.path.includes("..") || queuedMonsterAudio.has(sound.key)) continue;
+              queuedMonsterAudio.add(sound.key);
+              this.load.audio(sound.key, sound.path);
+            }
+          }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
             const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
@@ -1585,21 +1595,21 @@ export default class BattleScene extends Scene {
   }
 
   emitMonsterEvent(monster, eventId, extra = {}) {
-    if (!this.monsterEvents) return { handled: false, hasSound: false };
+    if (!this.monsterEvents) return { handled: false, hasSound: false, hasProjectile: false };
     return this.monsterEvents.emit(monster, eventId, extra);
   }
 
   createMonsterEventHost() {
     return {
       // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
-      playSound: (key, { volume = 1, rate = 1 } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate),
+      playSound: (key, { volume = 1, rate = 1, loop = false } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop),
       playEffect: (action, { monster } = {}) => {
         if (!monster?.view?.active || !this.effectDirector) return false;
         const base = this.effectPoint(monster.view);
         if (!base) return false;
         const point = { ...base, x: base.x + (action.offset?.x || 0), y: base.y + (action.offset?.y || 0), facing: -1 };
         if (action.channel) return Boolean(this.playFxKitProfileEffect(this.fxKitAssetForTarget(point), action.channel, point));
-        return Boolean(this.effectDirector.play(action.effectId, { ...point, depth: (Number(monster.view.depth) || 0) + 1, scale: action.scale, alpha: action.alpha }));
+        return Boolean(this.effectDirector.play(action.effectId, { ...point, depth: (Number(monster.view.depth) || 0) + 1, scale: action.scale, alpha: action.alpha, rotation: action.rotation, intensity: action.intensity, speed: action.speed, durationMs: action.durationMs }));
       },
       setMotion: (monster, action) => {
         if (!monster || !monster.alive) return false;
@@ -1618,10 +1628,10 @@ export default class BattleScene extends Scene {
   }
 
   /** Authored Studio sound: explicit pitch, same guards as playSfx (cache, volume, mute via Phaser). */
-  playAuthoredSfx(key, volume, rate = 1) {
+  playAuthoredSfx(key, volume, rate = 1, loop = false) {
     if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
     try {
-      this.sound.play(key, { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2) });
+      this.sound.play(key, { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) });
       return true;
     } catch {
       return false;
@@ -3977,6 +3987,11 @@ export default class BattleScene extends Scene {
       hitUntil:monster.hitAnimUntil,now,isEating:monster.isEating,
       isJumping:monster.isJumping,movementState
     });
+    if (["idle","walk","run","jump"].includes(resolvedVisualState) && resolvedVisualState !== monster.lastMonsterMovementState) {
+      if (monster.lastMonsterMovementState === "jump" && resolvedVisualState !== "jump") this.emitMonsterEvent(monster, "land");
+      this.emitMonsterEvent(monster, resolvedVisualState);
+      monster.lastMonsterMovementState = resolvedVisualState;
+    }
     const statusHasPriority=["hit","burn","freeze","electric-shock","poison","stun-stars","explosion","death"].includes(resolvedVisualState);
     const authoredMotion=monster.eventMotion&&now<monster.eventMotion.until&&!statusHasPriority&&monster.alive?monster.eventMotion:null;
     if(monster.eventMotion&&!authoredMotion&&now>=monster.eventMotion.until)monster.eventMotion=null;
@@ -4195,7 +4210,8 @@ export default class BattleScene extends Scene {
         hasManagedMonsterProjectile
       );
       const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
-      const attackRange = Math.max(24, Number(monster.combatProfile?.attackRange) || 170);
+      const primaryProjectileAttack = monster.studioMonster?.monsterBehavior?.attacks?.find((item) => item.kind === "projectile" && item.enabled !== false);
+      const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.range) || Number(monster.combatProfile?.attackRange) || 170);
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
       if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
@@ -4214,8 +4230,8 @@ export default class BattleScene extends Scene {
         }
         if (monster.attackCooldown <= 0) {
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
-          if(!authoredAttack.hasProjectile)this.fireMonsterLoadoutProjectile(monster, blocker);
-          monster.attackCooldown = monster.attackInterval;
+          if(!authoredAttack.hasProjectile)this.fireMonsterLoadoutProjectile(monster, blocker, primaryProjectileAttack?.projectile ? { ...primaryProjectileAttack.projectile, damageMultiplier: primaryProjectileAttack.damageMultiplier } : null);
+          monster.attackCooldown = primaryProjectileAttack?.cooldownMs || monster.attackInterval;
         }
         continue;
       }
@@ -4538,8 +4554,8 @@ export default class BattleScene extends Scene {
       rotation: projectileConfig?.rotation || 0,
       rotationOffset: projectileConfig?.rotationOffset || 0,
       rotationKeyframes: projectileConfig?.rotationKeyframes,
-      damage: monster.plantDamage, effects, alive: true,
-      monsterId: monster.combatId, row: monster.row
+      damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1), effects, alive: true,
+      monster, monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
       monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
@@ -4583,6 +4599,7 @@ export default class BattleScene extends Scene {
         shot.alive = false;
         shot.view?.destroy();
         shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
+        this.emitMonsterEvent(shot.monster, "projectile-impact", { target: shot.target, point: { x: point.x, y: point.y } });
         this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
         this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
         this.recordCombatEvent("monster_projectile_hit", {
@@ -4970,7 +4987,7 @@ export default class BattleScene extends Scene {
         this.playEffects(incoming, "hit", effectPoint);
         if(monster.studioMonster?.singleImageProfile?.enabled){
           const status=resolveSingleImageMonsterStatus(incoming);
-          if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);}
+          if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);this.emitMonsterEvent(monster,status==="explosion"?"explosion":"status-"+status,{plantType});}
         }
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
