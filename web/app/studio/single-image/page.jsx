@@ -78,8 +78,9 @@ export default function SingleImageStudioPage(){
   Object.entries(values).forEach(([key,value])=>form.set(key,value));if(baseFile)form.set("file",baseFile);if(projectileFile)form.set("projectileFile",projectileFile);for(const state of stateIds)form.set("singleImageState_"+state,statusFiles[state]);
   const response=await fetch("/api/studio/monsters",{method:"POST",credentials:"same-origin",body:form});const data=await response.json();if(!response.ok)throw Error(data.error||"فشل حفظ الوحش.");const saved=data.asset;
   const savedId=saved?.id||id.trim();
+  const libraryRecord=saved&&saved.type==="monster"?{...saved,previewUrl:saved.path,...(saved.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(saved.stateAnimations).map(([state,value])=>[state,{...value,previewUrl:value.path}]))}:{})}:null;
   const refreshed=await refresh(savedId);
-  if(!refreshed.some(asset=>asset.id===savedId)){if(!saved||saved.type!=="monster")throw new Error("تم الحفظ لكن الخادم لم يُرجع سجل الوحش للتحقق من إضافته إلى المكتبة.");const libraryRecord={...saved,previewUrl:saved.path,...(saved.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(saved.stateAnimations).map(([state,value])=>[state,{...value,previewUrl:value.path}]))}:{})};setAssets(current=>[...current.filter(asset=>asset.id!==savedId),libraryRecord]);setSelectedId(savedId);}
+  if(!refreshed.some(asset=>asset.id===savedId)){if(!saved||saved.type!=="monster")throw new Error("تم الحفظ لكن الخادم لم يُرجع سجل الوحش للتحقق من إضافته إلى المكتبة.");setAssets(current=>[...current.filter(asset=>asset.id!==savedId),libraryRecord]);setSelectedId(savedId);}
   setSelectedId(savedId);setBaseFile(null);setProjectileFile(null);setStatusFiles({});setRemovedStates([]);setRemoveProjectile(false);
   if(!selected){
    const prepared=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:savedId,operation:"prepare-test"})});
