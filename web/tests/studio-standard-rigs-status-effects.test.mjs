@@ -15,18 +15,20 @@ test("ships four reusable rig templates with the shared five-clip contract",()=>
   }
 });
 test("standard humanoid maps art parts to stable bones and exposes equipment/FX anchors",()=>{
-  const character=createCharacterRigDefinition({id:"test-ogre",rig:"humanoid",parts:{head:"ogre-head",torso:"ogre-body",hand_front:{assetId:"axe",frame:0}}});
+  const character=createCharacterRigDefinition({id:"test-ogre",rig:"humanoid",parts:{head:{assetId:"ogre-head",pivot:{x:12,y:30}},torso:"ogre-body",hand_front:{assetId:"axe",frame:0}}});
   assert.equal(character.rigProfile.bones.find(x=>x.id==="head").part.assetId,"ogre-head");
+  assert.deepEqual(character.rigProfile.bones.find(x=>x.id==="head").pivot,{x:12,y:30});
   assert.ok(character.rigProfile.attachments.some(x=>x.id==="hand_front"));
   assert.ok(character.rigProfile.attachments.some(x=>x.id==="fx_head"));
   const equipped=createCharacterRigDefinition({id:"ogre-equipped",rig:"humanoid",equipment:{
-    hand_front:{assetId:"stone-axe",x:8,y:4,rotation:-12},
+    hand_front:{assetId:"stone-axe",x:8,y:4,rotation:-12,pivot:{x:18,y:6}},
     head_top:{assetId:"straw-hat"}
   }});
   const axe=equipped.rigProfile.bones.find(x=>x.id==="gear-hand-front");
   const hat=equipped.rigProfile.bones.find(x=>x.id==="gear-head-top");
   assert.equal(axe.parentId,"hand_front");
   assert.equal(axe.part.assetId,"stone-axe");
+  assert.deepEqual(axe.pivot,{x:18,y:6});
   assert.equal(hat.parentId,"head");
   const animator=createSkeletalAnimationController(character.rigProfile,"idle");
   assert.equal(animator.setState("walk"),true);
