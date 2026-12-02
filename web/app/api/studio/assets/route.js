@@ -15,7 +15,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
-import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord} from "../../../../game/studio/monsterLifecycle.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json";
 import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
@@ -819,7 +819,7 @@ export async function PATCH(req){
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
-    const monsterReady=asset.type==="monster"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish";
+    const monsterReady=asset.type==="monster"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
     if((asset.status==="testing"||monsterReady)&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
