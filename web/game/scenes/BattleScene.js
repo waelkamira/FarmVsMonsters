@@ -4339,7 +4339,10 @@ export default class BattleScene extends Scene {
       const biteReach = blocker
         ? (monsterHalfWidth + plantHalfWidth + 10) / Math.max(0.01, lanePixelStep)
         : 0;
-      const withinBiteRange = Boolean(blocker && monster.localX - blockerLocalX <= biteReach);
+      const configuredAttacks = monster.studioMonster?.monsterBehavior?.attacks || [];
+      const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false) ||
+        (configuredAttacks.length ? null : { damageMultiplier: 1, cooldownMs: monster.attackInterval });
+      const withinBiteRange = Boolean(blocker && activeMeleeAttack && monster.localX - blockerLocalX <= biteReach);
       const monsterAttachment = monster.studioMonster?.fxProfile?.profile?.projectileAttachment;
       const monsterProjectileKey = monster.studioMonster?.fxLoadoutProjectileTextureKey;
       const managedMonsterProjectileKey = monster.studioMonster?.projectileTextureKey;
@@ -4419,17 +4422,18 @@ export default class BattleScene extends Scene {
         const bite = resolveBiteAttack({
           cooldownMs: monster.attackCooldown,
           deltaMs: 0,
-          intervalMs: monster.attackInterval
+          intervalMs: activeMeleeAttack?.cooldownMs || monster.attackInterval
         });
         monster.attackCooldown = bite.cooldownMs;
         if (bite.shouldAttack) {
+          const biteDamage = Math.max(0, Math.round(monster.plantDamage * (Number.isFinite(Number(activeMeleeAttack?.damageMultiplier)) ? Number(activeMeleeAttack.damageMultiplier) : 1)));
           this.recordCombatEvent("monster_bite", {
             monsterId: monster.combatId, plantCol: blocker.col, plantRow: blocker.row,
-            damage: monster.plantDamage
+            damage: biteDamage
           });
           const plantRig = blocker.view?.getData?.("studioSkeletalRig");
           if (monster.studioRig && plantRig && !this.studioRigHitboxesOverlap(monster.studioRig, monster.view, plantRig, blocker.view)) continue;
-          blocker.hp = applyHitPointsDamage(blocker.hp, monster.plantDamage).hp;
+          blocker.hp = applyHitPointsDamage(blocker.hp, biteDamage).hp;
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
           if (!authoredAttack.hasSound) this.playMonsterBiteSound();
           this.flashEatenPlant(blocker);
