@@ -28,7 +28,7 @@ test("six stages exist in order and every stage maps to a legacy status", () => 
 test("legacy migration never grants passed-test", () => {
   assert.equal(migrateLegacyStatusToStage("draft"), "draft");
   assert.equal(migrateLegacyStatusToStage("testing"), "ready-to-test");
-  assert.equal(migrateLegacyStatusToStage("approved"), "ready-to-publish");
+  assert.equal(migrateLegacyStatusToStage("approved"), "ready-to-test");
   assert.equal(migrateLegacyStatusToStage("published"), "published");
   assert.equal(migrateLegacyStatusToStage("archived"), "draft");
   assert.equal(migrateLegacyStatusToStage(undefined), "draft");
@@ -36,6 +36,9 @@ test("legacy migration never grants passed-test", () => {
   assert.equal(migrated.stage, "ready-to-test");
   assert.equal(migrated.migratedFromLegacy, true);
   assert.equal(migrated.testRecord, null);
+  const oldApproved = createMonsterLifecycle({}, { legacyStatus: "approved" });
+  assert.equal(oldApproved.stage, "ready-to-test");
+  assert.equal(oldApproved.testRecord, null);
 });
 
 test("saving or skipping stages is not allowed", () => {
