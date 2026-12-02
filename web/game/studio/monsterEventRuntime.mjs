@@ -294,6 +294,10 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
     /** Start an event. Actions at atMs<=0 fire immediately. Returns the number of scheduled actions. */
     trigger(eventId, ctx = {}) {
       if (disposed) return 0;
+      // Re-triggering an event replaces its unfinished timeline. This prevents
+      // repeated attacks/locomotion transitions from replaying stale delayed
+      // projectiles, sounds, and effects on top of the new event instance.
+      pending = pending.filter((entry) => entry.action.eventId !== eventId);
       const actions = planMonsterEvent(behavior, eventId, { random });
       let scheduled = 0;
       for (const action of actions) {
