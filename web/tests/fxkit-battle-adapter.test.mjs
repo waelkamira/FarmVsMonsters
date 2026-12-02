@@ -48,7 +48,7 @@ test("FX profile is included in game catalog records",()=>{
 test("local testing catalogs serialize FX profiles even without projectile attachments",()=>{
  const route=readFileSync(new URL("../app/api/studio/assets/route.js",import.meta.url),"utf8");
  const localCatalog=route.slice(route.indexOf('if(localCatalog==="testing-monsters"'),route.indexOf('const gitStatus=await getLocalGitStatus()'));
- assert.equal((localCatalog.match(/fxProfile:serializeAssetFxProfile\\(registry\\.assets\\|\\|\\[\\],asset\\)/g)||[]).length,2);
+ assert.equal(localCatalog.split("fxProfile:serializeAssetFxProfile(registry.assets||[],asset)").length-1,2);
  assert.ok(!localCatalog.includes("asset.fxProfile?.profile?.projectileAttachment?"));
 });
 
