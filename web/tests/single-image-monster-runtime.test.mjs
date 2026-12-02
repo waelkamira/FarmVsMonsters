@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isSingleImageMonsterJumpEnabled,
   resolveSingleImageMonsterJumpRandomRanges,
   resolveSingleImageMonsterAuthoredMotion,
   resolveSingleImageMonsterMotionState,
@@ -135,4 +136,13 @@ test("status event timelines can apply their own matching motion overrides witho
   assert.equal(resolveSingleImageMonsterAuthoredMotion({
     eventMotion: burnMotion, resolvedVisualState: "death", statusHasPriority: true, alive: false, now: 1000
   }), null);
+});
+
+
+test("single-image jump toggle cannot be bypassed by an authored jump event", () => {
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false }), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false, states: { jump: true } }), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: true, states: { jump: false } }), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: false, jump: true }), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: true }), true);
 });

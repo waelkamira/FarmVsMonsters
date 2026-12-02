@@ -185,7 +185,8 @@ test("single-image monster procedural motion stays in pixel space while authored
   assert.ok(!motion.includes("base.y+y*height"),"pixel-space procedural Y must never be multiplied by sprite height");
 });
 
-test("single-image monsters do not auto-jump unless jump is explicitly enabled as motion",()=>{
-  assert.ok(scene.includes('jumpEvent.steps.some((step) => step?.kind === "motion" && step?.state === "jump")'));
-  assert.ok(scene.includes('singleImageProfile.enabled !== false && (singleImageProfile.jump === true || jumpEventEnabled)'));
+test("single-image jump checkbox remains authoritative over authored event timelines",()=>{
+  assert.ok(scene.includes("isSingleImageMonsterJumpEnabled(singleImageProfile)"));
+  assert.ok(scene.includes("? isSingleImageMonsterJumpEnabled(singleImageProfile)"));
+  assert.ok(!scene.includes("singleImageProfile.jump === true || jumpEventEnabled"));
 });

@@ -25,7 +25,7 @@ import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
-import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -4533,10 +4533,8 @@ export default class BattleScene extends Scene {
       // disabled burst-speed mechanic.
       const jumpProfile = monster.combatProfile;
       const singleImageProfile = monster.studioMonster?.singleImageProfile;
-      const jumpEvent = monster.studioMonster?.monsterBehavior?.events?.jump;
-      const jumpEventEnabled = jumpEvent?.enabled !== false && Array.isArray(jumpEvent?.steps) && jumpEvent.steps.some((step) => step?.kind === "motion" && step?.state === "jump");
       const jumpEnabled = !monster.isEating && (singleImageProfile
-        ? singleImageProfile.enabled !== false && (singleImageProfile.jump === true || jumpEventEnabled)
+        ? isSingleImageMonsterJumpEnabled(singleImageProfile)
         : true);
       const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
       const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - delta <= 0;
