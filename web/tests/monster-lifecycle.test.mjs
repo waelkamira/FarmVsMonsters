@@ -258,7 +258,12 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   const spawnEventAt = battle.indexOf('this.emitMonsterEvent(monsterRecord, "spawn")');
   assert.ok(spawnEventAt >= 0);
   assert.equal(battle.slice(spawnEventAt, spawnEventAt + 500).includes('recordStudioMonsterTestScenario(monsterRecord, "idle")'), false);
-  assert.match(battle, /if \(command === "idle"\) \{ monster\.isJumping = false; monster\.jumpCooldown = 10000; monster\.speed = 0; this\.emitMonsterEvent\(monster, "idle"\); \}/);
+  assert.match(battle, /if \(command === "idle"\) \{ resetMovementTestPosition\(\); monster\.speed = 0; this\.emitMonsterEvent\(monster, "idle"\); \}/);
+  assert.match(battle, /monster\.singleImageStatus = \"\"; monster\.singleImageStatusUntil = 0; monster\.eventMotion = null/);
+  assert.match(battle, /monster\.testArenaRunRequested = false; monster\.testArenaSuppressAttacks = true/);
+  assert.match(battle, /monster\.testArenaSuppressAttacks \? null : selectLaneBlocker/);
+  assert.match(battle, /resetMovementTestPosition\(\); monster\.testArenaSuppressAttacks = false/);
+  assert.match(battle, /command === "hurt"\) \{ resetMovementTestPosition\(\); this\.applyMonsterDamage/);
   assert.match(battle, /command === "walk"\) \{ resetMovementTestPosition\(\); monster\.jumpCooldown = 10000; monster\.testArenaRunRequested = false; monster\.speed = walkSpeed/);
   assert.match(battle, /command === "run"\) \{ resetMovementTestPosition\(\); monster\.jumpCooldown = 10000; monster\.speed = runSpeed/);
   assert.match(battle, /const runThreshold = Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
