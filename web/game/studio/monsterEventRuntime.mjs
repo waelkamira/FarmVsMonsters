@@ -85,6 +85,7 @@ function normalizeStep(step, index, eventId, errors, knownWithAttacks) {
   if (kind === "projectile") {
     if (typeof step.attackId !== "string" || !ID_PATTERN.test(step.attackId)) { errors.push(label + ": معرّف الهجوم غير صالح."); return null; }
     if (knownWithAttacks?.attackIds && !knownWithAttacks.attackIds(step.attackId)) errors.push(label + ": هجوم غير معرّف: " + step.attackId);
+    if (knownWithAttacks?.projectileAttackIds && !knownWithAttacks.projectileAttackIds.has(step.attackId)) errors.push(label + ": خطوة القذيفة يجب أن تشير إلى هجوم مقذوف مفعّل: " + step.attackId);
     return { ...base, attackId: step.attackId };
   }
   return { ...base, ...normalizeSoundStep(step, errors, label, knownWithAttacks) };
@@ -146,7 +147,8 @@ export function normalizeMonsterBehavior(input, known = null) {
       })() : null
     });
   });
-  const knownWithAttacks = known ? { ...known, attackIds: (id) => attackIds.has(id) || Boolean(known.attackIds?.(id)) } : { attackIds: (id) => attackIds.has(id) };
+  const projectileAttackIds = new Set(attacks.filter((attack) => attack.kind === "projectile" && attack.enabled).map((attack) => attack.id));
+  const knownWithAttacks = known ? { ...known, attackIds: (id) => attackIds.has(id) || Boolean(known.attackIds?.(id)), projectileAttackIds } : { attackIds: (id) => attackIds.has(id), projectileAttackIds };
   const rawEvents = source.events && typeof source.events === "object" && !Array.isArray(source.events) ? source.events : {};
   const events = {};
   for (const [eventId, entry] of Object.entries(rawEvents)) {
