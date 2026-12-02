@@ -1747,7 +1747,11 @@ export default class BattleScene extends Scene {
         const base = this.effectPoint(monster.view);
         if (!base) return false;
         const point = { ...base, x: base.x + (action.offset?.x || 0), y: base.y + (action.offset?.y || 0), facing: -1 };
-        if (action.channel) return Boolean(this.playFxKitProfileEffect(this.fxKitAssetForTarget(point), action.channel, point));
+        if (action.channel) return Boolean(this.playFxKitProfileEffect(this.fxKitAssetForTarget(point), action.channel, {
+          ...point, depth: (Number(monster.view.depth) || 0) + 1,
+          scale: action.scale, alpha: action.alpha, rotation: action.rotation,
+          intensity: action.intensity, speed: action.speed, durationMs: action.durationMs
+        }));
         return Boolean(this.effectDirector.play(action.effectId, { ...point, depth: (Number(monster.view.depth) || 0) + 1, scale: action.scale, alpha: action.alpha, rotation: action.rotation, intensity: action.intensity, speed: action.speed, durationMs: action.durationMs }));
       },
       setMotion: (monster, action) => {
