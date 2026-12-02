@@ -77,20 +77,20 @@ export function createFullSpriteMotionController(options={}) {
       const lean=Number(p.lean??0);
       rotation+=mix(-lean,lean,windEase)*(t<(p.windup||.14)?1:0)+(1-recoverEase)*lean*.45;
       x+=mix(0,Number(p.recoil??0),hit)*intensity;
-      sx+=((Number(p.squashX??0))*hit-(Number(p.squashX)||.16)*.35*windEase)*intensity;
+      sx+=((Number(p.squashX??0))*hit-(Number(p.squashX??0))*.35*windEase)*intensity;
       sy-=((Number(p.squashY??0))*hit-(Number(p.squashY??0))*.25*windEase)*intensity;
     } else if(state==="hurt"&&profile.hurt){
       const decay=1-EASE(t);
       x+=(Number(p.recoil??0))*decay*intensity;
       rotation+=(Number(p.tilt??0))*decay*intensity;
       sx+=(Number(p.squashX??0))*pulse(t)*intensity;
-      sy-=(Number(p.squashY)||.16)*pulse(t)*intensity;
+      sy-=(Number(p.squashY??0))*pulse(t)*intensity;
     } else if(state==="death"&&profile.death){
       const fall=EASE(t);
       rotation+=(Number(p.fall??0))*fall;
       y+=(Number(p.drop??0))*fall;
       sy-= (Number(p.squash??0))*pulse(t);
-      alpha=1-.12*fall;
+      alpha=1;
     } else if(state==="spawn"&&profile.spawn){
       const pop=EASE(t);
       const amount=(Number(p.pop??0))*intensity;
@@ -117,10 +117,10 @@ export function createFullSpriteMotionController(options={}) {
     } else if(state==="electric-shock") {
       const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
       x+=wave*(Number(p.sway??0))*.22*intensity;
-      rotation+=wave*(Number(p.sway)||24)*.35*intensity;
+      rotation+=wave*(Number(p.sway??0))*.35*intensity;
       
     } else if(state==="stun-stars") {
-      const wave=Math.sin(phase*(Number(p.speed)||5)*TAU);
+      const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
       rotation+=wave*(Number(p.sway??0))*.2*intensity;
       y-=Math.abs(wave)*(Number(p.bob??0))*30*intensity;
     } else if(state==="explosion") {
