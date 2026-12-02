@@ -70,7 +70,9 @@ test("plant combat uses the saved projectile image, normalized launch anchor, sc
   assert.match(fire, /fxLoadoutProjectileTextureKey/);
   assert.match(fire, /attachmentScale/);
   assert.match(fire, /playAssigned\(projectileEffects, "fire"/);
-  assert.match(battle, /playAssigned\(shot\.projectileEffects \|\| \[\], "hit"/);
+  assert.match(battle, /shot\.projectileEffects \|\| \[\]\s*\)/);
+  assert.match(battle, /additionalEffectIds/);
+  assert.match(battle, /this\.playEffects\(incoming, "hit"/);
 });
 test("monster saved projectile loadouts opt into ranged combat without changing default bite behavior", () => {
   const battle = read("../game/scenes/BattleScene.js");

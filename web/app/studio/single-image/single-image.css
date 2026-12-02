@@ -102,3 +102,17 @@
 .single-facing-action{min-height:44px;padding:10px 18px;border:2px solid #d3edac;border-radius:10px;background:#d3edac;color:#18301b;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 3px 10px #0003}
 .single-facing-action:hover{background:#e4f5cb;transform:translateY(-1px)}.single-facing-action:disabled{opacity:.55;cursor:wait}
 @media(max-width:480px){.single-facing-toolbar{align-items:stretch;flex-direction:column}.single-facing-action{width:100%}}
+
+.monster-status-effects{gap:14px}
+.monster-status-effect-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;max-height:300px;overflow:auto;padding:2px}
+.monster-status-effect-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;padding:8px 10px;border:1px solid rgba(100,135,90,.32);border-radius:10px;background:rgba(235,246,228,.7);color:#294a2c;text-align:right;cursor:pointer}
+.monster-status-effect-list button.active{border-color:#4f8d55;background:#dcefd4;box-shadow:inset 0 0 0 1px #4f8d55}
+.monster-status-effect-list button span{display:grid;gap:3px}.monster-status-effect-list button small{font-size:10px;color:#60785e}
+.monster-status-effect-list button em{flex:none;padding:4px 7px;border-radius:999px;background:#e8e8e8;color:#606060;font-size:10px;font-style:normal;font-weight:800}
+.monster-status-effect-list button em[data-enabled="true"]{background:#d7edcf;color:#28613a}
+.monster-status-effect-config{display:grid;gap:12px;padding:14px;border:1px solid rgba(100,135,90,.28);border-radius:13px;background:rgba(224,241,216,.45)}
+.monster-status-effect-config h4{margin:0;color:#25482c}.monster-status-effect-config code{font-size:11px;color:#456a45}
+.monster-status-effect-config>label:not(.single-state-enable){display:grid;gap:7px}
+.monster-status-effect-config select{min-height:40px;padding:8px;border:1px solid #a9c49b;border-radius:8px;background:#f8fcf4;color:#24452a;font:inherit}
+.monster-status-effect-config>small{color:#60745d;line-height:1.6}
+@media(max-width:600px){.monster-status-effect-list{grid-template-columns:1fr 1fr}.monster-status-effect-list button{align-items:flex-start;flex-direction:column}}

@@ -31,6 +31,7 @@ function fingerprint(asset) {
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
     effects: asset?.effects, effectAnchors: asset?.effectAnchors,
+    monsterStatusEffects: asset?.monsterStatusEffects,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
   };
   return identity;

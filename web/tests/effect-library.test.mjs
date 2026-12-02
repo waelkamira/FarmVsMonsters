@@ -203,3 +203,17 @@ test("Studio exposes per-character effect attachment and Phaser resolves it from
   assert.match(battle, /effectAnchorsForTarget/);
   assert.match(route, /localCatalog===\"testing-monsters\"/);
 });
+
+
+test("the 23 shared monster status effect IDs are available to plant assignments", () => {
+  const ids = [
+    "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
+    "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
+    "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"
+  ];
+  for (const id of ids) {
+    assert.ok(isKnownEffectId(id), id);
+    assert.ok(getEffect(id).layers.length > 0, id + " must resolve to a visual effect");
+  }
+  assert.equal(new Set(EFFECT_LIBRARY.map((effect) => effect.id)).size, EFFECT_LIBRARY.length);
+});

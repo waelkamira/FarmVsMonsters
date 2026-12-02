@@ -25,7 +25,8 @@ import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
-import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -424,7 +425,7 @@ export default class BattleScene extends Scene {
         else if (command === "hurt-heavy") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3))); }
         else if (command === "explosion") { resetMovementTestPosition(); monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
         else if (command === "death") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1)); }
-        else if (typeof command === "string" && command.startsWith("status-")) { resetMovementTestPosition(); const status = command.slice(7); monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); }
+        else if (typeof command === "string" && command.startsWith("status-")) { resetMovementTestPosition(); const status = command.slice(7); const configured = Object.entries(monster.studioMonster?.monsterStatusEffects?.effects || {}).find(([,binding]) => binding?.enabled === true && binding.stateId === status && Number(binding.durationMs) > 0); if (configured) this.applyMonsterStatusEffects(monster, [configured[0]]); else { monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); } }
       };
       window.addEventListener("message", this.handleMonsterTestCommand);
       window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
@@ -3192,7 +3193,6 @@ export default class BattleScene extends Scene {
           if (skeletalRig && target.studioRig && !this.studioRigHitboxesOverlap(skeletalRig, plant.view, target.studioRig, target.view)) return;
           this.playEffects(this.effectIdsForPlantType(plant.type), "fire", this.effectPoint(plant.view));
           this.applyMonsterDamage(target, studioProfile.damage, plant.type);
-          if (this.effectIdsForPlantType(plant.type).includes("freeze")) this.freezeMonster(target);
           this.createProjectileImpact(target.view?.x ?? plant.x, target.view?.y ?? plant.y - 22, plant.type);
           this.damageMonsterIfNeeded(target);
         };
@@ -3453,6 +3453,103 @@ export default class BattleScene extends Scene {
     return resolveAssignedEffectIds({ studioEntry: monster?.studioMonster || null });
   }
 
+  applyMonsterStatusEffects(monster, effectIds = []) {
+    if (!monster?.alive || !Array.isArray(effectIds)) return;
+    const now = Number(this.time?.now) || 0;
+    const active = monster.activeStatusEffects || (monster.activeStatusEffects = {});
+    for (const effectId of effectIds) {
+      const binding = resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId);
+      if (!binding) continue;
+      if (binding.id === "freeze") {
+        this.freezeMonster(monster);
+        if (monster.freezeStage >= 5) monster.freezeFullHoldMs = binding.durationMs;
+        this.emitMonsterEvent(monster, "status-freeze", { effectId });
+        continue;
+      }
+      active[binding.id] = {
+        id: binding.id, sourceEffectId: effectId, stateId: binding.stateId,
+        expiresAt: now + binding.durationMs, damagePerSecond: binding.damagePerSecond,
+        movementMultiplier: binding.movementMultiplier, attackMultiplier: binding.attackMultiplier,
+        priority: binding.priority, damageRemainder: active[binding.id]?.damageRemainder || 0
+      };
+      if (binding.stateId) this.emitMonsterEvent(monster, "status-" + binding.stateId, { effectId });
+    }
+    this.updateMonsterStatusEffects(monster, 0);
+  }
+
+  updateMonsterStatusEffects(monster, deltaMs = 0) {
+    const now = Number(this.time?.now) || 0;
+    const active = monster?.activeStatusEffects || {};
+    let speedMultiplier = 1, attackMultiplier = 1, damage = 0;
+    const visible = [];
+    for (const [id, effect] of Object.entries(active)) {
+      if (!effect || Number(effect.expiresAt) <= now) { delete active[id]; continue; }
+      speedMultiplier *= Number.isFinite(effect.movementMultiplier) ? effect.movementMultiplier : 1;
+      attackMultiplier *= Number.isFinite(effect.attackMultiplier) ? effect.attackMultiplier : 1;
+      const accumulated = Math.max(0, Number(effect.damageRemainder) || 0) +
+        Math.max(0, Number(effect.damagePerSecond) || 0) * Math.max(0, deltaMs) / 1000;
+      const wholeDamage = Math.floor(accumulated);
+      effect.damageRemainder = accumulated - wholeDamage;
+      damage += wholeDamage;
+      if (effect.stateId) visible.push(effect);
+    }
+    speedMultiplier = Math.max(0, Math.min(2, speedMultiplier));
+    attackMultiplier = Math.max(0, Math.min(2, attackMultiplier));
+    visible.sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0) ||
+      (Number(b.expiresAt) || 0) - (Number(a.expiresAt) || 0));
+    const selected = visible[0] || null;
+    const previousState = monster.statusEffectVisualState || "";
+    const nextState = selected?.stateId || "";
+    if (nextState) {
+      monster.singleImageStatus = nextState;
+      monster.singleImageStatusUntil = selected.expiresAt;
+      if (previousState !== nextState && monster.studioMonster?.singleImageProfile?.enabled) {
+        this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", nextState);
+      }
+      const presentationUntil = Number(monster.view?.getData?.("studioStatusUntil")) || 0;
+      const presentationState = monster.view?.getData?.("studioStatusStateId") || "";
+      const statusTextureKey = monster.studioMonster?.stateAnimationTextureKeys?.[nextState];
+      const hasStatusSheet = Boolean(statusTextureKey && this.textures.exists(statusTextureKey));
+      if (hasStatusSheet && monster.view?.active && presentationState !== nextState &&
+        (previousState !== nextState || presentationUntil <= now)) {
+        this.applyCharacterStateFromEffects([selected.sourceEffectId], "hit", this.effectPoint(monster.view));
+      } else if (hasStatusSheet && monster.view?.active && presentationState === nextState &&
+        selected.expiresAt > presentationUntil) {
+        this.applyCharacterStateFromEffects([selected.sourceEffectId], "hit", this.effectPoint(monster.view));
+      }
+    } else if (previousState && !nextState) {
+      if (monster.singleImageStatus === previousState) {
+        monster.singleImageStatus = "";
+        monster.singleImageStatusUntil = 0;
+      }
+      const view = monster.view;
+      const timer = view?.getData?.("studioStatusRestoreTimer");
+      if (timer?.remove) timer.remove(false);
+      const overlay = view?.getData?.("studioStatusOverlay");
+      if (overlay?.active) overlay.destroy();
+      const baseSprite = view?.getData?.("studioStatusBaseSprite");
+      const rigRoot = view?.getData?.("studioStatusRigRoot");
+      if (baseSprite?.active) baseSprite.setVisible(true);
+      if (rigRoot?.active) rigRoot.setVisible(true);
+      if (view?.active) {
+        view.setData("studioStatusBaseSprite", null);
+        view.setData("studioStatusRigRoot", null);
+        view.setData("studioStatusOverlay", null);
+        view.setData("studioStatusStateId", null);
+        view.setData("studioStatusPriority", null);
+        view.setData("studioStatusUntil", null);
+        view.setData("studioStatusRestoreTimer", null);
+      }
+    }
+    monster.statusEffectVisualState = nextState;
+    monster.statusEffectModifiers = { speedMultiplier, attackMultiplier };
+    if (damage > 0 && monster.alive) {
+      monster.hp = applyHitPointsDamage(monster.hp, damage).hp;
+      if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
+    }
+    return monster.statusEffectModifiers;
+  }
+
   effectPoint(view, yOffset = -34) {
     return view?.active ? { x: view.x, y: view.y + yOffset, view } : null;
   }
@@ -3469,7 +3566,16 @@ export default class BattleScene extends Scene {
       ...(Array.isArray(asset?.animationStates) ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])
     ]);
     if (!Object.keys(animationStates).length || !asset.stateAnimationTextureKeys) return;
-    const stateId = (effectIds || []).find((id) => animationStates[id] && asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]));
+    const matchedState = (effectIds || []).map((effectId) => ({
+      effectId,
+      isStatusEffect: Boolean(monsterId && resolveMonsterStatusEffectId(effectId)),
+      binding: monsterId ? resolveMonsterStatusEffect(asset?.monsterStatusEffects, effectId) : null
+    })).filter(({ effectId, binding, isStatusEffect }) => {
+      const candidate = isStatusEffect ? binding?.stateId : effectId;
+      return candidate && animationStates[candidate] && asset.stateAnimationTextureKeys[candidate] &&
+        this.textures.exists(asset.stateAnimationTextureKeys[candidate]);
+    }).sort((a, b) => (Number(b.binding?.priority) || 0) - (Number(a.binding?.priority) || 0))[0];
+    const stateId = matchedState?.binding?.stateId || matchedState?.effectId;
     if (!stateId) return;
     const kind = plantId ? "plant" : "monster";
     const textureKey = asset.stateAnimationTextureKeys[stateId];
@@ -3478,6 +3584,10 @@ export default class BattleScene extends Scene {
     const baseSprite = view.getData("studioStatusBaseSprite") ||
       (view.list || []).find((child) => child?.active && child.texture?.key === asset.textureKey) || null;
     if (!baseSprite?.active && !rigRoot?.active) return;
+    const incomingPriority = Number(matchedState?.binding?.priority) || 0;
+    const activePriority = Number(view.getData("studioStatusPriority")) || 0;
+    const activeUntil = Number(view.getData("studioStatusUntil")) || 0;
+    if (activeUntil > (Number(this.time?.now) || 0) && activePriority > incomingPriority) return;
     const oldTimer = view.getData("studioStatusRestoreTimer");
     if (oldTimer?.remove) oldTimer.remove(false);
     const oldOverlay = view.getData("studioStatusOverlay");
@@ -3501,8 +3611,12 @@ export default class BattleScene extends Scene {
     view.setData("studioStatusBaseSprite", baseSprite);
     view.setData("studioStatusRigRoot", rigRoot);
     view.setData("studioStatusOverlay", overlay);
-    const definition = getEffect(stateId);
-    const duration = Math.max(350, ...(definition?.layers || []).map((layer) => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
+    view.setData("studioStatusStateId", stateId);
+    view.setData("studioStatusPriority", incomingPriority);
+    const definition = getEffect(matchedState?.effectId || stateId);
+    const configuredDuration = Number(matchedState?.binding?.durationMs) || 0;
+    const duration = Math.max(350, configuredDuration, ...(definition?.layers || []).map((layer) => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
+    view.setData("studioStatusUntil", (Number(this.time?.now) || 0) + duration);
     const timer = this.time.delayedCall(duration, () => {
       if (baseSprite?.active) baseSprite.setVisible(true);
       if (rigRoot?.active) rigRoot.setVisible(true);
@@ -3511,6 +3625,9 @@ export default class BattleScene extends Scene {
         view.setData("studioStatusBaseSprite", null);
         view.setData("studioStatusRigRoot", null);
         view.setData("studioStatusOverlay", null);
+        view.setData("studioStatusStateId", null);
+        view.setData("studioStatusPriority", null);
+        view.setData("studioStatusUntil", null);
         view.setData("studioStatusRestoreTimer", null);
       }
     });
@@ -4327,6 +4444,8 @@ export default class BattleScene extends Scene {
       if (!monster.alive) continue;
       // Hold this creature's position and attack state for the brief impact
       // pause; all other actors and the shared battle clock keep progressing.
+      const statusModifiers = this.updateMonsterStatusEffects(monster, delta);
+      if (!monster.alive) continue;
       if (monster.hitStopTimer) continue;
       if (!iceEaters.has(monster)) {
         monster.isEatingIce = false;
@@ -4354,7 +4473,7 @@ export default class BattleScene extends Scene {
         }
         if (monster.freezeStage > 0) continue;
       }
-      monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta);
+      monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta * statusModifiers.attackMultiplier);
       if (monster.monster01Sprite && !this.gameOver) {
         monster.voiceCooldown -= delta;
         if (monster.voiceCooldown <= 0) {
@@ -4437,7 +4556,7 @@ export default class BattleScene extends Scene {
           monster.jumpElapsed = 0;
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
-        if (monster.attackCooldown <= 0) {
+        if (monster.attackCooldown <= 0 && statusModifiers.attackMultiplier > 0) {
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
           if(!authoredAttack.hasProjectile)this.fireMonsterLoadoutProjectile(monster, blocker, primaryProjectileAttack?.projectile ? { ...primaryProjectileAttack.projectile, damageMultiplier: primaryProjectileAttack.damageMultiplier } : null);
           monster.attackCooldown = authoredAttack.hasProjectile
@@ -4448,6 +4567,7 @@ export default class BattleScene extends Scene {
       }
 
       if (withinBiteRange) {
+        if (statusModifiers.attackMultiplier <= 0) { monster.isEating = false; continue; }
         const enteringBiteRange = !monster.isEating;
         // Keep the monster exactly where its normal movement step stopped.
         // Snapping localX to the plant center here makes it appear to teleport
@@ -4529,13 +4649,13 @@ export default class BattleScene extends Scene {
         return;
       }
 
-      let movementSpeed = monster.speed;
+      let movementSpeed = monster.speed * statusModifiers.speedMultiplier;
       let jumpOffset = 0;
       // Re-enable the authored jump cycle without changing the separately
       // disabled burst-speed mechanic.
       const jumpProfile = monster.combatProfile;
       const singleImageProfile = monster.studioMonster?.singleImageProfile;
-      const jumpEnabled = !monster.isEating && (singleImageProfile
+      const jumpEnabled = !monster.isEating && statusModifiers.speedMultiplier > 0 && (singleImageProfile
         ? isSingleImageMonsterJumpEnabled(singleImageProfile)
         : true);
       const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
@@ -4970,7 +5090,6 @@ export default class BattleScene extends Scene {
       if (studioImpactTarget && studioImpactTarget.progress >= 1) {
         shot.view.setPosition(studioImpactTarget.x, studioImpactTarget.y);
         this.createProjectileImpact(studioImpactTarget.x, studioImpactTarget.y, shot.plantType, shot.projectileEffectColor);
-        this.effectDirector?.playAssigned(shot.projectileEffects || [], "hit", { x: studioImpactTarget.x, y: studioImpactTarget.y, view: shot.target?.view });
         if (String(shot.plantType).includes("electric")) {
           const source = this.lanePoint(shot.startLocalX, shot.row);
           this.createElectricShockEffect(
@@ -4984,9 +5103,9 @@ export default class BattleScene extends Scene {
         this.applyMonsterDamage(
           shot.target,
           shot.damage * this.incomingMonsterDamageMultiplier(shot.target),
-          shot.plantType
+          shot.plantType,
+          shot.projectileEffects || []
         );
-        if (this.effectIdsForPlantType(shot.plantType).includes("freeze")) this.freezeMonster(shot.target);
         this.damageMonsterIfNeeded(shot.target);
         shot.alive = false;
         shot.view.destroy();
@@ -5212,7 +5331,7 @@ export default class BattleScene extends Scene {
     return true;
   }
 
-  applyMonsterDamage(monster, amount, plantType = "") {
+  applyMonsterDamage(monster, amount, plantType = "", additionalEffectIds = []) {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
@@ -5221,12 +5340,9 @@ export default class BattleScene extends Scene {
       if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
       this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
       if (attackedByPlant) {
-        const incoming=this.effectIdsForPlantType(plantType);
+        const incoming=[...new Set([...this.effectIdsForPlantType(plantType), ...(Array.isArray(additionalEffectIds)?additionalEffectIds:[])])];
         this.playEffects(incoming, "hit", effectPoint);
-        if(monster.studioMonster?.singleImageProfile?.enabled){
-          const status=resolveSingleImageMonsterStatus(incoming);
-          if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);this.emitMonsterEvent(monster,status==="explosion"?"explosion":"status-"+status,{plantType});}
-        }
+        this.applyMonsterStatusEffects(monster, incoming);
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
@@ -5249,6 +5365,21 @@ export default class BattleScene extends Scene {
   damageMonsterIfNeeded(monster) {
     if (monster.hp > 0 || !monster.alive) return;
     monster.alive = false;
+    monster.activeStatusEffects = {};
+    monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1 };
+    monster.statusEffectVisualState = "";
+    const statusView = monster.view;
+    const statusTimer = statusView?.getData?.("studioStatusRestoreTimer");
+    if (statusTimer?.remove) statusTimer.remove(false);
+    const statusOverlay = statusView?.getData?.("studioStatusOverlay");
+    if (statusOverlay?.active) statusOverlay.destroy();
+    const statusBaseSprite = statusView?.getData?.("studioStatusBaseSprite");
+    const statusRigRoot = statusView?.getData?.("studioStatusRigRoot");
+    if (statusBaseSprite?.active) statusBaseSprite.setVisible(true);
+    if (statusRigRoot?.active) statusRigRoot.setVisible(true);
+    if (statusView?.active) {
+      for (const key of ["studioStatusBaseSprite", "studioStatusRigRoot", "studioStatusOverlay", "studioStatusStateId", "studioStatusPriority", "studioStatusUntil", "studioStatusRestoreTimer"]) statusView.setData(key, null);
+    }
     if (monster.hitFlashTimer) {
       monster.hitFlashTimer.remove(false);
       monster.hitFlashTimer = null;

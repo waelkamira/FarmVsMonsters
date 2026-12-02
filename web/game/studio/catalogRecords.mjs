@@ -77,7 +77,8 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     projectileImpactAnchor: asset.projectileImpactAnchor || null,
     stateAnimations: asset.stateAnimations || {},
     animationStates: Array.isArray(asset.animationStates) ? asset.animationStates : [],
-    singleImageProfile: asset.singleImageProfile ? createSingleImageMonsterProfile(asset.singleImageProfile) : null
+    singleImageProfile: asset.singleImageProfile ? createSingleImageMonsterProfile(asset.singleImageProfile) : null,
+    monsterStatusEffects: asset.monsterStatusEffects || null
   };
   return asset.type === "monster"
     ? { ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat, projectile: unifiedProjectileFor(asset) }

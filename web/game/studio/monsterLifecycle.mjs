@@ -64,6 +64,11 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   for (const [state, eventId] of statusScenarios) {
     if (stateEnabled(state) && (configured(eventId) || hasMotionOverride(state))) required.push(eventId);
   }
+  for (const binding of Object.values(config.monsterStatusEffects?.effects || {})) {
+    if (binding?.enabled === true && binding.durationMs > 0 && typeof binding.stateId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(binding.stateId)) {
+      required.push("status-" + binding.stateId);
+    }
+  }
   required.push("death");
   return Object.freeze([...new Set(required)]);
 }
@@ -134,6 +139,7 @@ export function createMonsterProductionConfig(asset = {}) {
     monsterProfile: asset?.monsterProfile || null,
     combat: asset?.combat || null,
     monsterBehavior: asset?.monsterProductionProfile?.behavior || asset?.monsterBehavior || {},
+    monsterStatusEffects: asset?.monsterStatusEffects || null,
     stateAnimations: asset?.stateAnimations || {},
     fxProfile: asset?.fxProfile || null,
     effects: asset?.effects || [],
