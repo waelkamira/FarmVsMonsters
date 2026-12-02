@@ -172,13 +172,14 @@ test("real BattleScene test arena positions authored projectile attacks using th
 
 test("Single Image facing control persists direction and BattleScene applies it to the monster sprite",()=>{
   const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");
-  assert.ok(page.includes('operation:"set-facing-direction",flipX:next'));
+  assert.ok(page.includes('onFlip={toggleFacingDirection}'));
   assert.ok(page.includes('flipX:String(flipX)'));
   assert.ok(page.includes('aria-pressed={flipX}'));
   assert.ok(page.includes('scaleX("+(next.sx*(flipXRef.current?-1:1))'));
   assert.ok(scene.includes("monster01Sprite.setFlipX(Boolean(studioMonster.flipX))"));
-  assert.ok(assetsRoute.includes('if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX))'));
-  assert.ok(assetsRoute.includes('flipX:requested,status:"draft"'));
+  assert.ok(assetsRoute.includes('flipX:form.get("flipX")==="true"'));
+  assert.ok(assetsRoute.includes('flipX:form.get("flipX")==="true"'));
+  assert.ok(assetsRoute.includes('flipX:Boolean(updated.flipX)'));
 });
 test("test arena unlocks scenario controls only after its target monster has spawned", () => {
   assert.ok(scene.includes('type: "farm-monster-test-monster-ready"'));
