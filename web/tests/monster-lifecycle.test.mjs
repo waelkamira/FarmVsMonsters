@@ -363,3 +363,30 @@ test("a monster passing test with the canonical production config remains publis
   assert.equal(released.productionReleaseBlocked, false);
   assert.equal(released.monsterProductionProfile.lifecycle.stage, "published");
 });
+
+
+test("custom enabled status motions and landing motions require their real arena scenarios", () => {
+  const required = getRequiredMonsterTestScenarios({
+    singleImageProfile: {
+      jump: true,
+      states: { burn: true, freeze: false, poison: true, "electric-shock": true, "stun-stars": true, explosion: true, land: true },
+      stateMotionOverrides: {
+        burn: { sway: 12 },
+        freeze: { sway: 0.5 },
+        poison: { speed: 5 },
+        "electric-shock": { speed: 20 },
+        "stun-stars": { sway: 18 },
+        explosion: { pop: 0.8 },
+        land: { squashX: 0.2 }
+      }
+    },
+    monsterBehavior: { attacks: [], events: {} }
+  });
+  assert.ok(required.includes("status-burn"));
+  assert.equal(required.includes("status-freeze"), false);
+  assert.ok(required.includes("status-poison"));
+  assert.ok(required.includes("status-electric-shock"));
+  assert.ok(required.includes("status-stun-stars"));
+  assert.ok(required.includes("explosion"));
+  assert.ok(required.includes("land"));
+});
