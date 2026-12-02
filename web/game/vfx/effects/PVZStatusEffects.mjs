@@ -97,7 +97,7 @@ class Fx{
     for(const key of ["size","arc","dist","air","sink","pull","radius","height","width"])if(typeof p[key]==="number")p[key]*=visualScale;
     for(const key of ["bolts","branches","bits","n","hits"])if(typeof p[key]==="number")p[key]=Math.max(1,Math.round(p[key]*visualIntensity));
     // Gameplay damage and movement are owned by BattleScene's shared status resolver.
-    p.dmg=0;p.dps=0;p.speed=1;p.atk=1;p.stun=false;p.charm=false;
+    p.dmg=0;p.dps=0;p.speed=1;p.atk=1;
     const tune=(value,factor)=>{if(typeof value==="number")return value*factor;if(Array.isArray(value))return value.map(item=>tune(item,factor));if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,tune(item,factor)]));return value;};
     const addAngle=(value)=>{if(typeof value==="number")return value+visualRotation;if(Array.isArray(value))return value.map(addAngle);if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,addAngle(item)]));return value;};
     const particleConfig=(config)=>{const out={...config};for(const key of ["scale","scaleX","scaleY","speed","speedX","speedY"])if(out[key]!==undefined)out[key]=tune(out[key],key.startsWith("scale")?visualScale:visualSpeed);if(out.alpha!==undefined)out.alpha=tune(out.alpha,visualAlpha);for(const key of ["angle","rotate"])if(out[key]!==undefined)out[key]=addAngle(out[key]);if(typeof out.quantity==="number")out.quantity=Math.max(1,Math.round(out.quantity*visualIntensity));return out;};
