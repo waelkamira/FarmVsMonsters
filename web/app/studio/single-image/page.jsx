@@ -88,8 +88,9 @@ function MotionPreview({src,statusSources,profile,stateDefinitions,selectedState
  },[previewSrc]);
  useEffect(()=>{
   const fx=effectFxRef.current,sprite=effectSpriteRef.current;
-  if(!fx||!sprite?.active||!statusPreview?.token||!statusPreview.id)return;
+  if(!fx)return;
   fx.clear();
+  if(!sprite?.active||!statusPreview?.token||!statusPreview.id)return;
   fx.add(statusPreview.id,{statusDurationMs:statusPreview.config?.durationMs,visual:statusPreview.config?.visual,src:{x:Math.max(0,sprite.x-150),y:sprite.y}});
  },[statusPreview?.token,effectReady,previewSrc]);
  useEffect(()=>{selectedStateRef.current=selectedState;const state=selectedState==="hit"?"hurt":/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(selectedState)&&selectedState.length<=48?selectedState:"idle";controllerRef.current?.setState(state);},[selectedState]);
