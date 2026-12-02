@@ -16,18 +16,20 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const [message,setMessage]=useState("");
  const stage=asset?.monsterProductionProfile?.lifecycle?.stage||"draft";
  const configHash=asset?.monsterProductionProfile?.configHash||"";
+ const session=asset?.monsterProductionProfile?.activeTestSession||null;
+ const sessionId=session?.configHash===configHash?session.id:"";
  const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{}}),[asset]);
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
- const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey+"&configHash="+encodeURIComponent(configHash);
+ const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey+"&configHash="+encodeURIComponent(configHash)+"&testSession="+encodeURIComponent(sessionId);
 
  useEffect(()=>{
   const listener=event=>{
    const frame=document.getElementById("monster-production-test-frame");
    if(event.origin!==window.location.origin||!frame?.contentWindow||event.source!==frame.contentWindow)return;
    const data=event.data||{};
-   if(data.assetId!==asset.id)return;
+   if(data.assetId!==asset.id||data.sessionId!==sessionId)return;
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
    if(data.type==="farm-monster-test-scenario"){
     setObserved(current=>({...current,[data.scenario]:true}));
@@ -36,13 +38,13 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   };
   window.addEventListener("message",listener);
   return()=>window.removeEventListener("message",listener);
- },[asset?.id,configHash,frameKey]);
+ },[asset?.id,configHash,frameKey,sessionId]);
 
  async function action(operation,extra={}){
   if(readOnly){setMessage("وضع المستودع البعيد للقراءة فقط؛ نفّذ الاختبار من بيئة التطوير المحلية.");return;}
   setBusy(operation);setMessage("");
   try{
-   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation,...extra})});
+   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation,...(operation==="record-test"?{sessionId}:{}),...extra})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تنفيذ العملية.");
    if(operation==="record-test"){
     setMessage(data.passed?"اجتاز الوحش سيناريوهات الاختبار الأساسية. انتقل إلى فحص الجاهزية.":"لم يجتز الوحش جميع السيناريوهات. راجع الحالات الناقصة وأعد الاختبار.");
@@ -56,7 +58,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  function send(command){
   const frame=document.getElementById("monster-production-test-frame");
   const actualCommand=command==="projectile-impact"?"projectile":command;
-  frame?.contentWindow?.postMessage({type:"farm-monster-test-command",assetId:asset.id,command:actualCommand},window.location.origin);
+  frame?.contentWindow?.postMessage({type:"farm-monster-test-command",assetId:asset.id,sessionId,command:actualCommand},window.location.origin);
  }
  function restart(){
   setObserved({});setMonsterReady(false);setIframeReady(false);setFrameKey(value=>value+1);
@@ -66,7 +68,8 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   <div className="single-section-head"><div><small>REAL BATTLESCENE TEST · SAME GAME RUNTIME</small><h3>ساحة الاختبار الحقيقية</h3></div><span>{STAGES[stage]||stage}</span></div>
   <p className="single-note">هذه ليست معاينة رسومية منفصلة؛ إنها نسخة اختبار من BattleScene نفسها، وتستخدم محرك الحركة والأحداث والمؤثرات والصوت والقذائف الفعلي.</p>
   {stage==="draft"||stage==="preparing"?<div className="monster-test-gate"><p>يجب تجهيز سجل الوحش أولاً. لن يتم نشره للاعبين عند هذه الخطوة.</p><button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("prepare-test")}>{busy==="prepare-test"?"جارٍ التجهيز…":"تجهيز الوحش للاختبار"}</button></div>:null}
-  {prepared&&<>
+  {prepared&&!sessionId&&<div className="monster-test-gate"><p>ابدأ جلسة اختبار جديدة مرتبطة بإعدادات الوحش الحالية قبل تنفيذ السيناريوهات.</p><button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("begin-test-session")}>{busy==="begin-test-session"?"جارٍ بدء جلسة الاختبار…":"بدء جلسة اختبار جديدة"}</button></div>}
+  {prepared&&sessionId&&<>
    <div className="monster-test-frame-wrap"><iframe id="monster-production-test-frame" key={frameKey} title="ساحة اختبار الوحش داخل BattleScene" src={iframeUrl} allow="autoplay" /></div>
    <div className="monster-test-controls">
     <div className="monster-test-toolbar"><b>اختبار السيناريوهات الفعلية</b><button type="button" onClick={restart}>إعادة تشغيل الساحة</button></div>
