@@ -14,6 +14,18 @@ export function resolveSingleImageMonsterMotionState(visualState) {
   return visualState === "hit" ? "hurt" : visualState;
 }
 
+export function resolveSingleImageMonsterAuthoredMotion({
+  eventMotion = null, resolvedVisualState = "idle", statusHasPriority = false,
+  alive = true, now = 0
+} = {}) {
+  if (!eventMotion || !(Number(now) < Number(eventMotion.until))) return null;
+  if (!alive) return resolvedVisualState === "death" && eventMotion.state === "death" ? eventMotion : null;
+  if (!statusHasPriority) return eventMotion;
+  return resolveSingleImageMonsterMotionState(eventMotion.state) === resolveSingleImageMonsterMotionState(resolvedVisualState)
+    ? eventMotion
+    : null;
+}
+
 export function resolveSingleImageMonsterStatus(effectIds) {
   const incoming = Array.isArray(effectIds) ? effectIds : [];
   const firstRecognized = incoming.find((id) =>

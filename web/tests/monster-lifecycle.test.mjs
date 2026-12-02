@@ -306,7 +306,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /const runSpeed = Math\.max\(baseSpeed \* 1\.5, runThreshold \* 1\.25\)/);
   assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
   assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
-  assert.match(battle, /!monster\.alive&&resolvedVisualState==="death"&&monster\.eventMotion\.state==="death"/);
+  assert.match(battle, /resolveSingleImageMonsterAuthoredMotion\(\{eventMotion:monster\.eventMotion,resolvedVisualState,statusHasPriority,alive:monster\.alive,now\}\)/);
   assert.match(battle, /const jumpEventEnabled = jumpEvent\?\.enabled !== false && Array\.isArray\(jumpEvent\?\.steps\) && jumpEvent\.steps\.length > 0/);
   assert.match(battle, /fxProfile: monster\?\.studioMonster\?\.fxProfile \|\| null/);
   assert.match(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
