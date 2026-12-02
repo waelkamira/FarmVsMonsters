@@ -245,14 +245,14 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
       <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
     </header>
 
-    <section className="fx-workflow-strip" aria-label="خطوات العمل">
-      {["رفع الشخصية","ضبط الحركة","ربط القذيفة","تأثيرات الشخصية","الاختبار والنشر"].map((step, index) => <div key={step}><b>{index + 1}</b><span>{step}</span></div>)}
-    </section>
+    <nav className="fx-workflow-strip" aria-label="خطوات العمل">
+      {["اختيار الشخصية","الحركة والمعاينة","القذيفة","المؤثرات","الحفظ والاختبار"].map((step, index) => <a key={step} href={"#fx-step-" + (index + 1)}><b>{String(index + 1).padStart(2,"0")}</b><span>{step}</span></a>)}
+    </nav>
 
     <div className="fx-workspace-grid">
       <aside className="fx-side-column">
-        <section className="fx-panel">
-          <div className="fx-panel-heading"><div><small>STEP 01</small><h2>رفع شخصية جديدة</h2></div><span>مسودة</span></div>
+        <section className="fx-panel" id="fx-step-1">
+          <div className="fx-panel-heading"><div><small>الخطوة 01</small><h2>اختيار أو رفع الشخصية</h2></div><span>مسودة</span></div>
           <form className="fx-upload-form" onSubmit={upload}>
             <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات مدافع</option><option value="monster">وحش مهاجم</option></select></label>
             <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} placeholder="مثال: Fire Pepper" maxLength={80}/></label>
@@ -286,12 +286,13 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
             {selected.singleImageProfile?.mode==="single-image"?<span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span>:<Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>}
           </div>
-          <div className="fx-editor-instructions"><b>STEP 02 · ضبط الحركة والمؤثرات ومعاينة الهجوم</b><p>اضبط الإطارات والحركة والغبار والدخان والهجوم، وشاهد الشخصية وهي تنفذ هجومها داخل المعاينة.</p></div>
+          <section id="fx-step-2" className="fx-motion-step"><div className="fx-editor-instructions"><b>الخطوة 02 · الحركة والمعاينة</b><p>ابدأ باختيار الإطارات وترتيب دورة المشي، ثم اضبط السرعة والاتجاه والغبار والدخان ونقاط الهجوم. اختبر الوقوف والمشي والهجوم والإصابة والموت قبل الانتقال للخطوة التالية.</p></div>
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
-          <FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/>
-          <section className="fx-effect-library-step"><div><small>STEP 04 · EFFECT LIBRARY</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)} showCharacterPreview/></section>
-          <section className="fx-publish-panel">
-            <div><small>STEP 05</small><h3>الاختبار والنشر</h3><p>اختبر الشخصية أولاً، ثم احفظ طلب اعتمادها محلياً. النشر الفعلي لكل التعديلات يتم لاحقاً من مركز الإصدار فقط.</p></div>
+          </section>
+          <section id="fx-step-3" className="fx-projectile-step"><div className="fx-editor-instructions"><b>الخطوة 03 · القذيفة</b><p>اربط صورة القذيفة بالشخصية واضبط نقطة خروجها وحجمها واتجاهها، ثم احفظ إعداداتها.</p></div><FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/></section>
+          <section id="fx-step-4" className="fx-effect-library-step"><div><small>STEP 04 · EFFECT LIBRARY</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)} showCharacterPreview/></section>
+          <section id="fx-step-5" className="fx-publish-panel">
+            <div><small>الخطوة 05</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ التعديلات أولاً من زر «حفظ الآن» في شريط محرر الحركة والقذيفة والمؤثرات. بعد التأكد من ظهور حالة «تم الحفظ»، جهّز الشخصية للاختبار ثم أرسل طلب الاعتماد عند اكتمالها.</p></div>
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
               {selected.status === "testing" && !selected.releaseRequest?.scope && <button type="button" disabled={busy} onClick={() => assetAction("request-publish")}>طلب اعتماد الشخصية محلياً</button>}

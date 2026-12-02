@@ -97,3 +97,20 @@
 @media(max-width:1050px){.fx-workflow-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .fx-single-image-badge{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border:1px solid rgba(164,205,111,.42);border-radius:999px;background:rgba(95,139,61,.16);color:#d9edbd;font-size:11px;font-weight:800;white-space:nowrap}
+
+/* Clear, numbered FX Studio workflow and a visible manual save action. */
+.fx-workflow-strip{position:sticky;top:8px;z-index:6;padding:7px;border:1px solid rgba(220,190,125,.2);border-radius:14px;background:rgba(16,26,22,.94);backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.fx-workflow-strip>a{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid rgba(220,190,125,.14);border-radius:9px;background:rgba(255,255,255,.035);color:#d9dfc9;text-decoration:none}
+.fx-workflow-strip>a:hover,.fx-workflow-strip>a:focus-visible{border-color:#d8b96f;background:rgba(216,185,111,.12);outline:none}
+.fx-workflow-strip>a b{width:30px;height:30px;border-radius:8px;background:#405b37;font-variant-numeric:tabular-nums}
+.fx-workflow-strip>a span{font-size:12px}
+#fx-step-1,#fx-step-2,#fx-step-3,#fx-step-4,#fx-step-5{scroll-margin-top:100px}
+.fx-motion-step,.fx-projectile-step{display:grid;gap:10px;min-width:0}
+.fx-frame-save-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fx-frame-save-controls>span{font-size:12px;font-weight:800}
+.fx-frame-save-controls>span[data-state="saved"]{color:#aee0a7}
+.fx-frame-save-controls>span[data-state="pending"]{color:#f3d48b}
+.fx-frame-save-controls>span[data-state="error"]{color:#ffaaa0}
+.fx-frame-save-button{min-height:38px;padding:8px 18px;border:1px solid #e8c879;border-radius:9px;background:linear-gradient(135deg,#f0d48d,#c18a45);color:#261b0e;font:inherit;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.fx-frame-save-button:hover{filter:brightness(1.08)}
+@media(max-width:620px){.fx-workflow-strip{position:static}.fx-workflow-strip>a{padding:8px}.fx-workflow-strip>a span{font-size:11px}}
