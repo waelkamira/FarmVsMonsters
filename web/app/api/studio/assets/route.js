@@ -1020,6 +1020,9 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
  return {
   ...updated,
   status:legacyStatusForStage(lifecycle.stage),
+  releaseRequest:null,
+  publishedAt:null,
+  testingAt:null,
   monsterProductionProfile:{
    ...(updated.monsterProductionProfile||{}),
    version:3,
