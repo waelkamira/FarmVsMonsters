@@ -28,7 +28,7 @@ const newStep=(kind,eventId)=>({
 });
 const slug=value=>String(value||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
 
-export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],projectileAssets=[],onAudioUploaded,onProjectileUploaded,onAttackModeChange,previewSrc="",busy=false}){
+export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],projectileAssets=[],customMotionStates=[],onAudioUploaded,onProjectileUploaded,onAttackModeChange,previewSrc="",busy=false}){
  const [eventId,setEventId]=useState("attack");
  const [uploadId,setUploadId]=useState("");
  const [uploadName,setUploadName]=useState("");
@@ -55,6 +55,8 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
  useEffect(()=>()=>{audioRef.current?.pause();audioRef.current=null;previewAudioRef.current?.pause();previewAudioRef.current=null;previewAdapterRef.current?.dispose();},[]);
  const behavior=value&&typeof value==="object"?value:{version:2,attacks:[],events:{}};
  const events=behavior.events||{};
+ const motionStateOptions=useMemo(()=>[...new Set([...MOTION_STATES,...customMotionStates.map(state=>state.id)])],[customMotionStates]);
+ const motionStateLabels=useMemo(()=>Object.fromEntries(customMotionStates.map(state=>[state.id,state.label])),[customMotionStates]);
  const current=events[eventId]||emptyEvent();
  const attacks=Array.isArray(behavior.attacks)?behavior.attacks:[];
  const soundOptions=useMemo(()=>[
@@ -221,7 +223,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
      <div className="monster-step-fields">
       <label>التوقيت (ms)<input type="number" min="0" max="10000" step="10" value={step.atMs||0} onChange={e=>updateStep(originalIndex,{atMs:Number(e.target.value)})}/></label>
       <label>نوع الإجراء<select value={step.kind} onChange={e=>{const base=createStep(e.target.value);if(!base)return;updateStep(originalIndex,{...base,id:step.id,atMs:step.atMs||0});}}><option value="motion">حركة</option><option value="fx">مؤثر بصري</option><option value="sound">صوت</option><option value="projectile">قذيفة</option></select></label>
-      {step.kind==="motion"&&<><label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{MOTION_STATES.map(state=><option key={state} value={state}>{EVENT_LABELS[state]||state}</option>)}</select></label><label>المدة ms<input type="number" min="80" max="10000" value={step.durationMs||900} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label></>}
+      {step.kind==="motion"&&<><label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{motionStateOptions.map(state=><option key={state} value={state}>{motionStateLabels[state]||EVENT_LABELS[state]||state}</option>)}</select></label><label>المدة ms<input type="number" min="80" max="10000" value={step.durationMs||900} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label></>}
       {step.kind==="fx"&&<>
        <label>بحث المؤثر<input value={effectSearch} onChange={e=>setEffectSearch(e.target.value)} placeholder="ابحث باسم المؤثر أو نوعه"/></label><label>تصنيف المؤثر<select value={effectCategory} onChange={e=>setEffectCategory(e.target.value)}><option value="all">كل التصنيفات</option>{effectCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{filteredEffects.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label>
        <label>الحجم<input type="number" min=".05" max="6" step=".05" value={step.scale??1} onChange={e=>updateStep(originalIndex,{scale:Number(e.target.value)})}/></label>
