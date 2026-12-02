@@ -163,10 +163,11 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(route, /releaseRequest:null,[\s\S]*?publishedAt:null,[\s\S]*?testingAt:null/);
   assert.match(route, /isTestRecordValidFor\(asset\.monsterProductionProfile\?\.lifecycle\?\.testRecord,monsterProductionConfig\(asset\)\)/);
   assert.match(route, /asset\.type==="monster"&&monsterReady\)\|\|\(asset\.type!=="monster"&&asset\.status==="testing"/);
-  for (const field of ["effects","effectAnchors","projectileImpactAnchor","flipX"]) {
+  for (const field of ["effects","effectAnchors","projectileImpactAnchor"]) {
     assert.match(route, new RegExp(field + ":updated\\."));
   }
   assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/g) || []).length >= 5, true);
+  assert.match(route, /flipX:Boolean\(updated\.flipX\)/);
   assert.match(route, /function monsterProductionConfig\(asset\)[\s\S]*?effects:asset\?\.effects\|\|\[\][\s\S]*?effectAnchors:asset\?\.effectAnchors\|\|null[\s\S]*?projectileImpactAnchor:asset\?\.projectileImpactAnchor\|\|null[\s\S]*?flipX:Boolean\(asset\?\.flipX\)/);
   const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
   const arena = await readFile(arenaPath, "utf8");
