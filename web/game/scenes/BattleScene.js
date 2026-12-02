@@ -360,6 +360,7 @@ export default class BattleScene extends Scene {
       reducedMotion: typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)
     });
     this.events.once("shutdown", () => {
+      this.stopAllAuthoredSfx();
       this.effectDirector?.destroy();
       this.effectDirector = null;
     });
@@ -1740,6 +1741,7 @@ export default class BattleScene extends Scene {
     return {
       // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
       playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs),
+      stopSound: (key) => this.stopAuthoredSfx(key),
       playEffect: (action, { monster } = {}) => {
         if (!monster?.view?.active || !this.effectDirector) return false;
         const base = this.effectPoint(monster.view);
@@ -1768,26 +1770,54 @@ export default class BattleScene extends Scene {
   playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null) {
     if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
     const config = { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) };
+    let sound = null;
     try {
-      if (loop || Number(durationMs) > 0) {
-        const sound = this.sound.add(key, config);
-        let released = false;
-        const release = () => {
-          if (released) return;
-          released = true;
-          sound.stop();
-          sound.destroy();
-        };
-        sound.once("complete", release);
-        if (Number(durationMs) > 0) this.time?.delayedCall?.(Math.max(20, Math.min(10000, Number(durationMs))), release);
-        sound.play();
-        return true;
+      sound = this.sound.add(key, config);
+      if (!sound) return false;
+      if (!this.authoredMonsterSoundInstances) this.authoredMonsterSoundInstances = new Map();
+      const instances = this.authoredMonsterSoundInstances.get(key) || new Set();
+      this.authoredMonsterSoundInstances.set(key, instances);
+      instances.add(sound);
+      let released = false;
+      let durationTimer = null;
+      const release = (stop = false) => {
+        if (released) return;
+        released = true;
+        durationTimer?.remove?.(false);
+        sound.off?.("complete", onComplete);
+        instances.delete(sound);
+        if (!instances.size) this.authoredMonsterSoundInstances?.delete(key);
+        if (stop && sound.isPlaying) sound.stop();
+        sound.destroy();
+      };
+      const onComplete = () => release(false);
+      sound.once("complete", onComplete);
+      sound.__studioStop = () => release(true);
+      if (Number(durationMs) > 0) {
+        durationTimer = this.time?.delayedCall?.(Math.max(20, Math.min(10000, Number(durationMs))), () => release(true)) || null;
       }
-      this.sound.play(key, config);
+      if (!sound.play()) {
+        release(true);
+        return false;
+      }
       return true;
     } catch {
+      try { sound?.__studioStop?.(); } catch {}
       return false;
     }
+  }
+
+  stopAuthoredSfx(key) {
+    const instances = this.authoredMonsterSoundInstances?.get(key);
+    if (!instances?.size) return false;
+    for (const sound of [...instances]) sound.__studioStop?.();
+    return true;
+  }
+
+  stopAllAuthoredSfx() {
+    if (!this.authoredMonsterSoundInstances?.size) return;
+    for (const key of [...this.authoredMonsterSoundInstances.keys()]) this.stopAuthoredSfx(key);
+    this.authoredMonsterSoundInstances.clear();
   }
 
   playSfx(key, volume = this.effectsVolume, cooldownMs = 0) {
