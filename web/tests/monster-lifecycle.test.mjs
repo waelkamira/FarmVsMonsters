@@ -269,6 +269,6 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
   assert.match(battle, /!monster\.alive&&resolvedVisualState==="death"&&monster\.eventMotion\.state==="death"/);
   assert.match(battle, /const jumpEventEnabled = jumpEvent\?\.enabled !== false && Array\.isArray\(jumpEvent\?\.steps\) && jumpEvent\.steps\.length > 0/);
-  assert.match(battle, /singleImageProfile\?\.jump === true \|\| jumpEventEnabled/);
+  assert.match(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
     assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
