@@ -50,8 +50,11 @@ test("monster catalog preloads every referenced authored attack projectile textu
   assert.ok(loader.includes("entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || []"));
   assert.ok(loader.includes('attack?.kind !== "projectile" || attack.enabled === false'));
   assert.ok(loader.includes('projectile.key !== "studio-monster-projectile-" + projectile.assetId'));
-  assert.ok(loader.includes('projectile.path.startsWith("/assets/projectiles/monsters/")'));
-  assert.ok(loader.includes("this.load.image(projectile.key, projectile.path)"));
+  assert.ok(loader.includes("const projectilePath = projectile?.previewUrl || projectile?.path"));
+  assert.ok(loader.includes('projectilePath.startsWith("/assets/projectiles/monsters/")'));
+  assert.ok(loader.includes('projectilePath.startsWith("/api/studio/assets?preview=")'));
+  assert.ok(loader.includes("this.load.image(projectile.key, projectilePath)"));
+  assert.ok(assetsRoute.includes('previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(projectile.path):projectile.path'));
 });
 
 test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {

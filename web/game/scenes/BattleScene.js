@@ -244,14 +244,17 @@ export default class BattleScene extends Scene {
           const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
           for (const attack of behaviorAttacks) {
             const projectile = attack?.projectile;
+            const projectilePath = projectile?.previewUrl || projectile?.path;
+            const validProjectilePath = typeof projectilePath === "string" &&
+              (projectilePath.startsWith("/assets/projectiles/monsters/") || projectilePath.startsWith("/api/studio/assets?preview=")) &&
+              !projectilePath.includes("..");
             if (attack?.kind !== "projectile" || attack.enabled === false || !projectile?.assetId ||
                 !projectile.key?.startsWith("studio-monster-projectile-") ||
                 projectile.key !== "studio-monster-projectile-" + projectile.assetId ||
-                typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") ||
-                projectile.path.split("/").includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
+                !validProjectilePath || queuedMonsterProjectileTextures.has(projectile.key)) continue;
             queuedMonsterProjectileTextures.add(projectile.key);
             clearStudioTexture(projectile.key);
-            this.load.image(projectile.key, projectile.path);
+            this.load.image(projectile.key, projectilePath);
           }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
