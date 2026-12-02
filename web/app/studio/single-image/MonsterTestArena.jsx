@@ -18,7 +18,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const configHash=asset?.monsterProductionProfile?.configHash||"";
  const session=asset?.monsterProductionProfile?.activeTestSession||null;
  const sessionId=session?.configHash===configHash?session.id:"";
- const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{}}),[asset]);
+ const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{},combat:asset?.combat||null,fxProfile:asset?.fxProfile||null}),[asset]);
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
