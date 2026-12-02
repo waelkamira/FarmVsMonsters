@@ -52,7 +52,7 @@ test("blocker and energy templates do not receive combat damage defaults",()=>{
   assert.equal(createStudioPlantCombatProfile({behavior:"energy"}).damage,0);
 });
 
-test("projectile arc, effect color, and rotation settings are validated and retained",()=>{
+test("plant projectile carries a canonical shared monster status effect ID",()=>{\n  const projectile={id:"fire-seed",path:"/assets/projectiles/fire-seed.png"};\n  const profile=createStudioPlantCombatProfile({behavior:"projectile",projectile,statusEffectId:"burn"});\n  assert.equal(profile.statusEffectId,"burn");\n  assert.equal(createStudioPlantCombatProfile({behavior:"projectile",projectile}).statusEffectId,null);\n  assert.equal(validateStudioPlantCombatProfile({behavior:"projectile",projectile,statusEffectId:"unknown-effect"}).valid,false);\n  assert.equal(createStudioPlantCombatProfile({behavior:"projectile",projectile,statusEffectId:"fire-aura"}).statusEffectId,"burn");\n});\n\ntest("projectile arc, effect color, and rotation settings are validated and retained",()=>{
   const projectile={id:"bamboo-throwing-projectile",path:"/assets/projectiles/plants/bamboo-throwing.png"};
   const profile=createStudioPlantCombatProfile({
     behavior:"projectile",projectile,projectileSpeed:420,projectileHeight:95,
