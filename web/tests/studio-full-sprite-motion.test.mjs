@@ -35,7 +35,7 @@ test("custom tuning is clamped and can disable all procedural motion",()=>{
 });
 test("unsupported states are rejected and destroyed controllers stay inert",()=>{
   const motion=createFullSpriteMotionController();
-  assert.equal(motion.setState("dance"),false);
+  assert.equal(motion.setState("Bad State"),false);
   motion.destroy();
   assert.equal(motion.update(16),null);
 });
@@ -77,3 +77,5 @@ test("a disabled individual state returns a neutral pose without disabling other
 
 
 test("status and landing motion states have dedicated procedural poses instead of falling back to hurt",()=>{const states=["land","burn","freeze","poison","electric-shock","stun-stars","explosion"];for(const state of states){const motion=createFullSpriteMotionController({archetype:"monster"});assert.equal(motion.setState(state),true,state+" must be supported");const pose=motion.update(35,{motionOverride:{duration:500,sway:18,speed:12,intensity:1.2}});assert.equal(pose.state,state);assert.ok(Number.isFinite(pose.x)&&Number.isFinite(pose.y)&&Number.isFinite(pose.rotation));motion.destroy();}});
+
+test("custom monster states are accepted and use their own procedural tuning",()=>{const motion=createFullSpriteMotionController({archetype:"monster"});assert.equal(motion.setState("acid-burn"),true);const pose=motion.update(50,{enabled:true,motionOverride:{breath:.08,sway:30,bob:.04,speed:3,intensity:2}});assert.equal(pose.state,"acid-burn");assert.ok(Number.isFinite(pose.rotation)&&Number.isFinite(pose.y));assert.ok(Math.abs(pose.rotation)>0);assert.equal(motion.setState("Bad State"),false);assert.equal(motion.setState("x".repeat(49)),false);motion.destroy();});
