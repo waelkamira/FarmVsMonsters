@@ -349,6 +349,7 @@ export default class BattleScene extends Scene {
         const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
         if (!monster) return;
         const command = event.data.command;
+        if (command !== "run") monster.testArenaRunRequested = false;
         const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
         const runThreshold = Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
         const walkSpeed = Math.max(1, Math.min(baseSpeed, runThreshold * 0.5));
