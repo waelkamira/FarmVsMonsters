@@ -240,7 +240,8 @@ function addMonsterAttackProjectilePreviewUrls(asset,github=getStudioStorageDriv
  const profile=asset.monsterProductionProfile;
  return {...asset,
   ...(profile?.behavior?{monsterProductionProfile:{...profile,behavior:withPreviews(profile.behavior)}}:{}),
-  ...(asset.monsterBehavior?{monsterBehavior:withPreviews(asset.monsterBehavior)}:{})
+  ...(asset.monsterBehavior?{monsterBehavior:withPreviews(asset.monsterBehavior)}:{}),
+  ...(asset.combat?.projectile?.path?{combat:{...asset.combat,projectile:{...asset.combat.projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})
  };
 }
 function addStatePreviewUrls(asset){return addMonsterAttackProjectilePreviewUrls(asset);}
