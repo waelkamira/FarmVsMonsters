@@ -4759,21 +4759,25 @@ export default class BattleScene extends Scene {
       targetY: 0,
       points: projectileConfig?.pathPoints || (Array.isArray(combat.projectilePathPoints) ? combat.projectilePathPoints : null)
     };
+    const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))
+      ? Number(authoredProjectile.damageMultiplier) : 1;
     this.monsterProjectiles.push({
       view: sprite, target, targetPoint: impactPoint, x: launchPoint.x, y: launchPoint.y,
       startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
+      targetOffsetX: Number(projectileConfig?.targetOffsetX) || 0,
+      targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0,
       trajectory, progress: 0,       speed: projectileConfig?.speed || monster.combatProfile?.projectileSpeed || 460,
       collisionRadius: projectileConfig?.collisionRadius || monster.combatProfile?.projectileCollisionRadius || 22,
       rotationMode: projectileConfig?.rotationMode || "auto",
       rotation: projectileConfig?.rotation || 0,
       rotationOffset: projectileConfig?.rotationOffset || 0,
       rotationKeyframes: projectileConfig?.rotationKeyframes,
-      damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1), effects, alive: true,
+      damage: monster.plantDamage * damageMultiplier, effects, alive: true,
       monster, monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
       monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
-      damage: monster.plantDamage
+      damage: monster.plantDamage * damageMultiplier
     });
     this.recordStudioMonsterTestScenario(monster, "projectile");
     return true;
@@ -4789,8 +4793,8 @@ export default class BattleScene extends Scene {
         continue;
       }
       const bounds = shot.target.view.getBounds?.();
-      const targetX = bounds?.centerX ?? shot.target.view.x;
-      const targetY = bounds?.centerY ?? shot.target.view.y;
+      const targetX = (bounds?.centerX ?? shot.target.view.x) + (Number(shot.targetOffsetX) || 0);
+      const targetY = (bounds?.centerY ?? shot.target.view.y) + (Number(shot.targetOffsetY) || 0);
       const endX = shot.endX = targetX;
       const endY = shot.endY = targetY;
       const travelDistance = Math.max(1, Math.hypot(endX - shot.startX, endY - shot.startY));

@@ -125,3 +125,19 @@ test("authored monster audio instances are tracked, interrupted by priority and 
   assert.ok(scene.includes("sound.__studioStop = () => release(true)"));
   assert.ok(scene.includes("stopAuthoredSfx(key)"));
 });
+
+test("monster projectile target offsets remain applied while tracking a moving target and combat logs use authored damage", () => {
+  assert.ok(scene.includes("targetOffsetX: Number(projectileConfig?.targetOffsetX) || 0"));
+  assert.ok(scene.includes("targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0"));
+  assert.ok(scene.includes("(bounds?.centerX ?? shot.target.view.x) + (Number(shot.targetOffsetX) || 0)"));
+  assert.ok(scene.includes("(bounds?.centerY ?? shot.target.view.y) + (Number(shot.targetOffsetY) || 0)"));
+  assert.ok(scene.includes("const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))"));
+  assert.ok(scene.includes("damage: monster.plantDamage * damageMultiplier, effects, alive: true,"));
+  assert.ok(scene.includes("damage: monster.plantDamage * damageMultiplier"));
+});
+
+test("monster projectile target offsets are editable in the Single Image behavior studio", () => {
+  const editor = readFileSync(new URL("../app/studio/single-image/MonsterBehaviorEditor.jsx", import.meta.url), "utf8");
+  assert.ok(editor.includes('"targetOffsetX","targetOffsetY"'));
+  assert.ok(editor.includes("targetOffsetX:0,targetOffsetY:0"));
+});
