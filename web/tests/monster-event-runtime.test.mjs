@@ -255,3 +255,6 @@ test("higher-priority authored sound interrupts the lower-priority sound executo
   assert.deepEqual(stopped, ["monster-ambient"]);
   assert.deepEqual(played, ["monster-ambient", "boss-impact"]);
 });
+
+
+test("motion timeline accepts safe custom state IDs and rejects invalid identifiers",()=>{const accepted=normalizeMonsterBehavior({events:{attack:{steps:[{kind:"motion",state:"acid-burn",atMs:0}]}}});assert.equal(accepted.valid,true,accepted.errors.join("|"));assert.equal(accepted.behavior.events.attack.steps[0].state,"acid-burn");const rejected=normalizeMonsterBehavior({events:{attack:{steps:[{kind:"motion",state:"Acid Burn",atMs:0}]}}});assert.equal(rejected.valid,false);assert.ok(rejected.errors.some(error=>error.includes("حالة الحركة غير صالحة")));});

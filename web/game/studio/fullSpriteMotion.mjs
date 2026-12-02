@@ -40,7 +40,7 @@ export function createFullSpriteMotionController(options={}) {
   let lastDelta=0;
   const overrides=options.overrides&&typeof options.overrides==="object"?options.overrides:{};
   function setState(next,{restart=true}={}) {
-    if(disposed||!["idle","walk","run","attack","hurt","death","spawn","jump","land","burn","freeze","poison","electric-shock","stun-stars","explosion"].includes(next))return false;
+    if(disposed||typeof next!=="string"||next.length>48||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next))return false;
     if(next===state&&!restart)return false;
     state=next;elapsed=0;return true;
   }
@@ -56,7 +56,7 @@ export function createFullSpriteMotionController(options={}) {
     if(!profile.enabled||!motionEnabled){elapsed+=dt;return Object.freeze({state,elapsedMs:elapsed,progress:t,x:0,y:0,rotation:0,sx:1,sy:1,alpha:1,complete:Boolean(p.duration&&elapsed>=p.duration),deltaMs:lastDelta});}
     let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
     const moving=state==="walk"||state==="run";
-    if(state==="idle"&&profile.idle){
+    if((state==="idle"&&profile.idle)||!preset[state]){
       const wave=Math.sin(phase*(Number(p.speed)||1)*Math.max(0,intensity)*TAU);
       const breath=(Number(p.breath)||0)*intensity;
       y-=Math.abs(wave)*((Number(p.bob)||0)*100)*intensity;

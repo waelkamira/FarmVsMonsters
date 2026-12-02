@@ -69,7 +69,7 @@ function normalizeStep(step, index, eventId, errors, knownWithAttacks) {
   };
   if (Number(step.atMs) < 0 || Number(step.atMs) > MAX_EVENT_DURATION_MS) errors.push(label + ": التوقيت خارج المدى المسموح.");
   if (kind === "motion") {
-    if (typeof step.state !== "string" || !MONSTER_MOTION_STATES.includes(step.state)) { errors.push(label + ": حالة الحركة غير صالحة."); return null; }
+    if (typeof step.state !== "string" || step.state.length > 48 || !ID_PATTERN.test(step.state)) { errors.push(label + ": حالة الحركة غير صالحة."); return null; }
     return { ...base, state: step.state, durationMs: num(step.durationMs, 80, MAX_EVENT_DURATION_MS, 900), override: step.override && typeof step.override === "object" ? { ...step.override } : null };
   }
   if (kind === "fx") {
