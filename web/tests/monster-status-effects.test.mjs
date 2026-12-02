@@ -30,7 +30,7 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   assert.match(singleImagePage, /PVZStatusEffects\.attach\(this,sprite\)/);
   assert.match(singleImagePage, /fx\.add\(statusPreview\.id/);
   assert.match(singleImagePage, /sim-effect-overlay/);
-  assert.match(editor, /statusDurationMs:config\.durationMs,visual/);
+  assert.match(singleImagePage, /statusDurationMs:statusPreview\.config\?\.durationMs,visual:statusPreview\.config\?\.visual/);
   assert.match(uploadedEngine, /visual\.intensity/);
   assert.match(uploadedEngine, /visual\.scale/);
   assert.match(uploadedEngine, /visual\.speed/);
