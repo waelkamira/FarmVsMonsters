@@ -3732,6 +3732,44 @@ export default class BattleScene extends Scene {
     });
   }
 
+  attachPVZStatusEffects(monster, sprite) {
+    if (!sprite?.active || !sprite.texture || !sprite.frame) return null;
+    const bounds = sprite.getBounds?.();
+    if (!bounds || !(bounds.width > 0) || !(bounds.height > 0)) return null;
+    const proxy = this.add.image(bounds.centerX, bounds.centerY, sprite.texture.key, sprite.frame.name)
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(bounds.width, bounds.height)
+      .setFlipX(Boolean(sprite.flipX))
+      .setDepth((Number(monster.view?.depth) || 8) + 2)
+      .setVisible(false);
+    const syncProxy = () => {
+      if (!sprite.active || !proxy.active) return;
+      const nextBounds = sprite.getBounds?.();
+      if (!nextBounds || !(nextBounds.width > 0) || !(nextBounds.height > 0)) return;
+      proxy.setPosition(nextBounds.centerX, nextBounds.centerY)
+        .setDisplaySize(nextBounds.width, nextBounds.height)
+        .setFlipX(Boolean(sprite.flipX))
+        .setDepth((Number(monster.view?.depth) || 8) + 2);
+    };
+    this.events.on("update", syncProxy);
+    const targetTint = monster.studioMonster?.singleImageProfile?.enabled ? 0xffffff : (monster.tierTint ?? 0xffffff);
+    const fx = PVZStatusEffects.attach(this, proxy, { targetSprite: sprite, targetTint });
+    const dispose = fx.destroy.bind(fx);
+    let disposed = false;
+    fx.destroy = () => {
+      if (disposed) return;
+      disposed = true;
+      this.events.off("update", syncProxy);
+      if (proxy.active) {
+        proxy.removeAllListeners?.("destroy");
+        proxy.destroy();
+      }
+      dispose();
+    };
+    syncProxy();
+    return fx;
+  }
+
   playMonsterStatusEffectVisuals(monster, effectIds, point) {
     if (!point || !Array.isArray(effectIds)) return;
     const sprite = monster?.monster01Sprite?.active
@@ -3744,7 +3782,7 @@ export default class BattleScene extends Scene {
         try {
           if (!monster.pvzStatusFx || monster.pvzStatusFx.sp !== sprite) {
             monster.pvzStatusFx?.destroy?.();
-            monster.pvzStatusFx = PVZStatusEffects.attach(this, sprite);
+            monster.pvzStatusFx = this.attachPVZStatusEffects(monster, sprite);
           }
           monster.pvzStatusFx.add(binding.id, {
             statusDurationMs: binding.durationMs,
@@ -4234,7 +4272,7 @@ export default class BattleScene extends Scene {
     };
     if (monster01Sprite?.active) {
       try {
-        monsterRecord.pvzStatusFx = PVZStatusEffects.attach(this, monster01Sprite);
+        monsterRecord.pvzStatusFx = this.attachPVZStatusEffects(monsterRecord, monster01Sprite);
       } catch (error) {
         console.warn("PVZ status effect attachment unavailable; using shared VFX fallback:", error);
         monsterRecord.pvzStatusFx = null;
