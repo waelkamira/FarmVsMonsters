@@ -315,7 +315,7 @@ test("a repeated attack cannot cancel its delayed projectile before the attack t
   player.update(200);
   assert.deepEqual(calls, ["attack-windup", "attack-projectile"]);
   assert.equal(player.pendingCount, 0);
-  assert.equal(player.trigger("attack"), 0);
+  assert.equal(player.trigger("attack"), 1);
   assert.deepEqual(calls, ["attack-windup", "attack-projectile", "attack-windup"]);
 });
 
