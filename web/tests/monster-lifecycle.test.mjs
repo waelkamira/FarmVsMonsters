@@ -94,7 +94,8 @@ test("legacy monster registry records are migrated to v3 without inherited publi
   assert.equal(legacy.monsterProductionProfile.lifecycle.testRecord, null);
   assert.equal(legacy.monsterProductionProfile.lifecycle.migratedFromLegacy, true);
   assert.equal(legacy.releaseRequest, null);
-  assert.equal(legacy.testingAt, null);
+  assert.equal(legacy.status, "testing");
+  assert.ok(Number.isFinite(Date.parse(legacy.testingAt)), "testing records must retain their valid testing timestamp");
 });
 
 test("prepare-test migration hashes normalized behavior and clears pre-migration release metadata", async () => {
