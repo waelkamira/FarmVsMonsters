@@ -5,6 +5,8 @@ import {createFullSpriteMotionController,getFullSpriteMotionDefaults,FULL_SPRITE
 test("whole-sprite motion exposes reusable archetype presets",()=>{
   assert.deepEqual(FULL_SPRITE_MOTION_ARCHETYPES,["plant","monster","machine","generic"]);
   assert.ok(getFullSpriteMotionDefaults("plant").attack.duration>0);
+  const monsterDefaults=getFullSpriteMotionDefaults("monster");
+  for (const state of Object.values(monsterDefaults)) for (const value of Object.values(state)) assert.equal(value,0,"single-image monster motion defaults must start at zero");
 });
 test("idle motion animates a complete sprite with bounded transforms",()=>{
   const motion=createFullSpriteMotionController({archetype:"plant"});
@@ -55,7 +57,7 @@ test("single-image motion accepts per-state intensity and can disable jump motio
 
 test("increasing motion intensity increases both movement strength and cadence",()=>{
  const countDirectionChanges=(intensity)=>{
-  const motion=createFullSpriteMotionController({archetype:"monster",profile:{speed:1},overrides:{walk:{intensity}}});
+  const motion=createFullSpriteMotionController({archetype:"monster",profile:{speed:1},overrides:{walk:{intensity,sway:4,bob:.05,speed:6}}});
   motion.setState("walk");
   let previous=motion.update(10).x;
   let changes=0;
@@ -79,3 +81,17 @@ test("a disabled individual state returns a neutral pose without disabling other
 test("status and landing motion states have dedicated procedural poses instead of falling back to hurt",()=>{const states=["land","burn","freeze","poison","electric-shock","stun-stars","explosion"];for(const state of states){const motion=createFullSpriteMotionController({archetype:"monster"});assert.equal(motion.setState(state),true,state+" must be supported");const pose=motion.update(35,{motionOverride:{duration:500,sway:18,speed:12,intensity:1.2}});assert.equal(pose.state,state);assert.ok(Number.isFinite(pose.x)&&Number.isFinite(pose.y)&&Number.isFinite(pose.rotation));motion.destroy();}});
 
 test("custom monster states are accepted and use their own procedural tuning",()=>{const motion=createFullSpriteMotionController({archetype:"monster",profile:{idle:false}});assert.equal(motion.setState("acid-burn"),true);const pose=motion.update(50,{enabled:true,motionOverride:{breath:.08,sway:30,bob:.04,speed:3,intensity:2}});assert.equal(pose.state,"acid-burn");assert.ok(Number.isFinite(pose.rotation)&&Number.isFinite(pose.y));assert.ok(Math.abs(pose.rotation)>0);assert.equal(motion.setState("Bad State"),false);assert.equal(motion.setState("x".repeat(49)),false);motion.destroy();});
+
+
+test("single-image monster core motions stay neutral when every tuning value is zero", () => {
+  for (const state of ["idle", "walk", "run", "jump", "attack", "hurt", "death", "spawn"]) {
+    const motion = createFullSpriteMotionController({ archetype: "monster", profile: { intensity: 1, speed: 1, jump: true } });
+    motion.setState(state);
+    const pose = motion.update(50);
+    assert.equal(pose.x, 0, state + " x");
+    assert.equal(pose.y, 0, state + " y");
+    assert.equal(pose.rotation, 0, state + " rotation");
+    assert.equal(pose.sx, 1, state + " scale x");
+    assert.equal(pose.sy, 1, state + " scale y");
+  }
+});

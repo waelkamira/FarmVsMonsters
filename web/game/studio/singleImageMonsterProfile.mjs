@@ -1,8 +1,8 @@
 const TEMPLATES = Object.freeze({
-  "monster-standard": Object.freeze({ archetype: "monster", intensity: 1, speed: 1 }),
-  "monster-heavy": Object.freeze({ archetype: "monster", intensity: 1.2, speed: 0.78 }),
-  "monster-fast": Object.freeze({ archetype: "monster", intensity: 0.82, speed: 1.35 }),
-  "monster-boss": Object.freeze({ archetype: "monster", intensity: 1.55, speed: 0.9 })
+  "monster-standard": Object.freeze({ archetype: "monster", intensity: 0, speed: 0 }),
+  "monster-heavy": Object.freeze({ archetype: "monster", intensity: 0, speed: 0 }),
+  "monster-fast": Object.freeze({ archetype: "monster", intensity: 0, speed: 0 }),
+  "monster-boss": Object.freeze({ archetype: "monster", intensity: 0, speed: 0 })
 });
 
 const STATES = Object.freeze(["burn", "freeze", "electric-shock", "poison", "stun-stars", "attack", "hit", "death", "explosion"]);
@@ -23,7 +23,7 @@ function normalizeMotionOverrides(input) {
     const normalized = {};
     for (const [field, value] of Object.entries(values)) {
       if (!MOTION_FIELDS.has(field)) continue;
-      const min = field === "duration" ? 80 : 0;
+      const min = 0;
       const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
       normalized[field] = bounded(value, min, max, 0);
     }
@@ -57,7 +57,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     const normalized = {};
     for (const [field, value] of Object.entries(values)) {
       if (!MOTION_FIELDS.has(field)) continue;
-      const min = field === "duration" ? 80 : 0;
+      const min = 0;
       const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : ["windup", "strike", "recover"].includes(field) ? 1 : 200;
       normalized[field] = bounded(value, min, max, 0);
     }
@@ -70,8 +70,8 @@ export function createSingleImageMonsterProfile(input = {}) {
     mode: "single-image",
     templateId,
     archetype: "monster",
-    intensity: bounded(profile.intensity, 0, 2.5, template.intensity),
-    speed: bounded(profile.speed, 0.25, 3, template.speed),
+    intensity: bounded(profile.intensity, 0, 2.5, 0),
+    speed: bounded(profile.speed, 0, 3, 0),
     idle: profile.idle !== false,
     locomotion: profile.locomotion !== false,
     attack: profile.attack !== false,
