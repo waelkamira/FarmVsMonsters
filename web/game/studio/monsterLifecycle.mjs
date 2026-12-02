@@ -37,8 +37,11 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   if (jumpEnabled) required.push("jump");
   if (jumpEnabled && configured("land")) required.push("land");
   if (isAttacker) required.push("attack");
+  const projectileAttachment = config.fxProfile?.profile?.projectileAttachment;
+  const hasFxProjectileAttachment = Boolean(projectileAttachment?.assetId || projectileAttachment?.path || projectileAttachment?.key);
   const hasProjectileAttack = enabledAttacks.some((attack) => attack?.kind === "projectile") ||
-    (!attacks && combatMode === "projectile" && Boolean(config.combat?.projectile?.path));
+    hasFxProjectileAttachment ||
+    (combatMode === "projectile" && Boolean(config.combat?.projectile?.path));
   if (hasProjectileAttack) required.push("projectile");
   if (hasProjectileAttack && configured("projectile-impact")) required.push("projectile-impact");
   required.push("hurt");
