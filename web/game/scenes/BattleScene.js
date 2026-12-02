@@ -4051,6 +4051,9 @@ export default class BattleScene extends Scene {
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
     this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
+    if (this.isStudioPlaytest && monsterRecord.studioMonster?.id === this.studioMonsterTestId && typeof window !== "undefined" && window.parent !== window) {
+      window.parent.postMessage({ type: "farm-monster-test-monster-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
+    }
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
