@@ -94,7 +94,7 @@ test("catalog records migrate legacy single-image monster jump defaults to groun
 test("single-image status controls use their own procedural defaults and expose landing preview",()=>{
  for(const state of ["burn","freeze","poison","electric-shock","stun-stars","land","explosion"]){
   const escaped=state.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&");
-  assert.match(page,new RegExp('["\\\\]??'+escaped+'["\\\\]?:\\\\{motion:"'+escaped+'"'));
+  assert.match(page,new RegExp('["]?'+escaped+'["]?:\\\\{motion:"'+escaped+'"'));
  }
  assert.match(page,/\\["land","هبوط"\\]/);
 });
