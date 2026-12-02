@@ -103,8 +103,9 @@ function createBattleMenuControl() {
   const shadow = this.add.circle(0, 3, 23, 0x0b2919, 0.34);
   const ring = this.add.circle(0, 0, 21, 0x8bcf91, 0.28).setStrokeStyle(1.5, 0xe7ffe5, 0.88);
   const face = this.add.circle(0, 0, 17, 0x397b4e, 0.92).setStrokeStyle(1, 0xc8edc6, 0.78);
-  const glyph = this.add.text(0, -1, "☰", { fontFamily: "Arial", fontSize: "19px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
-  trigger.add([shadow, ring, face, glyph]);
+  const glyph = this.add.text(0, -6, "☰", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
+  const menuLabel = this.add.text(0, 12, "MENU", { fontFamily: "Arial", fontSize: "8px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 1 }).setOrigin(0.5);
+  trigger.add([shadow, ring, face, glyph, menuLabel]);
   setTouchTarget(face, 76, 76);
   face.on("pointerover", () => { face.setFillStyle(0x65a96f, 1); trigger.setScale(1.06); });
   face.on("pointerout", () => { face.setFillStyle(0x397b4e, 0.92); trigger.setScale(1); });
