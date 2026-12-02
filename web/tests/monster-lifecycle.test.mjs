@@ -413,7 +413,8 @@ test("authored attack events and motion overrides require an attack arena scenar
 test("readiness matches runtime defaults while allowing explicit monsters with no attacks", () => {
   const legacyDefault = getRequiredMonsterTestScenarios({
     singleImageProfile: { jump: false },
-    monsterBehavior: { events: {} }
+    monsterBehavior: { events: {} },
+    combat: { mode: "melee" }
   });
   assert.ok(legacyDefault.includes("attack"));
   const explicitNone = getRequiredMonsterTestScenarios({
