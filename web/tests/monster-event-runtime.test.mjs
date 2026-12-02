@@ -270,3 +270,31 @@ test("uploaded Studio audio preview paths are accepted while unsafe preview URLs
     assert.ok(rejected.errors.some(error=>error.includes("مسار الصوت غير آمن")),path);
   }
 });
+
+test("retriggering an event replaces only its pending timeline and preserves other events", () => {
+  const behavior = normalizeMonsterBehavior({ events: {
+    attack: { steps: [
+      { id: "old-projectile", kind: "motion", state: "attack", atMs: 500 },
+      { id: "new-projectile", kind: "projectile", attackId: "main-shot", atMs: 700 }
+    ] },
+    hurt: { steps: [{ id: "hurt-fx", kind: "fx", effectId: "burn", atMs: 300 }] }
+  }, attacks: [{ id: "main-shot", kind: "projectile", enabled: true }] }).behavior;
+  const calls = [];
+  const player = createMonsterEventPlayer({ behavior, executors: {
+    motion: action => { calls.push(action.id); return true; },
+    fx: action => { calls.push(action.id); return true; },
+    projectile: action => { calls.push(action.id); return true; }
+  } });
+  player.trigger("attack");
+  player.trigger("hurt");
+  player.update(100);
+  player.trigger("attack");
+  player.update(250);
+  assert.deepEqual(calls, ["hurt-fx"]);
+  player.update(450);
+  assert.deepEqual(calls, ["hurt-fx", "old-projectile"]);
+  player.update(250);
+  assert.deepEqual(calls, ["hurt-fx", "old-projectile", "new-projectile"]);
+  assert.equal(player.pendingCount, 0);
+});
+
