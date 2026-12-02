@@ -440,7 +440,11 @@ export async function removeAssetManifestReferencesFromBranch({ assetPaths, bran
   const manifest = JSON.parse(manifestDocument.content);
   const removed = new Set(assetPaths);
   const entries = [...(Array.isArray(manifest.assets) ? manifest.assets : []), ...Object.values(manifest.groups || {}).flatMap((items) => Array.isArray(items) ? items : [])];
-  const hasReferences = entries.some((item) => removed.has(item?.url));
+  const hasReferences = entries.some((item) =>
+    removed.has(item?.url) ||
+    removed.has(item?.atlasMetadataPath) ||
+    removed.has(item?.atlas?.jsonPath)
+  );
   const updatedManifest = hasReferences ? removeManifestAssetReferences(manifest, assetPaths) : manifest;
   let changed = false;
   if (hasReferences) {
@@ -459,14 +463,30 @@ export async function removeAssetManifestReferencesFromBranch({ assetPaths, bran
   return { changed };
 }
 
+function cleanManifestEntry(item, removed) {
+  if (!item || typeof item !== "object") return item;
+  if (removed.has(item.url)) return null;
+  const next = { ...item };
+  if (removed.has(next.atlasMetadataPath)) delete next.atlasMetadataPath;
+  if (next.atlas && typeof next.atlas === "object" && removed.has(next.atlas.jsonPath)) {
+    next.atlas = { ...next.atlas };
+    delete next.atlas.jsonPath;
+  }
+  return next;
+}
+
+function cleanManifestList(items, removed) {
+  return items.map((item) => cleanManifestEntry(item, removed)).filter(Boolean);
+}
+
 export function removeManifestAssetReferences(manifest, assetPaths) {
   const removed = new Set(assetPaths);
   if (Array.isArray(manifest.assets)) {
-    manifest.assets = manifest.assets.filter((item) => !removed.has(item?.url));
+    manifest.assets = cleanManifestList(manifest.assets, removed);
   }
   if (manifest.groups && typeof manifest.groups === "object") {
     for (const [group, items] of Object.entries(manifest.groups)) {
-      if (Array.isArray(items)) manifest.groups[group] = items.filter((item) => !removed.has(item?.url));
+      if (Array.isArray(items)) manifest.groups[group] = cleanManifestList(items, removed);
     }
   }
   const all = manifestEntries(manifest);
