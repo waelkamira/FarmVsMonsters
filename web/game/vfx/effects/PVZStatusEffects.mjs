@@ -86,7 +86,7 @@ class Fx{
   get hd(){const sp=this.sp,h=this.o.head||[0,-this.H*.3],v=this.visualOffset||{x:0,y:0};return [sp.x+h[0]*(sp.flipX?-1:1)*sp.scaleX+(v.x||0),sp.y+h[1]*sp.scaleY+(v.y||0)];}
   pt(a){const q=pick(a),sp=this.sp,v=this.visualOffset||{x:0,y:0};return [sp.x+q[0]*(sp.flipX?-1:1)*sp.scaleX+(v.x||0),sp.y+q[1]*sp.scaleY+(v.y||0)];}
   add(id,over={}){
-    const D=FX[id];if(!D)return;const old=this.a[id];if(old&&old.hit){old.hit();this.fin(id,old.p);return old;}this.rm(id);
+    const D=FX[id]||(id==="chill"?FX.freeze:null);if(!D)return;const old=this.a[id];if(old&&old.hit){old.hit();this.fin(id,old.p);return old;}this.rm(id);
     const s=this.s,sp=this.sp,visual=over.visual&&typeof over.visual==="object"?over.visual:{},p={...D.p,...over},e={id,p,t0:s.time.now,c:[],tk:null};
     delete p.visual;
     const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback;
