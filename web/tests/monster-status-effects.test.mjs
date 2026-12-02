@@ -27,6 +27,16 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
   assert.match(editor, /PVZStatusEffects\.FX\[selected\.id\]/);
   assert.match(editor, /fx\.add\(selected\.id/);
+  assert.match(editor, /statusDurationMs:config\.durationMs,visual/);
+  assert.match(uploadedEngine, /visual\.intensity/);
+  assert.match(uploadedEngine, /visual\.scale/);
+  assert.match(uploadedEngine, /visual\.speed/);
+  assert.match(uploadedEngine, /visual\.durationMs/);
+  assert.match(uploadedEngine, /visual\.offsetX/);
+  assert.match(uploadedEngine, /visual\.offsetY/);
+  assert.match(uploadedEngine, /visual\.rotation/);
+  assert.match(battleScene, /visual: binding\.visual/);
+  assert.match(battleScene, /sprite\.once\("destroy", onSpriteDestroy\)/);
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
     "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
