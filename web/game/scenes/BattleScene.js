@@ -3783,9 +3783,23 @@ export default class BattleScene extends Scene {
 
   playMonsterStatusEffectVisuals(monster, effectIds, point, sourcePoint = null) {
     if (!point || !Array.isArray(effectIds)) return;
-    const sprite = monster?.monster01Sprite?.active
+    let sprite = monster?.monster01Sprite?.active
       ? monster.monster01Sprite
       : monster?.view?.list?.find((child) => child?.active && child.getData?.("studioMonsterSprite"));
+    if (!sprite?.active && monster?.studioRig?.root) {
+      const candidates = [];
+      const collectRigSprites = (node) => {
+        for (const child of node?.list || []) {
+          if (child?.active && child.texture?.getSourceImage && child.frame?.cutWidth > 0) {
+            const bounds = child.getBounds?.();
+            if (bounds?.width > 1 && bounds?.height > 1) candidates.push({ child, area: bounds.width * bounds.height });
+          }
+          if (Array.isArray(child?.list)) collectRigSprites(child);
+        }
+      };
+      collectRigSprites(monster.studioRig.root);
+      sprite = candidates.sort((a, b) => b.area - a.area)[0]?.child || null;
+    }
     for (const effectId of effectIds) {
       const binding = resolveMonsterStatusEffect(monster?.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
