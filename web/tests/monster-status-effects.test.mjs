@@ -82,4 +82,11 @@ test("status-effect settings participate in the monster production configuration
     computeMonsterConfigHash({ monsterStatusEffects: baseline }),
     computeMonsterConfigHash({ monsterStatusEffects: changed })
   );
+  const visualChanged = createMonsterStatusEffectProfile({
+    effects: { burn: { visual: { intensity: 2, offsetX: 24 } } }
+  });
+  assert.notEqual(
+    computeMonsterConfigHash({ monsterStatusEffects: baseline }),
+    computeMonsterConfigHash({ monsterStatusEffects: visualChanged })
+  );
 });
