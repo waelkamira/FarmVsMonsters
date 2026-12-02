@@ -41,6 +41,32 @@ test("legacy migration never grants passed-test", () => {
   assert.equal(oldApproved.testRecord, null);
 });
 
+
+test("legacy monster registry records are migrated to v3 without inherited publication approval", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const registryPath = fileURLToPath(new URL("../game/data/studioAssetRegistry.json", import.meta.url));
+  const registry = JSON.parse(await readFile(registryPath, "utf8"));
+  const legacy = registry.assets.find((asset) => asset.id === "monster-1");
+  assert.equal(legacy.type, "monster");
+  assert.equal(legacy.monsterProductionProfile.version, 3);
+  assert.equal(legacy.monsterProductionProfile.lifecycle.stage, "ready-to-test");
+  assert.equal(legacy.monsterProductionProfile.lifecycle.testRecord, null);
+  assert.equal(legacy.monsterProductionProfile.lifecycle.migratedFromLegacy, true);
+  assert.equal(legacy.releaseRequest, null);
+  assert.equal(legacy.testingAt, null);
+});
+
+test("prepare-test migration hashes normalized behavior and clears pre-migration release metadata", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const routePath = fileURLToPath(new URL("../app/api/studio/assets/route.js", import.meta.url));
+  const route = await readFile(routePath, "utf8");
+  assert.match(route, /const migratedBase=\{\.\.\.asset,releaseRequest:null,testingAt:null,monsterBehavior:normalized\.behavior/);
+  assert.match(route, /const migratedConfig=monsterProductionConfig\(migratedBase\)/);
+  assert.match(route, /configHash:computeMonsterConfigHash\(migratedConfig\)/);
+});
+
 test("saving or skipping stages is not allowed", () => {
   assert.equal(canTransition("draft", "published"), false);
   assert.equal(canTransition("draft", "ready-to-test"), false);
