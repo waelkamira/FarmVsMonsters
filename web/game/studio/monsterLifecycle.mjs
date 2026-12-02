@@ -26,17 +26,22 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const behavior = config.monsterBehavior || config.behavior || {};
   const events = behavior.events || {};
   const configured = (id) => events[id]?.enabled !== false && Array.isArray(events[id]?.steps) && events[id].steps.length > 0;
+  const hasMotionOverride = (state) => {
+    const override = profile.stateMotionOverrides?.[state];
+    return Boolean(override && typeof override === "object" && Object.keys(override).length > 0);
+  };
+  const stateEnabled = (state) => profile.states?.[state] !== false;
   const attacks = Array.isArray(behavior.attacks) ? behavior.attacks : null;
   const enabledAttacks = (attacks || []).filter((attack) => attack?.enabled !== false);
   const combatMode = String(config.combat?.mode || config.combat?.behavior || "").toLowerCase();
   const isAttacker = attacks ? enabledAttacks.length > 0 : ["melee", "projectile", "contact", "ranged"].includes(combatMode);
   const required = ["idle", "walk"];
-  if (configured("spawn")) required.push("spawn");
-  if (configured("run") || (profile.stateMotionOverrides?.run && Object.keys(profile.stateMotionOverrides.run).length > 0)) required.push("run");
-  const jumpEnabled = profile.jump === true || configured("jump");
+  if (stateEnabled("spawn") && (configured("spawn") || hasMotionOverride("spawn"))) required.push("spawn");
+  if (stateEnabled("run") && (configured("run") || hasMotionOverride("run"))) required.push("run");
+  const jumpEnabled = stateEnabled("jump") && (profile.jump === true || configured("jump"));
   if (jumpEnabled) required.push("jump");
-  if (jumpEnabled && configured("land")) required.push("land");
-  if (isAttacker) required.push("attack");
+  if (jumpEnabled && stateEnabled("land") && (configured("land") || hasMotionOverride("land"))) required.push("land");
+  if (isAttacker && stateEnabled("attack")) required.push("attack");
   const projectileAttachment = config.fxProfile?.profile?.projectileAttachment;
   const hasFxProjectileAttachment = Boolean(projectileAttachment?.assetId || projectileAttachment?.path || projectileAttachment?.key);
   const hasProjectileAttack = enabledAttacks.some((attack) => attack?.kind === "projectile") ||
@@ -46,9 +51,13 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   if (hasProjectileAttack && configured("projectile-impact")) required.push("projectile-impact");
   required.push("hurt");
   if (configured("hurt-heavy")) required.push("hurt-heavy");
-  if (configured("explosion")) required.push("explosion");
-  for (const [eventId, event] of Object.entries(events)) {
-    if (eventId.startsWith("status-") && event?.enabled !== false && Array.isArray(event.steps) && event.steps.length) required.push(eventId);
+  if (stateEnabled("explosion") && (configured("explosion") || hasMotionOverride("explosion"))) required.push("explosion");
+  const statusScenarios = [
+    ["burn", "status-burn"], ["freeze", "status-freeze"], ["poison", "status-poison"],
+    ["electric-shock", "status-electric-shock"], ["stun-stars", "status-stun-stars"]
+  ];
+  for (const [state, eventId] of statusScenarios) {
+    if (stateEnabled(state) && (configured(eventId) || hasMotionOverride(state))) required.push(eventId);
   }
   required.push("death");
   return Object.freeze([...new Set(required)]);
