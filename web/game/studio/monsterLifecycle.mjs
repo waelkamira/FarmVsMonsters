@@ -41,7 +41,7 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const hasFxProjectileAttachment = Boolean(projectileAttachment?.assetId || projectileAttachment?.path || projectileAttachment?.key);
   const hasProjectileAttack = enabledAttacks.some((attack) => attack?.kind === "projectile") ||
     hasFxProjectileAttachment ||
-    (!attacks && combatMode === "projectile" && Boolean(config.combat?.projectile?.path));
+    (combatMode === "projectile" && Boolean(config.combat?.projectile?.path));
   if (hasProjectileAttack) required.push("projectile");
   if (hasProjectileAttack && configured("projectile-impact")) required.push("projectile-impact");
   required.push("hurt");
