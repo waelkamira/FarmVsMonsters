@@ -1715,7 +1715,7 @@ export default class BattleScene extends Scene {
         return Boolean(this.effectDirector.play(action.effectId, { ...point, depth: (Number(monster.view.depth) || 0) + 1, scale: action.scale, alpha: action.alpha, rotation: action.rotation, intensity: action.intensity, speed: action.speed, durationMs: action.durationMs }));
       },
       setMotion: (monster, action) => {
-        if (!monster || !monster.alive) return false;
+        if (!monster || !monster.view?.active || (!monster.alive && action.state !== "death")) return false;
         const durationMs = Math.max(80, Math.min(10000, Number(action.durationMs) || 900));
         monster.eventMotion = { state: action.state, override: action.override, until: (Number(this.time?.now) || 0) + durationMs };
         return true;
@@ -4113,7 +4113,7 @@ export default class BattleScene extends Scene {
       monster.lastMonsterMovementState = resolvedVisualState;
     }
     const statusHasPriority=["hit","burn","freeze","electric-shock","poison","stun-stars","explosion","death"].includes(resolvedVisualState);
-    const authoredMotion=monster.eventMotion&&now<monster.eventMotion.until&&!statusHasPriority&&monster.alive?monster.eventMotion:null;
+    const authoredMotion=monster.eventMotion&&now<monster.eventMotion.until&&((!statusHasPriority&&monster.alive)||(!monster.alive&&resolvedVisualState==="death"&&monster.eventMotion.state==="death"))?monster.eventMotion:null;
     if(monster.eventMotion&&!authoredMotion&&now>=monster.eventMotion.until)monster.eventMotion=null;
     const visualState=authoredMotion?.state||resolvedVisualState;
     if (visualState === "run" || visualState === "jump") this.recordStudioMonsterTestScenario(monster, visualState);
