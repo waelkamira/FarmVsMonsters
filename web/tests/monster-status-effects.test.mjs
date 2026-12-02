@@ -23,9 +23,21 @@ test("plant effect aliases resolve to the same monster status and sprite state",
   const legacyElectric = resolveMonsterStatusEffect(profile, "electric-shock");
   assert.equal(resolveMonsterStatusEffectId("electric-shock"), "electric");
   assert.equal(electric.stateId, "electric-shock");
+  assert.equal(electric.durationMs, 1800);
+  assert.equal(electric.instantDamage, 20);
+  assert.equal(electric.damagePerSecond, 8);
   assert.equal(legacyElectric.stateId, electric.stateId);
   assert.equal(resolveMonsterStatusEffect(profile, "burn").stateId, "burn");
   assert.equal(resolveMonsterStatusEffect(profile, "poison").stateId, "poison");
+  assert.equal(resolveMonsterStatusEffect(profile, "burn").movementMultiplier, 1.4);
+  assert.equal(resolveMonsterStatusEffect(profile, "fume").ignoreArmor, true);
+  assert.equal(resolveMonsterStatusEffect(profile, "shrink").scaleMultiplier, 0.55);
+  assert.equal(resolveMonsterStatusEffect(profile, "knock").knockbackDistance, 120);
+  assert.equal(resolveMonsterStatusEffect(profile, "magnet").pullStrength, 14);
+  assert.equal(resolveMonsterStatusEffect(profile, "freeze").cumulativeHits, 5);
+  assert.equal(resolveMonsterStatusEffect(profile, "freeze").fullHoldMs, 2500);
+  assert.equal(resolveMonsterStatusEffect(profile, "hypno").charmed, true);
+  assert.equal(resolveMonsterStatusEffect(profile, "hypno").durationMs, 0);
   assert.equal(resolveMonsterStatusEffect(profile, "stun-stars").stateId, "stun-stars");
 });
 
@@ -53,7 +65,7 @@ test("enabled status effects add matching status scenarios to monster readiness 
     monsterBehavior: { attacks: [], events: {} },
     combat: { mode: "melee" }
   });
-  for (const scenario of ["status-electric-shock", "status-freeze", "status-burn", "status-poison", "status-stun-stars"]) {
+  for (const scenario of ["status-electric-shock", "status-freeze", "status-burn", "status-poison", "status-stun-stars", "status-hypno", "status-sap", "status-knock"]) {
     assert.ok(scenarios.includes(scenario), scenario);
   }
 });

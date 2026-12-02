@@ -399,7 +399,7 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
 
 test("Studio plant and projectile status effects share the monster status registry and preserve freeze recovery", () => {
   assert.match(scene, /resolveMonsterStatusEffect\(monster\.studioMonster\?\.monsterStatusEffects, effectId\)/);
-  assert.match(scene, /if \(binding\.id === "freeze"\) \{[\s\S]*this\.freezeMonster\(monster\)/);
+  assert.match(scene, /if \(binding\.id === "freeze"\) \{[\s\S]*this\.freezeMonster\(monster,\s*\{/);
   assert.match(scene, /this\.applyMonsterStatusEffects\(monster, incoming\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
   assert.match(scene, /studioPlant\.combat/);
@@ -438,4 +438,23 @@ test("Studio placement rejects a missing or malformed custom combat profile", ()
   assert.equal(resolvePlantPlacement(base).reason, "UNKNOWN_PLANT_TYPE");
   assert.equal(resolvePlantPlacement({ ...base, customConfig: { plantingEnergyCost: -1, hp: 20 } }).reason, "UNKNOWN_PLANT_TYPE");
   assert.equal(resolvePlantPlacement({ ...base, customConfig: { plantingEnergyCost: 10, hp: 0 } }).reason, "UNKNOWN_PLANT_TYPE");
+});
+
+
+test("shared monster status effects apply source damage, timed modifiers and bounded special movement", () => {
+  assert.match(scene, /binding\.instantDamage > 0/);
+  assert.match(scene, /binding\.damagePerSecond/);
+  assert.match(scene, /Math\.max\(-GRID_WIDTH \/ 2, Math\.min\(SPAWN_LOCAL_X/);
+  assert.match(scene, /statusModifiers\.pullStrength/);
+  assert.match(scene, /statusModifiers\.verticalOffset/);
+  assert.match(scene, /freezeSpeedByStage = \[0\.8, 0\.6, 0\.4, 0\.2\]/);
+  assert.match(scene, /freezeStageDecayMs/);
+});
+
+test("hypnotized monsters turn around, attack other monsters and are ignored by plant targeting", () => {
+  assert.match(scene, /if \(statusModifiers\.charmed\)/);
+  assert.match(scene, /other\.alive && !other\.charmed/);
+  assert.match(scene, /monster\.localX = Math\.min\(SPAWN_LOCAL_X, monster\.localX \+ step\)/);
+  assert.match(scene, /monster\.charmed = charmed/);
+  assert.match(scene, /monster\.alive && !monster\.charmed && monster\.row === plant\.row/);
 });

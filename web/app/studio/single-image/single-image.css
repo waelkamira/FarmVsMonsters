@@ -116,3 +116,9 @@
 .monster-status-effect-config select{min-height:40px;padding:8px;border:1px solid #a9c49b;border-radius:8px;background:#f8fcf4;color:#24452a;font:inherit}
 .monster-status-effect-config>small{color:#60745d;line-height:1.6}
 @media(max-width:600px){.monster-status-effect-list{grid-template-columns:1fr 1fr}.monster-status-effect-list button{align-items:flex-start;flex-direction:column}}
+
+.monster-status-flags{display:flex;flex-wrap:wrap;gap:8px}
+.monster-status-flags label{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid rgba(100,135,90,.32);border-radius:9px;background:rgba(235,246,228,.72);color:#294a2c;font-size:12px}
+.monster-status-flags input{width:16px;height:16px;accent-color:#5d9c54}
+.monster-status-effect-config .single-grid label{min-width:0}
+.monster-status-effect-config .single-grid label b{color:#315f36;font-variant-numeric:tabular-nums}
