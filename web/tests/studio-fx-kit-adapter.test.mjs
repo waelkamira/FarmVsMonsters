@@ -48,7 +48,7 @@ test("FX authoring is isolated in the standalone workspace", () => {
   const workspace = fs.readFileSync("app/fx-studio/FxStudioWorkspace.jsx", "utf8");
   assert.doesNotMatch(page, /FxKitProfileImporter|fx-kit-importer/);
   assert.match(page, /fx-studio\?asset=/);
-  assert.match(workspace, /رفع شخصية جديدة/);
-  assert.match(workspace, /ضبط الحركة والمؤثرات/);
+  assert.match(workspace, /اختيار أو رفع الشخصية/);
+  assert.match(workspace, /الحركة والمعاينة/);
   assert.match(workspace, /طلب اعتماد الشخصية محلياً/);
 });
