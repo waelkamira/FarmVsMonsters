@@ -986,6 +986,34 @@ async function setAssetFacingDirection(id,requested){
 }
 
 // Save the original FX Studio profile on the selected game asset revision.
+function invalidateMonsterLifecycleAfterFxChange(asset,updated){
+ if(asset?.type!=="monster")return updated;
+ const config={
+  path:updated.path,
+  singleImageProfile:updated.singleImageProfile||null,
+  monsterProfile:updated.monsterProfile||null,
+  combat:updated.combat||null,
+  monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
+  stateAnimations:updated.stateAnimations||{},
+  fxProfile:updated.fxProfile||null
+ };
+ const prior=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+ const lifecycle=prior.stage==="published"
+  ?createMonsterLifecycle({stage:"draft"})
+  :applyConfigChange(prior,config);
+ return {
+  ...updated,
+  status:legacyStatusForStage(lifecycle.stage),
+  monsterProductionProfile:{
+   ...(updated.monsterProductionProfile||{}),
+   version:3,
+   behavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
+   lifecycle,
+   configHash:computeMonsterConfigHash(config)
+  }
+ };
+}
+
 async function setAssetFxProfile(id,requested,requestedEffects=null){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
@@ -1027,7 +1055,8 @@ async function setAssetFxProfile(id,requested,requestedEffects=null){
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
   if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
-  const updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});
