@@ -104,4 +104,5 @@ test("projectile timeline editor selects a real enabled projectile attack and bl
  assert.match(behaviorEditor,/getFirstEnabledProjectileAttackId\(attacks\)/);
  assert.match(behaviorEditor,/if\(!attackId\)\{setMessage\("أنشئ هجوماً مقذوفاً مفعّلاً أولاً\."\);return null;\}/);
  assert.match(behaviorEditor,/const base=createStep\(e\.target\.value\);if\(!base\)return/);
+ assert.match(behaviorEditor,/attacks\.filter\(attack=>attack\.kind==="projectile"&&attack\.enabled!==false\)/);
 });
