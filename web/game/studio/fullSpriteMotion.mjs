@@ -56,7 +56,7 @@ export function createFullSpriteMotionController(options={}) {
     if(!profile.enabled||!motionEnabled){elapsed+=dt;return Object.freeze({state,elapsedMs:elapsed,progress:t,x:0,y:0,rotation:0,sx:1,sy:1,alpha:1,complete:Boolean(p.duration&&elapsed>=p.duration),deltaMs:lastDelta});}
     let x=0,y=0,rotation=0,sx=1,sy=1,alpha=1;
     const moving=state==="walk"||state==="run";
-    if((state==="idle"||!preset[state])&&profile.idle){
+    if((state==="idle"&&profile.idle)||!preset[state]){
       const wave=Math.sin(phase*(Number(p.speed)||1)*Math.max(0,intensity)*TAU);
       const breath=(Number(p.breath)||0)*intensity;
       y-=Math.abs(wave)*((Number(p.bob)||0)*100)*intensity;
