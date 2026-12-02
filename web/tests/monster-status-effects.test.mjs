@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  MONSTER_STATUS_EFFECT_DEFINITIONS,
+  createMonsterStatusEffectProfile,
+  resolveMonsterStatusEffect,
+  resolveMonsterStatusEffectId
+} from "../game/studio/monsterStatusEffects.mjs";
+import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
+
+test("the shared status catalog exposes all 23 identifiers from the monster effects source", () => {
+  assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
+  assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
+    "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
+    "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
+    "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"
+  ]);
+});
+
+test("plant effect aliases resolve to the same monster status and sprite state", () => {
+  const profile = createMonsterStatusEffectProfile();
+  const electric = resolveMonsterStatusEffect(profile, "electric");
+  const legacyElectric = resolveMonsterStatusEffect(profile, "electric-shock");
+  assert.equal(resolveMonsterStatusEffectId("electric-shock"), "electric");
+  assert.equal(electric.stateId, "electric-shock");
+  assert.equal(legacyElectric.stateId, electric.stateId);
+  assert.equal(resolveMonsterStatusEffect(profile, "burn").stateId, "burn");
+  assert.equal(resolveMonsterStatusEffect(profile, "poison").stateId, "poison");
+  assert.equal(resolveMonsterStatusEffect(profile, "stun-stars").stateId, "stun-stars");
+});
+
+test("status settings are bounded and disabled effects cannot be applied", () => {
+  const profile = createMonsterStatusEffectProfile({
+    effects: {
+      burn: { enabled: true, durationMs: 999999, damagePerSecond: 9999, movementMultiplier: -4, attackMultiplier: 8, priority: 999 },
+      chill: { enabled: false }
+    }
+  });
+  assert.equal(profile.effects.burn.durationMs, 60000);
+  assert.equal(profile.effects.burn.damagePerSecond, 1000);
+  assert.equal(profile.effects.burn.movementMultiplier, 0);
+  assert.equal(profile.effects.burn.attackMultiplier, 2);
+  assert.equal(profile.effects.burn.priority, 200);
+  assert.equal(resolveMonsterStatusEffect(profile, "chill"), null);
+  assert.equal(resolveMonsterStatusEffect(profile, "not-a-status"), null);
+});
+
+test("enabled status effects add matching status scenarios to monster readiness tests", () => {
+  const profile = createMonsterStatusEffectProfile();
+  const scenarios = getRequiredMonsterTestScenarios({
+    singleImageProfile: { states: {} },
+    monsterStatusEffects: profile,
+    monsterBehavior: { attacks: [], events: {} },
+    combat: { mode: "melee" }
+  });
+  for (const scenario of ["status-electric-shock", "status-freeze", "status-burn", "status-poison", "status-stun-stars"]) {
+    assert.ok(scenarios.includes(scenario), scenario);
+  }
+});
+
+test("status-effect settings participate in the monster production configuration hash", () => {
+  const baseline = createMonsterStatusEffectProfile();
+  const changed = createMonsterStatusEffectProfile({
+    effects: { ...baseline.effects, electric: { ...baseline.effects.electric, durationMs: 1800 } }
+  });
+  assert.notEqual(
+    computeMonsterConfigHash({ monsterStatusEffects: baseline }),
+    computeMonsterConfigHash({ monsterStatusEffects: changed })
+  );
+});

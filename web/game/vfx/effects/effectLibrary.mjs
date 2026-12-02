@@ -400,13 +400,52 @@ const DEFINITIONS = [
 ]
 
 // الأيقونات: مولَّدة بالسكربت scripts/generate-effect-icons.mjs وتُحفظ في /assets/vfx-icons.
-const EFFECTS = DEFINITIONS.map((definition) => Object.freeze({
-  appliesTo: BOTH,
-  ...definition,
-  iconPath: `/assets/vfx-icons/${definition.id}.svg`,
-  soundPath: `/assets/audio/effects/${definition.sound.key.replace(/^fx-/, "")}.ogg`,
-  layers: Object.freeze(definition.layers.map((layer) => Object.freeze({ ...layer })))
-}));
+const STATUS_EFFECT_ALIAS_SOURCES = Object.freeze({
+  electric: ["electric-shock", "الصعق الكهربائي"],
+  chill: ["freeze", "التبريد والإبطاء"],
+  fume: ["smoke-puff", "الغاز السام"],
+  butter: ["stun-stars", "الزبدة والشلل"],
+  sap: ["juice-splat", "الصمغ اللزج"],
+  hypno: ["magic-sparkle", "التنويم المغناطيسي"],
+  shrink: ["magic-sparkle", "التصغير"],
+  knock: ["recoil-pop", "الارتداد للخلف"],
+  splash: ["juice-splat", "الانفجار الرذاذي"],
+  explode: ["explosion", "الانفجار"],
+  squash: ["heavy-smash", "السحق"],
+  mine: ["heavy-landing", "القذف للأعلى"],
+  chomp: ["chew-crumbs", "البلع"],
+  blow: ["speed-dust", "النفخ بعيداً"],
+  magnet: ["magic-sparkle", "السحب المغناطيسي"],
+  spikes: ["slash", "الأشواك الأرضية"],
+  stun: ["stun-stars", "الدوخة والذهول"],
+  laser: ["lightning-strike", "الليزر"],
+  plasma: ["charge-glow", "البلازما"],
+  tangle: ["leaf-burst", "التشابك"]
+});
+
+const EFFECTS = [
+  ...DEFINITIONS.map((definition) => Object.freeze({
+    appliesTo: BOTH,
+    ...definition,
+    iconPath: `/assets/vfx-icons/${definition.id}.svg`,
+    soundPath: `/assets/audio/effects/${definition.sound.key.replace(/^fx-/, "")}.ogg`,
+    layers: Object.freeze(definition.layers.map((layer) => Object.freeze({ ...layer })))
+  })),
+  ...Object.entries(STATUS_EFFECT_ALIAS_SOURCES).map(([id, [sourceId, nameAr]]) => {
+    const source = DEFINITIONS.find((definition) => definition.id === sourceId);
+    if (!source) throw new Error("Missing visual source for status effect " + id);
+    return Object.freeze({
+      ...source,
+      id,
+      nameAr,
+      sourceEffectId: sourceId,
+      appliesTo: BOTH,
+      iconPath: `/assets/vfx-icons/${sourceId}.svg`,
+      soundPath: `/assets/audio/effects/${source.sound.key.replace(/^fx-/, "")}.ogg`,
+      layers: Object.freeze(source.layers.map((layer) => Object.freeze({ ...layer })))
+    });
+  })
+];
 
 export const EFFECT_LIBRARY = Object.freeze(EFFECTS);
 const BY_ID = new Map(EFFECT_LIBRARY.map((effect) => [effect.id, effect]));
