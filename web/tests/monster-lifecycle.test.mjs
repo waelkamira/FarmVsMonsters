@@ -238,6 +238,10 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /event\.data\?\.sessionId\s*!==\s*this\.studioMonsterTestSessionId/);
   assert.match(battle, /sessionId: this\.studioMonsterTestSessionId/);
   assert.match(battle, /!monster\.alive\s*&&\s*action\.state\s*!==\s*"death"/);
+  const spawnEventAt = battle.indexOf('this.emitMonsterEvent(monsterRecord, "spawn")');
+  assert.ok(spawnEventAt >= 0);
+  assert.equal(battle.slice(spawnEventAt, spawnEventAt + 500).includes('recordStudioMonsterTestScenario(monsterRecord, "idle")'), false);
+  assert.match(battle, /if \(command === "idle"\) \{ monster\.speed = 0; this\.emitMonsterEvent\(monster, "idle"\); \}/);
   assert.match(battle, /!monster\.alive&&resolvedVisualState==="death"&&monster\.eventMotion\.state==="death"/);
     assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
