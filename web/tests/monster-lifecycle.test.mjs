@@ -19,6 +19,23 @@ const advanceToReadyForConfig = (config) => {
   return transitionMonsterStage(lc, "ready-to-test", { config });
 };
 
+test("configured jump events require and enable a real jump scenario", () => {
+  const required = getRequiredMonsterTestScenarios({
+    singleImageProfile: { enabled: true, jump: false },
+    monsterBehavior: { events: {
+      jump: { enabled: true, steps: [{ id: "jump-motion", kind: "motion", state: "jump", atMs: 0 }] },
+      land: { enabled: true, steps: [{ id: "land-motion", kind: "motion", state: "land", atMs: 0 }] }
+    } }
+  });
+  assert.ok(required.includes("jump"));
+  assert.ok(required.includes("land"));
+  const disabled = getRequiredMonsterTestScenarios({
+    singleImageProfile: { enabled: true, jump: false },
+    monsterBehavior: { events: { jump: { enabled: false, steps: [{ kind: "motion", state: "jump" }] } } }
+  });
+  assert.equal(disabled.includes("jump"), false);
+});
+
 test("six stages exist in order and every stage maps to a legacy status", () => {
   assert.deepEqual([...MONSTER_STAGES], ["draft", "preparing", "ready-to-test", "passed-test", "ready-to-publish", "published"]);
   for (const stage of MONSTER_STAGES) assert.ok(["draft", "testing", "approved", "published"].includes(legacyStatusForStage(stage)));
@@ -251,5 +268,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
   assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
   assert.match(battle, /!monster\.alive&&resolvedVisualState==="death"&&monster\.eventMotion\.state==="death"/);
+  assert.match(battle, /const jumpEventEnabled = jumpEvent\?\.enabled !== false && Array\.isArray\(jumpEvent\?\.steps\) && jumpEvent\.steps\.length > 0/);
+  assert.match(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
     assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });

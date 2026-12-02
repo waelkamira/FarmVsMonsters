@@ -33,8 +33,9 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const required = ["idle", "walk"];
   if (configured("spawn")) required.push("spawn");
   if (configured("run") || (profile.stateMotionOverrides?.run && Object.keys(profile.stateMotionOverrides.run).length > 0)) required.push("run");
-  if (profile.jump === true) required.push("jump");
-  if (profile.jump === true && configured("land")) required.push("land");
+  const jumpEnabled = profile.jump === true || configured("jump");
+  if (jumpEnabled) required.push("jump");
+  if (jumpEnabled && configured("land")) required.push("land");
   if (isAttacker) required.push("attack");
   const hasProjectileAttack = enabledAttacks.some((attack) => attack?.kind === "projectile") ||
     (!attacks && combatMode === "projectile" && Boolean(config.combat?.projectile?.path));
