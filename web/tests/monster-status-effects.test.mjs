@@ -13,6 +13,16 @@ test("the shared status catalog exposes all 23 identifiers from the monster effe
   assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all 23 effects are enabled for newly added monsters by default");
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all 23 status effects resolve to a previewable visual effect");
+  const uploadedEngine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
+  const uploadedIds = ["electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap", "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp", "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"];
+  assert.ok(uploadedIds.every((id) => uploadedEngine.includes(id + ":{")), "the uploaded PVZ engine retains all 23 original effect implementations");
+  const battleScene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(battleScene, /PVZStatusEffects\.init\(this\)/);
+  assert.match(battleScene, /PVZStatusEffects\.attach\(this, monster01Sprite\)/);
+  assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
+  const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
+  assert.match(editor, /PVZStatusEffects\.FX\[selected\.id\]/);
+  assert.match(editor, /fx\.add\(selected\.id/);
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
     "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
