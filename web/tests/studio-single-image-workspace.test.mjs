@@ -9,6 +9,7 @@ const api=read("../app/api/studio/assets/route.js");
 const combat=read("../game/studio/plantProfiles.mjs");
 const catalog=read("../game/studio/catalogRecords.mjs");
 const battle=read("../game/scenes/BattleScene.js");
+const behaviorEditor=read("../app/studio/single-image/MonsterBehaviorEditor.jsx");
 const states=read("../game/studio/characterStateAnimations.mjs");
 
 test("Studio exposes a separate monster-only single-image workspace",()=>{
@@ -96,4 +97,11 @@ test("single-image status controls use their own procedural defaults and expose 
   assert.ok(page.includes(state+':{motion:"'+state+'"')||page.includes('"'+state+'":{motion:"'+state+'"'),"missing dedicated preset mapping for "+state);
  }
  assert.ok(page.includes('["land","هبوط"]'));
+});
+
+
+test("projectile timeline editor selects a real enabled projectile attack and blocks orphan steps",()=>{
+ assert.match(behaviorEditor,/getFirstEnabledProjectileAttackId\(attacks\)/);
+ assert.match(behaviorEditor,/if\(!attackId\)\{setMessage\("أنشئ هجوماً مقذوفاً مفعّلاً أولاً\."\);return null;\}/);
+ assert.match(behaviorEditor,/const base=createStep\(e\.target\.value\);if\(!base\)return/);
 });
