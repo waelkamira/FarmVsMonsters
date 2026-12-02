@@ -905,7 +905,8 @@ async function setAssetEffectAnchors(id,requested){
   if(asset.status==="archived")return {error:"لا يمكن تعديل مواضع أصل مؤرشف. استعده أولاً.",status:409};
   const check=validateEffectAnchors(requested);
   if(!check.ok)return {error:check.error,status:400};
-  const updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  let updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   return {asset:updated,message:"تم حفظ نقاط ارتباط التأثيرات."};
  };
@@ -929,7 +930,8 @@ async function setAssetProjectileImpactAnchor(id,requested){
  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل نقطة وصول أصل مؤرشف. استعده أولاً."},{status:409});
  const check=validateProjectileImpactAnchor(requested);
  if(!check.ok)return NextResponse.json({error:check.error},{status:400});
- const updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ let updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
  registry.assets[index]=updated;
  const message=asset.status==="testing"?"تم حفظ نقطة وصول المقذوف، وتظهر الآن في مختبر الاختبار.":asset.status==="draft"?"تم حفظ نقطة وصول المقذوف، وستظهر عند اختبار الأصل.":"تم حفظ نقطة وصول المقذوف. لتصل للاعبين أعد تجهيز الأصل للاختبار ثم انشره.";
  try{
@@ -948,7 +950,8 @@ async function setAssetEffects(id,requested){
   if(asset.status==="archived")return {error:"لا يمكن تعديل تأثيرات أصل مؤرشف. استعده أولاً.",status:409};
   const check=validateEffectSelection(asset.type,requested);
   if(!check.ok)return {error:check.error,status:400};
-  const updated={...asset,effects:check.effects,updatedAt:new Date().toISOString()};
+  let updated={...asset,effects:check.effects,updatedAt:new Date().toISOString()};
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   const message=asset.status==="draft"?"تم حفظ التأثيرات، وستظهر عند اختبار الأصل داخل اللعبة."
    :asset.status==="testing"?"تم حفظ التأثيرات، وتظهر الآن في مختبر الاختبار."
@@ -978,7 +981,8 @@ async function setAssetFacingDirection(id,requested){
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
   if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
   const now=new Date().toISOString();
-  const updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-facing-direction",asset:updated,message:requested?"تم حفظ اتجاه الشخصية نحو اليسار.":"تم حفظ اتجاه الشخصية نحو اليمين."});
@@ -995,7 +999,11 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
   combat:updated.combat||null,
   monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
   stateAnimations:updated.stateAnimations||{},
-  fxProfile:updated.fxProfile||null
+  fxProfile:updated.fxProfile||null,
+  effects:updated.effects||[],
+  effectAnchors:updated.effectAnchors||null,
+  projectileImpactAnchor:updated.projectileImpactAnchor||null,
+  flipX:Boolean(updated.flipX)
  };
  const prior=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
  const lifecycle=prior.stage==="published"
