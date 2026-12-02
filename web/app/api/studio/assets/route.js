@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
+import {randomUUID} from "node:crypto";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESERVED_PLANT_IDS,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
 import {createStudioPlantCombatProfile} from "../../../../game/studio/plantProfiles.mjs";
@@ -668,7 +669,7 @@ export async function PATCH(req){
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","begin-test-session","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
@@ -761,15 +762,27 @@ export async function PATCH(req){
     });
     return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
    }
+   if(operation==="begin-test-session"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Live arena sessions are supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل بدء جلسة جديدة."},{status:409});
+    const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config),sessionId=randomUUID(),startedAt=new Date().toISOString();
+    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,activeTestSession:{id:sessionId,configHash,startedAt},configHash};
+    const updated={...asset,monsterProductionProfile:productionProfile,updatedAt:startedAt};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,sessionId,configHash,asset:updated,storage:"local"});
+   }
    if(operation==="record-test"){
     if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
     if(lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل نتيجة المحاكاة."},{status:409});
-    const config=monsterProductionConfig(asset);
+    const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
+    const activeSession=asset.monsterProductionProfile?.activeTestSession;
+    if(!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash)return NextResponse.json({error:"جلسة الاختبار غير صالحة أو لا تطابق إعدادات الوحش الحالية. ابدأ جلسة اختبار جديدة."},{status:409});
     const record=createTestRecord({config,results:body.results});
     let nextLifecycle=attachTestRecord(lifecycle,record);
     if(record.passed)nextLifecycle=transitionMonsterStage(nextLifecycle,"passed-test",{config});
-    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,configHash:computeMonsterConfigHash(config)};
+    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,activeTestSession:null,configHash};
     const updated={...asset,monsterProductionProfile:productionProfile,status:legacyStatusForStage(nextLifecycle.stage),updatedAt:new Date().toISOString(),lastTestRecord:record};
     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
     return NextResponse.json({success:true,operation,passed:record.passed,requiredScenarios:record.requiredScenarios,record,asset:updated,storage:"local"});
@@ -1022,6 +1035,7 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
   ...updated,
   status:legacyStatusForStage(lifecycle.stage),
   releaseRequest:null,
+  activeTestSession:null,
   publishedAt:null,
   testingAt:null,
   monsterProductionProfile:{
