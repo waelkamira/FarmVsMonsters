@@ -765,7 +765,7 @@ export async function PATCH(req){
    if(operation==="begin-test-session"){
     if(asset.type!=="monster")return NextResponse.json({error:"Live arena sessions are supported for monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
-    if(lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل بدء جلسة جديدة."},{status:409});
+    if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل بدء جلسة جديدة."},{status:409});
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config),sessionId=randomUUID(),startedAt=new Date().toISOString();
     const productionProfile={...(asset.monsterProductionProfile||{}),version:3,activeTestSession:{id:sessionId,configHash,startedAt},configHash};
     const updated={...asset,monsterProductionProfile:productionProfile,updatedAt:startedAt};
@@ -775,7 +775,7 @@ export async function PATCH(req){
    if(operation==="record-test"){
     if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
-    if(lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل نتيجة المحاكاة."},{status:409});
+    if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل نتيجة المحاكاة."},{status:409});
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
     const activeSession=asset.monsterProductionProfile?.activeTestSession;
     if(!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash)return NextResponse.json({error:"جلسة الاختبار غير صالحة أو لا تطابق إعدادات الوحش الحالية. ابدأ جلسة اختبار جديدة."},{status:409});
@@ -790,7 +790,7 @@ export async function PATCH(req){
    if(operation==="approve-readiness"){
     if(asset.type!=="monster")return NextResponse.json({error:"Production readiness approval is supported for monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
-    if(lifecycle.stage!=="passed-test")return NextResponse.json({error:"يجب اجتياز جميع سيناريوهات الاختبار أولاً."},{status:409});
+    if(asset.status!=="testing"||lifecycle.stage!=="passed-test")return NextResponse.json({error:"يجب اجتياز جميع سيناريوهات الاختبار أولاً."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find(entry=>entry.id===id);
     if(!readiness||readiness.errors.length)return NextResponse.json({error:"فحص الجاهزية لم ينجح.",missing:readiness?.errors||["تعذر العثور على تقرير الأصل."]},{status:409});
     const config=monsterProductionConfig(asset);
@@ -833,7 +833,7 @@ export async function PATCH(req){
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
-    const monsterReady=asset.type==="monster"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
+    const monsterReady=asset.type==="monster"&&asset.status==="approved"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
     if(((asset.type==="monster"&&monsterReady)||(asset.type!=="monster"&&asset.status==="testing"))&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
@@ -849,7 +849,7 @@ export async function PATCH(req){
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}
-   if(asset.type==="monster"&&operation==="restore")updated={...updated,status:"draft",monsterProductionProfile:{...(updated.monsterProductionProfile||{}),version:3,lifecycle:createMonsterLifecycle({stage:"draft"}),activeTestSession:null,configHash:null}};
+   if(asset.type==="monster"&&(operation==="restore"||operation==="archive"))updated={...updated,monsterProductionProfile:{...(updated.monsterProductionProfile||{}),version:3,lifecycle:createMonsterLifecycle({stage:"draft"}),activeTestSession:null,configHash:null}};
    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"Studio local action failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,recoveryBackupDir:error.recoveryBackupDir||null,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"||error.code==="STUDIO_DELETE_PLAN_STALE"?409:500});}  });
  }
