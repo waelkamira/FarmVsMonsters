@@ -9,7 +9,6 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],on
   const config=profile.effects[selected.id];
   const visual=config.visual;
   const stateOptions=[...new Map([...MONSTER_STATUS_EFFECT_DEFINITIONS.map((item)=>({id:item.stateId,label:item.label})),...stateDefinitions].map((item)=>[item.id,item])).values()];
-  const playSelected=()=>onPreview?.(selected.id,config);
   const update=(field,next)=>{
     const nextEffect={...config,[field]:next};
     onChange(createMonsterStatusEffectProfile({...profile,effects:{...profile.effects,[selected.id]:nextEffect}}));
