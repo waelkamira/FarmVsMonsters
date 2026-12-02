@@ -188,6 +188,9 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(route, /configHash:computeMonsterConfigHash\(config\)/);
   assert.match(route, /releaseRequest:null,[\s\S]*?publishedAt:null,[\s\S]*?testingAt:null/);
   assert.match(route, /isTestRecordValidFor\(asset\.monsterProductionProfile\?\.lifecycle\?\.testRecord,monsterProductionConfig\(asset\)\)/);
+  assert.match(route, /operation==="begin-test-session"/);
+  assert.match(route, /body\.sessionId!==activeSession\.id\|\|activeSession\.configHash!==configHash/);
+  assert.match(route, /activeTestSession:null/);
   assert.match(route, /asset\.type==="monster"&&monsterReady\)\|\|\(asset\.type!=="monster"&&asset\.status==="testing"/);
   for (const field of ["effects","effectAnchors","projectileImpactAnchor"]) {
     assert.match(route, new RegExp(field + ":updated\\."));
@@ -198,9 +201,13 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
   const arena = await readFile(arenaPath, "utf8");
   assert.match(arena, /event\.source!==frame\.contentWindow/);
-  assert.match(arena, /if\(data\.assetId!==asset\.id\)return/);
+  assert.match(arena, /if\(data\.assetId!==asset\.id\|\|data\.sessionId!==sessionId\)return/);
+  assert.match(arena, /testSession=\"\+encodeURIComponent\(sessionId\)/);
+  assert.match(arena, /sessionId,\.\.\.extra/);
   assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,command:actualCommand\}/);
   const battlePath = fileURLToPath(new URL("../game/scenes/BattleScene.js", import.meta.url));
   const battle = await readFile(battlePath, "utf8");
-  assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
+  assert.match(battle, /event\.data\?\.sessionId\s*!==\s*this\.studioMonsterTestSessionId/);
+  assert.match(battle, /sessionId: this\.studioMonsterTestSessionId/);
+    assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
