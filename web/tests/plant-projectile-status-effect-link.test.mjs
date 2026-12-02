@@ -24,8 +24,10 @@ test("plant projectile carries the canonical status ID through the impact effect
   assert.match(source, /profile\.statusEffectId\s*\?\s*\[profile\.statusEffectId\]\s*:\s*\[\]/);
   assert.match(source, /shot\.projectileEffects\s*\|\|\s*\[\]/);
   assert.match(source, /this\.applyMonsterStatusEffects\(monster, incoming\)/);
-  assert.match(source, /playMonsterStatusEffectVisuals\(monster, statusEffectIds, effectPoint\)/);
+  assert.match(source, /playMonsterStatusEffectVisuals\(monster, statusEffectIds, effectPoint, effectSourcePoint\)/);
   assert.match(source, /getEffect\(binding\.visualEffectId\)/);
   assert.match(source, /visual\.offsetX/);
   assert.match(source, /visual\.offsetY/);
+  assert.match(source, /statusEffectSourcePoint: \{ x: launchPoint\.x, y: launchPoint\.y \}/);
+  assert.match(source, /src: sourcePoint \|\| \{ x: point\.x - 350, y: point\.y \}/);
 });
