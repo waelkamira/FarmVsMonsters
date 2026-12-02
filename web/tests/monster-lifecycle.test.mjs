@@ -27,6 +27,12 @@ test("FX projectile attachments require a real projectile scenario", () => {
   });
   assert.ok(required.includes("attack"));
   assert.ok(required.includes("projectile"));
+  const legacyCombatProjectile = getRequiredMonsterTestScenarios({
+    singleImageProfile: { enabled: false },
+    monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: true }] },
+    combat: { mode: "projectile", projectile: { path: "/assets/projectiles/monsters/legacy.png" } }
+  });
+  assert.ok(legacyCombatProjectile.includes("projectile"));
   const withoutProjectile = getRequiredMonsterTestScenarios({
     singleImageProfile: { enabled: false },
     monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: true }] },
