@@ -1072,73 +1072,65 @@ export default class BattleScene extends Scene {
   }
 
   createHud() {
-    // Classic PvZ-inspired seed bank: sun meter on the left, wooden packet tray
-    // across the center, compact battle information above it, and collection
-    // shortcuts kept at the far right.
-    // Seed cards now sit directly on the battlefield HUD: no brown CSS/Phaser tray background.
+    // All battle information shares one aligned top row. Plant selection cards
+    // are intentionally created separately and retain their existing layout.
+    const barY = 30;
+    const glass = (x, width) => {
+      this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
+        .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);
+      this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
+    };
 
-    // Generic energy counter; the resource is independent of any plant species.
-    this.energyBank = this.add.container(83, 31).setDepth(43);
-    const energyFrame = this.add.rectangle(0, 0, 150, 58, 0x356b4b, 0.96)
-      .setStrokeStyle(2, 0xd1a66b, 1);
-    const energyIcon = this.add.text(-48, 0, "⚡", {
-      fontFamily: "Arial", fontSize: "25px", color: "#fff2a8", fontStyle: "bold"
+    this.energyBank = this.add.container(82, barY).setDepth(44);
+    const energyFrame = this.add.rectangle(0, 0, 124, 42, 0x24583b, 0.78)
+      .setStrokeStyle(1.4, 0xdaf4d6, 0.72);
+    const energyIcon = this.add.text(-35, 0, "⚡", {
+      fontFamily: "Arial", fontSize: "21px", color: "#fff2a8", fontStyle: "bold"
     }).setOrigin(0.5);
-    this.energyValueText = this.add.text(15, 0, String(this.energy), {
-      fontFamily: "Arial", fontSize: "20px", color: "#fff2a8", fontStyle: "bold",
-      stroke: "#39240f", strokeThickness: 3, resolution: 2
+    this.energyValueText = this.add.text(22, 0, String(this.energy), {
+      fontFamily: "Arial", fontSize: "18px", color: "#fff2a8", fontStyle: "bold",
+      stroke: "#17442d", strokeThickness: 2, resolution: 2
     }).setOrigin(0.5);
     this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
 
-    // Compact secondary counters. The farmhouse health counter uses its
-    // dedicated uploaded icon; all values remain live Phaser text objects.
     const counters = [
-      { x: 178, icon: "🪙", textX: 181 },
-      { x: 270, icon: "", textX: 299, texture: "hud-health-icon" },
-      { x: 365, icon: "🌱", textX: 368 },
-      { x: 460, icon: "👾", textX: 463 },
+      { x: 170, icon: "🪙", textX: 214, width: 88 },
+      { x: 266, icon: "", textX: 300, width: 88, texture: "hud-health-icon" },
+      { x: 362, icon: "🌱", textX: 406, width: 88 },
+      { x: 458, icon: "👾", textX: 506, width: 96 },
     ];
-    this.hudValueTexts = counters.map((counter, index) => {
-      const widths = [82, 82, 82, 92];
-      const width = widths[index];
-      this.add.rectangle(counter.x + width / 2 - 2, 16, width, 27, 0x4a2d18, 0.98)
-        .setStrokeStyle(2, 0xd1a66b, 1).setDepth(42);
-      this.add.rectangle(counter.x + width / 2 - 2, 16, width - 7, 20, 0xead7ad, 1)
-        .setStrokeStyle(1, 0x9a7042, 1).setDepth(43);
+    this.hudValueTexts = counters.map((counter) => {
+      glass(counter.x + counter.width / 2, counter.width);
       if (counter.texture && this.textures.exists(counter.texture)) {
-        this.add.image(counter.x + 15, 16, counter.texture)
-          .setDisplaySize(22, 22).setDepth(44);
+        this.add.image(counter.x + 20, barY, counter.texture)
+          .setDisplaySize(20, 20).setDepth(44);
       }
-      return this.add.text(counter.textX, 16, (counter.icon ? counter.icon + " " : "") + "0", {
-        fontFamily: "Arial", fontSize: "13px", color: "#52351d", fontStyle: "bold",
-        resolution: 2
-      }).setOrigin(0, 0.5).setDepth(44);
+      return this.add.text(counter.textX, barY, (counter.icon ? counter.icon + " " : "") + "0", {
+        fontFamily: "Arial", fontSize: "12px", color: "#f4fff1", fontStyle: "bold",
+        stroke: "#17442d", strokeThickness: 2, resolution: 2
+      }).setOrigin(counter.texture ? 0 : 0.5, 0.5).setDepth(44);
     });
 
-    // Attack level and live progress are grouped together in the upper-right HUD.
-    // The progress bar sits immediately left of the current attack counter.
-    this.waveProgressFrame = this.add.image(810, 68, "hud-wave-frame")
-      .setDisplaySize(200, 38).setDepth(42);
-    this.waveProgressTrack = this.add.rectangle(810, 68, 158, 10, 0x392719, 0.72)
-      .setStrokeStyle(1, 0x8e6338, 0.8).setDepth(43);
-    this.waveProgressFill = this.add.image(731, 68, "hud-wave-fill")
-      .setOrigin(0, 0.5).setDisplaySize(2, 9).setDepth(44);
-    this.waveProgressMarker = this.add.image(731, 68, "hud-wave-marker")
-      .setDisplaySize(18, 18).setDepth(45);
-    this.waveProgressLabel = this.add.text(810, 94, "DEFEATED 0/2", {
-      fontFamily: "Arial", fontSize: "9px", color: "#ffe8b5", fontStyle: "bold",
-      stroke: "#392719", strokeThickness: 2, resolution: 2
-    }).setOrigin(0.5).setDepth(44);
+    this.waveProgressFrame = this.add.image(680, barY, "hud-wave-frame")
+      .setDisplaySize(170, 38).setDepth(42);
+    this.waveProgressTrack = this.add.rectangle(680, barY, 130, 9, 0x173b29, 0.72)
+      .setStrokeStyle(1, 0xc8e8c5, 0.78).setDepth(43);
+    this.waveProgressFill = this.add.image(615, barY, "hud-wave-fill")
+      .setOrigin(0, 0.5).setDisplaySize(2, 8).setDepth(44);
+    this.waveProgressMarker = this.add.image(615, barY, "hud-wave-marker")
+      .setDisplaySize(15, 15).setDepth(45);
+    this.waveProgressLabel = this.add.text(680, barY, "0/2", {
+      fontFamily: "Arial", fontSize: "10px", color: "#fff4c8", fontStyle: "bold",
+      stroke: "#17442d", strokeThickness: 2, resolution: 2
+    }).setOrigin(0.5).setDepth(46);
 
-    // The attack counter is directly beside the progress bar, toward the right edge.
-    this.waveIcon = this.add.image(954, 68, "hud-wave-icon")
-      .setDisplaySize(30, 30).setDepth(44);
-    this.waveBadge = this.add.image(1007, 68, "hud-wave-badge")
-      .setDisplaySize(46, 40).setDepth(43);
-    this.waveText = this.add.text(1007, 68, "1/5", {
-      fontFamily: "Arial", fontSize: "13px", color: "#fff4c8", fontStyle: "bold",
-      stroke: "#392719", strokeThickness: 3, resolution: 2,
-      align: "center"
+    this.waveIcon = this.add.image(845, barY, "hud-wave-icon")
+      .setDisplaySize(26, 26).setDepth(44);
+    this.waveBadge = this.add.image(890, barY, "hud-wave-badge")
+      .setDisplaySize(42, 36).setDepth(43);
+    this.waveText = this.add.text(890, barY, "1/5", {
+      fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
+      stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
     }).setOrigin(0.5).setDepth(45);
 
         // Short PvZ-style announcement banner. It is reused between waves instead
@@ -6031,10 +6023,10 @@ export default class BattleScene extends Scene {
       // Progress reflects defeated enemies, not merely how many have spawned.
       const defeated = Math.min(this.waveDefeatedMonsters || 0, this.waveSize);
       const progress = this.waveSize > 0 ? PhaserMath.Clamp(defeated / this.waveSize, 0, 1) : 0;
-      const trackWidth = 158;
+      const trackWidth = 130;
       const fillWidth = Math.max(2, trackWidth * progress);
       this.waveProgressFill.setDisplaySize(fillWidth, 10);
-      this.waveProgressMarker?.setX(731 + trackWidth * progress);
+      this.waveProgressMarker?.setX(615 + trackWidth * progress);
       this.waveProgressLabel?.setText(defeated + "/" + this.waveSize);
     }
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
