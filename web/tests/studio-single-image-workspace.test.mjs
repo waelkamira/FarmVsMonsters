@@ -89,3 +89,11 @@ test("single-image save does not submit an empty custom projectile path and stat
 
 
 test("catalog records migrate legacy single-image monster jump defaults to grounded movement",async()=>{const {createStudioCatalogRecord}=await import("../game/studio/catalogRecords.mjs");const record=createStudioCatalogRecord({id:"legacy-single",type:"monster",name:"Legacy",path:"/legacy.png",singleImageProfile:{version:1,mode:"single-image",jump:true}});assert.equal(record.singleImageProfile.jump,false);assert.equal(record.singleImageProfile.version,2);});
+
+
+test("single-image status controls use their own procedural defaults and expose landing preview",()=>{
+ for(const state of ["burn","freeze","poison","electric-shock","stun-stars","land","explosion"]){
+  assert.match(page,new RegExp(state.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+':\\{motion:"'+state+'"'));
+ }
+ assert.match(page,/\["land","هبوط"\]/);
+});
