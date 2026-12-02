@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MONSTER_EVENT_IDS, normalizeMonsterBehavior, planMonsterEvent, createMonsterEventPlayer,
-  createSoundGate, createSeededRandom, MAX_STEPS_PER_EVENT
+  createSoundGate, createSeededRandom, MAX_STEPS_PER_EVENT, getFirstEnabledProjectileAttackId
 } from "../game/studio/monsterEventRuntime.mjs";
 
 const attackEvent = {
@@ -217,4 +217,19 @@ test("per-attack projectile settings preserve only explicit overrides for the ba
   const projectile = result.behavior.attacks[0].projectile;
   assert.deepEqual(projectile.settings, { speed: 720, trajectoryType: "arc" });
   assert.equal(projectile.range, 500);
+});
+
+
+test("projectile timeline defaults only to an existing enabled projectile attack", () => {
+  assert.equal(getFirstEnabledProjectileAttackId(null), null);
+  assert.equal(getFirstEnabledProjectileAttackId([]), null);
+  assert.equal(getFirstEnabledProjectileAttackId([
+    { id: "disabled-shot", kind: "projectile", enabled: false },
+    { id: "bite", kind: "melee", enabled: true },
+    { id: "first-shot", kind: "projectile", enabled: true },
+    { id: "second-shot", kind: "projectile", enabled: true }
+  ]), "first-shot");
+  assert.equal(getFirstEnabledProjectileAttackId([
+    { id: "bad id", kind: "projectile", enabled: true }
+  ]), null);
 });
