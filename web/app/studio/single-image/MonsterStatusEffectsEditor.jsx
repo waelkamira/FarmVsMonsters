@@ -1,18 +1,19 @@
 "use client";
-import {useState} from "react";
 import {createMonsterStatusEffectProfile,MONSTER_STATUS_EFFECT_DEFINITIONS} from "../../../game/studio/monsterStatusEffects.mjs";
 const BASIC_STATES=[{id:"idle",label:"الخمول"},{id:"walk",label:"المشي"},{id:"run",label:"الركض"},{id:"jump",label:"القفز"},{id:"attack",label:"الهجوم"},{id:"hit",label:"الإصابة"},{id:"death",label:"الموت"}];
-export default function MonsterStatusEffectsEditor({value,onChange,onPreview,disabled=false,previewMode="state",selectedState="idle",onSelectState,stateControls}) {
- const profile=createMonsterStatusEffectProfile(value),[selectedId,setSelectedId]=useState(MONSTER_STATUS_EFFECT_DEFINITIONS[0].id),selected=MONSTER_STATUS_EFFECT_DEFINITIONS.find(item=>item.id===selectedId)||MONSTER_STATUS_EFFECT_DEFINITIONS[0],config=profile.effects[selected.id],visual=config.visual;
+export function MonsterStatusEffectButtons({previewMode,selectedId,selectedState,onSelectEffect,onSelectState}) {
+ return <div className="monster-status-effect-list sim-preview-controls" role="group" aria-label="حالات الوحش وتأثيراته">
+  {MONSTER_STATUS_EFFECT_DEFINITIONS.map(item=><button type="button" key={item.id} className={previewMode==="effect"&&selectedId===item.id?"active":""} aria-pressed={previewMode==="effect"&&selectedId===item.id} onClick={()=>onSelectEffect(item.id)} title={item.label}><span>{item.label}</span></button>)}
+  {BASIC_STATES.map(state=><button type="button" key={state.id} className={previewMode==="state"&&selectedState===state.id?"active":""} aria-pressed={previewMode==="state"&&selectedState===state.id} onClick={()=>onSelectState(state.id)} title={state.label}><span>{state.label}</span></button>)}
+ </div>;
+}
+export default function MonsterStatusEffectsEditor({value,selectedId,onChange,onPreview,disabled=false,previewMode="state",stateControls}) {
+ const profile=createMonsterStatusEffectProfile(value),selected=MONSTER_STATUS_EFFECT_DEFINITIONS.find(item=>item.id===selectedId)||MONSTER_STATUS_EFFECT_DEFINITIONS[0],config=profile.effects[selected.id],visual=config.visual;
  const update=(field,next)=>{const item={...config,[field]:next};onChange(createMonsterStatusEffectProfile({...profile,effects:{...profile.effects,[selected.id]:item}}));onPreview?.(selected.id,item);};
  const updateVisual=(field,next)=>{const item={...config,visual:{...visual,[field]:next}};onChange(createMonsterStatusEffectProfile({...profile,effects:{...profile.effects,[selected.id]:item}}));onPreview?.(selected.id,item);};
  return <section className="single-card monster-status-effects">
-  <div className="single-section-head"><div><small>30 LIVE PREVIEW CONTROLS</small><h3>معاينة حالات الوحش وتأثيراته</h3></div><span>23 تأثيراً + 7 حالات أساسية</span></div>
+  <div className="single-section-head"><div><small>LIVE PREVIEW SETTINGS</small><h3>إعدادات العنصر المحدد</h3></div><span>30 خياراً في أسفل المعاينة</span></div>
   <p className="single-note">اضغط أي زر لتشغيل الحركة أو التأثير فوراً على صورة الوحش. تظهر إعدادات العنصر المحدد وحده، وتنعكس تعديلات أشرطة السحب مباشرة على المعاينة.</p>
-  <div className="monster-status-effect-list" role="group" aria-label="30 حالة وتأثيراً">
-   {MONSTER_STATUS_EFFECT_DEFINITIONS.map(item=><button type="button" key={item.id} className={previewMode==="effect"&&selected.id===item.id?"active":""} aria-pressed={previewMode==="effect"&&selected.id===item.id} onClick={()=>{setSelectedId(item.id);onPreview?.(item.id,profile.effects[item.id]);}}><span><b>{item.label}</b><small><code>{item.id}</code></small></span><em>تجربة</em></button>)}
-   {BASIC_STATES.map(state=><button type="button" key={state.id} className={previewMode==="state"&&selectedState===state.id?"active":""} aria-pressed={previewMode==="state"&&selectedState===state.id} onClick={()=>onSelectState?.(state.id)}><span><b>{state.label}</b><small><code>{state.id}</code></small></span><em>حركة</em></button>)}
-  </div>
   {previewMode==="effect"?<div className="monster-status-effect-config">
    <div className="single-section-head"><div><small>SELECTED EFFECT · LIVE SETTINGS</small><h4>إعدادات: {selected.label}</h4></div><code>{selected.id}</code></div>
    <div className="single-grid">
