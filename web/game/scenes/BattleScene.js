@@ -349,7 +349,11 @@ export default class BattleScene extends Scene {
         const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
         if (!monster) return;
         const command = event.data.command;
+        if (command !== "run") monster.testArenaRunRequested = false;
         const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
+        const runThreshold = Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
+        const walkSpeed = Math.max(1, Math.min(baseSpeed, runThreshold * 0.5));
+        const runSpeed = Math.max(baseSpeed * 1.5, runThreshold * 1.25);
         const resetMovementTestPosition = () => {
           const target = this.testArenaTarget;
           if (!target?.view?.active) return;
@@ -363,9 +367,9 @@ export default class BattleScene extends Scene {
           monster.view.setPosition(monsterPoint.x, monsterPoint.y);
           monster.isEating = false; monster.isJumping = false;
         };
-        if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
-        else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); }
-        else if (command === "run") { resetMovementTestPosition(); monster.speed = baseSpeed * 1.5; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
+        if (command === "idle") { monster.isJumping = false; monster.jumpCooldown = 10000; monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
+        else if (command === "walk") { resetMovementTestPosition(); monster.jumpCooldown = 10000; monster.testArenaRunRequested = false; monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
+        else if (command === "run") { resetMovementTestPosition(); monster.jumpCooldown = 10000; monster.speed = runSpeed; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
         else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
         else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
           const target = this.testArenaTarget;
@@ -4491,10 +4495,14 @@ export default class BattleScene extends Scene {
       });
       monster.localX = laneStep.localX;
       if (movementSpeed > 0 && laneStep.localX < previousLocalX) {
-        this.recordStudioMonsterTestScenario(monster, "walk");
-        if (monster.testArenaRunRequested) {
-          this.recordStudioMonsterTestScenario(monster, "run");
-          monster.testArenaRunRequested = false;
+        const isRunMovement = movementSpeed >= Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
+        if (isRunMovement) {
+          if (monster.testArenaRunRequested) {
+            this.recordStudioMonsterTestScenario(monster, "run");
+            monster.testArenaRunRequested = false;
+          }
+        } else {
+          this.recordStudioMonsterTestScenario(monster, "walk");
         }
       }
       monster.replayMoveElapsedMs += delta;
