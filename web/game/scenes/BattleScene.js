@@ -3712,7 +3712,7 @@ export default class BattleScene extends Scene {
       const binding = resolveMonsterStatusEffect(monster?.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
       const effect = getEffect(binding.visualEffectId) || getEffect(binding.stateId) || getEffect(binding.id);
-      if (!effect || effect.trigger !== "hit") continue;
+      if (!effect) continue;
       const visual = binding.visual || {};
       this.effectDirector.play(effect, {
         ...point,
