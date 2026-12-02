@@ -67,6 +67,28 @@ test("prepare-test migration hashes normalized behavior and clears pre-migration
   assert.match(route, /configHash:computeMonsterConfigHash\(migratedConfig\)/);
 });
 
+test("cloning or restoring a monster never carries a previous test pass or live session", async () => {
+  const { cloneStudioAsset, restoreStudioAssetRevision } = await import("../game/studio/assetVersions.mjs");
+  const behavior = { version: 2, attacks: [{ id: "primary", kind: "melee", enabled: true }], events: {} };
+  const source = {
+    id: "monster-source", type: "monster", name: "Source", path: "/assets/monsters/source.png",
+    revision: 2, versions: [{ versionNumber: 1, name: "Source old", filename: "source.png", path: "/assets/monsters/source-old.png", rows: 1, columns: 1, spriteSheet: false }],
+    monsterProductionProfile: {
+      version: 3, behavior, configHash: "old-hash",
+      activeTestSession: { id: "old-session", configHash: "old-hash" },
+      lifecycle: { version: 1, stage: "ready-to-publish", testRecord: { passed: true, configHash: "old-hash" } }
+    }
+  };
+  for (const asset of [cloneStudioAsset(source, "monster-copy"), restoreStudioAssetRevision(source, 1)]) {
+    assert.equal(asset.status, "draft");
+    assert.equal(asset.monsterProductionProfile.lifecycle.stage, "draft");
+    assert.equal(asset.monsterProductionProfile.lifecycle.testRecord, null);
+    assert.equal(asset.monsterProductionProfile.activeTestSession, null);
+    assert.equal(asset.monsterProductionProfile.configHash, null);
+    assert.deepEqual(asset.monsterProductionProfile.behavior, behavior);
+  }
+});
+
 test("saving or skipping stages is not allowed", () => {
   assert.equal(canTransition("draft", "published"), false);
   assert.equal(canTransition("draft", "ready-to-test"), false);
