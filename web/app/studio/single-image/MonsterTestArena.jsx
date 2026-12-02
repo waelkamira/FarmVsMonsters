@@ -86,6 +86,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
 
 export default function MonsterTestArena(props){
  const configHash=props.asset?.monsterProductionProfile?.configHash||"";
- const identity=(props.asset?.id||"monster")+":"+configHash;
+ const sessionId=props.asset?.monsterProductionProfile?.activeTestSession?.id||"";
+ const identity=(props.asset?.id||"monster")+":"+configHash+":"+sessionId;
  return <MonsterTestArenaContent key={identity} {...props}/>;
 }
