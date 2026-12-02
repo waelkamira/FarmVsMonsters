@@ -236,9 +236,13 @@ export default class BattleScene extends Scene {
           for (const event of Object.values(behaviorEvents)) for (const step of event?.steps || []) {
             if (step?.kind !== "sound") continue;
             for (const sound of step.sounds || []) {
-              if (!sound?.assetId || !sound.key?.startsWith("studio-monster-sound-") || typeof sound.path !== "string" || !sound.path.startsWith("/assets/audio/") || sound.path.includes("..") || queuedMonsterAudio.has(sound.key)) continue;
+              const soundPath = sound?.previewUrl || sound?.path;
+              const validSoundPath = typeof soundPath === "string" &&
+                (soundPath.startsWith("/assets/audio/") || soundPath.startsWith("/api/studio/assets?preview=")) &&
+                !soundPath.includes("..");
+              if (!sound?.assetId || !sound.key?.startsWith("studio-monster-sound-") || !validSoundPath || queuedMonsterAudio.has(sound.key)) continue;
               queuedMonsterAudio.add(sound.key);
-              this.load.audio(sound.key, sound.path);
+              this.load.audio(sound.key, soundPath);
             }
           }
           const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
