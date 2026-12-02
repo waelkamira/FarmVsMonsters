@@ -245,6 +245,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /command === "walk"\) \{ resetMovementTestPosition\(\); monster\.jumpCooldown = 10000; monster\.testArenaRunRequested = false; monster\.speed = walkSpeed/);
   assert.match(battle, /command === "run"\) \{ resetMovementTestPosition\(\); monster\.jumpCooldown = 10000; monster\.speed = runSpeed/);
   assert.match(battle, /const runThreshold = Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
+  assert.match(battle, /if \(command !== "run"\) monster\.testArenaRunRequested = false/);
   assert.match(battle, /const walkSpeed = Math\.max\(1, Math\.min\(baseSpeed, runThreshold \* 0\.5\)\)/);
   assert.match(battle, /const runSpeed = Math\.max\(baseSpeed \* 1\.5, runThreshold \* 1\.25\)/);
   assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
