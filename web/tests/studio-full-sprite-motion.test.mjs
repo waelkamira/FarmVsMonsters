@@ -74,3 +74,6 @@ test("state-specific tuning overrides shared motion defaults for the active prev
 
 
 test("a disabled individual state returns a neutral pose without disabling other states",()=>{const motion=createFullSpriteMotionController({archetype:"monster"});motion.setState("hurt");const pose=motion.update(50,{enabled:false,motionOverride:{recoil:30,tilt:40}});assert.equal(pose.x,0);assert.equal(pose.rotation,0);assert.equal(pose.sx,1);assert.equal(pose.sy,1);});
+
+
+test("status and landing motion states have dedicated procedural poses instead of falling back to hurt",()=>{const states=["land","burn","freeze","poison","electric-shock","stun-stars","explosion"];for(const state of states){const motion=createFullSpriteMotionController({archetype:"monster"});assert.equal(motion.setState(state),true,state+" must be supported");const pose=motion.update(35,{motionOverride:{duration:500,sway:18,speed:12,intensity:1.2}});assert.equal(pose.state,state);assert.ok(Number.isFinite(pose.x)&&Number.isFinite(pose.y)&&Number.isFinite(pose.rotation));motion.destroy();}});
