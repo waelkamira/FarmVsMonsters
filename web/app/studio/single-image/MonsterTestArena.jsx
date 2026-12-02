@@ -32,8 +32,17 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
    if(data.assetId!==asset.id||data.sessionId!==sessionId)return;
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
    if(data.type==="farm-monster-test-scenario"){
-    setObserved(current=>({...current,[data.scenario]:true}));
-    if(data.scenario==="idle")setMonsterReady(true);
+    const scenario=String(data.scenario||"");
+    if(!required.includes(scenario))return;
+    void (async()=>{
+     try{
+      const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"record-test-scenario",sessionId,scenario})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"تعذر تسجيل سيناريو الاختبار.");
+      setObserved(current=>({...current,[scenario]:true}));
+      if(scenario==="idle")setMonsterReady(true);
+     }catch(error){setMessage(error.message||"تعذر تسجيل سيناريو الاختبار.");}
+    })();
    }
   };
   window.addEventListener("message",listener);
@@ -75,7 +84,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
     <div className="monster-test-toolbar"><b>اختبار السيناريوهات الفعلية</b><button type="button" onClick={restart}>إعادة تشغيل الساحة</button></div>
     <div className="monster-test-actions">{required.map((id,index)=><button type="button" key={id} onClick={()=>send(id)} disabled={readOnly||!monsterReady||Boolean(busy)||AUTO_SCENARIOS.has(id)||required.slice(0,index).some(previous=>observed[previous]!==true)} data-passed={observed[id]===true}>{observed[id]?"✓ ":""}{LABELS[id]||id}{AUTO_SCENARIOS.has(id)?" · تلقائي":""}</button>)}</div>
     <div className="monster-test-progress"><span>{completed} / {required.length} سيناريوهات تم تنفيذها</span><div><i style={{width:(completed/required.length*100)+"%"}}/></div></div>
-    <button type="button" className="monster-test-record" disabled={readOnly||!canRecord||Boolean(busy)} onClick={()=>action("record-test",{results:Object.fromEntries(required.map(id=>[id,observed[id]===true]))})}>{busy==="record-test"?"جارٍ حفظ نتيجة الاختبار…":"تسجيل نتيجة الاختبار الفعلية"}</button>
+    <button type="button" className="monster-test-record" disabled={readOnly||!canRecord||Boolean(busy)} onClick={()=>action("record-test")}>{busy==="record-test"?"جارٍ حفظ نتيجة الاختبار…":"تسجيل نتيجة الاختبار الفعلية"}</button>
     <small>{!iframeReady?"جارٍ تشغيل BattleScene…":!monsterReady?"جارٍ ظهور الوحش داخل الساحة…":canRecord?"اكتملت جميع السيناريوهات ويمكن تسجيل النتيجة.":"نفّذ جميع السيناريوهات المطلوبة؛ بعض الحالات تُسجّل تلقائياً عند حدوثها فعلياً داخل المعركة."}</small>
    </div>
   </>}
