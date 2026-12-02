@@ -45,6 +45,15 @@ test("catalog entries get a normalized behavior so old monsters without one stil
 });
 
 
+test("monster catalog preloads every referenced authored attack projectile texture", () => {
+  const loader = scene.slice(scene.indexOf("const queueStudioMonsterCatalog"), scene.indexOf("const queueStudioCatalog"));
+  assert.ok(loader.includes("entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || []"));
+  assert.ok(loader.includes('attack?.kind !== "projectile" || attack.enabled === false'));
+  assert.ok(loader.includes('projectile.key !== "studio-monster-projectile-" + projectile.assetId'));
+  assert.ok(loader.includes('projectile.path.startsWith("/assets/projectiles/monsters/")'));
+  assert.ok(loader.includes("this.load.image(projectile.key, projectile.path)"));
+});
+
 test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {
   assert.ok(scene.includes("const authoredMotion=monster.eventMotion"));
   assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
