@@ -10,6 +10,10 @@ const STATUS_ALIASES = Object.freeze({
 
 const STATUS_IDS = new Set(["burn", "freeze", "electric-shock", "poison", "explosion", "stun-stars"]);
 
+export function resolveSingleImageMonsterMotionState(visualState) {
+  return visualState === "hit" ? "hurt" : visualState;
+}
+
 export function resolveSingleImageMonsterStatus(effectIds) {
   const incoming = Array.isArray(effectIds) ? effectIds : [];
   const firstRecognized = incoming.find((id) =>

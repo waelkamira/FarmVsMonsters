@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   resolveSingleImageMonsterJumpRandomRanges,
+  resolveSingleImageMonsterMotionState,
   resolveSingleImageMonsterStatus,
   resolveSingleImageMonsterVisualState
 } from "../game/studio/singleImageMonsterRuntime.mjs";
@@ -100,4 +101,12 @@ test("monster jump random ranges preserve valid authored bounds and repair inval
     durationMinMs: 480, durationMaxMs: 640,
     cooldownMinMs: 1800, cooldownMaxMs: 3000
   });
+});
+
+
+test("routes each visual status to its dedicated full-sprite motion state", () => {
+  for (const state of ["burn", "freeze", "electric-shock", "poison", "stun-stars", "explosion", "land", "death", "spawn", "attack", "walk", "run", "jump"]) {
+    assert.equal(resolveSingleImageMonsterMotionState(state), state);
+  }
+  assert.equal(resolveSingleImageMonsterMotionState("hit"), "hurt");
 });
