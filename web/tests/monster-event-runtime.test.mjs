@@ -258,3 +258,15 @@ test("higher-priority authored sound interrupts the lower-priority sound executo
 
 
 test("motion timeline accepts safe custom state IDs and rejects invalid identifiers",()=>{const accepted=normalizeMonsterBehavior({events:{attack:{steps:[{kind:"motion",state:"acid-burn",atMs:0}]}}});assert.equal(accepted.valid,true,accepted.errors.join("|"));assert.equal(accepted.behavior.events.attack.steps[0].state,"acid-burn");const rejected=normalizeMonsterBehavior({events:{attack:{steps:[{kind:"motion",state:"Acid Burn",atMs:0}]}}});assert.equal(rejected.valid,false);assert.ok(rejected.errors.some(error=>error.includes("حالة الحركة غير صالحة")));});
+
+
+test("uploaded Studio audio preview paths are accepted while unsafe preview URLs are rejected",()=>{
+  const accepted=normalizeMonsterBehavior({events:{attack:{steps:[{kind:"sound",atMs:0,sounds:[{key:"studio-monster-sound-acid-roar",assetId:"acid-roar",path:"/api/studio/assets?preview=acid-roar"}]}]}}});
+  assert.equal(accepted.valid,true,accepted.errors.join("|"));
+  assert.equal(accepted.behavior.events.attack.steps[0].sounds[0].path,"/api/studio/assets?preview=acid-roar");
+  for(const path of ["/api/studio/assets?preview=..%2Fsecret","/api/studio/assets?preview=acid-roar&download=1","/api/studio/assets?preview=acid/roar"]) {
+    const rejected=normalizeMonsterBehavior({events:{attack:{steps:[{kind:"sound",atMs:0,sounds:[{key:"studio-monster-sound-acid-roar",path}]}]}}});
+    assert.equal(rejected.valid,false,path);
+    assert.ok(rejected.errors.some(error=>error.includes("مسار الصوت غير آمن")),path);
+  }
+});
