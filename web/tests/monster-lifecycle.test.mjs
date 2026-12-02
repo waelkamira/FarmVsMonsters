@@ -307,9 +307,9 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
   assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
   assert.match(battle, /resolveSingleImageMonsterAuthoredMotion\(\{eventMotion:monster\.eventMotion,resolvedVisualState,statusHasPriority,alive:monster\.alive,now\}\)/);
-  assert.match(battle, /const jumpEventEnabled = jumpEvent\?\.enabled !== false && Array\.isArray\(jumpEvent\?\.steps\) && jumpEvent\.steps\.length > 0/);
+  assert.match(battle, /const jumpEventEnabled = jumpEvent\?\.enabled !== false && Array\.isArray\(jumpEvent\?\.steps\) && jumpEvent\.steps\.some\(\(step\) => step\?\.kind === "motion" && step\?\.state === "jump"\)/);
   assert.match(battle, /fxProfile: monster\?\.studioMonster\?\.fxProfile \|\| null/);
-  assert.match(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
+  assert.match(battle, /singleImageProfile\.enabled !== false && \(singleImageProfile\.jump === true \|\| jumpEventEnabled\)/);
     assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
 
