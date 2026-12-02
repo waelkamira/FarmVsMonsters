@@ -3461,10 +3461,13 @@ export default class BattleScene extends Scene {
       const binding = resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
       if (binding.id === "freeze") {
-        this.freezeMonster(monster);
-        if (monster.freezeStage >= 5) monster.freezeFullHoldMs = binding.durationMs;
+        if ((Number(monster.freezeStage) || 0) < 5) {
+          monster.freezeStage = 4;
+          this.freezeMonster(monster);
+        }
+        monster.freezeFullHoldMs = binding.durationMs;
+        monster.freezeRecoveryMs = 0;
         this.emitMonsterEvent(monster, "status-freeze", { effectId });
-        continue;
       }
       active[binding.id] = {
         id: binding.id, sourceEffectId: effectId, stateId: binding.stateId,
