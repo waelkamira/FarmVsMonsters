@@ -262,10 +262,13 @@ export default class BattleScene extends Scene {
             clearStudioTexture(attachmentKey);
             this.load.image(attachmentKey, attachment.path);
           }
-          if (entry.combat?.projectile?.path && (entry.combat.projectile.path.startsWith("/assets/") || entry.combat.projectile.path.startsWith("/api/studio/assets?preview="))) {
+          const combatProjectilePath = entry.combat?.projectile?.previewUrl || entry.combat?.projectile?.path;
+          if (typeof combatProjectilePath === "string" &&
+              (combatProjectilePath.startsWith("/assets/") || combatProjectilePath.startsWith("/api/studio/assets?preview=")) &&
+              !combatProjectilePath.includes("..")) {
             const projectileKey = "studio-projectile-" + variant + "-" + entry.id;
             clearStudioTexture(projectileKey);
-            this.load.image(projectileKey, entry.combat.projectile.path);
+            this.load.image(projectileKey, combatProjectilePath);
           }
           queueRigPartTextures(entry, variant);
           queueCharacterStateTextures(entry, variant, "monster");
