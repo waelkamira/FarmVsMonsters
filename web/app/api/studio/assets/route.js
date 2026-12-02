@@ -232,11 +232,18 @@ async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
 function addMonsterAttackProjectilePreviewUrls(asset,github=getStudioStorageDriver()==="github"){
  if(asset?.type!=="monster")return asset;
- const withPreviews=behavior=>behavior&&typeof behavior==="object"?{...behavior,attacks:Array.isArray(behavior.attacks)?behavior.attacks.map(attack=>{
-  const projectile=attack?.projectile;
-  if(typeof projectile?.path!=="string")return attack;
-  return {...attack,projectile:{...projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(projectile.path):projectile.path}};
- }):behavior.attacks}:behavior;
+ const withPreviews=behavior=>behavior&&typeof behavior==="object"?{
+  ...behavior,
+  attacks:Array.isArray(behavior.attacks)?behavior.attacks.map(attack=>{
+   const projectile=attack?.projectile;
+   if(typeof projectile?.path!=="string")return attack;
+   return {...attack,projectile:{...projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(projectile.path):projectile.path}};
+  }):behavior.attacks,
+  events:behavior.events&&typeof behavior.events==="object"?Object.fromEntries(Object.entries(behavior.events).map(([eventId,event])=>[eventId,{
+   ...event,
+   steps:Array.isArray(event?.steps)?event.steps.map(step=>step?.kind==="sound"&&Array.isArray(step.sounds)?{...step,sounds:step.sounds.map(sound=>typeof sound?.path==="string"?{...sound,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(sound.path):sound.path}:sound)}:step):event.steps
+  }])):behavior.events
+ }:behavior;
  const profile=asset.monsterProductionProfile;
  return {...asset,
   ...(profile?.behavior?{monsterProductionProfile:{...profile,behavior:withPreviews(profile.behavior)}}:{}),
