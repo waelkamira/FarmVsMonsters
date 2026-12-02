@@ -409,3 +409,16 @@ test("authored attack events and motion overrides require an attack arena scenar
   });
   assert.equal(disabledAttack.includes("attack"), false);
 });
+
+test("readiness requires an attack scenario when runtime falls back to its primary melee attack", () => {
+  for (const monsterBehavior of [{ events: {} }, { attacks: [], events: {} }]) {
+    const required = getRequiredMonsterTestScenarios({ singleImageProfile: { jump: false }, monsterBehavior });
+    assert.ok(required.includes("attack"));
+  }
+  const explicitlyDisabled = getRequiredMonsterTestScenarios({
+    singleImageProfile: { jump: false },
+    monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: false }], events: {} }
+  });
+  assert.equal(explicitlyDisabled.includes("attack"), false);
+});
+
