@@ -2417,6 +2417,14 @@ export default class BattleScene extends Scene {
     });
     this.input.on("pointerdown", (pointer) => {
       this.resumeGameAudio();
+      if (this.battleMenuSuppressPointer) {
+        this.battleMenuSuppressPointer = false;
+        return;
+      }
+      if (this.battleMenuOpen) {
+        this.closeBattleMenu();
+        return;
+      }
       if (this.collectingEnergyToken) {
         this.collectingEnergyToken = false;
         return;
