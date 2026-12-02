@@ -1015,3 +1015,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Full CI is pending for this follow-up commit.
 
 - Follow-up commit 89a0ab06edfe8732836009acf51f46786580b60c corrected the remaining slider resume assertion and clarified the helper's initialization contract. A fresh workflow run is still required before validation is complete.
+
+
+## 2026-12-02 — Shared audio controls CI verification
+
+- GitHub Actions run 46808673716 validated the shared audio-control implementation and corrected regression tests at code commit 89a0ab06edfe8732836009acf51f46786580b60c.
+- Result: 177/177 gameplay tests passed; ESLint completed with 0 errors and 14 existing warnings; Next.js production build compiled successfully and generated all 18 static pages.
+- The branch's Vercel status still reports build-rate-limit. This is a hosting quota status, separate from the successful GitHub Actions production build.
+- Chrome playback and pause/resume audio behavior remain unverified in a live browser and are not claimed as complete.
