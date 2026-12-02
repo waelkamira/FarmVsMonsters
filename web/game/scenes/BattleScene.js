@@ -25,7 +25,7 @@ import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
-import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -4156,7 +4156,7 @@ export default class BattleScene extends Scene {
       if(asset.textureKey&&this.textures.exists(asset.textureKey))sprite.setTexture(asset.textureKey);
       sprite.setData("studioAnimationState","");
     }
-    const motionState=visualState==="freeze"?"idle":visualState==="hit"||visualState==="burn"||visualState==="electric-shock"||visualState==="poison"||visualState==="stun-stars"||visualState==="explosion"?"hurt":visualState;
+    const motionState=resolveSingleImageMonsterMotionState(visualState);
     const previousState=monster.singleImageMotion.controller.state;
     if(motionState==="attack"&&previousState!=="attack")monster.singleImageMotion.attackElapsed=0;
     else if(motionState==="attack")monster.singleImageMotion.attackElapsed+=Math.max(0,Number(deltaMs)||0)*profile.speed;
