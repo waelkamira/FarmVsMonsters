@@ -411,7 +411,7 @@ export default class BattleScene extends Scene {
           target.view.setPosition(targetPoint.x, targetPoint.y);
           const configuredAttack = (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.kind === "projectile" && attack.enabled !== false) || (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.id === "primary" && attack.enabled !== false);
           const rangedAttack = (monster.studioMonster?.combat?.mode === "projectile" && monster.studioMonster?.combat?.projectile?.path) || (configuredAttack?.kind === "projectile" && (configuredAttack.projectile?.key || monster.studioMonster?.combat?.projectile?.path));
-          const attackRange = Math.max(24, Number(configuredAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
+          const attackRange = Math.max(24, Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
           const biteReach = Math.max(24, Number(monster.combatProfile?.biteReach) || 92);
           monster.localX = target.localX + (rangedAttack ? attackRange - 12 : biteReach + 8);
           const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
