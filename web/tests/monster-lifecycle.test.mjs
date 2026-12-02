@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import {
   MONSTER_STAGES, REQUIRED_TEST_SCENARIOS, MonsterLifecycleError, legacyStatusForStage,
   migrateLegacyStatusToStage, canTransition, computeMonsterConfigHash, createMonsterLifecycle,
-  createTestRecord, isTestRecordValidFor, transitionMonsterStage, applyConfigChange, attachTestRecord, getRequiredMonsterTestScenarios
+  createTestRecord, isTestRecordValidFor, transitionMonsterStage, applyConfigChange, attachTestRecord, getRequiredMonsterTestScenarios, createMonsterProductionConfig
 } from "../game/studio/monsterLifecycle.mjs";
+import { resolveStudioReleaseAsset } from "../game/studio/releaseLifecycle.mjs";
 
 const config = { motion: { idle: { speed: 1 } }, sounds: [] };
 const allPass = Object.fromEntries(REQUIRED_TEST_SCENARIOS.map((id) => [id, true]));
@@ -317,4 +318,38 @@ test("arena readiness is built from server-recorded scenario observations, never
   assert.match(arena, /operation:"record-test-scenario",sessionId,scenario/);
   assert.match(arena, /onClick=\{\(\)=>action\("record-test"\)\}/);
   assert.equal(arena.includes("results:Object.fromEntries(required.map"), false);
+});
+
+test("a monster passing test with the canonical production config remains publishable after merge", () => {
+  const behavior = {
+    attacks: [{ id: "primary", kind: "melee", enabled: true }],
+    events: { idle: { enabled: true, steps: [{ id: "idle-motion", kind: "motion", state: "idle", atMs: 0 }] } }
+  };
+  const asset = {
+    id: "cave-scout", type: "monster", status: "approved",
+    path: "/assets/monsters/cave-scout.png",
+    singleImageProfile: { enabled: true, jump: false },
+    monsterProfile: { baseArchetype: "standard" },
+    combat: { mode: "melee", hp: 120, damage: 20 },
+    monsterBehavior: behavior,
+    stateAnimations: { idle: { path: "/assets/monsters/cave-scout-idle.png" } },
+    fxProfile: { version: 1, profile: { move: { enabled: true } } },
+    effects: ["leaf-burst"],
+    effectAnchors: { hit: { x: 0.5, y: 0.5 } },
+    projectileImpactAnchor: { x: 0.5, y: 0.5 },
+    flipX: true,
+    releaseRequest: { number: 777, operation: "publish" }
+  };
+  const config = createMonsterProductionConfig(asset);
+  const required = getRequiredMonsterTestScenarios(config);
+  const record = createTestRecord({ config, results: Object.fromEntries(required.map((id) => [id, true])) });
+  asset.monsterProductionProfile = {
+    version: 3, behavior,
+    configHash: computeMonsterConfigHash(config),
+    lifecycle: { version: 1, stage: "ready-to-publish", testRecord: record }
+  };
+  const released = resolveStudioReleaseAsset(asset, { merged: true, mergedAt: "2026-12-02T03:20:00.000Z" });
+  assert.equal(released.status, "published");
+  assert.equal(released.productionReleaseBlocked, false);
+  assert.equal(released.monsterProductionProfile.lifecycle.stage, "published");
 });
