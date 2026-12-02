@@ -30,8 +30,8 @@ const MOTION_STATE_UI={
 };
 const motionDefaults=getFullSpriteMotionDefaults("monster");
 function motionEditorFor(state){return MOTION_STATE_UI[state]||{motion:"hurt",toggle:"hurt",label:STATUS_LABELS[state]||state,fields:MOTION_STATE_UI.hit.fields};}
-function StateMotionControls({state,profile,onToggle,onChange}){
- const config=motionEditorFor(state),defaults=motionDefaults[config.motion]||motionDefaults.idle,overrides=profile.stateMotionOverrides?.[state]||profile.motionOverrides?.[config.motion]||{};
+function StateMotionControls({state,profile,stateDefinitions,onToggle,onChange}){
+ const baseConfig=motionEditorFor(state),config={...baseConfig,label:stateDefinitions.find(item=>item.id===state)?.label||baseConfig.label},defaults=motionDefaults[config.motion]||motionDefaults.idle,overrides=profile.stateMotionOverrides?.[state]||profile.motionOverrides?.[config.motion]||{};
  return <section className="single-card single-state-controls" aria-live="polite">
   <div className="single-section-head"><div><small>LIVE STATE CONTROLS</small><h3>إعدادات حالة: {config.label}</h3></div><span>تتغير حسب وضع المعاينة</span></div>
   <p className="single-note">هذه الإعدادات تخص الحالة المحددة فقط، وتحفظ مع الوحش وتُستخدم في معاينة الاستديو ومحرك المعركة.</p>
