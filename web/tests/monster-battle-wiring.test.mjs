@@ -164,3 +164,8 @@ test("Single Image event editor exposes linked FX Studio channels alongside the 
   }
   assert.ok(editor.includes("effectId:action.effectId||action.channel"));
 });
+
+test("real BattleScene test arena positions authored projectile attacks using the normalized range", () => {
+  assert.ok(scene.includes("Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range)"));
+});
+\n
