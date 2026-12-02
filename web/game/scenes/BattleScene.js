@@ -400,7 +400,7 @@ export default class BattleScene extends Scene {
         if (command === "idle") { resetMovementTestPosition(); monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
         else if (command === "walk") { resetMovementTestPosition(); monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
         else if (command === "run") { resetMovementTestPosition(); monster.speed = runSpeed; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
-        else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.jumpCooldown = 0; monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
+        else if (command === "jump" && isSingleImageMonsterJumpEnabled(monster.studioMonster?.singleImageProfile)) { resetMovementTestPosition(); monster.jumpCooldown = 0; monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
         else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
           resetMovementTestPosition(); monster.testArenaSuppressAttacks = false;
           const target = this.testArenaTarget;
@@ -1756,6 +1756,8 @@ export default class BattleScene extends Scene {
       },
       setMotion: (monster, action) => {
         if (!monster || !monster.view?.active || (!monster.alive && action.state !== "death")) return false;
+        if (action.state === "jump" && monster.studioMonster?.singleImageProfile &&
+            !isSingleImageMonsterJumpEnabled(monster.studioMonster.singleImageProfile)) return false;
         const durationMs = Math.max(80, Math.min(10000, Number(action.durationMs) || 900));
         monster.eventMotion = { state: action.state, override: action.override, until: (Number(this.time?.now) || 0) + durationMs };
         return true;
@@ -4190,7 +4192,7 @@ export default class BattleScene extends Scene {
       monster.lastMonsterMovementState = resolvedVisualState;
     }
     const statusHasPriority=["hit","burn","freeze","electric-shock","poison","stun-stars","explosion","death"].includes(resolvedVisualState);
-    const authoredMotion=resolveSingleImageMonsterAuthoredMotion({eventMotion:monster.eventMotion,resolvedVisualState,statusHasPriority,alive:monster.alive,now});
+    const authoredMotion=resolveSingleImageMonsterAuthoredMotion({eventMotion:monster.eventMotion,resolvedVisualState,statusHasPriority,alive:monster.alive,now,jumpEnabled:isSingleImageMonsterJumpEnabled(profile)});
     if(monster.eventMotion&&!authoredMotion&&now>=monster.eventMotion.until)monster.eventMotion=null;
     const visualState=authoredMotion?.state||resolvedVisualState;
     if (visualState === "run" || visualState === "jump") this.recordStudioMonsterTestScenario(monster, visualState);
