@@ -3711,7 +3711,7 @@ export default class BattleScene extends Scene {
     for (const effectId of effectIds) {
       const binding = resolveMonsterStatusEffect(monster?.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
-      const effect = getEffect(binding.stateId) || getEffect(binding.id);
+      const effect = getEffect(binding.visualEffectId) || getEffect(binding.stateId) || getEffect(binding.id);
       if (!effect || effect.trigger !== "hit") continue;
       const visual = binding.visual || {};
       this.effectDirector.play(effect, {
