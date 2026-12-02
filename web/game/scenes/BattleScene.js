@@ -4727,7 +4727,7 @@ export default class BattleScene extends Scene {
 
   fireMonsterLoadoutProjectile(monster, target, authoredProjectile = null) {
     const asset = monster?.studioMonster;
-    const projectileConfig = { ...(normalizeStudioMonsterProjectile(asset)||{}), ...(authoredProjectile?.settings || {}) };
+    const projectileConfig = { ...(normalizeStudioMonsterProjectile(asset)||{}), ...(authoredProjectile || {}), ...(authoredProjectile?.settings || {}) };
     const attachment = asset?.fxProfile?.profile?.projectileAttachment;
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
