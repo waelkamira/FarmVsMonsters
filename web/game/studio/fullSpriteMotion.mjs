@@ -62,7 +62,7 @@ export function createFullSpriteMotionController(options={}) {
       const breath=(Number(p.breath)||0)*intensity;
       y-=Math.abs(wave)*((Number(p.bob)||0)*100)*intensity;
       sx+=breath*wave;sy-=breath*wave;
-      rotation+=Math.sin(phase*(Number(p.speed)||1)*TAU*.5)*(Number(p.sway)||0)*intensity;
+      rotation+=Math.sin(phase*(Number(p.speed??(isMonster?0:1)))*TAU*.5)*(Number(p.sway)||0)*intensity;
     } else if(moving&&profile.locomotion){
       const rate=(Number(p.speed??(isMonster?0:6)))*profile.speed*Math.max(0,intensity);
       const wave=Math.sin(phase*rate);
@@ -79,14 +79,14 @@ export function createFullSpriteMotionController(options={}) {
       const lean=Number(p.lean??(isMonster?0:9));
       rotation+=mix(-lean,lean,windEase)*(t<windup?1:0)+(1-recoverEase)*lean*.45;
       x+=mix(isMonster?0:-3,Number(p.recoil??(isMonster?0:7)),hit)*intensity;
-      sx+=((Number(p.squashX??(isMonster?0:.16)))*hit-(Number(p.squashX)||.16)*.35*windEase)*intensity;
+      sx+=((Number(p.squashX??(isMonster?0:.16)))*hit-(Number(p.squashX??(isMonster?0:.16)))*.35*windEase)*intensity;
       sy-=((Number(p.squashY??(isMonster?0:.16)))*hit-(Number(p.squashY??(isMonster?0:.16)))*.25*windEase)*intensity;
     } else if(state==="hurt"&&profile.hurt){
       const decay=1-EASE(t);
       x+=(Number(p.recoil??(isMonster?0:6)))*decay*intensity;
       rotation+=(Number(p.tilt??(isMonster?0:8)))*decay*intensity;
       sx+=(Number(p.squashX??(isMonster?0:.13)))*pulse(t)*intensity;
-      sy-=(Number(p.squashY)||.16)*pulse(t)*intensity;
+      sy-=(Number(p.squashY??(isMonster?0:.16)))*pulse(t)*intensity;
     } else if(state==="death"&&profile.death){
       const fall=EASE(t);
       rotation+=(Number(p.fall??(isMonster?0:75)))*fall;
@@ -119,10 +119,10 @@ export function createFullSpriteMotionController(options={}) {
     } else if(state==="electric-shock") {
       const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
       x+=wave*(Number(p.sway??0))*.22*intensity;
-      rotation+=wave*(Number(p.sway)||24)*.35*intensity;
+      rotation+=wave*(Number(p.sway??0))*.35*intensity;
       
     } else if(state==="stun-stars") {
-      const wave=Math.sin(phase*(Number(p.speed)||5)*TAU);
+      const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
       rotation+=wave*(Number(p.sway??0))*.2*intensity;
       y-=Math.abs(wave)*(Number(p.bob??0))*30*intensity;
     } else if(state==="explosion") {
