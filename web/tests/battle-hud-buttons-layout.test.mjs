@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BATTLE_HUD_BUTTONS, BATTLE_HUD_BUTTON_X, BATTLE_HUD_TOUCH_TARGET_SIZE, layoutBattleHudButtons } from "../game/scenes/BattleHudButtons.js";
 
-test("every battle action button occupies one vertical column on the right", () => {
-  assert.equal(BATTLE_HUD_BUTTON_X, 1080);
+test("battle actions are consolidated behind one top-right menu button", () => {
+  assert.equal(BATTLE_HUD_BUTTON_X, 1060);
   assert.equal(BATTLE_HUD_BUTTONS.length, 9);
   assert.equal(BATTLE_HUD_TOUCH_TARGET_SIZE, 76);
   assert.deepEqual(BATTLE_HUD_BUTTONS.map(({ y }) => y), [52, 124, 196, 268, 340, 412, 484, 556, 628]);
@@ -16,28 +16,24 @@ test("every battle action button occupies one vertical column on the right", () 
   assert.equal(new Set(keys).size, keys.length, "each action must appear exactly once");
 });
 
-test("the layout positions all existing controls and moves the audio menu inward", () => {
-  const positioned = [];
+test("the layout hides every legacy action button and exposes only the Menu control", () => {
   const makeControl = () => ({
-    active: true,
+    active: true, visible: true,
     setPosition(x, y) { this.x = x; this.y = y; return this; },
-    setDepth(depth) { this.depth = depth; return this; }
+    setDepth(depth) { this.depth = depth; return this; },
+    setVisible(value) { this.visible = value; return this; },
+    disableInteractive() { this.interactive = false; return this; }
   });
   const scene = Object.fromEntries(BATTLE_HUD_BUTTONS.map(({ key }) => [key, makeControl()]));
+  scene.battleMenuControl = makeControl();
   scene.audioMenu = makeControl();
-
   const result = layoutBattleHudButtons(scene);
-
-  assert.equal(result.length, BATTLE_HUD_BUTTONS.length);
-  for (const { key, y } of BATTLE_HUD_BUTTONS) {
-    assert.equal(scene[key].x, 1080);
-    assert.equal(scene[key].y, y);
-    assert.equal(scene[key].depth, 72);
-  }
-  assert.deepEqual([scene.audioMenu.x, scene.audioMenu.y], [930, 350]);
-  assert.deepEqual(scene.audioMenuBounds, { left: 800, right: 1060, top: 230, bottom: 470 });
-  assert.deepEqual(scene.audioButtonBounds, { left: 1042, right: 1120, top: 230, bottom: 306 });
+  assert.deepEqual(result, ["battleMenuControl"]);
+  for (const { key } of BATTLE_HUD_BUTTONS) assert.equal(scene[key].visible, false, key);
+  assert.deepEqual([scene.battleMenuControl.x, scene.battleMenuControl.y, scene.battleMenuControl.depth], [1060, 28, 82]);
+  assert.deepEqual(scene.audioMenuBounds, { left: 770, right: 1080, top: 190, bottom: 480 });
 });
+
 
 test("layout tolerates controls that are not present yet", () => {
   const scene = {};
