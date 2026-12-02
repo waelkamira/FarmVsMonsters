@@ -216,7 +216,10 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
       if (parent) { context.strokeStyle = "rgba(120,200,255,.5)"; context.beginPath(); context.moveTo(origin.x + parent.x * zoom, origin.y + parent.y * zoom); context.lineTo(origin.x + t.x * zoom, origin.y + t.y * zoom); context.stroke(); }
       context.fillStyle = bone.id === selectedBone ? "#ffd24a" : "rgba(120,200,255,.9)";
       context.beginPath(); context.arc(origin.x + t.x * zoom, origin.y + t.y * zoom, bone.id === selectedBone ? 5 : 3, 0, Math.PI * 2); context.fill();    }
-    // selected part outline    const selected = Rig.getBone(draft, selectedBone); const size = bonePartSizes[selectedBone]; const st = pose.bones[selectedBone];
+    // selected part outline
+    const selected = Rig.getBone(draft, selectedBone);
+    const size = bonePartSizes[selectedBone];
+    const st = pose.bones[selectedBone];
     if (selected?.part && size && st) {
       context.save();
       context.translate(origin.x + st.x * zoom, origin.y + st.y * zoom); context.rotate(st.rotation * Math.PI / 180); context.scale(st.scaleX * zoom, st.scaleY * zoom);
