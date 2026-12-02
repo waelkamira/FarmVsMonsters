@@ -102,8 +102,17 @@ class Fx{
     const addAngle=(value)=>{if(typeof value==="number")return value+visualRotation;if(Array.isArray(value))return value.map(addAngle);if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,addAngle(item)]));return value;};
     const particleConfig=(config)=>{const out={...config};for(const key of ["scale","scaleX","scaleY","speed","speedX","speedY"])if(out[key]!==undefined)out[key]=tune(out[key],key.startsWith("scale")?visualScale:visualSpeed);if(out.alpha!==undefined)out.alpha=tune(out.alpha,visualAlpha);for(const key of ["angle","rotate"])if(out[key]!==undefined)out[key]=addAngle(out[key]);if(typeof out.quantity==="number")out.quantity=Math.max(1,Math.round(out.quantity*visualIntensity));return out;};
     e.add=o=>(e.c.push(o),o);
-    const mapTweenConfig=(config)=>{if(config.targets!==sp||!this.o.targetSprite?.active)return config;const mapped={...config,targets:this.o.targetSprite};if(Number.isFinite(config.x))mapped.x=this.o.targetSprite.x+(config.x-sp.x);if(Number.isFinite(config.y))mapped.y=this.o.targetSprite.y+(config.y-sp.y);return mapped;};
-    e.tw=c=>{const mapped=mapTweenConfig(c);return e.add(s.tweens.add({...mapped,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));};
+    e.tw=c=>{
+      if(c.targets!==sp)return e.add(s.tweens.add({...c,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));
+      const target=this.o.targetSprite?.active?this.o.targetSprite:sp,startX=target.x,startY=target.y,mapped={...c,targets:target};
+      if(Number.isFinite(c.x))mapped.x=target.x+(c.x-sp.x);
+      if(Number.isFinite(c.y))mapped.y=target.y+(c.y-sp.y);
+      const onComplete=c.onComplete;
+      let returnTween=null;
+      mapped.onComplete=(tween,targets)=>{if(target.active)returnTween=s.tweens.add({targets:target,x:startX,y:startY,duration:180,ease:"Cubic.out"});onComplete?.(tween,targets);};
+      const tween=s.tweens.add({...mapped,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)});
+      return e.add(()=>{tween.remove();returnTween?.remove?.();if(target.active){target.x=startX;target.y=startY;}});
+    };
     e.cnt=c=>e.add(s.tweens.addCounter({...c,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));
     e.at=(ms,fn)=>e.add(s.time.delayedCall(Math.max(1,ms/visualSpeed),fn));e.loop=(ms,fn)=>e.add(s.time.addEvent({delay:Math.max(1,ms/visualSpeed),loop:true,callback:fn}));
     e.gfx=()=>e.add(s.add.graphics().setDepth(sp.depth+3));
