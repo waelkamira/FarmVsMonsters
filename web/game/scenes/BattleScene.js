@@ -3764,9 +3764,12 @@ export default class BattleScene extends Scene {
     fx.targetSprite = sprite;
     const dispose = fx.destroy.bind(fx);
     let disposed = false;
+    const onSpriteDestroy = () => fx.destroy();
+    sprite.once("destroy", onSpriteDestroy);
     fx.destroy = () => {
       if (disposed) return;
       disposed = true;
+      sprite.off("destroy", onSpriteDestroy);
       this.events.off("update", syncProxy);
       if (proxy.active) {
         proxy.removeAllListeners?.("destroy");
