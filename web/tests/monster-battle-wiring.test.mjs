@@ -206,3 +206,6 @@ test("single-image jump checkbox remains authoritative over authored event timel
   assert.ok(scene.includes('action.state === "jump" && monster.studioMonster?.singleImageProfile'));
   assert.ok(scene.includes('command === "jump" && isSingleImageMonsterJumpEnabled(monster.studioMonster?.singleImageProfile)'));
 });
+
+
+test("Single Image facing direction control is prominently visible above the preview",()=>{\n  const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");\n  const css=readFileSync(new URL("../app/studio/single-image/single-image.css",import.meta.url),"utf8");\n  assert.ok(page.includes("single-facing-toolbar"));\n  assert.ok(page.includes("single-facing-action"));\n  assert.ok(page.includes("عكس اتجاه الوحش"));\n  assert.ok(page.includes("onClick={onFlip}"));\n  assert.ok(!page.includes("sim-flip-toggle"));\n  assert.ok(css.includes(".single-facing-action{"));\n});\n
