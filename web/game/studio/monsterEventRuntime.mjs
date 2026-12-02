@@ -23,6 +23,11 @@ export const MAX_EVENT_DURATION_MS = 10000;
 export const MAX_SOUNDS_PER_STEP = 6;
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function getFirstEnabledProjectileAttackId(attacks) {
+  if (!Array.isArray(attacks)) return null;
+  return attacks.find((attack) => attack?.kind === "projectile" && attack.enabled !== false && typeof attack.id === "string" && ID_PATTERN.test(attack.id))?.id || null;
+}
 const num = (value, min, max, fallback) => {
   const n = Number(value ?? fallback);
   if (!Number.isFinite(n)) return fallback;
