@@ -47,7 +47,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   };
   window.addEventListener("message",listener);
   return()=>window.removeEventListener("message",listener);
- },[asset?.id,configHash,frameKey,sessionId]);
+ },[asset?.id,configHash,frameKey,sessionId,required]);
 
  async function action(operation,extra={}){
   if(readOnly){setMessage("وضع المستودع البعيد للقراءة فقط؛ نفّذ الاختبار من بيئة التطوير المحلية.");return;}
