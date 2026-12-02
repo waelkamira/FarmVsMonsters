@@ -1,4 +1,4 @@
-import { transitionMonsterStage, isTestRecordValidFor } from "./monsterLifecycle.mjs";
+import { transitionMonsterStage, isTestRecordValidFor, createMonsterProductionConfig } from "./monsterLifecycle.mjs";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SUFFIX = /^[a-f0-9]{8}$/;
 
@@ -19,15 +19,7 @@ function publishMonsterLifecycle(asset, timestamp) {
   const production = asset.monsterProductionProfile;
   const lifecycle = production?.lifecycle;
   if (lifecycle?.stage !== "ready-to-publish") return asset;
-  const config = {
-    path: asset.path,
-    singleImageProfile: asset.singleImageProfile || null,
-    monsterProfile: asset.monsterProfile || null,
-    combat: asset.combat || null,
-    monsterBehavior: production.behavior || asset.monsterBehavior || {},
-    stateAnimations: asset.stateAnimations || {},
-    fxProfile: asset.fxProfile || null
-  };
+  const config = createMonsterProductionConfig(asset);
   if (!isTestRecordValidFor(lifecycle.testRecord, config)) {
     return { ...asset, status: "approved", productionReleaseBlocked: true };
   }

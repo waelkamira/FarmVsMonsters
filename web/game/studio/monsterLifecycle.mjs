@@ -109,6 +109,26 @@ export function canTransition(from, to) {
   return Boolean(TRANSITIONS[from]?.includes(to));
 }
 
+/**
+ * Canonical production configuration shared by save, readiness, test and release paths.
+ * Keep this shape in one place so a passing test remains valid through approval and publish.
+ */
+export function createMonsterProductionConfig(asset = {}) {
+  return {
+    path: asset?.path,
+    singleImageProfile: asset?.singleImageProfile || null,
+    monsterProfile: asset?.monsterProfile || null,
+    combat: asset?.combat || null,
+    monsterBehavior: asset?.monsterProductionProfile?.behavior || asset?.monsterBehavior || {},
+    stateAnimations: asset?.stateAnimations || {},
+    fxProfile: asset?.fxProfile || null,
+    effects: asset?.effects || [],
+    effectAnchors: asset?.effectAnchors || null,
+    projectileImpactAnchor: asset?.projectileImpactAnchor || null,
+    flipX: Boolean(asset?.flipX)
+  };
+}
+
 const KEYS_EXCLUDED_FROM_HASH = new Set(["updatedAt", "lifecycle", "testRecord", "releaseRequest"]);
 
 function canonical(value) {
