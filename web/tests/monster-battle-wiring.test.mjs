@@ -28,6 +28,14 @@ test("hurt, death and attack sounds come from real battle events, legacy sound o
   assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
 });
 
+test("draft monster event sounds are loaded from their Studio preview URLs", () => {
+  const loader = scene.slice(scene.indexOf("const queueStudioMonsterCatalog"), scene.indexOf('this.load.once("filecomplete-json-stage-encounter-config"'));
+  assert.ok(loader.includes("const soundPath = sound?.previewUrl || sound?.path"));
+  assert.ok(loader.includes('soundPath.startsWith("/api/studio/assets?preview=")'));
+  assert.ok(loader.includes("this.load.audio(sound.key, soundPath)"));
+  assert.ok(assetsRoute.includes('previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(sound.path):sound.path'));
+});
+
 test("monster sounds route through playSfx so global mute and volume are respected", () => {
   const host = scene.slice(scene.indexOf("  createMonsterEventHost() {"), scene.indexOf("  playAuthoredSfx("));
   assert.ok(host.includes("this.playAuthoredSfx("));
