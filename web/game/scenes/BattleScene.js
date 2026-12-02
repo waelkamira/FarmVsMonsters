@@ -1261,8 +1261,8 @@ export default class BattleScene extends Scene {
     return Number.isFinite(value) ? PhaserMath.Clamp(value, 0, 100) : fallback;
   }
 
-  applyAudioVolumePreference(key, rawValue) {
-    return applyBattleAudioVolumePreference(this, key, rawValue);
+  applyAudioVolumePreference(key, rawValue, options) {
+    return applyBattleAudioVolumePreference(this, key, rawValue, options);
   }
 
   saveAudioPreferences() {
@@ -1303,24 +1303,15 @@ export default class BattleScene extends Scene {
     }).setOrigin(0.5).setData("localeKey", "TRIBE SOUND");
     this.audioMenu.add([panelGlow, panel, inset, heading]);
 
-    this.musicAudioOption = this.createAudioVolumeSlider(-49, "Music", this.musicVolume, (value) => {
-      this.musicVolume = value;
-      this.musicEnabled = value > 0;
-      if (this.musicEnabled) {
-        this.startBackgroundMusic();
-        this.resumeGameAudio();
-      } else {
-        this.stopBackgroundMusic();
-      }
-    });
-    this.effectsAudioOption = this.createAudioVolumeSlider(17, "Effects", this.effectsVolume, (value) => {
-      this.effectsVolume = value;
-      this.effectsSoundEnabled = value > 0;
-    });
-    this.projectileAudioOption = this.createAudioVolumeSlider(83, "Projectiles", this.projectileVolume, (value) => {
-      this.projectileVolume = value;
-      this.projectileSoundEnabled = value > 0;
-    });
+    this.musicAudioOption = this.createAudioVolumeSlider(-49, "Music", this.musicVolume, (value, persist) => (
+      this.applyAudioVolumePreference("musicVolume", value, { persist })
+    ));
+    this.effectsAudioOption = this.createAudioVolumeSlider(17, "Effects", this.effectsVolume, (value, persist) => (
+      this.applyAudioVolumePreference("effectsVolume", value, { persist })
+    ));
+    this.projectileAudioOption = this.createAudioVolumeSlider(83, "Projectiles", this.projectileVolume, (value, persist) => (
+      this.applyAudioVolumePreference("projectileVolume", value, { persist })
+    ));
     this.audioMenu.add([
       this.musicAudioOption.container,
       this.effectsAudioOption.container,
@@ -1391,9 +1382,11 @@ export default class BattleScene extends Scene {
       knob.setX(knobX);
       fill.width = value * 1.32;
       valueText.setText(value + "%");
-      onChange(value);
+      const applied = onChange(value, persist);
       if (persist) {
-        this.saveAudioPreferences();
+        // The shared preference service persists successful updates. Keep the
+        // old fallback for any future slider callback that does not use it.
+        if (applied !== true) this.saveAudioPreferences();
         this.resumeGameAudio();
       }
     };

@@ -989,3 +989,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Updated PauseScene to read the current BattleScene channel before falling back to browser storage. This preserves repeated volume changes for the current battle even when persistence is unavailable.
 - Added regression coverage for stale storage, live mute precedence, invalid/missing values, and repeated adjustments with blocked storage.
 - Validation for this commit is pending its GitHub Actions run; no Chrome audio playback claim is made.
+
+
+## 2026-12-02 — Unified live audio controls
+
+- Routed the BattleScene music, effects, and projectile sliders through the same applyAudioVolumePreference service already used by PauseScene, removing three separate state-update implementations.
+- The shared service now accepts a non-persisting initialization mode: slider setup synchronizes the live channel and Phaser registry without writing storage, while user changes persist through the existing preference writer exactly once.
+- Kept the audio-context resume step in the slider interaction so unmuting music during an active battle restarts playback after the browser allows it; PauseScene changes still defer playback until battle resume.
+- Added regression coverage for non-persisting initialization, registry synchronization, and all three sliders using the shared service.
+- CI and browser playback verification are pending for this commit.

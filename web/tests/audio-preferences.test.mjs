@@ -23,6 +23,10 @@ function createBattleScene() {
     projectileSoundEnabled: true,
     saves: 0,
     stoppedMusic: 0,
+    registry: {
+      values: {},
+      set(key, value) { this.values[key] = value; }
+    },
     saveAudioPreferences() { this.saves += 1; },
     stopBackgroundMusic() { this.stoppedMusic += 1; }
   };
@@ -135,4 +139,36 @@ test("PauseScene forwards live changes and BattleScene resumes the soundtrack af
     battleScene.indexOf("  bindInput() {")
   );
   assert.match(resume, /this\.resumeGameAudio\(\)/);
+});
+
+
+test("initial slider synchronization updates runtime and registry without persisting", () => {
+  const scene = createBattleScene();
+
+  assert.equal(applyAudioVolumePreference(scene, "effectsVolume", 42, { persist: false }), true);
+  assert.equal(scene.effectsVolume, 42);
+  assert.equal(scene.effectsSoundEnabled, true);
+  assert.equal(scene.registry.values.effectsSoundEnabled, true);
+  assert.equal(scene.saves, 0);
+});
+
+test("all in-battle audio sliders use the shared preference service", () => {
+  const controls = battleScene.slice(
+    battleScene.indexOf("  createAudioControls() {"),
+    battleScene.indexOf("  createAudioVolumeSlider(")
+  );
+  for (const key of ["musicVolume", "effectsVolume", "projectileVolume"]) {
+    assert.ok(
+      controls.includes(`this.applyAudioVolumePreference("${key}", value, { persist })`),
+      `expected ${key} slider to use the shared preference service`
+    );
+  }
+
+  const slider = battleScene.slice(
+    battleScene.indexOf("  createAudioVolumeSlider("),
+    battleScene.indexOf("  openAudioMenu() {")
+  );
+  assert.match(slider, /const applied = onChange\(value, persist\)/);
+  assert.match(slider, /if \(persist && applied !== true\) this\.saveAudioPreferences\(\)/);
+  assert.match(slider, /if \(persist\) this\.resumeGameAudio\(\)/);
 });

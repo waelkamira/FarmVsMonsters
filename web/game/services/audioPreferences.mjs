@@ -39,20 +39,26 @@ export function resolveAudioVolumePreference(scene, key, storedValue, fallback) 
  * channels through its existing preference writer. The scene may be paused:
  * music is re-armed by resumeFromPause() after the audio context resumes.
  */
-export function applyAudioVolumePreference(scene, key, rawValue) {
+export function applyAudioVolumePreference(scene, key, rawValue, options = {}) {
   const enabledFlag = AUDIO_VOLUME_FLAGS[key];
   const volume = normalizeAudioVolume(rawValue);
   if (!scene || !enabledFlag || volume === null || typeof scene.saveAudioPreferences !== "function") {
     return false;
   }
 
+  const persist = options?.persist !== false;
   scene[key] = volume;
   scene[enabledFlag] = volume > 0;
+
+  // Keep the shared Phaser registry in sync even during initial slider setup.
+  if (typeof scene.registry?.set === "function") {
+    scene.registry.set(enabledFlag, volume > 0);
+  }
 
   if (key === "musicVolume" && volume === 0) {
     scene.stopBackgroundMusic?.();
   }
 
-  scene.saveAudioPreferences();
+  if (persist) scene.saveAudioPreferences();
   return true;
 }
