@@ -367,7 +367,7 @@ export default class BattleScene extends Scene {
           monster.isEating = false; monster.isJumping = false;
         };
         if (command === "idle") { monster.isJumping = false; monster.jumpCooldown = 10000; monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
-        else if (command === "walk") { monster.isJumping = false; monster.jumpCooldown = 10000; monster.testArenaRunRequested = false; monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
+        else if (command === "walk") { resetMovementTestPosition(); monster.jumpCooldown = 10000; monster.testArenaRunRequested = false; monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
         else if (command === "run") { resetMovementTestPosition(); monster.jumpCooldown = 10000; monster.speed = runSpeed; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
         else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
         else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
