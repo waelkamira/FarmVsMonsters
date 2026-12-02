@@ -3761,6 +3761,7 @@ export default class BattleScene extends Scene {
       proxy.destroy();
       throw error;
     }
+    fx.targetSprite = sprite;
     const dispose = fx.destroy.bind(fx);
     let disposed = false;
     fx.destroy = () => {
@@ -3787,7 +3788,7 @@ export default class BattleScene extends Scene {
       if (!binding) continue;
       if (sprite?.active) {
         try {
-          if (!monster.pvzStatusFx || monster.pvzStatusFx.sp !== sprite) {
+          if (!monster.pvzStatusFx || monster.pvzStatusFx.targetSprite !== sprite) {
             monster.pvzStatusFx?.destroy?.();
             monster.pvzStatusFx = this.attachPVZStatusEffects(monster, sprite);
           }
