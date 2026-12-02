@@ -14,6 +14,12 @@ export function resolveSingleImageMonsterMotionState(visualState) {
   return visualState === "hit" ? "hurt" : visualState;
 }
 
+// The Studio jump checkbox is authoritative. An authored jump timeline may
+// customize a permitted jump, but must never silently re-enable a disabled one.
+export function isSingleImageMonsterJumpEnabled(profile) {
+  return Boolean(profile && profile.enabled !== false && profile.jump === true && profile.states?.jump !== false);
+}
+
 export function resolveSingleImageMonsterAuthoredMotion({
   eventMotion = null, resolvedVisualState = "idle", statusHasPriority = false,
   alive = true, now = 0
