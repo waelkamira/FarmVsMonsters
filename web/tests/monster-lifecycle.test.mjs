@@ -242,7 +242,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.ok(spawnEventAt >= 0);
   assert.equal(battle.slice(spawnEventAt, spawnEventAt + 500).includes('recordStudioMonsterTestScenario(monsterRecord, "idle")'), false);
   assert.match(battle, /if \(command === "idle"\) \{ monster\.speed = 0; this\.emitMonsterEvent\(monster, "idle"\); \}/);
-  assert.match(battle, /const runThreshold = Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| baseSpeed\) \* 0\.6\)/);
+  assert.match(battle, /const runThreshold = Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
   assert.match(battle, /const walkSpeed = Math\.max\(1, Math\.min\(baseSpeed, runThreshold \* 0\.5\)\)/);
   assert.match(battle, /const runSpeed = Math\.max\(baseSpeed \* 1\.5, runThreshold \* 1\.25\)/);
   assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
