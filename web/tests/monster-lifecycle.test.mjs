@@ -303,6 +303,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
 });
 
 test("arena readiness is built from server-recorded scenario observations, never client result booleans", async () => {
+  const { readFile } = await import("node:fs/promises");
   const { fileURLToPath } = await import("node:url");
   const routePath = fileURLToPath(new URL("../app/api/studio/assets/route.js", import.meta.url));
   const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
