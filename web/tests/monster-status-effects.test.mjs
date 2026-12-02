@@ -25,8 +25,11 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   assert.match(uploadedEngine, /target\.scaleX\*=m\.sx\/l\.sx/);
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
-  assert.match(editor, /PVZStatusEffects\.FX\[selected\.id\]/);
-  assert.match(editor, /fx\.add\(selected\.id/);
+  assert.match(editor, /onPreview\?\.\(item\.id,setting\)/);
+  const singleImagePage = await readFile(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImagePage, /PVZStatusEffects\.attach\(this,sprite\)/);
+  assert.match(singleImagePage, /fx\.add\(statusPreview\.id/);
+  assert.match(singleImagePage, /sim-effect-overlay/);
   assert.match(editor, /statusDurationMs:config\.durationMs,visual/);
   assert.match(uploadedEngine, /visual\.intensity/);
   assert.match(uploadedEngine, /visual\.scale/);
