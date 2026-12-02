@@ -2,6 +2,19 @@ function copyJson(value) {
   return value === undefined || value === null ? value : JSON.parse(JSON.stringify(value));
 }
 
+function resetMonsterProductionForDraft(asset) {
+  if (asset?.type !== "monster" || !asset.monsterProductionProfile || typeof asset.monsterProductionProfile !== "object") return {};
+  return {
+    monsterProductionProfile: {
+      ...copyJson(asset.monsterProductionProfile),
+      version: 3,
+      lifecycle: { version: 1, stage: "draft", stageChangedAt: null, testRecord: null, migratedFromLegacy: false },
+      activeTestSession: null,
+      configHash: null
+    }
+  };
+}
+
 function copyCombat(combat) {
   return combat ? copyJson(combat) : null;
 }
@@ -51,6 +64,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
   const currentSnapshot = snapshotStudioAsset(asset, currentRevision);
   return {
     ...asset,
+    ...resetMonsterProductionForDraft(asset),
     name: target.name,
     filename: target.filename,
     path: target.path,
@@ -88,6 +102,7 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
   if (!asset?.path || !asset?.type) throw new TypeError("لا يمكن نسخ أصل غير مكتمل.");
   return {
     ...asset,
+    ...resetMonsterProductionForDraft(asset),
     combat: copyCombat(asset.combat),
     animationProfile: copyJson(asset.animationProfile),
     stateAnimations: copyJson(asset.stateAnimations),

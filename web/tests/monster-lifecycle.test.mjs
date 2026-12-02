@@ -67,6 +67,28 @@ test("prepare-test migration hashes normalized behavior and clears pre-migration
   assert.match(route, /configHash:computeMonsterConfigHash\(migratedConfig\)/);
 });
 
+test("cloning or restoring a monster never carries a previous test pass or live session", async () => {
+  const { cloneStudioAsset, restoreStudioAssetRevision } = await import("../game/studio/assetVersions.mjs");
+  const behavior = { version: 2, attacks: [{ id: "primary", kind: "melee", enabled: true }], events: {} };
+  const source = {
+    id: "monster-source", type: "monster", name: "Source", path: "/assets/monsters/source.png",
+    revision: 2, versions: [{ versionNumber: 1, name: "Source old", filename: "source.png", path: "/assets/monsters/source-old.png", rows: 1, columns: 1, spriteSheet: false }],
+    monsterProductionProfile: {
+      version: 3, behavior, configHash: "old-hash",
+      activeTestSession: { id: "old-session", configHash: "old-hash" },
+      lifecycle: { version: 1, stage: "ready-to-publish", testRecord: { passed: true, configHash: "old-hash" } }
+    }
+  };
+  for (const asset of [cloneStudioAsset(source, "monster-copy"), restoreStudioAssetRevision(source, 1)]) {
+    assert.equal(asset.status, "draft");
+    assert.equal(asset.monsterProductionProfile.lifecycle.stage, "draft");
+    assert.equal(asset.monsterProductionProfile.lifecycle.testRecord, null);
+    assert.equal(asset.monsterProductionProfile.activeTestSession, null);
+    assert.equal(asset.monsterProductionProfile.configHash, null);
+    assert.deepEqual(asset.monsterProductionProfile.behavior, behavior);
+  }
+});
+
 test("saving or skipping stages is not allowed", () => {
   assert.equal(canTransition("draft", "published"), false);
   assert.equal(canTransition("draft", "ready-to-test"), false);
@@ -188,6 +210,14 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(route, /configHash:computeMonsterConfigHash\(config\)/);
   assert.match(route, /releaseRequest:null,[\s\S]*?publishedAt:null,[\s\S]*?testingAt:null/);
   assert.match(route, /isTestRecordValidFor\(asset\.monsterProductionProfile\?\.lifecycle\?\.testRecord,monsterProductionConfig\(asset\)\)/);
+  assert.match(route, /operation==="begin-test-session"/);
+  assert.match(route, /sessionId=randomUUID\(\)/);
+  assert.match(route, /activeSession\.configHash!==configHash/);
+  assert.match(route, /body\.sessionId!==activeSession\.id\|\|activeSession\.configHash!==configHash/);
+  assert.match(route, /activeTestSession:null/);
+  assert.match(route, /asset\.type==="monster"&&\(operation==="restore"\|\|operation==="archive"\)[\s\S]*?lifecycle:createMonsterLifecycle\(\{stage:"draft"\}\),activeTestSession:null,configHash:null/);
+  assert.match(route, /asset\.status!=="testing"\|\|lifecycle\.stage!=="ready-to-test"/);
+  assert.match(route, /asset\.status==="approved"&&asset\.monsterProductionProfile\?\.lifecycle\?\.stage==="ready-to-publish"/);
   assert.match(route, /asset\.type==="monster"&&monsterReady\)\|\|\(asset\.type!=="monster"&&asset\.status==="testing"/);
   for (const field of ["effects","effectAnchors","projectileImpactAnchor"]) {
     assert.match(route, new RegExp(field + ":updated\\."));
@@ -198,9 +228,14 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
   const arena = await readFile(arenaPath, "utf8");
   assert.match(arena, /event\.source!==frame\.contentWindow/);
-  assert.match(arena, /if\(data\.assetId!==asset\.id\)return/);
-  assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,command:actualCommand\}/);
+  assert.match(arena, /if\(data\.assetId!==asset\.id\|\|data\.sessionId!==sessionId\)return/);
+  assert.match(arena, /testSession=\"\+encodeURIComponent\(sessionId\)/);
+  assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,sessionId,command:actualCommand\}/);
+  assert.match(arena, /operation==="record-test"\?\{sessionId\}:\{\}/);
+  assert.match(arena, /configHash\+\":\"\+sessionId/);
   const battlePath = fileURLToPath(new URL("../game/scenes/BattleScene.js", import.meta.url));
   const battle = await readFile(battlePath, "utf8");
-  assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
+  assert.match(battle, /event\.data\?\.sessionId\s*!==\s*this\.studioMonsterTestSessionId/);
+  assert.match(battle, /sessionId: this\.studioMonsterTestSessionId/);
+    assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });

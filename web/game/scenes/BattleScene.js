@@ -298,6 +298,7 @@ export default class BattleScene extends Scene {
     this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
     const requestedMonsterTestId = new URLSearchParams(window.location.search).get("monsterId") || "";
     this.studioMonsterTestId = this.isStudioPlaytest && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedMonsterTestId) ? requestedMonsterTestId : "";
+    this.studioMonsterTestSessionId = this.studioMonsterTestId ? new URLSearchParams(window.location.search).get("testSession") || "" : "";
     this.studioMonsterTestScenarios = new Set();
     const stageConfigPayload = this.cache.json.get("stage-encounter-config") || {};
     this.isLocalStagePlaytest = stageConfigPayload.localPlaytest === true;
@@ -344,7 +345,7 @@ export default class BattleScene extends Scene {
     this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
     if (this.studioMonsterTestId && typeof window !== "undefined") {
       this.handleMonsterTestCommand = (event) => {
-        if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command" || event.data?.assetId !== this.studioMonsterTestId) return;
+        if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command" || event.data?.assetId !== this.studioMonsterTestId || event.data?.sessionId !== this.studioMonsterTestSessionId) return;
         const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
         if (!monster) return;
         const command = event.data.command;
@@ -391,7 +392,7 @@ export default class BattleScene extends Scene {
         else if (typeof command === "string" && command.startsWith("status-")) { const status = command.slice(7); monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); }
       };
       window.addEventListener("message", this.handleMonsterTestCommand);
-      window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId }, window.location.origin);
+      window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
       this.events.once("shutdown", () => window.removeEventListener("message", this.handleMonsterTestCommand));
     }
     this.events.once("shutdown", () => {
@@ -1686,9 +1687,9 @@ export default class BattleScene extends Scene {
     this.studioMonsterTestScenarios.add(scenario);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
-        detail: { assetId: this.studioMonsterTestId, scenario, observedAt: Date.now() }
+        detail: { assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId, scenario, observedAt: Date.now() }
       }));
-      if (window.parent !== window) window.parent.postMessage({ type: "farm-monster-test-scenario", assetId: this.studioMonsterTestId, scenario }, window.location.origin);
+      if (window.parent !== window) window.parent.postMessage({ type: "farm-monster-test-scenario", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId, scenario }, window.location.origin);
     }
     return true;
   }
