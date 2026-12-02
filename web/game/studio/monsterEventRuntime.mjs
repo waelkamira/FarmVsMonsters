@@ -44,7 +44,13 @@ function normalizeSoundStep(step, errors, label, known) {
     if (!/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(key)) { errors.push(label + ": مفتاح الصوت غير صالح."); continue; }
     if (known?.soundKeys && !known.soundKeys(key)) errors.push(label + ": الصوت غير موجود في المكتبة: " + key);
     const path = typeof item.path === "string" ? item.path : null;
-    if (path && (!path.startsWith("/assets/audio/") || path.split("/").includes("..") || path.includes("?") || path.includes("#"))) errors.push(label + ": مسار الصوت غير آمن.");
+    const safeLibraryPath = path?.startsWith("/assets/audio/") && !path.split("/").includes("..") && !path.includes("?") && !path.includes("#");
+    const previewMatch = path?.match(/^\\/api\\/studio\\/assets\\?preview=([A-Za-z0-9._%-]+)$/);
+    let safePreviewPath = false;
+    if (previewMatch) {
+      try { const decoded = decodeURIComponent(previewMatch[1]); safePreviewPath = Boolean(decoded) && !decoded.includes("..") && !decoded.includes("/") && !decoded.includes("\\\\"); } catch {}
+    }
+    if (path && !safeLibraryPath && !safePreviewPath) errors.push(label + ": مسار الصوت غير آمن.");
     const assetId = typeof item.assetId === "string" && ID_PATTERN.test(item.assetId) ? item.assetId : null;
     sounds.push({ key, ...(path ? { path } : {}), ...(assetId ? { assetId } : {}), weight: num(item.weight, 0.01, 100, 1), volume: num(item.volume, 0, 1, 1), rate: num(item.rate, 0.5, 2, 1), probability: num(item.probability, 0, 1, 1) });
   }
