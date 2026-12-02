@@ -78,7 +78,7 @@ test("monster catalog preloads every referenced authored attack projectile textu
 });
 
 test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {
-  assert.ok(scene.includes("const authoredMotion=monster.eventMotion"));
+  assert.ok(scene.includes("resolveSingleImageMonsterAuthoredMotion({eventMotion:monster.eventMotion,resolvedVisualState,statusHasPriority,alive:monster.alive,now})"));
   assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
   assert.ok(scene.includes("spawnProjectile: (monster, action, context = {})"));
   assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier })"));
