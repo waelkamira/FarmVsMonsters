@@ -4931,7 +4931,7 @@ export default class BattleScene extends Scene {
         sprite.clearTint();
       }
       const hasCustomFreezeState = Boolean(monster.studioMonster?.stateAnimationTextureKeys?.freeze && this.textures.exists(monster.studioMonster.stateAnimationTextureKeys.freeze));
-      if (!hasCustomFreezeState && typeof sprite.stop === "function") sprite.stop();
+      if (!hasCustomFreezeState && (monster.freezeStage >= 5 || monster.frozenTextureKey) && typeof sprite.stop === "function") sprite.stop();
       if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
         sprite.setTexture(monster.frozenTextureKey);
         monster.freezeFrameIndex = (monster.freezeStage - 1) * 2;
