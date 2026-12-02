@@ -51,10 +51,10 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   if (hasProjectileAttack && configured("projectile-impact")) required.push("projectile-impact");
   required.push("hurt");
   if (configured("hurt-heavy")) required.push("hurt-heavy");
+  if (stateEnabled("explosion") && (configured("explosion") || hasMotionOverride("explosion"))) required.push("explosion");
   const statusScenarios = [
     ["burn", "status-burn"], ["freeze", "status-freeze"], ["poison", "status-poison"],
-    ["electric-shock", "status-electric-shock"], ["stun-stars", "status-stun-stars"],
-    ["explosion", "explosion"]
+    ["electric-shock", "status-electric-shock"], ["stun-stars", "status-stun-stars"]
   ];
   for (const [state, eventId] of statusScenarios) {
     if (stateEnabled(state) && (configured(eventId) || hasMotionOverride(state))) required.push(eventId);
