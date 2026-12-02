@@ -16,7 +16,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
-import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor} from "../../../../game/studio/monsterLifecycle.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json";
 import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
