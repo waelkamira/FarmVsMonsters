@@ -22,9 +22,11 @@ export function isSingleImageMonsterJumpEnabled(profile) {
 
 export function resolveSingleImageMonsterAuthoredMotion({
   eventMotion = null, resolvedVisualState = "idle", statusHasPriority = false,
-  alive = true, now = 0
+  alive = true, now = 0, jumpEnabled = true
 } = {}) {
   if (!eventMotion || !(Number(now) < Number(eventMotion.until))) return null;
+  // A stale authored timeline must not animate a jump after the Studio toggle is disabled.
+  if (eventMotion.state === "jump" && !jumpEnabled) return null;
   if (!alive) return resolvedVisualState === "death" && eventMotion.state === "death" ? eventMotion : null;
   if (!statusHasPriority) return eventMotion;
   return resolveSingleImageMonsterMotionState(eventMotion.state) === resolveSingleImageMonsterMotionState(resolvedVisualState)
