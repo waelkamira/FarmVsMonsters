@@ -363,7 +363,7 @@ export default class BattleScene extends Scene {
           monster.view.setPosition(monsterPoint.x, monsterPoint.y);
           monster.isEating = false; monster.isJumping = false;
         };
-        if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); this.recordStudioMonsterTestScenario(monster, "idle"); }
+        if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
         else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); }
         else if (command === "run") { resetMovementTestPosition(); monster.speed = baseSpeed * 1.5; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
         else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
@@ -3976,7 +3976,6 @@ export default class BattleScene extends Scene {
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
     this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
-    this.recordStudioMonsterTestScenario(monsterRecord, "idle");
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
