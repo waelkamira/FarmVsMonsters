@@ -36,4 +36,6 @@ test("plant projectile carries the canonical status ID through the impact effect
   assert.match(source, /visual\.offsetY/);
   assert.match(source, /statusEffectSourcePoint: \{ x: launchPoint\.x, y: launchPoint\.y \}/);
   assert.match(source, /src: sourcePoint \|\| \{ x: point\.x - 350, y: point\.y \}/);
+  assert.match(source, /const stagedSpeed = \[1, 0\.8, 0\.6, 0\.4, 0\.2, 0\]\[stage\]/);
+  assert.match(source, /expiresAt = now \+ \(stage >= 5 \? binding\.durationMs : 5000\)/);
 });
