@@ -239,7 +239,11 @@ function monsterProductionConfig(asset){
   combat:asset?.combat||null,
   monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{},
   stateAnimations:asset?.stateAnimations||{},
-  fxProfile:asset?.fxProfile||null
+  fxProfile:asset?.fxProfile||null,
+  effects:asset?.effects||[],
+  effectAnchors:asset?.effectAnchors||null,
+  projectileImpactAnchor:asset?.projectileImpactAnchor||null,
+  flipX:Boolean(asset?.flipX)
  };
 }
 function readCombatForm(form,projectile,existing){
@@ -594,7 +598,11 @@ export async function POST(req){
   const productionConfig={
    path:hasFile?"/assets/"+relative:existing?.path,
    singleImageProfile,monsterProfile,combat:combatProfile,monsterBehavior,
-   stateAnimations,fxProfile:existing?.fxProfile||null
+   stateAnimations,fxProfile:existing?.fxProfile||null,
+   effects:existing?.effects||[],
+   effectAnchors:existing?.effectAnchors||null,
+   projectileImpactAnchor:existing?.projectileImpactAnchor||null,
+   flipX:form.get("flipX")==="true"
   };
   const priorLifecycle=existing?.monsterProductionProfile?.lifecycle;
   const initialLifecycle=existing?.status==="published"
