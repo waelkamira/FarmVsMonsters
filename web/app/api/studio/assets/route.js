@@ -262,6 +262,7 @@ function readCombatForm(form,projectile,existing){
  return createStudioPlantCombatProfile({
   projectile:projectile||null,
   behavior:String(form.get("behavior")||previous?.mode||"melee"),
+  statusEffectId:form.get("statusEffectId")??previous?.statusEffectId??null,
   energyCost:form.get("energyCost")??previous?.energyCost??60,
   hp:form.get("hp")??previous?.hp??150,
   cooldownMs:form.get("cooldownMs")??previous?.cooldownMs??1800,
