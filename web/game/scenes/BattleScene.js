@@ -3462,19 +3462,24 @@ export default class BattleScene extends Scene {
     for (const effectId of effectIds) {
       const binding = resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
+      let movementMultiplier = binding.movementMultiplier;
+      let attackMultiplier = binding.attackMultiplier;
+      let expiresAt = now + binding.durationMs;
       if (binding.id === "freeze") {
-        if ((Number(monster.freezeStage) || 0) < 5) {
-          monster.freezeStage = 4;
-          this.freezeMonster(monster);
-        }
-        monster.freezeFullHoldMs = binding.durationMs;
+        this.freezeMonster(monster);
+        const stage = Math.min(5, Math.max(1, Number(monster.freezeStage) || 1));
+        const stagedSpeed = [1, 0.8, 0.6, 0.4, 0.2, 0][stage];
+        movementMultiplier = stagedSpeed;
+        attackMultiplier = stagedSpeed;
+        expiresAt = now + (stage >= 5 ? binding.durationMs : 5000);
+        monster.freezeFullHoldMs = stage >= 5 ? binding.durationMs : 0;
         monster.freezeRecoveryMs = 0;
-        this.emitMonsterEvent(monster, "status-freeze", { effectId });
+        this.emitMonsterEvent(monster, "status-freeze", { effectId, stage });
       }
       active[binding.id] = {
         id: binding.id, sourceEffectId: effectId, stateId: binding.stateId,
-        expiresAt: now + binding.durationMs, damagePerSecond: binding.damagePerSecond,
-        movementMultiplier: binding.movementMultiplier, attackMultiplier: binding.attackMultiplier,
+        expiresAt, damagePerSecond: binding.damagePerSecond,
+        movementMultiplier, attackMultiplier,
         priority: binding.priority, damageRemainder: active[binding.id]?.damageRemainder || 0
       };
       if (binding.stateId) this.emitMonsterEvent(monster, "status-" + binding.stateId, { effectId });
@@ -3488,7 +3493,23 @@ export default class BattleScene extends Scene {
     let speedMultiplier = 1, attackMultiplier = 1, damage = 0;
     const visible = [];
     for (const [id, effect] of Object.entries(active)) {
-      if (!effect || Number(effect.expiresAt) <= now) { delete active[id]; continue; }
+      if (!effect) { delete active[id]; continue; }
+      if (Number(effect.expiresAt) <= now) {
+        delete active[id];
+        if (id === "freeze" && monster.freezeStage > 0 && monster.freezeStage < 5) {
+          monster.freezeStage = Math.max(0, monster.freezeStage - 1);
+          monster.freezeFrameIndex = monster.freezeStage > 0 ? (monster.freezeStage - 1) * 2 : 0;
+          if (monster.freezeStage > 0) {
+            const stagedSpeed = [1, 0.8, 0.6, 0.4, 0.2, 0][monster.freezeStage];
+            active.freeze = { ...effect, expiresAt: now + 5000, movementMultiplier: stagedSpeed, attackMultiplier: stagedSpeed };
+            speedMultiplier *= stagedSpeed;
+            attackMultiplier *= stagedSpeed;
+            visible.push(active.freeze);
+            if (monster.monster01Sprite?.active && monster.frozenTextureKey) monster.monster01Sprite.setFrame(String(monster.freezeFrameIndex));
+          } else this.restoreMonsterAfterFreeze(monster);
+        }
+        continue;
+      }
       speedMultiplier *= Number.isFinite(effect.movementMultiplier) ? effect.movementMultiplier : 1;
       attackMultiplier *= Number.isFinite(effect.attackMultiplier) ? effect.attackMultiplier : 1;
       const accumulated = Math.max(0, Number(effect.damageRemainder) || 0) +
@@ -4524,7 +4545,7 @@ export default class BattleScene extends Scene {
             }
           }
         }
-        if (monster.freezeStage > 0) continue;
+        if (monster.freezeStage >= 5) continue;
       }
       monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta * statusModifiers.attackMultiplier);
       if (monster.monster01Sprite && !this.gameOver) {
@@ -4845,7 +4866,8 @@ export default class BattleScene extends Scene {
         this.playStudioAnimationState(monster.view,monster.studioMonster,"monster","freeze");
         sprite.clearTint();
       }
-      if (typeof sprite.stop === "function") sprite.stop();
+      const hasCustomFreezeState = Boolean(monster.studioMonster?.stateAnimationTextureKeys?.freeze && this.textures.exists(monster.studioMonster.stateAnimationTextureKeys.freeze));
+      if (!hasCustomFreezeState && typeof sprite.stop === "function") sprite.stop();
       if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
         sprite.setTexture(monster.frozenTextureKey);
         monster.freezeFrameIndex = (monster.freezeStage - 1) * 2;
