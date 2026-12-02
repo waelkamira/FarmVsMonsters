@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const testArena = readFileSync(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url), "utf8");
 const count = (needle) => scene.split(needle).length - 1;
 
 test("BattleScene builds the unified event controller once and disposes it on shutdown", () => {
@@ -168,4 +169,9 @@ test("Single Image event editor exposes linked FX Studio channels alongside the 
 test("real BattleScene test arena positions authored projectile attacks using the normalized range", () => {
   assert.ok(scene.includes("Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range)"));
 });
-
+test("test arena unlocks scenario controls only after its target monster has spawned", () => {
+  assert.ok(scene.includes('type: "farm-monster-test-monster-ready"'));
+  assert.ok(scene.includes("monsterRecord.studioMonster?.id === this.studioMonsterTestId"));
+  assert.ok(testArena.includes('data.type==="farm-monster-test-monster-ready")setMonsterReady(true)'));
+  assert.ok(testArena.includes('disabled={readOnly||!monsterReady||Boolean(busy)'));
+});
