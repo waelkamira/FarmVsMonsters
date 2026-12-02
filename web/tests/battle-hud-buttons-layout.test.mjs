@@ -30,7 +30,7 @@ test("the layout hides every legacy action button and exposes only the Menu cont
   const result = layoutBattleHudButtons(scene);
   assert.deepEqual(result, ["battleMenuControl"]);
   for (const { key } of BATTLE_HUD_BUTTONS) assert.equal(scene[key].visible, false, key);
-  assert.deepEqual([scene.battleMenuControl.x, scene.battleMenuControl.y, scene.battleMenuControl.depth], [1060, 28, 82]);
+  assert.deepEqual([scene.battleMenuControl.x, scene.battleMenuControl.y, scene.battleMenuControl.depth], [1060, 30, 82]);
   assert.deepEqual(scene.audioMenuBounds, { left: 770, right: 1080, top: 190, bottom: 480 });
 });
 
@@ -42,13 +42,16 @@ test("layout tolerates controls that are not present yet", () => {
 });
 
 
-test("attack progress bar and attack counter share the upper-right HUD row", async () => {
+test("battle information is aligned on one top row while plant cards remain independent", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  assert.match(scene, /waveProgressFrame = this\.add\.image\(810, 68, "hud-wave-frame"\)/);
-  assert.match(scene, /waveProgressTrack = this\.add\.rectangle\(810, 68, 158, 10/);
-  assert.match(scene, /waveIcon = this\.add\.image\(954, 68, "hud-wave-icon"\)/);
-  assert.match(scene, /waveBadge = this\.add\.image\(1007, 68, "hud-wave-badge"\)/);
-  assert.match(scene, /waveText = this\.add\.text\(1007, 68, "1\/5"/);
-  assert.match(scene, /waveProgressMarker\?\.setX\(731 \+ trackWidth \* progress\)/);
+  assert.match(scene, /const barY = 30/);
+  assert.match(scene, /energyBank = this\.add\.container\(82, barY\)/);
+  assert.match(scene, /waveProgressFrame = this\.add\.image\(680, barY, "hud-wave-frame"\)/);
+  assert.match(scene, /waveProgressTrack = this\.add\.rectangle\(680, barY, 130, 9/);
+  assert.match(scene, /waveIcon = this\.add\.image\(845, barY, "hud-wave-icon"\)/);
+  assert.match(scene, /waveBadge = this\.add\.image\(890, barY, "hud-wave-badge"\)/);
+  assert.match(scene, /waveText = this\.add\.text\(890, barY, "1\/5"/);
+  assert.match(scene, /waveProgressMarker\?\.setX\(615 \+ trackWidth \* progress\)/);
+  assert.match(scene, /plantCardsByType/);
 });
