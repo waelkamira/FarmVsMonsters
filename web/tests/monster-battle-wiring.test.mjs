@@ -62,6 +62,14 @@ test("authored motion overrides drive the single-image controller and projectile
   assert.ok(scene.includes('this.emitMonsterEvent(monster,"attack",{target:blocker})'));
 });
 
+test("melee attack settings control whether a monster bites and how hard/often it hits", () => {
+  assert.ok(scene.includes('const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false)'));
+  assert.ok(scene.includes('Boolean(blocker && activeMeleeAttack && monster.localX - blockerLocalX <= biteReach)'));
+  assert.ok(scene.includes('intervalMs: activeMeleeAttack?.cooldownMs || monster.attackInterval'));
+  assert.ok(scene.includes('Math.round(monster.plantDamage * (Number.isFinite(Number(activeMeleeAttack?.damageMultiplier)) ? Number(activeMeleeAttack.damageMultiplier) : 1))'));
+  assert.ok(scene.includes('applyHitPointsDamage(blocker.hp, biteDamage).hp'));
+});
+
 test("the embedded arena records only scenarios observed through live BattleScene transitions", () => {
   assert.ok(scene.includes('import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";'));
   assert.ok(scene.includes("getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile"));
