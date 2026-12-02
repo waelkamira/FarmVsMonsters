@@ -34,7 +34,9 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const attacks = Array.isArray(behavior.attacks) ? behavior.attacks : null;
   const enabledAttacks = (attacks || []).filter((attack) => attack?.enabled !== false);
   const combatMode = String(config.combat?.mode || config.combat?.behavior || "").toLowerCase();
-  const isAttacker = attacks ? enabledAttacks.length > 0 : ["melee", "projectile", "contact", "ranged"].includes(combatMode);
+  const isAttacker = attacks
+    ? enabledAttacks.length > 0 || configured("attack") || hasMotionOverride("attack")
+    : ["melee", "projectile", "contact", "ranged"].includes(combatMode) || configured("attack") || hasMotionOverride("attack");
   const required = ["idle", "walk"];
   if (stateEnabled("spawn") && (configured("spawn") || hasMotionOverride("spawn"))) required.push("spawn");
   if (stateEnabled("run") && (configured("run") || hasMotionOverride("run"))) required.push("run");

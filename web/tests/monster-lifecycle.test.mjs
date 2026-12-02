@@ -390,3 +390,22 @@ test("custom enabled status motions and landing motions require their real arena
   assert.ok(required.includes("explosion"));
   assert.ok(required.includes("land"));
 });
+
+
+test("authored attack events and motion overrides require an attack arena scenario even with an empty attack list", () => {
+  const configuredEvent = getRequiredMonsterTestScenarios({
+    singleImageProfile: { states: { attack: true } },
+    monsterBehavior: { attacks: [], events: { attack: { enabled: true, steps: [{ kind: "motion", state: "attack" }] } } }
+  });
+  assert.ok(configuredEvent.includes("attack"));
+  const customMotion = getRequiredMonsterTestScenarios({
+    singleImageProfile: { states: { attack: true }, stateMotionOverrides: { attack: { duration: 640, lean: 18 } } },
+    monsterBehavior: { attacks: [], events: {} }
+  });
+  assert.ok(customMotion.includes("attack"));
+  const disabledAttack = getRequiredMonsterTestScenarios({
+    singleImageProfile: { states: { attack: true } },
+    monsterBehavior: { attacks: [], events: { attack: { enabled: false, steps: [{ kind: "motion", state: "attack" }] } } }
+  });
+  assert.equal(disabledAttack.includes("attack"), false);
+});
