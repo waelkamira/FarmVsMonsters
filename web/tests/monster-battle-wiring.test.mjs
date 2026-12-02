@@ -150,4 +150,6 @@ test("authored projectile steps enforce independent per-attack cooldowns and use
   assert.ok(scene.includes("Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range)"));
   assert.ok(scene.includes("const projectileEventInterval = projectileAttacks.length"));
   assert.ok(scene.includes("monster.attackCooldown = authoredAttack.hasProjectile"));
+  assert.ok(scene.includes("...(authoredProjectile || {}), ...(authoredProjectile?.settings || {})"));
+
 });
