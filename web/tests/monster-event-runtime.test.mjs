@@ -270,3 +270,54 @@ test("uploaded Studio audio preview paths are accepted while unsafe preview URLs
     assert.ok(rejected.errors.some(error=>error.includes("مسار الصوت غير آمن")),path);
   }
 });
+
+test("retriggering a non-attack event replaces only its pending timeline and preserves other events", () => {
+  const behavior = normalizeMonsterBehavior({ events: {
+    idle: { steps: [
+      { id: "old-idle-fx", kind: "motion", state: "idle", atMs: 500 },
+      { id: "new-idle-fx", kind: "motion", state: "idle", atMs: 700 }
+    ] },
+    hurt: { steps: [{ id: "hurt-fx", kind: "fx", effectId: "burn", atMs: 300 }] }
+  } }).behavior;
+  const calls = [];
+  const player = createMonsterEventPlayer({ behavior, executors: {
+    motion: action => { calls.push(action.id); return true; },
+    fx: action => { calls.push(action.id); return true; }
+  } });
+  player.trigger("idle");
+  player.trigger("hurt");
+  player.update(100);
+  player.trigger("idle");
+  player.update(250);
+  assert.deepEqual(calls, ["hurt-fx"]);
+  player.update(200);
+  assert.deepEqual(calls, ["hurt-fx"]);
+  player.update(50);
+  assert.deepEqual(calls, ["hurt-fx", "old-idle-fx"]);
+  player.update(200);
+  assert.deepEqual(calls, ["hurt-fx", "old-idle-fx", "new-idle-fx"]);
+  assert.equal(player.pendingCount, 0);
+});
+
+test("a repeated attack cannot cancel its delayed projectile before the attack timeline completes", () => {
+  const behavior = normalizeMonsterBehavior({ attacks: [{ id: "main-shot", kind: "projectile", enabled: true }], events: {
+    attack: { steps: [
+      { id: "attack-windup", kind: "motion", state: "attack", atMs: 0 },
+      { id: "attack-projectile", kind: "projectile", attackId: "main-shot", atMs: 450 }
+    ] }
+  } }).behavior;
+  const calls = [];
+  const player = createMonsterEventPlayer({ behavior, executors: {
+    motion: action => { calls.push(action.id); return true; },
+    projectile: action => { calls.push(action.id); return true; }
+  } });
+  player.trigger("attack");
+  player.update(250);
+  assert.equal(player.trigger("attack"), 0);
+  player.update(200);
+  assert.deepEqual(calls, ["attack-windup", "attack-projectile"]);
+  assert.equal(player.pendingCount, 0);
+  assert.equal(player.trigger("attack"), 1);
+  assert.deepEqual(calls, ["attack-windup", "attack-projectile", "attack-windup"]);
+});
+
