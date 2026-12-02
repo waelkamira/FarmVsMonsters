@@ -25,6 +25,7 @@ export default function FxStudioFrame({ assetId = "" }) {
   const loadAssetRef = useRef(null);
   const [message, setMessage] = useState("جارٍ تجهيز محرر FX Studio…");
   const [saveState, setSaveState] = useState("idle");
+  const flushSaveRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +44,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         else if (status === "error") { setSaveState("error"); setMessage((error && error.message) || "تعذر حفظ إعدادات FX."); }
       }
     });
+    flushSaveRef.current = () => queue.flush();
     const onPageHide = () => queue.flushKeepalive();
     window.addEventListener("pagehide", onPageHide);
 
@@ -182,6 +184,7 @@ export default function FxStudioFrame({ assetId = "" }) {
 
     return () => {
       loadAssetRef.current = null;
+      flushSaveRef.current = null;
       active = false;
       window.removeEventListener("message", onMessage);
       window.removeEventListener("pagehide", onPageHide);
@@ -193,7 +196,7 @@ export default function FxStudioFrame({ assetId = "" }) {
   return <section className="fx-studio-frame-shell" dir="rtl">
     <div className="fx-studio-frame-status">
       <p>{message}</p>
-      {assetId && <span data-state={saveState}>{saveState === "saved" ? "تم الحفظ في المسودة" : saveState === "pending" ? "جارٍ الحفظ…" : saveState === "error" ? "تعذر الحفظ" : "مزامنة تلقائية"}</span>}
+      {assetId && <div className="fx-frame-save-controls"><span data-state={saveState}>{saveState === "saved" ? "✓ تم الحفظ في المسودة" : saveState === "pending" ? "جارٍ حفظ التعديلات…" : saveState === "error" ? "تعذر الحفظ — راجع الرسالة" : "الحفظ التلقائي مفعّل"}</span><button type="button" className="fx-frame-save-button" onClick={async () => { const flush = flushSaveRef.current; if (!flush) return; setSaveState("pending"); await flush(); }}>حفظ الآن</button></div>}
     </div>
     <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" onLoad={() => frameRef.current?.contentWindow?.postMessage({ type: "FVM_FX_STUDIO_PING" }, window.location.origin)} allow="clipboard-read; clipboard-write" />
   </section>;

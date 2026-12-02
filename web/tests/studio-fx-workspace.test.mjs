@@ -21,7 +21,7 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(studio.includes('href="/fx-studio"'));
   assert.ok(page.includes("redirect(\"/fx-studio\""));
   assert.ok(standalonePage.includes("FxStudioWorkspace"));
-  assert.ok(workspace.includes("رفع شخصية جديدة"));
+  assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
   assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
   assert.ok(frame.includes('operation: "set-facing-direction"'));
@@ -31,12 +31,16 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
   assert.ok(frame.includes("atlasCanvas.getContext"));
   assert.ok(assetPage.includes("/fx-studio?asset="));
-  assert.ok(workspace.includes("رفع شخصية جديدة"));
+  assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
   assert.ok(workspace.includes("طلب اعتماد الشخصية محلياً"));
   assert.ok(!workspace.includes("releaseSubmittedKey"), "release confirmation must derive from the persisted local release request, not an undefined transient variable");
   assert.ok(workspace.includes('selected.releaseRequest?.scope === "local-release-center"'), "local release confirmation must survive a page reload");
   assert.match(workspace, /selected\.fxProfile\?\.updatedAt \|\| selected\.updatedAt/, "saved FX profile revisions must reload the live preview frame");
   assert.ok(workspace.includes("prepare-test"));
+  for (const step of ["fx-step-1","fx-step-2","fx-step-3","fx-step-4","fx-step-5"]) assert.ok(workspace.includes(step), "missing numbered workflow step: " + step);
+  assert.ok(workspace.includes("الحركة والمعاينة"));
+  assert.ok(frame.includes("حفظ الآن"), "manual save button must be visible beside the autosave status");
+  assert.ok(frame.includes("queue.flush()"), "manual save must flush pending profile changes immediately");
   assert.ok(workspace.includes("set-fx-profile") || frame.includes("set-fx-profile"));
 });
 
