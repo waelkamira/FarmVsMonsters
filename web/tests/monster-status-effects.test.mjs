@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import {
   MONSTER_STATUS_EFFECT_DEFINITIONS,
   createMonsterStatusEffectProfile,
@@ -7,10 +8,38 @@ import {
   resolveMonsterStatusEffectId
 } from "../game/studio/monsterStatusEffects.mjs";
 import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
+import { getEffect } from "../game/vfx/effects/effectLibrary.mjs";
 
-test("the shared status catalog exposes all 23 identifiers from the monster effects source", () => {
+test("the shared status catalog exposes all 23 identifiers from the uploaded monster effects source", async () => {
   assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all 23 effects are enabled for newly added monsters by default");
+  assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all 23 status effects resolve to a previewable visual effect");
+  const uploadedEngine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
+  const uploadedIds = ["electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap", "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp", "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"];
+  assert.ok(uploadedIds.every((id) => uploadedEngine.includes(id + ":{")), "the uploaded PVZ engine retains all 23 original effect implementations");
+  const battleScene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(battleScene, /PVZStatusEffects\.init\(this\)/);
+  assert.match(battleScene, /this\.attachPVZStatusEffects\(monsterRecord, monster01Sprite\)/);
+  assert.match(battleScene, /collectRigSprites\(monster\.studioRig\.root\)/);
+  assert.match(battleScene, /PVZStatusEffects\.attach\(this, proxy, \{ targetSprite: sprite, targetTint \}\)/);
+  assert.match(uploadedEngine, /target\.scaleX\*=m\.sx\/l\.sx/);
+  assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
+  const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
+  assert.match(editor, /onPreview\?\.\(item\.id,setting\)/);
+  const singleImagePage = await readFile(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImagePage, /PVZStatusEffects\.attach\(this,sprite\)/);
+  assert.match(singleImagePage, /fx\.add\(statusPreview\.id/);
+  assert.match(singleImagePage, /sim-effect-overlay/);
+  assert.match(editor, /statusDurationMs:config\.durationMs,visual/);
+  assert.match(uploadedEngine, /visual\.intensity/);
+  assert.match(uploadedEngine, /visual\.scale/);
+  assert.match(uploadedEngine, /visual\.speed/);
+  assert.match(uploadedEngine, /visual\.durationMs/);
+  assert.match(uploadedEngine, /visual\.offsetX/);
+  assert.match(uploadedEngine, /visual\.offsetY/);
+  assert.match(uploadedEngine, /visual\.rotation/);
+  assert.match(battleScene, /visual: binding\.visual/);
+  assert.match(battleScene, /sprite\.once\("destroy", onSpriteDestroy\)/);
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
     "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
@@ -42,6 +71,18 @@ test("status settings are bounded and disabled effects cannot be applied", () =>
   assert.equal(profile.effects.burn.movementMultiplier, 0);
   assert.equal(profile.effects.burn.attackMultiplier, 2);
   assert.equal(profile.effects.burn.priority, 200);
+  assert.deepEqual(profile.effects.burn.visual, {
+    intensity: 1, scale: 1, speed: 1, durationMs: 0, alpha: 1,
+    offsetX: 0, offsetY: 0, rotation: 0
+  });
+  const tuned = createMonsterStatusEffectProfile({ effects: { burn: { visual: {
+    intensity: 2.5, scale: 1.8, speed: 0.75, durationMs: 1200, alpha: 0.6,
+    offsetX: 24, offsetY: -18, rotation: 35
+  } } } });
+  assert.deepEqual(tuned.effects.burn.visual, {
+    intensity: 2.5, scale: 1.8, speed: 0.75, durationMs: 1200, alpha: 0.6,
+    offsetX: 24, offsetY: -18, rotation: 35
+  });
   assert.equal(resolveMonsterStatusEffect(profile, "chill"), null);
   assert.equal(resolveMonsterStatusEffect(profile, "not-a-status"), null);
 });
@@ -62,10 +103,17 @@ test("enabled status effects add matching status scenarios to monster readiness 
 test("status-effect settings participate in the monster production configuration hash", () => {
   const baseline = createMonsterStatusEffectProfile();
   const changed = createMonsterStatusEffectProfile({
-    effects: { ...baseline.effects, electric: { ...baseline.effects.electric, durationMs: 1800 } }
+    effects: { ...baseline.effects, electric: { ...baseline.effects.electric, durationMs: 2000 } }
   });
   assert.notEqual(
     computeMonsterConfigHash({ monsterStatusEffects: baseline }),
     computeMonsterConfigHash({ monsterStatusEffects: changed })
+  );
+  const visualChanged = createMonsterStatusEffectProfile({
+    effects: { burn: { visual: { intensity: 2, offsetX: 24 } } }
+  });
+  assert.notEqual(
+    computeMonsterConfigHash({ monsterStatusEffects: baseline }),
+    computeMonsterConfigHash({ monsterStatusEffects: visualChanged })
   );
 });

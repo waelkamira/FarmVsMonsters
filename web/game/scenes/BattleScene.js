@@ -27,6 +27,7 @@ import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
+import { PVZStatusEffects } from "../vfx/effects/PVZStatusEffects.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -365,6 +366,7 @@ export default class BattleScene extends Scene {
       this.effectDirector?.destroy();
       this.effectDirector = null;
     });
+    PVZStatusEffects.init(this);
     // Unified monster events: the same module the Studio test arena uses.
     this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
     if (this.studioMonsterTestId && typeof window !== "undefined") {
@@ -3405,7 +3407,7 @@ export default class BattleScene extends Scene {
         : 0xffc247;
       view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
-      const projectileEffects = Array.isArray(attachment?.effects) ? attachment.effects : [];
+      const projectileEffects = [...new Set([...(Array.isArray(attachment?.effects) ? attachment.effects : []), ...(profile.statusEffectId ? [profile.statusEffectId] : [])])];
       this.effectDirector?.playAssigned(projectileEffects, "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
@@ -3431,7 +3433,7 @@ export default class BattleScene extends Scene {
         dropSpeed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)) * fxPowerScale * 1.5,
         projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
         dropPhase: "horizontal", alive: true, trailTimer: 0,
-        plantType: plant.type, studioPlantId: plant.studioPlant.id, projectileEffects
+        plantType: plant.type, studioPlantId: plant.studioPlant.id, projectileEffects, statusEffectSourcePoint: { x: launchPoint.x, y: launchPoint.y }
       });
       if (String(plant.type).includes("electric")) {
         this.applySquashStretch(plant.view, {
@@ -3460,16 +3462,24 @@ export default class BattleScene extends Scene {
     for (const effectId of effectIds) {
       const binding = resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
+      let movementMultiplier = binding.movementMultiplier;
+      let attackMultiplier = binding.attackMultiplier;
+      let expiresAt = now + binding.durationMs;
       if (binding.id === "freeze") {
         this.freezeMonster(monster);
-        if (monster.freezeStage >= 5) monster.freezeFullHoldMs = binding.durationMs;
-        this.emitMonsterEvent(monster, "status-freeze", { effectId });
-        continue;
+        const stage = Math.min(5, Math.max(1, Number(monster.freezeStage) || 1));
+        const stagedSpeed = [1, 0.8, 0.6, 0.4, 0.2, 0][stage];
+        movementMultiplier = stagedSpeed;
+        attackMultiplier = stagedSpeed;
+        expiresAt = now + (stage >= 5 ? binding.durationMs : 5000);
+        monster.freezeFullHoldMs = stage >= 5 ? binding.durationMs : 0;
+        monster.freezeRecoveryMs = 0;
+        this.emitMonsterEvent(monster, "status-freeze", { effectId, stage });
       }
       active[binding.id] = {
         id: binding.id, sourceEffectId: effectId, stateId: binding.stateId,
-        expiresAt: now + binding.durationMs, damagePerSecond: binding.damagePerSecond,
-        movementMultiplier: binding.movementMultiplier, attackMultiplier: binding.attackMultiplier,
+        expiresAt, damagePerSecond: binding.damagePerSecond,
+        movementMultiplier, attackMultiplier,
         priority: binding.priority, damageRemainder: active[binding.id]?.damageRemainder || 0
       };
       if (binding.stateId) this.emitMonsterEvent(monster, "status-" + binding.stateId, { effectId });
@@ -3483,7 +3493,23 @@ export default class BattleScene extends Scene {
     let speedMultiplier = 1, attackMultiplier = 1, damage = 0;
     const visible = [];
     for (const [id, effect] of Object.entries(active)) {
-      if (!effect || Number(effect.expiresAt) <= now) { delete active[id]; continue; }
+      if (!effect) { delete active[id]; continue; }
+      if (Number(effect.expiresAt) <= now) {
+        delete active[id];
+        if (id === "freeze" && monster.freezeStage > 0 && monster.freezeStage < 5) {
+          monster.freezeStage = Math.max(0, monster.freezeStage - 1);
+          monster.freezeFrameIndex = monster.freezeStage > 0 ? (monster.freezeStage - 1) * 2 : 0;
+          if (monster.freezeStage > 0) {
+            const stagedSpeed = [1, 0.8, 0.6, 0.4, 0.2, 0][monster.freezeStage];
+            active.freeze = { ...effect, expiresAt: now + 5000, movementMultiplier: stagedSpeed, attackMultiplier: stagedSpeed };
+            speedMultiplier *= stagedSpeed;
+            attackMultiplier *= stagedSpeed;
+            visible.push(active.freeze);
+            if (monster.monster01Sprite?.active && monster.frozenTextureKey) monster.monster01Sprite.setFrame(String(monster.freezeFrameIndex));
+          } else this.restoreMonsterAfterFreeze(monster);
+        }
+        continue;
+      }
       speedMultiplier *= Number.isFinite(effect.movementMultiplier) ? effect.movementMultiplier : 1;
       attackMultiplier *= Number.isFinite(effect.attackMultiplier) ? effect.attackMultiplier : 1;
       const accumulated = Math.max(0, Number(effect.damageRemainder) || 0) +
@@ -3704,6 +3730,110 @@ export default class BattleScene extends Scene {
       facing: point.facing === -1 ? -1 : 1,
       height, assetId: asset.id
     });
+  }
+
+  attachPVZStatusEffects(monster, sprite) {
+    if (!sprite?.active || !sprite.texture || !sprite.frame) return null;
+    const bounds = sprite.getBounds?.();
+    if (!bounds || !(bounds.width > 0) || !(bounds.height > 0)) return null;
+    const proxy = this.add.image(bounds.centerX, bounds.centerY, sprite.texture.key, sprite.frame.name)
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(bounds.width, bounds.height)
+      .setFlipX(Boolean(sprite.flipX))
+      .setDepth((Number(monster.view?.depth) || 8) + 2)
+      .setVisible(false);
+    const syncProxy = () => {
+      if (!sprite.active || !proxy.active) return;
+      const nextBounds = sprite.getBounds?.();
+      if (!nextBounds || !(nextBounds.width > 0) || !(nextBounds.height > 0)) return;
+      proxy.setPosition(nextBounds.centerX, nextBounds.centerY)
+        .setDisplaySize(nextBounds.width, nextBounds.height)
+        .setFlipX(Boolean(sprite.flipX))
+        .setDepth((Number(monster.view?.depth) || 8) + 2);
+    };
+    this.events.on("update", syncProxy);
+    const targetTint = sprite.getData?.("studioMonsterSprite") ? (monster.studioMonster?.singleImageProfile?.enabled ? 0xffffff : (monster.tierTint ?? 0xffffff)) : (sprite.tintTopLeft ?? 0xffffff);
+    let fx;
+    try {
+      fx = PVZStatusEffects.attach(this, proxy, { targetSprite: sprite, targetTint });
+    } catch (error) {
+      this.events.off("update", syncProxy);
+      proxy.destroy();
+      throw error;
+    }
+    fx.targetSprite = sprite;
+    const dispose = fx.destroy.bind(fx);
+    let disposed = false;
+    const onSpriteDestroy = () => fx.destroy();
+    sprite.once("destroy", onSpriteDestroy);
+    fx.destroy = () => {
+      if (disposed) return;
+      disposed = true;
+      sprite.off("destroy", onSpriteDestroy);
+      this.events.off("update", syncProxy);
+      if (proxy.active) {
+        proxy.removeAllListeners?.("destroy");
+        proxy.destroy();
+      }
+      dispose();
+    };
+    syncProxy();
+    return fx;
+  }
+
+  playMonsterStatusEffectVisuals(monster, effectIds, point, sourcePoint = null) {
+    if (!point || !Array.isArray(effectIds)) return;
+    let sprite = monster?.monster01Sprite?.active
+      ? monster.monster01Sprite
+      : monster?.view?.list?.find((child) => child?.active && child.getData?.("studioMonsterSprite"));
+    if (!sprite?.active && monster?.studioRig?.root) {
+      const candidates = [];
+      const collectRigSprites = (node) => {
+        for (const child of node?.list || []) {
+          if (child?.active && child.texture?.getSourceImage && child.frame?.cutWidth > 0) {
+            const bounds = child.getBounds?.();
+            if (bounds?.width > 1 && bounds?.height > 1) candidates.push({ child, area: bounds.width * bounds.height });
+          }
+          if (Array.isArray(child?.list)) collectRigSprites(child);
+        }
+      };
+      collectRigSprites(monster.studioRig.root);
+      sprite = candidates.sort((a, b) => b.area - a.area)[0]?.child || null;
+    }
+    for (const effectId of effectIds) {
+      const binding = resolveMonsterStatusEffect(monster?.studioMonster?.monsterStatusEffects, effectId);
+      if (!binding) continue;
+      if (sprite?.active) {
+        try {
+          if (!monster.pvzStatusFx || monster.pvzStatusFx.targetSprite !== sprite) {
+            monster.pvzStatusFx?.destroy?.();
+            monster.pvzStatusFx = this.attachPVZStatusEffects(monster, sprite);
+          }
+          monster.pvzStatusFx.add(binding.id, {
+            statusDurationMs: binding.durationMs,
+            visual: binding.visual,
+            src: sourcePoint || { x: point.x - 350, y: point.y }
+          });
+          continue;
+        } catch (error) {
+          console.warn("Uploaded PVZ effect failed; using shared VFX fallback:", binding.id, error);
+        }
+      }
+      const effect = getEffect(binding.visualEffectId) || getEffect(binding.stateId) || getEffect(binding.id);
+      if (!effect || !this.effectDirector) continue;
+      const visual = binding.visual || {};
+      this.effectDirector.play(effect, {
+        ...point,
+        x: point.x + (Number(visual.offsetX) || 0),
+        y: point.y + (Number(visual.offsetY) || 0),
+        intensity: visual.intensity,
+        scale: visual.scale,
+        speed: visual.speed,
+        durationMs: visual.durationMs || binding.durationMs,
+        alpha: visual.alpha,
+        rotation: visual.rotation
+      });
+    }
   }
 
   playEffects(effectIds, trigger, point, extra = {}) {
@@ -4166,6 +4296,14 @@ export default class BattleScene extends Scene {
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
+    if (monster01Sprite?.active) {
+      try {
+        monsterRecord.pvzStatusFx = this.attachPVZStatusEffects(monsterRecord, monster01Sprite);
+      } catch (error) {
+        console.warn("PVZ status effect attachment unavailable; using shared VFX fallback:", error);
+        monsterRecord.pvzStatusFx = null;
+      }
+    } else monsterRecord.pvzStatusFx = null;
     this.monsters.push(monsterRecord);
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
@@ -4471,7 +4609,7 @@ export default class BattleScene extends Scene {
             }
           }
         }
-        if (monster.freezeStage > 0) continue;
+        if (monster.freezeStage >= 5) continue;
       }
       monster.attackCooldown = advanceCooldown(monster.attackCooldown, delta * statusModifiers.attackMultiplier);
       if (monster.monster01Sprite && !this.gameOver) {
@@ -4792,7 +4930,8 @@ export default class BattleScene extends Scene {
         this.playStudioAnimationState(monster.view,monster.studioMonster,"monster","freeze");
         sprite.clearTint();
       }
-      if (typeof sprite.stop === "function") sprite.stop();
+      const hasCustomFreezeState = Boolean(monster.studioMonster?.stateAnimationTextureKeys?.freeze && this.textures.exists(monster.studioMonster.stateAnimationTextureKeys.freeze));
+      if (!hasCustomFreezeState && (monster.freezeStage >= 5 || monster.frozenTextureKey) && typeof sprite.stop === "function") sprite.stop();
       if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
         sprite.setTexture(monster.frozenTextureKey);
         monster.freezeFrameIndex = (monster.freezeStage - 1) * 2;
@@ -5104,7 +5243,8 @@ export default class BattleScene extends Scene {
           shot.target,
           shot.damage * this.incomingMonsterDamageMultiplier(shot.target),
           shot.plantType,
-          shot.projectileEffects || []
+          shot.projectileEffects || [],
+          shot.statusEffectSourcePoint || null
         );
         this.damageMonsterIfNeeded(shot.target);
         shot.alive = false;
@@ -5331,7 +5471,7 @@ export default class BattleScene extends Scene {
     return true;
   }
 
-  applyMonsterDamage(monster, amount, plantType = "", additionalEffectIds = []) {
+  applyMonsterDamage(monster, amount, plantType = "", additionalEffectIds = [], effectSourcePoint = null) {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
@@ -5341,7 +5481,14 @@ export default class BattleScene extends Scene {
       this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
       if (attackedByPlant) {
         const incoming=[...new Set([...this.effectIdsForPlantType(plantType), ...(Array.isArray(additionalEffectIds)?additionalEffectIds:[])])];
-        this.playEffects(incoming, "hit", effectPoint);
+        const statusEffectIds = incoming.filter((effectId) =>
+          Boolean(resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId))
+        );
+        const ordinaryEffectIds = incoming.filter((effectId) =>
+          !resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId)
+        );
+        this.playEffects(ordinaryEffectIds, "hit", effectPoint);
+        this.playMonsterStatusEffectVisuals(monster, statusEffectIds, effectPoint, effectSourcePoint);
         this.applyMonsterStatusEffects(monster, incoming);
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
@@ -5365,6 +5512,8 @@ export default class BattleScene extends Scene {
   damageMonsterIfNeeded(monster) {
     if (monster.hp > 0 || !monster.alive) return;
     monster.alive = false;
+    monster.pvzStatusFx?.destroy?.();
+    monster.pvzStatusFx = null;
     monster.activeStatusEffects = {};
     monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1 };
     monster.statusEffectVisualState = "";

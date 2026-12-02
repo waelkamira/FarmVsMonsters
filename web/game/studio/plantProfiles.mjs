@@ -1,4 +1,5 @@
 import { normalizeProjectilePathPoints } from "./projectileTrajectory.mjs";
+import { resolveMonsterStatusEffectId } from "./monsterStatusEffects.mjs";
 export const STUDIO_PLANT_BEHAVIORS = Object.freeze({
   projectile: Object.freeze({ label: "إطلاق مقذوفات", description: "يطلق قذيفة مرتبطة بهذه النبتة." }),
   blocker: Object.freeze({ label: "حاجز دفاعي", description: "يمتص عضّات الوحوش ويوقف تقدمها دون إطلاق مقذوفات." }),
@@ -37,6 +38,7 @@ function boundedNumber(value, field, fallback) {
 export function createStudioPlantCombatProfile({
   projectile = null,
   behavior = "melee",
+  statusEffectId = null,
   energyCost = 60,
   hp = 150,
   cooldownMs = 1800,
@@ -85,6 +87,7 @@ export function createStudioPlantCombatProfile({
 
   return Object.freeze({
     mode,
+    statusEffectId: mode !== "projectile" || statusEffectId == null || statusEffectId === "" ? null : (() => { const id = resolveMonsterStatusEffectId(String(statusEffectId)); if (!id) throw new RangeError("Choose a supported monster status effect."); return id; })(),
     projectile: mode === "projectile" ? Object.freeze({
       id: String(projectile.id),
       path: String(projectile.path),
