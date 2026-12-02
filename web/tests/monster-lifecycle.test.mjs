@@ -204,7 +204,8 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(arena, /if\(data\.assetId!==asset\.id\|\|data\.sessionId!==sessionId\)return/);
   assert.match(arena, /testSession=\"\+encodeURIComponent\(sessionId\)/);
   assert.match(arena, /sessionId,\.\.\.extra/);
-  assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,command:actualCommand\}/);
+  assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,sessionId,command:actualCommand\}/);
+  assert.match(arena, /operation==="record-test"\?\{sessionId\}:\{\}/);
   const battlePath = fileURLToPath(new URL("../game/scenes/BattleScene.js", import.meta.url));
   const battle = await readFile(battlePath, "utf8");
   assert.match(battle, /event\.data\?\.sessionId\s*!==\s*this\.studioMonsterTestSessionId/);
