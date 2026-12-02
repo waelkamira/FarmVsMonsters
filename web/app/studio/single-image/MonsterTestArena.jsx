@@ -23,10 +23,6 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey+"&configHash="+encodeURIComponent(configHash);
 
  useEffect(()=>{
-  setObserved({});
-  setIframeReady(false);
-  setMonsterReady(false);
-  setMessage("");
   const listener=event=>{
    if(event.origin!==window.location.origin)return;
    const data=event.data||{};
@@ -81,4 +77,10 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   {passed&&<div className="monster-test-gate"><p>تم تسجيل اجتياز الاختبار. لا تُعاد صلاحية الاختبار إلا إذا تغيّرت إعدادات الوحش.</p>{stage==="passed-test"&&<button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("approve-readiness")}>{busy==="approve-readiness"?"جارٍ فحص الجاهزية…":"فحص جاهزية الوحش للنشر"}</button>}{stage==="ready-to-publish"&&<><b>{asset?.releaseRequest?.state==="queued-local"?"تم حفظ طلب النشر في مركز الإصدار":"جاهز لطلب النشر"}</b>{asset?.releaseRequest?.state!=="queued-local"&&<button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("request-publish")}>طلب النشر عبر مركز الإصدار</button>}<Link href="/studio/release">فتح مركز الإصدار ↗</Link></>}{stage==="published"&&<b>هذا الوحش منشور داخل اللعبة.</b>}</div>}
   {message&&<p className="single-note" role="status">{message}</p>}
  </section>;
+}
+
+export default function MonsterTestArena(props){
+ const configHash=props.asset?.monsterProductionProfile?.configHash||"";
+ const identity=(props.asset?.id||"monster")+":"+configHash;
+ return <MonsterTestArenaContent key={identity} {...props}/>;
 }
