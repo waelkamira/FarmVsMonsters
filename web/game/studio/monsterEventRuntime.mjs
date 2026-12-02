@@ -114,7 +114,7 @@ function normalizeStep(step, index, eventId, errors, knownWithAttacks) {
 export function normalizeMonsterBehavior(input, known = null) {
   const errors = [];
   const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
-  const rawAttacks = Array.isArray(source.attacks) && source.attacks.length ? source.attacks : [{ id: "primary", label: "الهجوم الأساسي", kind: "melee", enabled: true, cooldownMs: 1800 }];
+  const rawAttacks = Array.isArray(source.attacks) ? source.attacks : [{ id: "primary", label: "الهجوم الأساسي", kind: "melee", enabled: true, cooldownMs: 1800 }];
   if (rawAttacks.length > 8) errors.push("الحد الأقصى 8 هجمات لكل وحش.");
   const attackIds = new Set();
   const attacks = rawAttacks.slice(0, 8).map((attack, index) => {
