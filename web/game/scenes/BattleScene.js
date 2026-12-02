@@ -5454,6 +5454,7 @@ export default class BattleScene extends Scene {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
+    if (monster.charmed && attackedByPlant) return;
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
       if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
