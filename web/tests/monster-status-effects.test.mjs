@@ -22,6 +22,7 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   const battleScene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(battleScene, /PVZStatusEffects\.init\(this\)/);
   assert.match(battleScene, /this\.attachPVZStatusEffects\(monsterRecord, monster01Sprite\)/);
+  assert.match(battleScene, /collectRigSprites\(monster\.studioRig\.root\)/);
   assert.match(battleScene, /PVZStatusEffects\.attach\(this, proxy, \{ targetSprite: sprite, targetTint \}\)/);
   assert.match(uploadedEngine, /target\.scaleX\*=m\.sx\/l\.sx/);
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
