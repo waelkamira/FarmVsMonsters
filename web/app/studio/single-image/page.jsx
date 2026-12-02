@@ -28,6 +28,19 @@ const MOTION_STATE_UI={
  death:{motion:"death",toggle:"death",label:"الموت",fields:[["duration","مدة السقوط (ms)",80,3000,20],["fall","زاوية السقوط",0,180,1],["drop","هبوط الجسم",0,100,1],["squash","الانضغاط النهائي",0,.8,.01]]},
  spawn:{motion:"spawn",toggle:"spawn",label:"الظهور",fields:[["duration","مدة الظهور (ms)",80,3000,20],["pop","قوة الظهور",0,.8,.01]]}
 };
+async function fetchWithXhrFallback(url,options={}){
+ try{return await fetch(url,options);}catch(error){
+  if(!(error instanceof TypeError))throw error;
+  return await new Promise((resolve,reject)=>{
+   const xhr=new XMLHttpRequest();xhr.open(options.method||"GET",url,true);xhr.withCredentials=true;
+   if(options.headers)for(const [key,value] of Object.entries(options.headers))xhr.setRequestHeader(key,value);
+   xhr.onload=()=>{const text=xhr.responseText;resolve({ok:xhr.status>=200&&xhr.status<300,status:xhr.status,json:async()=>{try{return JSON.parse(text);}catch{return {error:text||"استجابة الخادم ليست JSON صالحاً."};}}});};
+   xhr.onerror=()=>reject(new Error("تعذر الاتصال بخادم الاستديو. تحقق من اتصال الشبكة، وأوقف مؤقتاً إضافات المتصفح التي تعدّل طلبات الشبكة ثم أعد المحاولة."));
+   xhr.onabort=()=>reject(new Error("تم إلغاء رفع ملفات الوحش قبل اكتماله."));
+   xhr.send(options.body??null);
+  });
+ }
+}
 const motionDefaults=getFullSpriteMotionDefaults("monster");
 function motionEditorFor(state){return MOTION_STATE_UI[state]||{motion:"hurt",toggle:"hurt",label:STATUS_LABELS[state]||state,fields:MOTION_STATE_UI.hit.fields};}
 function StateMotionControls({state,profile,stateDefinitions,onToggle,onChange}){
@@ -60,7 +73,7 @@ export default function SingleImageStudioPage(){
  const [previewState,setPreviewState]=useState("idle"),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[search,setSearch]=useState("");
  const [audioAssets,setAudioAssets]=useState([]),[projectileAssets,setProjectileAssets]=useState([]),[monsterBehavior,setMonsterBehavior]=useState({version:2,attacks:[{id:"primary",label:"الهجوم الأساسي",kind:"melee",enabled:true,cooldownMs:1800}],events:{}});
  const basePreview=useMemo(()=>baseFile?URL.createObjectURL(baseFile):"",[baseFile]);
- const refresh=useCallback(async(preferred="")=>{const response=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تحميل مكتبة الوحوش.");const list=(data.assets||[]).filter(a=>a.type==="monster"&&a.status!=="archived");setAssets(list);setAudioAssets((data.assets||[]).filter(a=>a.type==="audio"&&a.status!=="archived"));setProjectileAssets((data.assets||[]).filter(a=>a.type==="monsterProjectile"&&a.status!=="archived"));setSelectedId(current=>{const next=preferred||current;return list.some(a=>a.id===next)?next:"";});return list;},[]);
+ const refresh=useCallback(async(preferred="")=>{const response=await fetchWithXhrFallback("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تحميل مكتبة الوحوش.");const list=(data.assets||[]).filter(a=>a.type==="monster"&&a.status!=="archived");setAssets(list);setAudioAssets((data.assets||[]).filter(a=>a.type==="audio"&&a.status!=="archived"));setProjectileAssets((data.assets||[]).filter(a=>a.type==="monsterProjectile"&&a.status!=="archived"));setSelectedId(current=>{const next=preferred||current;return list.some(a=>a.id===next)?next:"";});return list;},[]);
  useEffect(()=>()=>{if(basePreview)URL.revokeObjectURL(basePreview);},[basePreview]);
  // eslint-disable-next-line react-hooks/set-state-in-effect -- open the requested monster from the main Studio library
  useEffect(()=>{const requested=new URLSearchParams(window.location.search).get("asset");if(requested)setSelectedId(requested);},[]);
@@ -87,7 +100,7 @@ export default function SingleImageStudioPage(){
  try{
   const form=new FormData();const stateIds=Object.entries(statusFiles).filter(([,file])=>Boolean(file)).map(([state])=>state);const values={type:"monster",id:id.trim(),name:name.trim()||id.trim(),rows:"1",columns:"1",frameCount:"1",replace:String(Boolean(selected)),singleImageStateIds:JSON.stringify(stateIds),singleImageRemoveStateIds:JSON.stringify(removedStates),singleImageStateLabels:JSON.stringify(Object.fromEntries(stateDefinitions.map(state=>[state.id,state.label]))),singleImageResetStates:String(Boolean((hasLegacyFrames||needsSingleImageConversion)&&baseFile)),removeProjectile:String(removeProjectile),behavior:projectileFile?"projectile":behavior,hp:String(hp),damage:String(damage),cooldownMs:String(cooldown),range:String(projectileSettings.range),projectileSpeed:String(projectileSettings.speed),projectileCollisionRadius:String(projectileSettings.collisionRadius),projectileSizePercent:String(projectileSettings.sizePercent),projectileHeight:String(projectileSettings.height),projectileEffectColor:"#ffc247",projectileRotation:String(projectileSettings.rotation),projectileTrajectoryType:projectileSettings.trajectory,projectileCurveX:String(projectileSettings.curveX),projectileCurveY:String(projectileSettings.curveY),projectileLaunchOffsetX:String(projectileSettings.launchX),projectileLaunchOffsetY:String(projectileSettings.launchY),projectileTargetOffsetX:String(projectileSettings.targetX),projectileTargetOffsetY:String(projectileSettings.targetY),sizePercent:"100",flipX:"false",animationProfile:JSON.stringify(animationProfile),monsterProfile:JSON.stringify(monsterProfile),singleImageProfile:JSON.stringify({...profile,updatedAt:new Date().toISOString()}),monsterBehavior:JSON.stringify(monsterBehavior),projectileFrameCount:"1",projectileRows:"1",projectileColumns:"1"};
   Object.entries(values).forEach(([key,value])=>form.set(key,value));if(baseFile)form.set("file",baseFile);if(projectileFile)form.set("projectileFile",projectileFile);for(const state of stateIds)form.set("singleImageState_"+state,statusFiles[state]);
-  const response=await fetch("/api/studio/monsters",{method:"POST",credentials:"same-origin",body:form});const data=await response.json();if(!response.ok)throw Error(data.error||"فشل حفظ الوحش.");const saved=data.asset;
+  const response=await fetchWithXhrFallback("/api/studio/monsters",{method:"POST",credentials:"same-origin",body:form});const data=await response.json();if(!response.ok)throw Error(data.error||"فشل حفظ الوحش.");const saved=data.asset;
   const savedId=saved?.id||id.trim();
   if(!saved||saved.type!=="monster")throw new Error("تم الحفظ لكن الخادم لم يُرجع سجل الوحش للتحقق من إضافته إلى المكتبة.");const libraryRecord={...saved,previewUrl:saved.path,...(saved.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(saved.stateAnimations).map(([state,value])=>[state,{...value,previewUrl:value.path}]))}:{})};
   const refreshed=await refresh(savedId);
