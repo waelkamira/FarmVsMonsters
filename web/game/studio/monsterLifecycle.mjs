@@ -34,6 +34,9 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   const attacks = Array.isArray(behavior.attacks) ? behavior.attacks : null;
   const enabledAttacks = (attacks || []).filter((attack) => attack?.enabled !== false);
   const combatMode = String(config.combat?.mode || config.combat?.behavior || "").toLowerCase();
+  // The runtime normalizer supplies its legacy primary melee attack only
+  // when the behavior omits the attack list. An explicit empty list means the
+  // monster has no configured attack and must not be forced through that test.
   const isAttacker = attacks
     ? enabledAttacks.length > 0 || configured("attack") || hasMotionOverride("attack")
     : ["melee", "projectile", "contact", "ranged"].includes(combatMode) || configured("attack") || hasMotionOverride("attack");

@@ -409,3 +409,23 @@ test("authored attack events and motion overrides require an attack arena scenar
   });
   assert.equal(disabledAttack.includes("attack"), false);
 });
+
+test("readiness matches runtime defaults while allowing explicit monsters with no attacks", () => {
+  const legacyDefault = getRequiredMonsterTestScenarios({
+    singleImageProfile: { jump: false },
+    monsterBehavior: { events: {} },
+    combat: { mode: "melee" }
+  });
+  assert.ok(legacyDefault.includes("attack"));
+  const explicitNone = getRequiredMonsterTestScenarios({
+    singleImageProfile: { jump: false },
+    monsterBehavior: { attacks: [], events: {} }
+  });
+  assert.equal(explicitNone.includes("attack"), false);
+  const explicitlyDisabled = getRequiredMonsterTestScenarios({
+    singleImageProfile: { jump: false },
+    monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: false }], events: {} }
+  });
+  assert.equal(explicitlyDisabled.includes("attack"), false);
+});
+
