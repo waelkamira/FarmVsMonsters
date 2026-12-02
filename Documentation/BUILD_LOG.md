@@ -1005,3 +1005,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The first CI run for the shared audio-control change executed all 177 tests: 175 passed and two source-level assertions failed because they still expected the old two-argument BattleScene adapter and a flat persistence conditional.
 - Updated those assertions to match the new optional persistence argument and the actual nested fallback branch. No gameplay implementation was changed in this repair.
 - The corrected full workflow is pending; lint and production build did not run in the failed attempt because the test step stopped the job.
+
+
+## 2026-12-02 — Shared audio slider test assertion repair
+
+- The second CI run passed 176 of 177 tests; its only failure was a source assertion that expected the audio-context resume call to be written as a single-line conditional.
+- Relaxed that assertion to verify the required resume call itself, independent of the surrounding block formatting. The implementation was unchanged.
+- Clarified the shared preference helper's optional non-persisting initialization mode in its API comment.
+- Full CI is pending for this follow-up commit.

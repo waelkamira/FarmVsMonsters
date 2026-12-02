@@ -35,9 +35,10 @@ export function resolveAudioVolumePreference(scene, key, storedValue, fallback) 
 }
 
 /**
- * Applies an in-battle preference to the live Phaser scene and persists all
- * channels through its existing preference writer. The scene may be paused:
- * music is re-armed by resumeFromPause() after the audio context resumes.
+ * Applies an in-battle preference to the live Phaser scene. User changes persist
+ * all channels through the existing preference writer; pass { persist: false }
+ * during slider initialization to synchronize runtime state without a storage write.
+ * The scene may be paused: music is re-armed by resumeFromPause() after the audio context resumes.
  */
 export function applyAudioVolumePreference(scene, key, rawValue, options = {}) {
   const enabledFlag = AUDIO_VOLUME_FLAGS[key];

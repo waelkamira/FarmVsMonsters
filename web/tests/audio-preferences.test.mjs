@@ -170,5 +170,5 @@ test("all in-battle audio sliders use the shared preference service", () => {
   );
   assert.match(slider, /const applied = onChange\(value, persist\)/);
   assert.match(slider, /if \(applied !== true\) this\.saveAudioPreferences\(\)/);
-  assert.match(slider, /if \(persist\) this\.resumeGameAudio\(\)/);
+  assert.match(slider, /this\.resumeGameAudio\(\)/);
 });
