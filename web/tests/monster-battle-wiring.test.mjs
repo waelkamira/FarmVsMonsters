@@ -116,3 +116,12 @@ test("testing monster catalogs explicitly mark entries for the dedicated BattleS
   assert.ok(assetsRoute.includes('testOnly:true,rigParts:serializeRigParts'));
   assert.ok(scene.includes("requestedMonster?.testOnly && this.textures.exists(requestedMonster.textureKey)"));
 });
+
+
+test("authored monster audio instances are tracked, interrupted by priority and stopped on scene shutdown", () => {
+  assert.ok(scene.includes('stopSound: (key) => this.stopAuthoredSfx(key)'));
+  assert.ok(scene.includes("this.stopAllAuthoredSfx();"));
+  assert.ok(scene.includes("this.authoredMonsterSoundInstances"));
+  assert.ok(scene.includes("sound.__studioStop = () => release(true)"));
+  assert.ok(scene.includes("stopAuthoredSfx(key)"));
+});

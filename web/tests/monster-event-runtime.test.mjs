@@ -233,3 +233,25 @@ test("projectile timeline defaults only to an existing enabled projectile attack
     { id: "bad id", kind: "projectile", enabled: true }
   ]), null);
 });
+
+
+test("higher-priority authored sound interrupts the lower-priority sound executor", () => {
+  const behavior = normalizeMonsterBehavior({ events: {
+    idle: { steps: [{ kind: "sound", atMs: 0, priority: 1, sounds: [{ key: "monster-ambient" }] }] },
+    hurt: { steps: [{ kind: "sound", atMs: 0, priority: 9, sounds: [{ key: "boss-impact" }] }] }
+  } }).behavior;
+  const stopped = [];
+  const played = [];
+  const player = createMonsterEventPlayer({
+    behavior,
+    soundGate: createSoundGate({ maxConcurrent: 1 }),
+    executors: {
+      sound: action => { played.push(action.chosen.key); return true; },
+      stopSound: key => { stopped.push(key); return true; }
+    }
+  });
+  player.trigger("idle");
+  player.trigger("hurt");
+  assert.deepEqual(stopped, ["monster-ambient"]);
+  assert.deepEqual(played, ["monster-ambient", "boss-impact"]);
+});

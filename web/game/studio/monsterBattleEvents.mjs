@@ -11,6 +11,7 @@ export function createMonsterBattleEvents({ host = {}, random = Math.random, sou
     sound: (action, ctx) => typeof host.playSound === "function"
       ? host.playSound(action.chosen.key, { path: action.chosen.path, assetId: action.chosen.assetId, volume: action.chosen.volume, rate: action.chosen.rate, loop: action.loop, durationMs: action.durationMs, priority: action.priority, monster: ctx.monster })
       : false,
+    stopSound: (key, context) => typeof host.stopSound === "function" ? host.stopSound(key, context) : false,
     projectile: (action, ctx) => typeof host.spawnProjectile === "function" ? host.spawnProjectile(ctx.monster, action, ctx) : false
   });
   return {

@@ -232,15 +232,17 @@ export function createSoundGate({ maxConcurrent = 6, defaultDurationMs = 800 } =
       prune(now);
       if (cooldownMs > 0 && now - (lastByKey.get(key) ?? -Infinity) < cooldownMs) return { play: false, reason: "cooldown" };
       if (group && cooldownMs > 0 && now - (lastByGroup.get(group) ?? -Infinity) < cooldownMs) return { play: false, reason: "group-cooldown" };
+      let interruptedKey = null;
       if (active.length >= maxConcurrent) {
         const weakest = active.reduce((low, entry) => (entry.priority < low.priority ? entry : low), active[0]);
         if (weakest.priority >= priority) return { play: false, reason: "busy" };
+        interruptedKey = weakest.key;
         active = active.filter((entry) => entry !== weakest);
       }
       lastByKey.set(key, now);
       if (group) lastByGroup.set(group, now);
       active.push({ key, priority, until: now + (durationMs ?? defaultDurationMs) });
-      return { play: true, reason: null };
+      return { play: true, reason: null, interruptedKey };
     },
     get activeCount() { return active.length; },
     reset() { lastByKey.clear(); lastByGroup.clear(); active = []; }
@@ -268,6 +270,9 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
           cooldownMs: action.cooldownMs, durationMs: action.durationMs, now: typeof nowProvider === "function" ? nowProvider() : clock
         });
         if (!verdict.play) return false;
+        if (verdict.interruptedKey && typeof executors.stopSound === "function") {
+          executors.stopSound(verdict.interruptedKey, { by: action.chosen.key, priority: action.priority });
+        }
       }
       return executor(action, ctx) !== false;
     } catch (error) {
