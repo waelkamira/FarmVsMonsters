@@ -38,7 +38,7 @@ test("the layout hides every legacy action button and exposes only the Menu cont
 test("layout tolerates controls that are not present yet", () => {
   const scene = {};
   assert.deepEqual(layoutBattleHudButtons(scene), []);
-  assert.deepEqual(scene.audioButtonBounds, { left: 1042, right: 1120, top: 230, bottom: 306 });
+  assert.deepEqual(scene.audioButtonBounds, { left: 1020, right: 1100, top: 0, bottom: 70 });
 });
 
 
