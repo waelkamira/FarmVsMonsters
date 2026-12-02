@@ -28,6 +28,15 @@ test("hurt, death and attack sounds come from real battle events, legacy sound o
   assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
 });
 
+test("draft monster state animations receive preview URLs for the live arena", () => {
+  const previewHelper = assetsRoute.slice(assetsRoute.indexOf("function addMonsterAttackProjectilePreviewUrls"), assetsRoute.indexOf("function addStatePreviewUrls"));
+  assert.ok(previewHelper.includes("stateAnimations:Object.fromEntries"));
+  assert.ok(previewHelper.includes("previewUrl:typeof state?.path==="));
+  assert.ok(previewHelper.includes("animationStates:asset.animationStates.map"));
+  assert.ok(scene.includes("const statePath = state?.previewUrl || state?.path"));
+  assert.ok(scene.includes("this.load.image(key, statePath)"));
+});
+
 test("draft monster event sounds are loaded from their Studio preview URLs", () => {
   const loader = scene.slice(scene.indexOf("const queueStudioMonsterCatalog"), scene.indexOf('this.load.once("filecomplete-json-stage-encounter-config"'));
   assert.ok(loader.includes("const soundPath = sound?.previewUrl || sound?.path"));
