@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {MONSTER_EVENT_IDS} from "../../../game/studio/monsterEventRuntime.mjs";
+import {MONSTER_EVENT_IDS,getFirstEnabledProjectileAttackId} from "../../../game/studio/monsterEventRuntime.mjs";
 import {createMonsterBattleEvents} from "../../../game/studio/monsterBattleEvents.mjs";
 import {listEffects} from "../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../game/data/sound-assets.json" with { type: "json" };
@@ -101,7 +101,16 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
  function updateEvent(patch){update({events:{...events,[eventId]:{...current,...patch}}});}
  function updateStep(index,patch){const steps=current.steps.map((step,i)=>i===index?{...step,...patch}:step);updateEvent({steps});}
  function removeStep(index){updateEvent({steps:current.steps.filter((_,i)=>i!==index)});}
- function addStep(kind){updateEvent({steps:[...current.steps,newStep(kind,eventId)].sort((a,b)=>a.atMs-b.atMs)});}
+ function createStep(kind){
+  const step=newStep(kind,eventId);
+  if(kind==="projectile"){
+   const attackId=getFirstEnabledProjectileAttackId(attacks);
+   if(!attackId){setMessage("أنشئ هجوماً مقذوفاً مفعّلاً أولاً.");return null;}
+   step.attackId=attackId;
+  }
+  return step;
+ }
+ function addStep(kind){const step=createStep(kind);if(!step)return;updateEvent({steps:[...current.steps,step].sort((a,b)=>a.atMs-b.atMs)});}
  function addAttack(){const id="attack-"+(attacks.length+1);update({attacks:[...attacks,{id,label:"هجوم جديد",kind:"melee",enabled:true,cooldownMs:1800,damageMultiplier:1,projectile:null}]});}
  function updateAttack(index,patch){
   const previous=attacks[index],nextAttacks=attacks.map((attack,i)=>i===index?{...attack,...patch}:attack);
@@ -211,7 +220,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
      <div className="monster-step-heading"><b>{index+1}. {step.kind==="motion"?"حركة":step.kind==="fx"?"مؤثر بصري":step.kind==="sound"?"صوت":"قذيفة"}</b><button type="button" className="monster-remove-step" onClick={()=>removeStep(originalIndex)}>حذف الخطوة</button></div>
      <div className="monster-step-fields">
       <label>التوقيت (ms)<input type="number" min="0" max="10000" step="10" value={step.atMs||0} onChange={e=>updateStep(originalIndex,{atMs:Number(e.target.value)})}/></label>
-      <label>نوع الإجراء<select value={step.kind} onChange={e=>{const base=newStep(e.target.value,eventId);updateStep(originalIndex,{...base,id:step.id,atMs:step.atMs||0});}}><option value="motion">حركة</option><option value="fx">مؤثر بصري</option><option value="sound">صوت</option><option value="projectile">قذيفة</option></select></label>
+      <label>نوع الإجراء<select value={step.kind} onChange={e=>{const base=createStep(e.target.value);if(!base)return;updateStep(originalIndex,{...base,id:step.id,atMs:step.atMs||0});}}><option value="motion">حركة</option><option value="fx">مؤثر بصري</option><option value="sound">صوت</option><option value="projectile">قذيفة</option></select></label>
       {step.kind==="motion"&&<><label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{MOTION_STATES.map(state=><option key={state} value={state}>{EVENT_LABELS[state]||state}</option>)}</select></label><label>المدة ms<input type="number" min="80" max="10000" value={step.durationMs||900} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label></>}
       {step.kind==="fx"&&<>
        <label>بحث المؤثر<input value={effectSearch} onChange={e=>setEffectSearch(e.target.value)} placeholder="ابحث باسم المؤثر أو نوعه"/></label><label>تصنيف المؤثر<select value={effectCategory} onChange={e=>setEffectCategory(e.target.value)}><option value="all">كل التصنيفات</option>{effectCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{filteredEffects.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label>
