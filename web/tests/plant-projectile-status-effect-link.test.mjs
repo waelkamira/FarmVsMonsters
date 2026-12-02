@@ -21,6 +21,12 @@ test("plant projectile status ID resolves to the same monster status profile", (
 
 test("plant projectile carries the canonical status ID through the impact effect list", async () => {
   const source = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  const api = await readFile(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  assert.match(api, /statusEffectId:form\.get\("statusEffectId"\)\?\?previous\?\.statusEffectId\?\?null/);
+  assert.match(studio, /type==="plant"&&behavior==="projectile"/);
+  assert.match(studio, /statusEffectId,energyCost/);
+  assert.match(studio, /asset\.combat\?\.statusEffectId/);
   assert.match(source, /profile\.statusEffectId\s*\?\s*\[profile\.statusEffectId\]\s*:\s*\[\]/);
   assert.match(source, /shot\.projectileEffects\s*\|\|\s*\[\]/);
   assert.match(source, /this\.applyMonsterStatusEffects\(monster, incoming\)/);
