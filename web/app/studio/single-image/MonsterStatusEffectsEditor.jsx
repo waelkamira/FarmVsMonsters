@@ -11,7 +11,7 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],on
   const [previewToken,setPreviewToken]=useState(0);
   const canvasRef=useRef(null);
   const previewRef=useRef(null);
-  const selectedEffect=getEffect(selectedId);
+  const selectedEffect=getEffect(selected.visualEffectId)||getEffect(selected.stateId)||getEffect(selected.id);
   const selected=MONSTER_STATUS_EFFECT_DEFINITIONS.find((item)=>item.id===selectedId)||MONSTER_STATUS_EFFECT_DEFINITIONS[0];
   const config=profile.effects[selected.id];
   const visual=config.visual;
