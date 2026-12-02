@@ -20,7 +20,7 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],on
     onPreview?.(selected.id,nextEffect);
   };
   return <section className="single-card monster-status-effects">
-    <div className="single-section-head"><div><small>STEP 04 · SHARED STATUS EFFECTS</small><h3>حالات التأثير التي يستقبلها الوحش</h3></div><span>معرّف موحّد + حركة + Sprite Sheet</span></div>
+    <div className="single-section-head"><div><small>LIVE PREVIEW · SHARED STATUS EFFECTS</small><h3>حالات التأثير التي يستقبلها الوحش</h3></div><span>معرّف موحّد + حركة + Sprite Sheet</span></div>
     <p className="single-note">اختر التأثير الذي قد تصيبه به النباتات. يُستخدم معرّف التأثير نفسه لقراءة إعداداته، ثم يشغّل الوحش حالة الحركة المحددة. إذا كانت صورة الحالة محفوظة في قسم «صور الحالات الخاصة» فستظهر تلقائياً؛ وإلا يستخدم المحرك الحركة البرمجية والمؤثر البصري المتاح.</p>
     <div className="monster-status-effect-list" role="list" aria-label="قائمة التأثيرات">
       {MONSTER_STATUS_EFFECT_DEFINITIONS.map((item)=>{
