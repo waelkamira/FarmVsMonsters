@@ -5447,6 +5447,8 @@ export default class BattleScene extends Scene {
   damageMonsterIfNeeded(monster) {
     if (monster.hp > 0 || !monster.alive) return;
     monster.alive = false;
+    monster.pvzStatusFx?.destroy?.();
+    monster.pvzStatusFx = null;
     monster.activeStatusEffects = {};
     monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1 };
     monster.statusEffectVisualState = "";
