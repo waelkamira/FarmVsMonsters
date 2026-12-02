@@ -19,6 +19,22 @@ const advanceToReadyForConfig = (config) => {
   return transitionMonsterStage(lc, "ready-to-test", { config });
 };
 
+test("FX projectile attachments require a real projectile scenario", () => {
+  const required = getRequiredMonsterTestScenarios({
+    singleImageProfile: { enabled: false },
+    monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: true }] },
+    fxProfile: { profile: { projectileAttachment: { assetId: "fx-monster-projectile" } } }
+  });
+  assert.ok(required.includes("attack"));
+  assert.ok(required.includes("projectile"));
+  const withoutProjectile = getRequiredMonsterTestScenarios({
+    singleImageProfile: { enabled: false },
+    monsterBehavior: { attacks: [{ id: "primary", kind: "melee", enabled: true }] },
+    fxProfile: { profile: { projectileAttachment: null } }
+  });
+  assert.equal(withoutProjectile.includes("projectile"), false);
+});
+
 test("configured jump events require and enable a real jump scenario", () => {
   const required = getRequiredMonsterTestScenarios({
     singleImageProfile: { enabled: true, jump: false },
@@ -274,6 +290,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
   assert.match(battle, /!monster\.alive&&resolvedVisualState==="death"&&monster\.eventMotion\.state==="death"/);
   assert.match(battle, /const jumpEventEnabled = jumpEvent\?\.enabled !== false && Array\.isArray\(jumpEvent\?\.steps\) && jumpEvent\.steps\.length > 0/);
+  assert.match(battle, /fxProfile: monster\?\.studioMonster\?\.fxProfile \|\| null/);
   assert.match(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
     assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
