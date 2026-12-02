@@ -4759,6 +4759,8 @@ export default class BattleScene extends Scene {
       targetY: 0,
       points: projectileConfig?.pathPoints || (Array.isArray(combat.projectilePathPoints) ? combat.projectilePathPoints : null)
     };
+    const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))
+      ? Number(authoredProjectile.damageMultiplier) : 1;
     this.monsterProjectiles.push({
       view: sprite, target, targetPoint: impactPoint, x: launchPoint.x, y: launchPoint.y,
       startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
@@ -4770,12 +4772,12 @@ export default class BattleScene extends Scene {
       rotation: projectileConfig?.rotation || 0,
       rotationOffset: projectileConfig?.rotationOffset || 0,
       rotationKeyframes: projectileConfig?.rotationKeyframes,
-      damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1), effects, alive: true,
+      damage: monster.plantDamage * damageMultiplier, effects, alive: true,
       monster, monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
       monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
-      damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1)
+      damage: monster.plantDamage * damageMultiplier
     });
     this.recordStudioMonsterTestScenario(monster, "projectile");
     return true;
