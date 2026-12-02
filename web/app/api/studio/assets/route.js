@@ -789,10 +789,11 @@ export async function PATCH(req){
    if(operation==="prepare-test"){
     const currentLifecycle=asset.type==="monster"?(asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status})):null;
     if(asset.status==="testing"&&asset.type==="monster"&&!asset.monsterProductionProfile?.lifecycle){
-      const config=monsterProductionConfig(asset);
       const normalized=normalizeMonsterBehavior(asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{});
       if(!normalized.valid)return NextResponse.json({error:"إعدادات أحداث الوحش القديمة غير صالحة.",details:normalized.errors},{status:409});
-      const migrated={...asset,monsterBehavior:normalized.behavior,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:currentLifecycle,configHash:computeMonsterConfigHash(config)}};
+      const migratedBase={...asset,releaseRequest:null,testingAt:null,monsterBehavior:normalized.behavior,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:currentLifecycle}};
+      const migratedConfig=monsterProductionConfig(migratedBase);
+      const migrated={...migratedBase,monsterProductionProfile:{...migratedBase.monsterProductionProfile,configHash:computeMonsterConfigHash(migratedConfig)}};
       registry.assets[index]=migrated;await saveLocalRegistry(registry,registrySha);
       return NextResponse.json({success:true,operation,asset:migrated,alreadyPrepared:true,migratedLifecycle:true,storage:"local"});
     }
