@@ -90,7 +90,7 @@ class Fx{
     const s=this.s,sp=this.sp,visual=over.visual&&typeof over.visual==="object"?over.visual:{},p={...D.p,...over},e={id,p,t0:s.time.now,c:[],tk:null};
     delete p.visual;
     const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback;
-    const visualScale=clamp(visual.scale,.25,3,1),visualIntensity=clamp(visual.intensity,0,3,1),visualSpeed=clamp(visual.speed,.25,3,1),visualAlpha=clamp(visual.alpha,0,1,1);
+    const visualScale=clamp(visual.scale,.25,3,1),visualIntensity=clamp(visual.intensity,0,3,1),visualSpeed=clamp(visual.speed,.25,3,1),visualAlpha=clamp(visual.alpha,0,1,1),visualRotation=clamp(visual.rotation,-180,180,0);
     this.visualOffset={x:clamp(visual.offsetX,-100,100,0),y:clamp(visual.offsetY,-100,100,0)};
     const statusDuration=clamp(over.statusDurationMs,0,60000,0),visualDuration=clamp(visual.durationMs,0,10000,0);
     if(visualDuration>0)p[id==="freeze"?"hold":"dur"]=visualDuration;else if(statusDuration>0)p[id==="freeze"?"hold":"dur"]=statusDuration;
@@ -99,7 +99,8 @@ class Fx{
     // Gameplay damage and movement are owned by BattleScene's shared status resolver.
     p.dmg=0;p.dps=0;p.speed=1;p.atk=1;p.stun=false;p.charm=false;
     const tune=(value,factor)=>{if(typeof value==="number")return value*factor;if(Array.isArray(value))return value.map(item=>tune(item,factor));if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,tune(item,factor)]));return value;};
-    const particleConfig=(config)=>{const out={...config};for(const key of ["scale","scaleX","scaleY","speed","speedX","speedY"])if(out[key]!==undefined)out[key]=tune(out[key],key.startsWith("scale")?visualScale:visualSpeed);if(out.alpha!==undefined)out.alpha=tune(out.alpha,visualAlpha);if(typeof out.quantity==="number")out.quantity=Math.max(1,Math.round(out.quantity*visualIntensity));return out;};
+    const addAngle=(value)=>{if(typeof value==="number")return value+visualRotation;if(Array.isArray(value))return value.map(addAngle);if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,addAngle(item)]));return value;};
+    const particleConfig=(config)=>{const out={...config};for(const key of ["scale","scaleX","scaleY","speed","speedX","speedY"])if(out[key]!==undefined)out[key]=tune(out[key],key.startsWith("scale")?visualScale:visualSpeed);if(out.alpha!==undefined)out.alpha=tune(out.alpha,visualAlpha);for(const key of ["angle","rotate"])if(out[key]!==undefined)out[key]=addAngle(out[key]);if(typeof out.quantity==="number")out.quantity=Math.max(1,Math.round(out.quantity*visualIntensity));return out;};
     e.add=o=>(e.c.push(o),o);
     const mapTweenTarget=(target,config)=>{if(target!==sp||!this.o.targetSprite?.active)return target;const mapped={...config,targets:this.o.targetSprite};if(Number.isFinite(config.x))mapped.x=this.o.targetSprite.x+(config.x-sp.x);if(Number.isFinite(config.y))mapped.y=this.o.targetSprite.y+(config.y-sp.y);return mapped;};
     e.tw=c=>{const mapped=mapTweenTarget(c.targets,c);return e.add(s.tweens.add({...mapped,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));};
@@ -108,7 +109,7 @@ class Fx{
     e.gfx=()=>e.add(s.add.graphics().setDepth(sp.depth+3));
     e.em=(tex,c,pts=this.pts)=>{const shifted=pts.map(([x,y])=>[x+(this.visualOffset.x||0)/(sp.scaleX||1),y+(this.visualOffset.y||0)/(sp.scaleY||1)]);return e.add(s.add.particles(0,0,tex,{follow:sp,emitZone:zone(shifted,sp),...particleConfig(c)}).setDepth(sp.depth+2));};
     e.burst=(tex,c,n,x=sp.x,y=sp.y)=>{const b=e.add(s.add.particles(x+this.visualOffset.x,y+this.visualOffset.y,tex,{emitting:false,...particleConfig(c)}).setDepth(sp.depth+3));b.explode(Math.max(1,Math.round(n*visualIntensity)));return b;};
-    e.ov=(col,bl='ADD')=>{const o=s.add.image(sp.x+this.visualOffset.x,sp.y+this.visualOffset.y,this.sil).setTint(col).setAlpha(visualAlpha).setBlendMode(bl).setDepth(sp.depth+1);this.f.add(o);e.add(()=>{this.f.delete(o);o.destroy();});return o;};
+    e.ov=(col,bl='ADD')=>{const o=s.add.image(sp.x+this.visualOffset.x,sp.y+this.visualOffset.y,this.sil).setTint(col).setAlpha(visualAlpha).setAngle(visualRotation).setBlendMode(bl).setDepth(sp.depth+1);this.f.add(o);e.add(()=>{this.f.delete(o);o.destroy();});return o;};
     this.a[id]=e;D.on(e,this,p);if(p.dur)e.at(p.dur,()=>this.rm(id));
     this.fin(id,p);return e;
   }
@@ -134,7 +135,7 @@ class Fx{
     if(te){const c=A.Interpolate.ColorWithColor(A.ValueToColor(0xffffff),A.ValueToColor(te.p.tint),100,Math.min(1,(t-te.t0)/(te.p.tintMs||400))*100),tint=A.GetColor(c.r,c.g,c.b);sp.setTint(tint);target?.setTint?.(tint);}else if(this.tinted){sp.clearTint();target?.setTint?.(this.o.targetTint??0xffffff);}
     this.tinted=!!te;
     this.acc+=st.dps*dt/1000;if(this.acc>=1){const n=this.acc|0;this.acc-=n;this.onDamage&&this.onDamage(n);}
-    this.f.forEach(o=>o.setPosition(sp.x+(this.visualOffset?.x||0),sp.y+(this.visualOffset?.y||0)).setScale(sp.scaleX,sp.scaleY).setAngle(sp.angle).setFlipX(sp.flipX));
+    this.f.forEach(o=>o.setPosition(sp.x+(this.visualOffset?.x||0),sp.y+(this.visualOffset?.y||0)).setScale(sp.scaleX,sp.scaleY).setAngle(sp.angle+visualRotation).setFlipX(sp.flipX));
   }
   destroy(){this.clear();this.s.events.off('update',this.up,this);}
 }
