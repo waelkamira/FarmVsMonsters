@@ -64,6 +64,28 @@ test("projectile steps validate against the normalized attack registry", () => {
   assert.ok(invalid.errors.some((error) => error.includes("هجوم غير معرّف")));
 });
 
+test("projectile timeline steps require an enabled projectile attack", () => {
+  const meleeTarget = normalizeMonsterBehavior({
+    attacks: [{ id: "bite", kind: "melee", enabled: true }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "bite", atMs: 0 }] } }
+  });
+  assert.equal(meleeTarget.valid, false);
+  assert.ok(meleeTarget.errors.some((error) => error.includes("هجوم مقذوف مفعّل")));
+
+  const disabledTarget = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", enabled: false }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "spit", atMs: 0 }] } }
+  });
+  assert.equal(disabledTarget.valid, false);
+  assert.ok(disabledTarget.errors.some((error) => error.includes("هجوم مقذوف مفعّل")));
+
+  const enabledTarget = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", enabled: true }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "spit", atMs: 0 }] } }
+  });
+  assert.equal(enabledTarget.valid, true, enabledTarget.errors.join("|"));
+});
+
 test("step count and time ranges are bounded", () => {
   const steps = Array.from({ length: MAX_STEPS_PER_EVENT + 5 }, (_, i) => ({ id: "s" + i, atMs: i, kind: "motion", state: "idle" }));
   const result = normalizeMonsterBehavior({ events: { idle: { steps } } });
