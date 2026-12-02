@@ -998,3 +998,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Kept the audio-context resume step in the slider interaction so unmuting music during an active battle restarts playback after the browser allows it; PauseScene changes still defer playback until battle resume.
 - Added regression coverage for non-persisting initialization, registry synchronization, and all three sliders using the shared service.
 - CI and browser playback verification are pending for this commit.
+
+
+## 2026-12-02 — Audio-control regression assertion repair
+
+- The first CI run for the shared audio-control change executed all 177 tests: 175 passed and two source-level assertions failed because they still expected the old two-argument BattleScene adapter and a flat persistence conditional.
+- Updated those assertions to match the new optional persistence argument and the actual nested fallback branch. No gameplay implementation was changed in this repair.
+- The corrected full workflow is pending; lint and production build did not run in the failed attempt because the test step stopped the job.

@@ -133,7 +133,7 @@ test("PauseScene forwards live changes and BattleScene resumes the soundtrack af
   assert.match(changeVolume, /applyAudioVolumePreference/);
   assert.match(changeVolume, /if \(!applied\) writeStorageValue/);
 
-  assert.match(battleScene, /applyAudioVolumePreference\(key, rawValue\)\s*\{\s*return applyBattleAudioVolumePreference\(this, key, rawValue\);/);
+  assert.match(battleScene, /applyAudioVolumePreference\(key, rawValue, options\)\s*\{\s*return applyBattleAudioVolumePreference\(this, key, rawValue, options\);/);
   const resume = battleScene.slice(
     battleScene.indexOf("  resumeFromPause() {"),
     battleScene.indexOf("  bindInput() {")
@@ -169,6 +169,6 @@ test("all in-battle audio sliders use the shared preference service", () => {
     battleScene.indexOf("  openAudioMenu() {")
   );
   assert.match(slider, /const applied = onChange\(value, persist\)/);
-  assert.match(slider, /if \(persist && applied !== true\) this\.saveAudioPreferences\(\)/);
+  assert.match(slider, /if \(applied !== true\) this\.saveAudioPreferences\(\)/);
   assert.match(slider, /if \(persist\) this\.resumeGameAudio\(\)/);
 });
