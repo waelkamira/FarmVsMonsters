@@ -137,7 +137,7 @@ test("Studio requires behavior and projectile uploads only for new plants, prese
 
 test("Studio gates source-branch catalog generation on successful local testing", () => {
   assert.match(assetsRoute, /if\(asset\.status!==\"draft\"&&!\(asset\.type===\"monster\"&&currentLifecycle\?\.stage===\"preparing\"\)\)return NextResponse\.json/);
-  assert.match(releaseLifecycle, /stage==="ready-to-publish"\s*\?\s*"approved"\s*:\s*"testing"/);
+  assert.match(releaseLifecycle, /asset\.type === "monster" && asset\.monsterProductionProfile\?\.lifecycle\?\.stage === "ready-to-publish" \? "approved" : "testing"/);
   assert.match(sourceSyncScript, /asset\.status === "testing"/);
   assert.match(sourceSyncScript, /createStudioCatalogRecord/);
   assert.match(sourceSyncScript, /studio-plant-catalog\.json/);
