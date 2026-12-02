@@ -241,6 +241,18 @@ export default class BattleScene extends Scene {
               this.load.audio(sound.key, sound.path);
             }
           }
+          const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
+          for (const attack of behaviorAttacks) {
+            const projectile = attack?.projectile;
+            if (attack?.kind !== "projectile" || attack.enabled === false || !projectile?.assetId ||
+                !projectile.key?.startsWith("studio-monster-projectile-") ||
+                projectile.key !== "studio-monster-projectile-" + projectile.assetId ||
+                typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") ||
+                projectile.path.split("/").includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
+            queuedMonsterProjectileTextures.add(projectile.key);
+            clearStudioTexture(projectile.key);
+            this.load.image(projectile.key, projectile.path);
+          }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
             const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
