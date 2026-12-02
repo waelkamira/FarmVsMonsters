@@ -31,7 +31,7 @@ test("the layout hides every legacy action button and exposes only the Menu cont
   assert.deepEqual(result, ["battleMenuControl"]);
   for (const { key } of BATTLE_HUD_BUTTONS) assert.equal(scene[key].visible, false, key);
   assert.deepEqual([scene.battleMenuControl.x, scene.battleMenuControl.y, scene.battleMenuControl.depth], [1060, 28, 82]);
-  assert.deepEqual(scene.audioMenuBounds, { left: 790, right: 1060, top: 220, bottom: 470 });
+  assert.deepEqual(scene.audioMenuBounds, { left: 770, right: 1080, top: 190, bottom: 480 });
 });
 
 
