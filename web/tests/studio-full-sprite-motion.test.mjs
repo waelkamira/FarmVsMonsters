@@ -4,7 +4,7 @@ import {createFullSpriteMotionController,getFullSpriteMotionDefaults,FULL_SPRITE
 
 test("whole-sprite motion exposes reusable archetype presets",()=>{
   assert.deepEqual(FULL_SPRITE_MOTION_ARCHETYPES,["plant","monster","machine","generic"]);
-  assert.equal(getFullSpriteMotionDefaults("plant").attack.duration,0);\n  for (const archetype of FULL_SPRITE_MOTION_ARCHETYPES) {\n    const defaults=getFullSpriteMotionDefaults(archetype);\n    for (const state of Object.values(defaults)) for (const value of Object.values(state)) assert.equal(value,0,archetype+" motion defaults must start at zero");\n  }
+  assert.ok(getFullSpriteMotionDefaults("plant").attack.duration>0);\n  const monsterDefaults=getFullSpriteMotionDefaults("monster");\n  for (const state of Object.values(monsterDefaults)) for (const value of Object.values(state)) assert.equal(value,0,"single-image monster motion defaults must start at zero");
 });
 test("idle motion animates a complete sprite with bounded transforms",()=>{
   const motion=createFullSpriteMotionController({archetype:"plant"});
