@@ -42,7 +42,8 @@ export function layoutBattleHudButtons(scene) {
   if (scene.battleMenuControl?.active) {
     scene.battleMenuControl.setPosition(BATTLE_HUD_BUTTON_X, 28).setDepth(82).setVisible(true);
   }
-  scene.audioMenuBounds = { left: 790, right: 1060, top: 220, bottom: 470 };
+  if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
+  scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
   scene.audioButtonBounds = { left: 1020, right: 1100, top: 0, bottom: 70 };
   return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
 }
