@@ -1,13 +1,54 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
+import {getEffect} from "../../../game/vfx/effects/effectLibrary.mjs";
+import {createEffectPreview} from "../../../game/vfx/effects/effectPreview.mjs";
 import {createMonsterStatusEffectProfile,MONSTER_STATUS_EFFECT_DEFINITIONS} from "../../../game/studio/monsterStatusEffects.mjs";
 
-export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],onChange,disabled=false}) {
+export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],onChange,disabled=false,previewSrc=""}) {
   const profile=createMonsterStatusEffectProfile(value);
   const [selectedId,setSelectedId]=useState(MONSTER_STATUS_EFFECT_DEFINITIONS[0].id);
+  const [previewToken,setPreviewToken]=useState(0);
+  const canvasRef=useRef(null);
+  const previewRef=useRef(null);
+  const selectedEffect=getEffect(selectedId);
   const selected=MONSTER_STATUS_EFFECT_DEFINITIONS.find((item)=>item.id===selectedId)||MONSTER_STATUS_EFFECT_DEFINITIONS[0];
   const config=profile.effects[selected.id];
   const stateOptions=[...new Map([...MONSTER_STATUS_EFFECT_DEFINITIONS.map((item)=>({id:item.stateId,label:item.label})),...stateDefinitions].map((item)=>[item.id,item])).values()];
+  useEffect(()=>()=>previewRef.current?.stop(),[]);
+  useEffect(()=>{
+    const canvas=canvasRef.current;
+    if(!canvas||!selectedEffect||!previewToken)return;
+    let active=true;
+    const image=new Image();
+    const start=()=>{
+      if(!active)return;
+      const targetRenderer=(ctx,cx,cy,effect,elapsed)=>{
+        const naturalW=image.naturalWidth||96,naturalH=image.naturalHeight||120;
+        const scale=Math.min(150/naturalW,158/naturalH,1.35);
+        const width=naturalW*scale,height=naturalH*scale;
+        let sx=1,sy=1,rotation=0,offsetY=0,tint=null,tintAlpha=0,shake=0;
+        for(const layer of effect.layers){
+          const progress=(elapsed-(layer.delay||0))/(layer.life||1);
+          if(layer.type==="squash"&&progress>=0&&progress<=1){const amount=layer.from?1-progress:Math.sin(Math.PI*progress);sx=1+((layer.sx||1)-1)*amount;sy=layer.from ? .2+.8*progress : 1+((layer.sy||1)-1)*amount;}
+          if(layer.type==="wobble"&&progress>=0&&progress<=1)rotation=layer.amp*Math.sin(progress*Math.PI*2*layer.cycles)*(1-progress);
+          if(layer.type==="hop"&&progress>=0&&progress<=1)offsetY=-layer.height*Math.sin(Math.PI*progress);
+          if(layer.type==="shake"&&elapsed<layer.ms)shake=Math.max(shake,layer.intensity*900*(1-elapsed/layer.ms));
+          if(layer.type==="tint"&&progress>=0&&progress<=1){tint=layer.color;tintAlpha=layer.fill?1:layer.flicker?(Math.floor(elapsed/45)%2?.2:.72):.58*(1-progress*.45);}
+        }
+        const jitter=Math.sin(elapsed*.071)*shake;
+        ctx.save();ctx.translate(cx+jitter,cy+offsetY);ctx.rotate(rotation*Math.PI/180);ctx.scale(sx,sy);
+        ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(0,height*.43,width*.34,5,0,0,Math.PI*2);ctx.fill();
+        if(image.complete&&image.naturalWidth)ctx.drawImage(image,-width/2,-height/2,width,height);
+        if(tint!==null){ctx.globalCompositeOperation="source-atop";ctx.globalAlpha=tintAlpha;ctx.fillStyle="#"+(tint>>>0).toString(16).padStart(6,"0").slice(-6);ctx.fillRect(-width/2,-height/2,width,height);}
+        ctx.restore();
+      };
+      const preview=createEffectPreview(canvas,selectedEffect,{loop:false,targetRenderer});
+      previewRef.current=preview;preview.start();
+    };
+    if(previewSrc){image.onload=start;image.onerror=start;image.src=previewSrc;}else start();
+    return()=>{active=false;previewRef.current?.stop();previewRef.current=null;image.onload=null;image.onerror=null;};
+  },[selectedEffect,previewToken,previewSrc]);
+  const playSelected=()=>setPreviewToken(value=>value+1);
   const update=(field,next)=>{
     onChange(createMonsterStatusEffectProfile({...profile,effects:{...profile.effects,[selected.id]:{...config,[field]:next}}}));
   };
@@ -17,11 +58,17 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],on
     <div className="monster-status-effect-list" role="list" aria-label="قائمة التأثيرات">
       {MONSTER_STATUS_EFFECT_DEFINITIONS.map((item)=>{
         const setting=profile.effects[item.id];
-        return <button type="button" role="listitem" key={item.id} className={selected.id===item.id?"active":""} aria-pressed={selected.id===item.id} onClick={()=>setSelectedId(item.id)}>
+        return <button type="button" role="listitem" key={item.id} className={selected.id===item.id?"active":""} aria-pressed={selected.id===item.id} onClick={()=>{setSelectedId(item.id);setPreviewToken(value=>value+1);}}>
           <span><b>{item.label}</b><small><code>{item.id}</code></small></span>
           <em data-enabled={setting.enabled}>{setting.enabled?"مفعّل":"متوقف"}</em>
         </button>;
       })}
+    </div>
+    <div className="monster-status-effect-live-preview">
+      <div className="single-section-head"><div><small>LIVE EFFECT PREVIEW</small><h4>جرّب التأثير على صورة الوحش</h4></div><code>{selected.id}</code></div>
+      <canvas ref={canvasRef} width="320" height="220" aria-label={"معاينة تأثير "+selected.label+" على الوحش"} />
+      <button type="button" className="monster-status-effect-preview-play" onClick={playSelected} disabled={!selectedEffect}>▶ تجربة التأثير مرة أخرى</button>
+      <small>اضغط على أي تأثير في القائمة لتشغيله مباشرة فوق صورة الوحش. المعاينة تستخدم بيانات مكتبة VFX نفسها.</small>
     </div>
     <div className="monster-status-effect-config">
       <div className="single-section-head"><div><small>SELECTED EFFECT</small><h4>{selected.label}</h4></div><code>{selected.id}</code></div>
