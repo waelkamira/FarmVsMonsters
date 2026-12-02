@@ -71,7 +71,7 @@ const LEGACY_STATUS = Object.freeze({
 const FROM_LEGACY = Object.freeze({
   draft: "draft",
   testing: "ready-to-test",
-  approved: "ready-to-publish",
+  approved: "ready-to-test",
   published: "published"
 });
 
