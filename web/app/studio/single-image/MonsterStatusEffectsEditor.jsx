@@ -84,7 +84,7 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],on
     </div>
     <div className="monster-status-effect-live-preview">
       <div className="single-section-head"><div><small>LIVE EFFECT PREVIEW</small><h4>جرّب التأثير على صورة الوحش</h4></div><code>{selected.id}</code></div>
-      <div ref={previewHostRef} className="monster-status-effect-preview-canvas" role="img" aria-label={"معاينة تأثير "+selected.label+" على الوحش} />
+      <div ref={previewHostRef} className="monster-status-effect-preview-canvas" role="img" aria-label={"معاينة تأثير "+selected.label+" على الوحش"} />
       <button type="button" className="monster-status-effect-preview-play" onClick={playSelected} disabled={!PVZStatusEffects.FX[selected.id]}>▶ تجربة التأثير مرة أخرى</button>
       <small>اضغط على أي تأثير في القائمة لتشغيله مباشرة فوق صورة الوحش. المعاينة تشغّل ملف تأثيرات الوحوش الأصلي نفسه المستخدم في المعركة.</small>
     </div>
