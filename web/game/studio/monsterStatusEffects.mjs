@@ -82,7 +82,17 @@ export function createMonsterStatusEffectProfile(input = {}) {
       damagePerSecond: bounded(value.damagePerSecond, 0, 1000, definition.damagePerSecond),
       movementMultiplier: bounded(value.movementMultiplier, 0, 2, definition.movementMultiplier),
       attackMultiplier: bounded(value.attackMultiplier, 0, 2, definition.attackMultiplier),
-      priority: bounded(value.priority, 0, 200, definition.priority)
+      priority: bounded(value.priority, 0, 200, definition.priority),
+      visual: Object.freeze({
+        intensity: bounded(value.visual?.intensity, 0, 3, 1),
+        scale: bounded(value.visual?.scale, 0.25, 3, 1),
+        speed: bounded(value.visual?.speed, 0.25, 3, 1),
+        durationMs: bounded(value.visual?.durationMs, 0, 10000, 0),
+        alpha: bounded(value.visual?.alpha, 0, 1, 1),
+        offsetX: bounded(value.visual?.offsetX, -100, 100, 0),
+        offsetY: bounded(value.visual?.offsetY, -100, 100, 0),
+        rotation: bounded(value.visual?.rotation, -180, 180, 0)
+      })
     });
   }
   return Object.freeze({ version: 1, effects: Object.freeze(effects) });
