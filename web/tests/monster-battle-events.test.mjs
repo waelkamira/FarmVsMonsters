@@ -127,8 +127,8 @@ test("many monsters hurting at once are limited by the shared sound gate", () =>
 test("shared battle adapter forwards priority interruptions to the live audio host", () => {
   const log = [];
   const behavior = normalizeMonsterBehavior({ events: {
-    ambient: { steps: [{ kind: "sound", atMs: 0, priority: 1, sounds: [{ key: "ambient-loop" }] }] },
-    boss: { steps: [{ kind: "sound", atMs: 0, priority: 10, sounds: [{ key: "boss-hit" }] }] }
+    idle: { steps: [{ kind: "sound", atMs: 0, priority: 1, sounds: [{ key: "ambient-loop" }] }] },
+    hurt: { steps: [{ kind: "sound", atMs: 0, priority: 10, sounds: [{ key: "boss-hit" }] }] }
   } }).behavior;
   const events = createMonsterBattleEvents({
     soundGate: createSoundGate({ maxConcurrent: 1 }),
@@ -139,8 +139,8 @@ test("shared battle adapter forwards priority interruptions to the live audio ho
   });
   const monster = { alive: true };
   events.attach(monster, behavior);
-  events.emit(monster, "ambient");
-  events.emit(monster, "boss");
+  events.emit(monster, "idle");
+  events.emit(monster, "hurt");
   assert.deepEqual(log, [["play", "ambient-loop"], ["stop", "ambient-loop"], ["play", "boss-hit"]]);
   events.dispose();
 });
