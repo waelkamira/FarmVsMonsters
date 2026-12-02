@@ -175,3 +175,17 @@ test("test arena unlocks scenario controls only after its target monster has spa
   assert.ok(testArena.includes('data.type==="farm-monster-test-monster-ready")setMonsterReady(true)'));
   assert.ok(testArena.includes('disabled={readOnly||!monsterReady||Boolean(busy)'));
 });
+
+
+test("single-image monster procedural motion stays in pixel space while authored FX offsets remain normalized",()=>{
+  const motion=scene.slice(scene.indexOf("  applySingleImageMonsterMotion("),scene.indexOf("  applyFxKitMonsterMotion("));
+  assert.ok(motion.includes("x+=offset.x*height;y+=offset.y*height"),"FX Kit normalized offsets must be scaled once");
+  assert.ok(motion.includes("x+=attackPose.x*height;y+=attackPose.y*height"),"authored attack keyframes must be scaled once");
+  assert.ok(motion.includes("sprite.setPosition(base.x+PhaserMath.Clamp(x,-maxMotionX,maxMotionX),base.y+PhaserMath.Clamp(y,-maxMotionY,maxMotionY))"),"procedural pixel offsets must not be multiplied by sprite height and must be bounded");
+  assert.ok(!motion.includes("base.y+y*height"),"pixel-space procedural Y must never be multiplied by sprite height");
+});
+
+test("single-image monsters do not auto-jump unless jump is explicitly enabled as motion",()=>{
+  assert.ok(scene.includes('jumpEvent.steps.some((step) => step?.kind === "motion" && step?.state === "jump")'));
+  assert.ok(scene.includes('singleImageProfile.enabled !== false && (singleImageProfile.jump === true || jumpEventEnabled)'));
+});
