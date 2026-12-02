@@ -96,6 +96,30 @@ test("a dead monster still plays its delayed death steps, then is pruned", () =>
   assert.equal(events.activeCount, 0);
 });
 
+test("death cancels delayed actions from previous events but keeps its own timeline", () => {
+  const { host, log } = makeHost();
+  const events = createMonsterBattleEvents({ host });
+  const monster = { alive: true };
+  events.attach(monster, behavior);
+  events.emit(monster, "attack");
+  assert.equal(events.cancelPending(monster), true);
+  events.emit(monster, "death");
+  monster.alive = false;
+  events.update(120);
+  events.update(80);
+  assert.deepEqual(log.map((entry) => entry[0]), ["motion", "sound", "fx"]);
+  assert.equal(log.some((entry) => entry[0] === "projectile"), false);
+  events.update(1);
+  assert.equal(events.activeCount, 0);
+});
+
+test("cancelPending returns false for unknown monsters and disposed adapters", () => {
+  const events = createMonsterBattleEvents();
+  assert.equal(events.cancelPending({}), false);
+  events.dispose();
+  assert.equal(events.cancelPending({}), false);
+});
+
 test("release, re-attach and dispose leave no active players or pending work", () => {
   const { host, log } = makeHost();
   const events = createMonsterBattleEvents({ host });

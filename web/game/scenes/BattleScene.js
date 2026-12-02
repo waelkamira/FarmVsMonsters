@@ -5235,6 +5235,9 @@ export default class BattleScene extends Scene {
     if (false || false) {
       this.juiceCameraImpact({ heavy: false });
     }
+    // Cancel delayed attack/status actions before scheduling the death timeline.
+    // The death event itself remains intact and can still run its authored delays.
+    this.monsterEvents?.cancelPending(monster);
     if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();
     const hasStudioDeathAnimation = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });

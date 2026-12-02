@@ -28,6 +28,12 @@ export function createMonsterBattleEvents({ host = {}, random = Math.random, sou
       entry.player.trigger(eventId, { monster, ...extra });
       return { handled: true, hasSound: event.steps.some((step) => step.kind === "sound"), hasProjectile: event.steps.some((step) => step.kind === "projectile") };
     },
+    cancelPending(monster) {
+      const entry = entries.get(monster);
+      if (!entry || disposed) return false;
+      entry.player.cancelAll();
+      return true;
+    },
     update(deltaMs) {
       if (disposed) return;
       clock += Math.max(0, Math.min(1000, Number(deltaMs) || 0));
