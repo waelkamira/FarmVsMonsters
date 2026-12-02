@@ -23,7 +23,7 @@ function normalizeMotionOverrides(input) {
     const normalized = {};
     for (const [field, value] of Object.entries(values)) {
       if (!MOTION_FIELDS.has(field)) continue;
-      const min = field === "duration" ? 0 : 0;
+      const min = 0;
       const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : field === "windup" || field === "strike" || field === "recover" ? 1 : 200;
       normalized[field] = bounded(value, min, max, 0);
     }
@@ -57,7 +57,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     const normalized = {};
     for (const [field, value] of Object.entries(values)) {
       if (!MOTION_FIELDS.has(field)) continue;
-      const min = field === "duration" ? 0 : 0;
+      const min = 0;
       const max = field === "duration" ? 3000 : field === "intensity" ? 2.5 : ["windup", "strike", "recover"].includes(field) ? 1 : 200;
       normalized[field] = bounded(value, min, max, 0);
     }
