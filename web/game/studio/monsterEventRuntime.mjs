@@ -45,10 +45,14 @@ function normalizeSoundStep(step, errors, label, known) {
     if (known?.soundKeys && !known.soundKeys(key)) errors.push(label + ": الصوت غير موجود في المكتبة: " + key);
     const path = typeof item.path === "string" ? item.path : null;
     const safeLibraryPath = path?.startsWith("/assets/audio/") && !path.split("/").includes("..") && !path.includes("?") && !path.includes("#");
-    const previewMatch = path?.match(/^\\/api\\/studio\\/assets\\?preview=([A-Za-z0-9._%-]+)$/);
+    const previewPrefix = "/api/studio/assets?preview=";
+    const previewToken = path?.startsWith(previewPrefix) ? path.slice(previewPrefix.length) : "";
     let safePreviewPath = false;
-    if (previewMatch) {
-      try { const decoded = decodeURIComponent(previewMatch[1]); safePreviewPath = Boolean(decoded) && !decoded.includes("..") && !decoded.includes("/") && !decoded.includes("\\\\"); } catch {}
+    if (/^[A-Za-z0-9._%-]+$/.test(previewToken)) {
+      try {
+        const decoded = decodeURIComponent(previewToken);
+        safePreviewPath = Boolean(decoded) && !decoded.includes("..") && !decoded.includes("/") && !decoded.includes("\\");
+      } catch {}
     }
     if (path && !safeLibraryPath && !safePreviewPath) errors.push(label + ": مسار الصوت غير آمن.");
     const assetId = typeof item.assetId === "string" && ID_PATTERN.test(item.assetId) ? item.assetId : null;
