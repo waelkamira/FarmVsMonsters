@@ -134,6 +134,7 @@ class Fx{
     Object.assign(st,{speed:1,atk:1,dps:0,stunned:false,charmed:false});
     E.forEach(e=>{const p=e.p;e.tk&&e.tk(t,dt,m);if(p.speed!=null)st.speed*=p.speed;if(p.atk!=null)st.atk*=p.atk;st.dps+=p.dps||0;st.stunned=st.stunned||!!p.stun;st.charmed=st.charmed||!!p.charm;});
     m.sx=Math.max(m.sx,.001);m.sy=Math.max(m.sy,.001);m.al=Math.max(m.al,.001);m.dy+=(1-m.sy)*this.H*this.S/2;   // التمدد من القدمين
+    m.sx=Math.max(.001,Number(m.sx)||1);m.sy=Math.max(.001,Number(m.sy)||1);m.al=Math.max(.001,Number(m.al)||1);
     const l=this.l;sp.x+=m.dx-l.dx;sp.y+=m.dy-l.dy;sp.scaleX*=m.sx/l.sx;sp.scaleY*=m.sy/l.sy;sp.angle+=m.rot-l.rot;sp.alpha*=m.al/l.al;
     const target=this.o.targetSprite;
     if(target?.active){target.x+=m.dx-l.dx;target.y+=m.dy-l.dy;target.scaleX*=m.sx/l.sx;target.scaleY*=m.sy/l.sy;target.angle+=m.rot-l.rot;target.alpha*=m.al/l.al;}
