@@ -290,10 +290,12 @@ test("retriggering a non-attack event replaces only its pending timeline and pre
   player.trigger("idle");
   player.update(250);
   assert.deepEqual(calls, ["hurt-fx"]);
-  player.update(450);
+  player.update(200);
   assert.deepEqual(calls, ["hurt-fx"]);
-  player.update(250);
-  assert.deepEqual(calls, ["hurt-fx", "new-idle-fx"]);
+  player.update(50);
+  assert.deepEqual(calls, ["hurt-fx", "old-idle-fx"]);
+  player.update(200);
+  assert.deepEqual(calls, ["hurt-fx", "old-idle-fx", "new-idle-fx"]);
   assert.equal(player.pendingCount, 0);
 });
 
