@@ -2,8 +2,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {createFullSpriteMotionController,getFullSpriteMotionDefaults} from "../../../game/studio/fullSpriteMotion.mjs";
-import * as Phaser from "phaser";
-import {PVZStatusEffects} from "../../../game/vfx/effects/PVZStatusEffects.mjs";
 import {normalizeMonsterBehavior} from "../../../game/studio/monsterEventRuntime.mjs";
 import MonsterBehaviorEditor from "./MonsterBehaviorEditor.jsx";
 import MonsterTestArena from "./MonsterTestArena.jsx";
@@ -65,26 +63,41 @@ function MotionPreview({src,statusSources,profile,stateDefinitions,selectedState
  },[profile.enabled,profile.intensity,profile.speed,profile.idle,profile.locomotion,profile.attack,profile.hurt,profile.death,profile.spawn,profile.jump,profile.motionOverrides,profile.stateMotionOverrides,profile.states]);
  useEffect(()=>{
   const host=effectHostRef.current;if(!host)return;
-  let active=true;
-  class MonsterEffectOverlayScene extends Phaser.Scene {
-   constructor(){super({key:"single-image-monster-effect-overlay"});}
-   preload(){if(previewSrc)this.load.image("single-image-monster-effect-sprite",previewSrc);}
-   create(){
-    PVZStatusEffects.init(this);
-    let sprite;
-    if(this.textures.exists("single-image-monster-effect-sprite"))sprite=this.add.image(160,135,"single-image-monster-effect-sprite").setOrigin(.5,.5);
-    else{const g=this.add.graphics();g.fillStyle(0x79bd55,1);g.fillRoundedRect(112,60,96,150,28);g.generateTexture("single-image-monster-effect-placeholder",96,150);g.destroy();sprite=this.add.image(160,135,"single-image-monster-effect-placeholder").setOrigin(.5,.5);}
-    sprite.setAlpha(0);
-    effectSpriteRef.current=sprite;
-    effectBaseRef.current=null;
-    sprite.setVisible(false);
-    effectFxRef.current=PVZStatusEffects.attach(this,sprite);
-    if(active)setEffectReady(value=>value+1);
+  let active=true,game=null;
+  (async()=>{
+   try{
+    // Phaser and its uploaded PVZ adapter touch browser globals during module evaluation.
+    // Load both only after this client component has mounted in the browser.
+    const [PhaserModule,pvzModule]=await Promise.all([
+     import("phaser"),
+     import("../../../game/vfx/effects/PVZStatusEffects.mjs")
+    ]);
+    if(!active)return;
+    const Phaser=PhaserModule.default||PhaserModule;
+    const PVZStatusEffects=pvzModule.PVZStatusEffects;
+    class MonsterEffectOverlayScene extends Phaser.Scene {
+     constructor(){super({key:"single-image-monster-effect-overlay"});}
+     preload(){if(previewSrc)this.load.image("single-image-monster-effect-sprite",previewSrc);}
+     create(){
+      PVZStatusEffects.init(this);
+      let sprite;
+      if(this.textures.exists("single-image-monster-effect-sprite"))sprite=this.add.image(160,135,"single-image-monster-effect-sprite").setOrigin(.5,.5);
+      else{const g=this.add.graphics();g.fillStyle(0x79bd55,1);g.fillRoundedRect(112,60,96,150,28);g.generateTexture("single-image-monster-effect-placeholder",96,150);g.destroy();sprite=this.add.image(160,135,"single-image-monster-effect-placeholder").setOrigin(.5,.5);}
+      sprite.setAlpha(0);
+      effectSpriteRef.current=sprite;
+      effectBaseRef.current=null;
+      sprite.setVisible(false);
+      effectFxRef.current=PVZStatusEffects.attach(this,sprite);
+      if(active)setEffectReady(value=>value+1);
+     }
+    }
+    game=new Phaser.Game({type:Phaser.AUTO,width:320,height:270,parent:host,transparent:true,backgroundColor:"rgba(0,0,0,0)",banner:false,audio:{noAudio:true},scale:{mode:Phaser.Scale.RESIZE},scene:[MonsterEffectOverlayScene]});
+    effectGameRef.current=game;
+   }catch(error){
+    if(active)console.error("تعذر تحميل معاينة تأثيرات الوحش:",error);
    }
-  }
-  const game=new Phaser.Game({type:Phaser.AUTO,width:320,height:270,parent:host,transparent:true,backgroundColor:"rgba(0,0,0,0)",banner:false,audio:{noAudio:true},scale:{mode:Phaser.Scale.RESIZE},scene:[MonsterEffectOverlayScene]});
-  effectGameRef.current=game;
-  return()=>{active=false;effectFxRef.current?.destroy?.();effectFxRef.current=null;effectSpriteRef.current=null;effectBaseRef.current=null;effectGameRef.current?.destroy(true);effectGameRef.current=null;};
+  })();
+  return()=>{active=false;effectFxRef.current?.destroy?.();effectFxRef.current=null;effectSpriteRef.current=null;effectBaseRef.current=null;game?.destroy(true);if(effectGameRef.current===game)effectGameRef.current=null;};
  },[previewSrc]);
  useEffect(()=>{
   const fx=effectFxRef.current,sprite=effectSpriteRef.current;
