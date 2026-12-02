@@ -119,7 +119,8 @@ export default function SingleImageStudioPage(){
  const [hp,setHp]=useState(150),[damage,setDamage]=useState(30),[cooldown,setCooldown]=useState(1800),[projectileSettings,setProjectileSettings]=useState({range:500,speed:460,collisionRadius:22,sizePercent:100,height:110,launchX:0,launchY:0,targetX:0,targetY:0,curveX:0,curveY:110,trajectory:"straight",rotation:0});
  const [previewState,setPreviewState]=useState("idle"),[flipX,setFlipX]=useState(false),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[search,setSearch]=useState("");
  const [statusPreview,setStatusPreview]=useState({assetId:"",id:null,config:null,token:0});
- const [previewMode,setPreviewMode]=useState("state");\n const [selectedEffectId,setSelectedEffectId]=useState(MONSTER_STATUS_EFFECT_DEFINITIONS[0]?.id||"electric");
+ const [previewMode,setPreviewMode]=useState("state");
+ const [selectedEffectId,setSelectedEffectId]=useState(MONSTER_STATUS_EFFECT_DEFINITIONS[0]?.id||"electric");
  const previewStatusEffect=useCallback((id,config)=>{setSelectedEffectId(id);setPreviewMode("effect");setStatusPreview(current=>({assetId:selectedId,id,config,token:current.token+1}));},[selectedId]);
  const [audioAssets,setAudioAssets]=useState([]),[projectileAssets,setProjectileAssets]=useState([]),[monsterBehavior,setMonsterBehavior]=useState({version:2,attacks:[{id:"primary",label:"الهجوم الأساسي",kind:"melee",enabled:true,cooldownMs:1800}],events:{}});
  const basePreview=useMemo(()=>baseFile?URL.createObjectURL(baseFile):"",[baseFile]);
