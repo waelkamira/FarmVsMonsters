@@ -3753,7 +3753,14 @@ export default class BattleScene extends Scene {
     };
     this.events.on("update", syncProxy);
     const targetTint = monster.studioMonster?.singleImageProfile?.enabled ? 0xffffff : (monster.tierTint ?? 0xffffff);
-    const fx = PVZStatusEffects.attach(this, proxy, { targetSprite: sprite, targetTint });
+    let fx;
+    try {
+      fx = PVZStatusEffects.attach(this, proxy, { targetSprite: sprite, targetTint });
+    } catch (error) {
+      this.events.off("update", syncProxy);
+      proxy.destroy();
+      throw error;
+    }
     const dispose = fx.destroy.bind(fx);
     let disposed = false;
     fx.destroy = () => {
