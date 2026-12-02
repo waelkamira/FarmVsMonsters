@@ -10,6 +10,7 @@ import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../ga
 
 test("the shared status catalog exposes all 23 identifiers from the monster effects source", () => {
   assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
+  assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all 23 effects are enabled for newly added monsters by default");
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
     "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
