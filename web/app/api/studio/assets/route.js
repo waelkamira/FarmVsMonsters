@@ -669,7 +669,7 @@ export async function PATCH(req){
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","begin-test-session","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","begin-test-session","record-test-scenario","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
@@ -767,10 +767,25 @@ export async function PATCH(req){
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
     if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل بدء جلسة جديدة."},{status:409});
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config),sessionId=randomUUID(),startedAt=new Date().toISOString();
-    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,activeTestSession:{id:sessionId,configHash,startedAt},configHash};
+    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,activeTestSession:{id:sessionId,configHash,startedAt,observedScenarios:[]},configHash};
     const updated={...asset,monsterProductionProfile:productionProfile,updatedAt:startedAt};
     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
     return NextResponse.json({success:true,operation,sessionId,configHash,asset:updated,storage:"local"});
+   }
+   if(operation==="record-test-scenario"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Arena scenario observations are supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل السيناريو."},{status:409});
+    const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
+    const activeSession=asset.monsterProductionProfile?.activeTestSession;
+    if(!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash)return NextResponse.json({error:"جلسة الاختبار غير صالحة أو لا تطابق إعدادات الوحش الحالية."},{status:409});
+    const scenario=String(body.scenario||"");
+    const required=getRequiredMonsterTestScenarios(config);
+    if(!required.includes(scenario))return NextResponse.json({error:"سيناريو الاختبار غير مطلوب أو غير معروف."},{status:400});
+    const observedScenarios=[...new Set([...(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]),scenario])];
+    const updated={...asset,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),activeTestSession:{...activeSession,observedScenarios},configHash},updatedAt:new Date().toISOString()};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,scenario,observedScenarios,requiredScenarios:required,asset:updated,storage:"local"});
    }
    if(operation==="record-test"){
     if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for monsters only."},{status:400});
@@ -779,7 +794,12 @@ export async function PATCH(req){
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
     const activeSession=asset.monsterProductionProfile?.activeTestSession;
     if(!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash)return NextResponse.json({error:"جلسة الاختبار غير صالحة أو لا تطابق إعدادات الوحش الحالية. ابدأ جلسة اختبار جديدة."},{status:409});
-    const record=createTestRecord({config,results:body.results});
+    const requiredScenarios=getRequiredMonsterTestScenarios(config);
+    const observedScenarios=new Set(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]);
+    const missingScenarios=requiredScenarios.filter(scenario=>!observedScenarios.has(scenario));
+    if(missingScenarios.length)return NextResponse.json({error:"لم تسجل ساحة المعركة جميع السيناريوهات المطلوبة فعلياً.",missingScenarios},{status:409});
+    const results=Object.fromEntries(requiredScenarios.map(scenario=>[scenario,observedScenarios.has(scenario)]));
+    const record=createTestRecord({config,results});
     let nextLifecycle=attachTestRecord(lifecycle,record);
     if(record.passed)nextLifecycle=transitionMonsterStage(nextLifecycle,"passed-test",{config});
     const productionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,activeTestSession:null,configHash};
