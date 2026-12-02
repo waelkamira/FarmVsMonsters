@@ -131,7 +131,9 @@ test("monster projectile target offsets remain applied while tracking a moving t
   assert.ok(scene.includes("targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0"));
   assert.ok(scene.includes("(bounds?.centerX ?? shot.target.view.x) + (Number(shot.targetOffsetX) || 0)"));
   assert.ok(scene.includes("(bounds?.centerY ?? shot.target.view.y) + (Number(shot.targetOffsetY) || 0)"));
-  assert.ok(scene.includes("damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1)"));
+  assert.ok(scene.includes("const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))"));
+  assert.ok(scene.includes("damage: monster.plantDamage * damageMultiplier, effects, alive: true,"));
+  assert.ok(scene.includes("damage: monster.plantDamage * damageMultiplier"));
 });
 
 test("monster projectile target offsets are editable in the Single Image behavior studio", () => {
