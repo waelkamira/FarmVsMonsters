@@ -173,6 +173,9 @@ test("real BattleScene test arena positions authored projectile attacks using th
 test("Single Image facing control persists direction and BattleScene applies it to the monster sprite",()=>{
   const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");
   assert.ok(page.includes('onFlip={toggleFacingDirection}'));
+  assert.ok(page.includes('operation:"set-facing-direction",flipX:next'));
+  assert.ok(page.includes('if(storage==="github"){setMessage("تم عكس اتجاه المعاينة فقط.'));
+  assert.ok(!page.match(/<MotionPreview[^>]+readOnly/));
   assert.ok(page.includes('flipX:String(flipX)'));
   assert.ok(page.includes('aria-pressed={flipX}'));
   assert.ok(page.includes('scale("+(next.sx*(flipXRef.current?-1:1))'));
