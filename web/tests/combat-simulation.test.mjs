@@ -397,9 +397,10 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
   assert.throws(() => resolveMonsterFreezeStep(100, -1), /INVALID_MONSTER_FREEZE_STEP/);
 });
 
-test("Studio plants apply assigned freeze effects to monsters and restore them after thawing", () => {
-  assert.match(scene, /this\.effectIdsForPlantType\(plant\.type\)\.includes\("freeze"\)[\s\S]*this\.freezeMonster\(target\)/);
-  assert.match(scene, /this\.effectIdsForPlantType\(shot\.plantType\)\.includes\("freeze"\)[\s\S]*this\.freezeMonster\(shot\.target\)/);
+test("Studio plant and projectile status effects share the monster status registry and preserve freeze recovery", () => {
+  assert.match(scene, /resolveMonsterStatusEffect\(monster\.studioMonster\?\.monsterStatusEffects, effectId\)/);
+  assert.match(scene, /if \(binding\.id === "freeze"\) \{[\s\S]*this\.freezeMonster\(monster\)/);
+  assert.match(scene, /this\.applyMonsterStatusEffects\(monster, incoming\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
   assert.match(scene, /studioPlant\.combat/);
   assert.doesNotMatch(scene, /characters\/monsters\/01\/01\.png/);
