@@ -3405,7 +3405,7 @@ export default class BattleScene extends Scene {
         : 0xffc247;
       view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
-      const projectileEffects = Array.isArray(attachment?.effects) ? attachment.effects : [];
+      const projectileEffects = [...new Set([...(Array.isArray(attachment?.effects) ? attachment.effects : []), ...(profile.statusEffectId ? [profile.statusEffectId] : [])])];
       this.effectDirector?.playAssigned(projectileEffects, "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
