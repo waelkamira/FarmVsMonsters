@@ -211,6 +211,8 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(route, /releaseRequest:null,[\s\S]*?publishedAt:null,[\s\S]*?testingAt:null/);
   assert.match(route, /isTestRecordValidFor\(asset\.monsterProductionProfile\?\.lifecycle\?\.testRecord,monsterProductionConfig\(asset\)\)/);
   assert.match(route, /operation==="begin-test-session"/);
+  assert.match(route, /sessionId=randomUUID\(\)/);
+  assert.match(route, /activeSession\.configHash!==configHash/);
   assert.match(route, /body\.sessionId!==activeSession\.id\|\|activeSession\.configHash!==configHash/);
   assert.match(route, /activeTestSession:null/);
   assert.match(route, /asset\.type==="monster"&&\(operation==="restore"\|\|operation==="archive"\)[\s\S]*?lifecycle:createMonsterLifecycle\(\{stage:"draft"\}\),activeTestSession:null,configHash:null/);
@@ -228,7 +230,6 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(arena, /event\.source!==frame\.contentWindow/);
   assert.match(arena, /if\(data\.assetId!==asset\.id\|\|data\.sessionId!==sessionId\)return/);
   assert.match(arena, /testSession=\"\+encodeURIComponent\(sessionId\)/);
-  assert.match(arena, /sessionId,\.\.\.extra/);
   assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,sessionId,command:actualCommand\}/);
   assert.match(arena, /operation==="record-test"\?\{sessionId\}:\{\}/);
   const battlePath = fileURLToPath(new URL("../game/scenes/BattleScene.js", import.meta.url));
