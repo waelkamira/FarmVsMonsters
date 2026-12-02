@@ -33,7 +33,7 @@ test("single-image profiles retain per-state intensity and jump enable settings"
 
 test("single-image motion controls default to zero and retain zero duration values", () => {
   const profile = createSingleImageMonsterProfile();
-  assert.equal(profile.intensity, 0);
+  assert.equal(profile.intensity, 0);\n  assert.equal(profile.speed, 0);
   assert.equal(profile.stateMotionOverrides.attack, undefined);
   const tuned = createSingleImageMonsterProfile({ stateMotionOverrides: { attack: { duration: 0, lean: 0, squashX: 0 } } });
   assert.equal(tuned.stateMotionOverrides.attack.duration, 0);
