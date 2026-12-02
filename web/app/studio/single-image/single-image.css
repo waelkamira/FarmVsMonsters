@@ -121,6 +121,8 @@
 /* Shared status-effect live preview */
 .monster-status-effect-live-preview{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid rgba(120,170,120,.28);border-radius:16px;background:rgba(20,38,25,.38)}
 .monster-status-effect-live-preview canvas{display:block;width:min(100%,420px);height:auto;aspect-ratio:320/220;margin:0 auto;border-radius:12px;background:#1d2a1c}
+.monster-status-effect-preview-canvas{display:grid;place-items:center;width:min(100%,420px);aspect-ratio:320/220;margin:0 auto;overflow:hidden;border-radius:12px;background:#1d2a1c}
+.monster-status-effect-preview-canvas canvas{display:block!important;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain}
 .monster-status-effect-live-preview>small{color:var(--single-muted,#a8b8a7);text-align:center}
 .monster-status-effect-preview-play{justify-self:center;border:1px solid rgba(160,220,150,.4);border-radius:10px;padding:9px 16px;background:rgba(110,170,95,.18);color:inherit;font-weight:700;cursor:pointer}
 .monster-status-effect-preview-play:disabled{opacity:.5;cursor:not-allowed}
