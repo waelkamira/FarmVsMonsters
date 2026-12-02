@@ -153,3 +153,14 @@ test("authored projectile steps enforce independent per-attack cooldowns and use
   assert.ok(scene.includes("...(authoredProjectile || {}), ...(authoredProjectile?.settings || {})"));
 
 });
+
+test("Single Image event editor exposes linked FX Studio channels alongside the regular effect library", () => {
+  const editor = readFileSync(new URL("../app/studio/single-image/MonsterBehaviorEditor.jsx", import.meta.url), "utf8");
+  assert.ok(editor.includes("function updateFxSource(index,source)"));
+  assert.ok(editor.includes('value={step.channel?"channel":"library"}'));
+  assert.ok(editor.includes('value="channel">ملف FX Studio المرتبط بالوحش'));
+  for (const channel of ["fire","impact","trail","hit","death","dust","smoke"]) {
+    assert.ok(editor.includes('value="' + channel + '"'));
+  }
+  assert.ok(editor.includes("effectId:action.effectId||action.channel"));
+});

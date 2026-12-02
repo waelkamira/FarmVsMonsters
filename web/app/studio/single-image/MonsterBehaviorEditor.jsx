@@ -80,7 +80,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
   setPreviewMotion("idle");setPreviewEffects([]);setPreviewProjectile(false);setPreviewPlaying(true);
   const adapter=createMonsterBattleEvents({host:{
    setMotion:(_monster,action)=>{setPreviewMotion(action.state);return true;},
-   playEffect:(action)=>{setPreviewEffects(items=>[...items.slice(-5),{id:action.id,effectId:action.effectId,scale:action.scale||1,alpha:action.alpha??1,rotation:action.rotation||0}]);return true;},
+   playEffect:(action)=>{setPreviewEffects(items=>[...items.slice(-5),{id:action.id,effectId:action.effectId||action.channel,channel:action.channel,scale:action.scale||1,alpha:action.alpha??1,rotation:action.rotation||0}]);return true;},
    playSound:(key,options={})=>{
     const asset=soundOptions.find(item=>item.key===key);
     const path=options.path||asset?.path;
@@ -101,7 +101,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
  },[previewRunKey,behavior,eventId,current.steps,soundOptions]);
  function update(next){onChange({...behavior,version:2,...next});}
  function updateEvent(patch){update({events:{...events,[eventId]:{...current,...patch}}});}
- function updateStep(index,patch){const steps=current.steps.map((step,i)=>i===index?{...step,...patch}:step);updateEvent({steps});}
+ function updateStep(index,patch){const steps=current.steps.map((step,i)=>i===index?{...step,...patch}:step);updateEvent({steps});}function updateFxSource(index,source){const steps=current.steps.map((step,i)=>{if(i!==index)return step;const next={...step};if(source==="channel"){delete next.effectId;next.channel="hit";}else{delete next.channel;next.effectId="burn";}return next;});updateEvent({steps});}
  function removeStep(index){updateEvent({steps:current.steps.filter((_,i)=>i!==index)});}
  function createStep(kind){
   const step=newStep(kind,eventId);
@@ -187,7 +187,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
   <div className="monster-event-preview">
    <div className={"monster-event-preview-stage motion-"+previewMotion}>
     {previewSrc?<img src={previewSrc} alt="معاينة الوحش أثناء الحدث"/>:<span>ارفع الصورة الأساسية لعرض الوحش هنا</span>}
-    {previewEffects.map(effect=><i key={effect.id} className="monster-preview-fx" style={{opacity:effect.alpha,transform:"scale("+effect.scale+") rotate("+effect.rotation+"deg)"}}>{EFFECTS.find(item=>item.id===effect.effectId)?.nameAr||"FX"}</i>)}
+    {previewEffects.map(effect=><i key={effect.id} className="monster-preview-fx" style={{opacity:effect.alpha,transform:"scale("+effect.scale+") rotate("+effect.rotation+"deg)"}}>{EFFECTS.find(item=>item.id===effect.effectId)?.nameAr||({fire:"وميض الإطلاق",impact:"اصطدام",trail:"أثر القذيفة",hit:"إصابة",death:"الموت",dust:"الغبار",smoke:"الدخان"}[effect.channel]||"FX Studio")}</i>)}
     {previewProjectile&&<b className="monster-preview-projectile" aria-label="قذيفة"/>}
    </div>
    <div className="monster-event-preview-actions">
@@ -225,7 +225,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
       <label>نوع الإجراء<select value={step.kind} onChange={e=>{const base=createStep(e.target.value);if(!base)return;updateStep(originalIndex,{...base,id:step.id,atMs:step.atMs||0});}}><option value="motion">حركة</option><option value="fx">مؤثر بصري</option><option value="sound">صوت</option><option value="projectile">قذيفة</option></select></label>
       {step.kind==="motion"&&<><label>الحالة<select value={step.state||"idle"} onChange={e=>updateStep(originalIndex,{state:e.target.value})}>{motionStateOptions.map(state=><option key={state} value={state}>{motionStateLabels[state]||EVENT_LABELS[state]||state}</option>)}</select></label><label>المدة ms<input type="number" min="80" max="10000" value={step.durationMs||900} onChange={e=>updateStep(originalIndex,{durationMs:Number(e.target.value)})}/></label></>}
       {step.kind==="fx"&&<>
-       <label>بحث المؤثر<input value={effectSearch} onChange={e=>setEffectSearch(e.target.value)} placeholder="ابحث باسم المؤثر أو نوعه"/></label><label>تصنيف المؤثر<select value={effectCategory} onChange={e=>setEffectCategory(e.target.value)}><option value="all">كل التصنيفات</option>{effectCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{filteredEffects.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label>
+       <label>مصدر المؤثر<select value={step.channel?"channel":"library"} onChange={e=>updateFxSource(originalIndex,e.target.value)}><option value="library">مكتبة المؤثرات</option><option value="channel">ملف FX Studio المرتبط بالوحش</option></select></label>{step.channel?<label>قناة FX Studio<select value={step.channel} onChange={e=>updateStep(originalIndex,{channel:e.target.value})}><option value="fire">وميض الإطلاق</option><option value="impact">اصطدام القذيفة</option><option value="trail">أثر القذيفة</option><option value="hit">الإصابة</option><option value="death">الموت</option><option value="dust">الغبار</option><option value="smoke">الدخان</option></select></label>:<><label>بحث المؤثر<input value={effectSearch} onChange={e=>setEffectSearch(e.target.value)} placeholder="ابحث باسم المؤثر أو نوعه"/></label><label>تصنيف المؤثر<select value={effectCategory} onChange={e=>setEffectCategory(e.target.value)}><option value="all">كل التصنيفات</option>{effectCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><label>المؤثر<select value={step.effectId||"burn"} onChange={e=>updateStep(originalIndex,{effectId:e.target.value})}>{filteredEffects.map(effect=><option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}</select></label></>}
        <label>الحجم<input type="number" min=".05" max="6" step=".05" value={step.scale??1} onChange={e=>updateStep(originalIndex,{scale:Number(e.target.value)})}/></label>
        <label>الشفافية<input type="number" min="0" max="1" step=".05" value={step.alpha??1} onChange={e=>updateStep(originalIndex,{alpha:Number(e.target.value)})}/></label>
        <label>الدوران<input type="number" min="-360" max="360" value={step.rotation||0} onChange={e=>updateStep(originalIndex,{rotation:Number(e.target.value)})}/></label>
