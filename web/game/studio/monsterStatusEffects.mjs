@@ -1,10 +1,10 @@
 const DEFINITIONS = [
-  { id: "electric", visualEffectId: "electric-shock", label: "الصعق الكهربائي", stateId: "electric-shock", durationMs: 1800, damagePerSecond: 0, movementMultiplier: 0, attackMultiplier: 0, priority: 100, enabled: true },
+  { id: "electric", visualEffectId: "electric-shock", label: "الصعق الكهربائي", stateId: "electric-shock", durationMs: 1800, damagePerSecond: 8, movementMultiplier: 0, attackMultiplier: 0, priority: 100, enabled: true },
   { id: "chill", visualEffectId: "freeze", label: "التبريد والإبطاء", stateId: "freeze", durationMs: 4000, damagePerSecond: 0, movementMultiplier: 0.5, attackMultiplier: 0.5, priority: 70, enabled: true },
   { id: "freeze", visualEffectId: "freeze", label: "التجمّد التراكمي", stateId: "freeze", durationMs: 2500, damagePerSecond: 0, movementMultiplier: 0, attackMultiplier: 0, priority: 120, enabled: true },
   { id: "burn", visualEffectId: "burn", label: "الحرق", stateId: "burn", durationMs: 3500, damagePerSecond: 12, movementMultiplier: 1.4, attackMultiplier: 1, priority: 45, enabled: true },
   { id: "poison", visualEffectId: "poison", label: "التسمّم", stateId: "poison", durationMs: 5000, damagePerSecond: 5, movementMultiplier: 0.8, attackMultiplier: 1, priority: 40, enabled: true },
-  { id: "fume", visualEffectId: "smoke-puff", label: "الغاز السام", stateId: "poison", durationMs: 2500, damagePerSecond: 6, movementMultiplier: 1, attackMultiplier: 0.6, priority: 50, enabled: true },
+  { id: "fume", visualEffectId: "smoke-puff", label: "الغاز السام", stateId: "poison", durationMs: 2500, damagePerSecond: 6, movementMultiplier: 0.9, attackMultiplier: 0.6, priority: 50, enabled: true },
   { id: "butter", visualEffectId: "stun-stars", label: "الزبدة / الشلل", stateId: "stun-stars", durationMs: 4000, damagePerSecond: 0, movementMultiplier: 0, attackMultiplier: 0, priority: 95, enabled: true },
   { id: "sap", visualEffectId: "leaf-burst", label: "الصمغ اللزج", stateId: "sap", durationMs: 5000, damagePerSecond: 0, movementMultiplier: 0.3, attackMultiplier: 0.6, priority: 35, enabled: true },
   { id: "hypno", visualEffectId: "magic-sparkle", label: "التنويم المغناطيسي", stateId: "hypno", durationMs: 8000, damagePerSecond: 0, movementMultiplier: 1, attackMultiplier: 1, priority: 30, enabled: true },
