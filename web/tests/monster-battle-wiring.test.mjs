@@ -79,7 +79,7 @@ test("monster catalog preloads every referenced authored attack projectile textu
 });
 
 test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {
-  assert.ok(scene.includes("resolveSingleImageMonsterAuthoredMotion({eventMotion:monster.eventMotion,resolvedVisualState,statusHasPriority,alive:monster.alive,now})"));
+  assert.ok(scene.includes("resolveSingleImageMonsterAuthoredMotion({eventMotion:monster.eventMotion,resolvedVisualState,statusHasPriority,alive:monster.alive,now,jumpEnabled:isSingleImageMonsterJumpEnabled(profile)}"));
   assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
   assert.ok(scene.includes("spawnProjectile: (monster, action, context = {})"));
   assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier })"));
@@ -189,4 +189,6 @@ test("single-image jump checkbox remains authoritative over authored event timel
   assert.ok(scene.includes("isSingleImageMonsterJumpEnabled(singleImageProfile)"));
   assert.ok(scene.includes("? isSingleImageMonsterJumpEnabled(singleImageProfile)"));
   assert.ok(!scene.includes("singleImageProfile.jump === true || jumpEventEnabled"));
+  assert.ok(scene.includes('action.state === "jump" && monster.studioMonster?.singleImageProfile'));
+  assert.ok(scene.includes('command === "jump" && isSingleImageMonsterJumpEnabled(monster.studioMonster?.singleImageProfile)'));
 });
