@@ -100,7 +100,10 @@ class Fx{
     p.dmg=0;p.dps=0;p.speed=1;p.atk=1;p.stun=false;p.charm=false;
     const tune=(value,factor)=>{if(typeof value==="number")return value*factor;if(Array.isArray(value))return value.map(item=>tune(item,factor));if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,tune(item,factor)]));return value;};
     const particleConfig=(config)=>{const out={...config};for(const key of ["scale","scaleX","scaleY","speed","speedX","speedY"])if(out[key]!==undefined)out[key]=tune(out[key],key.startsWith("scale")?visualScale:visualSpeed);if(out.alpha!==undefined)out.alpha=tune(out.alpha,visualAlpha);if(typeof out.quantity==="number")out.quantity=Math.max(1,Math.round(out.quantity*visualIntensity));return out;};
-    e.add=o=>(e.c.push(o),o);e.tw=c=>e.add(s.tweens.add({...c,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));e.cnt=c=>e.add(s.tweens.addCounter({...c,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));
+    e.add=o=>(e.c.push(o),o);
+    const mapTweenTarget=(target,config)=>{if(target!==sp||!this.o.targetSprite?.active)return target;const mapped={...config,targets:this.o.targetSprite};if(Number.isFinite(config.x))mapped.x=this.o.targetSprite.x+(config.x-sp.x);if(Number.isFinite(config.y))mapped.y=this.o.targetSprite.y+(config.y-sp.y);return mapped;};
+    e.tw=c=>{const mapped=mapTweenTarget(c.targets,c);return e.add(s.tweens.add({...mapped,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));};
+    e.cnt=c=>e.add(s.tweens.addCounter({...c,duration:Math.max(1,(Number(c.duration)||300)/visualSpeed),delay:Math.max(0,(Number(c.delay)||0)/visualSpeed)}));
     e.at=(ms,fn)=>e.add(s.time.delayedCall(Math.max(1,ms/visualSpeed),fn));e.loop=(ms,fn)=>e.add(s.time.addEvent({delay:Math.max(1,ms/visualSpeed),loop:true,callback:fn}));
     e.gfx=()=>e.add(s.add.graphics().setDepth(sp.depth+3));
     e.em=(tex,c,pts=this.pts)=>{const shifted=pts.map(([x,y])=>[x+(this.visualOffset.x||0)/(sp.scaleX||1),y+(this.visualOffset.y||0)/(sp.scaleY||1)]);return e.add(s.add.particles(0,0,tex,{follow:sp,emitZone:zone(shifted,sp),...particleConfig(c)}).setDepth(sp.depth+2));};
@@ -121,10 +124,14 @@ class Fx{
     Object.assign(st,{speed:1,atk:1,dps:0,stunned:false,charmed:false});
     E.forEach(e=>{const p=e.p;e.tk&&e.tk(t,dt,m);if(p.speed!=null)st.speed*=p.speed;if(p.atk!=null)st.atk*=p.atk;st.dps+=p.dps||0;st.stunned=st.stunned||!!p.stun;st.charmed=st.charmed||!!p.charm;});
     m.sx=Math.max(m.sx,.001);m.sy=Math.max(m.sy,.001);m.al=Math.max(m.al,.001);m.dy+=(1-m.sy)*this.H*this.S/2;   // التمدد من القدمين
-    const l=this.l;sp.x+=m.dx-l.dx;sp.y+=m.dy-l.dy;sp.scaleX*=m.sx/l.sx;sp.scaleY*=m.sy/l.sy;sp.angle+=m.rot-l.rot;sp.alpha*=m.al/l.al;this.l=m;
+    const l=this.l;sp.x+=m.dx-l.dx;sp.y+=m.dy-l.dy;sp.scaleX*=m.sx/l.sx;sp.scaleY*=m.sy/l.sy;sp.angle+=m.rot-l.rot;sp.alpha*=m.al/l.al;
+    const target=this.o.targetSprite;
+    if(target?.active){target.x+=m.dx-l.dx;target.y+=m.dy-l.dy;target.scaleX*=m.sx/l.sx;target.scaleY*=m.sy/l.sy;target.angle+=m.rot-l.rot;target.alpha*=m.al/l.al;}
+    this.l=m;
     if(sp.anims)sp.anims.timeScale=st.speed;
+    if(target?.anims)target.anims.timeScale=st.speed;
     const te=E.filter(e=>e.p.tint!=null).pop(),A=Phaser.Display.Color;
-    if(te){const c=A.Interpolate.ColorWithColor(A.ValueToColor(0xffffff),A.ValueToColor(te.p.tint),100,Math.min(1,(t-te.t0)/(te.p.tintMs||400))*100);sp.setTint(A.GetColor(c.r,c.g,c.b));}else if(this.tinted)sp.clearTint();
+    if(te){const c=A.Interpolate.ColorWithColor(A.ValueToColor(0xffffff),A.ValueToColor(te.p.tint),100,Math.min(1,(t-te.t0)/(te.p.tintMs||400))*100),tint=A.GetColor(c.r,c.g,c.b);sp.setTint(tint);target?.setTint?.(tint);}else if(this.tinted){sp.clearTint();target?.setTint?.(this.o.targetTint??0xffffff);}
     this.tinted=!!te;
     this.acc+=st.dps*dt/1000;if(this.acc>=1){const n=this.acc|0;this.acc-=n;this.onDamage&&this.onDamage(n);}
     this.f.forEach(o=>o.setPosition(sp.x+(this.visualOffset?.x||0),sp.y+(this.visualOffset?.y||0)).setScale(sp.scaleX,sp.scaleY).setAngle(sp.angle).setFlipX(sp.flipX));
