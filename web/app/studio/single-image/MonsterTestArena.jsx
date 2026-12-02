@@ -7,7 +7,7 @@ const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"ال�
 const AUTO_SCENARIOS=new Set(["spawn","projectile","projectile-impact","land"]);
 const STAGES={draft:"مسودة",preparing:"قيد التجهيز","ready-to-test":"جاهز للاختبار","passed-test":"اجتاز الاختبار","ready-to-publish":"جاهز للنشر",published:"منشور داخل اللعبة"};
 
-export default function MonsterTestArena({asset,onAssetUpdated,readOnly=false}){
+function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const [frameKey,setFrameKey]=useState(0);
  const [iframeReady,setIframeReady]=useState(false);
  const [monsterReady,setMonsterReady]=useState(false);
