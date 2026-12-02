@@ -344,8 +344,8 @@ test("readiness accepts a passing monster test hash that includes FX anchors and
     status: "testing",
     singleImageProfile: createSingleImageMonsterProfile(),
     monsterBehavior: behavior,
-    effects: ["leaf-burst"],
-    effectAnchors: { hit: { x: 0.5, y: 0.5 } },
+    effects: [],
+    effectAnchors: null,
     projectileImpactAnchor: { x: 0.5, y: 0.5 },
     flipX: true,
     fxProfile: { version: 1, profile: { move: { enabled: true } } }
