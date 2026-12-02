@@ -237,8 +237,8 @@ test("projectile timeline defaults only to an existing enabled projectile attack
 
 test("higher-priority authored sound interrupts the lower-priority sound executor", () => {
   const behavior = normalizeMonsterBehavior({ events: {
-    ambient: { steps: [{ kind: "sound", atMs: 0, priority: 1, sounds: [{ key: "monster-ambient" }] }] },
-    boss: { steps: [{ kind: "sound", atMs: 0, priority: 9, sounds: [{ key: "boss-impact" }] }] }
+    idle: { steps: [{ kind: "sound", atMs: 0, priority: 1, sounds: [{ key: "monster-ambient" }] }] },
+    hurt: { steps: [{ kind: "sound", atMs: 0, priority: 9, sounds: [{ key: "boss-impact" }] }] }
   } }).behavior;
   const stopped = [];
   const played = [];
@@ -250,8 +250,8 @@ test("higher-priority authored sound interrupts the lower-priority sound executo
       stopSound: key => { stopped.push(key); return true; }
     }
   });
-  player.trigger("ambient");
-  player.trigger("boss");
+  player.trigger("idle");
+  player.trigger("hurt");
   assert.deepEqual(stopped, ["monster-ambient"]);
   assert.deepEqual(played, ["monster-ambient", "boss-impact"]);
 });
