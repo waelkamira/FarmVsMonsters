@@ -42,6 +42,18 @@ test("status settings are bounded and disabled effects cannot be applied", () =>
   assert.equal(profile.effects.burn.movementMultiplier, 0);
   assert.equal(profile.effects.burn.attackMultiplier, 2);
   assert.equal(profile.effects.burn.priority, 200);
+  assert.deepEqual(profile.effects.burn.visual, {
+    intensity: 1, scale: 1, speed: 1, durationMs: 0, alpha: 1,
+    offsetX: 0, offsetY: 0, rotation: 0
+  });
+  const tuned = createMonsterStatusEffectProfile({ effects: { burn: { visual: {
+    intensity: 2.5, scale: 1.8, speed: 0.75, durationMs: 1200, alpha: 0.6,
+    offsetX: 24, offsetY: -18, rotation: 35
+  } } } });
+  assert.deepEqual(tuned.effects.burn.visual, {
+    intensity: 2.5, scale: 1.8, speed: 0.75, durationMs: 1200, alpha: 0.6,
+    offsetX: 24, offsetY: -18, rotation: 35
+  });
   assert.equal(resolveMonsterStatusEffect(profile, "chill"), null);
   assert.equal(resolveMonsterStatusEffect(profile, "not-a-status"), null);
 });
