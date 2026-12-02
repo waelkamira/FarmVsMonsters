@@ -1765,7 +1765,14 @@ export default class BattleScene extends Scene {
         if (!attack || attack.enabled === false || attack.kind !== "projectile") return false;
         const target = context.target;
         if (!target?.alive || !target.view?.active) return false;
-        return this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier });
+        const cooldowns = monster.authoredProjectileCooldowns instanceof Map
+          ? monster.authoredProjectileCooldowns
+          : (monster.authoredProjectileCooldowns = new Map());
+        const now = Number(this.time?.now) || 0;
+        if (now < (Number(cooldowns.get(attack.id)) || 0)) return false;
+        const fired = this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier });
+        if (fired) cooldowns.set(attack.id, now + Math.max(250, Math.min(30000, Number(attack.cooldownMs) || 1800)));
+        return fired;
       }
     };
   }
@@ -4402,8 +4409,12 @@ export default class BattleScene extends Scene {
         hasManagedMonsterProjectile || hasAttackProjectile
       );
       const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
-      const primaryProjectileAttack = monster.studioMonster?.monsterBehavior?.attacks?.find((item) => item.kind === "projectile" && item.enabled !== false);
-      const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
+      const projectileAttacks = configuredAttacks.filter((item) => item.kind === "projectile" && item.enabled !== false);
+      const primaryProjectileAttack = projectileAttacks[0] || null;
+      const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
+      const projectileEventInterval = projectileAttacks.length
+        ? Math.min(...projectileAttacks.map((attack) => Math.max(250, Number(attack.cooldownMs) || 1800)))
+        : monster.attackInterval;
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
       if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
@@ -4423,7 +4434,9 @@ export default class BattleScene extends Scene {
         if (monster.attackCooldown <= 0) {
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
           if(!authoredAttack.hasProjectile)this.fireMonsterLoadoutProjectile(monster, blocker, primaryProjectileAttack?.projectile ? { ...primaryProjectileAttack.projectile, damageMultiplier: primaryProjectileAttack.damageMultiplier } : null);
-          monster.attackCooldown = primaryProjectileAttack?.cooldownMs || monster.attackInterval;
+          monster.attackCooldown = authoredAttack.hasProjectile
+            ? projectileEventInterval
+            : (primaryProjectileAttack?.cooldownMs || monster.attackInterval);
         }
         continue;
       }
@@ -4714,7 +4727,7 @@ export default class BattleScene extends Scene {
 
   fireMonsterLoadoutProjectile(monster, target, authoredProjectile = null) {
     const asset = monster?.studioMonster;
-    const projectileConfig = { ...(normalizeStudioMonsterProjectile(asset)||{}), ...(authoredProjectile?.settings || {}) };
+    const projectileConfig = { ...(normalizeStudioMonsterProjectile(asset)||{}), ...(authoredProjectile || {}), ...(authoredProjectile?.settings || {}) };
     const attachment = asset?.fxProfile?.profile?.projectileAttachment;
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;

@@ -141,3 +141,15 @@ test("monster projectile target offsets are editable in the Single Image behavio
   assert.ok(editor.includes('"targetOffsetX","targetOffsetY"'));
   assert.ok(editor.includes("targetOffsetX:0,targetOffsetY:0"));
 });
+
+test("authored projectile steps enforce independent per-attack cooldowns and use the configured attack range", () => {
+  assert.ok(scene.includes("monster.authoredProjectileCooldowns instanceof Map"));
+  assert.ok(scene.includes("now < (Number(cooldowns.get(attack.id)) || 0)"));
+  assert.ok(scene.includes("cooldowns.set(attack.id, now + Math.max(250, Math.min(30000, Number(attack.cooldownMs) || 1800)))"));
+  assert.ok(scene.includes("const projectileAttacks = configuredAttacks.filter((item) => item.kind === \"projectile\" && item.enabled !== false)"));
+  assert.ok(scene.includes("Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range)"));
+  assert.ok(scene.includes("const projectileEventInterval = projectileAttacks.length"));
+  assert.ok(scene.includes("monster.attackCooldown = authoredAttack.hasProjectile"));
+  assert.ok(scene.includes("...(authoredProjectile || {}), ...(authoredProjectile?.settings || {})"));
+
+});
