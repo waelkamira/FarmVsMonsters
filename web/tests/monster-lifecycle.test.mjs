@@ -146,3 +146,15 @@ test("non-attacking monsters are not blocked by an attack scenario", () => {
   assert.equal(required.includes("attack"), false);
   assert.deepEqual(required, ["idle", "walk", "hurt", "death"]);
 });
+
+
+test("FX profile edits invalidate monster lifecycle readiness against the updated production config", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const routePath = fileURLToPath(new URL("../app/api/studio/assets/route.js", import.meta.url));
+  const route = await readFile(routePath, "utf8");
+  assert.match(route, /function invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/);
+  assert.match(route, /updated=invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/);
+  assert.match(route, /const lifecycle=prior\.stage==="published"\s*\?createMonsterLifecycle\(\{stage:"draft"\}\)\s*:applyConfigChange\(prior,config\)/);
+  assert.match(route, /configHash:computeMonsterConfigHash\(config\)/);
+});
