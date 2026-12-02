@@ -45,6 +45,13 @@ test("FX profile is included in game catalog records",()=>{
  assert.deepEqual(record.fxProfile,{version:1,profile});
 });
 
+test("local testing catalogs serialize FX profiles even without projectile attachments",()=>{
+ const route=readFileSync(new URL("../app/api/studio/assets/route.js",import.meta.url),"utf8");
+ const localCatalog=route.slice(route.indexOf('if(localCatalog==="testing-monsters"'),route.indexOf('const gitStatus=await getLocalGitStatus()'));
+ assert.equal((localCatalog.match(/fxProfile:serializeAssetFxProfile\\(registry\\.assets\\|\\|\\[\\],asset\\)/g)||[]).length,2);
+ assert.ok(!localCatalog.includes("asset.fxProfile?.profile?.projectileAttachment?"));
+});
+
 test("FX profile survives asset snapshots, restoration and cloning",()=>{
  const asset={id:"plant-a",type:"plant",path:"/assets/plant.png",fxProfile:{version:1,profile},revision:2,versions:[]};
  const snapshot=snapshotStudioAsset(asset,2);

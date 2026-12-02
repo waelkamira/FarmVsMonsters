@@ -403,10 +403,10 @@ export async function GET(req){
    const type=localCatalog==="testing-monsters"?"monster":"plant";
    const candidates=(registry.assets||[]).filter(asset=>asset.type===type&&asset.status==="testing");
    if(type==="monster"){
-    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),testOnly:true,rigParts:serializeRigParts(registry.assets||[],asset),...(asset.fxProfile?.profile?.projectileAttachment?{fxProfile:{...asset.fxProfile,profile:{...asset.fxProfile.profile,projectileAttachment:serializeFxProjectileAttachment(registry.assets||[],asset)}}}:{})}));
+    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),testOnly:true,rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }
-   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),...(asset.fxProfile?.profile?.projectileAttachment?{fxProfile:{...asset.fxProfile,profile:{...asset.fxProfile.profile,projectileAttachment:serializeFxProjectileAttachment(registry.assets||[],asset)}}}:{})}));
+   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
    return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل كتالوج اختبار Studio المحلي."},{status:500});}
  }
