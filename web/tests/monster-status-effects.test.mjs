@@ -19,7 +19,9 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   assert.ok(uploadedIds.every((id) => uploadedEngine.includes(id + ":{")), "the uploaded PVZ engine retains all 23 original effect implementations");
   const battleScene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(battleScene, /PVZStatusEffects\.init\(this\)/);
-  assert.match(battleScene, /PVZStatusEffects\.attach\(this, monster01Sprite\)/);
+  assert.match(battleScene, /this\.attachPVZStatusEffects\(monsterRecord, monster01Sprite\)/);
+  assert.match(battleScene, /PVZStatusEffects\.attach\(this, proxy, \{ targetSprite: sprite, targetTint \}\)/);
+  assert.match(battleScene, /target\.scaleX\*=m\.sx\/l\.sx/);
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
   assert.match(editor, /PVZStatusEffects\.FX\[selected\.id\]/);
