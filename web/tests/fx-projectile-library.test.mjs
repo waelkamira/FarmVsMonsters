@@ -76,7 +76,7 @@ test("monster saved projectile loadouts opt into ranged combat without changing 
   const battle = read("../game/scenes/BattleScene.js");
   assert.match(battle, /monsterAttachment\?\.assetId/);
   assert.match(battle, /rangedDistance <= attackRange/);
-  assert.match(battle, /fireMonsterLoadoutProjectile\(monster, blocker\)/);
+  assert.match(battle, /fireMonsterLoadoutProjectile\(monster,\s*blocker(?:,\s*[^)]*)?\)/);
   assert.match(battle, /updateMonsterProjectiles\(dt\)/);
   assert.match(battle, /monster_projectile_fired/);
   assert.match(battle, /monster_projectile_hit/);

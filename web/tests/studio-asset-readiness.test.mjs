@@ -4,6 +4,8 @@ import { auditStudioAssetRegistry, applyStudioAssetFileAudit } from "../game/stu
 import { createStudioPlantCombatProfile } from "../game/studio/plantProfiles.mjs";
 import { createStudioAnimationProfile } from "../game/studio/animationProfiles.mjs";
 import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
+import { createSingleImageMonsterProfile } from "../game/studio/singleImageMonsterProfile.mjs";
+import { normalizeMonsterBehavior } from "../game/studio/monsterEventRuntime.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -312,4 +314,25 @@ test("readiness validates a monster combat profile against its dedicated monster
   const report = auditStudioAssetRegistry([monster, projectile]);
   assert.equal(report.blocked, 0);
   assert.equal(report.ready, 2);
+});
+
+
+test("readiness accepts a projectile asset assigned directly to a monster attack", () => {
+  const projectile = {
+    id: "spit-orb", name: "Spit Orb", type: "monsterProjectile", status: "published",
+    path: "/assets/projectiles/monsters/spit-orb.png", rows: 1, columns: 1, frameCount: 1, spriteSheet: false
+  };
+  const behavior = normalizeMonsterBehavior({
+    attacks: [{
+      id: "spit", label: "Spit", kind: "projectile", enabled: true,
+      projectile: { assetId: projectile.id, path: projectile.path, key: "studio-monster-projectile-" + projectile.id }
+    }]
+  }).behavior;
+  const monster = validMonster({
+    singleImageProfile: createSingleImageMonsterProfile(),
+    monsterBehavior: behavior
+  });
+  const report = auditStudioAssetRegistry([monster, projectile]);
+  const audited = report.assets.find((asset) => asset.id === monster.id);
+  assert.equal(audited.errors.some((message) => message.includes("لم تُربط قذيفة")), false);
 });

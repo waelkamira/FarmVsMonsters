@@ -6,6 +6,11 @@ import { createStudioMonsterProfile } from "./monsterProfiles.mjs";
 import { buildAssetDependencyReport } from "./assetDependencies.mjs";
 import { validateCharacterStateAnimations } from "./characterStateAnimations.mjs";
 import { validateProjectileImpactAnchor } from "./projectileImpactAnchor.mjs";
+import { normalizeMonsterBehavior } from "./monsterEventRuntime.mjs";
+import { computeMonsterConfigHash, isTestRecordValidFor, legacyStatusForStage, isMonsterStage } from "./monsterLifecycle.mjs";
+import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
+import soundAssets from "../data/sound-assets.json" with { type: "json" };
+import effectSoundAssets from "../data/effect-sound-assets.json" with { type: "json" };
 
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;
@@ -24,7 +29,7 @@ export function applyStudioAssetFileAudit(report, assets, statusByPath = {}) {
   const sourceAssets = Array.isArray(assets) ? assets : [];
   const auditedAssets = report.assets.map((entry, index) => {
     const source = sourceAssets[index];
-    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path), ...(Array.isArray(source?.animationStates) ? source.animationStates.map((state) => state?.path) : [])].filter((value) => safeAssetPath(value)))];
+    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path), ...(Array.isArray(source?.animationStates) ? source.animationStates.map((state) => state?.path) : []), ...Object.values(source?.monsterProductionProfile?.behavior?.events || source?.monsterBehavior?.events || {}).flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound").flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))), ...(source?.monsterProductionProfile?.behavior?.attacks || source?.monsterBehavior?.attacks || []).map((attack) => attack?.projectile?.path)].filter((value) => safeAssetPath(value)))];
     const fileChecks = paths.map((assetPath) => {
       checkedPaths.add(assetPath);
       const status = statusByPath[assetPath] === "present" || statusByPath[assetPath] === "missing" ? statusByPath[assetPath] : "unknown";
@@ -143,6 +148,50 @@ export function auditStudioAssetRegistry(input) {
     if (type === "monster") {
       try { createStudioMonsterProfile(asset.monsterProfile); }
       catch (error) { errors.push("إعدادات الوحش: " + error.message); }
+      const knownSounds = new Set([...(soundAssets.assets || []).map((item) => item.key), ...(effectSoundAssets.assets || []).map((item) => item.key), ...assets.filter((item) => item.type === "audio" && item.status !== "archived").map((item) => "studio-monster-sound-" + item.id)]);
+      const builtinPaths = new Set([...(soundAssets.assets || []), ...(effectSoundAssets.assets || [])].map((item) => item.path));
+      const behavior = asset.monsterProductionProfile?.behavior || asset.monsterBehavior || {};
+      const normalizedBehavior = normalizeMonsterBehavior(behavior, { effectIds: isKnownEffectId, soundKeys: (key) => knownSounds.has(key) });
+      if (!normalizedBehavior.valid) normalizedBehavior.errors.forEach((message) => errors.push("سلوك الوحش: " + message));
+      for (const [eventId, event] of Object.entries(normalizedBehavior.behavior.events || {})) {
+        for (const step of event.steps || []) {
+          if (step.kind !== "sound") continue;
+          for (const sound of step.sounds || []) {
+            if (sound.assetId) {
+              const audio = assets.find((candidate) => candidate.id === sound.assetId && candidate.type === "audio" && candidate.status !== "archived");
+              if (!audio || audio.path !== sound.path) errors.push("الصوت المرتبط بالحدث " + eventId + " غير موجود أو تغير مساره: " + sound.assetId);
+            } else if (sound.path && !builtinPaths.has(sound.path)) {
+              errors.push("الصوت المخصص في الحدث " + eventId + " يجب أن يرتبط بأصل صوتي من المكتبة.");
+            }
+          }
+        }
+      }
+      for (const attack of normalizedBehavior.behavior.attacks || []) {
+        if (attack.kind !== "projectile") continue;
+        if (attack.projectile?.assetId) {
+          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && candidate.type === "monsterProjectile" && candidate.status !== "archived");
+          if (!projectileAsset || projectileAsset.path !== attack.projectile.path || attack.projectile.key !== "studio-monster-projectile-" + projectileAsset.id) errors.push("قذيفة الهجوم " + attack.label + " غير موجودة أو غير متطابقة مع المكتبة.");
+        } else if (!(asset.combat?.mode === "projectile" && asset.combat?.projectile?.path) && !asset.fxProfile?.profile?.projectileAttachment?.path) {
+          errors.push("الهجوم " + attack.label + " يطلب قذيفة لكن لم تُربط قذيفة صالحة بالوحش.");
+        }
+      }
+      const jumpEvent = normalizedBehavior.behavior.events?.jump;
+      const landEvent = normalizedBehavior.behavior.events?.land;
+      if (jumpEvent?.enabled !== false && jumpEvent?.steps?.length && asset.singleImageProfile?.jump !== true) {
+        errors.push("حدث القفز مضبوط في Timeline لكن خيار القفز الاختياري معطّل في إعدادات الحركة.");
+      }
+      if (landEvent?.enabled !== false && landEvent?.steps?.length && asset.singleImageProfile?.jump !== true) {
+        errors.push("حدث الهبوط لا يمكن اختباره لأن القفز معطّل.");
+      }
+      const production = asset.monsterProductionProfile;
+      if (production) {
+        const config = { path: asset.path, singleImageProfile: asset.singleImageProfile || null, monsterProfile: asset.monsterProfile || null, combat: asset.combat || null, monsterBehavior: behavior, stateAnimations: asset.stateAnimations || {}, fxProfile: asset.fxProfile || null };
+        if (production.configHash && production.configHash !== computeMonsterConfigHash(config)) errors.push("بصمة إعدادات الإنتاج قديمة؛ احفظ الوحش من جديد قبل الاختبار أو النشر.");
+        const stage = production.lifecycle?.stage;
+        if (stage && !isMonsterStage(stage)) errors.push("مرحلة إنتاج الوحش غير معروفة في مخطط البيانات الحالي.");
+        else if (stage && legacyStatusForStage(stage) !== asset.status) errors.push("مرحلة إنتاج الوحش لا تتطابق مع حالة الأصل في مكتبة Studio.");
+        if (["passed-test", "ready-to-publish", "published"].includes(stage) && !isTestRecordValidFor(production.lifecycle?.testRecord, config)) errors.push("سجل الاختبار لا يطابق إعدادات الوحش الحالية.");
+      }
     }
     if (config?.spriteSheet && (type === "plant" || type === "monster")) {
       if (!asset.animationProfile) warnings.push("لا يوجد ملف أنيميشن محفوظ؛ سيستخدم المحرك الإعداد الافتراضي الآمن.");

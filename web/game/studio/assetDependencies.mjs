@@ -94,6 +94,23 @@ function declaredDependencies(asset, byId) {
       dependencies.push(normalizedRelation(asset, typeof item === "string" ? { id: item } : item, byId, { relation, source: "dependencyRefs." + relation, ownership: "shared" }));
     }
   }
+  const monsterEvents = asset?.monsterProductionProfile?.behavior?.events || asset?.monsterBehavior?.events || {};
+  for (const [eventId, event] of Object.entries(monsterEvents)) {
+    for (const step of asList(event?.steps)) {
+      if (step?.kind !== "sound") continue;
+      for (const sound of asList(step?.sounds)) {
+        if (!sound?.assetId) continue;
+        dependencies.push(normalizedRelation(asset, { id: String(sound.assetId), path: sound.path, relation: "monster-event-audio", source: "monsterProductionProfile.behavior.events." + eventId, ownership: "shared" }, byId));
+      }
+    }
+  }
+  const monsterAttacks = asset?.monsterProductionProfile?.behavior?.attacks || asset?.monsterBehavior?.attacks || [];
+  for (const attack of asList(monsterAttacks)) {
+    const projectile = attack?.projectile;
+    if (attack?.kind === "projectile" && projectile?.assetId) {
+      dependencies.push(normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "monster-attack-projectile", source: "monsterProductionProfile.behavior.attacks." + attack.id, ownership: "shared" }, byId));
+    }
+  }
   for (const [state, animation] of Object.entries(asset?.stateAnimations || {})) {
     if (animation?.assetId || animation?.id) dependencies.push(normalizedRelation(asset, { ...animation, relation: "animation-frame", source: "stateAnimations." + state }, byId, { ownership: "shared" }));
   }
@@ -118,6 +135,16 @@ function collectFileUses(assets) {
       add(asset, "atlas-json", snapshot.atlas?.jsonPath);
       add(asset, "atlas-image", snapshot.atlas?.imagePath);
       add(asset, "audio", snapshot.audio?.path);
+      for (const attack of asList(snapshot.monsterProductionProfile?.behavior?.attacks || snapshot.monsterBehavior?.attacks)) {
+        if (attack?.kind === "projectile") add(asset, "monster-attack-projectile:" + attack.id, attack.projectile?.path);
+      }
+      const monsterEvents = snapshot.monsterProductionProfile?.behavior?.events || snapshot.monsterBehavior?.events || {};
+      for (const [eventId, event] of Object.entries(monsterEvents)) {
+        for (const step of asList(event?.steps)) {
+          if (step?.kind !== "sound") continue;
+          for (const sound of asList(step?.sounds)) add(asset, "monster-audio:" + eventId, sound?.path);
+        }
+      }
       for (const [state, animation] of Object.entries(snapshot.stateAnimations || {})) add(asset, "animation:" + state, animation?.path);
       for (const animation of Array.isArray(snapshot.animationStates) ? snapshot.animationStates : []) add(asset, "animation:" + animation.id, animation?.path);
       for (const dependency of asList(snapshot.dependencies)) add(asset, dependency?.relation || "dependency", dependency?.path);

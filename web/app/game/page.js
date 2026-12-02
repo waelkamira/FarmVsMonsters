@@ -54,6 +54,8 @@ export default function GamePage() {
   const stageParam = new URLSearchParams(locationSearch).get("stage");
   const isStagePlaytest = stageParam !== null && Number.isInteger(Number(stageParam)) && Number(stageParam) >= 1;
   const studioPlaytestRequested = new URLSearchParams(locationSearch).get("studioPlaytest") === "1";
+  const studioMonsterTestId = new URLSearchParams(locationSearch).get("monsterId");
+  const isMonsterTestArena = Boolean(studioMonsterTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioMonsterTestId));
   const [studioSession, setStudioSession] = useState({ checked: false, authenticated: false });
   const [stageEncounter, setStageEncounter] = useState(null);
   const [stageEncounterReady, setStageEncounterReady] = useState(false);
@@ -151,7 +153,7 @@ export default function GamePage() {
     });
   }, [stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
   const [battleStarted, setBattleStarted] = useState(false);
-  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest));
+  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isMonsterTestArena && authorizedStudioPlaytest);
   const [saveError, setSaveError] = useState(false);
 
 
@@ -233,7 +235,9 @@ export default function GamePage() {
         {saveError && <p className="seed-save-error" role="alert">{t("Could not save your loadout. Check browser storage and try again.")}</p>}
       </div>
     </section> : <>
-      <section className="game-panel" aria-label={t("Stone age battle arena")}><PhaserGame /></section>
+      <section className="game-panel" aria-label={t("Stone age battle arena")}>
+        <PhaserGame />
+      </section>
     </>}
     <style jsx global>{`
       .game-shell-seed-entry { min-height: 100dvh; padding: clamp(10px, 2vw, 24px); }

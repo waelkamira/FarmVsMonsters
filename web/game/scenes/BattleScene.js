@@ -22,6 +22,9 @@ import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
+import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
+import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
+import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterStatus, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
@@ -134,6 +137,8 @@ export default class BattleScene extends Scene {
       this.load.audio(asset.key, asset.path);
     }
     const queuedRigPartTextures = new Set();
+    const queuedMonsterAudio = new Set();
+    const queuedMonsterProjectileTextures = new Set();
     // Studio keeps stable texture keys per asset ID. A scene restart can therefore
     // otherwise retain the previous image from Phaser's global texture/animation caches.
     const clearStudioTexture = (key) => {
@@ -191,6 +196,14 @@ export default class BattleScene extends Scene {
             clearStudioAnimation("studio-projectile-" + entry.id);
             this.load.image(projectileTextureKey, entry.combat.projectile.path);
           }
+          const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
+          for (const attack of behaviorAttacks) {
+            const projectile = attack?.projectile;
+            if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
+            queuedMonsterProjectileTextures.add(projectile.key);
+            clearStudioTexture(projectile.key);
+            this.load.image(projectile.key, projectile.path);
+          }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
             const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
@@ -219,6 +232,15 @@ export default class BattleScene extends Scene {
           clearStudioAnimation("studio-monster-" + entry.id + "-move");
           clearStudioAnimation("studio-monster-" + entry.id + "-attack");
           this.load.image(monsterTextureKey, entry.path);
+          const behaviorEvents = entry.monsterProductionProfile?.behavior?.events || entry.monsterBehavior?.events || {};
+          for (const event of Object.values(behaviorEvents)) for (const step of event?.steps || []) {
+            if (step?.kind !== "sound") continue;
+            for (const sound of step.sounds || []) {
+              if (!sound?.assetId || !sound.key?.startsWith("studio-monster-sound-") || typeof sound.path !== "string" || !sound.path.startsWith("/assets/audio/") || sound.path.includes("..") || queuedMonsterAudio.has(sound.key)) continue;
+              queuedMonsterAudio.add(sound.key);
+              this.load.audio(sound.key, sound.path);
+            }
+          }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
             const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
@@ -274,6 +296,9 @@ export default class BattleScene extends Scene {
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
     this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    const requestedMonsterTestId = new URLSearchParams(window.location.search).get("monsterId") || "";
+    this.studioMonsterTestId = this.isStudioPlaytest && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedMonsterTestId) ? requestedMonsterTestId : "";
+    this.studioMonsterTestScenarios = new Set();
     const stageConfigPayload = this.cache.json.get("stage-encounter-config") || {};
     this.isLocalStagePlaytest = stageConfigPayload.localPlaytest === true;
     this.stageEncounterConfig = stageConfigPayload.stages?.[String(this.stageNumber)] || null;
@@ -314,6 +339,64 @@ export default class BattleScene extends Scene {
     this.events.once("shutdown", () => {
       this.effectDirector?.destroy();
       this.effectDirector = null;
+    });
+    // Unified monster events: the same module the Studio test arena uses.
+    this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
+    if (this.studioMonsterTestId && typeof window !== "undefined") {
+      this.handleMonsterTestCommand = (event) => {
+        if (event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command") return;
+        const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
+        if (!monster) return;
+        const command = event.data.command;
+        const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
+        const resetMovementTestPosition = () => {
+          const target = this.testArenaTarget;
+          if (!target?.view?.active) return;
+          const targetPoint = this.gridCellCenter(target.col, monster.row);
+          const targetLanePoint = this.worldToLane(targetPoint);
+          target.row = monster.row; target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
+          target.view.setPosition(targetPoint.x, targetPoint.y);
+          monster.localX = target.localX + 360;
+          const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
+          monster.x = monsterPoint.x; monster.y = monsterPoint.y;
+          monster.view.setPosition(monsterPoint.x, monsterPoint.y);
+          monster.isEating = false; monster.isJumping = false;
+        };
+        if (command === "idle") { monster.speed = 0; this.emitMonsterEvent(monster, "idle"); this.recordStudioMonsterTestScenario(monster, "idle"); }
+        else if (command === "walk") { monster.speed = baseSpeed; this.emitMonsterEvent(monster, "walk"); }
+        else if (command === "run") { resetMovementTestPosition(); monster.speed = baseSpeed * 1.5; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
+        else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
+        else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
+          const target = this.testArenaTarget;
+          const targetPoint = this.gridCellCenter(target.col, monster.row);
+          const targetLanePoint = this.worldToLane(targetPoint);
+          target.row = monster.row;
+          target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
+          target.view.setPosition(targetPoint.x, targetPoint.y);
+          const configuredAttack = (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.kind === "projectile" && attack.enabled !== false) || (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.id === "primary" && attack.enabled !== false);
+          const rangedAttack = (monster.studioMonster?.combat?.mode === "projectile" && monster.studioMonster?.combat?.projectile?.path) || (configuredAttack?.kind === "projectile" && (configuredAttack.projectile?.key || monster.studioMonster?.combat?.projectile?.path));
+          const attackRange = Math.max(24, Number(configuredAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
+          const biteReach = Math.max(24, Number(monster.combatProfile?.biteReach) || 92);
+          monster.localX = target.localX + (rangedAttack ? attackRange - 12 : biteReach + 8);
+          const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
+          monster.x = monsterPoint.x; monster.y = monsterPoint.y;
+          monster.view.setPosition(monsterPoint.x, monsterPoint.y);
+          monster.isEating = false; monster.attackCooldown = 0; monster.speed = baseSpeed;
+        }
+        else if (command === "land") { monster.eventMotion = null; monster.isJumping = false; this.emitMonsterEvent(monster, "land"); this.recordStudioMonsterTestScenario(monster, "land"); }
+        else if (command === "hurt") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08)));
+        else if (command === "hurt-heavy") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3)));
+        else if (command === "explosion") { monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
+        else if (command === "death") this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1));
+        else if (typeof command === "string" && command.startsWith("status-")) { const status = command.slice(7); monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); }
+      };
+      window.addEventListener("message", this.handleMonsterTestCommand);
+      window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId }, window.location.origin);
+      this.events.once("shutdown", () => window.removeEventListener("message", this.handleMonsterTestCommand));
+    }
+    this.events.once("shutdown", () => {
+      this.monsterEvents?.dispose();
+      this.monsterEvents = null;
     });
     this.ambientFx = new AmbientFX(this, {
       quality: this.graphicsQuality,
@@ -457,6 +540,7 @@ export default class BattleScene extends Scene {
             spriteSheet: Boolean(entry.spriteSheet && frameCount > 1),
             monsterProfile,
             animationProfile,
+            monsterBehavior: normalizeMonsterBehavior(entry.monsterProductionProfile?.behavior || entry.monsterBehavior).behavior,
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
@@ -484,6 +568,14 @@ export default class BattleScene extends Scene {
       const studioMonster = this.studioMonstersById[entry.id];
       return Boolean(studioMonster?.textureKey && this.textures.exists(studioMonster.textureKey));
     });
+    if (this.studioMonsterTestId) {
+      const requestedMonster = this.studioMonstersById[this.studioMonsterTestId];
+      if (requestedMonster?.testOnly && this.textures.exists(requestedMonster.textureKey)) {
+        this.stageMonsterEntries = [{ id: requestedMonster.id, wave: 1, count: 1, enabled: true }];
+      } else {
+        this.studioMonsterTestId = "";
+      }
+    }
     this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map((entry) => Math.max(1, Number(entry.wave) || 1)));
     this.totalConfiguredMonsters = Array.from({ length: this.stageWaveCount }, (_, index) =>
       this.stageMonsterEntries.filter((entry) => Number(entry.wave || 1) === index + 1)
@@ -562,6 +654,18 @@ export default class BattleScene extends Scene {
     this.monsters = [];
     this.projectiles = [];
     this.monsterProjectiles = [];
+    if (this.studioMonsterTestId) {
+      const targetPoint = this.gridCellCenter(5, 2);
+      const targetView = this.add.container(targetPoint.x, targetPoint.y).setDepth(10 + targetPoint.y / 1000);
+      const targetArt = this.add.graphics();
+      targetArt.fillStyle(0x5d9d4b, 1); targetArt.fillRoundedRect(-22, -24, 44, 58, 14);
+      targetArt.fillStyle(0xe4c36e, 1); targetArt.fillCircle(0, -22, 23);
+      targetArt.lineStyle(4, 0x315b31, 1); targetArt.strokeRoundedRect(-22, -24, 44, 58, 14);
+      targetView.add(targetArt);
+      const lanePoint = this.worldToLane(targetPoint);
+      this.testArenaTarget = { id: "studio-monster-test-target", type: "test-dummy", col: 5, row: 2, x: targetPoint.x, y: targetPoint.y, localX: lanePoint.localX, hp: 1000000000, maxHp: 1000000000, alive: true, view: targetView };
+      this.plants.push(this.testArenaTarget);
+    }
     this.energyPickups = [];
     this.nextEnergyPickupId = 1;
     this.sfxCooldowns = new Map();
@@ -1575,6 +1679,82 @@ export default class BattleScene extends Scene {
     }
   }
 
+  recordStudioMonsterTestScenario(monster, scenario) {
+    const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {} });
+    if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
+        !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
+    this.studioMonsterTestScenarios.add(scenario);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
+        detail: { assetId: this.studioMonsterTestId, scenario, observedAt: Date.now() }
+      }));
+      if (window.parent !== window) window.parent.postMessage({ type: "farm-monster-test-scenario", assetId: this.studioMonsterTestId, scenario }, window.location.origin);
+    }
+    return true;
+  }
+
+  emitMonsterEvent(monster, eventId, extra = {}) {
+    if (!["walk", "run", "jump", "land", "spawn", "projectile"].includes(eventId)) {
+      this.recordStudioMonsterTestScenario(monster, eventId);
+    }
+    if (!this.monsterEvents) return { handled: false, hasSound: false, hasProjectile: false };
+    return this.monsterEvents.emit(monster, eventId, extra);
+  }
+
+  createMonsterEventHost() {
+    return {
+      // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
+      playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs),
+      playEffect: (action, { monster } = {}) => {
+        if (!monster?.view?.active || !this.effectDirector) return false;
+        const base = this.effectPoint(monster.view);
+        if (!base) return false;
+        const point = { ...base, x: base.x + (action.offset?.x || 0), y: base.y + (action.offset?.y || 0), facing: -1 };
+        if (action.channel) return Boolean(this.playFxKitProfileEffect(this.fxKitAssetForTarget(point), action.channel, point));
+        return Boolean(this.effectDirector.play(action.effectId, { ...point, depth: (Number(monster.view.depth) || 0) + 1, scale: action.scale, alpha: action.alpha, rotation: action.rotation, intensity: action.intensity, speed: action.speed, durationMs: action.durationMs }));
+      },
+      setMotion: (monster, action) => {
+        if (!monster || !monster.alive) return false;
+        const durationMs = Math.max(80, Math.min(10000, Number(action.durationMs) || 900));
+        monster.eventMotion = { state: action.state, override: action.override, until: (Number(this.time?.now) || 0) + durationMs };
+        return true;
+      },
+      spawnProjectile: (monster, action, context = {}) => {
+        const attack = monster?.studioMonster?.monsterBehavior?.attacks?.find((entry) => entry.id === action.attackId);
+        if (!attack || attack.enabled === false || attack.kind !== "projectile") return false;
+        const target = context.target;
+        if (!target?.alive || !target.view?.active) return false;
+        return this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier });
+      }
+    };
+  }
+
+  /** Authored Studio sound: explicit pitch, same guards as playSfx (cache, volume, mute via Phaser). */
+  playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null) {
+    if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
+    const config = { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) };
+    try {
+      if (loop || Number(durationMs) > 0) {
+        const sound = this.sound.add(key, config);
+        let released = false;
+        const release = () => {
+          if (released) return;
+          released = true;
+          sound.stop();
+          sound.destroy();
+        };
+        sound.once("complete", release);
+        if (Number(durationMs) > 0) this.time?.delayedCall?.(Math.max(20, Math.min(10000, Number(durationMs))), release);
+        sound.play();
+        return true;
+      }
+      this.sound.play(key, config);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   playSfx(key, volume = this.effectsVolume, cooldownMs = 0) {
     if (!this.sound || !this.cache.audio.exists(key) || volume <= 0) return false;
     const now = this.time ? this.time.now : 0;
@@ -2207,6 +2387,7 @@ export default class BattleScene extends Scene {
     this.updatePlants(deltaMs);
     this.updateMonsters(dt, deltaMs);
     if (this.gameOver) return;
+    this.monsterEvents?.update(deltaMs);
     if (this.storySequenceActive || this.gameOver) {
       this.refreshHud();
       return;
@@ -3791,6 +3972,10 @@ export default class BattleScene extends Scene {
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
     this.monsters.push(monsterRecord);
+    this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
+    this.emitMonsterEvent(monsterRecord, "spawn");
+    this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
+    this.recordStudioMonsterTestScenario(monsterRecord, "idle");
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
@@ -3915,12 +4100,22 @@ export default class BattleScene extends Scene {
     }
     const now=Number(this.time?.now)||0;
     const movementState=resolveCharacterMovementState({speed:monster.speed,runThreshold:Math.max(12,(Number(monster.combatProfile?.maxSpeed)||30)*.6),availableStates:["walk","run","idle"]})||"idle";
-    const visualState=resolveSingleImageMonsterVisualState({
+    const resolvedVisualState=resolveSingleImageMonsterVisualState({
       alive:monster.alive,freezeStage:monster.freezeStage,
       status:monster.singleImageStatus,statusUntil:monster.singleImageStatusUntil,
       hitUntil:monster.hitAnimUntil,now,isEating:monster.isEating,
       isJumping:monster.isJumping,movementState
     });
+    if (["idle","walk","run","jump"].includes(resolvedVisualState) && resolvedVisualState !== monster.lastMonsterMovementState) {
+      if (monster.lastMonsterMovementState === "jump" && resolvedVisualState !== "jump") this.emitMonsterEvent(monster, "land");
+      this.emitMonsterEvent(monster, resolvedVisualState);
+      monster.lastMonsterMovementState = resolvedVisualState;
+    }
+    const statusHasPriority=["hit","burn","freeze","electric-shock","poison","stun-stars","explosion","death"].includes(resolvedVisualState);
+    const authoredMotion=monster.eventMotion&&now<monster.eventMotion.until&&!statusHasPriority&&monster.alive?monster.eventMotion:null;
+    if(monster.eventMotion&&!authoredMotion&&now>=monster.eventMotion.until)monster.eventMotion=null;
+    const visualState=authoredMotion?.state||resolvedVisualState;
+    if (visualState === "run" || visualState === "jump") this.recordStudioMonsterTestScenario(monster, visualState);
     const hasSingleImageState=Boolean(asset.stateAnimations?.[visualState]||asset.animationStates?.some?.((state)=>state?.id===visualState))&&profile.states?.[visualState]!==false;
     if(hasSingleImageState)this.playStudioAnimationState(monster.view,asset,"monster",visualState);
     else if(sprite.getData?.("studioAnimationState")&&sprite.getData("studioAnimationState")!=="death"){
@@ -3934,7 +4129,7 @@ export default class BattleScene extends Scene {
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const baseSpeed=Math.max(1,Number(monster.combatProfile?.maxSpeed)||30);
     const movementTempo=fxMove?1:(["walk","run"].includes(visualState)?Math.max(.5,Math.min(1.8,(Number(monster.speed)||baseSpeed)/baseSpeed)):1);
-    const pose=monster.singleImageMotion.controller.update(deltaMs*movementTempo,{motionOverride:profile.stateMotionOverrides?.[visualState],enabled:profile.states?.[visualState]!==false});
+    const pose=monster.singleImageMotion.controller.update(deltaMs*movementTempo,{motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState],enabled:profile.states?.[visualState]!==false});
     if(!pose||!sprite.active)return;
     const motion=monster.singleImageMotion,textureKey=sprite.texture?.key;
     if(motion.textureKey!==textureKey){
@@ -4130,12 +4325,14 @@ export default class BattleScene extends Scene {
         managedMonsterProjectileKey &&
         this.textures.exists(managedMonsterProjectileKey)
       );
+      const hasAttackProjectile = (monster.studioMonster?.monsterBehavior?.attacks || []).some((attack) => attack.kind === "projectile" && attack.enabled !== false && attack.projectile?.key && this.textures.exists(attack.projectile.key));
       const hasMonsterRangedLoadout = Boolean(
         (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
-        hasManagedMonsterProjectile
+        hasManagedMonsterProjectile || hasAttackProjectile
       );
       const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
-      const attackRange = Math.max(24, Number(monster.combatProfile?.attackRange) || 170);
+      const primaryProjectileAttack = monster.studioMonster?.monsterBehavior?.attacks?.find((item) => item.kind === "projectile" && item.enabled !== false);
+      const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
       if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
@@ -4153,8 +4350,9 @@ export default class BattleScene extends Scene {
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
         if (monster.attackCooldown <= 0) {
-          this.fireMonsterLoadoutProjectile(monster, blocker);
-          monster.attackCooldown = monster.attackInterval;
+          const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
+          if(!authoredAttack.hasProjectile)this.fireMonsterLoadoutProjectile(monster, blocker, primaryProjectileAttack?.projectile ? { ...primaryProjectileAttack.projectile, damageMultiplier: primaryProjectileAttack.damageMultiplier } : null);
+          monster.attackCooldown = primaryProjectileAttack?.cooldownMs || monster.attackInterval;
         }
         continue;
       }
@@ -4208,7 +4406,8 @@ export default class BattleScene extends Scene {
           const plantRig = blocker.view?.getData?.("studioSkeletalRig");
           if (monster.studioRig && plantRig && !this.studioRigHitboxesOverlap(monster.studioRig, monster.view, plantRig, blocker.view)) continue;
           blocker.hp = applyHitPointsDamage(blocker.hp, monster.plantDamage).hp;
-          this.playMonsterBiteSound();
+          const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
+          if (!authoredAttack.hasSound) this.playMonsterBiteSound();
           this.flashEatenPlant(blocker);
           this.playEffects(this.effectIdsForMonster(monster), "fire", this.effectPoint(monster.view), { facing: -1 });
           this.playEffects(this.effectIdsForMonster(monster), "hit", this.effectPoint(blocker.view), { facing: -1 });
@@ -4264,10 +4463,16 @@ export default class BattleScene extends Scene {
       monster.jumpDuration = jump.durationMs;
       jumpOffset = jump.jumpOffset;
       movementSpeed *= jump.movementMultiplier;
-      if (jump.jumpStarted) this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
-        preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
-      });
+      if (jump.jumpStarted) {
+        this.recordStudioMonsterTestScenario(monster, "jump");
+        monster.testArenaJumpRequested = false;
+        this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+          preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
+        });
+      }
       if (jump.jumpLanded) {
+        this.recordStudioMonsterTestScenario(monster, "land");
+        this.emitMonsterEvent(monster, "land");
         this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
           preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
         });
@@ -4276,6 +4481,7 @@ export default class BattleScene extends Scene {
 
       // Stop just outside the plant's bite reach. Clamp the step so even a
       // fast skitter cannot tunnel through a plant between two update frames.
+      const previousLocalX = monster.localX;
       const laneStep = resolveMonsterLaneStep({
         localX: monster.localX,
         speed: movementSpeed,
@@ -4284,6 +4490,13 @@ export default class BattleScene extends Scene {
         biteReach
       });
       monster.localX = laneStep.localX;
+      if (movementSpeed > 0 && laneStep.localX < previousLocalX) {
+        this.recordStudioMonsterTestScenario(monster, "walk");
+        if (monster.testArenaRunRequested) {
+          this.recordStudioMonsterTestScenario(monster, "run");
+          monster.testArenaRunRequested = false;
+        }
+      }
       monster.replayMoveElapsedMs += delta;
       const blockerCol = blocker ? blocker.col : null;
       const movementTick = Math.floor(this.combatClockMs);
@@ -4421,17 +4634,18 @@ export default class BattleScene extends Scene {
     monster.freezeRemainingMs = 0;
   }
 
-  fireMonsterLoadoutProjectile(monster, target) {
+  fireMonsterLoadoutProjectile(monster, target, authoredProjectile = null) {
     const asset = monster?.studioMonster;
-    const projectileConfig = normalizeStudioMonsterProjectile(asset);
+    const projectileConfig = { ...(normalizeStudioMonsterProjectile(asset)||{}), ...(authoredProjectile?.settings || {}) };
     const attachment = asset?.fxProfile?.profile?.projectileAttachment;
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
-    const textureKey = fxTextureKey && this.textures.exists(fxTextureKey)
+    const authoredTextureKey = authoredProjectile?.key && this.textures.exists(authoredProjectile.key) ? authoredProjectile.key : null;
+    const textureKey = authoredTextureKey || (fxTextureKey && this.textures.exists(fxTextureKey)
       ? fxTextureKey
       : managedTextureKey && this.textures.exists(managedTextureKey)
         ? managedTextureKey
-        : null;
+        : null);
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
@@ -4476,13 +4690,14 @@ export default class BattleScene extends Scene {
       rotation: projectileConfig?.rotation || 0,
       rotationOffset: projectileConfig?.rotationOffset || 0,
       rotationKeyframes: projectileConfig?.rotationKeyframes,
-      damage: monster.plantDamage, effects, alive: true,
-      monsterId: monster.combatId, row: monster.row
+      damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1), effects, alive: true,
+      monster, monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
       monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
       damage: monster.plantDamage
     });
+    this.recordStudioMonsterTestScenario(monster, "projectile");
     return true;
   }
 
@@ -4521,6 +4736,7 @@ export default class BattleScene extends Scene {
         shot.alive = false;
         shot.view?.destroy();
         shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
+        this.emitMonsterEvent(shot.monster, "projectile-impact", { target: shot.target, point: { x: point.x, y: point.y } });
         this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
         this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
         this.recordCombatEvent("monster_projectile_hit", {
@@ -4908,13 +5124,14 @@ export default class BattleScene extends Scene {
         this.playEffects(incoming, "hit", effectPoint);
         if(monster.studioMonster?.singleImageProfile?.enabled){
           const status=resolveSingleImageMonsterStatus(incoming);
-          if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);}
+          if(status){monster.singleImageStatus=status;monster.singleImageStatusUntil=(Number(this.time?.now)||0)+({freeze:30000,burn:1100,"electric-shock":650,poison:1100,explosion:500,"stun-stars":850}[status]||900);this.playStudioAnimationState(monster.view,monster.studioMonster,"monster",status);this.emitMonsterEvent(monster,status==="explosion"?"explosion":"status-"+status,{plantType});}
         }
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
-    this.playMonsterHitSound();
+    if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();
+    if (amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) this.emitMonsterEvent(monster, "hurt-heavy");
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.82);
     this.flashMonsterOnHit(monster, plantType);
     if ((false || false) && monster.hp <= monster.maxHp * 0.3) {
@@ -4944,7 +5161,7 @@ export default class BattleScene extends Scene {
     if (false || false) {
       this.juiceCameraImpact({ heavy: false });
     }
-    this.playMonsterDefeatSound();
+    if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();
     const hasStudioDeathAnimation = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "death");
     this.playEffects(this.effectIdsForMonster(monster), "death", this.effectPoint(monster.view), { facing: -1 });
     if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.88);

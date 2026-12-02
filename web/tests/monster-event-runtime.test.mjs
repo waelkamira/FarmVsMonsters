@@ -1,0 +1,198 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  MONSTER_EVENT_IDS, normalizeMonsterBehavior, planMonsterEvent, createMonsterEventPlayer,
+  createSoundGate, createSeededRandom, MAX_STEPS_PER_EVENT
+} from "../game/studio/monsterEventRuntime.mjs";
+
+const attackEvent = {
+  enabled: true,
+  steps: [
+    { id: "windup-motion", atMs: 0, kind: "motion", state: "attack" },
+    { id: "windup-sound", atMs: 150, kind: "sound", sounds: [{ key: "sfx-monster-bite" }], priority: 4 },
+    { id: "launch-fx", atMs: 450, kind: "fx", channel: "fire", offset: { x: 30, y: -10 } },
+    { id: "launch-sound", atMs: 450, kind: "sound", sounds: [{ key: "sfx-thorn-launch" }], priority: 7 },
+    { id: "spawn-shot", atMs: 450, kind: "projectile", attackId: "main-shot" }
+  ]
+};
+const behavior = () => normalizeMonsterBehavior({ attacks: [{ id: "main-shot", label: "Main Shot", kind: "projectile" }], events: { attack: attackEvent } }).behavior;
+
+function makeHost() {
+  const calls = [];
+  const executors = Object.fromEntries(["motion", "fx", "sound", "projectile"].map((kind) => [kind, (action) => { calls.push([action.id, action.kind]); return true; }]));
+  return { calls, executors };
+}
+
+test("validation accepts the documented attack timeline and sorts steps by time", () => {
+  const shuffled = { ...attackEvent, steps: [...attackEvent.steps].reverse() };
+  const { valid, errors, behavior: b } = normalizeMonsterBehavior({ attacks: [{ id: "main-shot", label: "Main Shot", kind: "projectile" }], events: { attack: shuffled } });
+  assert.equal(valid, true, errors.join("|"));
+  const times = b.events.attack.steps.map((step) => step.atMs);
+  assert.deepEqual(times, [...times].sort((x, y) => x - y));
+});
+
+test("validation reports unknown events, bad steps and missing library references", () => {
+  const known = { effectIds: (id) => id === "burn", soundKeys: (k) => k === "sfx-ok", attackIds: () => false };
+  const result = normalizeMonsterBehavior({ events: {
+    "no-such-event": { steps: [] },
+    hurt: { steps: [
+      { kind: "fx", effectId: "ghost", atMs: 0 },
+      { kind: "sound", atMs: 0, sounds: [{ key: "missing" }] },
+      { kind: "fx", atMs: 0 },
+      { kind: "projectile", attackId: "x", atMs: 9 },
+      { kind: "teleport", atMs: 0 }
+    ] }
+  } }, known);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.length >= 5);
+  assert.ok(result.errors.some((e) => e.includes("no-such-event")));
+  assert.ok(result.errors.some((e) => e.includes("مؤثر غير موجود")));
+  assert.ok(result.errors.some((e) => e.includes("هجوم غير معرّف")));
+});
+
+test("projectile steps validate against the normalized attack registry", () => {
+  const valid = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", enabled: true }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "spit", atMs: 200 }] } }
+  });
+  assert.equal(valid.valid, true, valid.errors.join("|"));
+  const invalid = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", enabled: true }],
+    events: { attack: { steps: [{ kind: "projectile", attackId: "missing", atMs: 200 }] } }
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.some((error) => error.includes("هجوم غير معرّف")));
+});
+
+test("step count and time ranges are bounded", () => {
+  const steps = Array.from({ length: MAX_STEPS_PER_EVENT + 5 }, (_, i) => ({ id: "s" + i, atMs: i, kind: "motion", state: "idle" }));
+  const result = normalizeMonsterBehavior({ events: { idle: { steps } } });
+  assert.equal(result.valid, false);
+  assert.equal(result.behavior.events.idle.steps.length, MAX_STEPS_PER_EVENT);
+  const late = normalizeMonsterBehavior({ events: { idle: { steps: [{ kind: "motion", state: "idle", atMs: 99999 }] } } });
+  assert.equal(late.valid, false);
+});
+
+test("preview host and battle host receive identical ordered actions (single source of truth)", () => {
+  const run = () => {
+    const host = makeHost();
+    const player = createMonsterEventPlayer({ behavior: behavior(), executors: host.executors, random: createSeededRandom(7) });
+    player.trigger("attack");
+    for (let i = 0; i < 50; i += 1) player.update(16.7);
+    return host.calls;
+  };
+  const arena = run();
+  const battle = run();
+  assert.deepEqual(arena, battle);
+  assert.deepEqual(arena.map((c) => c[0]), ["windup-motion", "windup-sound", "launch-fx", "launch-sound", "spawn-shot"]);
+});
+
+test("actions fire at their authored time and not before", () => {
+  const host = makeHost();
+  const player = createMonsterEventPlayer({ behavior: behavior(), executors: host.executors });
+  player.trigger("attack");
+  assert.deepEqual(host.calls.map((c) => c[0]), ["windup-motion"]);
+  player.update(149);
+  assert.equal(host.calls.length, 1);
+  player.update(2);
+  assert.equal(host.calls.length, 2);
+  player.update(298);
+  assert.equal(host.calls.length, 2);
+  player.update(1);
+  assert.equal(host.calls.length, 5);
+  assert.equal(player.pendingCount, 0);
+});
+
+test("cancelAll and dispose drop pending work and block further actions", () => {
+  const host = makeHost();
+  const player = createMonsterEventPlayer({ behavior: behavior(), executors: host.executors });
+  player.trigger("attack");
+  player.cancelAll();
+  player.update(1000);
+  assert.equal(host.calls.length, 1);
+  player.trigger("attack");
+  player.dispose();
+  assert.equal(player.pendingCount, 0);
+  assert.equal(player.trigger("attack"), 0);
+  assert.equal(player.update(1000), 0);
+});
+
+test("pending queue and log are bounded", () => {
+  const steps = Array.from({ length: 24 }, (_, i) => ({ id: "m" + i, atMs: 100 + i, kind: "motion", state: "idle" }));
+  const b = normalizeMonsterBehavior({ events: { idle: { steps } } }).behavior;
+  const player = createMonsterEventPlayer({ behavior: b, executors: { motion: () => true }, maxPending: 40 });
+  for (let i = 0; i < 20; i += 1) player.trigger("idle");
+  assert.ok(player.pendingCount <= 40);
+  for (let i = 0; i < 40; i += 1) player.update(100);
+  assert.ok(player.log.length <= 200);
+});
+
+test("executor errors are contained and reported", () => {
+  const errors = [];
+  const player = createMonsterEventPlayer({
+    behavior: behavior(), onError: (e) => errors.push(e.message),
+    executors: { motion: () => { throw new Error("boom"); }, sound: () => true, fx: () => true, projectile: () => true }
+  });
+  assert.doesNotThrow(() => { player.trigger("attack"); player.update(1000); });
+  assert.deepEqual(errors, ["boom"]);
+});
+
+test("missing executors are reported as not fired instead of silently succeeding", () => {
+  const player = createMonsterEventPlayer({ behavior: behavior(), executors: {} });
+  player.trigger("attack");
+  player.update(1000);
+  assert.ok(player.log.length > 0 && player.log.every((entry) => entry.fired === false));
+});
+
+test("weighted sound choice is deterministic for a seed and honours probability 0", () => {
+  const b = normalizeMonsterBehavior({ events: { hurt: { steps: [{ kind: "sound", atMs: 0, sounds: [
+    { key: "sfx-a", weight: 1 }, { key: "sfx-b", weight: 3 }, { key: "sfx-never", weight: 100, probability: 0 }
+  ] }] } } }).behavior;
+  const pick = (seed) => planMonsterEvent(b, "hurt", { random: createSeededRandom(seed) })[0].chosen.key;
+  assert.equal(pick(5), pick(5));
+  const seen = new Set(Array.from({ length: 200 }, (_, i) => pick(i + 1)));
+  assert.ok(seen.has("sfx-a") && seen.has("sfx-b"));
+  assert.ok(!seen.has("sfx-never"));
+});
+
+test("sound gate: cooldown, group cooldown, priority eviction and no growth", () => {
+  const gate = createSoundGate({ maxConcurrent: 2 });
+  assert.equal(gate.request({ key: "a", cooldownMs: 100, now: 0 }).play, true);
+  assert.equal(gate.request({ key: "a", cooldownMs: 100, now: 50 }).reason, "cooldown");
+  assert.equal(gate.request({ key: "a", cooldownMs: 100, now: 150 }).play, true);
+  const g2 = createSoundGate({ maxConcurrent: 2 });
+  assert.equal(g2.request({ key: "x", group: "voice", cooldownMs: 200, now: 0 }).play, true);
+  assert.equal(g2.request({ key: "y", group: "voice", cooldownMs: 200, now: 100 }).reason, "group-cooldown");
+  const g3 = createSoundGate({ maxConcurrent: 2 });
+  g3.request({ key: "low1", priority: 2, now: 0 });
+  g3.request({ key: "low2", priority: 3, now: 0 });
+  assert.equal(g3.request({ key: "same", priority: 2, now: 1 }).reason, "busy");
+  assert.equal(g3.request({ key: "boss", priority: 9, now: 1 }).play, true);
+  assert.equal(g3.activeCount, 2);
+  for (let t = 0; t < 10000; t += 10) g3.request({ key: "k" + t, priority: 5, now: t });
+  assert.ok(g3.activeCount <= 2);
+});
+
+test("repeated identical sound is suppressed through the player's gate", () => {
+  const b = normalizeMonsterBehavior({ events: { hurt: { steps: [{ kind: "sound", atMs: 0, sounds: [{ key: "sfx-monster-hit" }], cooldownMs: 70 }] } } }).behavior;
+  let played = 0;
+  const player = createMonsterEventPlayer({ behavior: b, executors: { sound: () => { played += 1; return true; } } });
+  for (let i = 0; i < 10; i += 1) { player.trigger("hurt"); player.update(10); }
+  assert.ok(played >= 1 && played < 10);
+});
+
+test("every documented event id is accepted by the schema", () => {
+  const events = Object.fromEntries(MONSTER_EVENT_IDS.map((id) => [id, { steps: [{ kind: "motion", state: "idle", atMs: 0 }] }]));
+  assert.equal(normalizeMonsterBehavior({ events }).valid, true);
+});
+
+
+test("per-attack projectile settings preserve only explicit overrides for the battle projectile config", () => {
+  const result = normalizeMonsterBehavior({
+    attacks: [{ id: "spit", kind: "projectile", projectile: { assetId: "spit-orb", path: "/assets/projectiles/monsters/spit-orb.png", key: "studio-monster-projectile-spit-orb", speed: 720, trajectoryType: "arc" } }]
+  });
+  assert.equal(result.valid, true, result.errors.join("|"));
+  const projectile = result.behavior.attacks[0].projectile;
+  assert.deepEqual(projectile.settings, { speed: 720, trajectoryType: "arc" });
+  assert.equal(projectile.range, 500);
+});

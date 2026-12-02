@@ -26,3 +26,71 @@
 .single-state-controls input[type=range]{width:100%;accent-color:#9bd77f}
 .single-state-enable{display:flex!important;align-items:center;gap:9px;margin:12px 0;padding:10px 12px;border:1px solid #587a4e;border-radius:10px;background:rgba(128,180,100,.12);color:#e4f4dc!important}
 .single-state-enable input{width:18px;height:18px;accent-color:#9bd77f}
+
+
+/* Unified monster production event editor */
+.monster-behavior-editor{display:grid;gap:14px}
+.monster-event-toolbar,.monster-timeline-head,.monster-step-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.monster-event-toolbar label,.monster-step-fields label,.monster-attack-row label,.monster-attack-projectile label,.monster-sound-row label{display:grid;gap:6px;min-width:120px;flex:1}
+.monster-event-toolbar select,.monster-step-fields input,.monster-step-fields select,.monster-attack-row input,.monster-attack-row select,.monster-attack-projectile input,.monster-attack-projectile select,.monster-sound-row select,.monster-sound-row input,.monster-audio-upload input{width:100%;min-width:0}
+.monster-event-enabled{display:flex!important;align-items:center;gap:8px;flex:0 0 auto!important}
+.monster-event-enabled input{width:auto!important}
+.monster-timeline,.monster-attack-list,.monster-audio-upload{display:grid;gap:12px;padding:14px;border:1px solid rgba(126,157,120,.24);border-radius:14px;background:rgba(15,35,21,.18)}
+.monster-timeline-step,.monster-attack-row{display:grid;gap:12px;padding:13px;border:1px solid rgba(126,157,120,.2);border-radius:12px;background:rgba(255,255,255,.035)}
+.monster-step-fields,.monster-attack-projectile{display:flex;flex-wrap:wrap;gap:10px}
+.monster-step-fields>label{min-width:125px}
+.monster-attack-row{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+.monster-attack-projectile{grid-column:1/-1}
+.monster-sound-steps{grid-column:1/-1;display:grid;gap:10px}
+.monster-sound-row{display:grid;grid-template-columns:minmax(180px,2fr) auto repeat(4,minmax(85px,1fr));gap:8px;align-items:end;padding:10px;border-radius:10px;background:rgba(0,0,0,.13)}
+.monster-add-actions{display:flex;flex-wrap:wrap;gap:8px}
+.monster-add-actions button,.monster-event-toolbar button,.monster-audio-upload button,.monster-sound-row button{border:1px solid rgba(180,220,165,.35);border-radius:9px;padding:8px 12px;background:rgba(85,145,82,.2);color:inherit;cursor:pointer}
+.monster-remove-step{border:1px solid rgba(230,110,100,.32);border-radius:8px;padding:6px 10px;background:rgba(170,55,50,.12);color:inherit;cursor:pointer}
+.monster-audio-upload{border-style:dashed}
+@media(max-width:850px){.monster-attack-row{grid-template-columns:repeat(2,minmax(0,1fr))}.monster-sound-row{grid-template-columns:1fr 1fr}.monster-sound-row label:first-child{grid-column:1/-1}}
+
+
+.monster-event-preview{display:grid;grid-template-columns:minmax(180px,1fr) minmax(170px,.55fr);gap:14px;align-items:center;margin:14px 0;padding:12px;border:1px solid rgba(112,145,104,.28);border-radius:16px;background:linear-gradient(135deg,rgba(225,245,218,.48),rgba(39,93,57,.08))}
+.monster-event-preview-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:190px;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#d8f0cf,#83b97c 58%,#356d45);isolation:isolate}
+.monster-event-preview-stage img{position:relative;z-index:1;max-width:72%;max-height:180px;object-fit:contain;filter:drop-shadow(0 8px 9px #173d2a55);transition:transform .12s ease}
+.monster-event-preview-stage.motion-walk img{animation:monster-preview-walk .32s ease-in-out infinite alternate}
+.monster-event-preview-stage.motion-run img{animation:monster-preview-run .18s ease-in-out infinite alternate}
+.monster-event-preview-stage.motion-attack img{animation:monster-preview-attack .22s ease-in-out infinite alternate}
+.monster-event-preview-stage.motion-hurt img{animation:monster-preview-hurt .12s ease-in-out 3}
+.monster-event-preview-stage.motion-jump img,.monster-event-preview-stage.motion-spawn img{animation:monster-preview-jump .5s ease-in-out}
+.monster-event-preview-stage.motion-death img{animation:monster-preview-death .7s ease forwards}
+.monster-event-preview-stage>span{color:#244d31;font-size:13px;font-weight:700}
+.monster-preview-fx{position:absolute;z-index:3;left:50%;top:42%;padding:5px 10px;border-radius:999px;background:#fff7c9d9;color:#6b3a16;font-size:12px;font-style:normal;font-weight:800;box-shadow:0 2px 12px #143d2740;pointer-events:none}
+.monster-preview-projectile{position:absolute;z-index:4;left:18%;top:47%;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8bf,#ef8b26 55%,#a13b1a);box-shadow:0 0 14px #ffd15c;animation:monster-preview-shot .48s ease-out forwards}
+.monster-event-preview-actions{display:flex;flex-direction:column;gap:8px}
+.monster-event-preview-actions button{min-height:38px;border:1px solid #668b60;border-radius:9px;background:#f1f8ec;color:#244d31;font:inherit;font-weight:750;cursor:pointer}
+.monster-event-preview-actions span{font-size:12px;color:var(--muted,#617364)}
+@keyframes monster-preview-walk{to{transform:translateX(-5px) rotate(-3deg) scaleY(.97)}}
+@keyframes monster-preview-run{to{transform:translateX(-10px) rotate(-6deg) scaleY(.93)}}
+@keyframes monster-preview-attack{to{transform:translateX(-12px) scale(1.08,.94) rotate(-5deg)}}
+@keyframes monster-preview-hurt{25%{transform:translateX(7px) rotate(7deg)}75%{transform:translateX(-5px) rotate(-5deg)}}
+@keyframes monster-preview-jump{45%{transform:translateY(-28px) scale(.94,1.08)}}
+@keyframes monster-preview-death{to{transform:rotate(78deg) translateY(24px);opacity:.25}}
+@keyframes monster-preview-shot{to{left:82%;top:55%;opacity:.1;transform:scale(.45)}}
+@media(max-width:700px){.monster-event-preview{grid-template-columns:1fr}.monster-event-preview-stage{min-height:165px}}
+
+
+.monster-test-arena{display:grid;gap:14px;margin-top:18px;padding:18px;border:1px solid rgba(105,143,92,.35);border-radius:18px;background:linear-gradient(145deg,rgba(236,248,229,.92),rgba(221,238,211,.72));color:#25452b}
+.monster-test-arena .single-section-head>span{padding:6px 10px;border-radius:999px;background:#e1edd9;color:#315b35;font-size:12px;font-weight:850}
+.monster-test-frame-wrap{overflow:hidden;border:2px solid #75966c;border-radius:14px;background:#18291d;box-shadow:0 8px 26px #1a3c2525}
+.monster-test-frame-wrap iframe{display:block;width:100%;height:clamp(360px,62vw,650px);border:0;background:#a8c978}
+.monster-test-controls{display:grid;gap:12px;padding:14px;border:1px solid #b7c9a9;border-radius:13px;background:#f7faef}
+.monster-test-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.monster-test-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.monster-test-actions button,.monster-test-toolbar button,.monster-test-gate button,.monster-test-record{min-height:40px;padding:8px 12px;border:1px solid #718f67;border-radius:9px;background:#e6f0df;color:#25492b;font:inherit;font-weight:800;cursor:pointer}
+.monster-test-actions button[data-passed="true"]{border-color:#4f8b58;background:#d4edd3;color:#1e5c2b}
+.monster-test-actions button:disabled,.monster-test-toolbar button:disabled,.monster-test-gate button:disabled,.monster-test-record:disabled{opacity:.5;cursor:not-allowed}
+.monster-test-progress{display:grid;gap:7px;color:#345b38;font-size:13px;font-weight:800}
+.monster-test-progress>div{height:9px;overflow:hidden;border-radius:999px;background:#dce8d5}
+.monster-test-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#76b66c,#3d8550);transition:width .2s ease}
+.monster-test-record{background:#376e43;color:#fff;border-color:#2c5b36}
+.monster-test-controls small{color:#58705a;line-height:1.6}
+.monster-test-gate{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;border:1px dashed #8ca87d;border-radius:12px;background:#f5f9ef}
+.monster-test-gate p{flex:1 1 100%;margin:0;color:#4d674c;line-height:1.7}
+.monster-test-gate a{color:#315f39;font-weight:800}
+@media(max-width:760px){.monster-test-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.monster-test-frame-wrap iframe{height:440px}.monster-test-arena{padding:12px}}

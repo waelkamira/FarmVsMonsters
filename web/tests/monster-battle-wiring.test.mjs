@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const count = (needle) => scene.split(needle).length - 1;
+
+test("BattleScene builds the unified event controller once and disposes it on shutdown", () => {
+  assert.equal(count("createMonsterBattleEvents({ host: this.createMonsterEventHost() })"), 1);
+  assert.equal(count("this.monsterEvents?.dispose();"), 1);
+});
+
+test("monsters attach their behavior at spawn and events tick with the paused-aware update loop", () => {
+  assert.equal(count("this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);"), 1);
+  assert.equal(count("this.monsterEvents?.update(deltaMs);"), 1);
+  const tick = scene.indexOf("this.monsterEvents?.update(deltaMs);");
+  const updateBody = scene.slice(scene.indexOf("  update(_time, delta) {"), tick);
+  assert.ok(updateBody.includes("this.isPaused"), "events must tick after the pause guard");
+});
+
+test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
+  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
+  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
+  assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
+  // the hurt emit must live inside real damage handling, never in a preview path
+  const damageBody = scene.slice(scene.indexOf("  applyMonsterDamage("), scene.indexOf("  damageMonsterIfNeeded("));
+  assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
+});
+
+test("monster sounds route through playSfx so global mute and volume are respected", () => {
+  const host = scene.slice(scene.indexOf("  createMonsterEventHost() {"), scene.indexOf("  playAuthoredSfx("));
+  assert.ok(host.includes("this.playAuthoredSfx("));
+  assert.ok(host.includes("loop = false") || scene.includes("loop = false"));
+  assert.ok(!host.includes("new AudioContext"));
+  assert.ok(!host.includes("this.sound.play("));
+  const authored = scene.slice(scene.indexOf("  playAuthoredSfx("), scene.indexOf("  playSfx(key"));
+  assert.ok(authored.includes("this.cache.audio.exists(key)"));
+  assert.ok(authored.includes("volume > 0"));
+  assert.ok(!authored.includes("new AudioContext"));
+});
+
+test("catalog entries get a normalized behavior so old monsters without one still load", () => {
+  assert.ok(scene.includes("monsterBehavior: normalizeMonsterBehavior(entry.monsterProductionProfile?.behavior || entry.monsterBehavior).behavior"));
+});
+
+
+test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {
+  assert.ok(scene.includes("const authoredMotion=monster.eventMotion"));
+  assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
+  assert.ok(scene.includes("spawnProjectile: (monster, action, context = {})"));
+  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier })"));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster,"attack",{target:blocker})'));
+});
+
+test("the embedded arena records only scenarios observed through live BattleScene transitions", () => {
+  assert.ok(scene.includes('import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";'));
+  assert.ok(scene.includes("getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile"));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "jump")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "land")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "run")'));
+  assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monsterRecord, "spawn")'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt-heavy")'));
+  assert.ok(scene.includes('this.emitMonsterEvent(shot.monster, "projectile-impact"'));
+});
+
+
+test("test arena target is added only after BattleScene initializes its plant and monster collections", () => {
+  assert.ok(scene.indexOf("this.plants = [];") < scene.indexOf("this.plants.push(this.testArenaTarget)"));
+  assert.ok(scene.indexOf("this.monsters = [];") < scene.indexOf("this.plants.push(this.testArenaTarget)"));
+});
+
+
+test("testing monster catalogs explicitly mark entries for the dedicated BattleScene arena", () => {
+  assert.ok(assetsRoute.includes('testOnly:true,path:"/api/studio/assets?preview="'));
+  assert.ok(assetsRoute.includes('testOnly:true,rigParts:serializeRigParts'));
+  assert.ok(scene.includes("requestedMonster?.testOnly && this.textures.exists(requestedMonster.textureKey)"));
+});
