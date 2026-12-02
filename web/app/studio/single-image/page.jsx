@@ -12,21 +12,21 @@ const EMPTY_PROFILE=createSingleImageMonsterProfile();
 const DEFAULT_MONSTER={baseArchetype:"standard",hpMultiplier:1,speedMultiplier:1,damageMultiplier:1,attackIntervalMultiplier:1,widthScale:1,heightScale:1,spawnWeight:0,firstWave:1};
 const animationProfile={idle:{startFrame:0,endFrame:0,fps:1,loop:true},move:{startFrame:0,endFrame:0,fps:1,loop:true},attack:{startFrame:0,endFrame:0,fps:1,loop:false}};
 const MOTION_STATE_UI={
- burn:{motion:"burn",toggle:"hurt",label:"الحرق",fields:[["duration","مدة الحركة (ms)",80,3000,20],["sway","اهتزاز الدوران",0,40,1],["bob","اهتزاز عمودي",0,.1,.002],["speed","سرعة الوميض",.1,24,.1]]},
- freeze:{motion:"freeze",toggle:"hurt",label:"التجمّد",fields:[["duration","مدة التجمّد (ms)",80,3000,20],["sway","ارتعاش خفيف",0,8,.1],["intensity","شدة الارتعاش",0,2.5,.05]]},
- poison:{motion:"poison",toggle:"hurt",label:"التسمّم",fields:[["duration","مدة الحركة (ms)",80,3000,20],["sway","تأرجح الجسم",0,40,1],["speed","سرعة التأرجح",.1,20,.1]]},
- "electric-shock":{motion:"electric-shock",toggle:"hurt",label:"الصعق الكهربائي",fields:[["duration","مدة الصعق (ms)",80,3000,20],["sway","شدة الاهتزاز",0,40,1],["speed","سرعة النبض",.1,24,.1]]},
- "stun-stars":{motion:"stun-stars",toggle:"hurt",label:"الذهول",fields:[["duration","مدة الذهول (ms)",80,3000,20],["sway","زاوية التمايل",0,40,1],["speed","سرعة التمايل",.1,20,.1]]},
- land:{motion:"land",toggle:"hurt",label:"الهبوط",fields:[["duration","مدة الهبوط (ms)",80,3000,20],["squashX","التمدد الأفقي",0,.6,.01],["squashY","الانضغاط الرأسي",0,.6,.01]]},
- explosion:{motion:"explosion",toggle:"hurt",label:"الانفجار",fields:[["duration","مدة الانفجار (ms)",80,3000,20],["pop","قوة التمدد",0,.8,.01],["drop","هبوط الجسم",0,100,1],["fall","زاوية الدوران",0,180,1]]},
- idle:{motion:"idle",toggle:"idle",label:"الخمول",fields:[["breath","تنفّس الجسم",0,.12,.002],["sway","تأرجح الجسم",0,15,.5],["bob","ارتفاع التمايل",0,.08,.001],["speed","سرعة الإيقاع",.1,4,.1]]},
- walk:{motion:"walk",toggle:"locomotion",label:"المشي",fields:[["breath","تنفّس الجسم",0,.12,.002],["sway","تأرجح الجسم",0,18,.5],["bob","ارتفاع الخطوة",0,.12,.002],["lean","ميل الجسم للأمام",0,30,.5],["speed","سرعة الخطوات",.1,20,.1]]},
- run:{motion:"run",toggle:"locomotion",label:"الركض",fields:[["breath","تنفّس الجسم",0,.15,.002],["sway","تأرجح الجسم",0,22,.5],["bob","ارتفاع الخطوة",0,.16,.002],["lean","ميل الجسم للأمام",0,35,.5],["speed","سرعة الركض",.1,24,.1]]},
- jump:{motion:"jump",toggle:"jump",label:"القفز",fields:[["duration","مدة القفزة (ms)",80,3000,20],["height","ارتفاع القفزة",0,200,1],["squashX","تمدد أفقي",0,.5,.01],["squashY","انضغاط رأسي",0,.5,.01]]},
- attack:{motion:"attack",toggle:"attack",label:"الهجوم",fields:[["duration","مدة الهجوم (ms)",80,3000,20],["windup","مرحلة الاستعداد",0,1,.01],["strike","مدة الضربة",0,1,.01],["recover","مرحلة التعافي",0,1,.01],["lean","اندفاع الجسم",0,60,1],["squashX","التمدد الأفقي",0,.6,.01],["squashY","الانضغاط الرأسي",0,.6,.01]]},
- hit:{motion:"hurt",toggle:"hurt",label:"الإصابة",fields:[["duration","مدة رد الفعل (ms)",80,3000,20],["recoil","قوة الارتداد",0,40,1],["tilt","زاوية الميل",0,60,1],["squashX","التمدد الأفقي",0,.6,.01],["squashY","الانضغاط الرأسي",0,.6,.01]]},
- death:{motion:"death",toggle:"death",label:"الموت",fields:[["duration","مدة السقوط (ms)",80,3000,20],["fall","زاوية السقوط",0,180,1],["drop","هبوط الجسم",0,100,1],["squash","الانضغاط النهائي",0,.8,.01]]},
- spawn:{motion:"spawn",toggle:"spawn",label:"الظهور",fields:[["duration","مدة الظهور (ms)",80,3000,20],["pop","قوة الظهور",0,.8,.01]]}
+ burn:{motion:"burn",toggle:"hurt",label:"الحرق",fields:[["duration","مدة الحركة (ms)",0,3000,20],["sway","اهتزاز الدوران",0,40,1],["bob","اهتزاز عمودي",0,.1,.002],["speed","سرعة الوميض",0,24,.1]]},
+ freeze:{motion:"freeze",toggle:"hurt",label:"التجمّد",fields:[["duration","مدة التجمّد (ms)",0,3000,20],["sway","ارتعاش خفيف",0,8,.1],["intensity","شدة الارتعاش",0,2.5,.05]]},
+ poison:{motion:"poison",toggle:"hurt",label:"التسمّم",fields:[["duration","مدة الحركة (ms)",0,3000,20],["sway","تأرجح الجسم",0,40,1],["speed","سرعة التأرجح",0,20,.1]]},
+ "electric-shock":{motion:"electric-shock",toggle:"hurt",label:"الصعق الكهربائي",fields:[["duration","مدة الصعق (ms)",0,3000,20],["sway","شدة الاهتزاز",0,40,1],["speed","سرعة النبض",0,24,.1]]},
+ "stun-stars":{motion:"stun-stars",toggle:"hurt",label:"الذهول",fields:[["duration","مدة الذهول (ms)",0,3000,20],["sway","زاوية التمايل",0,40,1],["speed","سرعة التمايل",0,20,.1]]},
+ land:{motion:"land",toggle:"hurt",label:"الهبوط",fields:[["duration","مدة الهبوط (ms)",0,3000,20],["squashX","التمدد الأفقي",0,.6,.01],["squashY","الانضغاط الرأسي",0,.6,.01]]},
+ explosion:{motion:"explosion",toggle:"hurt",label:"الانفجار",fields:[["duration","مدة الانفجار (ms)",0,3000,20],["pop","قوة التمدد",0,.8,.01],["drop","هبوط الجسم",0,100,1],["fall","زاوية الدوران",0,180,1]]},
+ idle:{motion:"idle",toggle:"idle",label:"الخمول",fields:[["breath","تنفّس الجسم",0,.12,.002],["sway","تأرجح الجسم",0,15,.5],["bob","ارتفاع التمايل",0,.08,.001],["speed","سرعة الإيقاع",0,4,.1]]},
+ walk:{motion:"walk",toggle:"locomotion",label:"المشي",fields:[["breath","تنفّس الجسم",0,.12,.002],["sway","تأرجح الجسم",0,18,.5],["bob","ارتفاع الخطوة",0,.12,.002],["lean","ميل الجسم للأمام",0,30,.5],["speed","سرعة الخطوات",0,20,.1]]},
+ run:{motion:"run",toggle:"locomotion",label:"الركض",fields:[["breath","تنفّس الجسم",0,.15,.002],["sway","تأرجح الجسم",0,22,.5],["bob","ارتفاع الخطوة",0,.16,.002],["lean","ميل الجسم للأمام",0,35,.5],["speed","سرعة الركض",0,24,.1]]},
+ jump:{motion:"jump",toggle:"jump",label:"القفز",fields:[["duration","مدة القفزة (ms)",0,3000,20],["height","ارتفاع القفزة",0,200,1],["squashX","تمدد أفقي",0,.5,.01],["squashY","انضغاط رأسي",0,.5,.01]]},
+ attack:{motion:"attack",toggle:"attack",label:"الهجوم",fields:[["duration","مدة الهجوم (ms)",0,3000,20],["windup","مرحلة الاستعداد",0,1,.01],["strike","مدة الضربة",0,1,.01],["recover","مرحلة التعافي",0,1,.01],["lean","اندفاع الجسم",0,60,1],["squashX","التمدد الأفقي",0,.6,.01],["squashY","الانضغاط الرأسي",0,.6,.01]]},
+ hit:{motion:"hurt",toggle:"hurt",label:"الإصابة",fields:[["duration","مدة رد الفعل (ms)",0,3000,20],["recoil","قوة الارتداد",0,40,1],["tilt","زاوية الميل",0,60,1],["squashX","التمدد الأفقي",0,.6,.01],["squashY","الانضغاط الرأسي",0,.6,.01]]},
+ death:{motion:"death",toggle:"death",label:"الموت",fields:[["duration","مدة السقوط (ms)",0,3000,20],["fall","زاوية السقوط",0,180,1],["drop","هبوط الجسم",0,100,1],["squash","الانضغاط النهائي",0,.8,.01]]},
+ spawn:{motion:"spawn",toggle:"spawn",label:"الظهور",fields:[["duration","مدة الظهور (ms)",0,3000,20],["pop","قوة الظهور",0,.8,.01]]}
 };
 async function fetchWithXhrFallback(url,options={}){
  try{return await fetch(url,options);}catch(error){
@@ -49,7 +49,7 @@ function StateMotionControls({state,profile,stateDefinitions,onToggle,onChange})
   <div className="single-section-head"><div><small>LIVE STATE CONTROLS</small><h3>إعدادات حالة: {config.label}</h3></div><span>تتغير حسب وضع المعاينة</span></div>
   <p className="single-note">هذه الإعدادات تخص الحالة المحددة فقط، وتحفظ مع الوحش وتُستخدم في معاينة الاستديو ومحرك المعركة.</p>
   <label className="single-state-enable"><input type="checkbox" checked={state==="jump"?profile.jump:profile.states?.[state]!==false} onChange={event=>onToggle(state,event.target.checked)}/> تفعيل حركة {config.label}</label>
-  <div className="single-grid">{config.fields.map(([field,label,min,max,step])=><label key={field}>{label}<input type="number" min={min} max={max} step={step} value={overrides[field]??defaults[field]??0} onChange={event=>onChange(state,config.motion,field,event.target.value)}/></label>)}</div>
+  <div className="single-grid">{config.fields.map(([field,label,min,max,step])=>{const value=Number(overrides[field]??defaults[field]??0);return <label key={field}>{label}<b>{value}</b><input type="range" min={min} max={max} step={step} value={value} onChange={event=>onChange(state,config.motion,field,event.target.value)}/></label>;})}</div>
   <label>قوة تأثير هذه الحركة <b>{Number(overrides.intensity??profile.intensity).toFixed(2)}</b><input type="range" min="0" max="2.5" step=".05" value={overrides.intensity??profile.intensity} onChange={event=>onChange(state,config.motion,"intensity",event.target.value)}/></label>
  </section>;
 }
