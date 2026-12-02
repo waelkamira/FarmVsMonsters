@@ -118,7 +118,7 @@ class Fx{
     e.gfx=()=>e.add(s.add.graphics().setPosition(this.visualOffset.x||0,this.visualOffset.y||0).setDepth(sp.depth+3));
     e.em=(tex,c,pts=this.pts)=>{const shifted=pts.map(([x,y])=>[x+(this.visualOffset.x||0)/(sp.scaleX||1),y+(this.visualOffset.y||0)/(sp.scaleY||1)]);return e.add(s.add.particles(0,0,tex,{follow:sp,emitZone:zone(shifted,sp),...particleConfig(c)}).setDepth(sp.depth+2));};
     e.burst=(tex,c,n,x=sp.x,y=sp.y)=>{const b=e.add(s.add.particles(x+this.visualOffset.x,y+this.visualOffset.y,tex,{emitting:false,...particleConfig(c)}).setDepth(sp.depth+3));b.explode(Math.max(1,Math.round(n*visualIntensity)));return b;};
-    e.ov=(col,bl='ADD')=>{const o=s.add.image(sp.x+this.visualOffset.x,sp.y+this.visualOffset.y,this.sil).setTint(col).setAlpha(visualAlpha).setAngle(visualRotation).setBlendMode(bl).setDepth(sp.depth+1);this.f.add(o);e.add(()=>{this.f.delete(o);o.destroy();});return o;};
+    e.ov=(col,bl='ADD')=>{const o=s.add.image(sp.x+this.visualOffset.x,sp.y+this.visualOffset.y,this.sil).setTint(col).setAlpha(visualAlpha).setAngle(visualRotation).setBlendMode(bl).setDepth(sp.depth+1);o._pvzRotation=visualRotation;this.f.add(o);e.add(()=>{this.f.delete(o);o.destroy();});return o;};
     this.a[id]=e;D.on(e,this,p);if(p.dur)e.at(p.dur,()=>this.rm(id));
     this.fin(id,p);return e;
   }
@@ -145,7 +145,7 @@ class Fx{
     if(te){const c=A.Interpolate.ColorWithColor(A.ValueToColor(0xffffff),A.ValueToColor(te.p.tint),100,Math.min(1,(t-te.t0)/(te.p.tintMs||400))*100),tint=A.GetColor(c.r,c.g,c.b);sp.setTint(tint);target?.setTint?.(tint);}else if(this.tinted){sp.clearTint();target?.setTint?.(this.o.targetTint??0xffffff);}
     this.tinted=!!te;
     this.acc+=st.dps*dt/1000;if(this.acc>=1){const n=this.acc|0;this.acc-=n;this.onDamage&&this.onDamage(n);}
-    this.f.forEach(o=>o.setPosition(sp.x+(this.visualOffset?.x||0),sp.y+(this.visualOffset?.y||0)).setScale(sp.scaleX,sp.scaleY).setAngle(sp.angle+visualRotation).setFlipX(sp.flipX));
+    this.f.forEach(o=>o.setPosition(sp.x+(this.visualOffset?.x||0),sp.y+(this.visualOffset?.y||0)).setScale(sp.scaleX,sp.scaleY).setAngle(sp.angle+(o._pvzRotation||0)).setFlipX(sp.flipX));
   }
   destroy(){this.clear();this.s.events.off('update',this.up,this);}
 }
