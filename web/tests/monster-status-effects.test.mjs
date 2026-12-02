@@ -92,7 +92,7 @@ test("enabled status effects add matching status scenarios to monster readiness 
 test("status-effect settings participate in the monster production configuration hash", () => {
   const baseline = createMonsterStatusEffectProfile();
   const changed = createMonsterStatusEffectProfile({
-    effects: { ...baseline.effects, electric: { ...baseline.effects.electric, durationMs: 1800 } }
+    effects: { ...baseline.effects, electric: { ...baseline.effects.electric, durationMs: 2000 } }
   });
   assert.notEqual(
     computeMonsterConfigHash({ monsterStatusEffects: baseline }),
