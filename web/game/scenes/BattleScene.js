@@ -3706,6 +3706,29 @@ export default class BattleScene extends Scene {
     });
   }
 
+  playMonsterStatusEffectVisuals(monster, effectIds, point) {
+    if (!this.effectDirector || !point || !Array.isArray(effectIds)) return;
+    for (const effectId of effectIds) {
+      const binding = resolveMonsterStatusEffect(monster?.studioMonster?.monsterStatusEffects, effectId);
+      if (!binding) continue;
+      const effect = getEffect(binding.stateId) || getEffect(binding.id);
+      if (!effect || effect.trigger !== "hit") continue;
+      const visual = binding.visual || {};
+      this.effectDirector.play(effect, {
+        ...point,
+        x: point.x + (Number(visual.offsetX) || 0),
+        y: point.y + (Number(visual.offsetY) || 0),
+        intensity: visual.intensity,
+        scale: visual.scale,
+        speed: visual.speed,
+        durationMs: visual.durationMs,
+        alpha: visual.alpha,
+        rotation: visual.rotation,
+        effectAnchors: this.effectAnchorsForTarget(point)
+      });
+    }
+  }
+
   playEffects(effectIds, trigger, point, extra = {}) {
     if (!this.effectDirector || !point) return;
     const fxAsset = this.fxKitAssetForTarget(point);
@@ -5341,7 +5364,14 @@ export default class BattleScene extends Scene {
       this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
       if (attackedByPlant) {
         const incoming=[...new Set([...this.effectIdsForPlantType(plantType), ...(Array.isArray(additionalEffectIds)?additionalEffectIds:[])])];
-        this.playEffects(incoming, "hit", effectPoint);
+        const statusEffectIds = incoming.filter((effectId) =>
+          Boolean(resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId))
+        );
+        const ordinaryEffectIds = incoming.filter((effectId) =>
+          !resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId)
+        );
+        this.playEffects(ordinaryEffectIds, "hit", effectPoint);
+        this.playMonsterStatusEffectVisuals(monster, statusEffectIds, effectPoint);
         this.applyMonsterStatusEffects(monster, incoming);
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
