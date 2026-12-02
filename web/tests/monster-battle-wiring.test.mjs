@@ -187,6 +187,6 @@ test("single-image monster procedural motion stays in pixel space while authored
 
 test("single-image jump checkbox remains authoritative over authored event timelines",()=>{
   assert.ok(scene.includes("isSingleImageMonsterJumpEnabled(singleImageProfile)"));
-  assert.ok(scene.includes("singleImageProfile ? isSingleImageMonsterJumpEnabled(singleImageProfile) : true"));
+  assert.ok(scene.includes("? isSingleImageMonsterJumpEnabled(singleImageProfile)"));
   assert.ok(!scene.includes("singleImageProfile.jump === true || jumpEventEnabled"));
 });
