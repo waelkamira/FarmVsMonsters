@@ -9,9 +9,11 @@ import {
 } from "../game/studio/monsterStatusEffects.mjs";
 import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
 import { getEffect } from "../game/vfx/effects/effectLibrary.mjs";
+import { PVZStatusEffects } from "../game/vfx/effects/PVZStatusEffects.mjs";
 
 test("the shared status catalog exposes all 23 identifiers from the uploaded monster effects source", async () => {
   assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
+  assert.deepEqual(Object.keys(PVZStatusEffects.FX), MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), "the runtime exports the same 23 canonical effects used by Studio");
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all 23 effects are enabled for newly added monsters by default");
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all 23 status effects resolve to a previewable visual effect");
   const uploadedEngine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
