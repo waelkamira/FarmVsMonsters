@@ -3433,7 +3433,7 @@ export default class BattleScene extends Scene {
         dropSpeed: profile.projectileSpeed * Math.max(0.25, Math.min(2.5, Number(fxProjectile.speed ?? 0.55) / 0.55)) * fxPowerScale * 1.5,
         projectileHeight: profile.projectileHeight || 0, projectileEffectColor: effectColor,
         dropPhase: "horizontal", alive: true, trailTimer: 0,
-        plantType: plant.type, studioPlantId: plant.studioPlant.id, projectileEffects
+        plantType: plant.type, studioPlantId: plant.studioPlant.id, projectileEffects, statusEffectSourcePoint: { x: launchPoint.x, y: launchPoint.y }
       });
       if (String(plant.type).includes("electric")) {
         this.applySquashStretch(plant.view, {
@@ -3777,7 +3777,7 @@ export default class BattleScene extends Scene {
     return fx;
   }
 
-  playMonsterStatusEffectVisuals(monster, effectIds, point) {
+  playMonsterStatusEffectVisuals(monster, effectIds, point, sourcePoint = null) {
     if (!point || !Array.isArray(effectIds)) return;
     const sprite = monster?.monster01Sprite?.active
       ? monster.monster01Sprite
@@ -3793,7 +3793,8 @@ export default class BattleScene extends Scene {
           }
           monster.pvzStatusFx.add(binding.id, {
             statusDurationMs: binding.durationMs,
-            visual: binding.visual
+            visual: binding.visual,
+            src: sourcePoint || { x: point.x - 350, y: point.y }
           });
           continue;
         } catch (error) {
@@ -5224,7 +5225,8 @@ export default class BattleScene extends Scene {
           shot.target,
           shot.damage * this.incomingMonsterDamageMultiplier(shot.target),
           shot.plantType,
-          shot.projectileEffects || []
+          shot.projectileEffects || [],
+          shot.statusEffectSourcePoint || null
         );
         this.damageMonsterIfNeeded(shot.target);
         shot.alive = false;
@@ -5451,7 +5453,7 @@ export default class BattleScene extends Scene {
     return true;
   }
 
-  applyMonsterDamage(monster, amount, plantType = "", additionalEffectIds = []) {
+  applyMonsterDamage(monster, amount, plantType = "", additionalEffectIds = [], effectSourcePoint = null) {
     if (!monster || !monster.alive || amount <= 0) return;
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
@@ -5468,7 +5470,7 @@ export default class BattleScene extends Scene {
           !resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId)
         );
         this.playEffects(ordinaryEffectIds, "hit", effectPoint);
-        this.playMonsterStatusEffectVisuals(monster, statusEffectIds, effectPoint);
+        this.playMonsterStatusEffectVisuals(monster, statusEffectIds, effectPoint, effectSourcePoint);
         this.applyMonsterStatusEffects(monster, incoming);
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
