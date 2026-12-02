@@ -1,8 +1,8 @@
 const TEMPLATES = Object.freeze({
-  "monster-standard": Object.freeze({ archetype: "monster", intensity: 1, speed: 1 }),
-  "monster-heavy": Object.freeze({ archetype: "monster", intensity: 1.2, speed: 0.78 }),
-  "monster-fast": Object.freeze({ archetype: "monster", intensity: 0.82, speed: 1.35 }),
-  "monster-boss": Object.freeze({ archetype: "monster", intensity: 1.55, speed: 0.9 })
+  "monster-standard": Object.freeze({ archetype: "monster", intensity: 0, speed: 1 }),
+  "monster-heavy": Object.freeze({ archetype: "monster", intensity: 0, speed: 0.78 }),
+  "monster-fast": Object.freeze({ archetype: "monster", intensity: 0, speed: 1.35 }),
+  "monster-boss": Object.freeze({ archetype: "monster", intensity: 0, speed: 0.9 })
 });
 
 const STATES = Object.freeze(["burn", "freeze", "electric-shock", "poison", "stun-stars", "attack", "hit", "death", "explosion"]);
@@ -70,7 +70,7 @@ export function createSingleImageMonsterProfile(input = {}) {
     mode: "single-image",
     templateId,
     archetype: "monster",
-    intensity: bounded(profile.intensity, 0, 2.5, template.intensity),
+    intensity: bounded(profile.intensity, 0, 2.5, 0),
     speed: bounded(profile.speed, 0.25, 3, template.speed),
     idle: profile.idle !== false,
     locomotion: profile.locomotion !== false,
