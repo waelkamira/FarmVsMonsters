@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import {
   MONSTER_STATUS_EFFECT_DEFINITIONS,
   createMonsterStatusEffectProfile,
@@ -9,7 +10,7 @@ import {
 import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
 import { getEffect } from "../game/vfx/effects/effectLibrary.mjs";
 
-test("the shared status catalog exposes all 23 identifiers from the monster effects source", () => {
+test("the shared status catalog exposes all 23 identifiers from the uploaded monster effects source", async () => {
   assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all 23 effects are enabled for newly added monsters by default");
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all 23 status effects resolve to a previewable visual effect");
