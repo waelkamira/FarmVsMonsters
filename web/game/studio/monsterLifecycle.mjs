@@ -39,7 +39,7 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   // the matching arena scenario unless the asset explicitly disables attacks.
   const isAttacker = attacks
     ? enabledAttacks.length > 0 || configured("attack") || hasMotionOverride("attack")
-    : true || ["melee", "projectile", "contact", "ranged"].includes(combatMode) || configured("attack") || hasMotionOverride("attack");
+    : true;
   const required = ["idle", "walk"];
   if (stateEnabled("spawn") && (configured("spawn") || hasMotionOverride("spawn"))) required.push("spawn");
   if (stateEnabled("run") && (configured("run") || hasMotionOverride("run"))) required.push("run");
