@@ -350,7 +350,7 @@ export default class BattleScene extends Scene {
         if (!monster) return;
         const command = event.data.command;
         const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
-        const runThreshold = Math.max(12, (Number(monster.combatProfile?.maxSpeed) || baseSpeed) * 0.6);
+        const runThreshold = Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
         const walkSpeed = Math.max(1, Math.min(baseSpeed, runThreshold * 0.5));
         const runSpeed = Math.max(baseSpeed * 1.5, runThreshold * 1.25);
         const resetMovementTestPosition = () => {
