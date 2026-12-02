@@ -6027,7 +6027,7 @@ export default class BattleScene extends Scene {
       const fillWidth = Math.max(2, trackWidth * progress);
       this.waveProgressFill.setDisplaySize(fillWidth, 10);
       this.waveProgressMarker?.setX(615 + trackWidth * progress);
-      this.waveProgressLabel?.setText(defeated + "/" + this.waveSize);
+      this.waveProgressLabel?.setText("DEFEATED " + defeated + "/" + this.waveSize);
     }
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
