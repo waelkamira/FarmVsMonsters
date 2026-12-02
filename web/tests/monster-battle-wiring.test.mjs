@@ -208,4 +208,13 @@ test("single-image jump checkbox remains authoritative over authored event timel
 });
 
 
-test("Single Image facing direction control is prominently visible above the preview",()=>{\n  const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");\n  const css=readFileSync(new URL("../app/studio/single-image/single-image.css",import.meta.url),"utf8");\n  assert.ok(page.includes("single-facing-toolbar"));\n  assert.ok(page.includes("single-facing-action"));\n  assert.ok(page.includes("عكس اتجاه الوحش"));\n  assert.ok(page.includes("onClick={onFlip}"));\n  assert.ok(!page.includes("sim-flip-toggle"));\n  assert.ok(css.includes(".single-facing-action{"));\n});\n
+test("Single Image facing direction control is prominently visible above the preview",()=>{
+  const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../app/studio/single-image/single-image.css",import.meta.url),"utf8");
+  assert.ok(page.includes("single-facing-toolbar"));
+  assert.ok(page.includes("single-facing-action"));
+  assert.ok(page.includes("عكس اتجاه الوحش"));
+  assert.ok(page.includes("onClick={onFlip}"));
+  assert.ok(!page.includes("sim-flip-toggle"));
+  assert.ok(css.includes(".single-facing-action{"));
+});
