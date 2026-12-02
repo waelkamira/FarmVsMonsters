@@ -1693,7 +1693,7 @@ export default class BattleScene extends Scene {
   }
 
   recordStudioMonsterTestScenario(monster, scenario) {
-    const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {} });
+    const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {}, combat: monster?.studioMonster?.combat || null, fxProfile: monster?.studioMonster?.fxProfile || null });
     if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
         !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
     this.studioMonsterTestScenarios.add(scenario);
