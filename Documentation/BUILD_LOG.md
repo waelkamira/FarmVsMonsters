@@ -1013,3 +1013,5 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Relaxed that assertion to verify the required resume call itself, independent of the surrounding block formatting. The implementation was unchanged.
 - Clarified the shared preference helper's optional non-persisting initialization mode in its API comment.
 - Full CI is pending for this follow-up commit.
+
+- Follow-up commit 89a0ab06edfe8732836009acf51f46786580b60c corrected the remaining slider resume assertion and clarified the helper's initialization contract. A fresh workflow run is still required before validation is complete.
