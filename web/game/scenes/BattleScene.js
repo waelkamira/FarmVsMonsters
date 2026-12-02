@@ -344,7 +344,7 @@ export default class BattleScene extends Scene {
     this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
     if (this.studioMonsterTestId && typeof window !== "undefined") {
       this.handleMonsterTestCommand = (event) => {
-        if (event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command") return;
+        if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command" || event.data?.assetId !== this.studioMonsterTestId) return;
         const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
         if (!monster) return;
         const command = event.data.command;
