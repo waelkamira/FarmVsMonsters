@@ -4224,13 +4224,14 @@ export default class BattleScene extends Scene {
       monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0)*profile.speed*tempo;
       const amplitude=(idleAmp+(1-idleAmp)*speedFactor)*profile.intensity;
       const offset=moveOffsets(fxMove,monster.singleImageMotion.phase,amplitude);
-      x+=offset.x;y+=offset.y;rotation+=offset.r;sx*=offset.sx;sy*=offset.sy;
+      x+=offset.x*height;y+=offset.y*height;rotation+=offset.r;sx*=offset.sx;sy*=offset.sy;
     }
     if(profile.enabled&&profile.attack&&motionState==="attack"&&fxAttack?.keys?.length&&fxAttack.durationMs){
       const attackPose=scalePose(sampleKeys(fxAttack.keys,Math.min(1,monster.singleImageMotion.attackElapsed/fxAttack.durationMs)),fxAttack.power*profile.intensity);
-      x+=attackPose.x;y+=attackPose.y;rotation+=attackPose.r;sx*=attackPose.sx;sy*=attackPose.sy;
+      x+=attackPose.x*height;y+=attackPose.y*height;rotation+=attackPose.r;sx*=attackPose.sx;sy*=attackPose.sy;
     }
-    sprite.setPosition(base.x+x*height,base.y+y*height);
+    const maxMotionX=Math.max(18,height*.35),maxMotionY=Math.max(24,height*.45);
+    sprite.setPosition(base.x+PhaserMath.Clamp(x,-maxMotionX,maxMotionX),base.y+PhaserMath.Clamp(y,-maxMotionY,maxMotionY));
     sprite.setRotation(base.rotation+rotation*Math.PI/180);
     sprite.setScale(base.scaleX*sx,base.scaleY*sy);
     sprite.setAlpha?.(pose.alpha);
@@ -4533,8 +4534,10 @@ export default class BattleScene extends Scene {
       const jumpProfile = monster.combatProfile;
       const singleImageProfile = monster.studioMonster?.singleImageProfile;
       const jumpEvent = monster.studioMonster?.monsterBehavior?.events?.jump;
-      const jumpEventEnabled = jumpEvent?.enabled !== false && Array.isArray(jumpEvent?.steps) && jumpEvent.steps.length > 0;
-      const jumpEnabled = !monster.isEating && (singleImageProfile?.enabled ? singleImageProfile.jump === true || jumpEventEnabled : true);
+      const jumpEventEnabled = jumpEvent?.enabled !== false && Array.isArray(jumpEvent?.steps) && jumpEvent.steps.some((step) => step?.kind === "motion" && step?.state === "jump");
+      const jumpEnabled = !monster.isEating && (singleImageProfile
+        ? singleImageProfile.enabled !== false && (singleImageProfile.jump === true || jumpEventEnabled)
+        : true);
       const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
       const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - delta <= 0;
       const jumpWillLand = jumpEnabled && monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
