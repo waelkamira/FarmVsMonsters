@@ -456,6 +456,7 @@ test("hypnotized monsters turn around, attack other monsters and are ignored by 
   assert.match(scene, /other\.alive && !other\.charmed/);
   assert.match(scene, /monster\.localX = Math\.min\(SPAWN_LOCAL_X, monster\.localX \+ step\)/);
   assert.match(scene, /monster\.charmed = charmed/);
+  assert.match(scene, /scaleMultiplier \* \(charmed \? -1 : 1\)/);
   assert.match(scene, /monster\.alive && !monster\.charmed && monster\.row === plant\.row/);
   assert.match(scene, /if \(monster\.charmed && attackedByPlant\) return/);
 });

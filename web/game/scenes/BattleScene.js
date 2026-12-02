@@ -3575,24 +3575,19 @@ export default class BattleScene extends Scene {
       }
     }
     monster.statusEffectVisualState = nextState;
-    const wasCharmed = monster.statusEffectModifiers?.charmed === true;
     monster.charmed = charmed;
     monster.ignoreArmor = ignoreArmor;
-    if (wasCharmed !== charmed) {
-      if (monster.monster01Sprite?.active) monster.monster01Sprite.setFlipX(Boolean(monster.studioMonster?.flipX) !== charmed);
-      const rig = monster.studioRig;
-      const canvas = rig?.profile?.canvas;
-      if (rig?.root?.active && canvas?.width) {
-        rig.root.setScale((Boolean(monster.studioMonster?.flipX) !== charmed ? -1 : 1) * 0.918 * 360 / canvas.width, 0.918 * 298 / canvas.height);
-      }
-    }
-    if (scaleMultiplier !== 1 && monster.view?.active) {
+    const needsViewTransform = charmed || scaleMultiplier !== 1;
+    if (needsViewTransform && monster.view?.active) {
       if (!Number.isFinite(monster.statusBaseScaleX)) {
         monster.statusBaseScaleX = Number(monster.view.scaleX) || 1;
         monster.statusBaseScaleY = Number(monster.view.scaleY) || 1;
       }
-      monster.view.setScale(monster.statusBaseScaleX * scaleMultiplier, monster.statusBaseScaleY * scaleMultiplier);
-    } else if (scaleMultiplier === 1 && Number.isFinite(monster.statusBaseScaleX) && monster.view?.active) {
+      monster.view.setScale(
+        monster.statusBaseScaleX * scaleMultiplier * (charmed ? -1 : 1),
+        monster.statusBaseScaleY * scaleMultiplier
+      );
+    } else if (!needsViewTransform && Number.isFinite(monster.statusBaseScaleX) && monster.view?.active) {
       monster.view.setScale(monster.statusBaseScaleX, monster.statusBaseScaleY || monster.statusBaseScaleX);
       monster.statusBaseScaleX = null; monster.statusBaseScaleY = null;
     }
