@@ -7,7 +7,7 @@ import MonsterBehaviorEditor from "./MonsterBehaviorEditor.jsx";
 import MonsterTestArena from "./MonsterTestArena.jsx";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES,SINGLE_IMAGE_MONSTER_TEMPLATES} from "../../../game/studio/singleImageMonsterProfile.mjs";
 import {createMonsterStatusEffectProfile,MONSTER_STATUS_EFFECT_DEFINITIONS} from "../../../game/studio/monsterStatusEffects.mjs";
-import MonsterStatusEffectsEditor from "./MonsterStatusEffectsEditor.jsx";
+import MonsterStatusEffectsEditor,{MonsterStatusEffectButtons} from "./MonsterStatusEffectsEditor.jsx";
 import "./single-image.css";
 const STATUS_LABELS={land:"هبوط",burn:"حرق",freeze:"تجمّد","electric-shock":"صعق كهربائي",poison:"تسمّم","stun-stars":"ذهول",attack:"هجوم",hit:"إصابة",death:"موت",explosion:"انفجار"};
 const EMPTY_PROFILE=createSingleImageMonsterProfile();
