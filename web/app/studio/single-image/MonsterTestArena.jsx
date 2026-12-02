@@ -24,10 +24,12 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
 
  useEffect(()=>{
   const listener=event=>{
-   if(event.origin!==window.location.origin)return;
+   const frame=document.getElementById("monster-production-test-frame");
+   if(event.origin!==window.location.origin||!frame?.contentWindow||event.source!==frame.contentWindow)return;
    const data=event.data||{};
+   if(data.assetId!==asset.id)return;
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
-   if(data.type==="farm-monster-test-scenario"&&data.assetId===asset.id){
+   if(data.type==="farm-monster-test-scenario"){
     setObserved(current=>({...current,[data.scenario]:true}));
     if(data.scenario==="idle")setMonsterReady(true);
    }
