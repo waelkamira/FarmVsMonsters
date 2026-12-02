@@ -13,6 +13,11 @@ const advanceToReadyToTest = () => {
   lc = transitionMonsterStage(lc, "preparing", { config });
   return transitionMonsterStage(lc, "ready-to-test", { config });
 };
+const advanceToReadyForConfig = (config) => {
+  let lc = createMonsterLifecycle({ stage: "draft" });
+  lc = transitionMonsterStage(lc, "preparing", { config });
+  return transitionMonsterStage(lc, "ready-to-test", { config });
+};
 
 test("six stages exist in order and every stage maps to a legacy status", () => {
   assert.deepEqual([...MONSTER_STAGES], ["draft", "preparing", "ready-to-test", "passed-test", "ready-to-publish", "published"]);
@@ -48,16 +53,18 @@ test("config hash is stable, key-order independent and ignores volatile fields",
 });
 
 test("passed-test requires a passing record matching the current config", () => {
-  const lc = advanceToReadyToTest();
-  assert.throws(() => transitionMonsterStage(lc, "passed-test", { config }), { code: "TEST_RECORD_REQUIRED" });
-  const failing = createTestRecord({ config, results: { ...allPass, attack: false } });
+  const attackerConfig = { ...config, combat: { mode: "melee" } };
+  const attackerResults = Object.fromEntries(getRequiredMonsterTestScenarios(attackerConfig).map((id) => [id, true]));
+  const lc = advanceToReadyForConfig(attackerConfig);
+  assert.throws(() => transitionMonsterStage(lc, "passed-test", { config: attackerConfig }), { code: "TEST_RECORD_REQUIRED" });
+  const failing = createTestRecord({ config: attackerConfig, results: { ...attackerResults, attack: false } });
   assert.equal(failing.passed, false);
-  assert.throws(() => transitionMonsterStage(attachTestRecord(lc, failing), "passed-test", { config }), { code: "TEST_RECORD_REQUIRED" });
-  const missing = createTestRecord({ config, results: { idle: true } });
+  assert.throws(() => transitionMonsterStage(attachTestRecord(lc, failing), "passed-test", { config: attackerConfig }), { code: "TEST_RECORD_REQUIRED" });
+  const missing = createTestRecord({ config: attackerConfig, results: { idle: true } });
   assert.equal(missing.passed, false);
-  const good = createTestRecord({ config, results: allPass });
-  assert.equal(isTestRecordValidFor(good, config), true);
-  const passed = transitionMonsterStage(attachTestRecord(lc, good), "passed-test", { config });
+  const good = createTestRecord({ config: attackerConfig, results: attackerResults });
+  assert.equal(isTestRecordValidFor(good, attackerConfig), true);
+  const passed = transitionMonsterStage(attachTestRecord(lc, good), "passed-test", { config: attackerConfig });
   assert.equal(passed.stage, "passed-test");
 });
 
