@@ -199,4 +199,8 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   const arena = await readFile(arenaPath, "utf8");
   assert.match(arena, /event\.source!==frame\.contentWindow/);
   assert.match(arena, /if\(data\.assetId!==asset\.id\)return/);
+  assert.match(arena, /postMessage\(\{type:"farm-monster-test-command",assetId:asset\.id,command:actualCommand\}/);
+  const battlePath = fileURLToPath(new URL("../game/scenes/BattleScene.js", import.meta.url));
+  const battle = await readFile(battlePath, "utf8");
+  assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
