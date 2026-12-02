@@ -15,7 +15,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
-import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord} from "../../../../game/studio/monsterLifecycle.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json";
 import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
@@ -239,7 +239,11 @@ function monsterProductionConfig(asset){
   combat:asset?.combat||null,
   monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{},
   stateAnimations:asset?.stateAnimations||{},
-  fxProfile:asset?.fxProfile||null
+  fxProfile:asset?.fxProfile||null,
+  effects:asset?.effects||[],
+  effectAnchors:asset?.effectAnchors||null,
+  projectileImpactAnchor:asset?.projectileImpactAnchor||null,
+  flipX:Boolean(asset?.flipX)
  };
 }
 function readCombatForm(form,projectile,existing){
@@ -594,7 +598,11 @@ export async function POST(req){
   const productionConfig={
    path:hasFile?"/assets/"+relative:existing?.path,
    singleImageProfile,monsterProfile,combat:combatProfile,monsterBehavior,
-   stateAnimations,fxProfile:existing?.fxProfile||null
+   stateAnimations,fxProfile:existing?.fxProfile||null,
+   effects:existing?.effects||[],
+   effectAnchors:existing?.effectAnchors||null,
+   projectileImpactAnchor:existing?.projectileImpactAnchor||null,
+   flipX:form.get("flipX")==="true"
   };
   const priorLifecycle=existing?.monsterProductionProfile?.lifecycle;
   const initialLifecycle=existing?.status==="published"
@@ -811,8 +819,8 @@ export async function PATCH(req){
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
-    const monsterReady=asset.type==="monster"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish";
-    if((asset.status==="testing"||monsterReady)&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
+    const monsterReady=asset.type==="monster"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
+    if(((asset.type==="monster"&&monsterReady)||(asset.type!=="monster"&&asset.status==="testing"))&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
     if(readiness?.readiness==="blocked")return NextResponse.json({error:"لا يمكن طلب الاعتماد لأصل غير مكتمل.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
@@ -905,7 +913,8 @@ async function setAssetEffectAnchors(id,requested){
   if(asset.status==="archived")return {error:"لا يمكن تعديل مواضع أصل مؤرشف. استعده أولاً.",status:409};
   const check=validateEffectAnchors(requested);
   if(!check.ok)return {error:check.error,status:400};
-  const updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  let updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   return {asset:updated,message:"تم حفظ نقاط ارتباط التأثيرات."};
  };
@@ -929,7 +938,8 @@ async function setAssetProjectileImpactAnchor(id,requested){
  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل نقطة وصول أصل مؤرشف. استعده أولاً."},{status:409});
  const check=validateProjectileImpactAnchor(requested);
  if(!check.ok)return NextResponse.json({error:check.error},{status:400});
- const updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ let updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
  registry.assets[index]=updated;
  const message=asset.status==="testing"?"تم حفظ نقطة وصول المقذوف، وتظهر الآن في مختبر الاختبار.":asset.status==="draft"?"تم حفظ نقطة وصول المقذوف، وستظهر عند اختبار الأصل.":"تم حفظ نقطة وصول المقذوف. لتصل للاعبين أعد تجهيز الأصل للاختبار ثم انشره.";
  try{
@@ -948,7 +958,8 @@ async function setAssetEffects(id,requested){
   if(asset.status==="archived")return {error:"لا يمكن تعديل تأثيرات أصل مؤرشف. استعده أولاً.",status:409};
   const check=validateEffectSelection(asset.type,requested);
   if(!check.ok)return {error:check.error,status:400};
-  const updated={...asset,effects:check.effects,updatedAt:new Date().toISOString()};
+  let updated={...asset,effects:check.effects,updatedAt:new Date().toISOString()};
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   const message=asset.status==="draft"?"تم حفظ التأثيرات، وستظهر عند اختبار الأصل داخل اللعبة."
    :asset.status==="testing"?"تم حفظ التأثيرات، وتظهر الآن في مختبر الاختبار."
@@ -978,7 +989,8 @@ async function setAssetFacingDirection(id,requested){
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
   if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
   const now=new Date().toISOString();
-  const updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-facing-direction",asset:updated,message:requested?"تم حفظ اتجاه الشخصية نحو اليسار.":"تم حفظ اتجاه الشخصية نحو اليمين."});
@@ -986,6 +998,41 @@ async function setAssetFacingDirection(id,requested){
 }
 
 // Save the original FX Studio profile on the selected game asset revision.
+function invalidateMonsterLifecycleAfterFxChange(asset,updated){
+ if(asset?.type!=="monster")return updated;
+ const config={
+  path:updated.path,
+  singleImageProfile:updated.singleImageProfile||null,
+  monsterProfile:updated.monsterProfile||null,
+  combat:updated.combat||null,
+  monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
+  stateAnimations:updated.stateAnimations||{},
+  fxProfile:updated.fxProfile||null,
+  effects:updated.effects||[],
+  effectAnchors:updated.effectAnchors||null,
+  projectileImpactAnchor:updated.projectileImpactAnchor||null,
+  flipX:Boolean(updated.flipX)
+ };
+ const prior=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+ const lifecycle=prior.stage==="published"
+  ?createMonsterLifecycle({stage:"draft"})
+  :applyConfigChange(prior,config);
+ return {
+  ...updated,
+  status:legacyStatusForStage(lifecycle.stage),
+  releaseRequest:null,
+  publishedAt:null,
+  testingAt:null,
+  monsterProductionProfile:{
+   ...(updated.monsterProductionProfile||{}),
+   version:3,
+   behavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
+   lifecycle,
+   configHash:computeMonsterConfigHash(config)
+  }
+ };
+}
+
 async function setAssetFxProfile(id,requested,requestedEffects=null){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
@@ -1027,7 +1074,8 @@ async function setAssetFxProfile(id,requested,requestedEffects=null){
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
   if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
-  const updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});

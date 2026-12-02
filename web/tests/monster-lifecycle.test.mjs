@@ -28,7 +28,7 @@ test("six stages exist in order and every stage maps to a legacy status", () => 
 test("legacy migration never grants passed-test", () => {
   assert.equal(migrateLegacyStatusToStage("draft"), "draft");
   assert.equal(migrateLegacyStatusToStage("testing"), "ready-to-test");
-  assert.equal(migrateLegacyStatusToStage("approved"), "ready-to-publish");
+  assert.equal(migrateLegacyStatusToStage("approved"), "ready-to-test");
   assert.equal(migrateLegacyStatusToStage("published"), "published");
   assert.equal(migrateLegacyStatusToStage("archived"), "draft");
   assert.equal(migrateLegacyStatusToStage(undefined), "draft");
@@ -36,6 +36,9 @@ test("legacy migration never grants passed-test", () => {
   assert.equal(migrated.stage, "ready-to-test");
   assert.equal(migrated.migratedFromLegacy, true);
   assert.equal(migrated.testRecord, null);
+  const oldApproved = createMonsterLifecycle({}, { legacyStatus: "approved" });
+  assert.equal(oldApproved.stage, "ready-to-test");
+  assert.equal(oldApproved.testRecord, null);
 });
 
 test("saving or skipping stages is not allowed", () => {
@@ -145,4 +148,29 @@ test("non-attacking monsters are not blocked by an attack scenario", () => {
   });
   assert.equal(required.includes("attack"), false);
   assert.deepEqual(required, ["idle", "walk", "hurt", "death"]);
+});
+
+
+test("FX profile edits invalidate monster lifecycle readiness against the updated production config", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const routePath = fileURLToPath(new URL("../app/api/studio/assets/route.js", import.meta.url));
+  const route = await readFile(routePath, "utf8");
+  assert.match(route, /function invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/);
+  assert.match(route, /updated=invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/);
+  assert.match(route, /const lifecycle=prior\.stage==="published"\s*\?createMonsterLifecycle\(\{stage:"draft"\}\)\s*:applyConfigChange\(prior,config\)/);
+  assert.match(route, /configHash:computeMonsterConfigHash\(config\)/);
+  assert.match(route, /releaseRequest:null,[\s\S]*?publishedAt:null,[\s\S]*?testingAt:null/);
+  assert.match(route, /isTestRecordValidFor\(asset\.monsterProductionProfile\?\.lifecycle\?\.testRecord,monsterProductionConfig\(asset\)\)/);
+  assert.match(route, /asset\.type==="monster"&&monsterReady\)\|\|\(asset\.type!=="monster"&&asset\.status==="testing"/);
+  for (const field of ["effects","effectAnchors","projectileImpactAnchor"]) {
+    assert.match(route, new RegExp(field + ":updated\\."));
+  }
+  assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/g) || []).length >= 5, true);
+  assert.match(route, /flipX:Boolean\(updated\.flipX\)/);
+  assert.match(route, /function monsterProductionConfig\(asset\)[\s\S]*?effects:asset\?\.effects\|\|\[\][\s\S]*?effectAnchors:asset\?\.effectAnchors\|\|null[\s\S]*?projectileImpactAnchor:asset\?\.projectileImpactAnchor\|\|null[\s\S]*?flipX:Boolean\(asset\?\.flipX\)/);
+  const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
+  const arena = await readFile(arenaPath, "utf8");
+  assert.match(arena, /event\.source!==frame\.contentWindow/);
+  assert.match(arena, /if\(data\.assetId!==asset\.id\)return/);
 });
