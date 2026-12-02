@@ -264,7 +264,17 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   }
   assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/g) || []).length >= 5, true);
   assert.match(route, /flipX:Boolean\(updated\.flipX\)/);
-  assert.match(route, /function monsterProductionConfig\(asset\)[\s\S]*?effects:asset\?\.effects\|\|\[\][\s\S]*?effectAnchors:asset\?\.effectAnchors\|\|null[\s\S]*?projectileImpactAnchor:asset\?\.projectileImpactAnchor\|\|null[\s\S]*?flipX:Boolean\(asset\?\.flipX\)/);
+  assert.match(route, /function monsterProductionConfig\(asset\)\{return createMonsterProductionConfig\(asset\);\}/);
+  const lifecyclePath = fileURLToPath(new URL("../game/studio/monsterLifecycle.mjs", import.meta.url));
+  const lifecycleSource = await readFile(lifecyclePath, "utf8");
+  assert.match(lifecycleSource, /export function createMonsterProductionConfig\(asset = \{\}\)/);
+  for (const field of ["effects", "effectAnchors", "projectileImpactAnchor", "flipX"]) assert.ok(lifecycleSource.includes(field + ":"));
+  const readinessPath = fileURLToPath(new URL("../game/studio/assetReadiness.mjs", import.meta.url));
+  const readinessSource = await readFile(readinessPath, "utf8");
+  assert.match(readinessSource, /createMonsterProductionConfig\(\{ \.\.\.asset, monsterBehavior: behavior \}\)/);
+  const releasePath = fileURLToPath(new URL("../game/studio/releaseLifecycle.mjs", import.meta.url));
+  const releaseSource = await readFile(releasePath, "utf8");
+  assert.match(releaseSource, /const config = createMonsterProductionConfig\(asset\)/);
   const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
   const arena = await readFile(arenaPath, "utf8");
   assert.match(arena, /event\.source!==frame\.contentWindow/);
