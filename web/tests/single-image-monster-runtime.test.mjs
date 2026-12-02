@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   resolveSingleImageMonsterJumpRandomRanges,
+  resolveSingleImageMonsterAuthoredMotion,
   resolveSingleImageMonsterMotionState,
   resolveSingleImageMonsterStatus,
   resolveSingleImageMonsterVisualState
@@ -109,4 +110,29 @@ test("routes each visual status to its dedicated full-sprite motion state", () =
     assert.equal(resolveSingleImageMonsterMotionState(state), state);
   }
   assert.equal(resolveSingleImageMonsterMotionState("hit"), "hurt");
+});
+
+
+test("status event timelines can apply their own matching motion overrides without masking higher-priority states", () => {
+  const burnMotion = { state: "burn", override: { sway: 18 }, until: 2000 };
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: burnMotion, resolvedVisualState: "burn", statusHasPriority: true, alive: true, now: 1000
+  }), burnMotion);
+  const hurtMotion = { state: "hurt", until: 2000 };
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: hurtMotion, resolvedVisualState: "hit", statusHasPriority: true, alive: true, now: 1000
+  }), hurtMotion);
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: { state: "hurt", until: 2000 }, resolvedVisualState: "freeze", statusHasPriority: true, alive: true, now: 1000
+  }), null);
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: burnMotion, resolvedVisualState: "burn", statusHasPriority: true, alive: true, now: 2000
+  }), null);
+  const deathMotion = { state: "death", until: 3000 };
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: deathMotion, resolvedVisualState: "death", statusHasPriority: true, alive: false, now: 1000
+  }), deathMotion);
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: burnMotion, resolvedVisualState: "death", statusHasPriority: true, alive: false, now: 1000
+  }), null);
 });
