@@ -133,3 +133,9 @@ test("monster projectile target offsets remain applied while tracking a moving t
   assert.ok(scene.includes("(bounds?.centerY ?? shot.target.view.y) + (Number(shot.targetOffsetY) || 0)"));
   assert.ok(scene.includes("damage: monster.plantDamage * (Number(authoredProjectile?.damageMultiplier) || 1)"));
 });
+
+test("monster projectile target offsets are editable in the Single Image behavior studio", () => {
+  const editor = readFileSync(new URL("../app/studio/single-image/MonsterBehaviorEditor.jsx", import.meta.url), "utf8");
+  assert.ok(editor.includes('"targetOffsetX","targetOffsetY"'));
+  assert.ok(editor.includes("targetOffsetX:0,targetOffsetY:0"));
+});
