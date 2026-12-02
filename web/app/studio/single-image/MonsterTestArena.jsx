@@ -31,6 +31,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
    const data=event.data||{};
    if(data.assetId!==asset.id||data.sessionId!==sessionId)return;
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
+   if(data.type==="farm-monster-test-monster-ready")setMonsterReady(true);
    if(data.type==="farm-monster-test-scenario"){
     const scenario=String(data.scenario||"");
     if(!required.includes(scenario))return;
