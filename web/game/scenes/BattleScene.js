@@ -27,6 +27,7 @@ import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
+import { PVZStatusEffects } from "../vfx/effects/PVZStatusEffects.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -365,6 +366,7 @@ export default class BattleScene extends Scene {
       this.effectDirector?.destroy();
       this.effectDirector = null;
     });
+    PVZStatusEffects.init(this);
     // Unified monster events: the same module the Studio test arena uses.
     this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
     if (this.studioMonsterTestId && typeof window !== "undefined") {
@@ -3710,12 +3712,30 @@ export default class BattleScene extends Scene {
   }
 
   playMonsterStatusEffectVisuals(monster, effectIds, point) {
-    if (!this.effectDirector || !point || !Array.isArray(effectIds)) return;
+    if (!point || !Array.isArray(effectIds)) return;
+    const sprite = monster?.monster01Sprite?.active
+      ? monster.monster01Sprite
+      : monster?.view?.list?.find((child) => child?.active && child.getData?.("studioMonsterSprite"));
     for (const effectId of effectIds) {
       const binding = resolveMonsterStatusEffect(monster?.studioMonster?.monsterStatusEffects, effectId);
       if (!binding) continue;
+      if (sprite?.active) {
+        try {
+          if (!monster.pvzStatusFx || monster.pvzStatusFx.sp !== sprite) {
+            monster.pvzStatusFx?.destroy?.();
+            monster.pvzStatusFx = PVZStatusEffects.attach(this, sprite);
+          }
+          monster.pvzStatusFx.add(binding.id, {
+            statusDurationMs: binding.durationMs,
+            visual: binding.visual
+          });
+          continue;
+        } catch (error) {
+          console.warn("Uploaded PVZ effect failed; using shared VFX fallback:", binding.id, error);
+        }
+      }
       const effect = getEffect(binding.visualEffectId) || getEffect(binding.stateId) || getEffect(binding.id);
-      if (!effect) continue;
+      if (!effect || !this.effectDirector) continue;
       const visual = binding.visual || {};
       this.effectDirector.play(effect, {
         ...point,
@@ -3724,10 +3744,9 @@ export default class BattleScene extends Scene {
         intensity: visual.intensity,
         scale: visual.scale,
         speed: visual.speed,
-        durationMs: visual.durationMs,
+        durationMs: visual.durationMs || binding.durationMs,
         alpha: visual.alpha,
-        rotation: visual.rotation,
-        effectAnchors: this.effectAnchorsForTarget(point)
+        rotation: visual.rotation
       });
     }
   }
@@ -4192,6 +4211,14 @@ export default class BattleScene extends Scene {
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
+    if (monster01Sprite?.active) {
+      try {
+        monsterRecord.pvzStatusFx = PVZStatusEffects.attach(this, monster01Sprite);
+      } catch (error) {
+        console.warn("PVZ status effect attachment unavailable; using shared VFX fallback:", error);
+        monsterRecord.pvzStatusFx = null;
+      }
+    } else monsterRecord.pvzStatusFx = null;
     this.monsters.push(monsterRecord);
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
