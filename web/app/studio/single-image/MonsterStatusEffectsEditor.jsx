@@ -5,11 +5,6 @@ import {createMonsterStatusEffectProfile,MONSTER_STATUS_EFFECT_DEFINITIONS} from
 export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],onChange,onPreview,disabled=false}) {
   const profile=createMonsterStatusEffectProfile(value);
   const [selectedId,setSelectedId]=useState(MONSTER_STATUS_EFFECT_DEFINITIONS[0].id);
-  const [previewToken,setPreviewToken]=useState(0);
-  const previewHostRef=useRef(null);
-  const previewGameRef=useRef(null);
-  const previewFxRef=useRef(null);
-  const [previewReady,setPreviewReady]=useState(0);
   const selected=MONSTER_STATUS_EFFECT_DEFINITIONS.find((item)=>item.id===selectedId)||MONSTER_STATUS_EFFECT_DEFINITIONS[0];
   const config=profile.effects[selected.id];
   const visual=config.visual;
