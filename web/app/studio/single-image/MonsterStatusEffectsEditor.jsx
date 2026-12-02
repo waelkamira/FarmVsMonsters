@@ -42,7 +42,7 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],on
       }
     }
     const game=new Phaser.Game({
-      type:Phaser.CANVAS,width:320,height:220,parent:host,
+      type:Phaser.AUTO,width:320,height:220,parent:host,
       backgroundColor:"#243322",banner:false,
       audio:{noAudio:true},
       scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
