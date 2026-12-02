@@ -31,7 +31,7 @@ export function getRequiredMonsterTestScenarios(config = {}) {
     return Boolean(override && typeof override === "object" && Object.keys(override).length > 0);
   };
   const stateEnabled = (state) => profile.states?.[state] !== false;
-  const attacks = Array.isArray(behavior.attacks) && behavior.attacks.length > 0 ? behavior.attacks : null;
+  const attacks = Array.isArray(behavior.attacks) ? behavior.attacks : null;
   const enabledAttacks = (attacks || []).filter((attack) => attack?.enabled !== false);
   const combatMode = String(config.combat?.mode || config.combat?.behavior || "").toLowerCase();
   // The runtime normalizer supplies its legacy primary melee attack when
