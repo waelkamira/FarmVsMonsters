@@ -33,7 +33,8 @@ export function getFullSpriteMotionDefaults(archetype="generic") {
   return PRESETS[PRESETS[archetype]?archetype:"generic"];
 }
 export function createFullSpriteMotionController(options={}) {
-  const archetype=PRESETS[options.archetype]?options.archetype:"generic";\n  const isMonster=archetype==="monster";
+  const archetype=PRESETS[options.archetype]?options.archetype:"generic";
+  const isMonster=archetype==="monster";
   const preset=PRESETS[archetype];
   const profile=readProfile(options.profile);
   let state="idle",elapsed=0,phase=0,disposed=false;
@@ -63,78 +64,79 @@ export function createFullSpriteMotionController(options={}) {
       sx+=breath*wave;sy-=breath*wave;
       rotation+=Math.sin(phase*(Number(p.speed)||1)*TAU*.5)*(Number(p.sway)||0)*intensity;
     } else if(moving&&profile.locomotion){
-      const rate=(Number(p.speed)||6)*profile.speed*Math.max(0,intensity);
+      const rate=(Number(p.speed??(isMonster?0:6)))*profile.speed*Math.max(0,intensity);
       const wave=Math.sin(phase*rate);
       const amp=intensity*(state==="run"?1.25:1);
       y-=Math.abs(wave)*(Number(p.bob)||0)*100*amp;
-      x+=Math.cos(phase*rate)*1.2*amp;
+      x+=Math.cos(phase*rate)*(isMonster?Number(p.bob??0):1.2)*amp;
       rotation+=(Math.sin(phase*rate)* (Number(p.sway)||0) - (Number(p.lean)||0))*amp;
-      sx+=Math.abs(wave)*.018*amp;sy-=Math.abs(wave)*.025*amp;
+      sx+=Math.abs(wave)*(isMonster?Number(p.breath??0):.018)*amp;sy-=Math.abs(wave)*(isMonster?Number(p.breath??0):.025)*amp;
     } else if(state==="attack"&&profile.attack){
-      const windup=Number(p.windup??0),strikeDuration=Number(p.strike??0),recoverDuration=Number(p.recover??0);\n      const wind=windup>0?clamp(t/windup,0,1):1,strike=strikeDuration>0?clamp((t-windup)/strikeDuration,0,1):(t>=windup?1:0),recover=recoverDuration>0?clamp((t-windup-strikeDuration)/recoverDuration,0,1):(t>=windup+strikeDuration?1:0);
+      const windup=Number(p.windup??0),strikeDuration=Number(p.strike??0),recoverDuration=Number(p.recover??0);
+      const wind=windup>0?clamp(t/windup,0,1):1,strike=strikeDuration>0?clamp((t-windup)/strikeDuration,0,1):(t>=windup?1:0),recover=recoverDuration>0?clamp((t-windup-strikeDuration)/recoverDuration,0,1):(t>=windup+strikeDuration?1:0);
       const hit=pulse(strike);
       const windEase=EASE(wind),recoverEase=EASE(recover);
-      const lean=Number(p.lean)||9;
+      const lean=Number(p.lean??(isMonster?0:9));
       rotation+=mix(-lean,lean,windEase)*(t<windup?1:0)+(1-recoverEase)*lean*.45;
-      x+=mix(-3,Number(p.recoil)||7,hit)*intensity;
-      sx+=((Number(p.squashX)||.16)*hit-(Number(p.squashX)||.16)*.35*windEase)*intensity;
-      sy-=((Number(p.squashY??(isMonster?0:.16)))*hit-(Number(p.squashY)||.16)*.25*windEase)*intensity;
+      x+=mix(isMonster?0:-3,Number(p.recoil??(isMonster?0:7)),hit)*intensity;
+      sx+=((Number(p.squashX??(isMonster?0:.16)))*hit-(Number(p.squashX)||.16)*.35*windEase)*intensity;
+      sy-=((Number(p.squashY??(isMonster?0:.16)))*hit-(Number(p.squashY??(isMonster?0:.16)))*.25*windEase)*intensity;
     } else if(state==="hurt"&&profile.hurt){
       const decay=1-EASE(t);
-      x+=(Number(p.recoil)||6)*decay*intensity;
-      rotation+=(Number(p.tilt)||8)*decay*intensity;
-      sx+=(Number(p.squashX)||.13)*pulse(t)*intensity;
+      x+=(Number(p.recoil??(isMonster?0:6)))*decay*intensity;
+      rotation+=(Number(p.tilt??(isMonster?0:8)))*decay*intensity;
+      sx+=(Number(p.squashX??(isMonster?0:.13)))*pulse(t)*intensity;
       sy-=(Number(p.squashY)||.16)*pulse(t)*intensity;
     } else if(state==="death"&&profile.death){
       const fall=EASE(t);
-      rotation+=(Number(p.fall)||75)*fall;
-      y+=(Number(p.drop)||8)*fall;
-      sy-= (Number(p.squash)||.22)*pulse(t);
-      alpha=1-.12*fall;
+      rotation+=(Number(p.fall??(isMonster?0:75)))*fall;
+      y+=(Number(p.drop??(isMonster?0:8)))*fall;
+      sy-= (Number(p.squash??(isMonster?0:.22)))*pulse(t);
+      alpha=1-(isMonster?0:.12)*fall;
     } else if(state==="spawn"&&profile.spawn){
       const pop=EASE(t);
-      const amount=(Number(p.pop)||.22)*intensity;
+      const amount=(Number(p.pop??(isMonster?0:.22)))*intensity;
       sx=sy=Math.max(.05,mix(1-amount,1+amount*.18,pop));
-      y-=pulse(t)*4;
+      y-=isMonster?pulse(t)*(Number(p.pop??0))*10:pulse(t)*4;
     } else if(state==="land") {
       const impact=pulse(t);
-      sx+=Number(p.squashX??.12)*impact*intensity;
-      sy-=Number(p.squashY??.18)*impact*intensity;
-      y+=impact*2;
+      sx+=Number(p.squashX??0)*impact*intensity;
+      sy-=Number(p.squashY??0)*impact*intensity;
+      y+=impact*(Number(p.drop??0));
     } else if(state==="burn") {
       const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
-      rotation+=wave*(Number(p.sway)||8)*.12*intensity;
-      y-=Math.abs(wave)*(Number(p.bob)||.018)*35*intensity;
-      sx+=wave*.012*intensity;sy-=wave*.012*intensity;
+      rotation+=wave*(Number(p.sway??0))*.12*intensity;
+      y-=Math.abs(wave)*(Number(p.bob??0))*35*intensity;
+      
     } else if(state==="freeze") {
       const tremor=Math.sin(phase*TAU*2);
-      rotation+=tremor*(Number(p.sway)||.4)*.08*intensity;
+      rotation+=tremor*(Number(p.sway??0))*.08*intensity;
     } else if(state==="poison") {
-      const wave=Math.sin(phase*(Number(p.speed)||4)*TAU);
-      rotation+=wave*(Number(p.sway)||12)*.18*intensity;
-      x+=wave*2*intensity;
-      sy-=Math.abs(wave)*.018*intensity;
+      const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
+      rotation+=wave*(Number(p.sway??0))*.18*intensity;
+      x+=wave*(Number(p.sway??0))*.15*intensity;
+      
     } else if(state==="electric-shock") {
-      const wave=Math.sin(phase*(Number(p.speed)||18)*TAU);
-      x+=wave*(Number(p.sway)||24)*.22*intensity;
-      rotation+=wave*(Number(p.sway??0))*.35*intensity;
-      sx+=Math.abs(wave)*.025*intensity;sy-=Math.abs(wave)*.025*intensity;
+      const wave=Math.sin(phase*(Number(p.speed??0))*TAU);
+      x+=wave*(Number(p.sway??0))*.22*intensity;
+      rotation+=wave*(Number(p.sway)||24)*.35*intensity;
+      
     } else if(state==="stun-stars") {
       const wave=Math.sin(phase*(Number(p.speed)||5)*TAU);
-      rotation+=wave*(Number(p.sway)||16)*.2*intensity;
-      y-=Math.abs(wave)*(Number(p.bob)||.02)*30*intensity;
+      rotation+=wave*(Number(p.sway??0))*.2*intensity;
+      y-=Math.abs(wave)*(Number(p.bob??0))*30*intensity;
     } else if(state==="explosion") {
       const pop=EASE(t);
-      const amount=(Number(p.pop)||.55)*intensity;
+      const amount=(Number(p.pop??0))*intensity;
       sx=sy=Math.max(.05,mix(1+amount,1-amount*.35,pop));
-      rotation+=(Number(p.fall)||18)*pulse(t)*intensity;
-      y+=(Number(p.drop)||10)*pop;
+      rotation+=(Number(p.fall??0))*pulse(t)*intensity;
+      y+=(Number(p.drop??0))*pop;
       alpha=1-.35*pop;
     } else if(state==="jump"&&profile.jump){
       const arc=Math.sin(Math.PI*t);
-      const jumpHeight=Number.isFinite(Number(p.height))?Number(p.height):28;
-      const jumpSquashY=Number.isFinite(Number(p.squashY))?Number(p.squashY):.05;
-      const jumpSquashX=Number.isFinite(Number(p.squashX))?Number(p.squashX):.025;
+      const jumpHeight=Number.isFinite(Number(p.height))?Number(p.height):(isMonster?0:28);
+      const jumpSquashY=Number.isFinite(Number(p.squashY))?Number(p.squashY):(isMonster?0:.05);
+      const jumpSquashX=Number.isFinite(Number(p.squashX))?Number(p.squashX):(isMonster?0:.025);
       y-=arc*jumpHeight*intensity;
       sy+=arc*jumpSquashY*intensity;sx-=arc*jumpSquashX*intensity;
     }
