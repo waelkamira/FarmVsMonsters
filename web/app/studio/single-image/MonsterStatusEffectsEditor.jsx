@@ -57,7 +57,7 @@ export default function MonsterStatusEffectsEditor({value,stateDefinitions=[],st
         <label><input type="checkbox" checked={config.charmed} disabled={disabled} onChange={(event)=>update("charmed",event.target.checked)}/> تنويم وتحويل الوحش إلى مهاجمة الوحوش الأخرى</label>
         <label><input type="checkbox" checked={config.ignoreArmor} disabled={disabled} onChange={(event)=>update("ignoreArmor",event.target.checked)}/> تجاهل الدرع</label>
       </div>
-      <small>المدة صفر تعني استمرار الحالة حتى الموت أو إزالتها. الدفع والسحب والارتداد العمودي مقيّدة بحدود مسار الوحش حتى لا يخرج من ساحة اللعب. عند تزامن عدة تأثيرات تُضرب مضاعفات الحركة والهجوم، وتُعرض الحالة ذات الأولوية الأعلى.</small>
+      <small>المدة صفر تعني استمرار الحالة حتى موت الوحش أو نهاية المعركة. الدفع والسحب والارتداد العمودي مقيّدة بحدود مسار الوحش حتى لا يخرج من ساحة اللعب. عند تزامن عدة تأثيرات تُضرب مضاعفات الحركة والهجوم، وتُعرض الحالة ذات الأولوية الأعلى.</small>
     </div>
   </section>;
 }

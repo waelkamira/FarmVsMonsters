@@ -65,7 +65,7 @@ test("enabled status effects add matching status scenarios to monster readiness 
     monsterBehavior: { attacks: [], events: {} },
     combat: { mode: "melee" }
   });
-  for (const scenario of ["status-electric-shock", "status-freeze", "status-burn", "status-poison", "status-stun-stars", "status-hypno", "status-sap", "status-knock"]) {
+  for (const scenario of ["status-effect-electric", "status-effect-freeze", "status-effect-burn", "status-effect-poison", "status-effect-stun", "status-effect-hypno", "status-effect-sap", "status-effect-knock"]) {
     assert.ok(scenarios.includes(scenario), scenario);
   }
 });
