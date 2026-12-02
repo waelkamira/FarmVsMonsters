@@ -356,22 +356,30 @@ export default class BattleScene extends Scene {
         const runSpeed = Math.max(baseSpeed * 1.5, runThreshold * 1.25);
         const resetMovementTestPosition = () => {
           const target = this.testArenaTarget;
-          if (!target?.view?.active) return;
-          const targetPoint = this.gridCellCenter(target.col, monster.row);
-          const targetLanePoint = this.worldToLane(targetPoint);
-          target.row = monster.row; target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
-          target.view.setPosition(targetPoint.x, targetPoint.y);
-          monster.localX = target.localX + 360;
-          const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
-          monster.x = monsterPoint.x; monster.y = monsterPoint.y;
-          monster.view.setPosition(monsterPoint.x, monsterPoint.y);
-          monster.isEating = false; monster.isJumping = false;
+          if (target?.view?.active) {
+            const targetPoint = this.gridCellCenter(target.col, monster.row);
+            const targetLanePoint = this.worldToLane(targetPoint);
+            target.row = monster.row; target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
+            target.view.setPosition(targetPoint.x, targetPoint.y);
+            monster.localX = target.localX + 360;
+            const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
+            monster.x = monsterPoint.x; monster.y = monsterPoint.y;
+            monster.view.setPosition(monsterPoint.x, monsterPoint.y);
+          }
+          if ((monster.freezeStage || 0) > 0) this.restoreMonsterAfterFreeze(monster);
+          monster.freezeStage = 0; monster.freezeRemainingMs = 0; monster.freezeFullHoldMs = 0; monster.freezeRecoveryMs = 0; monster.iceBiteCooldownMs = 0;
+          monster.singleImageStatus = ""; monster.singleImageStatusUntil = 0; monster.eventMotion = null;
+          monster.isEating = false; monster.isEatingIce = false; monster.isJumping = false;
+          monster.attackCooldown = 10000; monster.jumpCooldown = 10000;
+          monster.testArenaRunRequested = false; monster.testArenaSuppressAttacks = true;
+          monster.lastMonsterMovementState = null;
         };
-        if (command === "idle") { monster.isJumping = false; monster.jumpCooldown = 10000; monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
-        else if (command === "walk") { resetMovementTestPosition(); monster.jumpCooldown = 10000; monster.testArenaRunRequested = false; monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
-        else if (command === "run") { resetMovementTestPosition(); monster.jumpCooldown = 10000; monster.speed = runSpeed; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
-        else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
+        if (command === "idle") { resetMovementTestPosition(); monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
+        else if (command === "walk") { resetMovementTestPosition(); monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
+        else if (command === "run") { resetMovementTestPosition(); monster.speed = runSpeed; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
+        else if (command === "jump" && (monster.studioMonster?.singleImageProfile?.jump === true || (monster.studioMonster?.monsterBehavior?.events?.jump?.enabled !== false && (monster.studioMonster?.monsterBehavior?.events?.jump?.steps || []).length > 0))) { resetMovementTestPosition(); monster.jumpCooldown = 0; monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
         else if ((command === "attack" || command === "projectile") && this.testArenaTarget?.view?.active) {
+          resetMovementTestPosition(); monster.testArenaSuppressAttacks = false;
           const target = this.testArenaTarget;
           const targetPoint = this.gridCellCenter(target.col, monster.row);
           const targetLanePoint = this.worldToLane(targetPoint);
@@ -389,11 +397,11 @@ export default class BattleScene extends Scene {
           monster.isEating = false; monster.attackCooldown = 0; monster.speed = baseSpeed;
         }
         else if (command === "land") { monster.eventMotion = null; monster.isJumping = false; this.emitMonsterEvent(monster, "land"); this.recordStudioMonsterTestScenario(monster, "land"); }
-        else if (command === "hurt") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08)));
-        else if (command === "hurt-heavy") this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3)));
-        else if (command === "explosion") { monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
-        else if (command === "death") this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1));
-        else if (typeof command === "string" && command.startsWith("status-")) { const status = command.slice(7); monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); }
+        else if (command === "hurt") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08))); }
+        else if (command === "hurt-heavy") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3))); }
+        else if (command === "explosion") { resetMovementTestPosition(); monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
+        else if (command === "death") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1)); }
+        else if (typeof command === "string" && command.startsWith("status-")) { resetMovementTestPosition(); const status = command.slice(7); monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); }
       };
       window.addEventListener("message", this.handleMonsterTestCommand);
       window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
@@ -4297,7 +4305,7 @@ export default class BattleScene extends Scene {
       // Include a plant that the monster has just crossed by a few pixels.
       // Without this overlap allowance, the strict "plant ahead" query drops
       // the blocker and the monster walks straight through it.
-      const blocker = selectLaneBlocker({
+      const blocker = monster.testArenaSuppressAttacks ? null : selectLaneBlocker({
         plants: this.plants.map((plant) => ({
           plant,
           localX: plant.alive && plant.row === monster.row
