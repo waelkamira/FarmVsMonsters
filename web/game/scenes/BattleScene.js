@@ -3752,7 +3752,7 @@ export default class BattleScene extends Scene {
         .setDepth((Number(monster.view?.depth) || 8) + 2);
     };
     this.events.on("update", syncProxy);
-    const targetTint = monster.studioMonster?.singleImageProfile?.enabled ? 0xffffff : (monster.tierTint ?? 0xffffff);
+    const targetTint = sprite.getData?.("studioMonsterSprite") ? (monster.studioMonster?.singleImageProfile?.enabled ? 0xffffff : (monster.tierTint ?? 0xffffff)) : (sprite.tintTopLeft ?? 0xffffff);
     let fx;
     try {
       fx = PVZStatusEffects.attach(this, proxy, { targetSprite: sprite, targetTint });
