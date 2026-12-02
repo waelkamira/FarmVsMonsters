@@ -87,7 +87,7 @@ export function createStudioPlantCombatProfile({
 
   return Object.freeze({
     mode,
-    statusEffectId: statusEffectId == null || statusEffectId === "" ? null : (() => { const id = resolveMonsterStatusEffectId(String(statusEffectId)); if (!id) throw new RangeError("Choose a supported monster status effect."); return id; })(),
+    statusEffectId: mode !== "projectile" || statusEffectId == null || statusEffectId === "" ? null : (() => { const id = resolveMonsterStatusEffectId(String(statusEffectId)); if (!id) throw new RangeError("Choose a supported monster status effect."); return id; })(),
     projectile: mode === "projectile" ? Object.freeze({
       id: String(projectile.id),
       path: String(projectile.path),
