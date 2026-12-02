@@ -301,3 +301,20 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
     assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
 });
+
+test("arena readiness is built from server-recorded scenario observations, never client result booleans", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const routePath = fileURLToPath(new URL("../app/api/studio/assets/route.js", import.meta.url));
+  const arenaPath = fileURLToPath(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url));
+  const route = await readFile(routePath, "utf8");
+  const arena = await readFile(arenaPath, "utf8");
+  assert.match(route, /operation==="record-test-scenario"/);
+  assert.match(route, /observedScenarios:\[\]/);
+  assert.match(route, /activeSession\.observedScenarios/);
+  assert.match(route, /const results=Object\.fromEntries\(requiredScenarios\.map\(scenario=>\[scenario,observedScenarios\.has\(scenario\)\]\)\)/);
+  assert.equal(route.includes("createTestRecord({config,results:body.results})"), false);
+  assert.match(arena, /operation:"record-test-scenario",sessionId,scenario/);
+  assert.match(arena, /onClick=\{\(\)=>action\("record-test"\)\}/);
+  assert.equal(arena.includes("results:Object.fromEntries(required.map"), false);
+});
