@@ -139,6 +139,16 @@ test("status event timelines can apply their own matching motion overrides witho
 });
 
 
+test("disabled jump toggle rejects stale authored jump motion", () => {
+  const staleJump = { state: "jump", until: 2000 };
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: staleJump, resolvedVisualState: "walk", alive: true, now: 1000, jumpEnabled: false
+  }), null);
+  assert.equal(resolveSingleImageMonsterAuthoredMotion({
+    eventMotion: staleJump, resolvedVisualState: "walk", alive: true, now: 1000, jumpEnabled: true
+  }), staleJump);
+});
+
 test("single-image jump toggle cannot be bypassed by an authored jump event", () => {
   assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false }), false);
   assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false, states: { jump: true } }), false);
