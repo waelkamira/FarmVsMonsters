@@ -15,12 +15,12 @@ const PRESETS=Object.freeze({
 });
 const DEFAULT_PROFILE=Object.freeze({enabled:true,intensity:1,speed:1,idle:true,locomotion:true,attack:true,hurt:true,death:true,spawn:true,jump:true});
 const EASE=(t)=>t*t*(3-2*t);
-function readProfile(input={}) {
+function readProfile(input={},archetype="generic") {
   const p=input&&typeof input==="object"?input:{};
   return Object.freeze({...DEFAULT_PROFILE,...p,
     enabled:p.enabled!==false,
     intensity:clamp(p.intensity??1,0,2.5),
-    speed:clamp(p.speed??1,.25,3)
+    speed:clamp(p.speed??1,archetype==="monster"?0:.25,3)
   });
 }
 function mix(a,b,t){return a+(b-a)*t;}
@@ -36,7 +36,7 @@ export function createFullSpriteMotionController(options={}) {
   const archetype=PRESETS[options.archetype]?options.archetype:"generic";
   const isMonster=archetype==="monster";
   const preset=PRESETS[archetype];
-  const profile=readProfile(options.profile);
+  const profile=readProfile(options.profile,archetype);
   let state="idle",elapsed=0,phase=0,disposed=false;
   let lastDelta=0;
   const overrides=options.overrides&&typeof options.overrides==="object"?options.overrides:{};
