@@ -4132,6 +4132,15 @@ export default class BattleScene extends Scene {
         : key === "monster-01-spawn" ? "spawn"
         : key === "monster-01-run" ? "run"
         : key === "monster-01-walk" ? "walk" : "idle";
+      if (rig.state === "death" && requested !== "death") return true;
+      if (rig.state === "hit" && monster.hitAnimUntil > this.time.now && !["hit", "death"].includes(requested)) {
+        rig.play(1);
+        return true;
+      }
+      if (rig.state === "attack" && monster.isEating && !["attack", "death"].includes(requested)) {
+        rig.play(1);
+        return true;
+      }
       const definitions = monster.studioCutoutAnimations || { walk: rig.rig.def };
       const stateId = resolveCutoutAnimationState(requested, Object.keys(definitions));
       if (!stateId) { rig.play(0); return true; }
@@ -5527,7 +5536,7 @@ export default class BattleScene extends Scene {
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
-      this.playMonster01Animation(monster, monster.studioRig ? "monster-01-hit" : "monster-01-idle", true);
+      this.playMonster01Animation(monster, (monster.studioRig || monster.studioCutoutRig) ? "monster-01-hit" : "monster-01-idle", true);
       // Pause after switching to the impact clip so the new first-hit pose,
       // not the previous idle frame, is what gets held for 80ms.
       this.applyMonsterHitStop(monster, 80);
