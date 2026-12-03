@@ -276,7 +276,7 @@ burn:{n:'الحرق (لهب حقيقي)',pl:'Fire Pea / Torchwood — جذع ا�
  on(e,f,p){const s=f.s,sp=f.sp,k=f.W*f.S/330*p.size,o=e.ov(0xff6a00);
   e.tk=(t,dt,m)=>{const fl=.5+.5*Math.sin(t/55)*Math.sin(t/37);o.setAlpha(.12+.2*fl);m.dx+=Math.sin(t/35)*2;m.rot+=Math.sin(t/50)*1.5;};
   const top=f.pts.filter(q=>q[1]<-f.H*.1),low=f.pts.filter(q=>q[1]>0);
-  e.em('pvz_glow',{lifespan:2000,speedY:{min:-70*k,max:-35*k},speedX:{min:-20,max:20},scale:{start:.5*k,end:1.9*k},alpha:{start:.45,end:0},frequency:100,tint:0x1a1a1a},top);   // دخان أسود
+  e.em('pvz_glow',{lifespan:{min:900,max:1300},speedY:{min:-55*k,max:-25*k},speedX:{min:-8*k,max:8*k},scale:{start:.12*k,end:.38*k},alpha:{start:.2,end:0},frequency:180,tint:0x665b50},top);   // دخان خفيف محدود الحجم
   e.em('pvz_flame',{lifespan:{min:700,max:1100},blendMode:'ADD',speedY:{min:-60*k,max:-130*k},speedX:{min:-22,max:22},scaleX:{start:.55*k,end:.08*k},scaleY:{start:1.1*k,end:.25*k},
     alpha:{start:.85,end:0},color:[0xffd27a,0xff8a1a,0xe02a00,0x400800],colorEase:'quad.out',rotate:{min:-10,max:10},frequency:20,quantity:2});          // جسم اللهب
   e.em('pvz_flame',{lifespan:{min:350,max:600},blendMode:'ADD',speedY:{min:-40*k,max:-90*k},scaleX:{start:.3*k,end:.05*k},scaleY:{start:.7*k,end:.15*k},alpha:{start:1,end:0},tint:0xfff2b0,frequency:30},low);   // القلب الأبيض الأصفر
