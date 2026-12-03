@@ -127,8 +127,8 @@ test("status overlays start at the target sprite scale before the first update t
   const overlayEnd = engine.indexOf(";this.f.add(o)", overlayStart);
   assert.ok(overlayStart >= 0 && overlayEnd > overlayStart);
   const overlay = engine.slice(overlayStart, overlayEnd);
-  assert.match(overlay, /setScale\\(sp\\.scaleX,sp\\.scaleY\\)/, "the silhouette overlay must never render once at native texture size");
-  assert.match(overlay, /setFlipX\\(sp\\.flipX\\)/, "the overlay must match the monster facing immediately");
+  assert.match(overlay, /setScale\(sp\.scaleX,sp\.scaleY\)/, "the silhouette overlay must never render once at native texture size");
+  assert.match(overlay, /setFlipX\(sp\.flipX\)/, "the overlay must match the monster facing immediately");
 });
 
 test("burn status does not create an oversized full-frame glow behind the monster", async () => {
