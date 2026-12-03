@@ -273,9 +273,8 @@ freeze:{n:'التجمد التراكمي (5 ضربات)',pl:'Snow Pea / Iceberg 
 burn:{n:'الحرق (لهب حقيقي)',pl:'Fire Pea / Torchwood — جذع النار',
  d:'ألسنة لهب متعددة الطبقات (حواف حمراء، قلب أصفر أبيض، ألسنة تتصاعد من الحواف) مع جمر ودخان أسود وتوهج يضيء المحيط، ويتفحم الوحش تدريجيا ويركض مذعورا. size لحجم النار.',
  p:{dur:3500,speed:1.4,dps:12,dmg:25,size:1,tint:0x2a1d16,tintMs:2500},pr:{c:0xff7a1a,sz:.7,spd:650},img:[],
- on(e,f,p){const s=f.s,sp=f.sp,k=f.W*f.S/330*p.size,o=e.ov(0xff6a00),
-   lg=e.add(s.add.image(sp.x,sp.y,'pvz_glow').setTint(0xff7a1a).setBlendMode('ADD').setDepth(sp.depth-1).setScale(f.W*f.S/64*1.7));
-  e.tk=(t,dt,m)=>{const fl=.5+.5*Math.sin(t/55)*Math.sin(t/37);o.setAlpha(.12+.2*fl);lg.setPosition(sp.x,sp.y).setAlpha(.25+.25*fl);m.dx+=Math.sin(t/35)*2;m.rot+=Math.sin(t/50)*1.5;};
+ on(e,f,p){const s=f.s,sp=f.sp,k=f.W*f.S/330*p.size,o=e.ov(0xff6a00);
+  e.tk=(t,dt,m)=>{const fl=.5+.5*Math.sin(t/55)*Math.sin(t/37);o.setAlpha(.12+.2*fl);m.dx+=Math.sin(t/35)*2;m.rot+=Math.sin(t/50)*1.5;};
   const top=f.pts.filter(q=>q[1]<-f.H*.1),low=f.pts.filter(q=>q[1]>0);
   e.em('pvz_glow',{lifespan:2000,speedY:{min:-70*k,max:-35*k},speedX:{min:-20,max:20},scale:{start:.5*k,end:1.9*k},alpha:{start:.45,end:0},frequency:100,tint:0x1a1a1a},top);   // دخان أسود
   e.em('pvz_flame',{lifespan:{min:700,max:1100},blendMode:'ADD',speedY:{min:-60*k,max:-130*k},speedX:{min:-22,max:22},scaleX:{start:.55*k,end:.08*k},scaleY:{start:1.1*k,end:.25*k},

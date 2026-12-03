@@ -119,3 +119,14 @@ test("status-effect settings participate in the monster production configuration
     computeMonsterConfigHash({ monsterStatusEffects: visualChanged })
   );
 });
+
+test("burn status does not create an oversized full-frame glow behind the monster", async () => {
+  const engine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
+  const burnStart = engine.indexOf("burn:{");
+  const burnEnd = engine.indexOf("\npoison:{", burnStart);
+  assert.ok(burnStart >= 0 && burnEnd > burnStart);
+  const burn = engine.slice(burnStart, burnEnd);
+  assert.match(burn, /const s=f\.s,sp=f\.sp,k=f\.W\*f\.S\/330\*p\.size,o=e\.ov\(0xff6a00\)/);
+  assert.doesNotMatch(burn, /pvz_glow.*setScale\(f\.W\*f\.S\/64\*1\.7\)/);
+  assert.match(burn, /e\.em\('pvz_flame'/);
+});
