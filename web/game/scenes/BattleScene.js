@@ -2118,7 +2118,7 @@ export default class BattleScene extends Scene {
         if (stage === 1 && this.textures.exists("phase-one-emblem")) {
           content.add(this.add.image(x - 105, 65 + row * 100, "phase-one-emblem").setDisplaySize(90, 58));
         } else {
-          content.add(this.add.text(x - 105, 65 + row * 100, unlocked ? "I" : "🔒", { fontSize: "30px", color: "#ffffff", stroke: "#17213d", strokeThickness: 3 }).setOrigin(0.5));
+          content.add(this.add.text(x - 105, 65 + row * 100, unlocked ? "I" : "🔒", { fontSize: "30px", color: "#ffffff", stroke: "#17442d", strokeThickness: 3 }).setOrigin(0.5));
         }
         content.add(this.add.text(x + 35, 18 + row * 82, locale === "ar" ? "المرحلة " + stage : "STAGE " + stage, { fontSize: "17px", color: "#f2fff1", fontStyle: "bold", stroke: "#17442d", strokeThickness: 1 }).setOrigin(0.5));
         content.add(this.add.text(x + 35, 48 + row * 82, unlocked ? (locale === "ar" ? "متاحة للعب" : "AVAILABLE") : (locale === "ar" ? "مغلقة — تحتاج مفتاحاً" : "LOCKED · KEY REQUIRED"), { fontSize: "12px", color: "#eaffeb", fontStyle: "bold", stroke: "#17442d", strokeThickness: 1 }).setOrigin(0.5));
@@ -6191,7 +6191,7 @@ export default class BattleScene extends Scene {
   createGameOverButton(x, y, label, color, action) {
     const button = this.add.container(x, y).setDepth(63);
     const glow = this.add.rectangle(0, 1, 194, 62, 0xffffff, 0.10);
-    const background = this.add.rectangle(0, 0, 190, 58, 0xdaf3ff, 0.22)
+    const background = this.add.rectangle(0, 0, 190, 58, 0xb6edbc, 0.18)
       .setStrokeStyle(1, 0xffffff, 0.82)
       .setInteractive({ useHandCursor: true });
     const inset = this.add.rectangle(0, 0, 180, 48, color, 0.62).setStrokeStyle(1, 0xffffff, 0.68);
@@ -6201,8 +6201,8 @@ export default class BattleScene extends Scene {
       stroke: "#17213d", strokeThickness: 3
     }).setOrigin(0.5);
     button.add([glow, background, inset, text]);
-    background.on("pointerover", () => { background.setScale(1.05).setFillStyle(0x35bceb, 0.34); inset.setAlpha(0.82); });
-    background.on("pointerout", () => { background.setScale(1).setFillStyle(0xdaf3ff, 0.22); inset.setAlpha(0.62); });
+    background.on("pointerover", () => { background.setScale(1.05).setFillStyle(0x9fe0a2, 0.34); inset.setAlpha(0.82); });
+    background.on("pointerout", () => { background.setScale(1).setFillStyle(0xb6edbc, 0.18); inset.setAlpha(0.62); });
     background.on("pointerdown", action);
     return button;
   }

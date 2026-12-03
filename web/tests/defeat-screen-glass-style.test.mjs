@@ -6,9 +6,13 @@ import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
-const defeatStart = scene.indexOf("    this.stopBackgroundMusic();", scene.indexOf("  endGame(won) {"));
+const endGameStart = scene.indexOf("  endGame(won) {");
+const victoryStart = scene.indexOf("    if (won) {", endGameStart);
+const victoryEnd = scene.indexOf("      return;\\n    }", victoryStart);
+const defeatStart = scene.indexOf("    this.stopBackgroundMusic();", victoryEnd);
 const defeatEnd = scene.indexOf("    this.playDefeatMusic();", defeatStart);
 const defeat = scene.slice(defeatStart, defeatEnd);
+const buttonHelper = scene.slice(scene.indexOf("  createGameOverButton("), scene.indexOf("  setMessage(", scene.indexOf("  createGameOverButton(")));
 
 test("defeat screen follows the farm-green glass visual language", () => {
   assert.match(defeat, /0x214f38, 0\.84/);
@@ -35,4 +39,11 @@ test("defeat screen retains battle statistics, retry, home navigation, and defea
   assert.match(defeat, /"RETRY"/);
   assert.match(defeat, /"HOME"/);
   assert.match(defeat, /window\.location\.assign\("\/"\)/);
+});
+
+test("result buttons use the same green glass treatment on victory and defeat", () => {
+  assert.match(buttonHelper, /0xb6edbc, 0\.18/);
+  assert.match(buttonHelper, /0x9fe0a2, 0\.34/);
+  assert.match(buttonHelper, /stroke: "#17442d"/);
+  assert.doesNotMatch(buttonHelper, /0xdaf3ff|0x35bceb|#17213d/);
 });
