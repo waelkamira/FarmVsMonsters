@@ -97,6 +97,23 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
  assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });
 
+test("stage persistence UI reports pending, saved, synced and stale-save states",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ assert.match(manager,/Pending local save · Not yet persisted/);
+ assert.match(manager,/Saved locally · Pending synchronization/);
+ assert.match(manager,/Save failed · Changes were not persisted/);
+ assert.match(manager,/attempt<2/);
+ assert.match(manager,/response\.status===409/);
+ assert.match(manager,/await load\(\)/);
+});
+
+test("stage source sync rolls back local publication after a failed remote synchronization",()=>{
+ const route=read("app/api/studio/stage-release/route.js");
+ assert.match(route,/previousStageConfigRaw=await readFile\(stageConfigPath,"utf8"\)/);
+ assert.match(route,/await atomicWriteFile\(stageConfigPath,previousStageConfigRaw\)/);
+ assert.match(route,/STAGE_SYNC_FAILED/);
+});
+
 test("all configured stages can finish directly after their final wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
  assert.match(battle,/won = Boolean\(won\)/);

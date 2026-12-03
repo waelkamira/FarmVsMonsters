@@ -89,6 +89,8 @@ export async function GET(req){
 export async function POST(req){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
  if(!canWriteStudioStorage())return NextResponse.json({error:"مزامنة المرحلة إلى فرع Studio متاحة من بيئة التطوير المحلية فقط."},{status:403});
+ const stageConfigPath=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
+ let previousStageConfigRaw=null;
  try{
   const body=await req.json();
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(body.stage)||1))));
@@ -114,6 +116,7 @@ export async function POST(req){
   },{status:409});
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured; the stage was not published.");
+  previousStageConfigRaw=await readFile(stageConfigPath,"utf8");
   // A successful Studio approval must become player-visible in the published
   // snapshot. Persist this before syncing so the exact source SHA contains it.
   stage.published=true;
@@ -136,6 +139,11 @@ export async function POST(req){
    details:String(result.stdout||"").trim()
   },{status:202});
  }catch(error){
-  return NextResponse.json({error:error.message||"تعذرت مزامنة المرحلة إلى studio/assets."},{status:502});
+  if(previousStageConfigRaw!==null){
+   try{await atomicWriteFile(stageConfigPath,previousStageConfigRaw);}catch(rollbackError){console.error("[stage-release] Failed to restore local stage configuration after sync error.",rollbackError);}
+  }
+  if(error?.status===409||error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"تعذر مزامنة المرحلة بسبب تعارض أو فشل Git. لم يتم التحقق من النشر.",code:"STAGE_SYNC_CONFLICT"},{status:409});
+  console.error("[stage-release] Failed to synchronize stage configuration.",error);
+  return NextResponse.json({error:"تعذرت مزامنة المرحلة إلى studio/assets. لم يتم التحقق من النشر.",code:"STAGE_SYNC_FAILED"},{status:502});
  }
 }

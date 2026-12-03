@@ -77,7 +77,7 @@ async function readGithub(branch=workingBranch()){
  const token=process.env.STUDIO_GITHUB_TOKEN;
  if(!token)throw new Error("STUDIO_GITHUB_TOKEN is required.");
  const response=await fetch(githubUrl()+"?ref="+encodeURIComponent(branch),{headers:githubHeaders(token),cache:"no-store"});
- if(response.status===404)return {config:DEFAULT_CONFIG,sha:null};
+ if(response.status===404)throw new Error("Stage configuration not found on the Studio source branch.");
  if(!response.ok)throw new Error("GitHub read failed ("+response.status+").");
  const data=await response.json();
  return {config:normalizeConfig(JSON.parse(Buffer.from(data.content||"","base64").toString("utf8"))),sha:data.sha};
