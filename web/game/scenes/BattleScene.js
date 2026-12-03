@@ -5272,7 +5272,7 @@ export default class BattleScene extends Scene {
       if (!hasCustomFreezeState && (monster.freezeStage >= requiredHits || monster.frozenTextureKey) && typeof sprite.stop === "function") sprite.stop();
       if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
         sprite.setTexture(monster.frozenTextureKey);
-        monster.freezeFrameIndex = Math.min(8, (monster.freezeStage - 1) * 2);
+        monster.freezeFrameIndex = requiredHits <= 1 ? 8 : Math.round(((monster.freezeStage - 1) / (requiredHits - 1)) * 8);
         sprite.setFrame(String(monster.freezeFrameIndex));
         sprite.setOrigin(0.5, 1);
         if (monster.frozenSpriteSize?.width > 0 && monster.frozenSpriteSize?.height > 0) sprite.setDisplaySize(monster.frozenSpriteSize.width, monster.frozenSpriteSize.height);
