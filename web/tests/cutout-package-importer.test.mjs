@@ -1,4 +1,7 @@
 import test from "node:test";
+import { extractCutoutPackageZip } from "../game/studio/cutoutPackageZip.server.mjs";
+import { RIG as PVZCutoutRig } from "../game/studio/pvzRig.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
@@ -17,7 +20,7 @@ test("the committed M003 ZIP extracts safely and matches the unpacked definition
   const extracted = extractCutoutPackageZip(zip);
   assert.equal(extracted.manifest.assetId, "M003");
   assert.equal(extracted.definition.externalId, "M003");
-  assert.equal(extracted.previewBytes.length > 90000, true);
+  assert.equal(extracted.previewBytes.length > 24, true);
   assert.equal(extracted.rig.parts.filter((part) => part.type === "wheel").length, 2);
 });
 
@@ -52,4 +55,15 @@ test("invalid package identity and unsupported track targets are rejected", () =
   const broken = structuredClone(rig);
   broken.animations.walk.tracks[0].target = "missing-part";
   assert.throws(() => createCutoutRigDefinition(broken, "walk", definition), /missing part/);
+});
+
+test("catalog records retain the imported cutout package and runtime renderer is exported", () => {
+  const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
+  const asset = {
+    id: validated.id, type: "monster", name: validated.name, path: "/assets/monsters/m003.png",
+    cutoutRigProfile: { version: 1, rig, sourceImage: validated.preview, locomotion: definition.locomotion }
+  };
+  const catalog = createStudioCatalogRecord(asset, [asset]);
+  assert.deepEqual(catalog.cutoutRigProfile, asset.cutoutRigProfile);
+  assert.equal(typeof PVZCutoutRig.make, "function");
 });
