@@ -393,6 +393,19 @@ test("custom enabled status motions and landing motions require their real arena
 });
 
 
+test("all enabled canonical status effects require arena scenarios including permanent effects", () => {
+  const required = getRequiredMonsterTestScenarios({
+    monsterStatusEffects: { effects: {
+      hypno: { enabled: true, durationMs: 0, stateId: "hypno" },
+      mine: { enabled: true, durationMs: 1100, stateId: "mine" },
+      burn: { enabled: false, durationMs: 3500, stateId: "burn" }
+    } }
+  });
+  assert.ok(required.includes("status-effect-hypno"));
+  assert.ok(required.includes("status-effect-mine"));
+  assert.equal(required.includes("status-effect-burn"), false);
+});
+
 test("authored attack events and motion overrides require an attack arena scenario even with an empty attack list", () => {
   const configuredEvent = getRequiredMonsterTestScenarios({
     singleImageProfile: { states: { attack: true } },
