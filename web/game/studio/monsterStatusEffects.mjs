@@ -50,7 +50,7 @@ const EFFECT_ALIASES = Object.freeze({
   "speed-dust": "blow",
   "leaf-burst": "tangle",
   "chew-crumbs": "chomp",
-  "magic-sparkle": "plasma",
+  "magic-sparkle": "hypno",
   "comic-stars": "stun",
   "dirt-pop": "mine",
   "heavy-landing": "squash",
