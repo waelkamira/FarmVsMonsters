@@ -3275,7 +3275,7 @@ export default class BattleScene extends Scene {
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
       const target = this.monsters
-        .filter((monster) => monster.alive && monster.row === plant.row &&
+        .filter((monster) => monster.alive && !monster.charmed && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
           monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
           // Start firing the instant the monster crosses the lawn's far/right edge.
