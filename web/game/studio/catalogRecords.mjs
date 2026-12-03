@@ -69,6 +69,7 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     spriteSheet: asset.spriteSheet,
     animationProfile: asset.animationProfile || null,
     rigProfile: asset.rigProfile || null,
+    cutoutRigProfile: asset.cutoutRigProfile || null,
     fxProfile: asset.fxProfile ? { ...asset.fxProfile, profile: { ...(asset.fxProfile.profile || {}), ...(asset.fxProfile.profile?.projectileAttachment ? { projectileAttachment: projectileAttachmentFor(asset, relatedAssets) } : {}) } } : null,
     rigParts: rigPartsFor(asset, relatedAssets),
     flipX: Boolean(asset.flipX),
