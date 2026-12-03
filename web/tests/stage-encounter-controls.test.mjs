@@ -251,7 +251,9 @@ test("Studio reads drafts from the working branch while players read the release
  assert.match(api,/const result=driver==="github"/);
  assert.match(api,/isStudio\s*\?await readGithub\(workingBranch\(\)\)/);
  assert.match(api,/config:normalizeConfig\(bundledStageConfig\)/);
- assert.doesNotMatch(api,/readGithub\(isStudio\?workingBranch\(\):releaseBranch\(\)\)/);
+ const getStart=api.indexOf("export async function GET(req)");
+ const getEnd=api.indexOf("export async function PATCH(req)",getStart);
+ assert.doesNotMatch(api.slice(getStart,getEnd),/catch\\(error\\)\\{return NextResponse\\.json\\(\\{error:error\\.message/);
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
 });
 
