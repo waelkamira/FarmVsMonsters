@@ -1,0 +1,31 @@
+{
+ "schemaVersion": 1,
+ "assetType": "monster",
+ "externalId": "M003",
+ "name": "M003",
+ "sourceImage": {
+  "file": "preview.png",
+  "width": 327,
+  "height": 253,
+  "canvasWidth": 512,
+  "canvasHeight": 512,
+  "fit": "native-centered",
+  "offsetX": 92,
+  "offsetY": 129
+ },
+ "rig": "pvz-rig.json",
+ "effects": "pvz-effects.json",
+ "spriteSheets": [],
+ "locomotion": {
+  "stridePx": 34,
+  "strideSpace": "original-image-pixels"
+ },
+ "animations": {
+  "idle": "needs-review",
+  "walk": "rig",
+  "attack": "needs-review",
+  "hit": "needs-review",
+  "death": "needs-review",
+  "spawn": "needs-review"
+ }
+}

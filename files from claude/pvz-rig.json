@@ -1,0 +1,555 @@
+{
+ "version": 1,
+ "rigType": "cutout-procedural",
+ "source": {
+  "width": 327,
+  "height": 253,
+  "coordinateSpace": "original-image-pixels",
+  "facing": "right"
+ },
+ "pad": 8,
+ "root": {
+  "pivot": {
+   "x": 163,
+   "y": 222
+  }
+ },
+ "anchors": {
+  "origin": {
+   "x": 163,
+   "y": 222
+  },
+  "feet": {
+   "x": 163,
+   "y": 222
+  },
+  "head": {
+   "x": 62.5,
+   "y": 55.5
+  },
+  "weapon": {
+   "x": 180,
+   "y": 134
+  },
+  "impact": {
+   "x": 324,
+   "y": 162
+  }
+ },
+ "parts": [
+  {
+   "id": "leg",
+   "type": "sprite-part",
+   "parent": "root",
+   "pivot": {
+    "x": 58,
+    "y": 148
+   },
+   "cutFromBody": true,
+   "mask": {
+    "polygon": [
+     [
+      38,
+      146
+     ],
+     [
+      66,
+      146
+     ],
+     [
+      66,
+      170
+     ],
+     [
+      58,
+      190
+     ],
+     [
+      66,
+      205
+     ],
+     [
+      66,
+      225
+     ],
+     [
+      18,
+      225
+     ],
+     [
+      18,
+      200
+     ],
+     [
+      26,
+      192
+     ],
+     [
+      32,
+      170
+     ]
+    ]
+   }
+  },
+  {
+   "id": "arm",
+   "type": "sprite-part",
+   "parent": "root",
+   "pivot": {
+    "x": 40,
+    "y": 92
+   },
+   "cutFromBody": false,
+   "mask": {
+    "polygon": [
+     [
+      12,
+      92
+     ],
+     [
+      34,
+      86
+     ],
+     [
+      50,
+      92
+     ],
+     [
+      54,
+      104
+     ],
+     [
+      50,
+      128
+     ],
+     [
+      48,
+      145
+     ],
+     [
+      12,
+      145
+     ],
+     [
+      10,
+      120
+     ]
+    ]
+   }
+  },
+  {
+   "id": "head",
+   "type": "sprite-part",
+   "parent": "root",
+   "pivot": {
+    "x": 62,
+    "y": 82
+   },
+   "cutFromBody": false,
+   "mask": {
+    "polygon": [
+     [
+      8,
+      12
+     ],
+     [
+      102,
+      12
+     ],
+     [
+      102,
+      56
+     ],
+     [
+      98,
+      72
+     ],
+     [
+      88,
+      79
+     ],
+     [
+      72,
+      85
+     ],
+     [
+      56,
+      87
+     ],
+     [
+      42,
+      82
+     ],
+     [
+      30,
+      72
+     ],
+     [
+      12,
+      66
+     ],
+     [
+      8,
+      40
+     ]
+    ]
+   }
+  },
+  {
+   "id": "wheel-a",
+   "type": "wheel",
+   "parent": "root",
+   "center": {
+    "x": 88.5,
+    "y": 192
+   },
+   "geometry": {
+    "radiusX": 14.5,
+    "radiusY": 24,
+    "tilt": 0,
+    "rotationDirection": 1
+   }
+  },
+  {
+   "id": "wheel-b",
+   "type": "wheel",
+   "parent": "root",
+   "center": {
+    "x": 170.5,
+    "y": 200
+   },
+   "geometry": {
+    "radiusX": 10,
+    "radiusY": 19,
+    "tilt": 0,
+    "rotationDirection": 1
+   }
+  },
+  {
+   "id": "drill",
+   "type": "helical-cone",
+   "parent": "root",
+   "pivot": {
+    "x": 180,
+    "y": 134
+   },
+   "axis": {
+    "start": {
+     "x": 180,
+     "y": 134
+    },
+    "end": {
+     "x": 318,
+     "y": 162
+    }
+   },
+   "geometry": {
+    "knots": [
+     -30.7,
+     -8.2,
+     14.3,
+     38.8,
+     63.2,
+     82.6,
+     97.9,
+     115.3,
+     140.8
+    ],
+    "profile": [
+     [
+      -8,
+      43
+     ],
+     [
+      14,
+      42
+     ],
+     [
+      39,
+      37
+     ],
+     [
+      63,
+      29
+     ],
+     [
+      83,
+      24
+     ],
+     [
+      98,
+      18
+     ],
+     [
+      115,
+      13
+     ],
+     [
+      141,
+      2
+     ]
+    ],
+    "window": [
+     [
+      192,
+      78
+     ],
+     [
+      215,
+      84
+     ],
+     [
+      240,
+      100
+     ],
+     [
+      262,
+      112
+     ],
+     [
+      282,
+      124
+     ],
+     [
+      300,
+      138
+     ],
+     [
+      320,
+      152
+     ],
+     [
+      327,
+      160
+     ],
+     [
+      318,
+      168
+     ],
+     [
+      300,
+      176
+     ],
+     [
+      278,
+      175
+     ],
+     [
+      262,
+      179
+     ],
+     [
+      252,
+      178
+     ],
+     [
+      235,
+      183
+     ],
+     [
+      193,
+      183
+     ],
+     [
+      187,
+      172
+     ],
+     [
+      182,
+      162
+     ],
+     [
+      179,
+      150
+     ],
+     [
+      178,
+      138
+     ],
+     [
+      179,
+      125
+     ],
+     [
+      181,
+      112
+     ],
+     [
+      185,
+      100
+     ],
+     [
+      190,
+      92
+     ]
+    ],
+    "rotationDirection": 1
+   }
+  }
+ ],
+ "animations": {
+  "walk": {
+   "loop": true,
+   "durationMs": 666.67,
+   "tracks": [
+    {
+     "target": "root",
+     "property": "y",
+     "curve": {
+      "fn": "bounce",
+      "a": -2.2,
+      "f": 2,
+      "p": 0,
+      "o": 2.2
+     }
+    },
+    {
+     "target": "root",
+     "property": "rot",
+     "curve": {
+      "fn": "sin",
+      "a": 0.6,
+      "f": 2,
+      "p": 0.25,
+      "o": 0
+     }
+    },
+    {
+     "target": "root",
+     "property": "sy",
+     "curve": {
+      "fn": "sin",
+      "a": 0.008,
+      "f": 2,
+      "p": 0,
+      "o": 1
+     }
+    },
+    {
+     "target": "leg",
+     "property": "rot",
+     "curve": {
+      "fn": "sin",
+      "a": -12,
+      "f": 1,
+      "p": 0.25,
+      "o": 0
+     }
+    },
+    {
+     "target": "leg",
+     "property": "y",
+     "curve": {
+      "fn": "pulse",
+      "a": -6,
+      "f": 1,
+      "p": 0.5,
+      "o": 0
+     }
+    },
+    {
+     "target": "leg",
+     "property": "x",
+     "curve": {
+      "fn": "pulse",
+      "a": -1,
+      "f": 1,
+      "p": 0.5,
+      "o": 0
+     }
+    },
+    {
+     "target": "arm",
+     "property": "rot",
+     "curve": {
+      "fn": "sin",
+      "a": 2,
+      "f": 1,
+      "p": 0.15,
+      "o": 0
+     }
+    },
+    {
+     "target": "head",
+     "property": "rot",
+     "curve": {
+      "fn": "sin",
+      "a": 2.2,
+      "f": 1,
+      "p": 0.1,
+      "o": 0
+     }
+    },
+    {
+     "target": "head",
+     "property": "y",
+     "curve": {
+      "fn": "bounce",
+      "a": 1.4,
+      "f": 2,
+      "p": -0.16,
+      "o": -1.4
+     }
+    },
+    {
+     "target": "wheel-a",
+     "property": "turnsPerCycle",
+     "curve": {
+      "fn": "const",
+      "value": 0.3
+     }
+    },
+    {
+     "target": "wheel-b",
+     "property": "turnsPerCycle",
+     "curve": {
+      "fn": "const",
+      "value": 0.4
+     }
+    },
+    {
+     "target": "drill",
+     "property": "turnsPerCycle",
+     "curve": {
+      "fn": "const",
+      "value": 3
+     }
+    },
+    {
+     "target": "drill",
+     "property": "rot",
+     "curve": {
+      "fn": "sum",
+      "terms": [
+       {
+        "fn": "sin",
+        "a": 0.5,
+        "f": 5,
+        "p": 0,
+        "o": 0
+       },
+       {
+        "fn": "sin",
+        "a": 0.3,
+        "f": 7,
+        "p": 0.159155,
+        "o": 0
+       }
+      ]
+     }
+    },
+    {
+     "target": "drill",
+     "property": "y",
+     "curve": {
+      "fn": "sin",
+      "a": 0.6,
+      "f": 6,
+      "p": 0,
+      "o": 0
+     }
+    }
+   ]
+  }
+ }
+}
