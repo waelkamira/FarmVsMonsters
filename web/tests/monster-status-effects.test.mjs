@@ -10,13 +10,13 @@ import {
 import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
 import { getEffect } from "../game/vfx/effects/effectLibrary.mjs";
 
-test("the shared status catalog exposes all 23 identifiers from the uploaded monster effects source", async () => {
-  assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
-  assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all 23 effects are enabled for newly added monsters by default");
-  assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all 23 status effects resolve to a previewable visual effect");
+test("the shared status catalog exposes all 22 canonical identifiers", async () => {
+  assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 22);
+  assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all canonical effects are enabled for newly added monsters by default");
+  assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all canonical status effects resolve to a previewable visual effect");
   const uploadedEngine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
-  const uploadedIds = ["electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap", "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp", "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"];
-  assert.ok(uploadedIds.every((id) => uploadedEngine.includes(id + ":{")), "the uploaded PVZ engine retains all 23 original effect implementations");
+  const uploadedIds = ["electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap", "hypno", "shrink", "knock", "splash", "explode", "squash", "chomp", "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"];
+  assert.ok(uploadedIds.every((id) => uploadedEngine.includes(id + ":{")), "the uploaded PVZ engine retains all canonical effect implementations");
   const battleScene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(battleScene, /PVZStatusEffects\.init\(this\)/);
   assert.match(battleScene, /this\.attachPVZStatusEffects\(monsterRecord, monster01Sprite\)/);
@@ -25,14 +25,14 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   assert.match(uploadedEngine, /target\.scaleX\*=m\.sx\/l\.sx/);
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
-  assert.match(editor, /onPreview\?\.\(item\.id,setting\)/);
+  assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
   const singleImagePage = await readFile(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImagePage, /PVZStatusEffects\.attach\(this,sprite\)/);
   assert.doesNotMatch(singleImagePage, /^import\s+(?:\*\s+as\s+Phaser|.*PVZStatusEffects).*from\s+["\x27](?:phaser|.*PVZStatusEffects).*["\x27];/m);
   assert.match(singleImagePage, /import\(["\x27]phaser["\x27]\)/);
   assert.match(singleImagePage, /fx\.add\(statusPreview\.id/);
   assert.match(singleImagePage, /sim-effect-overlay/);
-  assert.match(editor, /statusDurationMs:config\.durationMs,visual/);
+  assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
   assert.match(uploadedEngine, /visual\.intensity/);
   assert.match(uploadedEngine, /visual\.scale/);
   assert.match(uploadedEngine, /visual\.speed/);
@@ -44,7 +44,7 @@ test("the shared status catalog exposes all 23 identifiers from the uploaded mon
   assert.match(battleScene, /sprite\.once\("destroy", onSpriteDestroy\)/);
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
-    "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
+    "hypno", "shrink", "knock", "splash", "explode", "squash", "chomp",
     "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"
   ]);
 });

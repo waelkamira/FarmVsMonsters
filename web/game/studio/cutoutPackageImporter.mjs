@@ -146,9 +146,12 @@ export function createCutoutRigDefinition(rig, animationId = "walk", monsterDef 
     const track = tracks[part.id] || {};
     const direction = finite(part.geometry?.rotationDirection ?? 1, part.id + ".rotationDirection", -1, 1) || 1;
     if (part.type === "sprite-part") return { ...base, pivot: [part.pivot.x, part.pivot.y], poly: part.mask.polygon, cut: part.cutFromBody === true };
-    if (part.type === "wheel") return { ...base, type: "wheel", c: [part.center.x, part.center.y], rx: part.geometry.radiusX, ry: part.geometry.radiusY, tilt: part.geometry.tilt || 0, turns: (track.turnsPerCycle ?? 0) * direction };
+    const turnsPerCycle = typeof track.turnsPerCycle === "function"
+      ? track.turnsPerCycle(1)
+      : finite(track.turnsPerCycle ?? 0, part.id + ".turnsPerCycle", -1000, 1000);
+    if (part.type === "wheel") return { ...base, type: "wheel", c: [part.center.x, part.center.y], rx: part.geometry.radiusX, ry: part.geometry.radiusY, tilt: part.geometry.tilt || 0, turns: turnsPerCycle * direction };
     const geometry = part.geometry;
-    return { ...base, type: "screw", pivot: [part.pivot.x, part.pivot.y], axis: [[part.axis.start.x, part.axis.start.y], [part.axis.end.x, part.axis.end.y]], knots: geometry.knots, profile: geometry.profile, win: geometry.window, rate: track.turnsPerCycle ?? 0, dir: direction };
+    return { ...base, type: "screw", pivot: [part.pivot.x, part.pivot.y], axis: [[part.axis.start.x, part.axis.start.y], [part.axis.end.x, part.axis.end.y]], knots: geometry.knots, profile: geometry.profile, win: geometry.window, rate: turnsPerCycle, dir: direction };
   });
   const rootPivot = rig.root.pivot;
   return {

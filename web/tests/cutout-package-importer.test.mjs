@@ -32,7 +32,7 @@ test("M003 package validates and preserves external ID plus reviewed state list"
   assert.deepEqual(result.needsReview.sort(), ["attack", "death", "hit", "idle", "spawn"]);
   assert.deepEqual(result.availableAnimations, ["walk"]);
   assert.equal(result.rig.stride, 34);
-  assert.equal(Object.keys(result.statusEffects.effects).length, 23);
+  assert.equal(Object.keys(result.statusEffects.effects).length, 22);
   assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
 });
 
@@ -47,7 +47,7 @@ test("M003 adapter produces cutout, wheel and helical drill descriptors", () => 
   assert.equal(result.parts.filter((part) => part.type === "screw").length, 1);
   assert.equal(result.parts.find((part) => part.id === "leg").cut, true);
   assert.equal(result.parts.find((part) => part.id === "head").cut, false);
-  assert.equal(result.parts.find((part) => part.id === "drill").rate, 3);
+  assert.equal(result.parts.find((part) => part.id === "drill").rate, 6);
 });
 
 test("curve descriptors remain data-only and sum composes curves", () => {

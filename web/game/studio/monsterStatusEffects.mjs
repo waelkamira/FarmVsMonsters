@@ -13,7 +13,6 @@ const DEFINITIONS = [
   { id: "splash", visualEffectId: "juice-splat", label: "الانفجار الرذاذي", stateId: "splash", durationMs: 900, damagePerSecond: 0, movementMultiplier: 1, attackMultiplier: 1, priority: 20, enabled: true },
   { id: "explode", visualEffectId: "explosion", label: "الانفجار", stateId: "explosion", durationMs: 2200, damagePerSecond: 0, movementMultiplier: 1, attackMultiplier: 1, priority: 80, enabled: true },
   { id: "squash", visualEffectId: "heavy-smash", label: "السحق", stateId: "squash", durationMs: 1100, damagePerSecond: 0, movementMultiplier: 1, attackMultiplier: 1, priority: 30, enabled: true },
-  { id: "mine", visualEffectId: "dirt-pop", label: "القذف للأعلى", stateId: "mine", durationMs: 1100, damagePerSecond: 0, movementMultiplier: 1, attackMultiplier: 1, priority: 30, enabled: true },
   { id: "chomp", visualEffectId: "chew-crumbs", label: "البلع", stateId: "chomp", durationMs: 2500, damagePerSecond: 0, movementMultiplier: 0, attackMultiplier: 0, priority: 110, enabled: true },
   { id: "blow", visualEffectId: "speed-dust", label: "النفخ بعيداً", stateId: "blow", durationMs: 1400, damagePerSecond: 0, movementMultiplier: 1, attackMultiplier: 1, priority: 60, enabled: true },
   { id: "magnet", visualEffectId: "charge-glow", label: "السحب المغناطيسي", stateId: "magnet", durationMs: 1500, damagePerSecond: 0, movementMultiplier: 0.7, attackMultiplier: 1, priority: 25, enabled: true },
@@ -26,6 +25,15 @@ const DEFINITIONS = [
 
 export const MONSTER_STATUS_EFFECT_DEFINITIONS = Object.freeze(DEFINITIONS.map((item) => Object.freeze(item)));
 const DEFINITION_BY_ID = new Map(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => [item.id, item]));
+export const MONSTER_STATUS_EFFECT_CODES = Object.freeze(Object.fromEntries(
+  MONSTER_STATUS_EFFECT_DEFINITIONS.map((item, index) => [item.id, index + 1])
+));
+export const MONSTER_STATUS_EFFECT_IDS_BY_CODE = Object.freeze(Object.fromEntries(
+  MONSTER_STATUS_EFFECT_DEFINITIONS.map((item, index) => [String(index + 1), item.id])
+));
+export function resolveMonsterStatusEffectIdByCode(code) {
+  return MONSTER_STATUS_EFFECT_IDS_BY_CODE[String(code)] || null;
+}
 const EFFECT_ALIASES = Object.freeze({
   "electric-shock": "electric",
   "lightning-strike": "electric",

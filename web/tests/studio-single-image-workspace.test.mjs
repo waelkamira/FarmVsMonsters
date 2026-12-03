@@ -110,7 +110,7 @@ test("single-image status controls use their own procedural defaults and expose 
  for(const state of ["burn","freeze","poison","electric-shock","stun-stars","land","explosion"]){
   assert.ok(page.includes(state+':{motion:"'+state+'"')||page.includes('"'+state+'":{motion:"'+state+'"'),"missing dedicated preset mapping for "+state);
  }
- assert.ok(page.includes('["land","هبوط"]'));
+ assert.ok(page.includes('land:"هبوط"'));
 });
 
 
