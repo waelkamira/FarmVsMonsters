@@ -56,7 +56,7 @@ export function extractCutoutPackageZip(input) {
   }
   if (output.size !== REQUIRED.size || [...REQUIRED].some((name) => !output.has(name))) throw new TypeError("Package is missing one or more required files.");
   const png = output.get("preview.png");
-  if (png.length < 24 || png.toString("hex", 0, 8) !== "89504e470d0a1a0a" || png.readUInt32BE(16) !== 512 || png.readUInt32BE(20) !== 512) {
+  if (png.length < 26 || png.toString("hex", 0, 8) !== "89504e470d0a1a0a" || png.readUInt32BE(16) !== 512 || png.readUInt32BE(20) !== 512 || ![4, 6].includes(png[25])) {
     throw new TypeError("preview.png must be a valid 512×512 PNG.");
   }
   const parse = (name) => {
