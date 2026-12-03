@@ -37,3 +37,12 @@ test("Studio Sprite Sheet rendering remains the fallback when a rig cannot rende
   assert.ok(battleScene.includes("preserving Sprite Sheet fallback"));
 });
 
+
+test("cutout Phaser rig disposes its image and generated texture before Scene DisplayList shutdown",()=>{
+  const rigSource=readFileSync(new URL("../game/studio/pvzRig.mjs",import.meta.url),"utf8");
+  assert.match(rigSource,/scene\.events\.once\('shutdown',onSceneShutdown\)/);
+  assert.match(rigSource,/const onSceneShutdown=\(\)=>R\.destroy\(\)/);
+  assert.match(rigSource,/if\(sprite\.scene\)sprite\.destroy\(\)/);
+  assert.match(rigSource,/if\(scene\.textures\.exists\(key\)\)scene\.textures\.remove\(key\)/);
+  assert.match(rigSource,/if\(disposed\)return/);
+});

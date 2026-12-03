@@ -112,19 +112,37 @@ function make(scene,key,img,def){
   const rig=new Rig(img,def);
   if(scene.textures.exists(key))scene.textures.remove(key);
   const tex=scene.textures.createCanvas(key,rig.cv.width,rig.cv.height),sprite=scene.add.image(0,0,key);
+  let disposed=false;
+  const cleanup=()=>{
+    if(disposed)return;
+    disposed=true;
+    scene.events.off('update',up);
+    scene.events.off('shutdown',onSceneShutdown);
+    if(scene.textures.exists(key))scene.textures.remove(key);
+  };
+  const onSpriteDestroy=()=>cleanup();
+  const onSceneShutdown=()=>R.destroy();
   const R={rig,sprite,tex,fx:null,
     link(fx){R.fx=fx;return R;},
     play(s=1){rig.timeScale=s;return R;},
     pose(c){rig.timeScale=0;rig.c=c;return R;},
     // px/second the GAME should move the sprite so the feet do not slide (uses def.stride = pixels per walk cycle, in source-image px)
     groundSpeed(){const st=R.fx&&R.fx.stats,k=st?(st.stunned?0:st.speed):1;return (def.stride||34)*rig.freq*rig.timeScale*k*Math.abs(sprite.scaleX);},
-    destroy(){sprite.destroy();if(scene.textures.exists(key))scene.textures.remove(key);},
-    refresh(){tex.context.clearRect(0,0,rig.cv.width,rig.cv.height);tex.context.drawImage(rig.cv,0,0);tex.refresh();
+    destroy(){
+      if(disposed)return;
+      // Destroy the display object while its Scene is still alive; Scene shutdown
+      // runs this hook before Phaser tears down the DisplayList.
+      if(sprite.scene)sprite.destroy();
+      cleanup();
+    },
+    refresh(){if(disposed||!scene.sys?.isActive())return;tex.context.clearRect(0,0,rig.cv.width,rig.cv.height);tex.context.drawImage(rig.cv,0,0);tex.refresh();
       const fx=R.fx;if(fx&&fx.f&&fx.f.size){const st=scene.textures.get(fx.sil);if(st){const cv=st.getSourceImage(),g=cv.getContext('2d');
         g.globalCompositeOperation='source-over';g.clearRect(0,0,cv.width,cv.height);g.drawImage(rig.cv,0,0);
         g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='source-over';st.refresh();}}}};
-  const up=(t,dt)=>{if(!sprite.scene)return;const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale;rig.timeScale=ts*k;rig.step(dt/1000);rig.timeScale=ts;rig.draw();R.refresh();};
-  scene.events.on('update',up);sprite.once('destroy',()=>scene.events.off('update',up));
+  const up=(t,dt)=>{if(disposed||!sprite.scene)return;const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale;rig.timeScale=ts*k;rig.step(dt/1000);rig.timeScale=ts;rig.draw();R.refresh();};
+  scene.events.on('update',up);
+  sprite.once('destroy',onSpriteDestroy);
+  scene.events.once('shutdown',onSceneShutdown);
   R.refresh();return R;
 }
 return {Rig,make,S,B,P};
