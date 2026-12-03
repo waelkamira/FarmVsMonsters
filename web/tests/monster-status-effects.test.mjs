@@ -31,6 +31,8 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /statusModifiers\.charmed/);
   assert.match(battleScene, /monster\?\.ignoreArmor/);
   assert.match(battleScene, /statusModifiers\.pullStrength/);
+  assert.match(battleScene, /const stackCount = Math\.min\(binding\.maxStacks/);
+  assert.match(battleScene, /damagePerSecond: binding\.damagePerSecond \* stackCount/);
   assert.match(battleScene, /Math\.min\(binding\.instantDamage, Math\.max\(0, monster\.hp - 1\)\)/);
   assert.match(battleScene, /Math\.min\(damage, Math\.max\(0, monster\.hp - 1\)\)/);
   assert.match(battleScene, /monster\.hp = Math\.max\(1, Number\(monster\.maxHp\)/);
@@ -40,6 +42,7 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(arena, /status-effect-mine/);
   assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
   assert.match(editor, /config\.instantDamage/);
+  assert.match(editor, /config\.maxStacks/);
   assert.match(editor, /config\.scaleMultiplier/);
   assert.match(editor, /config\.knockbackDistance/);
   assert.match(editor, /config\.charmed/);
@@ -123,6 +126,8 @@ test("all gameplay modifiers are normalized and permanent charm remains applicab
   assert.equal(profile.effects.hypno.charmed, true);
   assert.equal(resolveMonsterStatusEffect(profile, "hypno").id, "hypno");
   assert.equal(profile.effects.fume.ignoreArmor, true);
+  assert.equal(profile.effects.burn.maxStacks, 3);
+  assert.equal(profile.effects.electric.maxStacks, 1);
   assert.equal(profile.effects.freeze.cumulativeHits, 5);
   assert.equal(profile.effects.freeze.fullHoldMs, 2500);
   assert.equal(profile.effects.freeze.recoveryIntervalMs, 400);
