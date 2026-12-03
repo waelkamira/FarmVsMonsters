@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "stages": {
+    "1": {
+      "monsters": [
+        {
+          "key": "entry-mx4t8lw1-i80kw",
+          "id": "monster-1",
+          "count": 1,
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx56hs2a-c7sv2",
+          "id": "monster-4",
+          "count": 1,
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx56i52y-xvxf7",
+          "id": "monster-4",
+          "count": 1,
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 10000,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx56ibv6-qwp0a",
+          "id": "monster-4",
+          "count": 1,
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 15000,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mx56ifdu-tp3xq",
+          "id": "monster-4",
+          "count": 1,
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 20000,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        }
+      ],
+      "plants": [
+        {
+          "id": "nut-shooter-level-1",
+          "count": 20,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        }
+      ],
+      "background": "/assets/backgrounds/farm-battlefield-clean.svg",
+      "published": false,
+      "monstersConfigured": true,
+      "plantsConfigured": true
+    }
+  }
+}

@@ -1,0 +1,2119 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "monster-1",
+      "type": "monster",
+      "name": "monster-1",
+      "filename": "monster-1.png",
+      "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-12-01T20:58:27.561Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T04:09:38.062Z",
+      "updatedAt": "2026-12-01T17:19:35.942Z",
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "flipX": true,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "revision": 3,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-11-30T04:09:38.062Z",
+          "id": "monster-1",
+          "type": "monster",
+          "name": "monster-1",
+          "filename": "monster-1.png",
+          "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+          "rows": 3,
+          "columns": 4,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 12,
+              "loop": false,
+              "frameDurationsMs": [
+                180,
+                180,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70
+              ]
+            }
+          },
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 2,
+          "savedAt": "2026-12-01T14:45:12.647Z",
+          "id": "monster-1",
+          "type": "monster",
+          "name": "monster-1",
+          "filename": "monster-1.png",
+          "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+          "rows": 3,
+          "columns": 4,
+          "spriteSheet": true,
+          "combat": null,
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 12,
+              "loop": false,
+              "frameDurationsMs": [
+                180,
+                180,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70
+              ]
+            }
+          },
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          },
+          "effects": [
+            "chew-crumbs"
+          ]
+        }
+      ],
+      "effects": [
+        "chew-crumbs"
+      ],
+      "monsterProductionProfile": {
+        "version": 3,
+        "behavior": {
+          "version": 2,
+          "attacks": [
+            {
+              "id": "primary",
+              "label": "الهجوم الأساسي",
+              "kind": "melee",
+              "enabled": true,
+              "cooldownMs": 1800,
+              "damageMultiplier": 1,
+              "projectile": null
+            }
+          ],
+          "events": {}
+        },
+        "lifecycle": {
+          "version": 1,
+          "stage": "ready-to-test",
+          "stageChangedAt": null,
+          "testRecord": null,
+          "migratedFromLegacy": true
+        },
+        "configHash": null
+      },
+      "animationStates": [
+        {
+          "id": "attack",
+          "name": "الهجوم",
+          "path": "/assets/character-states/monsters/monster-1-attack-59a255d529986c7dcc8dc09a5d57888178585e0f717cc733d141fcfe7e770f0c.png",
+          "filename": "monster-1-attack-59a255d529986c7dcc8dc09a5d57888178585e0f717cc733d141fcfe7e770f0c.png",
+          "rows": 3,
+          "columns": 3,
+          "frameCount": 9,
+          "fps": 10,
+          "loop": false,
+          "spriteSheet": true,
+          "updatedAt": "2026-12-01T17:19:35.942Z"
+        }
+      ]
+    },
+    {
+      "id": "nut-shooter-level-1",
+      "type": "plant",
+      "name": "nut-shooter-level-1",
+      "filename": "nut-shooter-level-1.webp",
+      "path": "/assets/plants/nut-shooter-level-1-d65c2d27bc21b6c097b077850790f6b8c7d7635c4c7b70d0ad6c92d40dcd49c0.webp",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-11-30T04:29:52.731Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T04:23:18.424Z",
+      "updatedAt": "2026-11-30T04:32:27.092Z",
+      "combat": {
+        "mode": "projectile",
+        "projectile": {
+          "id": "nut-shooter-level-1-projectile",
+          "path": "/assets/projectiles/plants/nut-shooter-level-1-projectile-9716a823cbe8e32b997df944a5fbe34c7b530fb7d5951e4df19b044fdbbc2ffe.png",
+          "filename": "nut-shooter-level-1-projectile.png",
+          "managed": false,
+          "frameCount": 1,
+          "rows": 1,
+          "columns": 1
+        },
+        "energyCost": 60,
+        "hp": 150,
+        "cooldownMs": 1800,
+        "damage": 30,
+        "range": 500,
+        "projectileSpeed": 280,
+        "projectileHeight": 0,
+        "projectileEffectColor": "#ffc247",
+        "projectileRotation": 0,
+        "projectileRotationMode": "auto",
+        "projectileRotationOffset": 0,
+        "projectileRotationSmoothing": 35,
+        "projectileRotationKeyframes": [
+          {
+            "progress": 0,
+            "angle": 0
+          },
+          {
+            "progress": 1,
+            "angle": 0
+          }
+        ],
+        "projectileTrajectoryType": "custom",
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "projectileCurveX": 0,
+        "projectileCurveY": 110,
+        "projectileLaunchOffsetX": 40,
+        "projectileLaunchOffsetY": -53,
+        "projectileTargetOffsetX": 0,
+        "projectileTargetOffsetY": 0,
+        "projectileCollisionRadius": 22,
+        "projectileSizePercent": 50,
+        "energyAmount": 15,
+        "energyIntervalMs": 12000,
+        "sizePercent": 100
+      },
+      "flipX": false,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "revision": 2,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-11-30T04:23:18.424Z",
+          "id": "nut-shooter-level-1",
+          "type": "plant",
+          "name": "nut-shooter-level-1",
+          "filename": "nut-shooter-level-1.webp",
+          "path": "/assets/plants/nut-shooter-level-1-d65c2d27bc21b6c097b077850790f6b8c7d7635c4c7b70d0ad6c92d40dcd49c0.webp",
+          "rows": 3,
+          "columns": 4,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "projectile",
+            "projectile": {
+              "id": "nut-shooter-level-1-projectile",
+              "path": "/assets/projectiles/plants/nut-shooter-level-1-projectile-9716a823cbe8e32b997df944a5fbe34c7b530fb7d5951e4df19b044fdbbc2ffe.png",
+              "filename": "nut-shooter-level-1-projectile.png",
+              "managed": false,
+              "frameCount": 1,
+              "rows": 1,
+              "columns": 1
+            },
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 180,
+            "projectileSpeed": 280,
+            "projectileHeight": 0,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "custom",
+            "projectilePathPoints": [
+              {
+                "progress": 0,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "progress": 0.5,
+                "x": 0,
+                "y": 110
+              },
+              {
+                "progress": 1,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 40,
+            "projectileLaunchOffsetY": -53,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 50,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 8,
+              "fps": 12,
+              "loop": false,
+              "frameDurationsMs": [
+                180,
+                180,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70,
+                70
+              ]
+            }
+          },
+          "rigProfile": null
+        }
+      ],
+      "effects": [
+        "juice-splat",
+        "stun-stars",
+        "stone-shatter"
+      ]
+    },
+    {
+      "id": "monster-3",
+      "type": "monster",
+      "name": "monster-3",
+      "filename": "monster-3.png",
+      "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-02T06:21:17.481Z",
+      "updatedAt": "2026-12-02T18:08:59.464Z",
+      "combat": {
+        "mode": "melee",
+        "statusEffectId": null,
+        "projectile": null,
+        "energyCost": 60,
+        "hp": 150,
+        "cooldownMs": 1800,
+        "damage": 30,
+        "range": 500,
+        "projectileSpeed": 460,
+        "projectileHeight": 110,
+        "projectileEffectColor": "#ffc247",
+        "projectileRotation": 0,
+        "projectileRotationMode": "auto",
+        "projectileRotationOffset": 0,
+        "projectileRotationSmoothing": 35,
+        "projectileRotationKeyframes": [
+          {
+            "progress": 0,
+            "angle": 0
+          },
+          {
+            "progress": 1,
+            "angle": 0
+          }
+        ],
+        "projectileTrajectoryType": "straight",
+        "projectilePathPoints": null,
+        "projectileCurveX": 0,
+        "projectileCurveY": 110,
+        "projectileLaunchOffsetX": 0,
+        "projectileLaunchOffsetY": 0,
+        "projectileTargetOffsetX": 0,
+        "projectileTargetOffsetY": 0,
+        "projectileCollisionRadius": 22,
+        "projectileSizePercent": 100,
+        "energyAmount": 15,
+        "energyIntervalMs": 12000,
+        "sizePercent": 100
+      },
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "singleImageProfile": {
+        "version": 2,
+        "enabled": true,
+        "mode": "single-image",
+        "templateId": "monster-standard",
+        "archetype": "monster",
+        "intensity": 1,
+        "speed": 1,
+        "idle": true,
+        "locomotion": true,
+        "attack": true,
+        "hurt": true,
+        "death": true,
+        "spawn": true,
+        "jump": true,
+        "states": {
+          "burn": true,
+          "freeze": true,
+          "electric-shock": true,
+          "poison": true,
+          "stun-stars": true,
+          "attack": true,
+          "hit": true,
+          "death": true,
+          "explosion": true,
+          "jump": true
+        },
+        "motionOverrides": {},
+        "stateMotionOverrides": {
+          "idle": {
+            "sway": 3,
+            "intensity": 0.35,
+            "breath": 0.04,
+            "speed": 1.2,
+            "bob": 0.05
+          },
+          "jump": {
+            "height": 16,
+            "squashX": 0.25,
+            "intensity": 0
+          },
+          "walk": {
+            "intensity": 0.5,
+            "breath": 0.03,
+            "bob": 0.03,
+            "sway": 5.5,
+            "lean": 5,
+            "speed": 7.5
+          },
+          "run": {
+            "intensity": 0
+          },
+          "attack": {
+            "intensity": 0
+          },
+          "hit": {
+            "intensity": 0
+          },
+          "burn": {
+            "intensity": 0
+          },
+          "freeze": {
+            "intensity": 0
+          },
+          "electric-shock": {
+            "intensity": 0
+          },
+          "poison": {
+            "intensity": 0
+          },
+          "stun-stars": {
+            "intensity": 0
+          },
+          "death": {
+            "intensity": 0
+          },
+          "explosion": {
+            "intensity": 0
+          }
+        },
+        "updatedAt": "2026-12-02T18:08:01.249Z"
+      },
+      "flipX": true,
+      "stateAnimations": {},
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 1,
+          "loop": false
+        }
+      },
+      "rigProfile": null,
+      "revision": 9,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-12-02T06:21:17.481Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 2,
+          "savedAt": "2026-12-02T06:24:00.252Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 3,
+          "savedAt": "2026-12-02T06:24:09.101Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 4,
+          "savedAt": "2026-12-02T06:45:40.062Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 5,
+          "savedAt": "2026-12-02T13:01:15.490Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 6,
+          "savedAt": "2026-12-02T13:04:10.466Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          }
+        },
+        {
+          "versionNumber": 7,
+          "savedAt": "2026-12-02T13:42:22.476Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          },
+          "effectAnchors": {
+            "stun-stars": {
+              "x": 0.18,
+              "y": 0.14319941784005877
+            }
+          }
+        },
+        {
+          "versionNumber": 8,
+          "savedAt": "2026-12-02T13:44:31.011Z",
+          "id": "monster-3",
+          "type": "monster",
+          "name": "monster-3",
+          "filename": "monster-3.png",
+          "path": "/assets/monsters/monster-3-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 460,
+            "projectileHeight": 110,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "straight",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 0,
+            "projectileLaunchOffsetY": 0,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 1,
+              "loop": false
+            }
+          },
+          "stateAnimations": {},
+          "rigProfile": null,
+          "fxProfile": {
+            "version": 1,
+            "profile": {
+              "attack": {
+                "preset": "lob",
+                "role": "ranged"
+              },
+              "projectile": {
+                "source": "sheet",
+                "scale": 1,
+                "speed": 0.48,
+                "arc": 0.34,
+                "spin": 3,
+                "trail": {
+                  "enabled": true,
+                  "rate": 34,
+                  "color": "#ff9c32",
+                  "size": [
+                    0.025,
+                    0.06
+                  ],
+                  "life": [
+                    220,
+                    420
+                  ],
+                  "alpha": [
+                    0.72,
+                    0
+                  ]
+                },
+                "impact": {
+                  "enabled": true,
+                  "type": "puff",
+                  "count": 22,
+                  "color": "#ff9c32",
+                  "size": [
+                    0.04,
+                    0.11
+                  ],
+                  "life": [
+                    260,
+                    560
+                  ],
+                  "speed": 1
+                }
+              },
+              "projectileAttachment": {
+                "assetId": "fx-monster-explosive-shell",
+                "presetId": "explosive-shell",
+                "anchor": {
+                  "x": 0.9682539682539683,
+                  "y": 0.654166739327567
+                },
+                "scale": 1,
+                "effects": [
+                  "muzzle-flare",
+                  "explosion"
+                ],
+                "kind": "monsterProjectile"
+              }
+            },
+            "updatedAt": "2026-12-02T13:42:39.730Z"
+          },
+          "monsterProfile": {
+            "baseArchetype": "standard",
+            "hpMultiplier": 1,
+            "speedMultiplier": 1,
+            "damageMultiplier": 1,
+            "attackIntervalMultiplier": 1,
+            "widthScale": 1,
+            "heightScale": 1,
+            "spawnWeight": 0,
+            "firstWave": 1
+          },
+          "effects": [
+            "explosion"
+          ],
+          "effectAnchors": {
+            "stun-stars": {
+              "x": 0.18,
+              "y": 0.14319941784005877
+            }
+          }
+        }
+      ],
+      "activeTestSession": null,
+      "monsterProductionProfile": {
+        "version": 3,
+        "behavior": {
+          "version": 2,
+          "attacks": [
+            {
+              "id": "primary",
+              "label": "الهجوم الأساسي",
+              "kind": "melee",
+              "enabled": true,
+              "cooldownMs": 1800,
+              "damageMultiplier": 1,
+              "projectile": null
+            }
+          ],
+          "events": {}
+        },
+        "lifecycle": {
+          "version": 1,
+          "stage": "ready-to-test",
+          "stageChangedAt": null,
+          "testRecord": null,
+          "migratedFromLegacy": true
+        },
+        "configHash": "0d99da85aaedf0",
+        "activeTestSession": {
+          "id": "a1d69db6-a0f4-434c-8527-771737b8dea0",
+          "configHash": "0d99da85aaedf0",
+          "startedAt": "2026-12-02T18:08:28.728Z",
+          "observedScenarios": [
+            "walk",
+            "jump",
+            "hurt",
+            "status-stun-stars",
+            "death"
+          ]
+        }
+      },
+      "monsterBehavior": {
+        "version": 2,
+        "attacks": [
+          {
+            "id": "primary",
+            "label": "الهجوم الأساسي",
+            "kind": "melee",
+            "enabled": true,
+            "cooldownMs": 1800,
+            "damageMultiplier": 1,
+            "projectile": null
+          }
+        ],
+        "events": {}
+      },
+      "effectAnchors": {
+        "stun-stars": {
+          "x": 0.18,
+          "y": 0.14319941784005877
+        }
+      },
+      "fxProfile": {
+        "version": 1,
+        "profile": {
+          "attack": {
+            "preset": "lob",
+            "role": "ranged"
+          },
+          "projectile": {
+            "source": "sheet",
+            "scale": 1,
+            "speed": 0.48,
+            "arc": 0.34,
+            "spin": 3,
+            "trail": {
+              "enabled": true,
+              "rate": 34,
+              "color": "#ff9c32",
+              "size": [
+                0.025,
+                0.06
+              ],
+              "life": [
+                220,
+                420
+              ],
+              "alpha": [
+                0.72,
+                0
+              ]
+            },
+            "impact": {
+              "enabled": true,
+              "type": "puff",
+              "count": 22,
+              "color": "#ff9c32",
+              "size": [
+                0.04,
+                0.11
+              ],
+              "life": [
+                260,
+                560
+              ],
+              "speed": 1
+            }
+          },
+          "projectileAttachment": {
+            "assetId": "fx-monster-explosive-shell",
+            "presetId": "explosive-shell",
+            "anchor": {
+              "x": 0.9682539682539683,
+              "y": 0.654166739327567
+            },
+            "scale": 1,
+            "effects": [
+              "muzzle-flare",
+              "explosion"
+            ],
+            "kind": "monsterProjectile"
+          }
+        },
+        "updatedAt": "2026-12-02T13:42:39.730Z"
+      },
+      "effects": [
+        "explosion"
+      ],
+      "monsterStatusEffects": {
+        "version": 1,
+        "effects": {
+          "electric": {
+            "enabled": true,
+            "visualEffectId": "electric-shock",
+            "stateId": "electric-shock",
+            "durationMs": 1800,
+            "damagePerSecond": 8,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 100,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "chill": {
+            "enabled": true,
+            "visualEffectId": "freeze",
+            "stateId": "freeze",
+            "durationMs": 4000,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0.5,
+            "attackMultiplier": 0.5,
+            "priority": 70,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "freeze": {
+            "enabled": true,
+            "visualEffectId": "freeze",
+            "stateId": "freeze",
+            "durationMs": 2500,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 120,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "burn": {
+            "enabled": true,
+            "visualEffectId": "burn",
+            "stateId": "burn",
+            "durationMs": 3500,
+            "damagePerSecond": 12,
+            "movementMultiplier": 1.4,
+            "attackMultiplier": 1,
+            "priority": 45,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "poison": {
+            "enabled": true,
+            "visualEffectId": "poison",
+            "stateId": "poison",
+            "durationMs": 5000,
+            "damagePerSecond": 5,
+            "movementMultiplier": 0.8,
+            "attackMultiplier": 1,
+            "priority": 40,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "fume": {
+            "enabled": true,
+            "visualEffectId": "smoke-puff",
+            "stateId": "poison",
+            "durationMs": 2500,
+            "damagePerSecond": 6,
+            "movementMultiplier": 0.9,
+            "attackMultiplier": 0.6,
+            "priority": 50,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "butter": {
+            "enabled": true,
+            "visualEffectId": "stun-stars",
+            "stateId": "stun-stars",
+            "durationMs": 4000,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 95,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "sap": {
+            "enabled": true,
+            "visualEffectId": "leaf-burst",
+            "stateId": "sap",
+            "durationMs": 5000,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0.3,
+            "attackMultiplier": 0.6,
+            "priority": 35,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "hypno": {
+            "enabled": true,
+            "visualEffectId": "magic-sparkle",
+            "stateId": "hypno",
+            "durationMs": 8000,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 30,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "shrink": {
+            "enabled": true,
+            "visualEffectId": "magic-sparkle",
+            "stateId": "shrink",
+            "durationMs": 5000,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 0.5,
+            "priority": 25,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "knock": {
+            "enabled": true,
+            "visualEffectId": "recoil-pop",
+            "stateId": "knock",
+            "durationMs": 700,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 20,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "splash": {
+            "enabled": true,
+            "visualEffectId": "juice-splat",
+            "stateId": "splash",
+            "durationMs": 900,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 20,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "explode": {
+            "enabled": true,
+            "visualEffectId": "explosion",
+            "stateId": "explosion",
+            "durationMs": 2200,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 80,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "squash": {
+            "enabled": true,
+            "visualEffectId": "heavy-smash",
+            "stateId": "squash",
+            "durationMs": 1100,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 30,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "mine": {
+            "enabled": true,
+            "visualEffectId": "dirt-pop",
+            "stateId": "mine",
+            "durationMs": 1100,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 30,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "chomp": {
+            "enabled": true,
+            "visualEffectId": "chew-crumbs",
+            "stateId": "chomp",
+            "durationMs": 2500,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 110,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "blow": {
+            "enabled": true,
+            "visualEffectId": "speed-dust",
+            "stateId": "blow",
+            "durationMs": 1400,
+            "damagePerSecond": 0,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 60,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "magnet": {
+            "enabled": true,
+            "visualEffectId": "charge-glow",
+            "stateId": "magnet",
+            "durationMs": 1500,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0.7,
+            "attackMultiplier": 1,
+            "priority": 25,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "spikes": {
+            "enabled": true,
+            "visualEffectId": "slash",
+            "stateId": "spikes",
+            "durationMs": 2500,
+            "damagePerSecond": 15,
+            "movementMultiplier": 0.8,
+            "attackMultiplier": 1,
+            "priority": 35,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "stun": {
+            "enabled": true,
+            "visualEffectId": "stun-stars",
+            "stateId": "stun-stars",
+            "durationMs": 2000,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 90,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "laser": {
+            "enabled": true,
+            "visualEffectId": "lightning-strike",
+            "stateId": "laser",
+            "durationMs": 700,
+            "damagePerSecond": 60,
+            "movementMultiplier": 1,
+            "attackMultiplier": 1,
+            "priority": 30,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "plasma": {
+            "enabled": true,
+            "visualEffectId": "charge-glow",
+            "stateId": "plasma",
+            "durationMs": 1600,
+            "damagePerSecond": 6,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 85,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          },
+          "tangle": {
+            "enabled": true,
+            "visualEffectId": "leaf-burst",
+            "stateId": "tangle",
+            "durationMs": 2500,
+            "damagePerSecond": 0,
+            "movementMultiplier": 0,
+            "attackMultiplier": 0,
+            "priority": 100,
+            "visual": {
+              "intensity": 1,
+              "scale": 1,
+              "speed": 1,
+              "durationMs": 0,
+              "alpha": 1,
+              "offsetX": 0,
+              "offsetY": 0,
+              "rotation": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "fx-monster-explosive-shell",
+      "type": "monsterProjectile",
+      "name": "قذيفة متفجرة",
+      "filename": "fx-monster-explosive-shell.png",
+      "path": "/assets/projectiles/monsters/fx-monster-explosive-shell-3b7b41eddc908380cffb80ffb0d8b2bbef3f6b72db1261af0903709636f86a42.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": false,
+      "status": "draft",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-02T13:42:39.460Z",
+      "updatedAt": "2026-12-02T13:42:39.460Z",
+      "flipX": false,
+      "revision": 1,
+      "versions": []
+    },
+    {
+      "id": "monster-1-p-body",
+      "type": "item",
+      "name": "body",
+      "filename": "monster-1-p-body.png",
+      "path": "/assets/items/monster-1-p-body-d5b9b2cf1118a786f8224bb24607dc680802b4f828778de160f840ba88c20089.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": false,
+      "status": "draft",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-02T14:01:28.018Z",
+      "updatedAt": "2026-12-02T14:01:28.018Z",
+      "flipX": false,
+      "revision": 1,
+      "versions": []
+    },
+    {
+      "id": "monster-1-p-body-2",
+      "type": "item",
+      "name": "body",
+      "filename": "monster-1-p-body-2.png",
+      "path": "/assets/items/monster-1-p-body-2-d5b9b2cf1118a786f8224bb24607dc680802b4f828778de160f840ba88c20089.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": false,
+      "status": "draft",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-02T14:07:07.202Z",
+      "updatedAt": "2026-12-02T14:07:07.202Z",
+      "flipX": false,
+      "revision": 1,
+      "versions": []
+    },
+    {
+      "id": "monster-1-p-body-3",
+      "type": "item",
+      "name": "body",
+      "filename": "monster-1-p-body-3.png",
+      "path": "/assets/items/monster-1-p-body-3-d5b9b2cf1118a786f8224bb24607dc680802b4f828778de160f840ba88c20089.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": false,
+      "status": "draft",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-02T14:08:33.637Z",
+      "updatedAt": "2026-12-02T14:08:33.637Z",
+      "flipX": false,
+      "revision": 1,
+      "versions": []
+    },
+    {
+      "id": "monster-1-p-body-4",
+      "type": "item",
+      "name": "body",
+      "filename": "monster-1-p-body-4.png",
+      "path": "/assets/items/monster-1-p-body-4-d5b9b2cf1118a786f8224bb24607dc680802b4f828778de160f840ba88c20089.png",
+      "rows": 1,
+      "columns": 1,
+      "frameCount": 1,
+      "spriteSheet": false,
+      "status": "draft",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": null,
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-12-02T14:14:23.752Z",
+      "updatedAt": "2026-12-02T14:14:23.752Z",
+      "flipX": false,
+      "revision": 1,
+      "versions": []
+    }
+  ],
+  "deletedAssetIds": [
+    {
+      "id": "monster-2-level-1",
+      "type": "monster",
+      "path": "/assets/monsters/monster-2-level-1-f51353d595d781209ac127c1e114da26ae5d2b8f8823fe7c03b71ed2219a4845.png",
+      "filename": "monster-2-level-1.png",
+      "deletedAt": "2026-12-01T00:55:10.346Z"
+    },
+    {
+      "id": "fx-monster-incendiary-shell",
+      "type": "monsterProjectile",
+      "path": "/assets/projectiles/monsters/fx-monster-incendiary-shell-c1e5f49abbe984436677572e80661e08cb111b68e9a3250b102e186acb0b51db.png",
+      "filename": "fx-monster-incendiary-shell.png",
+      "deletedAt": "2026-12-01T00:55:24.958Z"
+    },
+    {
+      "id": "monster-2-walk-level-1",
+      "type": "plant",
+      "path": "/assets/plants/monster-2-walk-level-1-6859f3c19d530902226a9de683b62d4c8a689becab4ac5b280ee17c04833bdc2.png",
+      "filename": "monster-2-walk-level-1.png",
+      "deletedAt": "2026-12-01T03:47:38.442Z"
+    },
+    {
+      "id": "monster-4",
+      "type": "monster",
+      "path": "/assets/monsters/monster-4-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+      "filename": "monster-4.png",
+      "deletedAt": "2026-12-02T06:05:52.248Z"
+    }
+  ]
+}
