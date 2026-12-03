@@ -2118,7 +2118,7 @@ export default class BattleScene extends Scene {
         if (stage === 1 && this.textures.exists("phase-one-emblem")) {
           content.add(this.add.image(x - 105, 65 + row * 100, "phase-one-emblem").setDisplaySize(90, 58));
         } else {
-          content.add(this.add.text(x - 105, 65 + row * 100, unlocked ? "I" : "🔒", { fontSize: "30px", color: "#ffffff", stroke: "#17213d", strokeThickness: 3 }).setOrigin(0.5));
+          content.add(this.add.text(x - 105, 65 + row * 100, unlocked ? "I" : "🔒", { fontSize: "30px", color: "#ffffff", stroke: "#17442d", strokeThickness: 3 }).setOrigin(0.5));
         }
         content.add(this.add.text(x + 35, 18 + row * 82, locale === "ar" ? "المرحلة " + stage : "STAGE " + stage, { fontSize: "17px", color: "#f2fff1", fontStyle: "bold", stroke: "#17442d", strokeThickness: 1 }).setOrigin(0.5));
         content.add(this.add.text(x + 35, 48 + row * 82, unlocked ? (locale === "ar" ? "متاحة للعب" : "AVAILABLE") : (locale === "ar" ? "مغلقة — تحتاج مفتاحاً" : "LOCKED · KEY REQUIRED"), { fontSize: "12px", color: "#eaffeb", fontStyle: "bold", stroke: "#17442d", strokeThickness: 1 }).setOrigin(0.5));
@@ -6094,42 +6094,95 @@ export default class BattleScene extends Scene {
       this.playVictoryMusic();
       return;
     }
-    this.add.rectangle(560, 355, 660, 370, 0x8b65e8, 0.18)
-      .setStrokeStyle(1.5, 0xffffff, 0.46).setDepth(61);
-    this.add.rectangle(560, 355, 640, 350, 0x315b91, 0.70)
-      .setStrokeStyle(1, 0xffffff, 0.72).setDepth(61);
-    this.add.rectangle(560, 355, 620, 330, 0x35bceb, 0.09)
-      .setStrokeStyle(1, 0xa7e84f, 0.28).setDepth(61);
+    this.stopBackgroundMusic();
 
-    const title = this.add.text(560, 255, translate("FARM LOST", locale), {
-      fontFamily: "Arial", fontSize: "68px", color: "#ffffff", fontStyle: "bold",
-      stroke: "#8b65e8", strokeThickness: 10, shadow: { offsetX: 0, offsetY: 5, color: "#000000", blur: 12, fill: true }
-    }).setOrigin(0.5).setScale(0.18).setDepth(62);
-    this.tweens.add({
-      targets: title,
-      scale: 1.18,
-      duration: 420,
-      ease: "Back.easeOut",
-      yoyo: true,
-      repeat: 2,
-      hold: 130,
-      onComplete: () => title.setScale(1.18)
+    // Defeat shares the layered farm-green glass panel used by victory,
+    // with restrained amber accents to communicate the setback.
+    this.add.rectangle(560, 350, 806, 536, 0x123d29, 0.34)
+      .setStrokeStyle(1, 0xffe6d6, 0.32).setDepth(61);
+    this.add.rectangle(560, 350, 790, 520, 0x214f38, 0.84)
+      .setStrokeStyle(1.5, 0xf2fff1, 0.72).setDepth(61);
+    this.add.rectangle(560, 350, 770, 500, 0x79c98c, 0.12)
+      .setStrokeStyle(1, 0xffffff, 0.28).setDepth(61);
+    this.add.rectangle(560, 350, 748, 478, 0xb6edbc, 0.08)
+      .setStrokeStyle(1, 0xd7f8d9, 0.20).setDepth(61);
+    this.add.rectangle(560, 96, 690, 5, 0xffc28b, 0.56).setDepth(62);
+
+    const warningAccents = [
+      [205, 150, 0xffb477], [915, 150, 0xffb477],
+      [245, 520, 0xe9d18a], [875, 520, 0xe9d18a],
+      [315, 185, 0x9fe0a2], [805, 185, 0x9fe0a2]
+    ];
+    warningAccents.forEach(([x, y, color]) => {
+      this.add.star(x, y, 5, 4, 10, color, 0.82).setDepth(63);
     });
+
+    const title = this.add.text(560, 218, translate("FARM LOST", locale), {
+      fontFamily: "Arial", fontSize: locale === "ar" ? "52px" : "58px",
+      color: "#fff8ef", fontStyle: "bold", stroke: "#713e2c", strokeThickness: 7,
+      shadow: { offsetX: 0, offsetY: 4, color: "#102b1d", blur: 10, fill: true }
+    }).setOrigin(0.5).setScale(0.18).setDepth(64);
+    this.tweens.add({
+      targets: title, scale: 1.06, duration: 460,
+      ease: "Back.easeOut", yoyo: true, repeat: 1, hold: 100,
+      onComplete: () => title.setScale(1.06)
+    });
+
+    this.add.text(560, 270, locale === "ar"
+      ? "وصلت الوحوش إلى خط المزرعة الأخير"
+      : "THE MONSTERS REACHED THE FARM", {
+      fontFamily: "Arial", fontSize: locale === "ar" ? "20px" : "19px",
+      color: "#f2fff1", fontStyle: "bold", stroke: "#17442d", strokeThickness: 3
+    }).setOrigin(0.5).setDepth(64);
 
     const elapsedSeconds = Math.floor(this.elapsedBattleMs / 1000);
     const minutes = Math.floor(elapsedSeconds / 60);
     const seconds = String(elapsedSeconds % 60).padStart(2, "0");
-    const summary = locale === "ar"
-      ? ["وصلت إلى الموجة " + Math.min(this.wave, this.totalWaves) + " من " + this.totalWaves, "الوحوش المهزومة: " + this.totalDefeatedMonsters, "النباتات المزروعة: " + this.totalPlantsPlanted, "الطاقة المجموعة: " + this.energyCollected, "العملات: " + this.coins, "مدة الصمود: " + minutes + ":" + seconds].join("\n")
-      : ["Reached wave " + Math.min(this.wave, this.totalWaves) + " of " + this.totalWaves, this.totalDefeatedMonsters + " monsters defeated", this.totalPlantsPlanted + " plants planted", "Energy collected: " + this.energyCollected, "Coins: " + this.coins, "Time survived: " + minutes + ":" + seconds].join("\n");
-    this.add.text(560, 355, summary, {
-      fontFamily: "Arial", fontSize: "18px", color: "#ffffff",
-      align: "center", lineSpacing: 7, fontStyle: "bold"
-    }).setOrigin(0.5).setDepth(62);
+    const reachedWave = Math.min(this.wave, this.totalWaves);
+    this.add.rectangle(560, 314, 390, 34, 0x713e2c, 0.42)
+      .setStrokeStyle(1, 0xffd5b5, 0.54).setDepth(63);
+    this.add.text(560, 314, locale === "ar"
+      ? "نهاية المحاولة · وصلت إلى الموجة " + reachedWave + " من " + this.totalWaves
+      : "RUN ENDED · WAVE " + reachedWave + " OF " + this.totalWaves, {
+      fontFamily: "Arial", fontSize: locale === "ar" ? "15px" : "14px",
+      color: "#fff0d9", fontStyle: "bold", stroke: "#4b3427", strokeThickness: 2
+    }).setOrigin(0.5).setDepth(64);
 
-    this.stopBackgroundMusic();
-    this.createGameOverButton(455, 465, "RETRY", 0x42c96b, () => this.scene.restart());
-    this.createGameOverButton(665, 465, "HOME", 0xff7185, () => {
+    const defeatStats = locale === "ar"
+      ? [
+          ["الوحوش المهزومة", String(this.totalDefeatedMonsters)],
+          ["النباتات المزروعة", String(this.totalPlantsPlanted)],
+          ["الطاقة المجموعة", String(this.energyCollected)],
+          ["العملات", String(this.coins)],
+          ["مدة الصمود", minutes + ":" + seconds],
+          ["الموجة", reachedWave + " / " + this.totalWaves]
+        ]
+      : [
+          ["MONSTERS DEFEATED", String(this.totalDefeatedMonsters)],
+          ["PLANTS GROWN", String(this.totalPlantsPlanted)],
+          ["ENERGY COLLECTED", String(this.energyCollected)],
+          ["COINS", String(this.coins)],
+          ["TIME SURVIVED", minutes + ":" + seconds],
+          ["WAVE REACHED", reachedWave + " / " + this.totalWaves]
+        ];
+    const defeatCardColors = [0x286b43, 0x347e50, 0x3e8758];
+    defeatStats.forEach(([label, value], index) => {
+      const column = index % 2;
+      const row = Math.floor(index / 2);
+      const x = column === 0 ? 390 : 730;
+      const y = 372 + row * 43;
+      this.add.rectangle(x, y, 326, 35, defeatCardColors[index % defeatCardColors.length], 0.48)
+        .setStrokeStyle(1, 0xeaffeb, 0.48).setDepth(63);
+      this.add.text(x, y, label + "  ·  " + value, {
+        fontFamily: "Arial", fontSize: locale === "ar" ? "13px" : "14px",
+        color: "#f2fff1", fontStyle: "bold", align: "center",
+        stroke: "#17442d", strokeThickness: 2,
+        wordWrap: { width: 306, useAdvancedWrap: true }
+      }).setOrigin(0.5).setDepth(64);
+    });
+
+    this.createGameOverButton(445, 535, "RETRY", 0x347e50, () => this.scene.restart());
+    this.createGameOverButton(675, 535, "HOME", 0x8caa57, () => {
       if (typeof window !== "undefined") window.location.assign("/");
     });
     this.playDefeatMusic();
@@ -6138,18 +6191,18 @@ export default class BattleScene extends Scene {
   createGameOverButton(x, y, label, color, action) {
     const button = this.add.container(x, y).setDepth(63);
     const glow = this.add.rectangle(0, 1, 194, 62, 0xffffff, 0.10);
-    const background = this.add.rectangle(0, 0, 190, 58, 0xdaf3ff, 0.22)
-      .setStrokeStyle(1, 0xffffff, 0.82)
+    const background = this.add.rectangle(0, 0, 190, 58, 0xb6edbc, 0.18)
+      .setStrokeStyle(1, 0xeaffeb, 0.82)
       .setInteractive({ useHandCursor: true });
-    const inset = this.add.rectangle(0, 0, 180, 48, color, 0.62).setStrokeStyle(1, 0xffffff, 0.68);
+    const inset = this.add.rectangle(0, 0, 180, 48, color, 0.62).setStrokeStyle(1, 0xeaffeb, 0.68);
     const locale = typeof window !== "undefined" ? window.localStorage.getItem("farmVsMonsters.language") || "ar" : "ar";
     const text = this.add.text(0, 0, translate(label, locale), {
       fontFamily: "Arial", fontSize: "16px", color: "#ffffff", fontStyle: "bold",
-      stroke: "#17213d", strokeThickness: 3
+      stroke: "#17442d", strokeThickness: 3
     }).setOrigin(0.5);
     button.add([glow, background, inset, text]);
-    background.on("pointerover", () => { background.setScale(1.05).setFillStyle(0x35bceb, 0.34); inset.setAlpha(0.82); });
-    background.on("pointerout", () => { background.setScale(1).setFillStyle(0xdaf3ff, 0.22); inset.setAlpha(0.62); });
+    background.on("pointerover", () => { background.setScale(1.05).setFillStyle(0x9fe0a2, 0.34); inset.setAlpha(0.82); });
+    background.on("pointerout", () => { background.setScale(1).setFillStyle(0xb6edbc, 0.18); inset.setAlpha(0.62); });
     background.on("pointerdown", action);
     return button;
   }
