@@ -64,9 +64,10 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   for (const [state, eventId] of statusScenarios) {
     if (stateEnabled(state) && (configured(eventId) || hasMotionOverride(state))) required.push(eventId);
   }
-  for (const binding of Object.values(config.monsterStatusEffects?.effects || {})) {
-    if (binding?.enabled === true && binding.durationMs > 0 && typeof binding.stateId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(binding.stateId)) {
-      required.push("status-" + binding.stateId);
+  for (const [effectId, binding] of Object.entries(config.monsterStatusEffects?.effects || {})) {
+    if (binding?.enabled === true && typeof effectId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(effectId) &&
+      typeof binding.stateId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(binding.stateId)) {
+      required.push("status-effect-" + effectId);
     }
   }
   required.push("death");
