@@ -91,6 +91,7 @@ export async function POST(req){
  if(!canWriteStudioStorage())return NextResponse.json({error:"مزامنة المرحلة إلى فرع Studio متاحة من بيئة التطوير المحلية فقط."},{status:403});
  const stageConfigPath=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
  let previousStageConfigRaw=null;
+ let sourceSynced=false;
  try{
   const body=await req.json();
   const stageId=String(Math.max(1,Math.min(100,Math.floor(Number(body.stage)||1))));
@@ -124,6 +125,7 @@ export async function POST(req){
   const result=await execFileAsync(process.execPath,["scripts/sync-studio-source-assets.mjs"],{
    cwd:process.cwd(),windowsHide:true,maxBuffer:10*1024*1024
   });
+  sourceSynced=true;
   const source=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/commits/"+encodeURIComponent(SOURCE_BRANCH));
   await github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/dispatches",{
    method:"POST",
@@ -139,7 +141,7 @@ export async function POST(req){
    details:String(result.stdout||"").trim()
   },{status:202});
  }catch(error){
-  if(previousStageConfigRaw!==null){
+  if(!sourceSynced&&previousStageConfigRaw!==null){
    try{await atomicWriteFile(stageConfigPath,previousStageConfigRaw);}catch(rollbackError){console.error("[stage-release] Failed to restore local stage configuration after sync error.",rollbackError);}
   }
   if(error?.status===409||error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"تعذر مزامنة المرحلة بسبب تعارض أو فشل Git. لم يتم التحقق من النشر.",code:"STAGE_SYNC_CONFLICT"},{status:409});

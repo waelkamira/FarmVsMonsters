@@ -100,16 +100,17 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
 test("stage persistence UI reports pending, saved, synced and stale-save states",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/Pending local save · Not yet persisted/);
+ assert.match(manager,/Save failed · Local draft preserved/);
  assert.match(manager,/Saved locally · Remote sync not confirmed/);
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
- assert.match(manager,/Save failed · Changes were not persisted/);
  assert.match(manager,/attempt<2/);
  assert.match(manager,/response\.status===409/);
  assert.match(manager,/await load\(\)/);
+ assert.match(manager,/storage==="github"\?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"/);
 });
 
 test("stage source sync rolls back local publication after a failed remote synchronization",()=>{
@@ -264,8 +265,9 @@ test("stage config development storage ignores GitHub environment settings",()=>
  const api=read("app/api/studio/stage-encounters/route.js");
  assert.match(api,/function getStorageDriver\(\)/);
  assert.match(api,/return getStudioStorageDriver\(\)/);
- assert.match(api,/if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
- assert.equal((api.match(/const driver=getStorageDriver\(\);/g)||[]).length,2);
+ assert.match(api,/const driver=getStorageDriver\(\)/);
+ assert.match(api,/if\(driver==="github"\)/);
+ assert.match(api,/writeStageEncounterGitHub/);
 });
 
 test("stage selection visibly marks locked plants instead of presenting every card as unlocked",()=>{
@@ -277,9 +279,10 @@ test("stage selection visibly marks locked plants instead of presenting every ca
 
 test("production stage config cannot silently fall back to the stale local campaign defaults",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
+ const store=read("game/studio/stageEncounterGitHubStore.mjs");
  assert.match(api,/return getStudioStorageDriver\(\)/);
- assert.match(api,/if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
- assert.match(api,/const releaseBranch=\(\)=>process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
+ assert.match(store,/Stage configuration not found on the Studio source branch/);
+ assert.match(api,/Synced to Studio source branch/);
 });
 
 test("stage seed selection blocks battle start when authoritative stage settings fail to load",()=>{
