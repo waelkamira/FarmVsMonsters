@@ -120,6 +120,17 @@ test("status-effect settings participate in the monster production configuration
   );
 });
 
+
+test("status overlays start at the target sprite scale before the first update tick", async () => {
+  const engine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
+  const overlayStart = engine.indexOf("e.ov=(col,bl='ADD')");
+  const overlayEnd = engine.indexOf(";this.f.add(o)", overlayStart);
+  assert.ok(overlayStart >= 0 && overlayEnd > overlayStart);
+  const overlay = engine.slice(overlayStart, overlayEnd);
+  assert.match(overlay, /setScale\\(sp\\.scaleX,sp\\.scaleY\\)/, "the silhouette overlay must never render once at native texture size");
+  assert.match(overlay, /setFlipX\\(sp\\.flipX\\)/, "the overlay must match the monster facing immediately");
+});
+
 test("burn status does not create an oversized full-frame glow behind the monster", async () => {
   const engine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
   const burnStart = engine.indexOf("burn:{");
