@@ -1023,3 +1023,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Result: 177/177 gameplay tests passed; ESLint completed with 0 errors and 14 existing warnings; Next.js production build compiled successfully and generated all 18 static pages.
 - The branch's Vercel status still reports build-rate-limit. This is a hosting quota status, separate from the successful GitHub Actions production build.
 - Chrome playback and pause/resume audio behavior remain unverified in a live browser and are not claimed as complete.
+
+
+## 2026-12-03 — Audio context resume deduplication
+- Audited the shared battle/pause audio preference flow on `development/phase-one-consistency-2026-11`.
+- Updated `BattleScene.resumeGameAudio()` to invoke Web Audio `resume()` synchronously from the initiating user gesture, while sharing one in-flight promise across repeated slider events/clicks.
+- The completion handler starts music only if the context is running, the scene has not shut down, and music remains enabled; failed resumes are swallowed as before and the in-flight lock is always released.
+- Added a regression assertion for deduplication, synchronous invocation, shutdown protection, and lock cleanup.
+- Verification status: source-level regression test added; full npm tests, ESLint, production build, and browser playback require the next GitHub Actions run. No claim of browser audio playback validation is made.
