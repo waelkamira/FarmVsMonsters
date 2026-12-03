@@ -271,18 +271,26 @@ freeze:{n:'التجمد التراكمي (5 ضربات)',pl:'Snow Pea / Iceberg 
       [[5,.5,0x2a6fb0],[2,1,0xffffff]].forEach(([w,al,col])=>{g.lineStyle(w,col,al).beginPath();c2.forEach((q,j)=>{const [x,y]=f.pt([q]);j?g.lineTo(x,y):g.moveTo(x,y);});g.strokePath();});});}};
   e.hit();}},
 burn:{n:'الحرق (لهب حقيقي)',pl:'Fire Pea / Torchwood — جذع النار',
- d:'ألسنة لهب متعددة الطبقات (حواف حمراء، قلب أصفر أبيض، ألسنة تتصاعد من الحواف) مع جمر ودخان أسود وتوهج يضيء المحيط، ويتفحم الوحش تدريجيا ويركض مذعورا. size لحجم النار.',
+ d:'لهب متعدد الطبقات يتفحم معه الوحش تدريجيا؛ في المرحلة الأخيرة ينطفئ اللهب ويتحول الجسم إلى فحم ورماد متطاير.',
  p:{dur:3500,speed:1.4,dps:12,dmg:25,size:1,tint:0x2a1d16,tintMs:2500},pr:{c:0xff7a1a,sz:.7,spd:650},img:[],
- on(e,f,p){const s=f.s,sp=f.sp,k=f.W*f.S/330*p.size,o=e.ov(0xff6a00);
-  e.tk=(t,dt,m)=>{const fl=.5+.5*Math.sin(t/55)*Math.sin(t/37);o.setAlpha(.12+.2*fl);m.dx+=Math.sin(t/35)*2;m.rot+=Math.sin(t/50)*1.5;};
+ on(e,f,p){const s=f.s,sp=f.sp,k=f.W*f.S/330*p.size,o=e.ov(0xff6a00),ash=e.ov(0x514b43,'NORMAL').setAlpha(0);
   const top=f.pts.filter(q=>q[1]<-f.H*.1),low=f.pts.filter(q=>q[1]>0);
-  e.em('pvz_glow',{lifespan:{min:900,max:1300},speedY:{min:-55*k,max:-25*k},speedX:{min:-8*k,max:8*k},scale:{start:.12*k,end:.38*k},alpha:{start:.2,end:0},frequency:180,tint:0x665b50},top);   // دخان خفيف محدود الحجم
-  e.em('pvz_flame',{lifespan:{min:700,max:1100},blendMode:'ADD',speedY:{min:-60*k,max:-130*k},speedX:{min:-22,max:22},scaleX:{start:.55*k,end:.08*k},scaleY:{start:1.1*k,end:.25*k},
+  const smoke=e.em('pvz_glow',{lifespan:{min:900,max:1300},speedY:{min:-55*k,max:-25*k},speedX:{min:-8*k,max:8*k},scale:{start:.12*k,end:.38*k},alpha:{start:.2,end:0},frequency:180,tint:0x665b50},top);
+  const flames=e.em('pvz_flame',{lifespan:{min:700,max:1100},blendMode:'ADD',speedY:{min:-60*k,max:-130*k},speedX:{min:-22,max:22},scaleX:{start:.55*k,end:.08*k},scaleY:{start:1.1*k,end:.25*k},
     alpha:{start:.85,end:0},color:[0xffd27a,0xff8a1a,0xe02a00,0x400800],colorEase:'quad.out',rotate:{min:-10,max:10},frequency:20,quantity:2});          // جسم اللهب
-  e.em('pvz_flame',{lifespan:{min:350,max:600},blendMode:'ADD',speedY:{min:-40*k,max:-90*k},scaleX:{start:.3*k,end:.05*k},scaleY:{start:.7*k,end:.15*k},alpha:{start:1,end:0},tint:0xfff2b0,frequency:30},low);   // القلب الأبيض الأصفر
-  e.em('pvz_flame',{lifespan:{min:900,max:1400},blendMode:'ADD',speedY:{min:-110*k,max:-190*k},speedX:{min:-30,max:30},scaleX:{start:.45*k,end:.05*k},scaleY:{start:1.5*k,end:.2*k},
+  const core=e.em('pvz_flame',{lifespan:{min:350,max:600},blendMode:'ADD',speedY:{min:-40*k,max:-90*k},scaleX:{start:.3*k,end:.05*k},scaleY:{start:.7*k,end:.15*k},alpha:{start:1,end:0},tint:0xfff2b0,frequency:30},low);
+  const tongues=e.em('pvz_flame',{lifespan:{min:900,max:1400},blendMode:'ADD',speedY:{min:-110*k,max:-190*k},speedX:{min:-30,max:30},scaleX:{start:.45*k,end:.05*k},scaleY:{start:1.5*k,end:.2*k},
     alpha:{start:.8,end:0},color:[0xffb21c,0xff4a00,0x300600],colorEase:'quad.out',frequency:55},f.edge);                                                    // ألسنة الحواف
-  e.em('pvz_spark',{lifespan:{min:1200,max:2200},speedX:{min:-50,max:50},speedY:{min:-200*k,max:-70*k},scale:{start:.7,end:0},color:[0xffe08a,0xff7a1a],blendMode:'ADD',frequency:60});}},   // جمر
+  const embers=e.em('pvz_spark',{lifespan:{min:1200,max:2200},speedX:{min:-50,max:50},speedY:{min:-200*k,max:-70*k},scale:{start:.7*k,end:0},color:[0xffe08a,0xff7a1a],blendMode:'ADD',frequency:60}); // جمر
+  let ashStarted=false;
+  e.tk=(t,dt,m)=>{const elapsed=t-e.t0,phase=Math.max(0,Math.min(1,(elapsed-1700)/800)),fl=.5+.5*Math.sin(t/55)*Math.sin(t/37);
+   o.setAlpha((.12+.2*fl)*(1-phase));ash.setAlpha(.82*phase);
+   if(elapsed>=1700&&!ashStarted){ashStarted=true;[smoke,flames,core,tongues,embers].forEach(emitter=>emitter.stop?.());p.tint=0x625d55;p.tintMs=1;
+    e.em('pvz_glow',{lifespan:{min:650,max:1000},speedY:{min:-24*k,max:-10*k},speedX:{min:-7*k,max:7*k},scale:{start:.08*k,end:.24*k},alpha:{start:.18,end:0},frequency:90,tint:[0x77736b,0x514d46]},top);
+    e.em('pvz_spark',{lifespan:{min:650,max:1050},speedX:{min:-28*k,max:28*k},speedY:{min:-85*k,max:-24*k},scale:{start:.16*k,end:0},alpha:{start:.7,end:0},frequency:45,tint:[0xaaa49a,0x706b63,0x45413c]},f.edge);
+   }
+   m.dx+=Math.sin(t/35)*2*(1-phase);m.rot+=Math.sin(t/50)*1.5*(1-phase);
+  };}},
 poison:{n:'التسمم',pl:'Toadstool / Poison Mushroom — الفطر السام',
  d:'يتحول الوحش للأخضر وتخرج منه فقاعات سامة وينتفخ ويتقلص، مع ضرر مستمر وإبطاء خفيف.',
  p:{dur:5000,speed:.8,dps:5,dmg:10,tint:0x8dff6a},pr:{c:0x66ff33,sz:.5,spd:600,type:'lob'},img:[],

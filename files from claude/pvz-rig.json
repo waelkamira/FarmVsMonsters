@@ -512,7 +512,7 @@
      "property": "turnsPerCycle",
      "curve": {
       "fn": "const",
-      "value": 3
+      "value": 6
      }
     },
     {

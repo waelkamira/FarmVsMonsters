@@ -36,6 +36,11 @@ test("M003 package validates and preserves external ID plus reviewed state list"
   assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
 });
 
+test("M003 drill rotation is doubled in the committed package", () => {
+  const track = rig.animations.walk.tracks.find((item) => item.target === "drill" && item.property === "turnsPerCycle");
+  assert.equal(track.curve.value, 6);
+});
+
 test("M003 adapter produces cutout, wheel and helical drill descriptors", () => {
   const result = createCutoutRigDefinition(rig, "walk", definition);
   assert.equal(result.parts.filter((part) => part.type === "wheel").length, 2);
