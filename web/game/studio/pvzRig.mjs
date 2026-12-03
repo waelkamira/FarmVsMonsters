@@ -132,7 +132,7 @@ function make(scene,key,img,def){
       if(disposed)return;
       // Destroy the display object while its Scene is still alive; Scene shutdown
       // runs this hook before Phaser tears down the DisplayList.
-      if(sprite.active)sprite.destroy();
+      if(sprite.scene)sprite.destroy();
       cleanup();
     },
     refresh(){if(disposed||!scene.sys?.isActive())return;tex.context.clearRect(0,0,rig.cv.width,rig.cv.height);tex.context.drawImage(rig.cv,0,0);tex.refresh();
