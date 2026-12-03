@@ -118,7 +118,7 @@ class Fx{
     e.gfx=()=>e.add(s.add.graphics().setPosition(this.visualOffset.x||0,this.visualOffset.y||0).setDepth(sp.depth+3));
     e.em=(tex,c,pts=this.pts)=>{const shifted=pts.map(([x,y])=>[x+(this.visualOffset.x||0)/(sp.scaleX||1),y+(this.visualOffset.y||0)/(sp.scaleY||1)]);return e.add(s.add.particles(0,0,tex,{follow:sp,emitZone:zone(shifted,sp),...particleConfig(c)}).setDepth(sp.depth+2));};
     e.burst=(tex,c,n,x=sp.x,y=sp.y)=>{const b=e.add(s.add.particles(x+this.visualOffset.x,y+this.visualOffset.y,tex,{emitting:false,...particleConfig(c)}).setDepth(sp.depth+3));b.explode(Math.max(1,Math.round(n*visualIntensity)));return b;};
-    e.ov=(col,bl='ADD')=>{const o=s.add.image(sp.x+this.visualOffset.x,sp.y+this.visualOffset.y,this.sil).setTint(col).setAlpha(visualAlpha).setAngle(visualRotation).setBlendMode(bl).setDepth(sp.depth+1);o._pvzRotation=visualRotation;this.f.add(o);e.add(()=>{this.f.delete(o);o.destroy();});return o;};
+    e.ov=(col,bl='ADD')=>{const o=s.add.image(sp.x+this.visualOffset.x,sp.y+this.visualOffset.y,this.sil).setTint(col).setAlpha(visualAlpha).setAngle(visualRotation).setBlendMode(bl).setDepth(sp.depth+1).setScale(sp.scaleX,sp.scaleY).setFlipX(sp.flipX);o._pvzRotation=visualRotation;this.f.add(o);e.add(()=>{this.f.delete(o);o.destroy();});return o;};
     this.a[id]=e;D.on(e,this,p);if(p.dur)e.at(p.dur,()=>this.rm(id));
     this.fin(id,p);return e;
   }
