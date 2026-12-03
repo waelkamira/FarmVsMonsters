@@ -42,7 +42,7 @@ test("cutout Phaser rig disposes its image and generated texture before Scene Di
   const rigSource=readFileSync(new URL("../game/studio/pvzRig.mjs",import.meta.url),"utf8");
   assert.match(rigSource,/scene\.events\.once\('shutdown',onSceneShutdown\)/);
   assert.match(rigSource,/const onSceneShutdown=\(\)=>R\.destroy\(\)/);
-  assert.match(rigSource,/if\(sprite\.active\)sprite\.destroy\(\)/);
+  assert.match(rigSource,/if\(sprite\.scene\)sprite\.destroy\(\)/);
   assert.match(rigSource,/if\(scene\.textures\.exists\(key\)\)scene\.textures\.remove\(key\)/);
   assert.match(rigSource,/if\(disposed\)return/);
 });
