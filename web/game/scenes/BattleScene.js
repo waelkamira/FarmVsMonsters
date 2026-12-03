@@ -3614,7 +3614,7 @@ export default class BattleScene extends Scene {
       stunned = stunned || effect.stunned === true;
       charmed = charmed || effect.charmed === true;
       ignoreArmor = ignoreArmor || effect.ignoreArmor === true;
-      const startedAt = Number(effect.startedAt) || now;
+      const startedAt = Number.isFinite(Number(effect.startedAt)) ? Number(effect.startedAt) : now;
       const duration = Math.max(1, expiresAt - startedAt);
       const progress = Number.isFinite(expiresAt) ? Math.max(0, Math.min(1, (now - startedAt) / duration)) : 0;
       if (effect.verticalImpulse > 0) verticalOffset -= Math.min(48, effect.verticalImpulse * 0.22) * Math.sin(Math.PI * progress);
