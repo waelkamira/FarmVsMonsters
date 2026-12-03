@@ -76,6 +76,7 @@ function validateRig(rig, animationId) {
   object(rig.root, "rig.root");
   point(rig.root.pivot && [rig.root.pivot.x, rig.root.pivot.y], "root.pivot");
   const ids = new Set(["root"]);
+  const partsById = new Map(rig.parts.map((part) => [part?.id, part]));
   for (const part of rig.parts) {
     object(part, "rig part");
     if (typeof part.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(part.id) || ids.has(part.id)) throw new TypeError("Rig part IDs must be unique safe identifiers.");
@@ -86,22 +87,33 @@ function validateRig(rig, animationId) {
       if (!Array.isArray(part.mask?.polygon) || part.mask.polygon.length < 3 || part.mask.polygon.length > 256) throw new TypeError("Invalid polygon mask for " + part.id);
       part.mask.polygon.forEach((p, i) => { const q = point(p, part.id + ".mask[" + i + "]"); if (q[0] < 0 || q[0] > width || q[1] < 0 || q[1] > height) throw new TypeError("Mask point outside source image."); });
     } else if (part.type === "wheel") {
-      point([part.center?.x, part.center?.y], part.id + ".center");
-      finite(part.geometry?.radiusX, part.id + ".radiusX", 0.1, 2048);
-      finite(part.geometry?.radiusY, part.id + ".radiusY", 0.1, 2048);
+      const center = point([part.center?.x, part.center?.y], part.id + ".center");
+      if (center[0] < 0 || center[0] > width || center[1] < 0 || center[1] > height) throw new TypeError("Wheel center outside source image.");
+      finite(part.geometry?.radiusX, part.id + ".radiusX", 0.1, Math.max(width, height));
+      finite(part.geometry?.radiusY, part.id + ".radiusY", 0.1, Math.max(width, height));
       finite(part.geometry?.tilt ?? 0, part.id + ".tilt", -360, 360);
     } else if (part.type === "helical-cone") {
       point([part.pivot?.x, part.pivot?.y], part.id + ".pivot");
-      point([part.axis?.start?.x, part.axis?.start?.y], part.id + ".axis.start");
-      point([part.axis?.end?.x, part.axis?.end?.y], part.id + ".axis.end");
+      const axisStart = point([part.axis?.start?.x, part.axis?.start?.y], part.id + ".axis.start");
+      const axisEnd = point([part.axis?.end?.x, part.axis?.end?.y], part.id + ".axis.end");
+      for (const [x, y] of [axisStart, axisEnd]) if (x < 0 || x > width || y < 0 || y > height) throw new TypeError("Drill axis outside source image.");
       const g = object(part.geometry, part.id + ".geometry");
       if (!Array.isArray(g.knots) || g.knots.length < 3 || g.knots.length > 128) throw new TypeError("Invalid drill knots.");
-      g.knots.forEach((v) => finite(v, "drill knot", -4096, 4096));
+      g.knots.forEach((v, index) => { finite(v, "drill knot", -4096, 4096); if (index && v <= g.knots[index - 1]) throw new TypeError("Drill knots must increase strictly."); });
       if (!Array.isArray(g.profile) || g.profile.length < 2 || g.profile.length > 128) throw new TypeError("Invalid drill profile.");
-      g.profile.forEach((v) => { if (!Array.isArray(v) || v.length !== 2) throw new TypeError("Invalid drill profile point."); finite(v[0], "profile.u", -4096, 4096); finite(v[1], "profile.radius", 0, 2048); });
+      g.profile.forEach((v, index) => { if (!Array.isArray(v) || v.length !== 2) throw new TypeError("Invalid drill profile point."); finite(v[0], "profile.u", -4096, 4096); finite(v[1], "profile.radius", 0, 2048); if (index && v[0] <= g.profile[index - 1][0]) throw new TypeError("Drill profile positions must increase strictly."); });
       if (!Array.isArray(g.window) || g.window.length < 3 || g.window.length > 256) throw new TypeError("Invalid drill window.");
-      g.window.forEach((v) => point(v, "drill window point"));
+      g.window.forEach((v) => { const [x, y] = point(v, "drill window point"); if (x < 0 || x > width || y < 0 || y > height) throw new TypeError("Drill window outside source image."); });
     } else throw new TypeError("Unsupported rig part type: " + String(part.type));
+  }
+  for (const part of rig.parts) {
+    const visited = new Set([part.id]);
+    let parent = part.parent || "root";
+    while (parent !== "root") {
+      if (visited.has(parent)) throw new TypeError("Rig part parent cycle detected at " + part.id + ".");
+      visited.add(parent);
+      parent = partsById.get(parent)?.parent || "root";
+    }
   }
   const animation = rig.animations?.[animationId];
   object(animation, "animation " + animationId);
