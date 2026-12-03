@@ -120,7 +120,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true, operation: existing ? "replaced" : "created", storage: "local",
       asset: { ...record, previewUrl: assetPath },
-      message: (existing ? "تم تحديث " : "تم استيراد ") + validated.externalId + " في مكتبة الوحوش كمسودة. الحركة المتاحة حالياً: walk فقط."
+      message: (existing ? "تم تحديث " : "تم استيراد ") + validated.externalId + " في مكتبة الوحوش كمسودة. الحركات المعتمدة: " + validated.reviewedAnimations.join("، ") + "."
     }, { status: existing ? 200 : 201 });
   }).catch((error) => NextResponse.json({ error: error.message || "تعذر استيراد الحزمة." }, { status: error.code === "STUDIO_WRITE_CONFLICT" ? 409 : 500 }));
 }
