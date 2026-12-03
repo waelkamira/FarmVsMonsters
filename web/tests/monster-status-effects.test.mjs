@@ -128,5 +128,8 @@ test("burn status does not create an oversized full-frame glow behind the monste
   const burn = engine.slice(burnStart, burnEnd);
   assert.match(burn, /const s=f\.s,sp=f\.sp,k=f\.W\*f\.S\/330\*p\.size,o=e\.ov\(0xff6a00\)/);
   assert.doesNotMatch(burn, /pvz_glow.*setScale\(f\.W\*f\.S\/64\*1\.7\)/);
+  assert.match(burn, /scale:\{start:\.12\*k,end:\.38\*k\}/, "burn smoke must stay small relative to monster size");
+  assert.match(burn, /alpha:\{start:\.2,end:0\}/, "burn smoke must remain faint rather than form a dark silhouette");
+  assert.doesNotMatch(burn, /scale:\{start:\.5\*k,end:1\.9\*k\}/);
   assert.match(burn, /e\.em\('pvz_flame'/);
 });
