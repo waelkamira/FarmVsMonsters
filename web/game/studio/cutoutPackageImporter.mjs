@@ -226,6 +226,22 @@ export function validateCutoutCharacterPackage(files) {
   };
 }
 
+const CUTOUT_STATE_FALLBACKS = Object.freeze({
+  idle: ["idle", "walk", "run"],
+  walk: ["walk", "run", "idle"],
+  run: ["run", "walk", "idle"],
+  attack: ["attack", "idle", "walk"],
+  hit: ["hit", "idle", "walk"],
+  death: ["death", "idle", "walk"],
+  spawn: ["spawn", "idle", "walk"]
+});
+
+export function resolveCutoutAnimationState(requestedState, availableStates = []) {
+  const available = new Set(availableStates instanceof Set ? availableStates : Array.isArray(availableStates) ? availableStates : []);
+  const candidates = CUTOUT_STATE_FALLBACKS[requestedState] || ["idle", "walk", "run"];
+  return candidates.find(state => available.has(state)) || null;
+}
+
 export function cropCutoutPreviewToSource(image, definition) {
   if (typeof document === "undefined" || !image) throw new TypeError("A browser image is required to crop the preview.");
   const source = definition.sourceImage;
