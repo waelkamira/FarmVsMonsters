@@ -130,7 +130,8 @@ export default function StageRosterManager({kind}){
   setBusy(true);setMessage("");
   try{
    await persistConfig();
-   const pendingAssets=getStageDraftAssetsToPrepare(stageSettings,assets);
+   const stageReferences={plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
+   const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,assets);
    const pendingBackground=assets.find(asset=>asset.type==="background"&&asset.path===(stageSettings.background||"")&&asset.status==="draft");
    if(pendingAssets.length||pendingBackground){
     setSaveState("saved");
