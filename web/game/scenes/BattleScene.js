@@ -4181,8 +4181,12 @@ export default class BattleScene extends Scene {
         const frequency = Math.max(0.01, Number(definition.freq) || 1.5);
         const scale = Math.max(0.01, Math.abs(Number(rig.sprite.scaleX) || 1));
         const authoredSpeed = stride * frequency * scale;
-        rig.play(Math.max(0, Math.min(2.5, (Number(monster.speed) || 0) / authoredSpeed)));
-      } else if (definition.loop === false || stateId === "idle" || stateId === "attack" || stateId === "hit" || stateId === "death" || stateId === "spawn") {
+        const effectSpeed = Number.isFinite(monster.statusEffectModifiers?.speedMultiplier) ? monster.statusEffectModifiers.speedMultiplier : 1;
+        rig.play(Math.max(0, Math.min(2.5, ((Number(monster.speed) || 0) * effectSpeed) / authoredSpeed)));
+      } else if (stateId === "attack") {
+        const effectAttack = Number.isFinite(monster.statusEffectModifiers?.attackMultiplier) ? monster.statusEffectModifiers.attackMultiplier : 1;
+        rig.play(Math.max(0, Math.min(2.5, effectAttack)));
+      } else if (definition.loop === false || stateId === "idle" || stateId === "hit" || stateId === "death" || stateId === "spawn") {
         rig.play(1);
       } else {
         rig.play(0);
