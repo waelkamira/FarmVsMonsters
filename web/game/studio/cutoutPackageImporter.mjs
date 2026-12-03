@@ -187,6 +187,9 @@ export function validateCutoutCharacterPackage(files) {
   const animationMap = object(definition.animations, "definition.animations");
   if (!rig.animations || typeof rig.animations !== "object" || Array.isArray(rig.animations)) throw new TypeError("Rig animations must be an object.");
   const availableAnimations = Object.keys(rig.animations);
+  for (const animationId of availableAnimations) {
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(animationId)) throw new TypeError("Rig animation IDs must be safe identifiers.");
+  }
   const reviewedAnimations = [];
   const needsReview = new Set();
   for (const [animationId, source] of Object.entries(animationMap)) {
@@ -202,6 +205,7 @@ export function validateCutoutCharacterPackage(files) {
   }
   for (const animationId of availableAnimations) if (!Object.prototype.hasOwnProperty.call(animationMap, animationId)) needsReview.add(animationId);
   if (!reviewedAnimations.includes("walk")) throw new TypeError("A reviewed walk rig animation is required for the current runtime.");
+  for (const animationId of reviewedAnimations) createCutoutRigDefinition(rig, animationId, definition);
   if (!Array.isArray(definition.spriteSheets) || definition.spriteSheets.length !== 0) throw new TypeError("Only explicitly declared sprite sheets are supported; this package declares none.");
   if (!effects.effects || typeof effects.effects !== "object" || Array.isArray(effects.effects)) throw new TypeError("Invalid effects catalog.");
   const safeId = externalId.toLowerCase();
