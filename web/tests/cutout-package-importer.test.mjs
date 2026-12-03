@@ -80,6 +80,15 @@ test("one-shot cutout states retain their authored duration and loop policy", ()
   assert.equal(attack.durationMs, 420);
 });
 
+test("malformed loop metadata is rejected before the package can be saved", () => {
+  const invalidRig = structuredClone(rig);
+  invalidRig.animations.walk.loop = "forever";
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition, rig: invalidRig, effects }),
+    /animation.loop must be a boolean/
+  );
+});
+
 test("cutout state resolution prefers the requested reviewed state and uses safe fallbacks", () => {
   const available = ["idle", "walk", "attack"];
   assert.equal(resolveCutoutAnimationState("attack", available), "attack");
