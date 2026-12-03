@@ -4259,7 +4259,7 @@ export default class BattleScene extends Scene {
         studioCutoutRig = null;
       }
     }
-    if (!studioCutoutRig && !studioMonster.singleImageProfile?.enabled && studioMonster.rigProfile && studioMonster.rigPartTextures) {
+    if (!studioMonster.singleImageProfile?.enabled && studioMonster.rigProfile && studioMonster.rigPartTextures && !studioCutoutRig) {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
