@@ -26,6 +26,7 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
   assert.match(battleScene, /resetMonsterStatusEffectsForTest/);
   assert.match(battleScene, /this\.isStudioPlaytest\) this\.resetMonsterStatusEffectsForTest\(monster\)/);
+  assert.match(battleScene, /this\.emitMonsterEvent\(monster, command, \{ effectId \}\)/);
   assert.match(battleScene, /binding\.instantDamage/);
   assert.match(battleScene, /statusModifiers\.charmed/);
   assert.match(battleScene, /monster\?\.ignoreArmor/);
