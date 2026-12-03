@@ -219,7 +219,7 @@ test("monster creation exposes the complete plant combat form but saves through 
   assert.match(assetRoute, /createImmutableAssetPath\(type==="monster"\?"projectiles\/monsters":"projectiles\/plants"/);
   assert.match(assetRoute, /\(type==="plant"\|\|type==="monster"\)\?\{combat:combatProfile\}/);
   assert.match(monsterRoute, /expectedType: "monster"/);
-  assert.match(monsterRoute, /saveStudioAsset\(request\)/);
+  assert.match(monsterRoute, /saveStudioAsset\(request,\s*\{\s*expectedType:\s*"monster"\s*\}\)/);
   assert.match(dependencies, /expectedCombatProjectileType/);
   assert.match(readiness, /type === "plant" \|\| type === "monster"/);
   assert.match(readiness, /type === "monster" \? "monsterProjectile" : "plantProjectile"/);
