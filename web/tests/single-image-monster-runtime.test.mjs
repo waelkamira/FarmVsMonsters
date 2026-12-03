@@ -149,6 +149,14 @@ test("disabled jump toggle rejects stale authored jump motion", () => {
   }), staleJump);
 });
 
+test("monster jump is opt-in for every runtime type and never defaults on", () => {
+  assert.equal(isSingleImageMonsterJumpEnabled(undefined), false);
+  assert.equal(isSingleImageMonsterJumpEnabled(null), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({}), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false }), false);
+  assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: true }), true);
+});
+
 test("single-image jump toggle cannot be bypassed by an authored jump event", () => {
   assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false }), false);
   assert.equal(isSingleImageMonsterJumpEnabled({ enabled: true, jump: false, states: { jump: true } }), false);
