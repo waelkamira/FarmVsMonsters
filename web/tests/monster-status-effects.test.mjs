@@ -59,7 +59,7 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /sprite\.once\("destroy", onSpriteDestroy\)/);
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
-    "hypno", "shrink", "knock", "splash", "explode", "squash", "chomp",
+    "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
     "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"
   ]);
 });
