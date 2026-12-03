@@ -4812,7 +4812,7 @@ export default class BattleScene extends Scene {
     for (const frozen of this.monsters) {
       if (!frozen.alive || frozen.freezeStage < 1) continue;
       const eater = this.monsters
-        .filter((candidate) => candidate.alive && !candidate.charmed && candidate !== frozen &&
+        .filter((candidate) => candidate.alive && !candidate.charmed && !candidate.statusEffectModifiers?.stunned && candidate !== frozen &&
           candidate.freezeStage === 0 && candidate.row === frozen.row &&
           candidate.localX > frozen.localX &&
           candidate.localX - frozen.localX <= 92)
