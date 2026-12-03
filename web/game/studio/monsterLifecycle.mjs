@@ -1,3 +1,5 @@
+import { createMonsterStatusEffectProfile } from "./monsterStatusEffects.mjs";
+
 /**
  * Monster production lifecycle (single source of truth for monsters).
  *
@@ -64,7 +66,10 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   for (const [state, eventId] of statusScenarios) {
     if (stateEnabled(state) && (configured(eventId) || hasMotionOverride(state))) required.push(eventId);
   }
-  for (const [effectId, binding] of Object.entries(config.monsterStatusEffects?.effects || {})) {
+  const statusProfile = config.monsterStatusEffects
+    ? createMonsterStatusEffectProfile(config.monsterStatusEffects)
+    : null;
+  for (const [effectId, binding] of Object.entries(statusProfile?.effects || {})) {
     if (binding?.enabled === true && typeof effectId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(effectId) &&
       typeof binding.stateId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(binding.stateId)) {
       required.push("status-effect-" + effectId);
