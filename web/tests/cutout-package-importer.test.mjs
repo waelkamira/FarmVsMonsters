@@ -31,9 +31,38 @@ test("M003 package validates and preserves external ID plus reviewed state list"
   assert.equal(result.externalId, "M003");
   assert.deepEqual(result.needsReview.sort(), ["attack", "death", "hit", "idle", "spawn"]);
   assert.deepEqual(result.availableAnimations, ["walk"]);
+  assert.deepEqual(result.reviewedAnimations, ["walk"]);
   assert.equal(result.rig.stride, 34);
+  assert.equal(result.rig.stateId, "walk");
+  assert.equal(result.rig.durationMs, 666.67);
+  assert.equal(result.rig.loop, true);
   assert.equal(Object.keys(result.statusEffects.effects).length, 22);
   assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
+});
+
+test("all explicitly rig-backed animation states are imported while missing states remain under review", () => {
+  const multiRig = structuredClone(rig);
+  multiRig.animations.idle = structuredClone(rig.animations.walk);
+  const multiDefinition = {
+    ...definition,
+    animations: { ...definition.animations, idle: "rig" }
+  };
+  const result = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
+  assert.deepEqual(result.availableAnimations.sort(), ["idle", "walk"]);
+  assert.deepEqual(result.reviewedAnimations.sort(), ["idle", "walk"]);
+  assert.ok(result.needsReview.includes("attack"));
+  assert.ok(!result.needsReview.includes("idle"));
+});
+
+test("a package cannot claim an animation is rig-backed when its rig data is missing", () => {
+  const invalidDefinition = {
+    ...definition,
+    animations: { ...definition.animations, attack: "rig" }
+  };
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition: invalidDefinition, rig, effects }),
+    /declared as rig-backed but is missing/
+  );
 });
 
 test("M003 drill rotation is doubled in the committed package", () => {
@@ -84,7 +113,7 @@ test("cyclic part hierarchies are rejected before reaching the canvas renderer",
 });
 
 test("cutout package survives Studio snapshots, restores and clones", () => {
-  const profile = { version: 1, rig, sourceImage: definition.sourceImage, locomotion: definition.locomotion };
+  const profile = { version: 1, rig, sourceImage: definition.sourceImage, availableAnimations: ["walk"], reviewedAnimations: ["walk"], needsReview: ["idle", "attack", "hit", "death", "spawn"], locomotion: definition.locomotion };
   const asset = { id: "m003", type: "monster", name: "M003", path: "/assets/monsters/m003.png", cutoutRigProfile: profile };
   const snapshot = snapshotStudioAsset(asset, 1);
   assert.deepEqual(snapshot.cutoutRigProfile, profile);
