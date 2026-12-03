@@ -591,4 +591,11 @@ test("projectile runtime accepts Studio projectiles only and has no built-in pla
 });
 
 
-test("public stage encounter GET does not expose raw server exception messages",()=>{\n const api=read("app/api/studio/stage-encounters/route.js");\n const getStart=api.indexOf("export async function GET(req)");\n const getEnd=api.indexOf("export async function PATCH(req)",getStart);\n const get=api.slice(getStart,getEnd);\n assert.match(get,/catch\\s*\\{return NextResponse\\.json\\(\\{error:"Could not load stage settings\\."/);\n assert.doesNotMatch(get,/catch\\(error\\)\\{return NextResponse\\.json\\(\\{error:error\\.message/);\n});\n
+test("public stage encounter GET does not expose raw server exception messages",()=>{
+ const api=read("app/api/studio/stage-encounters/route.js");
+ const getStart=api.indexOf("export async function GET(req)");
+ const getEnd=api.indexOf("export async function PATCH(req)",getStart);
+ const get=api.slice(getStart,getEnd);
+ assert.match(get,/catch\s*\{return NextResponse\.json\(\{error:"Could not load stage settings\."/);
+ assert.doesNotMatch(get,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
+});
