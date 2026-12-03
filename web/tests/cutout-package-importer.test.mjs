@@ -168,7 +168,10 @@ test("battle runtime switches reviewed cutout states and completes one-shot acti
   assert.match(pvzRuntime, /setDefinition\(def\)/);
   assert.match(pvzRuntime, /onComplete\(handler\)/);
   assert.match(pvzRuntime, /restart\(\)/);
+  assert.match(pvzRuntime, /completionHoldMs>=120/);
   assert.match(battleRuntime, /resolveCutoutAnimationState\(requested, Object\.keys\(definitions\)\)/);
+  assert.match(battleRuntime, /key === "monster-01-hit" \? "hit"/);
+  assert.match(battleRuntime, /rig\.state === "hit" && monster\.hitAnimUntil/);
   assert.match(battleRuntime, /studioCutoutRig\.onComplete/);
   assert.match(importRoute, /reviewedAnimations: validated\.reviewedAnimations/);
 });
