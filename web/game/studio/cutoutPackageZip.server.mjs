@@ -16,7 +16,9 @@ export function extractCutoutPackageZip(input) {
   }
   if (eocd < 0) throw new TypeError("ZIP central directory was not found.");
   if (readU16(bytes, eocd + 4) !== 0 || readU16(bytes, eocd + 6) !== 0) throw new TypeError("Multi-disk ZIP packages are not supported.");
+  const entriesOnDisk = readU16(bytes, eocd + 8);
   const entries = readU16(bytes, eocd + 10);
+  if (entriesOnDisk !== entries) throw new TypeError("ZIP entry counts do not match.");
   const centralSize = readU32(bytes, eocd + 12);
   let cursor = readU32(bytes, eocd + 16);
   if (!entries || entries > 32 || cursor + centralSize > eocd) throw new TypeError("ZIP directory metadata is invalid.");
@@ -42,6 +44,8 @@ export function extractCutoutPackageZip(input) {
     if (localOffset + 30 > bytes.length || readU32(bytes, localOffset) !== 0x04034b50) throw new TypeError("Invalid ZIP local header.");
     const localNameLength = readU16(bytes, localOffset + 26);
     const localExtraLength = readU16(bytes, localOffset + 28);
+    const localName = bytes.toString("utf8", localOffset + 30, localOffset + 30 + localNameLength).replace(/\\/g, "/");
+    if (localName !== name) throw new TypeError("ZIP local and central entry names do not match.");
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > bytes.length) throw new TypeError("Truncated ZIP entry.");
