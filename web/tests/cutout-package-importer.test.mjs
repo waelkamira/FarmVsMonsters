@@ -172,6 +172,7 @@ test("battle runtime switches reviewed cutout states and completes one-shot acti
   assert.match(battleRuntime, /resolveCutoutAnimationState\(requested, Object\.keys\(definitions\)\)/);
   assert.match(battleRuntime, /key === "monster-01-hit" \? "hit"/);
   assert.match(battleRuntime, /rig\.state === "hit" && monster\.hitAnimUntil/);
+  assert.match(battleRuntime, /monster\.studioCutoutRig\) \? "monster-01-hit"/);
   assert.match(battleRuntime, /studioCutoutRig\.onComplete/);
   assert.match(importRoute, /reviewedAnimations: validated\.reviewedAnimations/);
 });
