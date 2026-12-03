@@ -3629,15 +3629,20 @@ export default class BattleScene extends Scene {
         this.emitMonsterEvent(monster, "status-freeze", { effectId });
         continue;
       }
+      const previous = active[binding.id];
+      const previousExpiresAt = Number(previous?.expiresAt);
+      const previousIsActive = Boolean(previous) && (!Number.isFinite(previousExpiresAt) || previousExpiresAt > now);
+      const stackCount = Math.min(binding.maxStacks || 1, (previousIsActive ? Math.max(1, Number(previous.stackCount) || 1) : 0) + 1);
       active[binding.id] = {
         id: binding.id, sourceEffectId: effectId, stateId: binding.stateId,
         startedAt: now, expiresAt: binding.durationMs > 0 ? now + binding.durationMs : Infinity,
-        damagePerSecond: binding.damagePerSecond, movementMultiplier: binding.movementMultiplier,
+        stackCount, maxStacks: binding.maxStacks,
+        damagePerSecond: binding.damagePerSecond * stackCount, movementMultiplier: binding.movementMultiplier,
         attackMultiplier: binding.attackMultiplier, scaleMultiplier: binding.scaleMultiplier,
         pullStrength: binding.pullStrength, verticalImpulse: binding.verticalImpulse,
         sinkDistance: binding.sinkDistance, stunned: binding.stunned, charmed: binding.charmed,
         ignoreArmor: binding.ignoreArmor, priority: binding.priority,
-        damageRemainder: active[binding.id]?.damageRemainder || 0
+        damageRemainder: previousIsActive ? (previous.damageRemainder || 0) : 0
       };
       if (binding.stateId) this.emitMonsterEvent(monster, "status-" + binding.stateId, { effectId });
     }
