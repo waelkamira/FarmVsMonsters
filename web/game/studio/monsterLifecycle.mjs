@@ -136,6 +136,7 @@ export function createMonsterProductionConfig(asset = {}) {
   return {
     path: asset?.path,
     singleImageProfile: asset?.singleImageProfile || null,
+    cutoutRigProfile: asset?.cutoutRigProfile || null,
     monsterProfile: asset?.monsterProfile || null,
     combat: asset?.combat || null,
     monsterBehavior: asset?.monsterProductionProfile?.behavior || asset?.monsterBehavior || {},

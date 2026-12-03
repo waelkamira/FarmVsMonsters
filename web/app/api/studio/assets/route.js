@@ -121,7 +121,7 @@ function releaseAssetFingerprint(asset){
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
   spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
-  effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects
+  effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects,cutoutRigProfile:asset?.cutoutRigProfile
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
 }
@@ -616,7 +616,7 @@ export async function POST(req){
  if(type==="monster"){
   const productionConfig={
    path:hasFile?"/assets/"+relative:existing?.path,
-   singleImageProfile,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
+   singleImageProfile,cutoutRigProfile:existing?.cutoutRigProfile||null,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
    stateAnimations,fxProfile:existing?.fxProfile||null,
    effects:existing?.effects||[],
    effectAnchors:existing?.effectAnchors||null,
@@ -871,6 +871,7 @@ export async function PATCH(req){
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
+    if(asset.type==="monster"&&Array.isArray(asset.cutoutRigProfile?.needsReview)&&asset.cutoutRigProfile.needsReview.length){return NextResponse.json({error:"لا يمكن نشر الوحش قبل مراجعة حركات Cutout Rig التالية: "+asset.cutoutRigProfile.needsReview.join("، ")},{status:409});}
     const monsterReady=asset.type==="monster"&&asset.status==="approved"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
     if(((asset.type==="monster"&&monsterReady)||(asset.type!=="monster"&&asset.status==="testing"))&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
@@ -1057,6 +1058,7 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
  const config={
   path:updated.path,
   singleImageProfile:updated.singleImageProfile||null,
+  cutoutRigProfile:updated.cutoutRigProfile||null,
   monsterProfile:updated.monsterProfile||null,
   combat:updated.combat||null,
   monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
