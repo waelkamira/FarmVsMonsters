@@ -28,6 +28,7 @@ export default function CutoutPackageImportPage() {
 
   async function importPackage(event) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     if (!file) { setMessage("اختر ملف ZIP أولاً."); return; }
     setBusy(true); setMessage("جارٍ فحص الحزمة واستيرادها إلى مكتبة الوحوش…"); setAsset(null);
     try {
@@ -39,7 +40,7 @@ export default function CutoutPackageImportPage() {
       setAsset(data.asset || null);
       setMessage(data.message || "تم الاستيراد.");
       setFile(null);
-      event.currentTarget.reset();
+      formElement.reset();
     } catch (error) {
       setMessage(error.message || "تعذر استيراد الحزمة.");
     } finally { setBusy(false); }
