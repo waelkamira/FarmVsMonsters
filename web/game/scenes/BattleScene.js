@@ -384,6 +384,8 @@ export default class BattleScene extends Scene {
         const runSpeed = Math.max(baseSpeed * 1.5, runThreshold * 1.25);
         const resetMovementTestPosition = () => {
           const target = this.testArenaTarget;
+          monster.alive = true;
+          monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
           if (target?.view?.active) {
             const targetPoint = this.gridCellCenter(target.col, monster.row);
             const targetLanePoint = this.worldToLane(targetPoint);
@@ -3555,7 +3557,9 @@ export default class BattleScene extends Scene {
   }
 
   resetMonsterStatusEffectsForTest(monster) {
-    if (!monster?.alive) return;
+    if (!monster) return;
+    monster.alive = true;
+    monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
     monster.activeStatusEffects = {};
     monster.pvzStatusFx?.clear?.();
     if (monster.hitFlashTimer) { monster.hitFlashTimer.remove(false); monster.hitFlashTimer = null; }
@@ -3604,7 +3608,8 @@ export default class BattleScene extends Scene {
       appliedEffectIds.add(binding.id);
       if (binding.id === "freeze" && (monster.freezeStage || 0) >= binding.cumulativeHits) continue;
       if (binding.instantDamage > 0) {
-        monster.hp = applyHitPointsDamage(monster.hp, binding.instantDamage).hp;
+        const instantDamage = this.isStudioPlaytest ? Math.min(binding.instantDamage, Math.max(0, monster.hp - 1)) : binding.instantDamage;
+        monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
       if (binding.knockbackDistance > 0 && Number.isFinite(monster.localX)) {
@@ -3735,7 +3740,8 @@ export default class BattleScene extends Scene {
     }
     monster.statusEffectModifiers = { speedMultiplier, attackMultiplier, scaleMultiplier, pullStrength, verticalOffset, stunned, charmed, ignoreArmor };
     if (damage > 0 && monster.alive) {
-      monster.hp = applyHitPointsDamage(monster.hp, damage).hp;
+      const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
+      monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
     return monster.statusEffectModifiers;
