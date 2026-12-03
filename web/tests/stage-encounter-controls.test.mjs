@@ -101,6 +101,10 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/Pending local save · Not yet persisted/);
  assert.match(manager,/Saved locally · Pending synchronization/);
+ assert.match(manager,/Syncing to studio\\/assets/);
+ assert.match(manager,/Synced to studio\\/assets/);
+ assert.match(manager,/fetch\\("\/api\/studio\/source-sync"/);
+ assert.match(manager,/getStageDraftAssetsToPrepare\\(stageSettings,assets\\)/);
  assert.match(manager,/Save failed · Changes were not persisted/);
  assert.match(manager,/attempt<2/);
  assert.match(manager,/response\.status===409/);
