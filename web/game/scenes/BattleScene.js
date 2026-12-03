@@ -4840,9 +4840,8 @@ export default class BattleScene extends Scene {
       // disabled burst-speed mechanic.
       const jumpProfile = monster.combatProfile;
       const singleImageProfile = monster.studioMonster?.singleImageProfile;
-      const jumpEnabled = !monster.isEating && statusModifiers.speedMultiplier > 0 && (singleImageProfile
-        ? isSingleImageMonsterJumpEnabled(singleImageProfile)
-        : true);
+      const jumpEnabled = !monster.isEating && statusModifiers.speedMultiplier > 0 &&
+        isSingleImageMonsterJumpEnabled(singleImageProfile);
       const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
       const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - delta <= 0;
       const jumpWillLand = jumpEnabled && monster.isJumping && monster.jumpElapsed + delta >= monster.jumpDuration;
