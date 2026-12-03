@@ -100,7 +100,7 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
 test("stage persistence UI reports pending, saved, synced and stale-save states",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/Pending local save · Not yet persisted/);
- assert.match(manager,/Saved locally · Pending synchronization/);
+ assert.match(manager,/Saved locally · Remote sync not confirmed/);
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
