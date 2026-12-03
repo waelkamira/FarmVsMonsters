@@ -26,7 +26,7 @@ test("409 conflicts are retried with backoff and then succeed", async () => {
   let calls = 0; const statuses = [];
   const queue = createSaveQueue({ delayMs: 1, retryBaseMs: 2, onStatus: (s) => statuses.push(s),
     send: async () => { calls += 1; if (calls < 3) { const e = new Error("conflict"); e.status = 409; throw e; } } });
-  queue.schedule({ v: 1 }); await sleep(80);
+  queue.schedule({ v: 1 }); await queue.flush();
   assert.equal(calls, 3);
   assert.equal(statuses.at(-1), "saved");
 });
