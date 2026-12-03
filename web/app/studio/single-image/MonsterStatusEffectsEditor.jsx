@@ -51,7 +51,7 @@ export default function MonsterStatusEffectsEditor({value,selectedId,onChange,on
     <label><input type="checkbox" checked={config.charmed} disabled={disabled} onChange={e=>update("charmed",e.target.checked)}/> تنويم وتحويل الوحش لمهاجمة الوحوش الأخرى</label>
     <label><input type="checkbox" checked={config.ignoreArmor} disabled={disabled} onChange={e=>update("ignoreArmor",e.target.checked)}/> تجاهل الدرع</label>
    </div>
-   <small>المدة صفر تعني استمرار الحالة حتى موت الوحش أو نهاية المعركة. التأثيرات الافتراضية تُطبق تلقائياً على الوحش عند إصابته؛ أزرار التأثيرات في المعاينة لا تحفظ حالة لعب جديدة.</small>
+   <small>المدة صفر تعني استمرار الحالة حتى موت الوحش أو نهاية المعركة. تكرار التأثير يزيد الضرر المستمر حتى حد التراكم المحدد. التأثيرات الافتراضية تُطبق تلقائياً على الوحش عند إصابته؛ أزرار التأثيرات في المعاينة لا تحفظ حالة لعب جديدة.</small>
   </div>:stateControls}
  </section>;
 }
