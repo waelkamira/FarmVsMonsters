@@ -61,7 +61,7 @@ test("catalog records retain the imported cutout package and runtime renderer is
   const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
   const asset = {
     id: validated.id, type: "monster", name: validated.name, path: "/assets/monsters/m003.png",
-    cutoutRigProfile: { version: 1, rig, sourceImage: validated.preview, locomotion: definition.locomotion }
+    cutoutRigProfile: { version: 1, rig, sourceImage: definition.sourceImage, locomotion: definition.locomotion }
   };
   const catalog = createStudioCatalogRecord(asset, [asset]);
   assert.deepEqual(catalog.cutoutRigProfile, asset.cutoutRigProfile);
