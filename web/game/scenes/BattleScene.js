@@ -4461,7 +4461,7 @@ export default class BattleScene extends Scene {
       isJumping: false,
       maxHp: hp,
       tierTint,
-      hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null, monster01Sprite, hitAnimUntil: 0,
+      hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null, hitStopCutoutRestore: null, monster01Sprite, hitAnimUntil: 0,
       attackCooldown: 0, freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
       freezeFullHoldMs: 0, freezeRecoveryMs: 0, iceBiteCooldownMs: 3600, frozenTextureKey: null,
       frozenAnimationKey: null, frozenSpriteSize: null, alive: true, view, dustTimer: 0,
@@ -5511,6 +5511,10 @@ export default class BattleScene extends Scene {
         return { target, wasPlaying };
       });
     }
+    if (monster.studioCutoutRig && monster.hitStopCutoutRestore == null) {
+      monster.hitStopCutoutRestore = Number(monster.studioCutoutRig.rig?.timeScale);
+      monster.studioCutoutRig.play(0);
+    }
     monster.hitStopTimer = this.time.delayedCall(Math.max(16, durationMs), () => {
       for (const { target, wasPlaying } of monster.hitStopRestore || []) {
         if (!target?.active) continue;
@@ -5522,6 +5526,11 @@ export default class BattleScene extends Scene {
         if (wasPlaying && monster.alive && target.anims?.isPaused) target.anims.resume();
       }
       monster.hitStopRestore = null;
+      if (Number.isFinite(monster.hitStopCutoutRestore)) {
+        const restoreScale = monster.hitStopCutoutRestore;
+        if (monster.alive && monster.studioCutoutRig) monster.studioCutoutRig.play(restoreScale);
+      }
+      monster.hitStopCutoutRestore = null;
       monster.hitStopTimer = null;
     });
   }
