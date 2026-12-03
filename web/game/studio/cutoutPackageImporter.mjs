@@ -118,6 +118,7 @@ function validateRig(rig, animationId) {
   const animation = rig.animations?.[animationId];
   object(animation, "animation " + animationId);
   finite(animation.durationMs, "animation.durationMs", 1, 120000);
+  if (animation.loop != null && typeof animation.loop !== "boolean") throw new TypeError("animation.loop must be a boolean when provided.");
   if (!Array.isArray(animation.tracks) || animation.tracks.length > MAX_TRACKS) throw new TypeError("Animation tracks exceed limit.");
   for (const track of animation.tracks) {
     object(track, "animation track");
@@ -238,7 +239,8 @@ const CUTOUT_STATE_FALLBACKS = Object.freeze({
 
 export function resolveCutoutAnimationState(requestedState, availableStates = []) {
   const available = new Set(availableStates instanceof Set ? availableStates : Array.isArray(availableStates) ? availableStates : []);
-  const candidates = CUTOUT_STATE_FALLBACKS[requestedState] || ["idle", "walk", "run"];
+  const candidates = Object.prototype.hasOwnProperty.call(CUTOUT_STATE_FALLBACKS, requestedState)
+    ? CUTOUT_STATE_FALLBACKS[requestedState] : ["idle", "walk", "run"];
   return candidates.find(state => available.has(state)) || null;
 }
 
