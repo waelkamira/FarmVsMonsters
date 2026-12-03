@@ -4829,8 +4829,8 @@ export default class BattleScene extends Scene {
             }
           }
         }
-        if (monster.freezeStage > 0 && monster.freezeStage < requiredFreezeHits && !isBeingEaten) {
-          if (monster.freezeStageDecayMs > 0) {
+        if (monster.freezeStage > 0 && monster.freezeStage < requiredFreezeHits) {
+          if (!isBeingEaten && monster.freezeStageDecayMs > 0) {
             monster.freezeStageDecayMs = Math.max(0, monster.freezeStageDecayMs - delta);
             if (monster.freezeStageDecayMs === 0) {
               monster.freezeStage = 0;
@@ -5195,7 +5195,6 @@ export default class BattleScene extends Scene {
       else this.stopStudioSkeletalRig(rig, true);
     }
     if (monster.studioCutoutRig && !wasAlreadyFrozen) {
-      monster.frozenCutoutState = monster.studioCutoutRig.state || "walk";
       monster.frozenAnimationKey = "monster-01-walk";
     }
     if (sprite?.active) {
@@ -5228,7 +5227,7 @@ export default class BattleScene extends Scene {
       }
     }
     if (monster.freezeStage >= requiredHits) {
-      monster.freezeFullHoldMs = Math.max(0, Number(options.fullHoldMs) || 0);
+      monster.freezeFullHoldMs = Math.max(0, Number(options.fullHoldMs ?? 30000) || 0);
       monster.freezeRecoveryMs = monster.freezeFullHoldMs > 0 ? 0 : monster.freezeRecoveryIntervalMs;
       if (monster.studioCutoutRig) monster.studioCutoutRig.play(0);
       this.setMessage("The monster is completely frozen. It will begin thawing in " + (monster.freezeFullHoldMs / 1000).toFixed(1) + " seconds.");
@@ -5271,8 +5270,7 @@ export default class BattleScene extends Scene {
       });
     }
     monster.frozenAnimationKey = null;
-    monster.frozenCutoutState = null;
-    monster.frozenCutoutTimeScale = null;
+
     monster.frozenSpriteSize = null;
     monster.frozenTextureKey = null;
     monster.freezeFullHoldMs = 0;
