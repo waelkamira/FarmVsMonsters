@@ -139,7 +139,7 @@ export async function GET(req){
    monsters:stage.monsters.filter(monster=>monster.enabled!==false)
   }]))};
   return NextResponse.json({...publicConfig,storage:driver},{headers:{"Cache-Control":"no-store"}});
- }catch(error){return NextResponse.json({error:error.message||"Could not load stage settings."},{status:502});}
+ }catch{return NextResponse.json({error:"Could not load stage settings."},{status:502});}
 }
 export async function PATCH(req){
   if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});

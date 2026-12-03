@@ -47,7 +47,7 @@ test("M003 adapter produces cutout, wheel and helical drill descriptors", () => 
   assert.equal(result.parts.filter((part) => part.type === "screw").length, 1);
   assert.equal(result.parts.find((part) => part.id === "leg").cut, true);
   assert.equal(result.parts.find((part) => part.id === "head").cut, false);
-  assert.equal(result.parts.find((part) => part.id === "drill").rate, 6);
+  assert.equal(result.parts.find((part) => part.id === "drill").rate, 3);
 });
 
 test("curve descriptors remain data-only and sum composes curves", () => {

@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm ci
+        run: npm install
       - name: Run Phase 1 gameplay tests
         run: npm test
       - name: Lint

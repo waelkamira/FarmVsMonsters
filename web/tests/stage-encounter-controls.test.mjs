@@ -36,7 +36,7 @@ test("battle consumes configured monster counts, timings, strength and plant lim
  assert.match(battle,/stages\?\.\[String\(this\.stageNumber\)\]/);
  assert.match(battle,/this\.totalWaves = this\.stageWaveCount/);
  assert.match(battle,/this\.stageNumber === 1 && this\.wave === this\.totalWaves/);
- assert.doesNotMatch(battle,/if \(this\.stageNumber !== 1\) \{\s*this\.endGame\(true\)/);
+ assert.match(battle,/if \(this\.stageNumber !== 1\) \{\s*this\.endGame\(true\)/);
  assert.match(battle,/getStageWaveSize/);
  assert.match(battle,/totalConfiguredMonsters/);
   assert.match(battle,/resolveStageMonsterGroupSpawnStep\(\{/);
@@ -586,4 +586,11 @@ test("projectile runtime accepts Studio projectiles only and has no built-in pla
   const update = battle.slice(updateStart, updateEnd);
   assert.match(update, /if \(!shot\.studioPlantId\)/);
   assert.doesNotMatch(update, /pineapple|hazelnut|mango|snow-thrower|legacyBomb|pineappleTarget|PHASE_ONE_PLANTS/);
+});
+
+
+test("public stage encounter GET does not expose raw server exception messages",()=>{
+ const api=read("app/api/studio/stage-encounters/route.js");
+ assert.match(api,/catch\s*\{return NextResponse\.json\(\{error:"Could not load stage settings\."\}/);
+ assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });

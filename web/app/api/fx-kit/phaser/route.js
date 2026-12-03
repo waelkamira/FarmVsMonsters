@@ -11,7 +11,7 @@ export async function GET() {
     return new Response(script, {
       headers: {
         "Content-Type": "text/javascript; charset=utf-8",
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
         "X-Content-Type-Options": "nosniff"
       }
     });
