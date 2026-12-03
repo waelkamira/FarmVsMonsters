@@ -3766,10 +3766,11 @@ export default class BattleScene extends Scene {
     view.setData("studioStatusStateId", stateId);
     view.setData("studioStatusPriority", incomingPriority);
     const definition = getEffect(matchedState?.effectId || stateId);
+    const permanentStatus = matchedState?.binding?.durationMs === 0;
     const configuredDuration = Number(matchedState?.binding?.durationMs) || 0;
-    const duration = Math.max(350, configuredDuration, ...(definition?.layers || []).map((layer) => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
-    view.setData("studioStatusUntil", (Number(this.time?.now) || 0) + duration);
-    const timer = this.time.delayedCall(duration, () => {
+    const duration = permanentStatus ? 0 : Math.max(350, configuredDuration, ...(definition?.layers || []).map((layer) => (Number(layer.delay) || 0) + (Number(layer.life || layer.ms) || 0)));
+    view.setData("studioStatusUntil", permanentStatus ? Infinity : (Number(this.time?.now) || 0) + duration);
+    const timer = permanentStatus ? null : this.time.delayedCall(duration, () => {
       if (baseSprite?.active) baseSprite.setVisible(true);
       if (rigRoot?.active) rigRoot.setVisible(true);
       if (overlay.active) overlay.destroy();
