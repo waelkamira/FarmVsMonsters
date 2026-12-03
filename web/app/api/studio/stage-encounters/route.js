@@ -147,7 +147,7 @@ export async function PATCH(req){
   try{
    return await withLocalStudioStateLock(async()=>{
     let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings."},{status:400});}
-    if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings."},{status:400});
+    if(!body||typeof body!=="object"||Array.isArray(body)||!body.config||typeof body.config!=="object"||Array.isArray(body.config)||!body.config.stages||typeof body.config.stages!=="object"||Array.isArray(body.config.stages))return NextResponse.json({error:"Invalid stage settings."},{status:400});
     if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ."},{status:409});
     const config=normalizeConfig(body.config);
     try{
@@ -170,7 +170,7 @@ export async function PATCH(req){
       return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة."},{status:409});
      }
      return NextResponse.json({success:true,published:false,config:verified.config,storage:driver,sha:verified.sha,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
-    }catch(error){return NextResponse.json({error:error.message||"Could not save stage settings."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+    }catch(error){console.error("[stage-encounters] Failed to save stage settings.",error);return NextResponse.json({error:error.code==="STUDIO_WRITE_CONFLICT"?"تغيرت إعدادات المرحلة أثناء الحفظ. أعد تحميل الإعدادات ثم حاول مجدداً.":"Could not save stage settings."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
    });
-  }catch(error){return NextResponse.json({error:error.message||"Could not acquire the Studio local-state lock."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+  }catch(error){console.error("[stage-encounters] Failed to acquire the Studio local-state lock.",error);return NextResponse.json({error:error.code==="STUDIO_WRITE_CONFLICT"?"تغيرت إعدادات المرحلة أثناء الحفظ. أعد تحميل الإعدادات ثم حاول مجدداً.":"Could not save stage settings."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
  }
