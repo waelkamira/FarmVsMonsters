@@ -4137,7 +4137,7 @@ export default class BattleScene extends Scene {
         rig.play(1);
         return true;
       }
-      if (rig.state === "attack" && monster.isEating && !["attack", "death"].includes(requested)) {
+      if (rig.state === "attack" && monster.isEating && !["attack", "hit", "death"].includes(requested)) {
         rig.play(1);
         return true;
       }
