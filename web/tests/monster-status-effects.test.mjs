@@ -24,6 +24,12 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /PVZStatusEffects\.attach\(this, proxy, \{ targetSprite: sprite, targetTint \}\)/);
   assert.match(uploadedEngine, /target\.scaleX\*=m\.sx\/l\.sx/);
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
+  assert.match(battleScene, /resetMonsterStatusEffectsForTest/);
+  assert.match(battleScene, /this\.isStudioPlaytest\) this\.resetMonsterStatusEffectsForTest\(monster\)/);
+  assert.match(battleScene, /binding\.instantDamage/);
+  assert.match(battleScene, /statusModifiers\.charmed/);
+  assert.match(battleScene, /monster\?\.ignoreArmor/);
+  assert.match(battleScene, /statusModifiers\.pullStrength/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
   assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
   const singleImagePage = await readFile(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
