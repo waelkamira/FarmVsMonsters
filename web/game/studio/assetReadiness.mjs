@@ -146,6 +146,9 @@ export function auditStudioAssetRegistry(input) {
       if (!stateValidation.valid) stateValidation.errors.forEach((message) => errors.push("حالات الشخصية: " + message));
     }
     if (type === "monster") {
+      if (Array.isArray(asset.cutoutRigProfile?.needsReview) && asset.cutoutRigProfile.needsReview.length) {
+        warnings.push("حزمة Cutout Rig تحتوي حركات غير مراجعة: " + asset.cutoutRigProfile.needsReview.join("، ") + ". يمكن اختبار الوحش، لكن يجب مراجعة هذه الحركات قبل النشر.");
+      }
       try { createStudioMonsterProfile(asset.monsterProfile); }
       catch (error) { errors.push("إعدادات الوحش: " + error.message); }
       const knownSounds = new Set([...(soundAssets.assets || []).map((item) => item.key), ...(effectSoundAssets.assets || []).map((item) => item.key), ...assets.filter((item) => item.type === "audio" && item.status !== "archived").map((item) => "studio-monster-sound-" + item.id)]);
