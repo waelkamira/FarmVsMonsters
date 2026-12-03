@@ -206,7 +206,7 @@ export function validateCutoutCharacterPackage(files) {
   }
   for (const animationId of availableAnimations) if (!Object.prototype.hasOwnProperty.call(animationMap, animationId)) needsReview.add(animationId);
   if (!reviewedAnimations.includes("walk")) throw new TypeError("A reviewed walk rig animation is required for the current runtime.");
-  for (const animationId of reviewedAnimations) createCutoutRigDefinition(rig, animationId, definition);
+  for (const animationId of availableAnimations) createCutoutRigDefinition(rig, animationId, definition);
   if (!Array.isArray(definition.spriteSheets) || definition.spriteSheets.length !== 0) throw new TypeError("Only explicitly declared sprite sheets are supported; this package declares none.");
   if (!effects.effects || typeof effects.effects !== "object" || Array.isArray(effects.effects)) throw new TypeError("Invalid effects catalog.");
   const safeId = externalId.toLowerCase();
