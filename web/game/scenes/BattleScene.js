@@ -400,6 +400,7 @@ export default class BattleScene extends Scene {
           monster.freezeStage = 0; monster.freezeRemainingMs = 0; monster.freezeFullHoldMs = 0; monster.freezeRecoveryMs = 0; monster.iceBiteCooldownMs = 0;
           monster.singleImageStatus = ""; monster.singleImageStatusUntil = 0; monster.eventMotion = null;
           monster.isEating = false; monster.isEatingIce = false; monster.isJumping = false;
+          monster.speed = baseSpeed;
           monster.attackCooldown = 10000; monster.jumpCooldown = 10000;
           monster.testArenaRunRequested = false; monster.testArenaSuppressAttacks = true;
           monster.lastMonsterMovementState = null;
