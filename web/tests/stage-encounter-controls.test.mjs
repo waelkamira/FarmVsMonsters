@@ -104,7 +104,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
- assert.match(manager,/getStageDraftAssetsToPrepare\(stageSettings,assets\)/);
+ assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);\n assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
  assert.match(manager,/Save failed · Changes were not persisted/);
  assert.match(manager,/attempt<2/);
  assert.match(manager,/response\.status===409/);
