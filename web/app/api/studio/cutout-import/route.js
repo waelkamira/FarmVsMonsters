@@ -5,6 +5,7 @@ import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { createImmutableAssetPath } from "../../../../game/studio/immutableAssetPath.mjs";
 import { createStudioAssetRevision } from "../../../../game/studio/assetVersions.mjs";
 import { createStudioMonsterProfile } from "../../../../game/studio/monsterProfiles.mjs";
+import { createStudioPlantCombatProfile } from "../../../../game/studio/plantProfiles.mjs";
 import { createMonsterStatusEffectProfile } from "../../../../game/studio/monsterStatusEffects.mjs";
 import { normalizeMonsterBehavior } from "../../../../game/studio/monsterEventRuntime.mjs";
 import { createMonsterLifecycle, computeMonsterConfigHash, legacyStatusForStage } from "../../../../game/studio/monsterLifecycle.mjs";
@@ -53,10 +54,11 @@ export async function POST(request) {
     const monsterProfile = createStudioMonsterProfile({});
     const monsterBehavior = normalizeMonsterBehavior({}).behavior;
     const monsterStatusEffects = validated.statusEffects;
+    const combat = createStudioPlantCombatProfile({ behavior: "melee", hp: 150, damage: 30, cooldownMs: 1800 });
     const lifecycle = createMonsterLifecycle({ stage: "draft" });
     const productionConfig = {
       path: assetPath, singleImageProfile: null, monsterProfile,
-      combat: { mode: "melee", hp: 150, damage: 30, cooldownMs: 1800 },
+      combat,
       monsterBehavior, monsterStatusEffects, stateAnimations: {}, fxProfile: null,
       effects: [], effectAnchors: null, projectileImpactAnchor: null, flipX: false,
       cutoutRigProfile: { version: 1, rig: extracted.rig, sourceImage: extracted.definition.sourceImage, availableAnimations: validated.availableAnimations, needsReview: validated.needsReview, locomotion: extracted.definition.locomotion || {} }
@@ -66,7 +68,7 @@ export async function POST(request) {
       filename: validated.id + ".png", path: assetPath, rows: 1, columns: 1, frameCount: 1,
       spriteSheet: false, status: legacyStatusForStage("draft"), releaseRequest: null,
       publishedAt: null, testingAt: null, archivedAt: null, restoredFromVersion: null,
-      createdAt: now, updatedAt: now, combat: productionConfig.combat,
+      createdAt: now, updatedAt: now, combat,
       monsterProfile, monsterBehavior, monsterStatusEffects, cutoutRigProfile: productionConfig.cutoutRigProfile,
       monsterProductionProfile: {
         version: 3, behavior: monsterBehavior, lifecycle,
