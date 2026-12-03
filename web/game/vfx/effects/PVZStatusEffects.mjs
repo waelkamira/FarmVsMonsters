@@ -84,7 +84,7 @@ class Fx{
     s.events.on('update',this.up,this);sp.once('destroy',()=>this.destroy());
   }
   get hd(){const sp=this.sp,h=this.o.head||[0,-this.H*.3],v=this.visualOffset||{x:0,y:0};return [sp.x+h[0]*(sp.flipX?-1:1)*sp.scaleX+(v.x||0),sp.y+h[1]*sp.scaleY+(v.y||0)];}
-  pt(a){const q=pick(a),sp=this.sp,v=this.visualOffset||{x:0,y:0};return [sp.x+q[0]*(sp.flipX?-1:1)*sp.scaleX+(v.x||0),sp.y+q[1]*sp.scaleY+(v.y||0)];}
+  pt(a){const candidates=Array.isArray(a)?a:[],valid=candidates.filter(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])),q=pick(valid)||[0,0],sp=this.sp,v=this.visualOffset||{x:0,y:0};return [sp.x+q[0]*(sp.flipX?-1:1)*sp.scaleX+(v.x||0),sp.y+q[1]*sp.scaleY+(v.y||0)];}
   add(id,over={}){
     const D=FX[id]||(id==="chill"?FX.freeze:null);if(!D)return;const old=this.a[id];if(old&&old.hit){old.hit();this.fin(id,old.p);return old;}this.rm(id);
     const s=this.s,sp=this.sp,visual=over.visual&&typeof over.visual==="object"?over.visual:{},p={...D.p,...over},e={id,p,t0:s.time.now,c:[],tk:null};
@@ -232,7 +232,7 @@ freeze:{n:'التجمد التراكمي (5 ضربات)',pl:'Snow Pea / Iceberg 
     x.globalCompositeOperation='source-over';}));return k;};
   const sh=e.ov(0xffffff).setAlpha(0),g=e.gfx();
   const drop=o=>{f.f.delete(o);o.destroy();};
-  const shard=(n,low,i)=>{for(let j=0;j<n;j++){const q=pick(low?f.edge.filter(a=>a[1]>f.H*(.5-LV[i])):f.edge),[x,y]=f.pt([q]),
+  const shard=(n,low,i)=>{for(let j=0;j<n;j++){const preferred=low?f.edge.filter(a=>a[1]>f.H*(.5-LV[i])):f.edge,q=pick(preferred.length?preferred:(f.edge.length?f.edge:f.pts))||[0,0],[x,y]=f.pt([q]),
     h=e.add(s.add.image(x,y,'pvz_shard').setOrigin(.5,1).setScale(0).setDepth(sp.depth+2).setAngle(Math.atan2(q[1],q[0])*57.3+90+rnd(-18,18)));SHD.push(h);
     e.tw({targets:h,scale:rnd(.3,.75)*z,duration:400,delay:rnd(0,300),ease:'Back.out'});}};
   const drops=(n,x,y)=>{const b=s.add.particles(x,y,'pvz_glow',{emitting:false,speed:{min:20,max:90},gravityY:500,lifespan:800,scale:{start:.25,end:.05},tint:0xbfe6ff}).setDepth(sp.depth+3);b.explode(n);s.time.delayedCall(900,()=>b.destroy());};
