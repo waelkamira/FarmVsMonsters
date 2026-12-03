@@ -4922,7 +4922,7 @@ export default class BattleScene extends Scene {
           const charmedPoint = this.monsterLanePoint(monster.localX, monster.row);
           monster.x = charmedPoint.x; monster.y = charmedPoint.y;
           monster.view.setPosition(charmedPoint.x, charmedPoint.y + (statusModifiers.verticalOffset || 0));
-          if (monster.monster01Sprite || monster.studioRig) this.playMonster01Animation(monster, "monster-01-walk");
+          if (monster.monster01Sprite || monster.studioRig) this.playMonster01Animation(monster, charmedTarget || monster.localX < SPAWN_LOCAL_X - 1 ? "monster-01-walk" : "monster-01-idle");
         } else if (monster.monster01Sprite || monster.studioRig) {
           this.playMonster01Animation(monster, "monster-01-idle");
         }
@@ -5096,7 +5096,7 @@ export default class BattleScene extends Scene {
         return;
       }
 
-      let movementSpeed = monster.speed * statusModifiers.speedMultiplier + Math.min(180, statusModifiers.pullStrength * 60);
+      let movementSpeed = statusModifiers.stunned ? 0 : monster.speed * statusModifiers.speedMultiplier + Math.min(180, statusModifiers.pullStrength * 60);
       let jumpOffset = 0;
       // Re-enable the authored jump cycle without changing the separately
       // disabled burst-speed mechanic.
