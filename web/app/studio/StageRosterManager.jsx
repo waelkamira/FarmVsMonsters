@@ -130,7 +130,30 @@ export default function StageRosterManager({kind}){
   setBusy(true);setMessage("");
   try{
    await persistConfig();
-   setMessage("تم حفظ إعدادات المرحلة "+stage+" بنجاح.");
+   const stageReferences={plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
+   const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,assets);
+   const pendingBackground=assets.find(asset=>asset.type==="background"&&asset.path===(stageSettings.background||"")&&asset.status==="draft");
+   if(pendingAssets.length||pendingBackground){
+    setSaveState("saved");
+    const names=[...pendingAssets,...(pendingBackground?[pendingBackground]:[])].map(asset=>asset.name||asset.id).join("، ");
+    setMessage("حُفظت المسودة محلياً. لم تتم المزامنة بعد لأن هذه الأصول ما زالت مسودات: "+names+". جهّزها للاختبار ثم احفظ مجدداً.");
+    return;
+   }
+   setSaveState("syncing");
+   try{
+    const response=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){
+     setSaveState("saved");
+     setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت مزامنتها إلى studio/assets: "+(data.error||"فشلت المزامنة. يمكنك إعادة المحاولة."));
+     return;
+    }
+    setSaveState("synced");
+    setMessage("تم حفظ إعدادات المرحلة "+stage+" ومزامنتها بنجاح إلى studio/assets.");
+   }catch(error){
+    setSaveState("saved");
+    setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت المزامنة إلى studio/assets: "+error.message);
+   }
   }catch(error){setMessage(error.message);}finally{setBusy(false);}
  }
  async function prepareStageDraftAssets(){
@@ -216,8 +239,8 @@ export default function StageRosterManager({kind}){
     </div>
    </article>})}
   </section>
-   <footer className="stage-roster-footer"><span role="status">{storage==="github"?"Production differs · Read only · Git sync happens from development.":({pending:"Pending local save · Not yet persisted",saved:"Saved locally · Pending synchronization",synced:"Synced",failed:"Save failed · Changes were not persisted"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>إعادة تحميل</button><button type="button" onClick={save} disabled={busy||loading||storage==="github"}>{busy?"جارٍ الحفظ…":"حفظ مسودة محلية"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة ونشر المرحلة</Link></div></footer>
+   <footer className="stage-roster-footer"><span role="status">{storage==="github"?"Production differs · Read only · Git sync happens from development.":({pending:"Pending local save · Not yet persisted",saved:"Saved locally · Remote sync not confirmed",syncing:"Syncing to studio/assets…",synced:"Synced to studio/assets",failed:"Save failed · Changes were not persisted"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>إعادة تحميل</button><button type="button" onClick={save} disabled={busy||loading||storage==="github"}>{busy?"جارٍ الحفظ والمزامنة…":"حفظ ومزامنة المسودة"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة ونشر المرحلة</Link></div></footer>
    <p className="stage-roster-note">التحكم هنا خاص بالمرحلة المحددة: للنباتات يمكنك الإظهار والإخفاء والفتح والإغلاق، وللوحوش يمكنك التفعيل والتعطيل أو إزالتها من موجات المرحلة. «إزالة من إعداد المرحلة» لا تحذف الأصل من مكتبة اللعبة؛ الحذف النهائي للأصل يتم من مكتبة الأصول. إعداد المرحلة المنشور هو المرجع الحاسم، ولا تتدخل مكافآت الحملة في فتح نباتاتها.</p>
-   <p className="stage-roster-note">«حفظ مسودة محلية» يحفظ تعديلاتك على جهاز التطوير؛ «مراجعة ونشر المرحلة» تعرض مقارنة المسودة بنسخة اللاعبين. بعد تجربة المرحلة ومراجعة التقرير، ينشر زر «نشر المرحلة الآن» التعديلات مباشرة إلى main دون إنشاء طلب إصدار أو Pull Request. استخدم Studio المحلي للنشر؛ نسخة Vercel مخصصة للقراءة فقط.</p>
+   <p className="stage-roster-note">«حفظ ومزامنة المسودة» يحفظ التعديلات محلياً ثم يزامنها تلقائياً إلى فرع studio/assets؛ إذا كانت أصول المرحلة ما تزال مسودات فستحتاج إلى تجهيزها للاختبار أولاً. «مراجعة ونشر المرحلة» تعرض مقارنة المسودة بنسخة اللاعبين. بعد تجربة المرحلة ومراجعة التقرير، ينشر زر «نشر المرحلة الآن» التعديلات مباشرة إلى main دون إنشاء طلب إصدار أو Pull Request. استخدم Studio المحلي للنشر؛ نسخة Vercel مخصصة للقراءة فقط.</p>
  </main>;
 }

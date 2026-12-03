@@ -100,7 +100,12 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
 test("stage persistence UI reports pending, saved, synced and stale-save states",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/Pending local save · Not yet persisted/);
- assert.match(manager,/Saved locally · Pending synchronization/);
+ assert.match(manager,/Saved locally · Remote sync not confirmed/);
+ assert.match(manager,/Syncing to studio\/assets/);
+ assert.match(manager,/Synced to studio\/assets/);
+ assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
+ assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
  assert.match(manager,/Save failed · Changes were not persisted/);
  assert.match(manager,/attempt<2/);
  assert.match(manager,/response\.status===409/);
@@ -238,7 +243,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
  assert.doesNotMatch(manager,/async function publishStage\(\)/);
- assert.match(manager,/حفظ مسودة محلية/);
+ assert.match(manager,/حفظ ومزامنة المسودة/);
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
@@ -306,7 +311,8 @@ test("stage editing stays local until the one-click review action publishes to p
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
- assert.match(manager,/حفظ مسودة محلية/);
+ assert.match(manager,/حفظ ومزامنة المسودة/);
+ assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.ok(api.includes("await writeLocal(config,body.sha)"));
  assert.ok(release.includes("confirmedTested!==true||body.confirmedReport!==true"));
  assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
