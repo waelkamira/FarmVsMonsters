@@ -255,7 +255,7 @@ test("Studio preview proxy bounds the fetch and response-body read, returning 50
 
 test("Studio GET never hydrates the registry, and explicit import preserves existing asset state",()=>{
   const start=assetsRoute.indexOf("export async function GET(req)");
-  const end=assetsRoute.indexOf("export async function POST(req)",start);
+  const end=assetsRoute.indexOf("export async function POST(",start);
   assert.doesNotMatch(assetsRoute.slice(start,end),/hydratePlantLibrary|saveLocalRegistry|writeFile\(|githubPut/);
   const original={id:"fern",type:"monster",status:"testing",monsterProfile:{health:77}};
   const result=importManifestPlants({assets:[original]},{groups:{plants:[{url:"/assets/plants/fern.png",group:"plants"}]}},{plants:[]});
