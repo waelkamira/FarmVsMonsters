@@ -310,7 +310,7 @@ export async function GET(req){
     }));
     const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
-   }catch(error){return NextResponse.json({error:error.message||"Could not load testing monster catalog."},{status:502});}
+   }catch{return NextResponse.json({error:"Could not load testing monster catalog."},{status:502});}
   }
   if(catalog==="testing"){
    try{
@@ -328,7 +328,7 @@ export async function GET(req){
      ...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,path:"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path)}}}:{})
     }));
     return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
-   }catch(error){return NextResponse.json({error:error.message||"Could not load testing catalog."},{status:502});}
+   }catch{return NextResponse.json({error:"Could not load testing catalog."},{status:502});}
   }
   const preview=req.nextUrl.searchParams.get("preview");
   if(preview!==null){
@@ -361,7 +361,7 @@ export async function GET(req){
     return new NextResponse(upstream.bytes,{headers:{"Content-Type":allowedTypes[extension],"Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff"}});
    }catch(error){
     const timedOut=error?.name==="TimeoutError"||error?.name==="AbortError";
-    return NextResponse.json({error:timedOut?"GitHub preview timed out after 30 seconds.":(error.message||"Preview fetch failed.")},{status:timedOut?504:502});
+    return NextResponse.json({error:timedOut?"GitHub preview timed out after 30 seconds.":"Preview fetch failed."},{status:timedOut?504:502});
    }
   }
   try{
@@ -396,7 +396,7 @@ export async function GET(req){
     try{const [sourceTip,productionTip]=await Promise.all([githubGetRef(token,branch),githubGetRef(token,releaseBranch)]);if(sourceTip&&sourceTip===productionTip)syncStates=["Synced"];}catch{}
     const finalizedAssets=applyProductionDeletionTombstones(assets,productionRegistry.deletedAssetIds);
     return NextResponse.json({...addPreviewUrls({...registry,assets:finalizedAssets}),syncStates,sourceBranch:branch},{headers:{"Cache-Control":"private, no-store"}});
-  }catch(error){return NextResponse.json({error:error.message},{status:502});}
+  }catch{return NextResponse.json({error:"Could not load Studio assets."},{status:502});}
  }
  const localCatalog=req.nextUrl.searchParams.get("catalog");
  if(localCatalog==="testing-monsters"||localCatalog==="testing"){
@@ -410,7 +410,7 @@ export async function GET(req){
    }
    const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
    return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
-  }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل كتالوج اختبار Studio المحلي."},{status:500});}
+  }catch{return NextResponse.json({error:"تعذر تحميل كتالوج اختبار Studio المحلي."},{status:500});}
  }
  const gitStatus=await getLocalGitStatus();
  return NextResponse.json({...addPreviewUrls(await localRegistry()),syncStates:gitStatus.syncStates,gitStatus,sourceBranch:"local"},{headers:{"Cache-Control":"private, no-store"}});
