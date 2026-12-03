@@ -45,7 +45,7 @@ test("M003 adapter produces cutout, wheel and helical drill descriptors", () => 
 
 test("curve descriptors remain data-only and sum composes curves", () => {
   const sum = evaluateCutoutCurve({ fn: "sum", terms: [{ fn: "const", value: 2 }, { fn: "sin", a: 1, f: 0, o: 0 }] });
-  assert.equal(sum(0.25), 3);
+  assert.equal(sum(0.25), 2);
   assert.throws(() => evaluateCutoutCurve({ fn: "constructor" }), /Unsupported curve function/);
 });
 
