@@ -2,6 +2,7 @@ import test from "node:test";
 import { extractCutoutPackageZip } from "../game/studio/cutoutPackageZip.server.mjs";
 import { RIG as PVZCutoutRig } from "../game/studio/pvzRig.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
+import { cloneStudioAsset, restoreStudioAssetRevision, snapshotStudioAsset } from "../game/studio/assetVersions.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
@@ -66,4 +67,22 @@ test("catalog records retain the imported cutout package and runtime renderer is
   const catalog = createStudioCatalogRecord(asset, [asset]);
   assert.deepEqual(catalog.cutoutRigProfile, asset.cutoutRigProfile);
   assert.equal(typeof PVZCutoutRig.make, "function");
+});
+
+test("cyclic part hierarchies are rejected before reaching the canvas renderer", () => {
+  const cyclic = structuredClone(rig);
+  cyclic.parts.find((part) => part.id === "leg").parent = "head";
+  cyclic.parts.find((part) => part.id === "head").parent = "leg";
+  assert.throws(() => createCutoutRigDefinition(cyclic, "walk", definition), /parent cycle detected/);
+});
+
+test("cutout package survives Studio snapshots, restores and clones", () => {
+  const profile = { version: 1, rig, sourceImage: definition.sourceImage, locomotion: definition.locomotion };
+  const asset = { id: "m003", type: "monster", name: "M003", path: "/assets/monsters/m003.png", cutoutRigProfile: profile };
+  const snapshot = snapshotStudioAsset(asset, 1);
+  assert.deepEqual(snapshot.cutoutRigProfile, profile);
+  const restored = restoreStudioAssetRevision({ ...asset, revision: 1, versions: [snapshot] }, 1);
+  assert.deepEqual(restored.cutoutRigProfile, profile);
+  const clone = cloneStudioAsset(asset, "m003-copy", "M003 copy");
+  assert.deepEqual(clone.cutoutRigProfile, profile);
 });
