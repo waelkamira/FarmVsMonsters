@@ -103,5 +103,5 @@ test("ranged monsters hold their firing line instead of walking into bite range"
     battle.indexOf("if (withinBiteRange)", battle.indexOf("if (hasMonsterRangedLoadout && blocker"))
   );
   assert.match(rangedBranch, /monster\.localX = blockerLocalX \+ firingDistance/);
-  assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y\)/);
+  assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y \+ \(statusModifiers\.verticalOffset \|\| 0\)\)/);
 });
