@@ -4811,7 +4811,7 @@ export default class BattleScene extends Scene {
       frozen.iceBiteCooldownMs = (frozen.iceBiteCooldownMs ?? 0) - delta;
       if (frozen.iceBiteCooldownMs <= 0) {
         frozen.freezeStage = Math.max(0, frozen.freezeStage - 1);
-        frozen.freezeFrameIndex = frozen.freezeStage > 0 ? (frozen.freezeStage - 1) * 2 : 0;
+        frozen.freezeFrameIndex = frozen.freezeStage > 0 ? (frozen.freezeRequiredHits <= 1 ? 8 : Math.round(((frozen.freezeStage - 1) / (frozen.freezeRequiredHits - 1)) * 8)) : 0;
         if (frozen.monster01Sprite?.active && frozen.frozenTextureKey) {
           frozen.monster01Sprite.setFrame(String(frozen.freezeFrameIndex));
         }
@@ -4850,9 +4850,9 @@ export default class BattleScene extends Scene {
           } else if (monster.freezeRecoveryMs > 0) {
             monster.freezeRecoveryMs -= delta;
             if (monster.freezeRecoveryMs <= 0) {
-              monster.freezeFrameIndex = Math.max(0, (monster.freezeFrameIndex ?? 8) - 2);
+              monster.freezeFrameIndex = Math.max(0, (monster.freezeFrameIndex ?? 8) - Math.max(1, Math.round(8 / Math.max(1, requiredFreezeHits - 1))));
               if (monster.monster01Sprite?.active && monster.frozenTextureKey) monster.monster01Sprite.setFrame(String(monster.freezeFrameIndex));
-              monster.freezeStage = monster.freezeFrameIndex > 0 ? Math.ceil(monster.freezeFrameIndex / 2) + 1 : 0;
+              monster.freezeStage = monster.freezeFrameIndex > 0 ? Math.max(1, Math.round((monster.freezeFrameIndex / 8) * (requiredFreezeHits - 1)) + 1) : 0;
               if (monster.freezeStage > 0) monster.freezeRecoveryMs = monster.freezeRecoveryIntervalMs || 400;
               else {
                 this.restoreMonsterAfterFreeze(monster);
