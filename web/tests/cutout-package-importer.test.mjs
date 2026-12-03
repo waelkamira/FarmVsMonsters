@@ -69,6 +69,17 @@ test("a package cannot claim an animation is rig-backed when its rig data is mis
   );
 });
 
+test("one-shot cutout states retain their authored duration and loop policy", () => {
+  const oneShotRig = structuredClone(rig);
+  oneShotRig.animations.attack = { ...structuredClone(rig.animations.walk), durationMs: 420, loop: false };
+  const oneShotDefinition = { ...definition, animations: { ...definition.animations, attack: "rig" } };
+  const result = validateCutoutCharacterPackage({ manifest, definition: oneShotDefinition, rig: oneShotRig, effects });
+  const attack = createCutoutRigDefinition(oneShotRig, "attack", definition);
+  assert.ok(result.reviewedAnimations.includes("attack"));
+  assert.equal(attack.loop, false);
+  assert.equal(attack.durationMs, 420);
+});
+
 test("cutout state resolution prefers the requested reviewed state and uses safe fallbacks", () => {
   const available = ["idle", "walk", "attack"];
   assert.equal(resolveCutoutAnimationState("attack", available), "attack");
