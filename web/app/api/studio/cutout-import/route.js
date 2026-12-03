@@ -77,7 +77,7 @@ export async function POST(request) {
     const productionConfig = {
       path: assetPath, singleImageProfile: null, cutoutRigProfile, monsterProfile,
       combat, monsterBehavior, monsterStatusEffects,
-      stateAnimations: existing?.stateAnimations || {}, fxProfile: existing?.fxProfile || null,
+      stateAnimations: {}, fxProfile: existing?.fxProfile || null,
       effects: existing?.effects || [], effectAnchors: existing?.effectAnchors || null,
       projectileImpactAnchor: existing?.projectileImpactAnchor || null, flipX: Boolean(existing?.flipX)
     };
@@ -92,6 +92,7 @@ export async function POST(request) {
       id: validated.id, externalId: validated.externalId, type: "monster", name: validated.name,
       filename: validated.id + ".png", path: assetPath, rows: 1, columns: 1, frameCount: 1,
       spriteSheet: false, animationProfile: null, rigProfile: null, singleImageProfile: null,
+      stateAnimations: {}, animationStates: [],
       status: legacyStatusForStage("draft"), releaseRequest: null,
       publishedAt: null, testingAt: null, archivedAt: null, restoredFromVersion: null,
       createdAt: existing?.createdAt || now, updatedAt: now, combat,
