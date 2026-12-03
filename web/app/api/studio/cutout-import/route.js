@@ -71,7 +71,7 @@ export async function POST(request) {
     const combat = existing?.combat || createStudioPlantCombatProfile({ behavior: "melee", hp: 150, damage: 30, cooldownMs: 1800 });
     const cutoutRigProfile = {
       version: 1, rig: extracted.rig, sourceImage: extracted.definition.sourceImage,
-      availableAnimations: validated.availableAnimations, needsReview: validated.needsReview,
+      availableAnimations: validated.availableAnimations, reviewedAnimations: validated.reviewedAnimations, needsReview: validated.needsReview,
       locomotion: extracted.definition.locomotion || {}
     };
     const productionConfig = {
@@ -120,7 +120,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true, operation: existing ? "replaced" : "created", storage: "local",
       asset: { ...record, previewUrl: assetPath },
-      message: (existing ? "تم تحديث " : "تم استيراد ") + validated.externalId + " في مكتبة الوحوش كمسودة. الحركة المتاحة حالياً: walk فقط."
+      message: (existing ? "تم تحديث " : "تم استيراد ") + validated.externalId + " في مكتبة الوحوش كمسودة. الحركات المعتمدة: " + validated.reviewedAnimations.join("، ") + "."
     }, { status: existing ? 200 : 201 });
   }).catch((error) => NextResponse.json({ error: error.message || "تعذر استيراد الحزمة." }, { status: error.code === "STUDIO_WRITE_CONFLICT" ? 409 : 500 }));
 }
