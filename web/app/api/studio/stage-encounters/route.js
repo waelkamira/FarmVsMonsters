@@ -7,6 +7,7 @@ import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {validateStageMonsterReferences} from "../../../../game/studio/stageMonsterReferences.mjs";
 import {validateStagePlantReferences} from "../../../../game/studio/stagePlantReferences.mjs";
+import {normalizeStageEncounterConfig,validateStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -28,35 +29,7 @@ function getStorageDriver(){
  return getStudioStorageDriver();
 }
 
-function normalizeConfig(value){
- const source=value&&typeof value==="object"?value:DEFAULT_CONFIG;
- const stages={};
- for(const [rawStage,raw] of Object.entries(source.stages||{})){
-  const stage=String(Math.max(1,Math.min(100,Math.floor(Number(rawStage)||1))));
-  const monsters=(Array.isArray(raw?.monsters)?raw.monsters:[]).map((item,index)=>({
-   key:String(item.key||item.id+"-"+(item.wave||1)+"-"+index),
-   id:String(item.id||"").trim().toLowerCase(),
-   count:Math.max(1,Math.min(500,Math.floor(Number(item.count)||1))),
-   wave:Math.max(1,Math.min(stage==="1"?5:10,Math.floor(Number(item.wave)||1))),
-   spawnIntervalMs:Math.max(100,Math.min(60000,Math.floor(Number(item.spawnIntervalMs)||1800))),
-   firstSpawnDelayMs:Math.max(0,Math.min(120000,Math.floor(Number(item.firstSpawnDelayMs)||0))),
-   hpMultiplier:Math.max(.1,Math.min(10,Number(item.hpMultiplier)||1)),
-   speedMultiplier:Math.max(.1,Math.min(5,Number(item.speedMultiplier)||1)),
-   damageMultiplier:Math.max(.1,Math.min(10,Number(item.damageMultiplier)||1)),
-   attackIntervalMultiplier:Math.max(.1,Math.min(10,Number(item.attackIntervalMultiplier)||1)),
-   enabled:item.enabled!==false
-  })).filter(item=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id));
-  const plants=(Array.isArray(raw?.plants)?raw.plants:[]).map(item=>{
-   const visible=item.visible!==false && item.enabled!==false;
-   return {id:String(item.id||"").trim().toLowerCase(),count:Math.max(1,Math.min(500,Math.floor(Number(item.count)||1))),visible,enabled:visible,unlocked:item.unlocked!==false};
-  }).filter(item=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id));
-  const background=typeof raw?.background==="string" && /^\/assets\/backgrounds\/[a-z0-9._-]+\.(?:png|jpe?g|webp|svg)$/i.test(raw.background)
-   ? raw.background : "/assets/backgrounds/farm-battlefield-clean.svg";
-  stages[stage]={monsters,plants,background,published:raw?.published===true,monstersConfigured:raw?.monstersConfigured===true,plantsConfigured:raw?.plantsConfigured===true};
- }
- if(!stages["1"])stages["1"]={monsters:[],plants:[]};
- return {version:1,stages};
-}
+function normalizeConfig(value){return normalizeStageEncounterConfig(value);}
 const localConfigPath=()=>path.join(process.cwd(),"game/data/stageEncounterConfig.json");
 async function readLocalSnapshot(){
  const snapshot=await readLocalJsonSnapshot(localConfigPath(),DEFAULT_CONFIG);
@@ -149,7 +122,11 @@ export async function PATCH(req){
     let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings."},{status:400});}
     if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings."},{status:400});
     if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ."},{status:409});
-    const config=normalizeConfig(body.config);
+    if(!Object.prototype.hasOwnProperty.call(body,"config"))return NextResponse.json({error:"Stage configuration is required.",code:"INVALID_STAGE_CONFIG"},{status:400});
+    let config;
+    try{config=validateStageEncounterConfig(body.config);}catch(error){
+     return NextResponse.json({error:error instanceof TypeError?"Invalid stage configuration.":"Stage configuration could not be validated.",code:"INVALID_STAGE_CONFIG"},{status:400});
+    }
     try{
      const driver=getStorageDriver();
      const current=await readLocalSnapshot();
@@ -170,7 +147,15 @@ export async function PATCH(req){
       return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة."},{status:409});
      }
      return NextResponse.json({success:true,published:false,config:verified.config,storage:driver,sha:verified.sha,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
-    }catch(error){return NextResponse.json({error:error.message||"Could not save stage settings."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+    }catch(error){
+     if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"The stage settings changed while saving. Reload them and try again.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+     console.error("[stage-encounters] Failed to save stage settings.",error);
+     return NextResponse.json({error:"Could not save stage settings.",code:"STAGE_SAVE_FAILED"},{status:500});
+    }
    });
-  }catch(error){return NextResponse.json({error:error.message||"Could not acquire the Studio local-state lock."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
+  }catch(error){
+   if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"The stage settings changed while saving. Reload them and try again.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+   console.error("[stage-encounters] Failed to acquire the Studio local-state lock.",error);
+   return NextResponse.json({error:"Could not save stage settings.",code:"STAGE_SAVE_FAILED"},{status:500});
+  }
  }

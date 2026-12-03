@@ -1,4 +1,5 @@
 import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
+import {validateStageEncounterConfig} from "../game/studio/stageEncounterConfig.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -71,6 +72,30 @@ test("configured first spawn delay uses Studio group timing and final wave has n
  assert.doesNotMatch(battle,/this\.wave === 5 && this\.spawnedThisWave === 2/);
 });
 
+
+test("stage encounter PATCH configuration validation rejects malformed updates without changing stored data",()=>{
+ const existing={version:1,stages:{1:{monsters:[{id:"monster-1",count:2,wave:1,enabled:true}],plants:[{id:"nut-shooter-level-1",count:1,visible:true,enabled:true,unlocked:true}],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false,monstersConfigured:true,plantsConfigured:true}}};
+ const stored=structuredClone(existing);
+ assert.throws(()=>validateStageEncounterConfig(null),/Stage configuration must be a JSON object/);
+ assert.throws(()=>validateStageEncounterConfig({}),/Unsupported stage configuration version/);
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{}}),/at least one stage/);
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:"bad",plants:[]}}}),/monster and plant arrays/);
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:[{id:"bad id",count:1,wave:1,enabled:true}],plants:[],background:"/assets/backgrounds/test.svg",published:false,monstersConfigured:true,plantsConfigured:true}}}),/invalid id/);
+ assert.deepEqual(existing,stored);
+ const valid=validateStageEncounterConfig(existing);
+ assert.equal(valid.stages["1"].monsters[0].id,"monster-1");
+ assert.equal(valid.stages["1"].monsters[0].count,2);
+});
+
+test("stage encounter PATCH route rejects missing config and safe unexpected errors",()=>{
+ const api=read("app/api/studio/stage-encounters/route.js");
+ assert.match(api,/!Object\.prototype\.hasOwnProperty\.call\(body,"config"\)/);
+ assert.match(api,/validateStageEncounterConfig\(body\.config\)/);
+ assert.match(api,/INVALID_STAGE_CONFIG/);
+ assert.match(api,/console\.error\("\[stage-encounters\] Failed to save stage settings\."/);
+ assert.match(api,/STAGE_SAVE_FAILED/);
+ assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
+});
 
 test("all configured stages can finish directly after their final wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
@@ -183,13 +208,14 @@ test("configured stage rosters override campaign locks and control plant presenc
 
 test("stage publication controls player-visible plants, per-stage unlocks and battlefield background",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
+ const configModule=read("game/studio/stageEncounterConfig.mjs");
  const manager=read("app/studio/StageRosterManager.jsx");
  const selection=read("app/stage/1/select/page.js");
  const battle=read("game/scenes/BattleScene.js");
- assert.match(api,/const visible=item\.visible!==false && item\.enabled!==false/);
- assert.match(api,/unlocked:item\.unlocked!==false/);
- assert.match(api,/published:raw\?\.published===true/);
- assert.match(api,/background=typeof raw\?\.background==="string"/);
+ assert.match(configModule,/item\.visible !== false && item\.enabled !== false/);
+ assert.match(configModule,/unlocked: item\.unlocked !== false/);
+ assert.match(configModule,/published: raw\.published === true/);
+ assert.match(configModule,/typeof raw\.background === "string"/);
  assert.match(api,/export async function GET\(req\)/);
  assert.match(api,/if\(isStudio\)/);
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
