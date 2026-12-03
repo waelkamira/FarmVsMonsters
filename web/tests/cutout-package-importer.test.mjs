@@ -166,6 +166,7 @@ test("cyclic part hierarchies are rejected before reaching the canvas renderer",
 
 test("battle runtime switches reviewed cutout states and completes one-shot actions", () => {
   assert.match(pvzRuntime, /setDefinition\(def\)/);
+  assert.match(pvzRuntime, /this\.by\.root=this\.root/);
   assert.match(pvzRuntime, /onComplete\(handler\)/);
   assert.match(pvzRuntime, /restart\(\)/);
   assert.match(pvzRuntime, /completionHoldMs>=120/);
