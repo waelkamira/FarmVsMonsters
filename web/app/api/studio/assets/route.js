@@ -616,7 +616,7 @@ export async function POST(req){
  if(type==="monster"){
   const productionConfig={
    path:hasFile?"/assets/"+relative:existing?.path,
-   singleImageProfile,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
+   singleImageProfile,cutoutRigProfile:existing?.cutoutRigProfile||null,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
    stateAnimations,fxProfile:existing?.fxProfile||null,
    effects:existing?.effects||[],
    effectAnchors:existing?.effectAnchors||null,
@@ -1057,6 +1057,7 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
  const config={
   path:updated.path,
   singleImageProfile:updated.singleImageProfile||null,
+  cutoutRigProfile:updated.cutoutRigProfile||null,
   monsterProfile:updated.monsterProfile||null,
   combat:updated.combat||null,
   monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
