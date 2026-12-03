@@ -98,13 +98,21 @@ test("cutout state resolution prefers the requested reviewed state and uses safe
   assert.equal(resolveCutoutAnimationState("hit", []), null);
 });
 
-test("every declared rig-backed animation is validated before import mutation", () => {
-  const multiRig = structuredClone(rig);
-  multiRig.animations.idle = structuredClone(rig.animations.walk);
-  multiRig.animations.idle.tracks[0].target = "missing-part";
-  const multiDefinition = { ...definition, animations: { ...definition.animations, idle: "rig" } };
+test("every packaged cutout animation is validated before import mutation", () => {
+  const invalidReviewedRig = structuredClone(rig);
+  invalidReviewedRig.animations.idle = structuredClone(rig.animations.walk);
+  invalidReviewedRig.animations.idle.tracks[0].target = "missing-part";
+  const reviewedDefinition = { ...definition, animations: { ...definition.animations, idle: "rig" } };
   assert.throws(
-    () => validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects }),
+    () => validateCutoutCharacterPackage({ manifest, definition: reviewedDefinition, rig: invalidReviewedRig, effects }),
+    /missing part/
+  );
+
+  const invalidPendingRig = structuredClone(rig);
+  invalidPendingRig.animations.idle = structuredClone(rig.animations.walk);
+  invalidPendingRig.animations.idle.tracks[0].target = "missing-part";
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition, rig: invalidPendingRig, effects }),
     /missing part/
   );
 });
