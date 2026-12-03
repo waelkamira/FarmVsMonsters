@@ -32,6 +32,8 @@ test("M003 package validates and preserves external ID plus reviewed state list"
   assert.deepEqual(result.needsReview.sort(), ["attack", "death", "hit", "idle", "spawn"]);
   assert.deepEqual(result.availableAnimations, ["walk"]);
   assert.equal(result.rig.stride, 34);
+  assert.equal(Object.keys(result.statusEffects.effects).length, 23);
+  assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
 });
 
 test("M003 adapter produces cutout, wheel and helical drill descriptors", () => {
