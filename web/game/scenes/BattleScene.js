@@ -5240,6 +5240,7 @@ export default class BattleScene extends Scene {
   }
 
   restoreMonsterAfterFreeze(monster) {
+    if (monster) monster.freezeStage = 0;
     const sprite = monster?.monster01Sprite;
     if (monster?.studioRig) {
       const rig = monster.studioRig;
