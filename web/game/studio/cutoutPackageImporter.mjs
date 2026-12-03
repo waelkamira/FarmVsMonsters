@@ -178,10 +178,14 @@ export function validateCutoutCharacterPackage(files) {
   const offsetY = finite(definition.sourceImage.offsetY, "sourceImage.offsetY", 0, 511);
   if (offsetX + width > 512 || offsetY + height > 512 || rig.source?.width !== width || rig.source?.height !== height) throw new TypeError("Preview crop and rig source dimensions do not match.");
   if (definition.rig !== "pvz-rig.json" || definition.effects !== "pvz-effects.json") throw new TypeError("Definition file references are invalid.");
+  if (definition.animations?.walk !== "rig" || !rig.animations?.walk) throw new TypeError("A reviewed walk rig animation is required for the current runtime.");
   if (!Array.isArray(definition.spriteSheets) || definition.spriteSheets.length !== 0) throw new TypeError("Only explicitly declared sprite sheets are supported; this package declares none.");
   if (!effects.effects || typeof effects.effects !== "object" || Array.isArray(effects.effects)) throw new TypeError("Invalid effects catalog.");
   const safeId = externalId.toLowerCase();
   const statusEffects = createMonsterStatusEffectProfile({});
+  const availableAnimations = Object.keys(rig.animations || {});
+  const needsReview = new Set(Object.entries(definition.animations || {}).filter(([, state]) => state === "needs-review").map(([state]) => state));
+  for (const animationId of availableAnimations) if (animationId !== "walk") needsReview.add(animationId);
   const rigDefinition = createCutoutRigDefinition(rig, "walk", definition);
   return {
     externalId,
@@ -190,9 +194,9 @@ export function validateCutoutCharacterPackage(files) {
     name: String(definition.name || externalId).slice(0, 80),
     preview: { file: "preview.png", width: 512, height: 512, sourceWidth: width, sourceHeight: height, offsetX, offsetY },
     rig: rigDefinition,
-    availableAnimations: Object.keys(rig.animations || {}),
-    reviewedAnimations: Object.keys(rig.animations || {}),
-    needsReview: Object.entries(definition.animations || {}).filter(([, state]) => state === "needs-review").map(([state]) => state),
+    availableAnimations,
+    reviewedAnimations: ["walk"],
+    needsReview: [...needsReview],
     statusEffects,
     source: { packageVersion: manifest.packageVersion, rigType: rig.rigType }
   };
