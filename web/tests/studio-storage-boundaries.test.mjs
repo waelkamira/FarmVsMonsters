@@ -96,7 +96,7 @@ test("manifest import adds only absent assets and preserves tombstoned and exist
 });
 
 test("local uploads can reuse IDs from local-only deletions but cannot revive production-deleted IDs", () => {
-  const start = assetsRoute.indexOf("export async function POST(req)");
+  const start = assetsRoute.indexOf("export async function POST(req");
   const end = assetsRoute.indexOf("export async function PATCH(req)", start);
   const post = assetsRoute.slice(start, end);
   assert.match(post, /const deletionTombstone=findAssetDeletionTombstone\(old,id\)/);
@@ -512,7 +512,7 @@ test("local asset deletion requires a dependency preview and commits metadata an
 
 
 test("Studio asset creation and replacement roll back uploaded files while the registry uses compare-and-swap", () => {
-  const postStart = assetsRoute.indexOf("export async function POST(req)");
+  const postStart = assetsRoute.indexOf("export async function POST(req");
   const patchStart = assetsRoute.indexOf("export async function PATCH(req)");
   const postRoute = assetsRoute.slice(postStart, patchStart);
   assert.ok(postStart >= 0 && patchStart > postStart);
