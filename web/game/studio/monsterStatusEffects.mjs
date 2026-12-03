@@ -37,7 +37,7 @@ export function resolveMonsterStatusEffectIdByCode(code) {
 }
 const EFFECT_ALIASES = Object.freeze({
   "electric-shock": "electric",
-  "lightning-strike": "electric",
+  "lightning-strike": "laser",
   "jolt-bounce": "electric",
   "charge-glow": "plasma",
   "frost-aura": "freeze",
