@@ -187,13 +187,14 @@ test("local effects and test preparation do not use GitHub operations", () => {
   assert.match(testingRoute, /const driver = getStudioStorageDriver\(\)/);
 });
 
-test("stage edits in production are rejected before any GitHub write path", () => {
+test("stage edits in production use authenticated GitHub source writes and never target main", () => {
   const start = stageRoute.indexOf("export async function PATCH(req)");
   const end = stageRoute.indexOf("\n}", start);
   const patch = stageRoute.slice(start, end);
-  assert.match(patch, /if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
-  assert.match(patch, /await writeLocal\(config,body\.sha\)/);
-  assert.doesNotMatch(patch, /writeGithub\(|https:\/\/api\.github\.com/);
+  assert.match(patch, /if\(driver==="github"\)/);
+  assert.match(patch, /writeGithub|writeStageEncounterGitHub/);
+  assert.match(patch, /if\(!authorized\(req\)\)/);
+  assert.doesNotMatch(patch, /branch:"main"|branch==="main"/);
 });
 
 test("stage reference checks cover both plant and monster rosters", () => {

@@ -108,7 +108,7 @@ export default function StageRosterManager({kind}){
  function updateStageSettings(changes){setSaveState("pending");setConfig(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),...changes,published:false}}}));}
  function remove(index){updateEntries(entries.filter((_,i)=>i!==index));}
  async function persistConfig(){
-  setSaveState("pending");
+  setSaveState(storage==="github"?"syncing":"pending");
   let lastError=null;
   for(let attempt=0;attempt<3;attempt++){
    let response;
@@ -216,7 +216,7 @@ export default function StageRosterManager({kind}){
     </div>
    </article>})}
   </section>
-   <footer className="stage-roster-footer"><span role="status">{storage==="github"?"Production differs · Read only · Git sync happens from development.":({pending:"Pending local save · Not yet persisted",saved:"Saved locally · Pending synchronization",synced:"Synced",failed:"Save failed · Changes were not persisted"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>إعادة تحميل</button><button type="button" onClick={save} disabled={busy||loading||storage==="github"}>{busy?"جارٍ الحفظ…":"حفظ مسودة محلية"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة ونشر المرحلة</Link></div></footer>
+   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:"Syncing with Studio source branch",saved:"Saved locally · Pending synchronization",synced:"Synced remotely · Pending production publication",failed:"Save failed · Local draft preserved"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>إعادة تحميل</button><button type="button" onClick={save} disabled={busy||loading}>{busy?"جارٍ الحفظ…":storage==="github"?"حفظ ومزامنة الإعدادات":"حفظ مسودة محلية"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة ونشر المرحلة</Link></div></footer>
    <p className="stage-roster-note">التحكم هنا خاص بالمرحلة المحددة: للنباتات يمكنك الإظهار والإخفاء والفتح والإغلاق، وللوحوش يمكنك التفعيل والتعطيل أو إزالتها من موجات المرحلة. «إزالة من إعداد المرحلة» لا تحذف الأصل من مكتبة اللعبة؛ الحذف النهائي للأصل يتم من مكتبة الأصول. إعداد المرحلة المنشور هو المرجع الحاسم، ولا تتدخل مكافآت الحملة في فتح نباتاتها.</p>
    <p className="stage-roster-note">«حفظ مسودة محلية» يحفظ تعديلاتك على جهاز التطوير؛ «مراجعة ونشر المرحلة» تعرض مقارنة المسودة بنسخة اللاعبين. بعد تجربة المرحلة ومراجعة التقرير، ينشر زر «نشر المرحلة الآن» التعديلات مباشرة إلى main دون إنشاء طلب إصدار أو Pull Request. استخدم Studio المحلي للنشر؛ نسخة Vercel مخصصة للقراءة فقط.</p>
  </main>;
