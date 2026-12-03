@@ -2781,6 +2781,7 @@ export default class BattleScene extends Scene {
       plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
     }
     this.plants.push(plant);
+    this.playPlantingArrivalEffect(x, y, row, plant.view);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
     if (studioProfile.mode === "blocker" || studioProfile.blocksMonsters === true) this.hasPlantedDefender = true;
@@ -2817,6 +2818,101 @@ export default class BattleScene extends Scene {
     }
 
     this.setMessage((studioPlant.name || studioPlant.nameAr || "Plant") + " planted.");
+  }
+
+  playPlantingArrivalEffect(x, y, row, plantView = null) {
+    // A short, pooled-by-lifetime planting flourish. It is deliberately
+    // independent of the plant sprite and never changes gameplay transforms.
+    const baseDepth = Number.isFinite(plantView?.depth) ? plantView.depth : 34 + row * 0.01;
+    const items = [];
+    const keep = (item, depth = baseDepth) => {
+      if (!item) return null;
+      item.setDepth?.(depth);
+      items.push(item);
+      return item;
+    };
+    const glow = keep(this.add.ellipse(x, y + 5, 116, 34, 0xffd75e, 0.34), baseDepth - 0.04);
+    const innerGlow = keep(this.add.ellipse(x, y + 3, 62, 18, 0xfff6bd, 0.62), baseDepth - 0.03);
+    const beam = keep(this.add.rectangle(x, y - 104, 42, 218, 0xffef9a, 0.17), baseDepth - 0.02);
+    const beamCore = keep(this.add.rectangle(x, y - 102, 12, 210, 0xffffff, 0.22), baseDepth - 0.01);
+    const rings = [0, 1, 2].map((index) => {
+      const ring = keep(this.add.ellipse(x, y + 5, 58 + index * 34, 18 + index * 9, 0xffffff, 0));
+      ring.setStrokeStyle(2 + (index === 0 ? 1 : 0), index === 1 ? 0xfff2a6 : 0xffd65a, 0.9 - index * 0.18);
+      ring.setScale(0.35);
+      return ring;
+    });
+    const sparkles = [];
+    for (let index = 0; index < 8; index += 1) {
+      const angle = (Math.PI * 2 * index) / 8;
+      const radius = 30 + (index % 3) * 13;
+      const star = keep(this.add.star(
+        x + Math.cos(angle) * radius,
+        y - 12 + Math.sin(angle) * radius * 0.48,
+        4, 2, 7, 0xfff6c4, 0.96
+      ), baseDepth + 0.02);
+      star.setScale(0.25);
+      sparkles.push(star);
+    }
+    const leaves = [];
+    for (let index = 0; index < 4; index += 1) {
+      const side = index % 2 === 0 ? -1 : 1;
+      const leaf = keep(this.add.ellipse(
+        x + side * (18 + Math.floor(index / 2) * 17),
+        y - 18 - Math.floor(index / 2) * 19,
+        8, 17, index % 2 ? 0x9cdb42 : 0x6fbd35, 0.95
+      ), baseDepth + 0.03);
+      leaf.setRotation(side * (0.55 + index * 0.12));
+      leaf.setScale(0.25);
+      leaves.push(leaf);
+    }
+
+    this.tweens.add({
+      targets: [glow, innerGlow],
+      scaleX: { from: 0.45, to: 1.25 },
+      scaleY: { from: 0.45, to: 1.15 },
+      alpha: { from: 0.7, to: 0 },
+      duration: 760,
+      ease: "Cubic.Out"
+    });
+    this.tweens.add({
+      targets: [beam, beamCore],
+      scaleY: { from: 0.08, to: 1 },
+      alpha: { from: 0, to: 0 },
+      duration: 680,
+      ease: "Cubic.Out"
+    });
+    this.tweens.add({
+      targets: rings,
+      scaleX: { from: 0.35, to: 1.55 },
+      scaleY: { from: 0.35, to: 1.4 },
+      alpha: { from: 0.9, to: 0 },
+      duration: 820,
+      ease: "Cubic.Out"
+    });
+    this.tweens.add({
+      targets: sparkles,
+      scale: { from: 0.25, to: 1.15 },
+      alpha: { from: 1, to: 0 },
+      y: "-=24",
+      duration: 720,
+      stagger: 24,
+      ease: "Cubic.Out"
+    });
+    this.tweens.add({
+      targets: leaves,
+      scale: { from: 0.25, to: 1 },
+      alpha: { from: 0.95, to: 0 },
+      y: "-=30",
+      rotation: "+=1.1",
+      duration: 780,
+      stagger: 35,
+      ease: "Cubic.Out"
+    });
+    this.time.delayedCall(900, () => {
+      for (const item of items) {
+        if (item?.active) item.destroy();
+      }
+    });
   }
 
   addGroundContactShadow(view, width = 64, height = 18, alpha = 0.2) {
