@@ -81,7 +81,8 @@ class Rig{
     this.stride=Number(def.stride)||this.stride;
     this.loop=def.loop!==false;
     this.stateId=def.stateId||"";
-    this.root={...this.root,...(def.root||{}),pivot:this.root.pivot};
+    const rootPivot=this.root.pivot;this.root={id:"root",pivot:rootPivot};
+    for(const key of ["x","y","rot","sx","sy"])if(def.root?.[key]!==undefined)this.root[key]=def.root[key];
     for(const part of this.parts){
       const next=incoming.get(part.id);
       for(const key of ["x","y","rot","sx","sy"]){
