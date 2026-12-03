@@ -31,6 +31,9 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /monster\?\.ignoreArmor/);
   assert.match(battleScene, /statusModifiers\.pullStrength/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
+  const arena = await readFile(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url), "utf8");
+  assert.match(arena, /monsterStatusEffects:asset\?\.monsterStatusEffects/);
+  assert.match(arena, /status-effect-mine/);
   assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
   assert.match(editor, /config\.instantDamage/);
   assert.match(editor, /config\.scaleMultiplier/);
