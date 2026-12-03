@@ -243,7 +243,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
  assert.doesNotMatch(manager,/async function publishStage\(\)/);
- assert.match(manager,/حفظ مسودة محلية/);
+ assert.match(manager,/حفظ ومزامنة المسودة/);
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
@@ -311,7 +311,8 @@ test("stage editing stays local until the one-click review action publishes to p
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
- assert.match(manager,/حفظ مسودة محلية/);
+ assert.match(manager,/حفظ ومزامنة المسودة/);
+ assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.ok(api.includes("await writeLocal(config,body.sha)"));
  assert.ok(release.includes("confirmedTested!==true||body.confirmedReport!==true"));
  assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
