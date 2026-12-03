@@ -5990,60 +5990,72 @@ export default class BattleScene extends Scene {
     this.add.rectangle(560, 340, 1120, 680, 0x10170f, 0.72).setDepth(60);
     if (won) {
       this.stopBackgroundMusic();
-      this.add.rectangle(560, 350, 790, 520, 0x8b65e8, 0.18)
-        .setStrokeStyle(1.5, 0xffffff, 0.48).setDepth(61);
-      this.add.rectangle(560, 350, 770, 500, 0x315b91, 0.68)
-        .setStrokeStyle(1, 0xffffff, 0.72).setDepth(61);
-      this.add.rectangle(560, 350, 748, 478, 0x35bceb, 0.10)
-        .setStrokeStyle(1, 0xa7e84f, 0.28).setDepth(61);
-      // A celebratory finish is shown only after the farmer has carried his wife home.
+
+      // Match the approved battlefield glassmorphism: layered translucent
+      // farm greens, soft mint highlights, and restrained golden celebration.
+      this.add.rectangle(560, 350, 806, 536, 0x123d29, 0.30)
+        .setStrokeStyle(1, 0xeaffeb, 0.30).setDepth(61);
+      this.add.rectangle(560, 350, 790, 520, 0x286b43, 0.80)
+        .setStrokeStyle(1.5, 0xf2fff1, 0.76).setDepth(61);
+      this.add.rectangle(560, 350, 770, 500, 0x79c98c, 0.16)
+        .setStrokeStyle(1, 0xffffff, 0.34).setDepth(61);
+      this.add.rectangle(560, 350, 748, 478, 0xb6edbc, 0.10)
+        .setStrokeStyle(1, 0xd7f8d9, 0.24).setDepth(61);
+      this.add.rectangle(560, 96, 690, 5, 0xd7f8d9, 0.46).setDepth(62);
+
+      // Small gold and mint accents keep the celebration warm without
+      // introducing the unrelated purple/blue palette.
       const celebration = [
-        [205, 150, 0xffdf75], [915, 150, 0xffdf75], [245, 520, 0xffb5a0],
-        [875, 520, 0xffb5a0], [310, 225, 0x9bdc87], [810, 225, 0x9bdc87],
+        [205, 150, 0xffdf75], [915, 150, 0xffdf75], [245, 520, 0xffdf75],
+        [875, 520, 0xffdf75], [310, 225, 0x9fe0a2], [810, 225, 0x9fe0a2],
         [390, 125, 0xffdf75], [730, 125, 0xffdf75]
       ];
       celebration.forEach(([x, y, color], index) => {
-        const star = this.add.star(x, y, 5, 5, 12, color, 1).setDepth(63);
+        const star = this.add.star(x, y, 5, 5, 12, color, 0.92).setDepth(63);
         this.tweens.add({
-          targets: star, angle: 180, scale: { from: 0.75, to: 1.2 },
-          alpha: { from: 0.55, to: 1 }, duration: 1150 + index * 95,
+          targets: star, angle: 180, scale: { from: 0.72, to: 1.12 },
+          alpha: { from: 0.45, to: 0.95 }, duration: 1250 + index * 80,
           ease: "Sine.easeInOut", yoyo: true, repeat: -1
         });
       });
       if (this.textures.exists("phase-one-emblem")) {
-        this.add.image(560, 155, "phase-one-emblem").setDisplaySize(150, 90).setDepth(62);
+        this.add.image(560, 155, "phase-one-emblem").setDisplaySize(142, 86).setDepth(62);
       }
-      // Reuse the player's rescued-princess artwork in the final celebration.
       if (this.textures.exists("phase-one-princess-rescued")) {
         this.add.image(850, 246, "phase-one-princess-rescued")
           .setDisplaySize(76, 112).setDepth(63);
       }
       this.add.text(560, 225, locale === "ar" ? "عادت الزوجة إلى المزرعة!" : "SHE IS HOME!", {
         fontFamily: "Arial", fontSize: locale === "ar" ? "30px" : "34px",
-        color: "#ffffff", fontStyle: "bold", stroke: "#17213d", strokeThickness: 5
+        color: "#f2fff1", fontStyle: "bold", stroke: "#17442d", strokeThickness: 4
       }).setOrigin(0.5).setDepth(64);
       this.add.text(560, 275, translate("VICTORY!", locale), {
         fontFamily: "Arial", fontSize: "48px", color: "#ffffff", fontStyle: "bold",
-        stroke: "#17213d", strokeThickness: 5
+        stroke: "#17442d", strokeThickness: 5
       }).setOrigin(0.5).setDepth(64);
-      this.add.text(560, 322, locale === "ar" ? "اكتملت المرحلة الأولى · تم إنقاذ الأميرة" : "STAGE 1 COMPLETE · THE PRINCESS IS RESCUED", {
+      this.add.text(560, 322, locale === "ar"
+        ? "اكتملت المرحلة " + this.stageNumber + " · المزرعة بأمان"
+        : "STAGE " + this.stageNumber + " COMPLETE · THE FARM IS SAFE", {
         fontFamily: "Arial", fontSize: locale === "ar" ? "17px" : "15px",
-        color: "#ffffff", fontStyle: "bold", stroke: "#17213d", strokeThickness: 3
+        color: "#f2fff1", fontStyle: "bold", stroke: "#17442d", strokeThickness: 3
       }).setOrigin(0.5).setDepth(64);
+
       const elapsedSeconds = Math.floor(this.elapsedBattleMs / 1000);
       const minutes = Math.floor(elapsedSeconds / 60);
       const seconds = String(elapsedSeconds % 60).padStart(2, "0");
-      this.add.rectangle(560, 355, 360, 34, 0x42c96b, 0.62)
-        .setStrokeStyle(1, 0xffffff, 0.76).setDepth(63);
-      this.add.text(560, 355, locale === "ar" ? "إنجاز تجريبي · التقدم والمكافآت غير محفوظة" : "LOCAL PLAYTEST · PROGRESS AND REWARDS NOT SAVED", {
-        fontFamily: "Arial", fontSize: locale === "ar" ? "16px" : "15px",
-        color: "#ffffff", fontStyle: "bold", stroke: "#14523d", strokeThickness: 3
+      this.add.rectangle(560, 355, 390, 34, 0x17442d, 0.44)
+        .setStrokeStyle(1, 0xd7f8d9, 0.52).setDepth(63);
+      this.add.text(560, 355, locale === "ar"
+        ? "إنجاز تجريبي · التقدم والمكافآت غير محفوظة"
+        : "LOCAL PLAYTEST · PROGRESS AND REWARDS NOT SAVED", {
+        fontFamily: "Arial", fontSize: locale === "ar" ? "15px" : "14px",
+        color: "#fff4c2", fontStyle: "bold", stroke: "#17442d", strokeThickness: 2
       }).setOrigin(0.5).setDepth(64);
 
       const summaryStats = locale === "ar"
         ? [
-            ["الموجات المكتملة", this.totalWaves + " / 5"],
-            ["الضباع المهزومة", this.totalDefeatedMonsters + " / " + this.totalSpawnedMonsters],
+            ["الموجات المكتملة", this.totalWaves + " / " + this.totalWaves],
+            ["الوحوش المهزومة", this.totalDefeatedMonsters + " / " + this.totalSpawnedMonsters],
             ["النباتات المزروعة", String(this.totalPlantsPlanted)],
             ["الوقت", minutes + ":" + seconds],
             ["الطاقة المجموعة", String(this.energyCollected)],
@@ -6051,31 +6063,32 @@ export default class BattleScene extends Scene {
             ["العملات", String(this.coins)]
           ]
         : [
-            ["WAVES CLEARED", this.totalWaves + " / 5"],
-            ["MONSTER 01S DEFEATED", this.totalDefeatedMonsters + " / " + this.totalSpawnedMonsters],
+            ["WAVES CLEARED", this.totalWaves + " / " + this.totalWaves],
+            ["MONSTERS DEFEATED", this.totalDefeatedMonsters + " / " + this.totalSpawnedMonsters],
             ["PLANTS GROWN", String(this.totalPlantsPlanted)],
             ["TIME", minutes + ":" + seconds],
             ["ENERGY COLLECTED", String(this.energyCollected)],
             ["ENERGY REMAINING", String(this.energy)],
-            ["COINS EARNED", String(this.coins)]
+            ["COINS", String(this.coins)]
           ];
-      const statColors = [0x258b68, 0x9a4f83, 0x287eaa, 0x6851a6];
+      const statColors = [0x286b43, 0x347e50, 0x3e8758, 0x4c9562];
       summaryStats.forEach(([label, value], index) => {
         const column = index % 2;
         const row = Math.floor(index / 2);
         const x = column === 0 ? 390 : 730;
         const y = 397 + row * 42;
-        this.add.rectangle(x, y, 326, 34, statColors[index % statColors.length], 0.58)
-          .setStrokeStyle(1, 0xffffff, 0.62).setDepth(63);
+        this.add.rectangle(x, y, 326, 34, statColors[index % statColors.length], 0.48)
+          .setStrokeStyle(1, 0xeaffeb, 0.52).setDepth(63);
+        this.add.rectangle(x, y - 14, 304, 1, 0xd7f8d9, 0.20).setDepth(64);
         this.add.text(x, y, label + "  ·  " + value, {
           fontFamily: "Arial", fontSize: locale === "ar" ? "13px" : "14px",
-          color: "#ffffff", fontStyle: "bold", align: "center",
-          stroke: "#17213d", strokeThickness: 3,
+          color: "#f2fff1", fontStyle: "bold", align: "center",
+          stroke: "#17442d", strokeThickness: 2,
           wordWrap: { width: 306, useAdvancedWrap: true }
         }).setOrigin(0.5).setDepth(64);
       });
-      this.createGameOverButton(445, 575, "PLAY AGAIN", 0x42c96b, () => this.scene.restart());
-      this.createGameOverButton(675, 575, "CAMPAIGN MAP", 0x8b65e8, () => {
+      this.createGameOverButton(445, 575, "PLAY AGAIN", 0x347e50, () => this.scene.restart());
+      this.createGameOverButton(675, 575, "CAMPAIGN MAP", 0x8caa57, () => {
         if (typeof window !== "undefined") window.location.assign("/stages");
       });
       this.playVictoryMusic();
