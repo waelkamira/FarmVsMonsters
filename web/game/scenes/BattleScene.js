@@ -4464,7 +4464,7 @@ export default class BattleScene extends Scene {
       studioCutoutRig.onComplete((stateId) => {
         if (!monsterRecord?.alive || stateId === "death") return;
         if (stateId === "attack" && monsterRecord.isEating) {
-          this.playMonster01Animation(monsterRecord, "monster-01-bite", true);
+          studioCutoutRig.restart().play(1);
           return;
         }
         this.playMonster01Animation(monsterRecord, "monster-01-idle", true);
