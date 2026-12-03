@@ -4913,6 +4913,16 @@ export default class BattleScene extends Scene {
           monster.voiceCooldown = PhaserMath.Between(6500, 12500);
         }
       }
+      if (statusModifiers.stunned && !statusModifiers.charmed) {
+        monster.isEating = false;
+        if (monster.isJumping) {
+          monster.isJumping = false; monster.jumpElapsed = 0;
+          if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+        }
+        this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "idle");
+        if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-idle");
+        continue;
+      }
       if (statusModifiers.charmed) {
         monster.isEating = false;
         if (monster.isJumping) {
