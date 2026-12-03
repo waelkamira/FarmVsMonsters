@@ -127,6 +127,7 @@ test("all gameplay modifiers are normalized and permanent charm remains applicab
   assert.equal(profile.effects.freeze.fullHoldMs, 2500);
   assert.equal(profile.effects.freeze.recoveryIntervalMs, 400);
   assert.equal(resolveMonsterStatusEffectId("dirt-pop"), "mine");
+  assert.equal(resolveMonsterStatusEffectId("lightning-strike"), "laser");
 });
 
 test("enabled status effects add matching status scenarios to monster readiness tests", () => {
