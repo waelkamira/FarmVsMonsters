@@ -7,7 +7,7 @@ import { createStudioAssetRevision } from "../../../../game/studio/assetVersions
 import { createStudioMonsterProfile } from "../../../../game/studio/monsterProfiles.mjs";
 import { createStudioPlantCombatProfile } from "../../../../game/studio/plantProfiles.mjs";
 import { normalizeMonsterBehavior } from "../../../../game/studio/monsterEventRuntime.mjs";
-import { createMonsterLifecycle, computeMonsterConfigHash, legacyStatusForStage } from "../../../../game/studio/monsterLifecycle.mjs";
+import { createMonsterLifecycle, createMonsterProductionConfig, computeMonsterConfigHash, legacyStatusForStage } from "../../../../game/studio/monsterLifecycle.mjs";
 import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../game/studio/localRegistryStore.mjs";
 import { withLocalStudioStateLock } from "../../../../game/studio/localJsonStore.mjs";
 import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
@@ -45,41 +45,65 @@ export async function POST(request) {
     const snapshot = await readLocalRegistrySnapshot(registryPath());
     const registry = snapshot.registry;
     const existing = registry.assets.find((asset) => asset.id === validated.id);
-    if (existing) return NextResponse.json({ error: "المعرّف " + validated.id + " موجود مسبقاً في مكتبة الاستديو. لم يتم استبدال أي أصل." }, { status: 409 });
+    const replaceExisting = String(form.get("replace") || "false") === "true";
     const tombstones = Array.isArray(registry.deletedAssetIds) ? registry.deletedAssetIds : [];
     if (tombstones.some((entry) => (typeof entry === "string" ? entry : entry?.id) === validated.id)) {
       return NextResponse.json({ error: "هذا المعرّف محذوف ومسجل كعلامة حذف. لا يمكن إعادة إدخاله من مستورد الحزم." }, { status: 409 });
+    }
+    if (existing && !replaceExisting) {
+      return NextResponse.json({ error: "المعرّف " + validated.id + " موجود مسبقاً. فعّل خيار استبدال النسخة الحالية إذا كنت تقصد تحديث حزمة هذا الوحش." , code: "ASSET_EXISTS" }, { status: 409 });
+    }
+    if (existing && (existing.type !== "monster" || (existing.externalId && existing.externalId !== validated.externalId))) {
+      return NextResponse.json({ error: "الأصل الموجود لا يطابق نوع الحزمة أو رمزها الخارجي؛ لم يتم استبداله." }, { status: 409 });
     }
 
     const relative = createImmutableAssetPath("monsters", validated.id, ".png", extracted.previewBytes);
     const assetPath = "/assets/" + relative;
     const now = new Date().toISOString();
-    const monsterProfile = createStudioMonsterProfile({});
-    const monsterBehavior = normalizeMonsterBehavior({}).behavior;
-    const monsterStatusEffects = validated.statusEffects;
-    const combat = createStudioPlantCombatProfile({ behavior: "melee", hp: 150, damage: 30, cooldownMs: 1800 });
-    const lifecycle = createMonsterLifecycle({ stage: "draft" });
-    const productionConfig = {
-      path: assetPath, singleImageProfile: null, monsterProfile,
-      combat,
-      monsterBehavior, monsterStatusEffects, stateAnimations: {}, fxProfile: null,
-      effects: [], effectAnchors: null, projectileImpactAnchor: null, flipX: false,
-      cutoutRigProfile: { version: 1, rig: extracted.rig, sourceImage: extracted.definition.sourceImage, availableAnimations: validated.availableAnimations, needsReview: validated.needsReview, locomotion: extracted.definition.locomotion || {} }
+    const monsterProfile = existing?.monsterProfile || createStudioMonsterProfile({});
+    const behaviorInput = existing?.monsterProductionProfile?.behavior || existing?.monsterBehavior || {};
+    const normalizedBehavior = normalizeMonsterBehavior(behaviorInput);
+    if (!normalizedBehavior.valid) {
+      return NextResponse.json({ error: "إعدادات أحداث الوحش الموجود غير صالحة ولا يمكن تحديث الحزمة فوقها.", details: normalizedBehavior.errors }, { status: 409 });
+    }
+    const monsterBehavior = normalizedBehavior.behavior;
+    const monsterStatusEffects = existing?.monsterStatusEffects || validated.statusEffects;
+    const combat = existing?.combat || createStudioPlantCombatProfile({ behavior: "melee", hp: 150, damage: 30, cooldownMs: 1800 });
+    const cutoutRigProfile = {
+      version: 1, rig: extracted.rig, sourceImage: extracted.definition.sourceImage,
+      availableAnimations: validated.availableAnimations, needsReview: validated.needsReview,
+      locomotion: extracted.definition.locomotion || {}
     };
-    const record = createStudioAssetRevision(null, {
+    const productionConfig = {
+      path: assetPath, singleImageProfile: null, cutoutRigProfile, monsterProfile,
+      combat, monsterBehavior, monsterStatusEffects,
+      stateAnimations: existing?.stateAnimations || {}, fxProfile: existing?.fxProfile || null,
+      effects: existing?.effects || [], effectAnchors: existing?.effectAnchors || null,
+      projectileImpactAnchor: existing?.projectileImpactAnchor || null, flipX: Boolean(existing?.flipX)
+    };
+    const lifecycle = createMonsterLifecycle({ stage: "draft" });
+    const production = {
+      ...(existing?.monsterProductionProfile || {}),
+      version: 3, behavior: monsterBehavior, lifecycle, activeTestSession: null,
+      configHash: computeMonsterConfigHash(createMonsterProductionConfig(productionConfig))
+    };
+    const nextRecord = {
+      ...(existing || {}),
       id: validated.id, externalId: validated.externalId, type: "monster", name: validated.name,
       filename: validated.id + ".png", path: assetPath, rows: 1, columns: 1, frameCount: 1,
-      spriteSheet: false, status: legacyStatusForStage("draft"), releaseRequest: null,
+      spriteSheet: false, animationProfile: null, rigProfile: null, singleImageProfile: null,
+      status: legacyStatusForStage("draft"), releaseRequest: null,
       publishedAt: null, testingAt: null, archivedAt: null, restoredFromVersion: null,
-      createdAt: now, updatedAt: now, combat,
-      monsterProfile, monsterBehavior, monsterStatusEffects, cutoutRigProfile: productionConfig.cutoutRigProfile,
-      monsterProductionProfile: {
-        version: 3, behavior: monsterBehavior, lifecycle,
-        configHash: computeMonsterConfigHash(productionConfig)
-      }
-    });
+      createdAt: existing?.createdAt || now, updatedAt: now, combat,
+      monsterProfile, monsterBehavior, monsterStatusEffects, cutoutRigProfile,
+      monsterProductionProfile: production
+    };
+    const record = createStudioAssetRevision(existing || null, nextRecord);
     const next = {
-      ...registry, version: 1, assets: [...registry.assets, record],
+      ...registry, version: 1,
+      assets: existing
+        ? registry.assets.map((asset) => asset.id === validated.id ? record : asset)
+        : [...registry.assets, record],
       deletedAssetIds: tombstones
     };
     const target = path.join(process.cwd(), "public/assets", relative);
@@ -93,9 +117,9 @@ export async function POST(request) {
       return NextResponse.json({ error: error.message || "تعذر حفظ حزمة الوحش." }, { status: error.code === "STUDIO_WRITE_CONFLICT" ? 409 : 500 });
     }
     return NextResponse.json({
-      success: true, operation: "created", storage: "local",
+      success: true, operation: existing ? "replaced" : "created", storage: "local",
       asset: { ...record, previewUrl: assetPath },
-      message: "تم استيراد " + validated.externalId + " إلى مكتبة الوحوش كمسودة. الحركة المتاحة حالياً: walk فقط."
-    }, { status: 201 });
+      message: (existing ? "تم تحديث " : "تم استيراد ") + validated.externalId + " في مكتبة الوحوش كمسودة. الحركة المتاحة حالياً: walk فقط."
+    }, { status: existing ? 200 : 201 });
   }).catch((error) => NextResponse.json({ error: error.message || "تعذر استيراد الحزمة." }, { status: error.code === "STUDIO_WRITE_CONFLICT" ? 409 : 500 }));
 }
