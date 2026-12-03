@@ -591,6 +591,6 @@ test("projectile runtime accepts Studio projectiles only and has no built-in pla
 
 test("public stage encounter GET does not expose raw server exception messages",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
- assert.match(api,/catch\s*\{return NextResponse\.json\(\{error:"Could not load stage settings\."\}/);
+ assert.match(api,/catch\(error\)\{return NextResponse\.json\(\{error:"Could not load stage settings\."/);
  assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });
