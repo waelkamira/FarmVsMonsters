@@ -69,8 +69,8 @@ test("plant combat uses the saved projectile image, normalized launch anchor, sc
   assert.match(fire, /bodyBounds\.left \+ bodyBounds\.width \* attachment\.anchor\.x/);
   assert.match(fire, /fxLoadoutProjectileTextureKey/);
   assert.match(fire, /attachmentScale/);
+  assert.match(fire, /playAssigned\(projectileEffects, "fire"/);
   assert.match(battle, /shot\.projectileEffects \|\| \[\]\s*,/);
-  assert.match(battle, /shot\.projectileEffects \|\| \[\]\s*\)/);
   assert.match(battle, /additionalEffectIds/);
   assert.match(battle, /this\.playEffects\(incoming, "hit"/);
 });
