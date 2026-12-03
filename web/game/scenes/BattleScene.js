@@ -429,7 +429,7 @@ export default class BattleScene extends Scene {
         else if (command === "hurt-heavy") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3))); }
         else if (command === "explosion") { resetMovementTestPosition(); monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
         else if (command === "death") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1)); }
-        else if (typeof command === "string" && command.startsWith("status-effect-")) { resetMovementTestPosition(); const effectId = command.slice(14); const point = this.effectPoint(monster.view); this.applyCharacterStateFromEffects([effectId], "hit", point); this.playMonsterStatusEffectVisuals(monster, [effectId], point); this.applyMonsterStatusEffects(monster, [effectId]); }
+        else if (typeof command === "string" && command.startsWith("status-effect-")) { resetMovementTestPosition(); const effectId = command.slice(14); if (this.isStudioPlaytest) this.resetMonsterStatusEffectsForTest(monster); const point = this.effectPoint(monster.view); this.applyCharacterStateFromEffects([effectId], "hit", point); this.playMonsterStatusEffectVisuals(monster, [effectId], point); this.applyMonsterStatusEffects(monster, [effectId]); }
         else if (typeof command === "string" && command.startsWith("status-")) { resetMovementTestPosition(); const status = command.slice(7); const configured = Object.entries(monster.studioMonster?.monsterStatusEffects?.effects || {}).find(([,binding]) => binding?.enabled === true && binding.stateId === status); if (configured) { this.applyCharacterStateFromEffects([configured[0]], "hit", this.effectPoint(monster.view)); this.applyMonsterStatusEffects(monster, [configured[0]]); } else { monster.singleImageStatus = status; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 1100; if (status === "freeze") { monster.freezeStage = 1; monster.freezeRemainingMs = 1100; } this.emitMonsterEvent(monster, command); } }
       };
       window.addEventListener("message", this.handleMonsterTestCommand);
@@ -3552,6 +3552,35 @@ export default class BattleScene extends Scene {
 
   effectIdsForMonster(monster) {
     return resolveAssignedEffectIds({ studioEntry: monster?.studioMonster || null });
+  }
+
+  resetMonsterStatusEffectsForTest(monster) {
+    if (!monster?.alive) return;
+    monster.activeStatusEffects = {};
+    monster.pvzStatusFx?.clear?.();
+    if (monster.hitFlashTimer) { monster.hitFlashTimer.remove(false); monster.hitFlashTimer = null; }
+    if (monster.hitStopTimer) { monster.hitStopTimer.remove(false); monster.hitStopTimer = null; }
+    for (const { target, wasPlaying } of monster.hitStopRestore || []) {
+      if (!target?.active) continue;
+      if (target === monster.monster01Sprite && Number.isFinite(monster.tierTint) && monster.tierTint !== 0xffffff) target.setTint?.(monster.tierTint);
+      else target.clearTint?.();
+      if (wasPlaying && target.anims?.isPaused) target.anims.resume();
+    }
+    monster.hitStopRestore = null;
+    if (Number.isFinite(monster.hitStopCutoutRestore) && monster.studioCutoutRig) monster.studioCutoutRig.play(monster.hitStopCutoutRestore);
+    monster.hitStopCutoutRestore = null;
+    monster.hitAnimUntil = 0;
+    monster.isEating = false;
+    monster.isEatingIce = false;
+    monster.iceTargetId = null;
+    if (monster.freezeStage > 0) {
+      monster.freezeStage = 0;
+      this.restoreMonsterAfterFreeze(monster);
+    } else {
+      this.updateMonsterStatusEffects(monster, 0);
+    }
+    monster.monster01Sprite?.clearTint?.();
+    if (monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-walk", true);
   }
 
   applyMonsterStatusEffects(monster, effectIds = []) {
