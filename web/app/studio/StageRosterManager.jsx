@@ -45,7 +45,7 @@ export default function StageRosterManager({kind}){
  const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
  const [interval,setInterval]=useState(5000),[delay,setDelay]=useState(0);
  const [hp,setHp]=useState(1),[speed,setSpeed]=useState(1),[damage,setDamage]=useState(1),[attack,setAttack]=useState(1);
- const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[storage,setStorage]=useState("local");
+ const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[storage,setStorage]=useState("local"),[saveState,setSaveState]=useState("saved");
  const stageSettings=config.stages?.[String(stage)]||{};
  const entries=stageSettings[isMonster?"monsters":"plants"]||[];
  const selectedPlantAlreadyAdded=!isMonster&&hasStagePlant(entries,selectedId);
@@ -73,17 +73,19 @@ export default function StageRosterManager({kind}){
    const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
    setAssets(nextAssets);
    setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===kind&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===kind&&asset.status!=="archived")?.id||""));
-   setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setMessage("");
+   setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState(cd.storage==="github"?"synced":"saved");setMessage("");
   }catch(error){setMessage(error.message);}finally{setLoading(false);}
  },[kind]);
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  function updateEntries(next){
+  setSaveState("pending");
   setConfig(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
  }
  function add(){
   if(!selectedId)return;
   const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{}),id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true};
   if(!isMonster){
+   setSaveState("pending");
    setConfig(current=>{
     const currentStage=current.stages?.[String(stage)]||{monsters:[],plants:[]};
     const currentPlants=currentStage.plants||[];
@@ -103,13 +105,26 @@ export default function StageRosterManager({kind}){
   setMessage("تم نسخ المجموعة كمجموعة مستقلة.");
  }
  function patch(index,changes){updateEntries(entries.map((entry,i)=>i===index?{...entry,...changes}:entry));}
- function updateStageSettings(changes){setConfig(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),...changes,published:false}}}));}
+ function updateStageSettings(changes){setSaveState("pending");setConfig(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),...changes,published:false}}}));}
  function remove(index){updateEntries(entries.filter((_,i)=>i!==index));}
  async function persistConfig(){
-  const response=await fetch("/api/studio/stage-encounters",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({config,sha})});
-  const data=await response.json();if(!response.ok)throw Error(data.error||"تعذر الحفظ");
-  setConfig(data.config);setSha(data.sha||null);
-  return true;
+  setSaveState("pending");
+  let lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+   let response;
+   try{
+    response=await fetch("/api/studio/stage-encounters",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({config,sha})});
+   }catch(error){lastError=error;if(attempt<2){await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));continue;}break;}
+   let data={};
+   try{data=await response.json();}catch{}
+   if(response.ok){setConfig(data.config);setSha(data.sha||null);setSaveState(data.storage==="github"?"synced":"saved");return true;}
+   if(response.status===409){setSaveState("failed");await load();throw Error(data.error||"تغيرت إعدادات المرحلة. أعد تحميل الصفحة ثم حاول مجدداً.");}
+   lastError=Error(data.error||"تعذر الحفظ");
+   if(response.status>=500&&attempt<2){await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));continue;}
+   break;
+  }
+  setSaveState("failed");
+  throw lastError||Error("تعذر الحفظ");
  }
  async function save(){
   setBusy(true);setMessage("");
@@ -201,7 +216,7 @@ export default function StageRosterManager({kind}){
     </div>
    </article>})}
   </section>
-   <footer className="stage-roster-footer"><span role="status">{storage==="github"?"Production differs · Read only · Git sync happens from development.":"Local changes · Not committed · Not synced"}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>إعادة تحميل</button><button type="button" onClick={save} disabled={busy||loading||storage==="github"}>{busy?"جارٍ الحفظ…":"حفظ مسودة محلية"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة ونشر المرحلة</Link></div></footer>
+   <footer className="stage-roster-footer"><span role="status">{storage==="github"?"Production differs · Read only · Git sync happens from development.":({pending:"Pending local save · Not yet persisted",saved:"Saved locally · Pending synchronization",synced:"Synced",failed:"Save failed · Changes were not persisted"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>إعادة تحميل</button><button type="button" onClick={save} disabled={busy||loading||storage==="github"}>{busy?"جارٍ الحفظ…":"حفظ مسودة محلية"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة ونشر المرحلة</Link></div></footer>
    <p className="stage-roster-note">التحكم هنا خاص بالمرحلة المحددة: للنباتات يمكنك الإظهار والإخفاء والفتح والإغلاق، وللوحوش يمكنك التفعيل والتعطيل أو إزالتها من موجات المرحلة. «إزالة من إعداد المرحلة» لا تحذف الأصل من مكتبة اللعبة؛ الحذف النهائي للأصل يتم من مكتبة الأصول. إعداد المرحلة المنشور هو المرجع الحاسم، ولا تتدخل مكافآت الحملة في فتح نباتاتها.</p>
    <p className="stage-roster-note">«حفظ مسودة محلية» يحفظ تعديلاتك على جهاز التطوير؛ «مراجعة ونشر المرحلة» تعرض مقارنة المسودة بنسخة اللاعبين. بعد تجربة المرحلة ومراجعة التقرير، ينشر زر «نشر المرحلة الآن» التعديلات مباشرة إلى main دون إنشاء طلب إصدار أو Pull Request. استخدم Studio المحلي للنشر؛ نسخة Vercel مخصصة للقراءة فقط.</p>
  </main>;
