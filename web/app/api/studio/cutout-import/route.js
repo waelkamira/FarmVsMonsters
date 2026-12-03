@@ -71,7 +71,7 @@ export async function POST(request) {
     const combat = existing?.combat || createStudioPlantCombatProfile({ behavior: "melee", hp: 150, damage: 30, cooldownMs: 1800 });
     const cutoutRigProfile = {
       version: 1, rig: extracted.rig, sourceImage: extracted.definition.sourceImage,
-      availableAnimations: validated.availableAnimations, needsReview: validated.needsReview,
+      availableAnimations: validated.availableAnimations, reviewedAnimations: validated.reviewedAnimations, needsReview: validated.needsReview,
       locomotion: extracted.definition.locomotion || {}
     };
     const productionConfig = {
