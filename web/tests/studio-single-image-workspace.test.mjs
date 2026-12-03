@@ -38,6 +38,12 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/hasAnimatedImagePayload/);
  assert.match(api,/projectileFile/);
 });
+test("single-image editor does not force conversion or overwrite cutout-rig assets",()=>{
+ assert.ok(page.includes("const isCutoutRigAsset=Boolean(selected?.cutoutRigProfile)"));
+ assert.ok(page.includes("if(!isCutoutRigAsset)values.singleImageProfile="));
+ assert.ok(api.includes("cutoutRigProfile:existing?.cutoutRigProfile||null"));
+});
+
 test("single-image profile and one-frame status images are included in published monster catalog records",()=>{
  assert.match(catalog,/singleImageProfile: asset\.singleImageProfile \? createSingleImageMonsterProfile\(asset\.singleImageProfile\) : null/);
  assert.match(states,/allowSingleImage = false/);
