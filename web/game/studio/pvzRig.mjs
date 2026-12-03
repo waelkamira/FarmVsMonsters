@@ -152,15 +152,15 @@ function make(scene,key,img,def){
   };
   const onSpriteDestroy=()=>cleanup();
   const onSceneShutdown=()=>R.destroy();
-  let completionHandler=null,completionFired=false;
+  let completionHandler=null,completionFired=false,completionHoldMs=0;
   const R={rig,sprite,tex,fx:null,
     get state(){return rig.stateId;},
     get completed(){return !rig.loop&&rig.c>=1;},
     link(fx){R.fx=fx;return R;},
     onComplete(handler){completionHandler=typeof handler==="function"?handler:null;return R;},
-    setDefinition(next){rig.setDefinition(next);completionFired=false;R.refresh();return R;},
+    setDefinition(next){rig.setDefinition(next);completionFired=false;completionHoldMs=0;R.refresh();return R;},
     play(s=1){rig.timeScale=s;return R;},
-    restart(){rig.c=0;completionFired=false;rig.draw(0);R.refresh();return R;},
+    restart(){rig.c=0;completionFired=false;completionHoldMs=0;rig.draw(0);R.refresh();return R;},
     pose(c){rig.timeScale=0;rig.c=rig.loop?c:Math.max(0,Math.min(1,c));return R;},
     // px/second the GAME should move the sprite so the feet do not slide (uses def.stride = pixels per walk cycle, in source-image px)
     groundSpeed(){const st=R.fx&&R.fx.stats,k=st?(st.stunned?0:st.speed):1;return rig.stride*rig.freq*rig.timeScale*k*Math.abs(sprite.scaleX);},
@@ -179,11 +179,15 @@ function make(scene,key,img,def){
     if(disposed||!sprite.scene)return;
     const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale,previous=rig.c;
     rig.timeScale=ts*k;rig.step(dt/1000);rig.timeScale=ts;
-    if(!rig.loop&&previous<1&&rig.c>=1&&!completionFired){
+    const completed=!rig.loop&&rig.c>=1&&!completionFired;
+    if(completed){
+      completionHoldMs+=Math.max(0,Number(dt)||0);
+    }
+    rig.draw();R.refresh();
+    if(completed&&completionHoldMs>=120){
       completionFired=true;
       if(completionHandler)completionHandler(rig.stateId);
     }
-    rig.draw();R.refresh();
   };
   scene.events.on('update',up);
   sprite.once('destroy',onSpriteDestroy);
