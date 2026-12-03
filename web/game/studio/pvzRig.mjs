@@ -47,7 +47,7 @@ const mask=(Q,bb)=>{const c=mk(bb.w,bb.h),x=c.getContext('2d');path(x,Q,bb.x,bb.
 class Rig{
   constructor(img,def){
     this.def=def;this.w=img.width;this.h=img.height;this.pad=def.pad==null?8:def.pad;
-    this.freq=def.freq||1.5;this.c=0;this.timeScale=1;
+    this.freq=def.freq||1.5;this.stride=def.stride||34;this.loop=def.loop!==false;this.stateId=def.stateId||"walk";this.c=0;this.timeScale=1;
     this.src=mk(this.w,this.h);this.src.getContext('2d').drawImage(img,0,0);
     this.cv=mk(this.w+this.pad*2,this.h+this.pad*2);this.x=this.cv.getContext('2d');
     this.base=mk(this.w,this.h);this.bx=this.base.getContext('2d');
@@ -64,7 +64,37 @@ class Rig{
     });
     this.draw(0);
   }
-  step(dt){this.c+=dt*this.freq*this.timeScale;}
+  step(dt){
+    if(!this.loop&&this.c>=1)return;
+    const next=this.c+dt*this.freq*this.timeScale;
+    this.c=this.loop?next:Math.min(1,next);
+  }
+  setDefinition(def){
+    if(!def||!Array.isArray(def.parts)||def.parts.length!==this.parts.length)throw new TypeError("Cutout animation rig structure changed.");
+    const incoming=new Map(def.parts.map(part=>[part.id,part]));
+    for(const part of this.parts){
+      const next=incoming.get(part.id);
+      if(!next||next.type!==part.type||(next.parent||"root")!==(part.parent||"root"))throw new TypeError("Cutout animation part structure changed at "+part.id+".");
+    }
+    this.def=def;
+    this.freq=Number(def.freq)||this.freq;
+    this.stride=Number(def.stride)||this.stride;
+    this.loop=def.loop!==false;
+    this.stateId=def.stateId||"";
+    const rootPivot=this.root.pivot;this.root={id:"root",pivot:rootPivot};this.by.root=this.root;
+    for(const key of ["x","y","rot","sx","sy"])if(def.root?.[key]!==undefined)this.root[key]=def.root[key];
+    for(const part of this.parts){
+      const next=incoming.get(part.id);
+      for(const key of ["x","y","rot","sx","sy"]){
+        if(next[key]===undefined)delete part[key];else part[key]=next[key];
+      }
+      if(part.type==="wheel")part.turns=Number(next.turns)||0;
+      else if(part.type==="screw"){part.rate=Number(next.rate)||0;part.dir=Number(next.dir)||1;}
+    }
+    this.c=0;
+    this.draw(0);
+    return this;
+  }
   apply(x,p,c){const q=p===this.root?null:this.by[p.parent||'root'];if(q)this.apply(x,q,c);
     const v=p.pivot||[0,0];x.translate(v[0]+ch(p.x,c),v[1]+ch(p.y,c));x.rotate(ch(p.rot,c)*D2R);x.scale(ch(p.sx,c,1),ch(p.sy,c,1));x.translate(-v[0],-v[1]);}
   draw(c=this.c){
@@ -122,12 +152,18 @@ function make(scene,key,img,def){
   };
   const onSpriteDestroy=()=>cleanup();
   const onSceneShutdown=()=>R.destroy();
+  let completionHandler=null,completionFired=false,completionHoldMs=0;
   const R={rig,sprite,tex,fx:null,
+    get state(){return rig.stateId;},
+    get completed(){return !rig.loop&&rig.c>=1;},
     link(fx){R.fx=fx;return R;},
+    onComplete(handler){completionHandler=typeof handler==="function"?handler:null;return R;},
+    setDefinition(next){rig.setDefinition(next);completionFired=false;completionHoldMs=0;R.refresh();return R;},
     play(s=1){rig.timeScale=s;return R;},
-    pose(c){rig.timeScale=0;rig.c=c;return R;},
+    restart(){rig.c=0;completionFired=false;completionHoldMs=0;rig.draw(0);R.refresh();return R;},
+    pose(c){rig.timeScale=0;rig.c=rig.loop?c:Math.max(0,Math.min(1,c));return R;},
     // px/second the GAME should move the sprite so the feet do not slide (uses def.stride = pixels per walk cycle, in source-image px)
-    groundSpeed(){const st=R.fx&&R.fx.stats,k=st?(st.stunned?0:st.speed):1;return (def.stride||34)*rig.freq*rig.timeScale*k*Math.abs(sprite.scaleX);},
+    groundSpeed(){const st=R.fx&&R.fx.stats,k=st?(st.stunned?0:st.speed):1;return rig.stride*rig.freq*rig.timeScale*k*Math.abs(sprite.scaleX);},
     destroy(){
       if(disposed)return;
       // Destroy the display object while its Scene is still alive; Scene shutdown
@@ -139,7 +175,20 @@ function make(scene,key,img,def){
       const fx=R.fx;if(fx&&fx.f&&fx.f.size){const st=scene.textures.get(fx.sil);if(st){const cv=st.getSourceImage(),g=cv.getContext('2d');
         g.globalCompositeOperation='source-over';g.clearRect(0,0,cv.width,cv.height);g.drawImage(rig.cv,0,0);
         g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='source-over';st.refresh();}}}};
-  const up=(t,dt)=>{if(disposed||!sprite.scene)return;const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale;rig.timeScale=ts*k;rig.step(dt/1000);rig.timeScale=ts;rig.draw();R.refresh();};
+  const up=(t,dt)=>{
+    if(disposed||!sprite.scene)return;
+    const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale;
+    rig.timeScale=ts*k;rig.step(dt/1000);rig.timeScale=ts;
+    const completed=!rig.loop&&rig.c>=1&&!completionFired;
+    if(completed){
+      completionHoldMs+=Math.max(0,Number(dt)||0);
+    }
+    rig.draw();R.refresh();
+    if(completed&&completionHoldMs>=120){
+      completionFired=true;
+      if(completionHandler)completionHandler(rig.stateId);
+    }
+  };
   scene.events.on('update',up);
   sprite.once('destroy',onSpriteDestroy);
   scene.events.once('shutdown',onSceneShutdown);

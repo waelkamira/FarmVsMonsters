@@ -37,7 +37,7 @@ test("plant bite reactions use a local 80ms white hitstop before the red bite pu
 
 test("monster hitstop begins after the impact animation is selected", async () => {
   const source = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  const impactClip = source.indexOf('this.playMonster01Animation(monster, monster.studioRig ? "monster-01-hit"');
+  const impactClip = source.indexOf('this.playMonster01Animation(monster, (monster.studioRig || monster.studioCutoutRig) ? "monster-01-hit"');
   const hitstop = source.indexOf("this.applyMonsterHitStop(monster, 80)", impactClip);
   assert.ok(impactClip >= 0);
   assert.ok(hitstop > impactClip);

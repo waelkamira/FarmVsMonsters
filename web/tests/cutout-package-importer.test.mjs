@@ -8,12 +8,16 @@ import { readFile } from "node:fs/promises";
 import {
   createCutoutRigDefinition,
   evaluateCutoutCurve,
+  resolveCutoutAnimationState,
   validateCutoutCharacterPackage
 } from "../game/studio/cutoutPackageImporter.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
-const [manifest, definition, rig, effects] = await Promise.all([
-  readJson("manifest.json"), readJson("monster-def.json"), readJson("pvz-rig.json"), readJson("pvz-effects.json")
+const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
+  readJson("manifest.json"), readJson("monster-def.json"), readJson("pvz-rig.json"), readJson("pvz-effects.json"),
+  readFile(new URL("../game/studio/pvzRig.mjs", import.meta.url), "utf8"),
+  readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"),
+  readFile(new URL("../app/api/studio/cutout-import/route.js", import.meta.url), "utf8")
 ]);
 
 test("the committed M003 ZIP extracts safely and matches the unpacked definitions", async () => {
@@ -31,9 +35,86 @@ test("M003 package validates and preserves external ID plus reviewed state list"
   assert.equal(result.externalId, "M003");
   assert.deepEqual(result.needsReview.sort(), ["attack", "death", "hit", "idle", "spawn"]);
   assert.deepEqual(result.availableAnimations, ["walk"]);
+  assert.deepEqual(result.reviewedAnimations, ["walk"]);
   assert.equal(result.rig.stride, 34);
+  assert.equal(result.rig.stateId, "walk");
+  assert.equal(result.rig.durationMs, 666.67);
+  assert.equal(result.rig.loop, true);
   assert.equal(Object.keys(result.statusEffects.effects).length, 22);
   assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
+});
+
+test("all explicitly rig-backed animation states are imported while missing states remain under review", () => {
+  const multiRig = structuredClone(rig);
+  multiRig.animations.idle = structuredClone(rig.animations.walk);
+  const multiDefinition = {
+    ...definition,
+    animations: { ...definition.animations, idle: "rig" }
+  };
+  const result = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
+  assert.deepEqual(result.availableAnimations.sort(), ["idle", "walk"]);
+  assert.deepEqual(result.reviewedAnimations.sort(), ["idle", "walk"]);
+  assert.ok(result.needsReview.includes("attack"));
+  assert.ok(!result.needsReview.includes("idle"));
+});
+
+test("a package cannot claim an animation is rig-backed when its rig data is missing", () => {
+  const invalidDefinition = {
+    ...definition,
+    animations: { ...definition.animations, attack: "rig" }
+  };
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition: invalidDefinition, rig, effects }),
+    /declared as rig-backed but is missing/
+  );
+});
+
+test("one-shot cutout states retain their authored duration and loop policy", () => {
+  const oneShotRig = structuredClone(rig);
+  oneShotRig.animations.attack = { ...structuredClone(rig.animations.walk), durationMs: 420, loop: false };
+  const oneShotDefinition = { ...definition, animations: { ...definition.animations, attack: "rig" } };
+  const result = validateCutoutCharacterPackage({ manifest, definition: oneShotDefinition, rig: oneShotRig, effects });
+  const attack = createCutoutRigDefinition(oneShotRig, "attack", definition);
+  assert.ok(result.reviewedAnimations.includes("attack"));
+  assert.equal(attack.loop, false);
+  assert.equal(attack.durationMs, 420);
+});
+
+test("malformed loop metadata is rejected before the package can be saved", () => {
+  const invalidRig = structuredClone(rig);
+  invalidRig.animations.walk.loop = "forever";
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition, rig: invalidRig, effects }),
+    /animation.loop must be a boolean/
+  );
+});
+
+test("cutout state resolution prefers the requested reviewed state and uses safe fallbacks", () => {
+  const available = ["idle", "walk", "attack"];
+  assert.equal(resolveCutoutAnimationState("attack", available), "attack");
+  assert.equal(resolveCutoutAnimationState("run", available), "walk");
+  assert.equal(resolveCutoutAnimationState("death", available), "idle");
+  assert.equal(resolveCutoutAnimationState("spawn", ["walk"]), "walk");
+  assert.equal(resolveCutoutAnimationState("hit", []), null);
+});
+
+test("every packaged cutout animation is validated before import mutation", () => {
+  const invalidReviewedRig = structuredClone(rig);
+  invalidReviewedRig.animations.idle = structuredClone(rig.animations.walk);
+  invalidReviewedRig.animations.idle.tracks[0].target = "missing-part";
+  const reviewedDefinition = { ...definition, animations: { ...definition.animations, idle: "rig" } };
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition: reviewedDefinition, rig: invalidReviewedRig, effects }),
+    /missing part/
+  );
+
+  const invalidPendingRig = structuredClone(rig);
+  invalidPendingRig.animations.idle = structuredClone(rig.animations.walk);
+  invalidPendingRig.animations.idle.tracks[0].target = "missing-part";
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition, rig: invalidPendingRig, effects }),
+    /missing part/
+  );
 });
 
 test("M003 drill rotation is doubled in the committed package", () => {
@@ -69,7 +150,7 @@ test("catalog records retain the imported cutout package and runtime renderer is
   const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
   const asset = {
     id: validated.id, type: "monster", name: validated.name, path: "/assets/monsters/m003.png",
-    cutoutRigProfile: { version: 1, rig, sourceImage: definition.sourceImage, locomotion: definition.locomotion }
+    cutoutRigProfile: { version: 1, rig, sourceImage: definition.sourceImage, availableAnimations: ["walk"], reviewedAnimations: ["walk"], needsReview: ["idle", "attack", "hit", "death", "spawn"], locomotion: definition.locomotion }
   };
   const catalog = createStudioCatalogRecord(asset, [asset]);
   assert.deepEqual(catalog.cutoutRigProfile, asset.cutoutRigProfile);
@@ -83,8 +164,25 @@ test("cyclic part hierarchies are rejected before reaching the canvas renderer",
   assert.throws(() => createCutoutRigDefinition(cyclic, "walk", definition), /parent cycle detected/);
 });
 
+test("battle runtime switches reviewed cutout states and completes one-shot actions", () => {
+  assert.match(pvzRuntime, /setDefinition\(def\)/);
+  assert.match(pvzRuntime, /this\.by\.root=this\.root/);
+  assert.match(pvzRuntime, /onComplete\(handler\)/);
+  assert.match(pvzRuntime, /restart\(\)/);
+  assert.match(pvzRuntime, /completionHoldMs>=120/);
+  assert.match(battleRuntime, /resolveCutoutAnimationState\(requested, Object\.keys\(definitions\)\)/);
+  assert.match(battleRuntime, /force && \["hit", "death", "spawn"\]\.includes\(stateId\)/);
+  assert.match(battleRuntime, /key === "monster-01-hit" \? "hit"/);
+  assert.match(battleRuntime, /rig\.state === "hit" && monster\.hitAnimUntil/);
+  assert.match(battleRuntime, /!\["attack", "hit", "death"\]\.includes\(requested\)/);
+  assert.match(battleRuntime, /hitStopCutoutRestore/);
+  assert.match(battleRuntime, /monster\.studioCutoutRig\) \? "monster-01-hit"/);
+  assert.match(battleRuntime, /studioCutoutRig\.onComplete/);
+  assert.match(importRoute, /reviewedAnimations: validated\.reviewedAnimations/);
+});
+
 test("cutout package survives Studio snapshots, restores and clones", () => {
-  const profile = { version: 1, rig, sourceImage: definition.sourceImage, locomotion: definition.locomotion };
+  const profile = { version: 1, rig, sourceImage: definition.sourceImage, availableAnimations: ["walk"], reviewedAnimations: ["walk"], needsReview: ["idle", "attack", "hit", "death", "spawn"], locomotion: definition.locomotion };
   const asset = { id: "m003", type: "monster", name: "M003", path: "/assets/monsters/m003.png", cutoutRigProfile: profile };
   const snapshot = snapshotStudioAsset(asset, 1);
   assert.deepEqual(snapshot.cutoutRigProfile, profile);

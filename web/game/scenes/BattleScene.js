@@ -10,7 +10,7 @@ import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotion
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
-import { createCutoutRigDefinition } from "../studio/cutoutPackageImporter.mjs";
+import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { RIG as PVZCutoutRig } from "../studio/pvzRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
@@ -4126,15 +4126,37 @@ export default class BattleScene extends Scene {
     if(monster?.studioMonster?.singleImageProfile?.enabled)return false;
     if (monster?.studioMonster?.cutoutRigProfile && monster.studioCutoutRig) {
       const rig = monster.studioCutoutRig;
-      const moving = ['monster-01-walk', 'monster-01-run'].includes(key);
-      if (!moving) {
-        rig.play(0);
-      } else {
-        const stride = Math.max(0.1, Number(rig.rig.def.stride) || 34);
-        const frequency = Math.max(0.01, Number(rig.rig.freq) || 1.5);
+      const requested = key === "monster-01-death" ? "death"
+        : key === "monster-01-hit" ? "hit"
+        : key === "monster-01-bite" ? "attack"
+        : key === "monster-01-spawn" ? "spawn"
+        : key === "monster-01-run" ? "run"
+        : key === "monster-01-walk" ? "walk" : "idle";
+      if (rig.state === "death" && requested !== "death") return true;
+      if (rig.state === "hit" && monster.hitAnimUntil > this.time.now && !["hit", "death"].includes(requested)) {
+        rig.play(1);
+        return true;
+      }
+      if (rig.state === "attack" && monster.isEating && !["attack", "hit", "death"].includes(requested)) {
+        rig.play(1);
+        return true;
+      }
+      const definitions = monster.studioCutoutAnimations || { walk: rig.rig.def };
+      const stateId = resolveCutoutAnimationState(requested, Object.keys(definitions));
+      if (!stateId) { rig.play(0); return true; }
+      const definition = definitions[stateId];
+      if (rig.state !== stateId || (force && ["hit", "death", "spawn"].includes(stateId))) rig.setDefinition(definition);
+      const moving = ["walk", "run"].includes(requested) && ["walk", "run"].includes(stateId);
+      if (moving) {
+        const stride = Math.max(0.1, Number(definition.stride) || 34);
+        const frequency = Math.max(0.01, Number(definition.freq) || 1.5);
         const scale = Math.max(0.01, Math.abs(Number(rig.sprite.scaleX) || 1));
         const authoredSpeed = stride * frequency * scale;
         rig.play(Math.max(0, Math.min(2.5, (Number(monster.speed) || 0) / authoredSpeed)));
+      } else if (definition.loop === false || stateId === "idle" || stateId === "attack" || stateId === "hit" || stateId === "death" || stateId === "spawn") {
+        rig.play(1);
+      } else {
+        rig.play(0);
       }
       return true;
     }
@@ -4326,6 +4348,7 @@ export default class BattleScene extends Scene {
     let monsterRecord = null;
     let studioRig = null;
     let studioCutoutRig = null;
+    let studioCutoutAnimations = null;
     const customMonsterTexture = studioMonster.textureKey;
     if (studioMonster.cutoutRigProfile?.rig && this.textures.exists(customMonsterTexture)) {
       try {
@@ -4338,7 +4361,14 @@ export default class BattleScene extends Scene {
         const context = cropped.getContext('2d');
         if (!context) throw new Error('Unable to create cutout source canvas.');
         context.drawImage(image, source.offsetX, source.offsetY, source.width, source.height, 0, 0, source.width, source.height);
-        const definition = createCutoutRigDefinition(profile.rig, 'walk', { locomotion: profile.locomotion || {} });
+        const reviewedAnimations = Array.isArray(profile.reviewedAnimations) ? profile.reviewedAnimations : ["walk"];
+        studioCutoutAnimations = Object.create(null);
+        for (const animationId of reviewedAnimations) {
+          if (profile.rig.animations?.[animationId]) {
+            studioCutoutAnimations[animationId] = createCutoutRigDefinition(profile.rig, animationId, { locomotion: profile.locomotion || {} });
+          }
+        }
+        const definition = studioCutoutAnimations.walk || createCutoutRigDefinition(profile.rig, "walk", { locomotion: profile.locomotion || {} });
         const textureKey = 'studio-cutout-' + studioMonster.id + '-' + (this.totalSpawnedMonsters + 1);
         studioCutoutRig = PVZCutoutRig.make(this, textureKey, cropped, definition);
         const pad = Number(profile.rig.pad) || 8;
@@ -4422,6 +4452,7 @@ export default class BattleScene extends Scene {
       studioMonster,
       studioRig,
       studioCutoutRig,
+      studioCutoutAnimations,
       // Monster 01s occasionally hop; this is purely visual and never
       // changes their lane, collision position, or ability to be hit.
       jumpCooldown: 0,
@@ -4430,7 +4461,7 @@ export default class BattleScene extends Scene {
       isJumping: false,
       maxHp: hp,
       tierTint,
-      hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null, monster01Sprite, hitAnimUntil: 0,
+      hitFlashTimer: null, hitStopTimer: null, hitStopRestore: null, hitStopCutoutRestore: null, monster01Sprite, hitAnimUntil: 0,
       attackCooldown: 0, freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
       freezeFullHoldMs: 0, freezeRecoveryMs: 0, iceBiteCooldownMs: 3600, frozenTextureKey: null,
       frozenAnimationKey: null, frozenSpriteSize: null, alive: true, view, dustTimer: 0,
@@ -4438,6 +4469,16 @@ export default class BattleScene extends Scene {
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
+    if (studioCutoutRig) {
+      studioCutoutRig.onComplete((stateId) => {
+        if (!monsterRecord?.alive || stateId === "death") return;
+        if (stateId === "attack" && monsterRecord.isEating) {
+          studioCutoutRig.restart().play(1);
+          return;
+        }
+        this.playMonster01Animation(monsterRecord, "monster-01-idle", true);
+      });
+    }
     if (monster01Sprite?.active) {
       try {
         monsterRecord.pvzStatusFx = this.attachPVZStatusEffects(monsterRecord, monster01Sprite);
@@ -5470,6 +5511,10 @@ export default class BattleScene extends Scene {
         return { target, wasPlaying };
       });
     }
+    if (monster.studioCutoutRig && monster.hitStopCutoutRestore == null) {
+      monster.hitStopCutoutRestore = Number(monster.studioCutoutRig.rig?.timeScale);
+      monster.studioCutoutRig.play(0);
+    }
     monster.hitStopTimer = this.time.delayedCall(Math.max(16, durationMs), () => {
       for (const { target, wasPlaying } of monster.hitStopRestore || []) {
         if (!target?.active) continue;
@@ -5481,6 +5526,11 @@ export default class BattleScene extends Scene {
         if (wasPlaying && monster.alive && target.anims?.isPaused) target.anims.resume();
       }
       monster.hitStopRestore = null;
+      if (Number.isFinite(monster.hitStopCutoutRestore)) {
+        const restoreScale = monster.hitStopCutoutRestore;
+        if (monster.alive && monster.studioCutoutRig) monster.studioCutoutRig.play(restoreScale);
+      }
+      monster.hitStopCutoutRestore = null;
       monster.hitStopTimer = null;
     });
   }
@@ -5495,7 +5545,7 @@ export default class BattleScene extends Scene {
     const reaction = getMonsterReactionProfile(monster.kind);
     if (sprite?.active || monster.studioRig?.root?.active) {
       monster.hitAnimUntil = this.time.now + reaction.hitDurationMs;
-      this.playMonster01Animation(monster, monster.studioRig ? "monster-01-hit" : "monster-01-idle", true);
+      this.playMonster01Animation(monster, (monster.studioRig || monster.studioCutoutRig) ? "monster-01-hit" : "monster-01-idle", true);
       // Pause after switching to the impact clip so the new first-hit pose,
       // not the previous idle frame, is what gets held for 80ms.
       this.applyMonsterHitStop(monster, 80);

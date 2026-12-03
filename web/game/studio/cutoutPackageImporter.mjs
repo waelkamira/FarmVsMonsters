@@ -118,6 +118,7 @@ function validateRig(rig, animationId) {
   const animation = rig.animations?.[animationId];
   object(animation, "animation " + animationId);
   finite(animation.durationMs, "animation.durationMs", 1, 120000);
+  if (animation.loop != null && typeof animation.loop !== "boolean") throw new TypeError("animation.loop must be a boolean when provided.");
   if (!Array.isArray(animation.tracks) || animation.tracks.length > MAX_TRACKS) throw new TypeError("Animation tracks exceed limit.");
   for (const track of animation.tracks) {
     object(track, "animation track");
@@ -155,6 +156,9 @@ export function createCutoutRigDefinition(rig, animationId = "walk", monsterDef 
   });
   const rootPivot = rig.root.pivot;
   return {
+    stateId: animationId,
+    durationMs: animation.durationMs,
+    loop: animation.loop !== false,
     freq: 1000 / animation.durationMs,
     stride: finite(monsterDef.locomotion?.stridePx ?? 34, "locomotion.stridePx", 0, 10000),
     pad: finite(rig.pad ?? 8, "rig.pad", 0, 256),
@@ -181,14 +185,32 @@ export function validateCutoutCharacterPackage(files) {
   const offsetY = finite(definition.sourceImage.offsetY, "sourceImage.offsetY", 0, 511);
   if (offsetX + width > 512 || offsetY + height > 512 || rig.source?.width !== width || rig.source?.height !== height) throw new TypeError("Preview crop and rig source dimensions do not match.");
   if (definition.rig !== "pvz-rig.json" || definition.effects !== "pvz-effects.json") throw new TypeError("Definition file references are invalid.");
-  if (definition.animations?.walk !== "rig" || !rig.animations?.walk) throw new TypeError("A reviewed walk rig animation is required for the current runtime.");
+  const animationMap = object(definition.animations, "definition.animations");
+  if (!rig.animations || typeof rig.animations !== "object" || Array.isArray(rig.animations)) throw new TypeError("Rig animations must be an object.");
+  const availableAnimations = Object.keys(rig.animations);
+  for (const animationId of availableAnimations) {
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(animationId)) throw new TypeError("Rig animation IDs must be safe identifiers.");
+  }
+  const reviewedAnimations = [];
+  const needsReview = new Set();
+  for (const [animationId, source] of Object.entries(animationMap)) {
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(animationId)) throw new TypeError("Animation state IDs must be safe identifiers.");
+    if (source === "rig") {
+      if (!rig.animations[animationId]) throw new TypeError("Animation " + animationId + " is declared as rig-backed but is missing from pvz-rig.json.");
+      reviewedAnimations.push(animationId);
+    } else if (source === "needs-review") {
+      needsReview.add(animationId);
+    } else {
+      throw new TypeError("Unsupported animation source for " + animationId + ".");
+    }
+  }
+  for (const animationId of availableAnimations) if (!Object.prototype.hasOwnProperty.call(animationMap, animationId)) needsReview.add(animationId);
+  if (!reviewedAnimations.includes("walk")) throw new TypeError("A reviewed walk rig animation is required for the current runtime.");
+  for (const animationId of availableAnimations) createCutoutRigDefinition(rig, animationId, definition);
   if (!Array.isArray(definition.spriteSheets) || definition.spriteSheets.length !== 0) throw new TypeError("Only explicitly declared sprite sheets are supported; this package declares none.");
   if (!effects.effects || typeof effects.effects !== "object" || Array.isArray(effects.effects)) throw new TypeError("Invalid effects catalog.");
   const safeId = externalId.toLowerCase();
   const statusEffects = createMonsterStatusEffectProfile({});
-  const availableAnimations = Object.keys(rig.animations || {});
-  const needsReview = new Set(Object.entries(definition.animations || {}).filter(([, state]) => state === "needs-review").map(([state]) => state));
-  for (const animationId of availableAnimations) if (animationId !== "walk") needsReview.add(animationId);
   const rigDefinition = createCutoutRigDefinition(rig, "walk", definition);
   return {
     externalId,
@@ -198,11 +220,28 @@ export function validateCutoutCharacterPackage(files) {
     preview: { file: "preview.png", width: 512, height: 512, sourceWidth: width, sourceHeight: height, offsetX, offsetY },
     rig: rigDefinition,
     availableAnimations,
-    reviewedAnimations: ["walk"],
+    reviewedAnimations,
     needsReview: [...needsReview],
     statusEffects,
     source: { packageVersion: manifest.packageVersion, rigType: rig.rigType }
   };
+}
+
+const CUTOUT_STATE_FALLBACKS = Object.freeze({
+  idle: ["idle", "walk", "run"],
+  walk: ["walk", "run", "idle"],
+  run: ["run", "walk", "idle"],
+  attack: ["attack", "idle", "walk"],
+  hit: ["hit", "idle", "walk"],
+  death: ["death", "idle", "walk"],
+  spawn: ["spawn", "idle", "walk"]
+});
+
+export function resolveCutoutAnimationState(requestedState, availableStates = []) {
+  const available = new Set(availableStates instanceof Set ? availableStates : Array.isArray(availableStates) ? availableStates : []);
+  const candidates = Object.prototype.hasOwnProperty.call(CUTOUT_STATE_FALLBACKS, requestedState)
+    ? CUTOUT_STATE_FALLBACKS[requestedState] : ["idle", "walk", "run"];
+  return candidates.find(state => available.has(state)) || null;
 }
 
 export function cropCutoutPreviewToSource(image, definition) {
