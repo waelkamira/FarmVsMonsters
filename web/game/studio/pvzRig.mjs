@@ -160,6 +160,7 @@ function make(scene,key,img,def){
     onComplete(handler){completionHandler=typeof handler==="function"?handler:null;return R;},
     setDefinition(next){rig.setDefinition(next);completionFired=false;R.refresh();return R;},
     play(s=1){rig.timeScale=s;return R;},
+    restart(){rig.c=0;completionFired=false;rig.draw(0);R.refresh();return R;},
     pose(c){rig.timeScale=0;rig.c=rig.loop?c:Math.max(0,Math.min(1,c));return R;},
     // px/second the GAME should move the sprite so the feet do not slide (uses def.stride = pixels per walk cycle, in source-image px)
     groundSpeed(){const st=R.fx&&R.fx.stats,k=st?(st.stunned?0:st.speed):1;return rig.stride*rig.freq*rig.timeScale*k*Math.abs(sprite.scaleX);},
