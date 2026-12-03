@@ -3579,6 +3579,16 @@ export default class BattleScene extends Scene {
     } else {
       this.updateMonsterStatusEffects(monster, 0);
     }
+    monster.freezeStage = 0;
+    monster.freezeStageDecayMs = 0;
+    monster.freezeRequiredHits = 5;
+    monster.freezeRecoveryIntervalMs = 400;
+    monster.freezeFullHoldMs = 0;
+    monster.freezeRecoveryMs = 0;
+    monster.freezeFrameIndex = 0;
+    monster.freezeRemainingMs = 0;
+    monster.singleImageStatus = "";
+    monster.singleImageStatusUntil = 0;
     monster.monster01Sprite?.clearTint?.();
     if (monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-walk", true);
   }
