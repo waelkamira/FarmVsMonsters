@@ -37,7 +37,6 @@ export function snapshotStudioAsset(asset, versionNumber) {
     animationStates: copyJson(asset.animationStates),
     rigProfile: copyJson(asset.rigProfile),
     cutoutRigProfile: copyJson(asset.cutoutRigProfile),
-    cutoutRigProfile: copyJson(asset.cutoutRigProfile),
     fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
