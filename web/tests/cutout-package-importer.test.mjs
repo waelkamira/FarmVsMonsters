@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import {
   createCutoutRigDefinition,
   evaluateCutoutCurve,
+  resolveCutoutAnimationState,
   validateCutoutCharacterPackage
 } from "../game/studio/cutoutPackageImporter.mjs";
 
@@ -62,6 +63,26 @@ test("a package cannot claim an animation is rig-backed when its rig data is mis
   assert.throws(
     () => validateCutoutCharacterPackage({ manifest, definition: invalidDefinition, rig, effects }),
     /declared as rig-backed but is missing/
+  );
+});
+
+test("cutout state resolution prefers the requested reviewed state and uses safe fallbacks", () => {
+  const available = ["idle", "walk", "attack"];
+  assert.equal(resolveCutoutAnimationState("attack", available), "attack");
+  assert.equal(resolveCutoutAnimationState("run", available), "walk");
+  assert.equal(resolveCutoutAnimationState("death", available), "idle");
+  assert.equal(resolveCutoutAnimationState("spawn", ["walk"]), "walk");
+  assert.equal(resolveCutoutAnimationState("hit", []), null);
+});
+
+test("every declared rig-backed animation is validated before import mutation", () => {
+  const multiRig = structuredClone(rig);
+  multiRig.animations.idle = structuredClone(rig.animations.walk);
+  multiRig.animations.idle.tracks[0].target = "missing-part";
+  const multiDefinition = { ...definition, animations: { ...definition.animations, idle: "rig" } };
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects }),
+    /missing part/
   );
 });
 
