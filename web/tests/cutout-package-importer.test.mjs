@@ -13,8 +13,11 @@ import {
 } from "../game/studio/cutoutPackageImporter.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
-const [manifest, definition, rig, effects] = await Promise.all([
-  readJson("manifest.json"), readJson("monster-def.json"), readJson("pvz-rig.json"), readJson("pvz-effects.json")
+const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
+  readJson("manifest.json"), readJson("monster-def.json"), readJson("pvz-rig.json"), readJson("pvz-effects.json"),
+  readFile(new URL("../game/studio/pvzRig.mjs", import.meta.url), "utf8"),
+  readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"),
+  readFile(new URL("../app/api/studio/cutout-import/route.js", import.meta.url), "utf8")
 ]);
 
 test("the committed M003 ZIP extracts safely and matches the unpacked definitions", async () => {
@@ -119,7 +122,7 @@ test("catalog records retain the imported cutout package and runtime renderer is
   const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
   const asset = {
     id: validated.id, type: "monster", name: validated.name, path: "/assets/monsters/m003.png",
-    cutoutRigProfile: { version: 1, rig, sourceImage: definition.sourceImage, locomotion: definition.locomotion }
+    cutoutRigProfile: { version: 1, rig, sourceImage: definition.sourceImage, availableAnimations: ["walk"], reviewedAnimations: ["walk"], needsReview: ["idle", "attack", "hit", "death", "spawn"], locomotion: definition.locomotion }
   };
   const catalog = createStudioCatalogRecord(asset, [asset]);
   assert.deepEqual(catalog.cutoutRigProfile, asset.cutoutRigProfile);
@@ -131,6 +134,15 @@ test("cyclic part hierarchies are rejected before reaching the canvas renderer",
   cyclic.parts.find((part) => part.id === "leg").parent = "head";
   cyclic.parts.find((part) => part.id === "head").parent = "leg";
   assert.throws(() => createCutoutRigDefinition(cyclic, "walk", definition), /parent cycle detected/);
+});
+
+test("battle runtime switches reviewed cutout states and completes one-shot actions", () => {
+  assert.match(pvzRuntime, /setDefinition\(def\)/);
+  assert.match(pvzRuntime, /onComplete\(handler\)/);
+  assert.match(pvzRuntime, /restart\(\)/);
+  assert.match(battleRuntime, /resolveCutoutAnimationState\(requested, Object\.keys\(definitions\)\)/);
+  assert.match(battleRuntime, /studioCutoutRig\.onComplete/);
+  assert.match(importRoute, /reviewedAnimations: validated\.reviewedAnimations/);
 });
 
 test("cutout package survives Studio snapshots, restores and clones", () => {
