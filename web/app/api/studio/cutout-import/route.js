@@ -46,6 +46,10 @@ export async function POST(request) {
     const registry = snapshot.registry;
     const existing = registry.assets.find((asset) => asset.id === validated.id);
     if (existing) return NextResponse.json({ error: "المعرّف " + validated.id + " موجود مسبقاً في مكتبة الاستديو. لم يتم استبدال أي أصل." }, { status: 409 });
+    const tombstones = Array.isArray(registry.deletedAssetIds) ? registry.deletedAssetIds : [];
+    if (tombstones.some((entry) => (typeof entry === "string" ? entry : entry?.id) === validated.id)) {
+      return NextResponse.json({ error: "هذا المعرّف محذوف ومسجل كعلامة حذف. لا يمكن إعادة إدخاله من مستورد الحزم." }, { status: 409 });
+    }
 
     const relative = createImmutableAssetPath("monsters", validated.id, ".png", extracted.previewBytes);
     const assetPath = "/assets/" + relative;
@@ -76,8 +80,7 @@ export async function POST(request) {
     });
     const next = {
       ...registry, version: 1, assets: [...registry.assets, record],
-      deletedAssetIds: (Array.isArray(registry.deletedAssetIds) ? registry.deletedAssetIds : [])
-        .filter((entry) => (typeof entry === "string" ? entry : entry?.id) !== validated.id)
+      deletedAssetIds: tombstones
     };
     const target = path.join(process.cwd(), "public/assets", relative);
     try {
