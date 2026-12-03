@@ -6,11 +6,19 @@ const page=read("../app/studio/single-image/page.jsx");
 const mainStudio=read("../app/studio/page.js");
 const fxStudio=read("../app/fx-studio/FxStudioWorkspace.jsx");
 const api=read("../app/api/studio/assets/route.js");
+const monsterSaveRoute=read("../app/api/studio/monsters/route.js");
 const combat=read("../game/studio/plantProfiles.mjs");
 const catalog=read("../game/studio/catalogRecords.mjs");
 const battle=read("../game/scenes/BattleScene.js");
 const behaviorEditor=read("../app/studio/single-image/MonsterBehaviorEditor.jsx");
 const states=read("../game/studio/characterStateAnimations.mjs");
+
+test("monster multipart save is parsed once by the shared handler with a strict monster type",()=>{
+ assert.match(monsterSaveRoute,/return saveStudioAsset\(request, \{ expectedType: "monster" \}\)/);
+ assert.doesNotMatch(monsterSaveRoute,/request\.clone\(\)\.formData\(\)/);
+ assert.match(api,/export async function POST\(req,\{expectedType=null\}=\{\}\)/);
+ assert.match(api,/if\(expectedType&&type!==expectedType\)/);
+});
 
 test("Studio exposes a separate monster-only single-image workspace",()=>{
  assert.match(page,/نظام الصورة الواحدة/);
