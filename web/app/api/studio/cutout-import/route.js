@@ -6,7 +6,6 @@ import { createImmutableAssetPath } from "../../../../game/studio/immutableAsset
 import { createStudioAssetRevision } from "../../../../game/studio/assetVersions.mjs";
 import { createStudioMonsterProfile } from "../../../../game/studio/monsterProfiles.mjs";
 import { createStudioPlantCombatProfile } from "../../../../game/studio/plantProfiles.mjs";
-import { createMonsterStatusEffectProfile } from "../../../../game/studio/monsterStatusEffects.mjs";
 import { normalizeMonsterBehavior } from "../../../../game/studio/monsterEventRuntime.mjs";
 import { createMonsterLifecycle, computeMonsterConfigHash, legacyStatusForStage } from "../../../../game/studio/monsterLifecycle.mjs";
 import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../game/studio/localRegistryStore.mjs";
