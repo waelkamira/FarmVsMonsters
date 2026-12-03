@@ -177,7 +177,7 @@ function make(scene,key,img,def){
         g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='source-over';st.refresh();}}}};
   const up=(t,dt)=>{
     if(disposed||!sprite.scene)return;
-    const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale,previous=rig.c;
+    const st=R.fx&&R.fx.stats,k=st?st.speed:1,ts=rig.timeScale;
     rig.timeScale=ts*k;rig.step(dt/1000);rig.timeScale=ts;
     const completed=!rig.loop&&rig.c>=1&&!completionFired;
     if(completed){
