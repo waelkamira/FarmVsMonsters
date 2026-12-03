@@ -3677,6 +3677,7 @@ export default class BattleScene extends Scene {
     attackMultiplier = Math.max(0, Math.min(2, attackMultiplier));
     scaleMultiplier = Math.max(0.1, Math.min(2, scaleMultiplier));
     pullStrength = Math.max(0, Math.min(30, pullStrength));
+    verticalOffset = Math.max(-80, Math.min(80, verticalOffset));
     visible.sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0) ||
       (Number(b.expiresAt) || 0) - (Number(a.expiresAt) || 0));
     const selected = visible[0] || null;
@@ -4932,8 +4933,9 @@ export default class BattleScene extends Scene {
             this.emitMonsterEvent(charmedTarget, "hurt", { attacker: monster, damage });
             if (charmedTarget.hp <= 0) this.damageMonsterIfNeeded(charmedTarget);
             monster.attackCooldown = Math.max(200, Number(monster.attackInterval) || 900);
-          } else if (monster.monster01Sprite || monster.studioRig) {
-            this.playMonster01Animation(monster, "monster-01-idle");
+          } else {
+            this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "idle");
+            if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-idle");
           }
         } else if (statusModifiers.speedMultiplier > 0) {
           const step = Math.max(0, monster.speed * statusModifiers.speedMultiplier * dt);
@@ -4941,9 +4943,11 @@ export default class BattleScene extends Scene {
           const charmedPoint = this.monsterLanePoint(monster.localX, monster.row);
           monster.x = charmedPoint.x; monster.y = charmedPoint.y;
           monster.view.setPosition(charmedPoint.x, charmedPoint.y + (statusModifiers.verticalOffset || 0));
-          if (monster.monster01Sprite || monster.studioRig) this.playMonster01Animation(monster, charmedTarget || monster.localX < SPAWN_LOCAL_X - 1 ? "monster-01-walk" : "monster-01-idle");
-        } else if (monster.monster01Sprite || monster.studioRig) {
-          this.playMonster01Animation(monster, "monster-01-idle");
+          this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "walk");
+          if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, charmedTarget || monster.localX < SPAWN_LOCAL_X - 1 ? "monster-01-walk" : "monster-01-idle");
+        } else {
+          this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "idle");
+          if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-idle");
         }
         continue;
       }
