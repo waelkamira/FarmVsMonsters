@@ -1425,15 +1425,33 @@ export default class BattleScene extends Scene {
     // Browsers block Web Audio until a real user gesture. The first click
     // unlocks the context; start the soundtrack only after resume succeeds.
     if (audioContext.state === "suspended") {
-      audioContext.resume().then(() => {
-        if (audioContext.state !== "running" || this.audioSceneShuttingDown) return;
-        if (this.musicEnabled && !this.gameOver) {
-          // startBackgroundMusic emits the first note itself. Calling the
-          // step again here would stack two notes on every pause/resume.
-          this.startBackgroundMusic();
-        }
-      }).catch(() => {});
-      return;
+      // Slider drags and repeated clicks can arrive before resume() settles.
+      // Share one in-flight unlock request instead of issuing overlapping calls.
+      if (this.audioResumePromise) return this.audioResumePromise;
+
+      let resumeResult;
+      try {
+        // Invoke resume synchronously inside the user gesture for autoplay policies.
+        resumeResult = audioContext.resume();
+      } catch {
+        return;
+      }
+
+      const pendingResume = Promise.resolve(resumeResult)
+        .then(() => {
+          if (audioContext.state !== "running" || this.audioSceneShuttingDown) return;
+          if (this.musicEnabled && !this.gameOver) {
+            // startBackgroundMusic emits the first note itself. Calling the
+            // step again here would stack two notes on every pause/resume.
+            this.startBackgroundMusic();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (this.audioResumePromise === pendingResume) this.audioResumePromise = null;
+        });
+      this.audioResumePromise = pendingResume;
+      return pendingResume;
     }
 
     if (audioContext.state === "running" && this.musicEnabled && !this.musicTimer && !this.gameOver) {
