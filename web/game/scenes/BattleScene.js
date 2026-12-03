@@ -6198,7 +6198,7 @@ export default class BattleScene extends Scene {
     const locale = typeof window !== "undefined" ? window.localStorage.getItem("farmVsMonsters.language") || "ar" : "ar";
     const text = this.add.text(0, 0, translate(label, locale), {
       fontFamily: "Arial", fontSize: "16px", color: "#ffffff", fontStyle: "bold",
-      stroke: "#17213d", strokeThickness: 3
+      stroke: "#17442d", strokeThickness: 3
     }).setOrigin(0.5);
     button.add([glow, background, inset, text]);
     background.on("pointerover", () => { background.setScale(1.05).setFillStyle(0x9fe0a2, 0.34); inset.setAlpha(0.82); });
