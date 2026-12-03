@@ -12,6 +12,15 @@ const [manifest, definition, rig, effects] = await Promise.all([
   readJson("manifest.json"), readJson("monster-def.json"), readJson("pvz-rig.json"), readJson("pvz-effects.json")
 ]);
 
+test("the committed M003 ZIP extracts safely and matches the unpacked definitions", async () => {
+  const zip = await readFile(new URL("../../files from claude/M003.zip", import.meta.url));
+  const extracted = extractCutoutPackageZip(zip);
+  assert.equal(extracted.manifest.assetId, "M003");
+  assert.equal(extracted.definition.externalId, "M003");
+  assert.equal(extracted.previewBytes.length > 90000, true);
+  assert.equal(extracted.rig.parts.filter((part) => part.type === "wheel").length, 2);
+});
+
 test("M003 package validates and preserves external ID plus reviewed state list", () => {
   const result = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
   assert.equal(result.id, "m003");
