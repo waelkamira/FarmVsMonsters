@@ -59,7 +59,7 @@ export async function POST(request) {
       combat: { mode: "melee", hp: 150, damage: 30, cooldownMs: 1800 },
       monsterBehavior, monsterStatusEffects, stateAnimations: {}, fxProfile: null,
       effects: [], effectAnchors: null, projectileImpactAnchor: null, flipX: false,
-      cutoutRigProfile: { version: 1, rig: extracted.rig, sourceImage: validated.preview, availableAnimations: validated.availableAnimations, needsReview: validated.needsReview }
+      cutoutRigProfile: { version: 1, rig: extracted.rig, sourceImage: validated.preview, availableAnimations: validated.availableAnimations, needsReview: validated.needsReview, locomotion: extracted.definition.locomotion || {} }
     };
     const record = createStudioAssetRevision(null, {
       id: validated.id, externalId: validated.externalId, type: "monster", name: validated.name,
