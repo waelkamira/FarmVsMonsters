@@ -3558,28 +3558,40 @@ export default class BattleScene extends Scene {
     if (!monster?.alive || !Array.isArray(effectIds)) return;
     const now = Number(this.time?.now) || 0;
     const active = monster.activeStatusEffects || (monster.activeStatusEffects = {});
+    const appliedEffectIds = new Set();
     for (const effectId of effectIds) {
       const binding = resolveMonsterStatusEffect(monster.studioMonster?.monsterStatusEffects, effectId);
-      if (!binding) continue;
-      let movementMultiplier = binding.movementMultiplier;
-      let attackMultiplier = binding.attackMultiplier;
-      let expiresAt = now + binding.durationMs;
+      if (!binding || appliedEffectIds.has(binding.id)) continue;
+      appliedEffectIds.add(binding.id);
+      if (binding.id === "freeze" && (monster.freezeStage || 0) >= binding.cumulativeHits) continue;
+      if (binding.instantDamage > 0) {
+        monster.hp = applyHitPointsDamage(monster.hp, binding.instantDamage).hp;
+        if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
+      }
+      if (binding.knockbackDistance > 0 && Number.isFinite(monster.localX)) {
+        const nextLocalX = Math.max(-GRID_WIDTH / 2, Math.min(SPAWN_LOCAL_X,
+          monster.localX + binding.knockbackDirection * binding.knockbackDistance));
+        const point = this.monsterLanePoint(nextLocalX, monster.row);
+        monster.localX = nextLocalX; monster.x = point.x; monster.y = point.y;
+        monster.view?.setPosition?.(point.x, point.y + (monster.statusEffectModifiers?.verticalOffset || 0));
+      }
       if (binding.id === "freeze") {
-        this.freezeMonster(monster);
-        const stage = Math.min(5, Math.max(1, Number(monster.freezeStage) || 1));
-        const stagedSpeed = [1, 0.8, 0.6, 0.4, 0.2, 0][stage];
-        movementMultiplier = stagedSpeed;
-        attackMultiplier = stagedSpeed;
-        expiresAt = now + (stage >= 5 ? binding.durationMs : 5000);
-        monster.freezeFullHoldMs = stage >= 5 ? binding.durationMs : 0;
-        monster.freezeRecoveryMs = 0;
-        this.emitMonsterEvent(monster, "status-freeze", { effectId, stage });
+        this.freezeMonster(monster, {
+          decayMs: binding.durationMs, fullHoldMs: binding.fullHoldMs,
+          recoveryIntervalMs: binding.recoveryIntervalMs, requiredHits: binding.cumulativeHits
+        });
+        this.emitMonsterEvent(monster, "status-freeze", { effectId });
+        continue;
       }
       active[binding.id] = {
         id: binding.id, sourceEffectId: effectId, stateId: binding.stateId,
-        expiresAt, damagePerSecond: binding.damagePerSecond,
-        movementMultiplier, attackMultiplier,
-        priority: binding.priority, damageRemainder: active[binding.id]?.damageRemainder || 0
+        startedAt: now, expiresAt: binding.durationMs > 0 ? now + binding.durationMs : Infinity,
+        damagePerSecond: binding.damagePerSecond, movementMultiplier: binding.movementMultiplier,
+        attackMultiplier: binding.attackMultiplier, scaleMultiplier: binding.scaleMultiplier,
+        pullStrength: binding.pullStrength, verticalImpulse: binding.verticalImpulse,
+        sinkDistance: binding.sinkDistance, stunned: binding.stunned, charmed: binding.charmed,
+        ignoreArmor: binding.ignoreArmor, priority: binding.priority,
+        damageRemainder: active[binding.id]?.damageRemainder || 0
       };
       if (binding.stateId) this.emitMonsterEvent(monster, "status-" + binding.stateId, { effectId });
     }
@@ -3589,28 +3601,24 @@ export default class BattleScene extends Scene {
   updateMonsterStatusEffects(monster, deltaMs = 0) {
     const now = Number(this.time?.now) || 0;
     const active = monster?.activeStatusEffects || {};
-    let speedMultiplier = 1, attackMultiplier = 1, damage = 0;
+    let speedMultiplier = 1, attackMultiplier = 1, scaleMultiplier = 1, pullStrength = 0;
+    let damage = 0, stunned = false, charmed = false, ignoreArmor = false, verticalOffset = 0;
     const visible = [];
     for (const [id, effect] of Object.entries(active)) {
-      if (!effect) { delete active[id]; continue; }
-      if (Number(effect.expiresAt) <= now) {
-        delete active[id];
-        if (id === "freeze" && monster.freezeStage > 0 && monster.freezeStage < 5) {
-          monster.freezeStage = Math.max(0, monster.freezeStage - 1);
-          monster.freezeFrameIndex = monster.freezeStage > 0 ? (monster.freezeStage - 1) * 2 : 0;
-          if (monster.freezeStage > 0) {
-            const stagedSpeed = [1, 0.8, 0.6, 0.4, 0.2, 0][monster.freezeStage];
-            active.freeze = { ...effect, expiresAt: now + 5000, movementMultiplier: stagedSpeed, attackMultiplier: stagedSpeed };
-            speedMultiplier *= stagedSpeed;
-            attackMultiplier *= stagedSpeed;
-            visible.push(active.freeze);
-            if (monster.monster01Sprite?.active && monster.frozenTextureKey) monster.monster01Sprite.setFrame(String(monster.freezeFrameIndex));
-          } else this.restoreMonsterAfterFreeze(monster);
-        }
-        continue;
-      }
+      const expiresAt = Number(effect?.expiresAt);
+      if (!effect || (Number.isFinite(expiresAt) && expiresAt <= now)) { delete active[id]; continue; }
       speedMultiplier *= Number.isFinite(effect.movementMultiplier) ? effect.movementMultiplier : 1;
       attackMultiplier *= Number.isFinite(effect.attackMultiplier) ? effect.attackMultiplier : 1;
+      scaleMultiplier *= Number.isFinite(effect.scaleMultiplier) ? effect.scaleMultiplier : 1;
+      pullStrength += Math.max(0, Number(effect.pullStrength) || 0);
+      stunned = stunned || effect.stunned === true;
+      charmed = charmed || effect.charmed === true;
+      ignoreArmor = ignoreArmor || effect.ignoreArmor === true;
+      const startedAt = Number(effect.startedAt) || now;
+      const duration = Math.max(1, expiresAt - startedAt);
+      const progress = Number.isFinite(expiresAt) ? Math.max(0, Math.min(1, (now - startedAt) / duration)) : 0;
+      if (effect.verticalImpulse > 0) verticalOffset -= Math.min(48, effect.verticalImpulse * 0.22) * Math.sin(Math.PI * progress);
+      if (effect.sinkDistance > 0) verticalOffset += Math.min(35, effect.sinkDistance * 0.35) * progress;
       const accumulated = Math.max(0, Number(effect.damageRemainder) || 0) +
         Math.max(0, Number(effect.damagePerSecond) || 0) * Math.max(0, deltaMs) / 1000;
       const wholeDamage = Math.floor(accumulated);
@@ -3618,8 +3626,11 @@ export default class BattleScene extends Scene {
       damage += wholeDamage;
       if (effect.stateId) visible.push(effect);
     }
+    if (stunned) { speedMultiplier = 0; attackMultiplier = 0; }
     speedMultiplier = Math.max(0, Math.min(2, speedMultiplier));
     attackMultiplier = Math.max(0, Math.min(2, attackMultiplier));
+    scaleMultiplier = Math.max(0.1, Math.min(2, scaleMultiplier));
+    pullStrength = Math.max(0, Math.min(30, pullStrength));
     visible.sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0) ||
       (Number(b.expiresAt) || 0) - (Number(a.expiresAt) || 0));
     const selected = visible[0] || null;
@@ -3667,7 +3678,23 @@ export default class BattleScene extends Scene {
       }
     }
     monster.statusEffectVisualState = nextState;
-    monster.statusEffectModifiers = { speedMultiplier, attackMultiplier };
+    monster.charmed = charmed;
+    monster.ignoreArmor = ignoreArmor;
+    const needsViewTransform = charmed || scaleMultiplier !== 1;
+    if (needsViewTransform && monster.view?.active) {
+      if (!Number.isFinite(monster.statusBaseScaleX)) {
+        monster.statusBaseScaleX = Number(monster.view.scaleX) || 1;
+        monster.statusBaseScaleY = Number(monster.view.scaleY) || 1;
+      }
+      monster.view.setScale(
+        monster.statusBaseScaleX * scaleMultiplier * (charmed ? -1 : 1),
+        monster.statusBaseScaleY * scaleMultiplier
+      );
+    } else if (!needsViewTransform && Number.isFinite(monster.statusBaseScaleX) && monster.view?.active) {
+      monster.view.setScale(monster.statusBaseScaleX, monster.statusBaseScaleY || monster.statusBaseScaleX);
+      monster.statusBaseScaleX = null; monster.statusBaseScaleY = null;
+    }
+    monster.statusEffectModifiers = { speedMultiplier, attackMultiplier, scaleMultiplier, pullStrength, verticalOffset, stunned, charmed, ignoreArmor };
     if (damage > 0 && monster.alive) {
       monster.hp = applyHitPointsDamage(monster.hp, damage).hp;
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
