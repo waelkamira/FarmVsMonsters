@@ -147,7 +147,7 @@ test("Studio energy production creates an authored collectible; the energy cap i
 
 test("energy HUD and field guide are independent of retired plant assets and rosters", () => {
   assert.match(scene, /this\.energyBank = this\.add\.container/);
-  assert.match(scene, /this\.add\.text\(-48, 0, "⚡"/);
+  assert.match(scene, /this\.add\.text\(-35, 0, "⚡"/);
   assert.doesNotMatch(scene, /mushroomBank|mushroom-character|mushroom-card|hud-currency-frame|mushroomAssetFailed|optionalPlantAssetFailures/);
   assert.match(guide, /plant and monster roster and wave timing are configured in Studio/);
   assert.doesNotMatch(guide, /PHASE_ONE_WAVE_SIZES|Energy Mushroom|Pumpkin|Pineapple|Hazelnut|Mango|Snow Thrower|Monster 01|mushroom/i);
