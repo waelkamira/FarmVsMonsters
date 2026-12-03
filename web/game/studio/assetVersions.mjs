@@ -113,6 +113,7 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
     stateAnimations: copyJson(asset.stateAnimations),
     animationStates: copyJson(asset.animationStates),
     rigProfile: copyJson(asset.rigProfile),
+    cutoutRigProfile: copyJson(asset.cutoutRigProfile),
     fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
