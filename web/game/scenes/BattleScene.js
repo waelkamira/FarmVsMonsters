@@ -4808,6 +4808,7 @@ export default class BattleScene extends Scene {
   updateMonsters(dt, delta) {
     // A living monster 01 directly behind a fully frozen friend stops to chew the
     // ice. Each bite removes one freeze layer at the Snow Thrower's 3.6s rate.
+    for (const monster of this.monsters) { monster.isEatingIce = false; monster.iceTargetId = null; }
     const iceEaters = new Map();
     for (const frozen of this.monsters) {
       if (!frozen.alive || frozen.freezeStage < 1) continue;
