@@ -5499,7 +5499,7 @@ export default class BattleScene extends Scene {
   }
 
   incomingMonsterDamageMultiplier(monster) {
-    const armorMultiplier = monster.incomingDamageMultiplier || 1;
+    const armorMultiplier = monster?.ignoreArmor ? 1 : (monster.incomingDamageMultiplier || 1);
     // Bracing cuts a further 45% from incoming hits, but only while the
     // Monster 01 is stationary and actively biting a plant.
     return armorMultiplier * getMonsterIncomingDamageMultiplier();
@@ -5717,8 +5717,9 @@ export default class BattleScene extends Scene {
 
   applyMonsterDamage(monster, amount, plantType = "", additionalEffectIds = [], effectSourcePoint = null) {
     if (!monster || !monster.alive || amount <= 0) return;
-    // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const attackedByPlant = arguments.length >= 3;
+    if (monster.charmed && attackedByPlant) return;
+    // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
       if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
@@ -5734,6 +5735,7 @@ export default class BattleScene extends Scene {
         this.playEffects(ordinaryEffectIds, "hit", effectPoint);
         this.playMonsterStatusEffectVisuals(monster, statusEffectIds, effectPoint, effectSourcePoint);
         this.applyMonsterStatusEffects(monster, incoming);
+        if (!monster.alive) return;
       }
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
@@ -5759,7 +5761,14 @@ export default class BattleScene extends Scene {
     monster.pvzStatusFx?.destroy?.();
     monster.pvzStatusFx = null;
     monster.activeStatusEffects = {};
-    monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1 };
+    monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1, scaleMultiplier: 1, pullStrength: 0, verticalOffset: 0, stunned: false, charmed: false, ignoreArmor: false };
+    monster.charmed = false;
+    monster.ignoreArmor = false;
+    if (Number.isFinite(monster.statusBaseScaleX) && monster.view?.active) {
+      monster.view.setScale(monster.statusBaseScaleX, monster.statusBaseScaleY || monster.statusBaseScaleX);
+    }
+    monster.statusBaseScaleX = null;
+    monster.statusBaseScaleY = null;
     monster.statusEffectVisualState = "";
     const statusView = monster.view;
     const statusTimer = statusView?.getData?.("studioStatusRestoreTimer");
