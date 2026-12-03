@@ -4145,7 +4145,7 @@ export default class BattleScene extends Scene {
       const stateId = resolveCutoutAnimationState(requested, Object.keys(definitions));
       if (!stateId) { rig.play(0); return true; }
       const definition = definitions[stateId];
-      if (rig.state !== stateId) rig.setDefinition(definition);
+      if (rig.state !== stateId || (force && ["hit", "death", "spawn"].includes(stateId))) rig.setDefinition(definition);
       const moving = ["walk", "run"].includes(requested) && ["walk", "run"].includes(stateId);
       if (moving) {
         const stride = Math.max(0.1, Number(definition.stride) || 34);
