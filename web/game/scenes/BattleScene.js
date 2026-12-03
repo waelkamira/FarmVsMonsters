@@ -5117,10 +5117,14 @@ export default class BattleScene extends Scene {
     this.monsters = this.monsters.filter((m) => m.alive);
   }
 
-  freezeMonster(monster) {
-    if (!monster?.alive || monster.freezeStage >= 5) return false;
+  freezeMonster(monster, options = {}) {
+    const requiredHits = Math.max(1, Math.min(10, Math.floor(Number(options.requiredHits) || 5)));
+    if (!monster?.alive || (monster.freezeStage || 0) >= requiredHits) return false;
     const wasAlreadyFrozen = (monster.freezeStage || 0) > 0;
-    monster.freezeStage = Math.min(5, (monster.freezeStage || 0) + 1);
+    monster.freezeRequiredHits = requiredHits;
+    monster.freezeStageDecayMs = Math.max(0, Number(options.decayMs ?? 5000) || 0);
+    monster.freezeRecoveryIntervalMs = Math.max(100, Number(options.recoveryIntervalMs) || 400);
+    monster.freezeStage = Math.min(requiredHits, (monster.freezeStage || 0) + 1);
     monster.isEating = false;
     if (monster.view?.active) this.tweens.killTweensOf(monster.view);
     const sprite = monster.monster01Sprite;
@@ -5129,6 +5133,10 @@ export default class BattleScene extends Scene {
       monster.frozenAnimationKey = rig._activeClipId || "move";
       if (rig.profile.clips.some((clip) => clip.id === "frozen")) this.playStudioSkeletalRig(rig, "frozen");
       else this.stopStudioSkeletalRig(rig, true);
+    }
+    if (monster.studioCutoutRig && !wasAlreadyFrozen) {
+      monster.frozenCutoutState = monster.studioCutoutRig.state || "walk";
+      monster.frozenAnimationKey = "monster-01-walk";
     }
     if (sprite?.active) {
       if (!monster.frozenTextureKey && !monster.studioMonster) {
@@ -5147,10 +5155,10 @@ export default class BattleScene extends Scene {
         sprite.clearTint();
       }
       const hasCustomFreezeState = Boolean(monster.studioMonster?.stateAnimationTextureKeys?.freeze && this.textures.exists(monster.studioMonster.stateAnimationTextureKeys.freeze));
-      if (!hasCustomFreezeState && (monster.freezeStage >= 5 || monster.frozenTextureKey) && typeof sprite.stop === "function") sprite.stop();
+      if (!hasCustomFreezeState && (monster.freezeStage >= requiredHits || monster.frozenTextureKey) && typeof sprite.stop === "function") sprite.stop();
       if (monster.frozenTextureKey && typeof sprite.setFrame === "function") {
         sprite.setTexture(monster.frozenTextureKey);
-        monster.freezeFrameIndex = (monster.freezeStage - 1) * 2;
+        monster.freezeFrameIndex = Math.min(8, (monster.freezeStage - 1) * 2);
         sprite.setFrame(String(monster.freezeFrameIndex));
         sprite.setOrigin(0.5, 1);
         if (monster.frozenSpriteSize?.width > 0 && monster.frozenSpriteSize?.height > 0) sprite.setDisplaySize(monster.frozenSpriteSize.width, monster.frozenSpriteSize.height);
@@ -5159,11 +5167,16 @@ export default class BattleScene extends Scene {
         sprite.setTint(0x9feaff);
       }
     }
-    if (monster.freezeStage === 5) {
-      monster.freezeFullHoldMs = 30000;
+    if (monster.freezeStage >= requiredHits) {
+      monster.freezeFullHoldMs = Math.max(0, Number(options.fullHoldMs) || 0);
+      monster.freezeRecoveryMs = monster.freezeFullHoldMs > 0 ? 0 : monster.freezeRecoveryIntervalMs;
+      if (monster.studioCutoutRig) monster.studioCutoutRig.play(0);
+      this.setMessage("The monster is completely frozen. It will begin thawing in " + (monster.freezeFullHoldMs / 1000).toFixed(1) + " seconds.");
+    } else {
+      monster.freezeFullHoldMs = 0;
       monster.freezeRecoveryMs = 0;
-      this.setMessage("The monster is completely frozen. It will begin thawing in 30 seconds.");
-    } else this.setMessage("FREEZE HIT! Freeze stage " + monster.freezeStage + " of 5.");
+      this.setMessage("FREEZE HIT! Freeze stage " + monster.freezeStage + " of " + requiredHits + ".");
+    }
     return true;
   }
 
@@ -5198,12 +5211,18 @@ export default class BattleScene extends Scene {
       });
     }
     monster.frozenAnimationKey = null;
+    monster.frozenCutoutState = null;
+    monster.frozenCutoutTimeScale = null;
     monster.frozenSpriteSize = null;
     monster.frozenTextureKey = null;
     monster.freezeFullHoldMs = 0;
     monster.freezeRecoveryMs = 0;
+    monster.freezeStageDecayMs = 0;
+    monster.freezeRequiredHits = 5;
+    monster.freezeRecoveryIntervalMs = 400;
     monster.freezeFrameIndex = 0;
     monster.freezeRemainingMs = 0;
+    if (monster?.alive && monster.activeStatusEffects) this.updateMonsterStatusEffects(monster, 0);
   }
 
   fireMonsterLoadoutProjectile(monster, target, authoredProjectile = null) {
