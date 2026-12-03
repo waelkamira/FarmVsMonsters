@@ -172,3 +172,16 @@ test("all in-battle audio sliders use the shared preference service", () => {
   assert.match(slider, /if \(applied !== true\) this\.saveAudioPreferences\(\)/);
   assert.match(slider, /this\.resumeGameAudio\(\)/);
 });
+
+
+test("suspended Web Audio resume requests are deduplicated and invoked synchronously", () => {
+  const resume = battleScene.slice(
+    battleScene.indexOf("  resumeGameAudio() {"),
+    battleScene.indexOf("  bindInput() {")
+  );
+  assert.match(resume, /if \(this\.audioResumePromise\) return this\.audioResumePromise/);
+  assert.match(resume, /resumeResult = audioContext\.resume\(\)/);
+  assert.match(resume, /this\.audioResumePromise = pendingResume/);
+  assert.match(resume, /audioSceneShuttingDown/);
+  assert.match(resume, /this\.audioResumePromise = null/);
+});
