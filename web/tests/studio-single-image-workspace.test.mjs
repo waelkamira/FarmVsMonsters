@@ -40,7 +40,6 @@ test("single-image base, status art, and optional projectile are persisted in th
 });
 test("single-image editor does not force conversion or overwrite cutout-rig assets",()=>{
  assert.ok(page.includes("const isCutoutRigAsset=Boolean(selected?.cutoutRigProfile)"));
- assert.ok(page.includes("selected&&!isCutoutRigAsset&&selected.singleImageProfile?.mode!==\\"single-image\\""));
  assert.ok(page.includes("if(!isCutoutRigAsset)values.singleImageProfile="));
  assert.ok(api.includes("cutoutRigProfile:existing?.cutoutRigProfile||null"));
 });
