@@ -171,6 +171,7 @@ test("battle runtime switches reviewed cutout states and completes one-shot acti
   assert.match(pvzRuntime, /restart\(\)/);
   assert.match(pvzRuntime, /completionHoldMs>=120/);
   assert.match(battleRuntime, /resolveCutoutAnimationState\(requested, Object\.keys\(definitions\)\)/);
+  assert.match(battleRuntime, /force && \["hit", "death", "spawn"\]\.includes\(stateId\)/);
   assert.match(battleRuntime, /key === "monster-01-hit" \? "hit"/);
   assert.match(battleRuntime, /rig\.state === "hit" && monster\.hitAnimUntil/);
   assert.match(battleRuntime, /!\["attack", "hit", "death"\]\.includes\(requested\)/);
