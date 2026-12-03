@@ -144,3 +144,15 @@ test("burn status does not create an oversized full-frame glow behind the monste
   assert.doesNotMatch(burn, /scale:\{start:\.5\*k,end:1\.9\*k\}/);
   assert.match(burn, /e\.em\('pvz_flame'/);
 });
+
+test("burn transitions from flame to a charred ash phase before it expires", async () => {
+  const engine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
+  const burnStart = engine.indexOf("burn:{");
+  const burnEnd = engine.indexOf("\\npoison:{", burnStart);
+  const burn = engine.slice(burnStart, burnEnd);
+  assert.match(burn, /phase=Math\\.max\\(0,Math\\.min\\(1,\\(elapsed-1700\\)\\/800\\)\\)/);
+  assert.match(burn, /ash\\.setAlpha\\(\\.82\\*phase\\)/);
+  assert.match(burn, /emitter\\.stop\\?\\.\\(\\)/);
+  assert.match(burn, /tint=0x625d55/);
+  assert.match(burn, /tint:\\[0xaaa49a,0x706b63,0x45413c\\]/);
+});
