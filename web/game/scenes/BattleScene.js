@@ -4028,6 +4028,20 @@ export default class BattleScene extends Scene {
 
   playMonster01Animation(monster, key, force = false) {
     if(monster?.studioMonster?.singleImageProfile?.enabled)return false;
+    if (monster?.studioMonster?.cutoutRigProfile && monster.studioCutoutRig) {
+      const rig = monster.studioCutoutRig;
+      const moving = ['monster-01-walk', 'monster-01-run'].includes(key);
+      if (!moving) {
+        rig.play(0);
+      } else {
+        const stride = Math.max(0.1, Number(rig.rig.def.stride) || 34);
+        const frequency = Math.max(0.01, Number(rig.rig.freq) || 1.5);
+        const scale = Math.max(0.01, Math.abs(Number(rig.sprite.scaleX) || 1));
+        const authoredSpeed = stride * frequency * scale;
+        rig.play(Math.max(0, Math.min(2.5, (Number(monster.speed) || 0) / authoredSpeed)));
+      }
+      return true;
+    }
     if (monster?.studioMonster?.rigProfile && monster.studioRig) {
       const action = key === "monster-01-death" ? "death"
         : key === "monster-01-hit" ? "hit"
@@ -4215,7 +4229,37 @@ export default class BattleScene extends Scene {
 
     let monsterRecord = null;
     let studioRig = null;
-    if (!studioMonster.singleImageProfile?.enabled && studioMonster.rigProfile && studioMonster.rigPartTextures) {
+    let studioCutoutRig = null;
+    const customMonsterTexture = studioMonster.textureKey;
+    if (studioMonster.cutoutRigProfile?.rig && this.textures.exists(customMonsterTexture)) {
+      try {
+        const profile = studioMonster.cutoutRigProfile;
+        const source = profile.sourceImage;
+        const image = this.textures.get(customMonsterTexture).getSourceImage();
+        const cropped = document.createElement('canvas');
+        cropped.width = source.width;
+        cropped.height = source.height;
+        const context = cropped.getContext('2d');
+        if (!context) throw new Error('Unable to create cutout source canvas.');
+        context.drawImage(image, source.offsetX, source.offsetY, source.width, source.height, 0, 0, source.width, source.height);
+        const definition = createCutoutRigDefinition(profile.rig, 'walk', { locomotion: profile.locomotion || {} });
+        const textureKey = 'studio-cutout-' + studioMonster.id + '-' + (this.totalSpawnedMonsters + 1);
+        studioCutoutRig = PVZCutoutRig.make(this, textureKey, cropped, definition);
+        const pad = Number(profile.rig.pad) || 8;
+        const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
+        const outputWidth = source.width + pad * 2;
+        const outputHeight = source.height + pad * 2;
+        studioCutoutRig.sprite
+          .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
+          .setScale(0.918 * 360 / outputWidth, 0.918 * 298 / outputHeight);
+        view.setData('studioCutoutRig', studioCutoutRig);
+      } catch (error) {
+        console.warn('Studio cutout rig unavailable; preserving image fallback:', studioMonster.id, error);
+        studioCutoutRig?.destroy();
+        studioCutoutRig = null;
+      }
+    }
+    if (!studioCutoutRig && !studioMonster.singleImageProfile?.enabled && studioMonster.rigProfile && studioMonster.rigPartTextures) {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
@@ -4230,9 +4274,8 @@ export default class BattleScene extends Scene {
         studioRig = null;
       }
     }
-    const customMonsterTexture = studioMonster.textureKey;
     const customMonsterIdleFrame = String(studioMonster.animationProfile?.idle?.startFrame ?? 0);
-    const monster01Sprite = studioRig ? null
+    const monster01Sprite = studioCutoutRig ? studioCutoutRig.sprite : studioRig ? null
       : (studioMonster.spriteSheet && studioMonster.frameCount > 1
         ? this.add.sprite(0, 0, customMonsterTexture, customMonsterIdleFrame)
         : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true).setScale(0.918);
@@ -4282,6 +4325,7 @@ export default class BattleScene extends Scene {
       combatProfile: profile,
       studioMonster,
       studioRig,
+      studioCutoutRig,
       // Monster 01s occasionally hop; this is purely visual and never
       // changes their lane, collision position, or ability to be hit.
       jumpCooldown: 0,
@@ -4306,6 +4350,7 @@ export default class BattleScene extends Scene {
         monsterRecord.pvzStatusFx = null;
       }
     } else monsterRecord.pvzStatusFx = null;
+    if (studioCutoutRig && monsterRecord.pvzStatusFx) studioCutoutRig.link(monsterRecord.pvzStatusFx);
     this.monsters.push(monsterRecord);
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
