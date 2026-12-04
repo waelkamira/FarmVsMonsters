@@ -28,8 +28,9 @@ export function attachElectricTreePlantFX(scene, sprite, profile) {
   const ring = { x: 150, y: 132, rx: 55, ry: 78 };
   const pad = Number(profile.rig.pad) || 8;
   const additive = "ADD";
-  const arcs = scene.add.graphics().setBlendMode(additive).setDepth(sprite.depth + 1);
-  const dots = scene.add.graphics().setBlendMode(additive).setDepth(sprite.depth + 1);
+  const effectDepth = Number(sprite.parentContainer?.depth ?? sprite.depth) || 0;
+  const arcs = scene.add.graphics().setBlendMode(additive).setDepth(effectDepth + 1);
+  const dots = scene.add.graphics().setBlendMode(additive).setDepth(effectDepth + 1);
   const particles = scene.add.particles(0, 0, SPARK_TEXTURE, {
     angle: { min: 0, max: 360 },
     speed: { min: 25, max: 110 },
@@ -41,7 +42,7 @@ export function attachElectricTreePlantFX(scene, sprite, profile) {
     tint: [0xffffff, 0x9fe3ff, 0x4db3ff],
     frequency: 70,
     quantity: 1
-  }).setDepth(sprite.depth + 1);
+  }).setDepth(effectDepth + 1);
 
   const state = {
     charge: 0,
@@ -124,7 +125,7 @@ export function attachElectricTreePlantFX(scene, sprite, profile) {
       if (state.destroyed || !sprite.active) return api;
       const center = worldPoint(orb.x, orb.y);
       const scale = Math.abs(sprite.scaleX) || 1;
-      const wave = scene.add.graphics().setBlendMode(additive).setDepth(sprite.depth + 2);
+      const wave = scene.add.graphics().setBlendMode(additive).setDepth(effectDepth + 2);
       scene.tweens.addCounter({
         from: 0, to: 1, duration: 320,
         onUpdate: tween => {
