@@ -3576,6 +3576,14 @@ export default class BattleScene extends Scene {
       const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
       const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
         ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
+      const pvzRig = plant.view?.getData?.("studioPvzRig");
+      const pvzWeaponAnchor = plant.studioPlant.pvzRigProfile?.anchors?.weapon;
+      let pvzMuzzle = null;
+      if (pvzRig?.sprite?.active && pvzWeaponAnchor) {
+        const pad = Number(plant.studioPlant.pvzRigProfile?.rig?.pad) || 8;
+        const matrix = pvzRig.sprite.getWorldTransformMatrix();
+        pvzMuzzle = matrix.transformPoint(pvzWeaponAnchor.x + pad, pvzWeaponAnchor.y + pad);
+      }
       const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
       if (skeletalRig && !muzzle) {
         if (!attachment?.anchor) {
@@ -3589,7 +3597,9 @@ export default class BattleScene extends Scene {
         : null;
       const launchPoint = authoredAnchor || (muzzle
         ? { x: muzzle.x, y: muzzle.y }
-        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY }));
+        : pvzMuzzle
+          ? { x: pvzMuzzle.x, y: pvzMuzzle.y }
+          : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY }));
       const launchOffsetX = launchPoint.x - laneOrigin.x;
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
