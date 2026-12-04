@@ -13875,11 +13875,11 @@
     {
       "id": "p001",
       "type": "plant",
-      "name": "Lightning Tree",
+      "name": "الشجرة الصاعقة",
       "rows": 1,
       "columns": 1,
       "frameCount": 1,
-      "spriteSheet": false,
+      "spriteSheet": true,
       "combat": {
         "mode": "melee",
         "statusEffectId": null,
@@ -13907,7 +13907,23 @@
           }
         ],
         "projectileTrajectoryType": "arc",
-        "projectilePathPoints": null,
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
         "projectileCurveX": 0,
         "projectileCurveY": 110,
         "projectileLaunchOffsetX": 14,
@@ -13918,7 +13934,7 @@
         "projectileSizePercent": 100,
         "energyAmount": 15,
         "energyIntervalMs": 12000,
-        "sizePercent": 100
+        "sizePercent": 200
       },
       "animationProfile": {
         "idle": {
@@ -13949,13 +13965,88 @@
       "status": "testing",
       "releaseRequest": null,
       "publishedAt": null,
-      "testingAt": "2026-12-04T03:20:19.239Z",
+      "testingAt": "2026-12-04T03:25:20.107Z",
       "archivedAt": null,
       "restoredFromVersion": null,
       "createdAt": "2026-12-04T03:19:06.055Z",
-      "updatedAt": "2026-12-04T03:19:06.055Z",
-      "revision": 1,
-      "versions": []
+      "updatedAt": "2026-12-04T03:25:07.364Z",
+      "revision": 2,
+      "versions": [
+        {
+          "versionNumber": 1,
+          "savedAt": "2026-12-04T03:19:06.055Z",
+          "id": "p001",
+          "type": "plant",
+          "name": "Lightning Tree",
+          "filename": "p001.png",
+          "path": "/assets/plants/p001-fa22094975d63ff7ae0ae208f1467a74f6c3d3aed454e81a750e58d844ce54f4.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": false,
+          "combat": {
+            "mode": "melee",
+            "statusEffectId": null,
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 280,
+            "projectileHeight": 0,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "arc",
+            "projectilePathPoints": null,
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 14,
+            "projectileLaunchOffsetY": -30,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 100
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          }
+        }
+      ],
+      "flipX": false,
+      "rigProfile": null
     }
   ],
   "deletedAssetIds": []

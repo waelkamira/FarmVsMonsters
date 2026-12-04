@@ -268,12 +268,12 @@
     },
     {
       "id": "p001",
-      "name": "Lightning Tree",
+      "name": "الشجرة الصاعقة",
       "path": "/assets/plants/p001-fa22094975d63ff7ae0ae208f1467a74f6c3d3aed454e81a750e58d844ce54f4.png",
-      "publishedAt": "2026-12-04T03:19:06.055Z",
+      "publishedAt": "2026-12-04T03:25:07.364Z",
       "rows": 1,
       "columns": 1,
-      "spriteSheet": false,
+      "spriteSheet": true,
       "animationProfile": {
         "idle": {
           "startFrame": 0,
@@ -333,7 +333,23 @@
           }
         ],
         "projectileTrajectoryType": "arc",
-        "projectilePathPoints": null,
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
         "projectileCurveX": 0,
         "projectileCurveY": 110,
         "projectileLaunchOffsetX": 14,
@@ -344,7 +360,7 @@
         "projectileSizePercent": 100,
         "energyAmount": 15,
         "energyIntervalMs": 12000,
-        "sizePercent": 100
+        "sizePercent": 200
       },
       "projectile": null
     }
