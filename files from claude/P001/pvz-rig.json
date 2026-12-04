@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "rigType": "cutout-procedural",
+ "source": {
+  "width": 292,
+  "height": 370,
+  "coordinateSpace": "original-image-pixels",
+  "facing": "right"
+ },
+ "pad": 8,
+ "root": {
+  "pivot": {
+   "x": 146,
+   "y": 363
+  }
+ },
+ "anchors": {
+  "origin": {
+   "x": 146,
+   "y": 363
+  },
+  "feet": {
+   "x": 146,
+   "y": 363
+  },
+  "head": {
+   "x": 146,
+   "y": 268
+  },
+  "weapon": {
+   "x": 151.5,
+   "y": 128.7
+  },
+  "impact": {
+   "x": 290,
+   "y": 128.7
+  }
+ },
+ "parts": [
+  {
+   "id": "orb",
+   "type": "wheel",
+   "parent": "root",
+   "center": {
+    "x": 151.5,
+    "y": 128.7
+   },
+   "geometry": {
+    "radiusX": 42.0,
+    "radiusY": 42.0,
+    "tilt": 0,
+    "rotationDirection": 1
+   }
+  }
+ ],
+ "animations": {
+  "idle": {
+   "loop": true,
+   "durationMs": 4000,
+   "tracks": [
+    {
+     "target": "orb",
+     "property": "turnsPerCycle",
+     "curve": {
+      "fn": "const",
+      "value": 1
+     }
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "durationMs": 900,
+   "tracks": [
+    {
+     "target": "orb",
+     "property": "turnsPerCycle",
+     "curve": {
+      "fn": "const",
+      "value": 3
+     }
+    }
+   ]
+  }
+ }
+}

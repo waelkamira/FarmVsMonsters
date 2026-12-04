@@ -33,8 +33,8 @@ export default function PlantPackageImportPage() {
     <header><div><small>FARM VS MONSTERS · PLANT PACKAGE PIPELINE</small><h1>استيراد حزم النباتات</h1><p>استيراد حزم النباتات إلى مكتبة الاستديو كمسودات، مع التحقق من الإطارات وإعدادات القتال.</p></div><nav><Link href="/studio/cutout-import">استيراد حزم الوحوش ↗</Link><Link href="/studio/single-image">نظام الصورة الواحدة ↗</Link><Link href="/studio">الاستديو الرئيسي ↗</Link></nav></header>
     <section className="plant-import-card">
       <h2>حزمة النبات ZIP</h2>
-      <p>تتكون الحزمة من ثلاثة ملفات في المجلد الرئيسي أو داخل مجلد واحد:</p>
-      <ul><li><code>manifest.json</code> — بيانات الإصدار والمعرّف ونوع الأصل plant.</li><li><code>preview.png</code> — صورة PNG شفافة بمقاس 512×512.</li><li><code>plant-def.json</code> — الاسم، شبكة الإطارات، ملف الحركة، وإعدادات القتال.</li></ul>
+      <p>تحتوي الحزمة على الملفات الأساسية التالية، ويمكن إضافة ملفات الحركة والمؤثرات والقذيفة داخل المجلد نفسه أو مجلد فرعي واحد:</p>
+      <ul><li><code>manifest.json</code> — بيانات الإصدار والمعرّف ونوع الأصل plant ومراجع الملفات الاختيارية.</li><li><code>preview.png</code> — صورة PNG شفافة بمقاس 512×512.</li><li><code>plant-def.json</code> — الاسم، شبكة الإطارات، ملف الحركة، وإعدادات القتال.</li><li><code>pvz-rig.json</code> — اختياري: تعريف Rig آمن لحركة idle وattack.</li><li><code>pvz-effects.json</code> — اختياري: إعدادات مؤثرات بصيغة بيانات JSON.</li><li><code>P001-orb-projectile.png</code> — اختياري: ورقة قذيفة شفافة 448×224 (شبكة 4×2).</li><li><code>electric-tree-fx.js</code> — ملف مرجعي فقط؛ لا يتم تشغيل JavaScript المرفق بالحزمة.</li></ul>
       <form onSubmit={importPackage}>
         <label className="plant-import-file">اختر ملف الحزمة<input type="file" accept=".zip,application/zip,application/x-zip-compressed" onChange={event => setFile(event.target.files?.[0] || null)} /></label>
         {file && <p className="plant-import-file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
@@ -43,7 +43,7 @@ export default function PlantPackageImportPage() {
       </form>
       {message && <p className="plant-import-message" role="status">{message}</p>}
       {asset && <div className="plant-import-result"><img src={asset.previewUrl || asset.path} alt={asset.name || asset.id}/><div><b>{asset.name || asset.id}</b><span>المعرّف: {asset.id}</span><span>الإطارات: {asset.frameCount} · الشبكة: {asset.rows} × {asset.columns}</span><span>سلوك القتال: {asset.combat?.mode || "—"}</span><span>الحالة: مسودة — لم يتم النشر</span></div></div>}
-      <p className="plant-import-note">الحزمة لا تنفّذ أي JavaScript. تُحفظ الصورة في مسار immutable، وتُسجل نسخة سابقة عند الاستبدال. حزم النباتات ذات المقذوفات يجب أن تشير إلى قذيفة من نوع plantProjectile موجودة مسبقاً في مكتبة Studio.</p>
+      <p className="plant-import-note">الحزمة لا تنفّذ أي JavaScript. تُحفظ الصورة في مسار immutable، وتُسجل نسخة سابقة عند الاستبدال. يمكن تضمين صورة القذيفة داخل الحزمة، أو ربط قذيفة موجودة في مكتبة Studio. تُحفظ صورة القذيفة كملف مرفق بسجل النبات وتُستخدم تلقائياً معه؛ ولا تظهر كأصل مستقل قابل للاختيار في المكتبة. لا تُشغّل ملفات JavaScript المرفقة.</p>
     </section>
     <style jsx>{`
       .plant-import-shell{max-width:1100px;margin:0 auto;padding:32px 22px;color:var(--studio-text,#f4f4ef);min-height:100vh}

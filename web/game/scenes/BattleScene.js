@@ -30,6 +30,7 @@ import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs"
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
 import { PVZStatusEffects } from "../vfx/effects/PVZStatusEffects.mjs";
+import { attachElectricTreePlantFX } from "../vfx/effects/ElectricTreePlantFX.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3103,7 +3104,46 @@ export default class BattleScene extends Scene {
       const height = 88 * perspective * sizeFactor;
       container.setData("studioCharacterBounds", { x: 0, y: -height / 2 + 2, width: Math.min(height * ((Number(studioPlant.rigProfile?.canvas?.width) || 1) / (Number(studioPlant.rigProfile?.canvas?.height) || 1)), 100 * perspective * sizeFactor), height });
       let rigRendered = false;
-      if (studioPlant.rigProfile && studioPlant.rigPartTextures) {
+      if (studioPlant.pvzRigProfile?.rig && this.textures.exists(textureKey)) {
+        let pvzRig = null;
+        try {
+          const profile = studioPlant.pvzRigProfile;
+          const source = profile.sourceImage;
+          const image = this.textures.get(textureKey).getSourceImage();
+          const cropped = document.createElement("canvas");
+          cropped.width = source.width;
+          cropped.height = source.height;
+          const context = cropped.getContext("2d");
+          if (!context) throw new Error("Unable to create PVZ plant source canvas.");
+          context.drawImage(image, source.offsetX, source.offsetY, source.width, source.height, 0, 0, source.width, source.height);
+          const definition = profile.animations?.idle || createCutoutRigDefinition(profile.rig, "idle", { locomotion: { stridePx: 0 } });
+          this.studioPvzRigSequence = (this.studioPvzRigSequence || 0) + 1;
+          const rigTextureKey = "studio-plant-pvz-" + studioPlant.id + "-" + this.studioPvzRigSequence;
+          pvzRig = PVZCutoutRig.make(this, rigTextureKey, cropped, definition);
+          const pad = Number(profile.rig.pad) || 8;
+          const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
+          const outputWidth = source.width + pad * 2;
+          const outputHeight = source.height + pad * 2;
+          const rigScale = height / source.height;
+          pvzRig.sprite
+            .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
+            .setPosition(0, 2)
+            .setScale(rigScale)
+            .setData("studioPlantArtwork", true)
+            .setData("studioPlantSpriteSheet", false)
+            .setData("studioPlantPvzRig", true);
+          container.add(pvzRig.sprite);
+          container.setData("studioPvzRig", pvzRig);
+          container.setData("studioPvzRigProfile", profile);
+          const electricFx = attachElectricTreePlantFX(this, pvzRig.sprite, profile);
+          if (electricFx) container.setData("studioPvzFx", electricFx);
+          rigRendered = true;
+        } catch (error) {
+          console.warn("Studio PVZ plant rig unavailable; preserving image fallback:", studioPlant.id, error);
+          pvzRig?.destroy();
+        }
+      }
+      if (!rigRendered && studioPlant.rigProfile && studioPlant.rigPartTextures) {
         try {
           const rig = createPhaserSkeletalRig(this, studioPlant.rigProfile, studioPlant.rigPartTextures);
           const canvas = rig.profile.canvas;
@@ -3448,8 +3488,27 @@ export default class BattleScene extends Scene {
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
       const spriteSheet = sprite?.getData?.("studioPlantSpriteSheet") === true;
-      const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
-      if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
+      const pvzRig = plant.view?.getData?.("studioPvzRig");
+      const pvzAnimations = plant.studioPlant.pvzRigProfile?.animations;
+      if (pvzRig && pvzAnimations?.attack) {
+        if (plant.studioThrowing) return;
+        plant.studioThrowing = true;
+        const electricFx = plant.view?.getData?.("studioPvzFx");
+        electricFx?.setCharge(1);
+        pvzRig.onComplete(() => {
+          if (pvzAnimations.idle) pvzRig.setDefinition(pvzAnimations.idle);
+          electricFx?.setCharge(0);
+          plant.studioThrowing = false;
+          if (plant.alive && target?.alive && !this.gameOver) {
+            electricFx?.flash();
+            this.fireThornProjectile(plant, target);
+          }
+        });
+        pvzRig.setDefinition(pvzAnimations.attack);
+      } else if (plant.studioThrowing) {
+        return;
+      } else if (plant.view?.getData?.("studioSkeletalRig")?.profile.clips.some((clip) => clip.id === "attack")) {
+        const skeletalRig = plant.view.getData("studioSkeletalRig");
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
         this.playStudioSkeletalRig(skeletalRig, "attack", () => {
@@ -3526,6 +3585,17 @@ export default class BattleScene extends Scene {
       const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
       const muzzle = skeletalRig?.profile.attachments.some((item) => item.id === "muzzle")
         ? this.getStudioRigAttachmentWorld(skeletalRig, plant.view, "muzzle") : null;
+      const pvzRig = plant.view?.getData?.("studioPvzRig");
+      const pvzWeaponAnchor = plant.studioPlant.pvzRigProfile?.anchors?.weapon;
+      let pvzMuzzle = null;
+      if (pvzRig?.sprite?.active && pvzWeaponAnchor) {
+        const pad = Number(plant.studioPlant.pvzRigProfile?.rig?.pad) || 8;
+        const matrix = pvzRig.sprite.getWorldTransformMatrix();
+        pvzMuzzle = matrix.transformPoint(
+          pvzWeaponAnchor.x + pad - pvzRig.sprite.displayOriginX,
+          pvzWeaponAnchor.y + pad - pvzRig.sprite.displayOriginY
+        );
+      }
       const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
       if (skeletalRig && !muzzle) {
         if (!attachment?.anchor) {
@@ -3539,7 +3609,9 @@ export default class BattleScene extends Scene {
         : null;
       const launchPoint = authoredAnchor || (muzzle
         ? { x: muzzle.x, y: muzzle.y }
-        : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY }));
+        : pvzMuzzle
+          ? { x: pvzMuzzle.x, y: pvzMuzzle.y }
+          : getProjectileLaunchPoint({ laneX: laneOrigin.x, laneY: laneOrigin.y, offsetX: profile.projectileLaunchOffsetX, offsetY: profile.projectileLaunchOffsetY }));
       const launchOffsetX = launchPoint.x - laneOrigin.x;
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);

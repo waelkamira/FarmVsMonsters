@@ -1,0 +1,16 @@
+{
+  "packageVersion": 1,
+  "schemaVersion": 1,
+  "engine": "phaser",
+  "engineVersion": "3.90.0",
+  "assetType": "plant",
+  "assetId": "P001",
+  "files": {
+    "preview": "preview.png",
+    "definition": "plant-def.json",
+    "effects": "pvz-effects.json",
+    "rig": "pvz-rig.json",
+    "projectile": "P001-orb-projectile.png"
+  },
+  "sprites": []
+}
