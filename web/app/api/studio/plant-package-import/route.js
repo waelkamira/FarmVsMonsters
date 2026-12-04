@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { verifyStudioSession } from "../../../../../game/studio/signedSession.mjs";
-import { createImmutableAssetPath } from "../../../../../game/studio/immutableAssetPath.mjs";
-import { createStudioAssetRevision } from "../../../../../game/studio/assetVersions.mjs";
-import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../../game/studio/localRegistryStore.mjs";
-import { withLocalStudioStateLock } from "../../../../../game/studio/localJsonStore.mjs";
-import { atomicWriteFile } from "../../../../../game/studio/atomicFile.mjs";
-import { withFileRollback } from "../../../../../game/studio/fileTransaction.mjs";
-import { extractPlantPackageZip } from "../../../../../game/studio/plantPackageZip.server.mjs";
-import { validatePlantPackage } from "../../../../../game/studio/plantPackageImporter.mjs";
+import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
+import { createImmutableAssetPath } from "../../../../game/studio/immutableAssetPath.mjs";
+import { createStudioAssetRevision } from "../../../../game/studio/assetVersions.mjs";
+import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../game/studio/localRegistryStore.mjs";
+import { withLocalStudioStateLock } from "../../../../game/studio/localJsonStore.mjs";
+import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
+import { withFileRollback } from "../../../../game/studio/fileTransaction.mjs";
+import { extractPlantPackageZip } from "../../../../game/studio/plantPackageZip.server.mjs";
+import { validatePlantPackage } from "../../../../game/studio/plantPackageImporter.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +36,9 @@ export async function POST(request) {
   return withLocalStudioStateLock(async () => {
     const snapshot = await readLocalRegistrySnapshot(registryPath());
     const registry = snapshot.registry;
-    const validatedAssets = validatePlantPackage(extracted, registry.assets);
+    let validatedAssets;
+    try { validatedAssets = validatePlantPackage(extracted, registry.assets); }
+    catch (error) { return NextResponse.json({ error: error.message || "حزمة النبات غير صالحة." }, { status: 422 }); }
     const existing = registry.assets.find(asset => asset.id === validatedAssets.id);
     const replaceExisting = String(form.get("replace") || "false") === "true";
     const tombstones = Array.isArray(registry.deletedAssetIds) ? registry.deletedAssetIds : [];
