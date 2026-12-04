@@ -66,6 +66,6 @@ test("P001 package rejects a rig whose source dimensions do not match plant-def"
 });
 
 test("P001 package rejects unsupported executable rig tracks", () => {
-  const unsafe = { ...rig, animations: { ...rig.animations, idle: { ...rig.animations.idle, tracks: [{ target: "orb", property: "script", curve: { fn: "eval", value: "x" } }] } } };
+  const unsafe = { ...rig, animations: { ...rig.animations, idle: { ...rig.animations.idle, tracks: [{ target: "orb", property: "turnsPerCycle", curve: { fn: "eval", value: "x" } }] } } };
   assert.throws(() => validatePlantPackage({ manifest, definition, previewBytes, rig: unsafe, effects }, [existing], projectile), /Unsupported curve function/);
 });
