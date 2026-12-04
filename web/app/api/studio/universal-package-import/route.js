@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server.js";
 import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
@@ -112,7 +112,7 @@ export async function POST(request) {
             error: workflow.error || "Universal package validation failed.",
             code: workflow.code,
             validation: workflow.validation
-          }, { status: workflow.code === "ASSET_EXISTS" ? 409 : 422 });
+          }, { status: workflow.code === "ASSET_EXISTS" || workflow.code === "ASSET_TYPE_CONFLICT" || workflow.code === "STUDIO_WRITE_CONFLICT" ? 409 : 422 });
         }
         return NextResponse.json({
           success: true,

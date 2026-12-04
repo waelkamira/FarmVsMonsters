@@ -13,7 +13,9 @@ import { validateField } from "../game/studio/universalPackageValidator.mjs";
 import { isCompatiblePhaserVersion } from "../game/studio/phaserSemverCompatibility.mjs";
 import { executeUniversalImportWorkflow } from "../game/studio/universalImportWorkflow.mjs";
 import { updateStudioAuthoringProfile } from "../game/studio/authoringProfiles.mjs";
-import { mkdtemp, rm, readFile, mkdir, writeFile } from "node:fs/promises";
+import { createStudioSession } from "../game/studio/signedSession.mjs";
+import { NextRequest } from "next/server.js";
+import { mkdtemp, rm, readFile, mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 
@@ -30,7 +32,7 @@ const complexPackage = {
     componentIds: ["tower-rig", "tower-melee", "tower-ranged", "tower-projectile"]
   }],
   components: [
-    { id: "tower-rig", type: "RigComponent", config: { rigId: "tower-rig", root: { x: 0, y: 0 }, parts: [{ id:"tower-body", parentId:"root", point:{ x:0, y:0 } }] } },
+    { id: "tower-rig", type: "RigComponent", config: { rigId: "tower-rig", root: { x: 0, y: 0 }, parts: [{ id:"tower-body", type:"sprite-part", parentId:"root", point:{ x:0, y:0 } }] } },
     { id: "tower-melee", type: "MeleeComponent", config: { range: 180, damage: 35, cooldownMs: 1800 } },
     { id: "tower-ranged", type: "RangedAttackComponent", config: { projectileId: "tower-bolt", weaponAttachmentId: "crawler-muzzle", cooldownMs: 2200, damage: 24 } }
     ,{ id: "tower-projectile", type: "ProjectileComponent", config: { projectileId: "tower-bolt", resourceId: "tower-bolt-image", speed: 520, range: 700, collisionRadius: 22, trajectory: "straight" } }
@@ -439,4 +441,196 @@ test("complete universal import workflow persists reloads edits saves and rolls 
   const unchanged = JSON.parse(await readFile(registryPath,"utf8"));
   assert.equal(unchanged.assets.find((asset)=>asset.id==="existing-valid").name,"Existing");
   await rm(tempRoot,{recursive:true,force:true});
+});
+
+test("real API import, Studio save, disk reload and runtime integration including route rollback", async () => {
+  const originalCwd = process.cwd();
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "fvm-api-universal-"));
+  await mkdir(path.join(tempRoot, "game/data"), { recursive:true });
+  await mkdir(path.join(tempRoot, "public/assets"), { recursive:true });
+  const registryPath = path.join(tempRoot, "game/data/studioAssetRegistry.json");
+  await writeFile(registryPath, JSON.stringify({version:1,assets:[{
+    id:"existing-valid",type:"monster",name:"Existing",revision:1,status:"draft",path:"/assets/monsters/existing.png",combat:{hp:150,mode:"melee"}
+  }]},null,2)+"\n");
+
+  process.env.STUDIO_SESSION_SECRET = "universal-api-integration-secret";
+  process.env.NODE_ENV = "test";
+  process.chdir(tempRoot);
+  try {
+    const { POST: importPOST } = await import("../app/api/studio/universal-package-import/route.js");
+    const { GET: assetsGET, PATCH: assetsPATCH } = await import("../app/api/studio/assets/route.js");
+    const session = createStudioSession(process.env.STUDIO_SESSION_SECRET);
+    const cookie = "fvm_studio_session=" + session;
+    const png = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const importedManifest = {
+      ...JSON.parse(JSON.stringify(complexPackage)),
+      metadata:{...complexPackage.metadata,packageId:"api-mechanical-tower",name:"API Mechanical Tower"},
+      assets:[{...complexPackage.assets[0],id:"api-mechanical-tower",name:"API Mechanical Tower",previewResourceId:"tower-preview"}],
+      relationships:[{type:"weapon-attached",parentId:"api-mechanical-tower",childId:"tower-ranged",attachmentId:"crawler-muzzle"}],
+      compatibility:{engine:"phaser",engineVersion:"3.90.12",minimumSchemaVersion:"1.0"}
+    };
+    const zip = makeZip([
+      ["manifest.json",Buffer.from(JSON.stringify(importedManifest))],
+      ["preview.png",Buffer.from(png)],
+      ["resources/tower-bolt.png",Buffer.from(png)]
+    ]);
+    const form = new FormData();
+    form.set("packageZip", new Blob([zip],{type:"application/zip"}), "package.zip");
+    form.set("replace","false");
+    const importRequest = new NextRequest("http://localhost/api/studio/universal-package-import",{method:"POST",headers:{cookie},body:form});
+    const importResponse = await importPOST(importRequest);
+    const importData = await importResponse.json();
+    assert.equal(importResponse.status,201,JSON.stringify(importData));
+    assert.equal(importData.asset.id,"api-mechanical-tower");
+    assert.equal(importData.validation.valid,true);
+    assert.ok(importData.resourcePaths["tower-preview"]);
+    assert.ok(importData.resourcePaths["tower-bolt-image"]);
+
+    const loadedRequest = new NextRequest("http://localhost/api/studio/assets",{headers:{cookie}});
+    const loadedResponse = await assetsGET(loadedRequest);
+    const loadedData = await loadedResponse.json();
+    assert.equal(loadedResponse.status,200);
+    const loaded = (loadedData.assets || []).find((asset)=>asset.id==="api-mechanical-tower");
+    assert.ok(loaded);
+
+    const editedComponents = loaded.universalPackage.manifest.components.map((component)=>component.id==="tower-melee"
+      ? {...component,config:{...component.config,range:210}}
+      : component);
+    const patchRequest = new NextRequest("http://localhost/api/studio/assets",{
+      method:"PATCH",
+      headers:{cookie,"content-type":"application/json"},
+      body:JSON.stringify({
+        id:"api-mechanical-tower",
+        operation:"set-authoring-profile",
+        profileType:"universalComponents",
+        profile:editedComponents,
+        expectedRevision:loaded.revision||1
+      })
+    });
+
+    const patchResponse = await assetsPATCH(patchRequest);
+    const patchData = await patchResponse.json();
+    assert.equal(patchResponse.status,200);
+    assert.equal(patchData.asset.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,210);
+
+    const reloadedRequest = new NextRequest("http://localhost/api/studio/assets",{headers:{cookie}});
+    const reloadedResponse = await assetsGET(reloadedRequest);
+    const reloadedData = await reloadedResponse.json();
+    const reloaded = (reloadedData.assets || []).find((asset)=>asset.id==="api-mechanical-tower");
+    assert.equal(reloaded.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,210);
+    const hydrated = hydrateUniversalMonsterBehavior(reloaded,reloaded.monsterBehavior);
+    assert.equal(hydrated.attacks.length,2);
+    assert.ok(hydrated.attacks.some((attack)=>attack.kind==="melee"));
+    assert.ok(hydrated.attacks.some((attack)=>attack.kind==="projectile"));
+
+    const registryBefore = JSON.parse(await readFile(registryPath,"utf8"));
+    const existingBefore = JSON.parse(JSON.stringify(registryBefore.assets.find((asset)=>asset.id==="existing-valid")));
+    const lockPath = registryPath+".lock";
+    await writeFile(lockPath,JSON.stringify({pid:process.pid,createdAt:new Date().toISOString()}));
+    const rollbackManifest = {
+      ...importedManifest,
+      metadata:{...importedManifest.metadata,packageId:"late-failure-tower",name:"Late Failure Tower"},
+      assets:[{...importedManifest.assets[0],id:"late-failure-tower",name:"Late Failure Tower"}],
+      relationships:[{type:"weapon-attached",parentId:"late-failure-tower",childId:"tower-ranged",attachmentId:"crawler-muzzle"}]
+    };
+    const rollbackZip = makeZip([
+      ["manifest.json",Buffer.from(JSON.stringify(rollbackManifest))],
+      ["preview.png",Buffer.from(png)],
+      ["resources/tower-bolt.png",Buffer.from(png)]
+    ]);
+    const rollbackForm = new FormData();
+    rollbackForm.set("packageZip",new Blob([rollbackZip],{type:"application/zip"}),"rollback.zip");
+    const rollbackRequest = new NextRequest("http://localhost/api/studio/universal-package-import",{method:"POST",headers:{cookie},body:rollbackForm});
+    const rollbackResponse = await importPOST(rollbackRequest);
+    const rollbackData = await rollbackResponse.json();
+    assert.equal(rollbackResponse.status,409);
+    assert.equal(rollbackData.code,"STUDIO_WRITE_CONFLICT");
+    await unlink(lockPath).catch(()=>{});
+    const registryAfter = JSON.parse(await readFile(registryPath,"utf8"));
+    assert.equal(registryAfter.assets.find((asset)=>asset.id==="late-failure-tower"),undefined);
+    assert.deepEqual(registryAfter.assets.find((asset)=>asset.id==="existing-valid"),existingBefore);
+    assert.equal((registryAfter.assets || []).length,2);
+  } finally {
+    process.chdir(originalCwd);
+    delete process.env.STUDIO_SESSION_SECRET;
+    delete process.env.NODE_ENV;
+    await rm(tempRoot,{recursive:true,force:true});
+  }
+});
+
+test("nested rig part schema rejects missing fields invalid types unknown keys dangling parents and cycles", () => {
+  const makeRigPackage = (parts) => ({
+    ...complexPackage,
+    components: complexPackage.components.map((component) => component.type === "RigComponent"
+      ? {...component,config:{rigId:"tower-rig",root:{x:0,y:0},parts}}
+      : component)
+  });
+  const missing = validateUniversalPackage(makeRigPackage([{id:"body",type:"sprite-part"}]), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.equal(missing.valid,false);
+  const invalidType = validateUniversalPackage(makeRigPackage([{id:"body",type:"unknown-rig-part",parentId:"root",point:{x:0,y:0}}]), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(invalidType.correctable_errors.some((error)=>/one of|type/.test(error)));
+  const unknownKey = validateUniversalPackage(makeRigPackage([{id:"body",type:"sprite-part",parentId:"root",point:{x:0,y:0},unexpected:true}]), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(unknownKey.correctable_errors.some((error)=>/unknown nested field|unexpected/.test(error)));
+  const dangling = validateUniversalPackage(makeRigPackage([{id:"body",type:"sprite-part",parentId:"missing",point:{x:0,y:0}}]), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(dangling.correctable_errors.some((error)=>/missing parent/.test(error)));
+  const cycle = validateUniversalPackage(makeRigPackage([
+    {id:"a",type:"sprite-part",parentId:"b",point:{x:0,y:0}},
+    {id:"b",type:"wheel",parentId:"a",point:{x:1,y:1}}
+  ]), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(cycle.correctable_errors.some((error)=>/circular/.test(error)));
+});
+
+test("nested animation state schema rejects malformed states frames timing resources and unknown keys", () => {
+  const withAnimation = (states) => ({
+    ...complexPackage,
+    components:[...complexPackage.components,{id:"tower-animation",type:"AnimationComponent",config:{states,rigId:"tower-rig"}}]
+  });
+  const missing = validateUniversalPackage(withAnimation({idle:{loop:true}}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(missing.correctable_errors.some((error)=>/frameCount/.test(error)&&/required|missing/.test(error)));
+  const badRange = validateUniversalPackage(withAnimation({idle:{frameCount:4,startFrame:3,endFrame:4,loop:true}}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(badRange.correctable_errors.some((error)=>/invalid frame range/.test(error)));
+  const missingResource = validateUniversalPackage(withAnimation({idle:{frameCount:4,startFrame:0,endFrame:3,loop:true,resourceId:"missing-animation"}}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(missingResource.correctable_errors.some((error)=>/missing resource missing-animation/.test(error)));
+  const unknown = validateUniversalPackage(withAnimation({idle:{frameCount:4,startFrame:0,endFrame:3,loop:true,unknownKey:"bad"}}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(unknown.correctable_errors.some((error)=>/unknown nested field|unknownKey/.test(error)), JSON.stringify(unknown.correctable_errors));
+  const valid = validateUniversalPackage(withAnimation({idle:{frameCount:4,startFrame:0,endFrame:3,fps:12,durationMs:500,loop:true,resourceId:"tower-bolt-image",rigId:"tower-rig"}}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.equal(valid.correctable_errors.length,0);
+});
+
+test("sprite sheet schema rejects malformed dimensions inconsistent frames and unknown fields", () => {
+  const withSheet = (spriteSheet) => ({
+    ...complexPackage,
+    components:[...complexPackage.components,{id:"tower-animation",type:"AnimationComponent",config:{states:{idle:{frameCount:4,startFrame:0,endFrame:3,loop:true}},rigId:"tower-rig",spriteSheet}}]
+  });
+  const inconsistent = validateUniversalPackage(withSheet({rows:2,columns:2,frameCount:5}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(inconsistent.correctable_errors.some((error)=>/rows × columns/.test(error)));
+  const missing = validateUniversalPackage(withSheet({rows:2,columns:2}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(missing.correctable_errors.some((error)=>/frameCount/.test(error)&&/required|missing/.test(error)));
+  const unknown = validateUniversalPackage(withSheet({rows:2,columns:2,frameCount:4,cropAngle:45}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(unknown.correctable_errors.some((error)=>/unknown nested field|cropAngle/.test(error)));
+  const valid = validateUniversalPackage(withSheet({rows:2,columns:2,frameCount:4,frameWidth:64,frameHeight:64,loop:true,fps:12}), ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.equal(valid.correctable_errors.length,0);
+});
+
+test("cross-component references reject dangling resources rig ids attachments and relationships", () => {
+  const danglingResource = validateUniversalPackage({
+    ...complexPackage,
+    components:complexPackage.components.map((component)=>component.type==="ProjectileComponent"?{...component,config:{...component.config,resourceId:"missing-resource"}}:component)
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(danglingResource.correctable_errors.some((error)=>/missing resource missing-resource/.test(error)));
+  const danglingRig = validateUniversalPackage({
+    ...complexPackage,
+    components:[...complexPackage.components,{id:"tower-animation",type:"AnimationComponent",config:{states:{idle:{frameCount:4,startFrame:0,endFrame:3,loop:true}},rigId:"missing-rig"}}]
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(danglingRig.correctable_errors.some((error)=>/missing rig missing-rig/.test(error)));
+  const danglingRelationship = validateUniversalPackage({
+    ...complexPackage,
+    relationships:[{type:"weapon-attached",parentId:"missing-parent",childId:"tower-ranged",attachmentId:"missing-attachment"}]
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(danglingRelationship.correctable_errors.some((error)=>/missing parent|missing attachment/.test(error)));
+  const danglingPreview = validateUniversalPackage({
+    ...complexPackage,
+    assets:[{...complexPackage.assets[0],previewResourceId:"missing-preview"}]
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(danglingPreview.correctable_errors.some((error)=>/missing preview resource/.test(error)));
 });

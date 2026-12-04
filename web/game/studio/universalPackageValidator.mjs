@@ -49,6 +49,9 @@ export function validateField(type, value, label, errors = []) {
     case "enum":
       if (!Array.isArray(descriptor.allowed) || !descriptor.allowed.includes(value)) errors.push(label + " must be one of " + (descriptor.allowed || []).join(", "));
       break;
+    case "boolean":
+      if (typeof value !== "boolean") errors.push(label + " must be a boolean.");
+      break;
     case "attachmentPoint":
       if (!isObject(value) || !finiteIn(value.x, -4096, 4096) || !finiteIn(value.y, -4096, 4096)) errors.push(label + " must be an attachment point with x/y coordinates.");
       else for (const key of Object.keys(value)) if (!["x","y"].includes(key)) errors.push(label + " has unknown nested field: " + key);
@@ -88,7 +91,15 @@ export function validateField(type, value, label, errors = []) {
     case "object":
       if (!isObject(value)) { errors.push(label + " must be an object."); break; }
       if (descriptor.properties) for (const [key, nested] of Object.entries(descriptor.properties)) validateField(nested, value[key], label + "." + key, errors);
-      for (const key of Object.keys(value)) if (descriptor.properties && !Object.hasOwn(descriptor.properties, key) && descriptor.additionalProperties !== true) errors.push(label + " has unknown nested field: " + key);
+      for (const key of Object.keys(value)) {
+        if (descriptor.properties && !Object.hasOwn(descriptor.properties, key)) {
+          if (descriptor.additionalProperties && typeof descriptor.additionalProperties === "object") {
+            validateField(descriptor.additionalProperties, value[key], label + "." + key, errors);
+          } else if (descriptor.additionalProperties !== true) {
+            errors.push(label + " has unknown nested field: " + key);
+          }
+        }
+      }
       break;
   }
 }
@@ -109,6 +120,75 @@ function validateComponentConfig(component, report, manifest) {
   for (const key of Object.keys(component.config)) {
     if (!Object.prototype.hasOwnProperty.call(schema.fields, key)) {
       report.correctable_errors.push("Component " + component.id + " has unknown config field: " + key);
+    }
+
+    if (component.type === "RigComponent") {
+      const rig = component.config;
+      const parts = Array.isArray(rig.parts) ? rig.parts : [];
+      const ids = new Set();
+      for (const part of parts) {
+        if (!isObject(part)) continue;
+        if (typeof part.id === "string") {
+          if (ids.has(part.id)) report.correctable_errors.push("RigComponent " + component.id + " contains duplicate rig part ID " + part.id + ".");
+          ids.add(part.id);
+        }
+      }
+      for (const part of parts) {
+        if (!isObject(part)) continue;
+        if (part.parentId != null && part.parentId !== "root" && !ids.has(part.parentId)) {
+          report.correctable_errors.push("RigComponent " + component.id + " part " + String(part.id) + " references missing parent " + part.parentId + ".");
+        }
+        if (typeof part.resourceId === "string") {
+          const resources = new Set((manifest?.resources || []).map((resource) => resource.id));
+          if (!resources.has(part.resourceId)) report.correctable_errors.push("RigComponent " + component.id + " part " + String(part.id) + " references missing resource " + part.resourceId + ".");
+        }
+      }
+      const children = new Map(parts.filter(isObject).map((part) => [part.id, part.parentId || "root"]));
+      for (const id of ids) {
+        const visited = new Set([id]);
+        let parent = children.get(id);
+        while (parent && parent !== "root") {
+          if (visited.has(parent)) {
+            report.correctable_errors.push("RigComponent " + component.id + " contains a circular parent relationship at " + parent + ".");
+            break;
+          }
+          visited.add(parent);
+          parent = children.get(parent);
+        }
+      }
+    }
+
+    if (component.type === "AnimationComponent") {
+      const states = component.config.states;
+      if (isObject(states)) {
+        for (const [stateId, state] of Object.entries(states)) {
+          if (!ID_PATTERN.test(stateId)) report.correctable_errors.push("AnimationComponent " + component.id + " has invalid state ID " + stateId + ".");
+          if (!isObject(state)) continue;
+          const allowedStateFields = new Set(["resourceId","rigId","frameCount","startFrame","endFrame","fps","durationMs","loop"]);
+          for (const key of Object.keys(state)) if (!allowedStateFields.has(key)) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " has unknown nested field " + key + ".");
+          if (!Object.hasOwn(state, "frameCount")) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " is missing required frameCount.");
+          if (Object.hasOwn(state, "startFrame") && Object.hasOwn(state, "endFrame") &&
+              (state.startFrame > state.endFrame || state.endFrame >= state.frameCount)) {
+            report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " has invalid frame range.");
+          }
+          if (typeof state.resourceId === "string") {
+            const resources = new Set((manifest?.resources || []).map((resource) => resource.id));
+            if (!resources.has(state.resourceId)) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " references missing resource " + state.resourceId + ".");
+          }
+          if (typeof state.rigId === "string") {
+            const rigs = new Set((manifest?.components || []).filter((item) => item.type === "RigComponent").map((item) => item.config?.rigId));
+            if (!rigs.has(state.rigId)) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " references missing rig " + state.rigId + ".");
+          }
+        }
+      }
+    }
+
+    if (component.type === "AnimationComponent" && isObject(component.config.spriteSheet)) {
+      const sheet = component.config.spriteSheet;
+      const rows = sheet.rows, columns = sheet.columns, frameCount = sheet.frameCount;
+      if (Number.isInteger(rows) && Number.isInteger(columns) && Number.isInteger(frameCount) && rows * columns !== frameCount) {
+        report.correctable_errors.push("AnimationComponent " + component.id + " sprite sheet frameCount must equal rows × columns.");
+      }
     }
     const resourceIds = new Set((manifest?.resources || []).map((resource) => resource.id));
     for (const field of ["resourceId", "visualEffectId"]) {
@@ -182,6 +262,9 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
   if (resourceIds.size !== manifest.resources.length) report.correctable_errors.push("Duplicate resource ID detected.");
 
   for (const asset of manifest.assets) {
+    if (asset.previewResourceId && !resourceIds.has(asset.previewResourceId)) {
+      report.correctable_errors.push("Asset " + asset.id + " references missing preview resource " + asset.previewResourceId + ".");
+    }
     for (const componentId of asset.componentIds) {
       if (!componentIds.has(componentId)) report.correctable_errors.push("Asset " + asset.id + " references missing component " + componentId + ".");
     }
@@ -231,6 +314,14 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
   for (const dependency of manifest.dependencies.map(normalizeDependency).filter(Boolean)) {
     if (!dependency.packageId) report.correctable_errors.push("Dependency is missing packageId.");
     if (dependency.schemaVersion && dependency.schemaVersion !== "1.0") report.incompatible_versions.push("Dependency " + dependency.packageId + " uses incompatible schema " + dependency.schemaVersion + ".");
+  }
+
+  const rigIds = new Set(manifest.components.filter((component) => component.type === "RigComponent").map((component) => component.config?.rigId));
+  for (const component of manifest.components) {
+    if (component.type !== "AnimationComponent") continue;
+    if (typeof component.config?.rigId === "string" && !rigIds.has(component.config.rigId)) {
+      report.correctable_errors.push("AnimationComponent " + component.id + " references missing rig " + component.config.rigId + ".");
+    }
   }
 
   const unsupportedTypes = manifest.resources.filter((resource) => !["image", "audio", "animation", "data", "rig", "effect"].includes(resource.type));

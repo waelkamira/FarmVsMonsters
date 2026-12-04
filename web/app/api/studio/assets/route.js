@@ -1,4 +1,4 @@
-import {NextResponse} from "next/server";
+import {NextResponse, NextRequest} from "next/server.js";
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
 import {randomUUID} from "node:crypto";
@@ -19,8 +19,8 @@ import {createMonsterStatusEffectProfile} from "../../../../game/studio/monsterS
 import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
 import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios,createMonsterProductionConfig} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
-import soundAssets from "../../../../game/data/sound-assets.json";
-import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
+import soundAssets from "../../../../game/data/sound-assets.json" with { type: "json" };
+import effectSoundAssets from "../../../../game/data/effect-sound-assets.json" with { type: "json" };
 import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.mjs";
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
