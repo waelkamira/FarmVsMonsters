@@ -118,7 +118,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
    projectile:{...prevProjectile,source:"sheet",scale:pick(prevProjectile.scale,defaults.scale),speed:pick(prevProjectile.speed,defaults.speed),arc:pick(prevProjectile.arc,defaults.arc),spin:pick(prevProjectile.spin,defaults.spin),
     trail:mergeBlock(prevProjectile.trail,defaults.trail),impact:mergeBlock(prevProjectile.impact,defaults.impact)},
    projectileAttachment:{assetId:projectileId,presetId:presetKey,anchor:anchorValue,scale:scaleValue,effects:selectedPreset.effects,kind}};
-  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects})});
+  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,expectedRevision:asset.revision||1})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
   onSaved?.(d.asset);
   return {asset:d.asset,truncated:uniqueEffects.length>characterEffects.length};

@@ -46,8 +46,8 @@ function AnimationPreview({state,playing}){
  return <canvas ref={canvasRef} className="studio-animation-live-canvas" role="img" aria-label={"معاينة حركة "+(state?.name||"الشخصية")}/>;
 }
 
-export default function CharacterAnimationStates({asset,onSaved}){
- const [name,setName]=useState(""),[extra,setExtra]=useState([]),[busy,setBusy]=useState(""),[message,setMessage]=useState(""),[search,setSearch]=useState(""),[previewId,setPreviewId]=useState(""),[playing,setPlaying]=useState(true),[drafts,setDrafts]=useState({}),[tab,setTab]=useState("basic");
+export default function CharacterAnimationStates({asset,onSaved,readOnly=false}){
+ const [name,setName]=useState(""),[extra,setExtra]=useState([]),[busy,setBusy]=useState(""),[message,setMessage]=useState(""),[needsReload,setNeedsReload]=useState(false),[search,setSearch]=useState(""),[previewId,setPreviewId]=useState(""),[playing,setPlaying]=useState(true),[drafts,setDrafts]=useState({}),[tab,setTab]=useState("basic");
  const defaults=BASE[asset.type]||BASE.plant,saved=Array.isArray(asset.animationStates)?asset.animationStates:[];
  const rows=useMemo(()=>{const map=new Map(saved.map(x=>[x.id,x]));return [...defaults.map(([id,label])=>({id,name:label,...(map.get(id)||{})})),...saved.filter(x=>!defaults.some(([id])=>id===x.id)),...extra.filter(x=>!saved.some(y=>y.id===x.id))].map(s=>({...s,...(drafts[s.id]||{})}))},[asset.type,asset.animationStates,extra,drafts]);
  const isBasicState=s=>defaults.some(([id])=>id===s.id);
@@ -67,16 +67,17 @@ export default function CharacterAnimationStates({asset,onSaved}){
   updateDraft(state.id,patch);
  }
  async function upload(state,file){
-  if(!file)return;setBusy(state.id);setMessage("");
+  if(readOnly||!file)return;setBusy(state.id);setMessage("");
   try{
    const settings={...state,...(drafts[state.id]||{})},frameCount=Math.max(1,Math.min(24,Number(settings.frameCount)||9)),bitmap=await createImageBitmap(file),grid=inferExactSpriteGrid(bitmap.width,bitmap.height,frameCount);bitmap.close();
    const f=new FormData();
-   f.set("id",asset.id);f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
-   const r=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:f}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر حفظ الحالة.");
-   onSaved?.(d.asset);setPreviewId(state.id);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
-  }catch(e){setMessage(e.message)}finally{setBusy("")}
+   f.set("id",asset.id);f.set("expectedRevision",String(asset.revision||1));f.set("stateId",state.id);f.set("stateName",settings.name);f.set("rows",String(grid.rows));f.set("columns",String(grid.columns));f.set("frameCount",String(frameCount));f.set("fps",String(settings.fps||10));f.set("loop",String(settings.loop??defaultLoop(state.id)));f.set("file",file);
+   const r=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:f}),d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||"تعذر حفظ الحالة."),{code:d.code});
+   onSaved?.(d.asset);setNeedsReload(false);setPreviewId(state.id);setDrafts(current=>{const next={...current};delete next[state.id];return next;});setMessage("تم رفع وحفظ حركة "+settings.name+" مع الشخصية.");
+  }catch(e){setNeedsReload(e.code==="STUDIO_REVISION_CONFLICT");setMessage(e.message)}finally{setBusy("")}
  }
  async function uploadBatch(fileList){
+  if(readOnly)return;
   const files=Array.from(fileList||[]);
   if(!files.length)return;
   setBusy("batch");setMessage("");
@@ -95,29 +96,31 @@ export default function CharacterAnimationStates({asset,onSaved}){
     uploads.push({state,file,grid,frameCount});
    }
    const form=new FormData();
-   form.set("id",asset.id);form.set("type",asset.type);
+   form.set("id",asset.id);form.set("type",asset.type);form.set("expectedRevision",String(asset.revision||1));
    form.set("batchStates",JSON.stringify(uploads.map(({state,grid,frameCount})=>({id:state.id,name:String(state.name||state.id),rows:grid.rows,columns:grid.columns,frameCount,fps:Math.max(1,Math.min(30,Number(state.fps)||10)),loop:state.loop??defaultLoop(state.id)}))));
    for(const item of uploads)form.append("file:"+item.state.id,item.file);
    const response=await fetch("/api/studio/character-states",{method:"POST",credentials:"same-origin",body:form}),data=await response.json();
-   if(!response.ok)throw Error(data.error||"تعذر رفع الحركات دفعة واحدة.");
-   onSaved?.(data.asset);setPreviewId(uploads[0]?.state.id||"");
+   if(!response.ok)throw Object.assign(Error(data.error||"تعذر رفع الحركات دفعة واحدة."),{code:data.code});
+   onSaved?.(data.asset);setNeedsReload(false);setPreviewId(uploads[0]?.state.id||"");
    setMessage("تم رفع "+uploads.length+" حالة دفعة واحدة وحفظها ضمن إصدار واحد للشخصية.");
-  }catch(error){setMessage(error.message||"فشل رفع الحركات دفعة واحدة.");}
+  }catch(error){setNeedsReload(error.code==="STUDIO_REVISION_CONFLICT");setMessage(error.message||"فشل رفع الحركات دفعة واحدة.");}
   finally{setBusy("");}
  }
  async function saveSettings(){
+  if(readOnly)return;
   setBusy("settings");setMessage("");
   try{
    const payload=rows.map(s=>{const frameCount=Math.max(1,Math.min(24,Number(s.frameCount)||9)),grid={rows:Number(s.rows)||1,columns:Number(s.columns)||frameCount};return {id:s.id,name:String(s.name||s.id).trim(),fps:Math.max(1,Math.min(30,Number(s.fps)||10)),frameCount,rows:grid.rows,columns:grid.columns,loop:s.loop??defaultLoop(s.id)}});
-   const r=await fetch("/api/studio/character-states",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,states:payload})}),d=await r.json();
-   if(!r.ok)throw Error(d.error||"تعذر حفظ إعدادات الحركات.");
-   onSaved?.(d.asset);setExtra([]);setDrafts({});setMessage("تم حفظ إعدادات الحركات وربطها بإصدار الشخصية "+(d.asset?.revision||"الجديد")+".");
-  }catch(e){setMessage(e.message)}finally{setBusy("")}
+   const r=await fetch("/api/studio/character-states",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,expectedRevision:asset.revision||1,states:payload})}),d=await r.json();
+   if(!r.ok)throw Object.assign(Error(d.error||"تعذر حفظ إعدادات الحركات."),{code:d.code});
+   onSaved?.(d.asset);setNeedsReload(false);setExtra([]);setDrafts({});setMessage("تم حفظ إعدادات الحركات وربطها بإصدار الشخصية "+(d.asset?.revision||"الجديد")+".");
+  }catch(e){setNeedsReload(e.code==="STUDIO_REVISION_CONFLICT");setMessage(e.message)}finally{setBusy("")}
  }
  async function remove(state){
+  if(readOnly)return;
   if(!window.confirm("حذف حالة "+state.name+" وملفها؟"))return;setBusy(state.id);
-  try{const r=await fetch("/api/studio/character-states",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,stateId:state.id})}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر الحذف.");onSaved?.(d.asset);setExtra(v=>v.filter(x=>x.id!==state.id));setMessage("تم حذف الحالة وملفها.");}
-  catch(e){setMessage(e.message)}finally{setBusy("")}
+  try{const r=await fetch("/api/studio/character-states",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:asset.id,stateId:state.id,expectedRevision:asset.revision||1})}),d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||"تعذر الحذف."),{code:d.code});onSaved?.(d.asset);setNeedsReload(false);setExtra(v=>v.filter(x=>x.id!==state.id));setMessage("تم حذف الحالة وملفها.");}
+  catch(e){setNeedsReload(e.code==="STUDIO_REVISION_CONFLICT");setMessage(e.message)}finally{setBusy("")}
  }
  function add(){const n=name.trim();if(!n){setMessage("اكتب اسم الحالة.");return}const baseId=slug(n);let id=baseId,suffix=1;while(rows.some(x=>x.id===id))id=baseId+"-"+suffix++;setExtra(v=>[...v,{id,name:n,custom:true,fps:10,loop:false}]);setName("");setMessage("أضيفت الحالة. اضغط حفظ الإعدادات لتسجيلها مع الشخصية، ثم ارفع Sprite Sheet لها.")}
  return <section className="studio-detail-panel studio-animation-states" data-testid="character-animation-states">
@@ -135,7 +138,7 @@ export default function CharacterAnimationStates({asset,onSaved}){
   </section>
   <div className="studio-animation-batch-upload">
    <label>رفع جميع الحركات دفعة واحدة
-    <input type="file" accept="image/png,image/webp" multiple disabled={!!busy} onChange={e=>{const files=e.target.files;e.target.value="";uploadBatch(files)}}/>
+    <input type="file" accept="image/png,image/webp" multiple disabled={readOnly||!!busy} onChange={e=>{const files=e.target.files;e.target.value="";uploadBatch(files)}}/>
    </label>
    <small>اختر عدة ملفات معاً. يجب أن يطابق اسم كل ملف معرّف الحركة: idle.png، walk.png، run.png، attack.png، hit.png، death.png. للحالات المخصصة استخدم معرّفها المحفوظ.</small>
   </div>
@@ -146,18 +149,19 @@ export default function CharacterAnimationStates({asset,onSaved}){
     <div className="studio-animation-state-preview">{s.previewUrl||s.path?<img src={s.previewUrl||s.path} alt={"معاينة "+s.name}/>:<span>لم ترفع صورة</span>}</div>
     <div className="studio-animation-state-info"><b>{s.name}</b><small>{s.path?(s.frameCount||1)+" إطار": "لم ترفع صورة بعد"}</small>{s.path&&<small className="studio-animation-state-path">{s.filename||s.path.split("/").pop()}</small>}</div>
     <div className="studio-animation-state-actions">
-     <label className="studio-animation-upload">إضافة / استبدال Sprite Sheet<input type="file" accept="image/png,image/webp" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";upload(s,f)}}/></label>
-     <label className="studio-animation-setting">سرعة الحركة (FPS)<input type="number" min="1" max="30" value={s.fps??10} disabled={!!busy} onChange={e=>updateDraft(s.id,{fps:Math.max(1,Math.min(30,Number(e.target.value)||1))})}/></label>
-     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={!!busy} onChange={e=>updateFrameCount(s,Math.max(1,Math.min(24,Number(e.target.value)||1)))}/></label>
-     <label className="studio-animation-loop"><input type="checkbox" checked={s.loop??defaultLoop(s.id)} disabled={!!busy} onChange={e=>updateDraft(s.id,{loop:e.target.checked})}/> تكرار مستمر</label>
-     {(s.path||s.custom)&&<button type="button" className="studio-animation-delete" disabled={!!busy} onClick={()=>s.path?remove(s):setExtra(v=>v.filter(x=>x.id!==s.id))}>حذف الحالة</button>}
+     <label className="studio-animation-upload">إضافة / استبدال Sprite Sheet<input type="file" accept="image/png,image/webp" disabled={readOnly||!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";upload(s,f)}}/></label>
+     <label className="studio-animation-setting">سرعة الحركة (FPS)<input type="number" min="1" max="30" value={s.fps??10} disabled={readOnly||!!busy} onChange={e=>updateDraft(s.id,{fps:Math.max(1,Math.min(30,Number(e.target.value)||1))})}/></label>
+     <label className="studio-animation-setting">عدد الإطارات<input type="number" min="1" max="24" value={s.frameCount??9} disabled={readOnly||!!busy} onChange={e=>updateFrameCount(s,Math.max(1,Math.min(24,Number(e.target.value)||1)))}/></label>
+     <label className="studio-animation-loop"><input type="checkbox" checked={s.loop??defaultLoop(s.id)} disabled={readOnly||!!busy} onChange={e=>updateDraft(s.id,{loop:e.target.checked})}/> تكرار مستمر</label>
+     {(s.path||s.custom)&&<button type="button" className="studio-animation-delete" disabled={readOnly||!!busy} onClick={()=>s.path?remove(s):setExtra(v=>v.filter(x=>x.id!==s.id))}>حذف الحالة</button>}
     </div>
     {busy===s.id&&<small>جارٍ رفع الحركة…</small>}
    </article>)}
    {!visibleRows.length&&<p className="studio-animation-empty">لا توجد حركة تطابق البحث.</p>}
   </div>
-  {tab==="custom"&&<div className="studio-animation-add"><label>اسم حالة جديدة<input value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً: الدفاع أو الاحتفال"/></label><button type="button" onClick={add} disabled={!!busy}>إضافة حالة جديدة</button></div>}
-  <div className="studio-animation-save-row"><span>زر الحفظ يسجل أسماء الحالات وسرعتها وإعدادات التكرار مع نفس الشخصية؛ رفع الصورة يحفظ ملف الحركة ويربطه بها.</span><button type="button" className="studio-animation-save" onClick={saveSettings} disabled={!!busy}>{busy==="settings"?"جارٍ الحفظ…":"حفظ إعدادات الحركات"}</button></div>
+  {tab==="custom"&&<div className="studio-animation-add"><label>اسم حالة جديدة<input value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً: الدفاع أو الاحتفال" disabled={readOnly}/></label><button type="button" onClick={add} disabled={readOnly||!!busy}>إضافة حالة جديدة</button></div>}
+  <div className="studio-animation-save-row"><span>زر الحفظ يسجل أسماء الحالات وسرعتها وإعدادات التكرار مع نفس الشخصية؛ رفع الصورة يحفظ ملف الحركة ويربطه بها.</span><button type="button" className="studio-animation-save" onClick={saveSettings} disabled={readOnly||!!busy}>{busy==="settings"?"جارٍ الحفظ…":"حفظ إعدادات الحركات"}</button></div>
   {message&&<p className="studio-message" role="status">{message}</p>}
+  {needsReload&&<button type="button" onClick={()=>{if(window.confirm("إعادة تحميل أحدث إصدار؟ ستُفقد التعديلات المحلية غير المحفوظة."))window.location.reload();}}>إعادة تحميل أحدث إصدار</button>}
  </section>
 }

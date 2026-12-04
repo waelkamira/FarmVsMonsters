@@ -3,3 +3,5 @@
 .fx-sheet-grid-preview{display:block;max-width:100%;margin:.5rem auto;border:1px dashed rgba(255,255,255,.25);border-radius:6px;background:repeating-conic-gradient(#0002 0% 25%,#0000 0% 50%) 50%/16px 16px}
 .fx-warning{color:#ffb454}
 .fx-rig-link{margin-inline-start:auto;padding:.45rem .8rem;border-radius:8px;border:1px solid currentColor;text-decoration:none;font-weight:600}
+.fx-asset-filter{display:grid;gap:6px;margin:0 0 10px}
+.fx-profile-step{margin-top:20px}
