@@ -275,6 +275,18 @@ test("universal monster and plant runtime hydration stays in existing attack sys
   assert.equal(combat.projectile.path, "/assets/universal/images/synthetic-structural-plant/tower-bolt.png");
 });
 
+test("legacy plant combat hydration safely preserves records without a universal package", () => {
+  const existingCombat = { mode: "projectile", damage: 42, hp: 180, projectile: { path: "/assets/legacy-seed.png" } };
+  const legacyPlant = { id: "legacy-sunflower", type: "plant" };
+
+  const resolution = resolveUniversalCapabilities(legacyPlant);
+  assert.equal(resolution.valid, true);
+  assert.deepEqual(resolution.effects, []);
+
+  const combat = hydrateUniversalPlantCombat(legacyPlant, existingCombat);
+  assert.deepEqual(combat, existingCombat);
+});
+
 test("unimplemented mount vehicle movement attachments are explicitly isolated", () => {
   assert.equal(typeof UNIMPLEMENTED_CAPABILITY_ADAPTERS.mount, "string");
   assert.equal(typeof UNIMPLEMENTED_CAPABILITY_ADAPTERS.vehicle, "string");
