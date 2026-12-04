@@ -262,3 +262,15 @@ test("Studio GET never hydrates the registry, and explicit import preserves exis
   assert.deepEqual(result.registry.assets[0],original);
   assert.equal(result.imported,0);
 });
+
+
+test("single-image Studio plants receive visible procedural attack motion and impact-timed damage", () => {
+  assert.match(battleScene, /setData\("studioPlantArtwork", true\)/);
+  assert.match(battleScene, /setData\("studioPlantSpriteSheet", sheet\)/);
+  assert.match(battleScene, /playStudioStaticPlantAttack\(plant, attackArtwork, applyStudioHit/);
+  assert.match(battleScene, /playStudioStaticPlantAttack\(plant, sprite,/);
+  assert.match(battleScene, /const fallback = plant\?\.studioPlant\?\.combat\?\.mode === "projectile" \? ATTACK\.shoot : ATTACK\.whip/);
+  assert.match(battleScene, /this\.time\.delayedCall\(tuning\.durationMs \* fireAt/);
+  assert.match(battleScene, /studioPlantArtwork/);
+  assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, height\)/);
+});

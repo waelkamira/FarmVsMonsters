@@ -22,7 +22,7 @@ import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "
 import { createStudioMonsterProfile, normalizeStudioMonsterProjectile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
-import { sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
+import { ATTACK, sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
@@ -3124,10 +3124,14 @@ export default class BattleScene extends Scene {
         const frame = this.textures.getFrame(textureKey, sheet ? "0" : undefined);
         const width = Math.min(height * (frame.realWidth / frame.realHeight), 100 * perspective * sizeFactor);
         const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
+        // Anchor every plant artwork at its planting point so attack recoil,
+        // squash/stretch, and rotation never make the roots slide off the cell.
         const artwork = sheet
-          ? this.add.sprite(0, -height / 2 + 2, textureKey, idleFrame).setDisplaySize(width, height)
-          : this.add.image(0, -height / 2 + 2, textureKey).setDisplaySize(width, height);
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, height)
+          : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, height);
         artwork.setData("studioPlantSprite", sheet);
+        artwork.setData("studioPlantArtwork", true);
+        artwork.setData("studioPlantSpriteSheet", sheet);
         if (sheet) {
           const idleAnimationKey = "studio-plant-" + studioPlant.id + "-state-idle";
           if (!this.playStudioAnimationState(container, studioPlant, "plant", "idle")) {
@@ -3172,7 +3176,7 @@ export default class BattleScene extends Scene {
     target.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
   }
 
-  playFxKitAttackPose(target, tuning, referenceHeight = 100) {
+  playFxKitAttackPose(target, tuning, referenceHeight = 100, onComplete = null) {
     if (!target?.active || !Array.isArray(tuning?.keys) || tuning.keys.length < 2 || !tuning.durationMs) return null;
     const base = { x: target.x, y: target.y, rotation: target.rotation, scaleX: target.scaleX, scaleY: target.scaleY };
     const token = (target.__fxKitAttackPoseToken || 0) + 1;
@@ -3189,9 +3193,50 @@ export default class BattleScene extends Scene {
       onComplete: () => {
         if (target.active && target.__fxKitAttackPoseToken === token) {
           target.setPosition(base.x, base.y).setRotation(base.rotation).setScale(base.scaleX, base.scaleY);
+          if (typeof onComplete === "function") onComplete();
         }
       }
     });
+  }
+
+  playStudioStaticPlantAttack(plant, artwork, onImpact, onComplete = null) {
+    if (!artwork?.active) {
+      onImpact?.();
+      onComplete?.();
+      return false;
+    }
+    const authored = resolveFxKitAttackRuntime(plant?.studioPlant?.fxProfile?.profile);
+    const fallback = plant?.studioPlant?.combat?.mode === "projectile" ? ATTACK.shoot : ATTACK.whip;
+    const tuning = Array.isArray(authored.keys) && authored.keys.length > 1 && Number.isFinite(authored.durationMs)
+      ? authored
+      : { durationMs: fallback.dur, fireAt: fallback.fireAt, power: 1, keys: fallback.keys };
+    const fireAt = Math.max(0.05, Math.min(0.95, Number(tuning.fireAt ?? fallback.fireAt)));
+    let impactTriggered = false;
+    const impactTimer = this.time.delayedCall(tuning.durationMs * fireAt, () => {
+      if (impactTriggered) return;
+      impactTriggered = true;
+      onImpact?.();
+    });
+    const tween = this.playFxKitAttackPose(
+      artwork,
+      tuning,
+      Math.max(32, Number(artwork.displayHeight) || Number(artwork.height) || 100),
+      () => {
+        impactTimer?.remove(false);
+        if (!impactTriggered) {
+          impactTriggered = true;
+          onImpact?.();
+        }
+        onComplete?.();
+      }
+    );
+    if (!tween) {
+      impactTimer?.remove(false);
+      if (!impactTriggered) onImpact?.();
+      onComplete?.();
+      return false;
+    }
+    return true;
   }
 
   applyFxKitPlantIdleMotion(plant, sprite, deltaMs = 0) {
@@ -3229,22 +3274,26 @@ export default class BattleScene extends Scene {
         this.applyFxKitRootMotion(plant, studioPlant, deltaMs, Number(studioPlant.fxProfile?.profile?.move?.idleAmp ?? 0.25));
         return;
       }
-      const sprite = plant.view.list?.find((child) =>
-        child?.active && child.getData?.("studioPlantSprite")
+      const artwork = plant.view.list?.find((child) =>
+        child?.active && child.getData?.("studioPlantArtwork")
       );
-      if (!sprite) return;
-      const stateIdle = this.playStudioAnimationState(plant.view, studioPlant, "plant", "idle");
+      if (!artwork) return;
+      const isSpriteSheet = artwork.getData?.("studioPlantSpriteSheet") === true;
+      const stateIdle = isSpriteSheet
+        ? this.playStudioAnimationState(plant.view, studioPlant, "plant", "idle")
+        : false;
       const idleKey = "studio-" + studioPlant.id + "-idle";
-      if (stateIdle || this.anims.exists(idleKey)) {
-        if (!stateIdle && (!sprite.anims?.isPlaying || sprite.anims.currentAnim?.key !== idleKey)) {
-          sprite.play(idleKey);
+      if (isSpriteSheet && (stateIdle || this.anims.exists(idleKey))) {
+        if (!stateIdle && (!artwork.anims?.isPlaying || artwork.anims.currentAnim?.key !== idleKey)) {
+          artwork.play(idleKey);
         }
-        this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
-        return;
+      } else if (isSpriteSheet) {
+        const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
+        if (artwork.frame?.name !== idleFrame) artwork.setFrame(idleFrame);
       }
-      const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
-      if (sprite.frame?.name !== idleFrame) sprite.setFrame(idleFrame);
-      this.applyFxKitPlantIdleMotion(plant, sprite, deltaMs);
+      // A single-image plant is still a valid animated actor: FX Studio idle
+      // motion is applied to its artwork transform instead of a nonexistent frame.
+      this.applyFxKitPlantIdleMotion(plant, artwork, deltaMs);
       return;
     }
 
@@ -3290,9 +3339,12 @@ export default class BattleScene extends Scene {
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
-        const attackSprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantSprite"));
+        const attackArtwork = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
+        const attackSprite = attackArtwork?.getData?.("studioPlantSpriteSheet") === true ? attackArtwork : null;
         const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
-        const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack");
+        const hasStateAttack = attackSprite
+          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack")
+          : false;
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
           if (!plant.alive || !target.alive || (studioProfile.mode === "contact" && !target.isEating) || this.gameOver) return;
@@ -3323,6 +3375,14 @@ export default class BattleScene extends Scene {
             if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); } }
             plant.studioAttacking = false;
             applyStudioHit();
+          });
+        } else if (attackArtwork?.active) {
+          // Single-frame images have no frame animation to play. Give them a
+          // visible, grounded plant-specific attack pose and align damage to impact.
+          if (plant.studioAttacking) continue;
+          plant.studioAttacking = true;
+          this.playStudioStaticPlantAttack(plant, attackArtwork, applyStudioHit, () => {
+            plant.studioAttacking = false;
           });
         } else {
           applyStudioHit();
@@ -3386,7 +3446,8 @@ export default class BattleScene extends Scene {
     if (plant.studioPlant) {
       const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack");
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
-      const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantSprite"));
+      const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
+      const spriteSheet = sprite?.getData?.("studioPlantSpriteSheet") === true;
       const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
       if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
         if (plant.studioThrowing) return;
@@ -3397,7 +3458,7 @@ export default class BattleScene extends Scene {
           plant.studioThrowing = false;
           if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
         });
-      } else if (sprite?.active && (hasStateAttack || this.anims.exists(animationKey))) {
+      } else if (sprite?.active && spriteSheet && (hasStateAttack || this.anims.exists(animationKey))) {
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
         const attackTuning = resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile);
@@ -3440,6 +3501,14 @@ export default class BattleScene extends Scene {
           plant.studioThrowing = false;
           fireTimer?.remove(false);
           fireProjectile();
+        });
+      } else if (sprite?.active) {
+        if (plant.studioThrowing) return;
+        plant.studioThrowing = true;
+        this.playStudioStaticPlantAttack(plant, sprite, () => {
+          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+        }, () => {
+          plant.studioThrowing = false;
         });
       } else this.fireThornProjectile(plant, target);
       return;
