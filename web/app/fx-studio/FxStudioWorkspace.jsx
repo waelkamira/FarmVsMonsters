@@ -68,6 +68,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [token, setToken] = useState("");
   const [assets, setAssets] = useState([]);
+  const [registryAssets, setRegistryAssets] = useState([]);
   const [selectedId, setSelectedId] = useState(initialAssetId);
   const [storage, setStorage] = useState("");
   const [type, setType] = useState("plant");
@@ -89,7 +90,9 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     const response = await fetch("/api/studio/assets", { cache: "no-store", credentials: "same-origin" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "تعذر تحميل مكتبة الشخصيات.");
-    const list = (data.assets || []).filter((asset) => ["plant", "monster"].includes(asset.type));
+    const registry = data.assets || [];
+    const list = registry.filter((asset) => ["plant", "monster"].includes(asset.type));
+    setRegistryAssets(registry);
     setAssets(list);
     setSelectedId((current) => {
       const nextId = preferredId || current;
@@ -231,7 +234,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     try {
       const response = await fetch("/api/studio/session", { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("تعذر إنهاء جلسة Studio.");
-      setAuthenticated(false); setAssets([]); setSelectedId(""); setMessage("تم تسجيل الخروج.");
+      setAuthenticated(false); setAssets([]); setRegistryAssets([]); setSelectedId(""); setMessage("تم تسجيل الخروج.");
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
@@ -298,7 +301,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           <section id="fx-step-4" className="fx-effect-library-step"><div><small>الخطوة 04 · مكتبة التأثيرات</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)} showCharacterPreview/></section>
           <section className="fx-profile-step">
             <div className="fx-editor-instructions"><b>تحرير الإعدادات الخاصة بنوع الأصل</b><p>كل قسم يحفظ الحقول التي يملكها فقط، مع فحص النوع والمراجع والإصدار على الخادم.</p></div>
-            <TypeSpecificAuthoring asset={selected} assets={assets} onSaved={() => refresh(selected.id).catch((error) => setMessage(error.message || "تعذّر تحديث حالة الأصل."))} onRefreshAssets={() => refresh(selected.id)} readOnly={storage === "github" || selected.status === "archived" || !selected.path || (!selected.path.startsWith("/assets/") && !selected.previewUrl?.startsWith("/api/studio/assets?preview="))} />
+            <TypeSpecificAuthoring asset={selected} assets={registryAssets} onSaved={() => refresh(selected.id).catch((error) => setMessage(error.message || "تعذّر تحديث حالة الأصل."))} onRefreshAssets={() => refresh(selected.id)} readOnly={storage === "github" || selected.status === "archived" || !selected.path || (!selected.path.startsWith("/assets/") && !selected.previewUrl?.startsWith("/api/studio/assets?preview="))} />
           </section>
           <section id="fx-step-5" className="fx-publish-panel">
             <div><small>الخطوة 05</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والغبار والدخان من زر «حفظ الآن» في شريط محرر الحركة. أما القذيفة ومكتبة التأثيرات فاحفظ كل قسم من زر الحفظ الموجود داخله. بعد التأكد من اكتمال الحفظ في الأقسام الثلاثة، جهّز الشخصية للاختبار ثم أرسل طلب الاعتماد عند اكتمالها.</p></div>
