@@ -49,9 +49,9 @@ test("P001 package accepts uppercase external ID and keeps canonical lowercase i
 
 test("P001 rig coordinates are converted from source-image to preview-canvas space", () => {
   const result = validatePlantPackage({ manifest, definition, previewBytes, rig, effects }, [existing], projectile);
-  assert.deepEqual(result.pvzRigProfile.sourceCanvas, { width: 512, height: 512 });
-  assert.deepEqual(result.pvzRigProfile.animations.idle.root.pivot, [256, 434]);
-  assert.deepEqual(result.pvzRigProfile.animations.idle.parts[0].c, [261.5, 199.7]);
+  assert.deepEqual(result.pvzRigProfile.sourceImage, { width: 292, height: 370, canvasWidth: 512, canvasHeight: 512, offsetX: 110, offsetY: 71, fit: "native-centered" });
+  assert.deepEqual(result.pvzRigProfile.animations.idle.root.pivot, [146, 363]);
+  assert.deepEqual(result.pvzRigProfile.animations.idle.parts[0].c, [151.5, 128.7]);
   assert.equal(result.pvzRigProfile.animations.idle.parts[0].turns, 1);
   assert.equal(result.pvzRigProfile.animations.attack.parts[0].turns, 3);
   assert.deepEqual(result.pvzEffectsProfile, { version: 1, effects: {} });
