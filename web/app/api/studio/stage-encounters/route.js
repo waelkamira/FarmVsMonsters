@@ -4,22 +4,21 @@ import {readFile} from "node:fs/promises";
 import {readLocalJsonSnapshot,writeLocalJsonAtomically,withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
-import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
+import {getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
 import {validateStageMonsterReferences} from "../../../../game/studio/stageMonsterReferences.mjs";
 import {validateStagePlantReferences} from "../../../../game/studio/stagePlantReferences.mjs";
 import {normalizeStageEncounterConfig,validateStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
+import {readStageEncounterGitHub,writeStageEncounterGitHub} from "../../../../game/studio/stageEncounterGitHubStore.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
-const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
+const githubHeaders=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
 const REGISTRY_PATH="web/game/data/studioAssetRegistry.json";
 const PUBLISHED_MONSTER_CATALOG_PATH="web/public/assets/studio-monster-catalog.json";
 const PUBLISHED_PLANT_CATALOG_PATH="web/public/assets/studio-plant-catalog.json";
 const DEFAULT_CONFIG={"version":1,"stages":{"1":{"monsters":[],"plants":[],"published":false,"monstersConfigured":true,"plantsConfigured":true}}};
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");
-const githubHeaders=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
-const githubUrl=()=> "https://api.github.com/repos/"+(process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters")+"/contents/"+CONFIG_PATH;
 const workingBranch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const releaseBranch=()=>process.env.STUDIO_PUBLISH_BRANCH||"main";
 // Production must never silently fall back to the build's stale local stage config.
@@ -75,12 +74,56 @@ async function readPlantAssets(){
 }
 async function readGithub(branch=workingBranch()){
  const token=process.env.STUDIO_GITHUB_TOKEN;
+ const repository=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
+ return readStageEncounterGitHub({token,repository,branch});
+}
+
+async function readGithubJson(filePath,branch){
+ const token=process.env.STUDIO_GITHUB_TOKEN;
  if(!token)throw new Error("STUDIO_GITHUB_TOKEN is required.");
- const response=await fetch(githubUrl()+"?ref="+encodeURIComponent(branch),{headers:githubHeaders(token),cache:"no-store"});
- if(response.status===404)throw new Error("Stage configuration not found on the Studio source branch.");
- if(!response.ok)throw new Error("GitHub read failed ("+response.status+").");
+ const repository=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
+ const response=await fetch("https://api.github.com/repos/"+repository+"/contents/"+filePath+"?ref="+encodeURIComponent(branch),{headers:githubHeaders(token),cache:"no-store"});
+ if(response.status===404)return null;
+ if(!response.ok)throw new Error("GitHub asset read failed ("+response.status+").");
  const data=await response.json();
- return {config:normalizeConfig(JSON.parse(Buffer.from(data.content||"","base64").toString("utf8"))),sha:data.sha};
+ return JSON.parse(Buffer.from(data.content||"","base64").toString("utf8"));
+}
+async function readGithubMonsterAssets(){
+ const branch=workingBranch();
+ const [catalog,registry]=await Promise.all([
+  readGithubJson(PUBLISHED_MONSTER_CATALOG_PATH,branch),
+  readGithubJson(REGISTRY_PATH,branch)
+ ]);
+ const assets=new Map();
+ for(const asset of Array.isArray(catalog?.monsters)?catalog.monsters:[]){
+  if(typeof asset?.id==="string"&&asset.id.trim())assets.set(asset.id.trim().toLowerCase(),{...asset,type:"monster",status:"published"});
+ }
+ for(const asset of Array.isArray(registry?.assets)?registry.assets:[]){
+  if(asset?.type==="monster"&&typeof asset.id==="string"&&asset.id.trim())assets.set(asset.id.trim().toLowerCase(),asset);
+ }
+ return [...assets.values()];
+}
+async function readGithubPlantAssets(){
+ const branch=workingBranch();
+ const [catalog,registry]=await Promise.all([
+  readGithubJson(PUBLISHED_PLANT_CATALOG_PATH,branch),
+  readGithubJson(REGISTRY_PATH,branch)
+ ]);
+ const assets=new Map();
+ for(const asset of Array.isArray(catalog?.plants)?catalog.plants:[]){
+  if(typeof asset?.id==="string"&&asset.id.trim())assets.set(asset.id.trim().toLowerCase(),{...asset,type:"plant",status:"published"});
+ }
+ for(const asset of Array.isArray(registry?.assets)?registry.assets:[]){
+  if(asset?.type==="plant"&&typeof asset.id==="string"&&asset.id.trim())assets.set(asset.id.trim().toLowerCase(),asset);
+ }
+ return [...assets.values()];
+}
+
+async function writeGithub(config,expectedSha){
+ const token=process.env.STUDIO_GITHUB_TOKEN;
+ const branch=workingBranch();
+ const repository=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
+ return writeStageEncounterGitHub({token,repository,branch,expectedSha,config});
 }
 export async function GET(req){
  try{
@@ -116,46 +159,58 @@ export async function GET(req){
 }
 export async function PATCH(req){
   if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
-  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات المراحل متاح في بيئة التطوير المحلية فقط؛ لا يكتب خادم الإنتاج إلى فروع Git."},{status:403});
+  const driver=getStorageDriver();
+  if(driver!=="local"&&driver!=="github")return NextResponse.json({error:"Storage driver is not supported.",code:"STORAGE_DRIVER_INVALID"},{status:500});
+ let body;
+ try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings.",code:"INVALID_STAGE_CONFIG"},{status:400});}
+ if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings.",code:"INVALID_STAGE_CONFIG"},{status:400});
+ if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ.",code:"STAGE_SHA_REQUIRED"},{status:409});
+ if(!Object.prototype.hasOwnProperty.call(body,"config"))return NextResponse.json({error:"Stage configuration is required.",code:"INVALID_STAGE_CONFIG"},{status:400});
+ let config;
+ try{config=validateStageEncounterConfig(body.config);}catch(error){
+  return NextResponse.json({error:error instanceof TypeError?"Invalid stage configuration.":"Stage configuration could not be validated.",code:"INVALID_STAGE_CONFIG"},{status:400});
+ }
+ if(driver==="github"){
   try{
-   return await withLocalStudioStateLock(async()=>{
-    let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings."},{status:400});}
-    if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings."},{status:400});
-    if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ."},{status:409});
-    if(!Object.prototype.hasOwnProperty.call(body,"config"))return NextResponse.json({error:"Stage configuration is required.",code:"INVALID_STAGE_CONFIG"},{status:400});
-    let config;
-    try{config=validateStageEncounterConfig(body.config);}catch(error){
-     return NextResponse.json({error:error instanceof TypeError?"Invalid stage configuration.":"Stage configuration could not be validated.",code:"INVALID_STAGE_CONFIG"},{status:400});
-    }
-    try{
-     const driver=getStorageDriver();
-     const current=await readLocalSnapshot();
-     if(body.sha!==current.sha)return NextResponse.json({error:"تغيرت إعدادات المرحلة منذ تحميل الصفحة. أعد تحميل الإعدادات قبل الحفظ."},{status:409});
-     const [invalidReferences,invalidPlantReferences]=await Promise.all([
-      validateStageMonsterReferences(config,await readMonsterAssets()),
-      validateStagePlantReferences(config,await readPlantAssets())
-     ]);
-     if(invalidReferences.length||invalidPlantReferences.length){
-      const monsterDetails=invalidReferences.map(item=>"المرحلة "+item.stageId+"، الموجة "+item.wave+": "+item.id);
-      const plantDetails=invalidPlantReferences.map(item=>"المرحلة "+item.stageId+": "+item.id);
-      const details=[...monsterDetails,...plantDetails].join("؛ ");
-      return NextResponse.json({error:"لا يمكن حفظ إعدادات المراحل لأنها تشير إلى أصول غير موجودة أو مؤرشفة: "+details,invalidReferences,invalidPlantReferences},{status:409});
-     }
-     const savedSha=await writeLocal(config,body.sha);
-     const verified=await readLocalSnapshot();
-     if(verified.sha!==savedSha){
-      return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة."},{status:409});
-     }
-     return NextResponse.json({success:true,published:false,config:verified.config,storage:driver,sha:verified.sha,sourceBranch:"local",syncStates:["Local changes","Not committed","Not synced"]});
-    }catch(error){
-     if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"The stage settings changed while saving. Reload them and try again.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
-     console.error("[stage-encounters] Failed to save stage settings.",error);
-     return NextResponse.json({error:"Could not save stage settings.",code:"STAGE_SAVE_FAILED"},{status:500});
-    }
-   });
+   const [invalidReferences,invalidPlantReferences]=await Promise.all([
+    validateStageMonsterReferences(config,await readGithubMonsterAssets()),
+    validateStagePlantReferences(config,await readGithubPlantAssets())
+   ]);
+   if(invalidReferences.length||invalidPlantReferences.length){
+    return NextResponse.json({error:"Stage configuration references missing or archived assets.",invalidReferences,invalidPlantReferences,code:"INVALID_STAGE_REFERENCES"},{status:409});
+   }
+   const saved=await writeGithub(config,body.sha);
+   const verified=await readGithub(workingBranch());
+   if(saved.sha!==verified.sha)return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+   return NextResponse.json({success:true,published:false,config:verified.config,storage:"github",sha:verified.sha,sourceBranch:workingBranch(),syncStates:["Synced to Studio source branch","Pending production publication"],commitSha:saved.commitSha});
   }catch(error){
    if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"The stage settings changed while saving. Reload them and try again.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
-   console.error("[stage-encounters] Failed to acquire the Studio local-state lock.",error);
-   return NextResponse.json({error:"Could not save stage settings.",code:"STAGE_SAVE_FAILED"},{status:500});
+   console.error("[stage-encounters] Failed to synchronize stage settings.",error);
+   return NextResponse.json({error:"Could not synchronize stage settings to the Studio source branch.",code:"STAGE_SYNC_FAILED"},{status:502});
   }
+ }
+ try{
+  return await withLocalStudioStateLock(async()=>{
+   const current=await readLocalSnapshot();
+   if(body.sha!==current.sha)return NextResponse.json({error:"تغيرت إعدادات المرحلة منذ تحميل الصفحة. أعد تحميل الإعدادات قبل الحفظ.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+   const [invalidReferences,invalidPlantReferences]=await Promise.all([
+    validateStageMonsterReferences(config,await readMonsterAssets()),
+    validateStagePlantReferences(config,await readPlantAssets())
+   ]);
+   if(invalidReferences.length||invalidPlantReferences.length){
+    const monsterDetails=invalidReferences.map(item=>"المرحلة "+item.stageId+"، الموجة "+item.wave+": "+item.id);
+    const plantDetails=invalidPlantReferences.map(item=>"المرحلة "+item.stageId+": "+item.id);
+    const details=[...monsterDetails,...plantDetails].join("؛ ");
+    return NextResponse.json({error:"لا يمكن حفظ إعدادات المراحل لأنها تشير إلى أصول غير موجودة أو مؤرشفة: "+details,invalidReferences,invalidPlantReferences,code:"INVALID_STAGE_REFERENCES"},{status:409});
+   }
+   const savedSha=await writeLocal(config,body.sha);
+   const verified=await readLocalSnapshot();
+   if(verified.sha!==savedSha)return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+   return NextResponse.json({success:true,published:false,config:verified.config,storage:"local",sha:verified.sha,sourceBranch:"local",syncStates:["Saved locally","Not committed","Not synced"]});
+  });
+ }catch(error){
+  if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"The stage settings changed while saving. Reload them and try again.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+  console.error("[stage-encounters] Failed to save stage settings.",error);
+  return NextResponse.json({error:"Could not save stage settings.",code:"STAGE_SAVE_FAILED"},{status:500});
+ }
  }
