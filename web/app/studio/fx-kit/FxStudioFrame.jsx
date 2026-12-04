@@ -25,23 +25,29 @@ export default function FxStudioFrame({ assetId = "" }) {
   const loadAssetRef = useRef(null);
   const [message, setMessage] = useState("جارٍ تجهيز محرر FX Studio…");
   const [saveState, setSaveState] = useState("idle");
+  const [revisionConflict, setRevisionConflict] = useState(false);
   const flushSaveRef = useRef(null);
 
   useEffect(() => {
     let active = true;
     let assetLoadStarted = false;
     const frame = frameRef.current;
+    let currentRevision = 0;
     // Every registry write (profile autosave AND facing direction) goes through ONE serial executor, so two
     // quick edits can never overlap and trigger a 409 from the commit-based storage.
     const enqueue = createSerialExecutor();
     const queue = createSaveQueue({
       delayMs: 700,
-      send: (profile, options) => enqueue(() => patchAsset({ id: assetId, operation: "set-fx-profile", profile }, options)),
+      send: (profile, options) => enqueue(async () => {
+        const result = await patchAsset({ id: assetId, operation: "set-fx-profile", profile, expectedRevision: currentRevision }, options);
+        currentRevision = result.asset?.revision || currentRevision;
+        return result;
+      }),
       onStatus: (status, error) => {
         if (!active) return;
         if (status === "pending" || status === "saving") setSaveState("pending");
-        else if (status === "saved") setSaveState("saved");
-        else if (status === "error") { setSaveState("error"); setMessage((error && error.message) || "تعذر حفظ إعدادات FX."); }
+        else if (status === "saved") { setSaveState("saved"); setRevisionConflict(false); }
+        else if (status === "error") { setSaveState("error"); setRevisionConflict(error?.status === 409); setMessage((error && error.message) || "تعذر حفظ إعدادات FX."); }
       }
     });
     flushSaveRef.current = async () => { if (!queue.hasUnsaved) { setSaveState("saved"); return; } await queue.flush(); };
@@ -58,10 +64,11 @@ export default function FxStudioFrame({ assetId = "" }) {
       }
       if (data.type === "FVM_FX_FACING_CHANGE" && assetId && data.id === assetId && typeof data.flipX === "boolean") {
         try {
-          await enqueue(() => patchAsset({ id: assetId, operation: "set-facing-direction", flipX: data.flipX }));
-          if (active) { setSaveState("saved"); setMessage(data.flipX ? "تم حفظ اتجاه الشخصية نحو اليسار." : "تم حفظ اتجاه الشخصية نحو اليمين."); }
+          const result = await enqueue(() => patchAsset({ id: assetId, operation: "set-facing-direction", flipX: data.flipX, expectedRevision: currentRevision }));
+          currentRevision = result.asset?.revision || currentRevision;
+          if (active) { setSaveState("saved"); setRevisionConflict(false); setMessage(data.flipX ? "تم حفظ اتجاه الشخصية نحو اليسار." : "تم حفظ اتجاه الشخصية نحو اليمين."); }
         } catch (error) {
-          if (active) { setSaveState("error"); setMessage(error.message || "تعذر حفظ اتجاه الشخصية."); }
+          if (active) { setSaveState("error"); setRevisionConflict(error.status === 409); setMessage(error.message || "تعذر حفظ اتجاه الشخصية."); }
         }
         return;
       }
@@ -87,6 +94,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (!response.ok) throw new Error(registry.error || "تعذر قراءة مكتبة Studio.");
         const asset = (registry.assets || []).find((item) => item.id === assetId);
         if (!asset) throw new Error("الأصل المحدد غير موجود في مكتبة Studio.");
+        currentRevision = asset.revision || 1;
         if (!asset.path || !["plant", "monster"].includes(asset.type)) throw new Error("اختر أصلاً مصوراً من نوع نبات أو وحش.");
         const imageResponse = await fetch(asset.previewUrl || asset.path, { credentials: "same-origin" });
         if (!imageResponse.ok) throw new Error("تعذر تحميل صورة الأصل.");
@@ -196,6 +204,7 @@ export default function FxStudioFrame({ assetId = "" }) {
   return <section className="fx-studio-frame-shell" dir="rtl">
     <div className="fx-studio-frame-status">
       <p>{message}</p>
+      {revisionConflict && <button type="button" onClick={() => { if (window.confirm("إعادة تحميل الأصل من المكتبة؟ ستُفقد التعديلات المحلية غير المحفوظة.")) window.location.reload(); }}>إعادة تحميل أحدث إصدار</button>}
       {assetId && <div className="fx-frame-save-controls"><span data-state={saveState}>{saveState === "saved" ? "✓ تم الحفظ في المسودة" : saveState === "pending" ? "جارٍ حفظ التعديلات…" : saveState === "error" ? "تعذر الحفظ — راجع الرسالة" : "الحفظ التلقائي مفعّل"}</span><button type="button" className="fx-frame-save-button" onClick={async () => { const flush = flushSaveRef.current; if (!flush) return; await flush(); }}>حفظ الآن</button></div>}
     </div>
     <iframe ref={frameRef} className="fx-studio-workspace-frame" src="/fx-kit/fx_studio.html" title="FX Studio الأصلي لتحرير الحركة والمؤثرات" loading="eager" onLoad={() => frameRef.current?.contentWindow?.postMessage({ type: "FVM_FX_STUDIO_PING" }, window.location.origin)} allow="clipboard-read; clipboard-write" />

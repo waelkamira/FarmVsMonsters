@@ -5,6 +5,7 @@ import Link from "next/link";
 import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
 import EffectPicker from "../studio/EffectPicker.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
+import TypeSpecificAuthoring from "./TypeSpecificAuthoring.jsx";
 import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
 
@@ -67,9 +68,11 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [token, setToken] = useState("");
   const [assets, setAssets] = useState([]);
+  const [registryAssets, setRegistryAssets] = useState([]);
   const [selectedId, setSelectedId] = useState(initialAssetId);
   const [storage, setStorage] = useState("");
   const [type, setType] = useState("plant");
+  const [assetFilter, setAssetFilter] = useState("all");
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [file, setFile] = useState(null);
@@ -87,7 +90,9 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     const response = await fetch("/api/studio/assets", { cache: "no-store", credentials: "same-origin" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "تعذر تحميل مكتبة الشخصيات.");
-    const list = (data.assets || []).filter((asset) => ["plant", "monster"].includes(asset.type));
+    const registry = data.assets || [];
+    const list = registry.filter((asset) => ["plant", "monster"].includes(asset.type));
+    setRegistryAssets(registry);
     setAssets(list);
     setSelectedId((current) => {
       const nextId = preferredId || current;
@@ -153,6 +158,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   }
 
   const selected = useMemo(() => assets.find((asset) => asset.id === selectedId) || null, [assets, selectedId]);
+  const visibleAssets = useMemo(() => assets.filter((asset) => assetFilter === "all" || asset.type === assetFilter), [assets, assetFilter]);
 
   async function connect(event) {
     event.preventDefault();
@@ -228,7 +234,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     try {
       const response = await fetch("/api/studio/session", { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("تعذر إنهاء جلسة Studio.");
-      setAuthenticated(false); setAssets([]); setSelectedId(""); setMessage("تم تسجيل الخروج.");
+      setAuthenticated(false); setAssets([]); setRegistryAssets([]); setSelectedId(""); setMessage("تم تسجيل الخروج.");
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
@@ -268,12 +274,13 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
         </section>
 
         <section className="fx-panel">
-          <div className="fx-panel-heading"><div><small>STEP 02</small><h2>شخصياتي</h2></div><span>{assets.length} شخصية</span></div>
+          <div className="fx-panel-heading"><div><small>STEP 02</small><h2>شخصياتي</h2></div><span>{visibleAssets.length} شخصية</span></div>
+          <label className="fx-asset-filter">تصفية حسب النوع<select value={assetFilter} onChange={(event) => setAssetFilter(event.target.value)}><option value="all">النباتات والوحوش</option><option value="plant">النباتات</option><option value="monster">الوحوش</option></select></label>
           <div className="fx-asset-list">
-            {assets.length === 0 && <p className="fx-empty">لا توجد شخصيات بعد. ارفع أول شخصية من القسم أعلاه.</p>}
-            {assets.map((asset) => <button type="button" key={asset.id} className={"fx-asset-item" + (asset.id === selectedId ? " is-active" : "")} onClick={() => setSelectedId(asset.id)}>
+            {visibleAssets.length === 0 && <p className="fx-empty">{assets.length ? "لا توجد نتائج لهذا النوع." : "لا توجد شخصيات بعد. ارفع أول شخصية من القسم أعلاه."}</p>}
+            {visibleAssets.map((asset) => <button type="button" key={asset.id} className={"fx-asset-item" + (asset.id === selectedId ? " is-active" : "")} onClick={() => { setSelectedId(asset.id); setMessage(""); }}>
               <span className="fx-asset-thumb"><CharacterThumb asset={asset} /></span>
-              <span className="fx-asset-meta"><b>{asset.name || asset.id}</b><small>{typeNames[asset.type]} · {statusNames[asset.status] || asset.status}</small></span><span className="fx-asset-arrow">←</span>
+              <span className="fx-asset-meta"><b>{asset.name || asset.id}</b><small>{typeNames[asset.type]} · {statusNames[asset.status] || asset.status} · r{asset.revision || 1}</small><small>{asset.id}</small></span><span className="fx-asset-arrow">←</span>
             </button>)}
           </div>
         </section>
@@ -281,16 +288,21 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
 
       <section className="fx-editor-column">
         {selected ? <>
+          {(!selected.path || (!selected.path.startsWith("/assets/") && !selected.previewUrl?.startsWith("/api/studio/assets?preview="))) && <p className="fx-help fx-warning" role="alert">ملف هذا الأصل مفقود أو مساره غير متوافق؛ وضع التحرير والحفظ معطّل لحماية بياناته.</p>}
           <div className="fx-selected-character">
-            <div><small>CHARACTER WORKSPACE</small><h2>{selected.name || selected.id}</h2><p>{typeNames[selected.type]} · {selected.id} · {selected.frameCount || 1} إطار</p></div>
+            <div><small>CHARACTER WORKSPACE</small><h2>{selected.name || selected.id}</h2><p>{typeNames[selected.type]} · {selected.id} · {statusNames[selected.status] || selected.status} · revision {selected.revision || 1}</p></div>
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
-            {selected.singleImageProfile?.mode==="single-image"?<span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span>:<Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>}
+            {selected.cutoutRigProfile ? <span className="fx-single-image-badge">Cutout Rig · حركات مراجعة منفصلة</span> : selected.singleImageProfile?.mode==="single-image" ? <span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span> : <Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>}
           </div>
           <section id="fx-step-2" className="fx-motion-step"><div className="fx-editor-instructions"><b>الخطوة 02 · الحركة والمعاينة</b><p>ابدأ باختيار الإطارات وترتيب دورة المشي، ثم اضبط السرعة والاتجاه والغبار والدخان ونقاط الهجوم. اختبر الوقوف والمشي والهجوم والإصابة والموت قبل الانتقال للخطوة التالية.</p></div>
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
           </section>
           <section id="fx-step-3" className="fx-projectile-step"><div className="fx-editor-instructions"><b>الخطوة 03 · القذيفة</b><p>اربط صورة القذيفة بالشخصية واضبط نقطة خروجها وحجمها واتجاهها، ثم احفظ إعداداتها.</p></div><FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/></section>
           <section id="fx-step-4" className="fx-effect-library-step"><div><small>الخطوة 04 · مكتبة التأثيرات</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)} showCharacterPreview/></section>
+          <section className="fx-profile-step">
+            <div className="fx-editor-instructions"><b>تحرير الإعدادات الخاصة بنوع الأصل</b><p>كل قسم يحفظ الحقول التي يملكها فقط، مع فحص النوع والمراجع والإصدار على الخادم.</p></div>
+            <TypeSpecificAuthoring asset={selected} assets={registryAssets} onSaved={() => refresh(selected.id).catch((error) => setMessage(error.message || "تعذّر تحديث حالة الأصل."))} onRefreshAssets={() => refresh(selected.id)} readOnly={storage === "github" || selected.status === "archived" || !selected.path || (!selected.path.startsWith("/assets/") && !selected.previewUrl?.startsWith("/api/studio/assets?preview="))} />
+          </section>
           <section id="fx-step-5" className="fx-publish-panel">
             <div><small>الخطوة 05</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والغبار والدخان من زر «حفظ الآن» في شريط محرر الحركة. أما القذيفة ومكتبة التأثيرات فاحفظ كل قسم من زر الحفظ الموجود داخله. بعد التأكد من اكتمال الحفظ في الأقسام الثلاثة، جهّز الشخصية للاختبار ثم أرسل طلب الاعتماد عند اكتمالها.</p></div>
             <div className="fx-publish-actions">

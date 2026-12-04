@@ -251,7 +251,7 @@ test("main Studio edit screen exposes plant and monster animation-state upload b
 test("Studio uploads multiple named character states in one atomic character revision", () => {
   const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
   const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
-  assert.match(panel, /multiple disabled=\{!!busy\}/);
+  assert.match(panel, /multiple disabled=\{readOnly\|\|!!busy\}/);
   assert.match(panel, /uploadBatch\(files\)/);
   assert.match(panel, /batchStates/);
   assert.match(panel, /form\.append\("file:"\+item\.state\.id/);

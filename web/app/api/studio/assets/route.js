@@ -40,6 +40,7 @@ import {withFileRollback,withFileTransaction} from "../../../../game/studio/file
 import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/studio/deletionPlanToken.mjs";
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
+import {updateStudioAuthoringProfile} from "../../../../game/studio/authoringProfiles.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -683,11 +684,12 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
- if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX));
- if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile));
- if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
+ if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
+ if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
+ if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
+ if(operation==="set-authoring-profile")return withLocalRegistryLock(()=>setAssetAuthoringProfile(id,body.profileType,body.profile,body.expectedRevision));
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","begin-test-session","record-test-scenario","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
@@ -1033,7 +1035,7 @@ async function setAssetEffects(id,requested){
 
 
 // Persist the character's horizontal facing direction as part of its Studio revision.
-async function setAssetFacingDirection(id,requested){
+async function setAssetFacingDirection(id,requested,expectedRevision){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ اتجاه الشخصية متاح من بيئة التطوير المحلية فقط؛ احفظه محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id)||typeof requested!=="boolean")return NextResponse.json({error:"اتجاه الشخصية أو معرّف الأصل غير صالح."},{status:400});
  try{
@@ -1041,6 +1043,7 @@ async function setAssetFacingDirection(id,requested){
   const index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
+  if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest revision before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
   if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
   if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
@@ -1092,7 +1095,7 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
  };
 }
 
-async function setAssetFxProfile(id,requested,requestedEffects=null){
+async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevision){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"ملف إعدادات FX غير صالح."},{status:400});
@@ -1118,6 +1121,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null){
   const index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
+  if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest revision before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
   if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
   if(requested.projectileAttachment!=null){
    const attachment=requested.projectileAttachment;
@@ -1130,6 +1134,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null){
    if(!Array.isArray(attachment.effects)||attachment.effects.length>4||attachment.effects.some(effectId=>typeof effectId!=="string"||!getEffect(effectId)))return NextResponse.json({error:"تحتوي القذيفة على تأثيرات غير معروفة أو تتجاوز الحد المسموح."},{status:400});
    if(!Number.isFinite(attachment.scale)||attachment.scale<0.1||attachment.scale>4)return NextResponse.json({error:"حجم القذيفة خارج النطاق المسموح."},{status:400});
   }
+
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
   if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
@@ -1139,4 +1144,27 @@ async function setAssetFxProfile(id,requested,requestedEffects=null){
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات FX Studio."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
+async function setAssetAuthoringProfile(id,profileType,profile,expectedRevision){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"Editing Studio asset profiles is available from the local development environment only."},{status:403});
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"Studio asset not found."},{status:404});
+  const asset=registry.assets[index];
+  if(!Number.isInteger(Number(expectedRevision))||Number(expectedRevision)!==Number(asset.revision||1)){
+   return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest remote state before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
+  }
+  if(asset.status==="archived")return NextResponse.json({error:"Archived assets must be restored before editing.",code:"STUDIO_ASSET_ARCHIVED"},{status:409});
+  const sounds=new Set((soundAssets.assets||[]).map(item=>item.key));
+  const fields=updateStudioAuthoringProfile(asset,profileType,profile,registry.assets,sounds);
+  const now=new Date().toISOString();
+  let updated=createStudioAssetRevision(asset,{...asset,...fields,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,snapshot.sha);
+  return NextResponse.json({success:true,operation:"set-authoring-profile",asset:updated,storage:"local",message:"تم حفظ إعدادات الشخصية في إصدار جديد من المسودة."});
+ }catch(error){
+  return NextResponse.json({error:error.message||"Unable to save the authoring profile.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:400});
+ }
 }
