@@ -17,7 +17,7 @@ export function normalizePvzRigPackage({ definition, rig, effects }) {
   if (rig == null) return { pvzRigProfile: null, pvzEffectsProfile: null };
   if (!isRecord(rig) || rig.version !== 1 || rig.rigType !== "cutout-procedural" ||
       !isRecord(rig.source) || !isRecord(rig.root) || !isRecord(rig.root.pivot) ||
-      !Array.isArray(rig.parts) || rig.parts.length < 1 || rig.parts.length > 64) {
+      !Array.isArray(rig.parts) || rig.parts.length > 64) {
     throw new TypeError("Unsupported PVZ cutout rig format.");
   }
   const source = definition?.sourceImage;
@@ -32,8 +32,9 @@ export function normalizePvzRigPackage({ definition, rig, effects }) {
   if (offsetX + source.width > canvasWidth || offsetY + source.height > canvasHeight) {
     throw new TypeError("PVZ source image exceeds its preview canvas.");
   }
-  if (!isRecord(rig.anchors) || Object.keys(rig.anchors).length > 32) throw new TypeError("Invalid PVZ rig anchors.");
-  for (const [id, point] of Object.entries(rig.anchors)) {
+  const anchors = isRecord(rig.anchors) ? rig.anchors : {};
+  if (Object.keys(anchors).length > 32) throw new TypeError("Invalid PVZ rig anchors.");
+  for (const [id, point] of Object.entries(anchors)) {
     if (!/^[a-z0-9-]{1,48}$/.test(id) || !isRecord(point)) throw new TypeError("Invalid PVZ rig anchor.");
     finite(point.x, "anchor x", 0, source.width);
     finite(point.y, "anchor y", 0, source.height);
@@ -57,7 +58,7 @@ export function normalizePvzRigPackage({ definition, rig, effects }) {
         fit: String(source.fit || "native-centered")
       },
       rig,
-      anchors: rig.anchors,
+      anchors,
       animations: { idle, ...(attack ? { attack } : {}) }
     },
     pvzEffectsProfile: { version: 1, effects: effectData.effects }
