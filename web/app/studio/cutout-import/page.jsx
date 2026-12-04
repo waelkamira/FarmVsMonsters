@@ -50,7 +50,7 @@ export default function CutoutPackageImportPage() {
   }
 
   return <main className="cutout-import-shell" dir="rtl">
-    <header><div><small>FARM VS MONSTERS · CUTOUT PACKAGE PIPELINE</small><h1>استيراد حزم الوحوش</h1><p>استيراد حزمة Claude إلى سجل الاستديو مع الحفاظ على rig والبيانات الأصلية.</p></div><nav><Link href="/studio/single-image">نظام الصورة الواحدة ↗</Link><Link href="/studio">الاستديو الرئيسي ↗</Link></nav></header>
+    <header><div><small>FARM VS MONSTERS · CUTOUT PACKAGE PIPELINE</small><h1>استيراد حزم الوحوش</h1><p>استيراد حزمة Claude إلى سجل الاستديو مع الحفاظ على rig والبيانات الأصلية.</p></div><nav><Link href="/studio/plant-package-import">استيراد حزم النباتات ↗</Link><Link href="/studio/single-image">نظام الصورة الواحدة ↗</Link><Link href="/studio">الاستديو الرئيسي ↗</Link></nav></header>
     <section className="cutout-import-card">
       <h2>حزمة الوحش ZIP</h2>
       <p>يدعم المستورد حالياً حزمة الوحش ذات الملفات الخمسة: manifest.json وpreview.png وmonster-def.json وpvz-rig.json وpvz-effects.json.</p>
