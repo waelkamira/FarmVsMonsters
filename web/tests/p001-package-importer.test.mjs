@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validatePlantPackage } from "../game/studio/plantPackageImporter.mjs";
+
+const previewBytes = new Uint8Array(32);
+const manifest = {
+  packageVersion: 1, schemaVersion: 1, assetType: "plant", assetId: "P001",
+  files: { preview: "preview.png", definition: "plant-def.json", rig: "pvz-rig.json", effects: "pvz-effects.json" }
+};
+const definition = {
+  schemaVersion: 1, assetType: "plant", externalId: "P001", name: "Lightning Tree",
+  sourceImage: { file: "preview.png", width: 292, height: 370, canvasWidth: 512, canvasHeight: 512, fit: "native-centered", offsetX: 110, offsetY: 71 },
+  rig: "pvz-rig.json", effects: "pvz-effects.json",
+  animations: { idle: "rig", attack: "needs-review", hit: "needs-review", death: "needs-review" }
+};
+const rig = {
+  version: 1, rigType: "cutout-procedural",
+  source: { width: 292, height: 370, coordinateSpace: "original-image-pixels", facing: "right" },
+  pad: 8, root: { pivot: { x: 146, y: 363 } },
+  anchors: { origin: { x: 146, y: 363 }, weapon: { x: 151.5, y: 128.7 }, impact: { x: 290, y: 128.7 } },
+  parts: [{ id: "orb", type: "wheel", parent: "root", center: { x: 151.5, y: 128.7 }, geometry: { radiusX: 42, radiusY: 42, tilt: 0, rotationDirection: 1 } }],
+  animations: {
+    idle: { loop: true, durationMs: 4000, tracks: [{ target: "orb", property: "turnsPerCycle", curve: { fn: "const", value: 1 } }] },
+    attack: { loop: false, durationMs: 900, tracks: [{ target: "orb", property: "turnsPerCycle", curve: { fn: "const", value: 3 } }] }
+  }
+};
+const effects = { version: 1, effects: {} };
+const projectile = {
+  id: "p001-orb-projectile", path: "/assets/projectiles/plants/p001-orb-projectile-deadbeef.png",
+  filename: "p001-orb-projectile.png", managed: false, frameCount: 8, rows: 2, columns: 4
+};
+const existing = {
+  id: "p001", type: "plant", name: "الشجرة الصاعقة",
+  combat: { mode: "melee", hp: 150, damage: 30, energyCost: 60, cooldownMs: 1800, range: 500, sizePercent: 200 }
+};
+
+test("P001 package accepts uppercase external ID and keeps canonical lowercase identity", () => {
+  const result = validatePlantPackage({ manifest, definition, previewBytes, rig, effects, projectileBytes: previewBytes }, [existing], projectile);
+  assert.equal(result.id, "p001");
+  assert.equal(result.combat.mode, "projectile");
+  assert.equal(result.combat.projectile.id, "p001-orb-projectile");
+  assert.equal(result.combat.projectile.frameCount, 8);
+  assert.equal(result.combat.projectile.rows, 2);
+  assert.equal(result.combat.projectile.columns, 4);
+  assert.equal(result.combat.damage, 30);
+  assert.equal(result.combat.hp, 150);
+  assert.equal(result.combat.sizePercent, 200);
+});
+
+test("P001 rig coordinates are converted from source-image to preview-canvas space", () => {
+  const result = validatePlantPackage({ manifest, definition, previewBytes, rig, effects }, [existing], projectile);
+  assert.deepEqual(result.pvzRigProfile.sourceCanvas, { width: 512, height: 512 });
+  assert.deepEqual(result.pvzRigProfile.animations.idle.root.pivot, [256, 434]);
+  assert.deepEqual(result.pvzRigProfile.animations.idle.parts[0].c, [261.5, 199.7]);
+  assert.equal(result.pvzRigProfile.animations.idle.parts[0].turns, 1);
+  assert.equal(result.pvzRigProfile.animations.attack.parts[0].turns, 3);
+  assert.deepEqual(result.pvzEffectsProfile, { version: 1, effects: {} });
+});
+
+test("P001 package rejects a rig whose source dimensions do not match plant-def", () => {
+  assert.throws(() => validatePlantPackage({
+    manifest, definition, previewBytes, rig: { ...rig, source: { ...rig.source, width: 300 } }, effects
+  }, [existing], projectile), /source dimensions/);
+});
+
+test("P001 package rejects unsupported executable rig tracks", () => {
+  const unsafe = { ...rig, animations: { ...rig.animations, idle: { ...rig.animations.idle, tracks: [{ target: "orb", property: "script", curve: { fn: "eval", value: "x" } }] } } };
+  assert.throws(() => validatePlantPackage({ manifest, definition, previewBytes, rig: unsafe, effects }, [existing], projectile), /Unsupported PVZ rig animation track/);
+});
