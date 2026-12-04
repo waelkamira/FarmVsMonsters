@@ -244,7 +244,7 @@ The Node.js test suite in `web/tests/phase-one-rules.test.mjs` covers:
 - Pause, game-over, and retry guard contracts.
 - Alignment between the game rules, player guide, and this roadmap.
 
-Run from `web/` with `npm test`. GitHub Actions is configured to run the suite, lint, and the production build. The current GitHub-hosted workflow attempts are failing before a runner starts (no steps or logs are exposed), so CI is not yet a passing verification signal. The extracted pure rules module has separately passed a local Node.js 22 test run; the complete repository suite and production build still require a functioning runner.
+Run from `web/` with `npm test`. GitHub Actions is configured to run the suite, lint, and the production build. Verification update (2026-12-04): the GitHub Actions `Web quality gate` run #4394 (run ID `47031566540`) completed successfully on commit `c8d19ff8814e39f248d39cd666a9073bddb3a29f`. Its `validate` job passed, including the workflow steps for `npm ci`, `npm test`, `npm run lint`, and `npm run build`. The branch currently points to documentation-only commit `cba854d6ce225a5ca34e9547be3f1f70b942c426`, whose push did not create a separate run; the successful code-validation run is on its immediate parent. This confirms CI for the audio-resume change, but does not replace the required real-browser playthroughs or manual audio verification.
 
 
 
