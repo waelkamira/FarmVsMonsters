@@ -3124,9 +3124,11 @@ export default class BattleScene extends Scene {
         const frame = this.textures.getFrame(textureKey, sheet ? "0" : undefined);
         const width = Math.min(height * (frame.realWidth / frame.realHeight), 100 * perspective * sizeFactor);
         const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
+        // Anchor every plant artwork at its planting point so attack recoil,
+        // squash/stretch, and rotation never make the roots slide off the cell.
         const artwork = sheet
-          ? this.add.sprite(0, -height / 2 + 2, textureKey, idleFrame).setDisplaySize(width, height)
-          : this.add.image(0, -height / 2 + 2, textureKey).setDisplaySize(width, height);
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, height)
+          : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, height);
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
         artwork.setData("studioPlantSpriteSheet", sheet);
