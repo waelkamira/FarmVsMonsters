@@ -3,9 +3,22 @@ import { inflateRawSync } from "node:zlib";
 const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 const REQUIRED = new Set(["manifest.json", "preview.png", "plant-def.json"]);
+const OPTIONAL = new Set(["pvz-rig.json", "pvz-effects.json", "P001-orb-projectile.png", "electric-tree-fx.js", "parts-overview.png", "REPORT.md"]);
 
 function readU16(bytes, offset) { return bytes.readUInt16LE(offset); }
 function readU32(bytes, offset) { return bytes.readUInt32LE(offset); }
+
+function parseJson(output, name) {
+  try { return JSON.parse(output.get(name).toString("utf8")); }
+  catch { throw new TypeError(name + " لا يحتوي JSON صالحاً بترميز UTF-8."); }
+}
+
+function validatePng(bytes, name, width, height) {
+  if (!bytes || bytes.length < 26 || bytes.toString("hex", 0, 8) !== "89504e470d0a1a0a" ||
+      bytes.readUInt32BE(16) !== width || bytes.readUInt32BE(20) !== height || ![4, 6].includes(bytes[25])) {
+    throw new TypeError(name + " يجب أن تكون PNG شفافة بمقاس " + width + "×" + height + ".");
+  }
+}
 
 export function extractPlantPackageZip(input) {
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input);
@@ -32,8 +45,8 @@ export function extractPlantPackageZip(input) {
     cursor += 46 + nameLength + extraLength + commentLength;
     if (!name || name.startsWith("/") || name.split("/").includes("..") || name.includes("\0")) throw new TypeError("مسار ملف غير آمن داخل ZIP.");
     if (name.endsWith("/")) continue;
-    const clean = name.replace(/^[^/]+\//, "");
-    if (!REQUIRED.has(clean) || output.has(clean)) throw new TypeError("ملف غير متوقع أو مكرر داخل الحزمة: " + name);
+    const clean = name.replace(/^[^/]+\\//, "");
+    if ((!REQUIRED.has(clean) && !OPTIONAL.has(clean)) || output.has(clean)) throw new TypeError("ملف غير متوقع أو مكرر داخل الحزمة: " + name);
     if ((flags & 1) !== 0 || ![0, 8].includes(method)) throw new TypeError("ضغط ZIP مشفر أو غير مدعوم.");
     if (!uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) throw new TypeError("أحد ملفات الحزمة يتجاوز 8 MB.");
     if (localOffset + 30 > bytes.length || readU32(bytes, localOffset) !== 0x04034b50) throw new TypeError("ترويسة ZIP المحلية غير صالحة.");
@@ -47,11 +60,27 @@ export function extractPlantPackageZip(input) {
     if (data.length !== uncompressedSize) throw new TypeError("حجم ملف ZIP بعد فك الضغط غير مطابق.");
     output.set(clean, data);
   }
-  if (output.size !== REQUIRED.size || [...REQUIRED].some(name => !output.has(name))) throw new TypeError("الحزمة يجب أن تحتوي manifest.json وpreview.png وplant-def.json.");
-  const png = output.get("preview.png");
-  if (png.length < 26 || png.toString("hex", 0, 8) !== "89504e470d0a1a0a" || png.readUInt32BE(16) !== 512 || png.readUInt32BE(20) !== 512 || ![4, 6].includes(png[25])) {
-    throw new TypeError("preview.png يجب أن تكون PNG شفافة بمقاس 512×512.");
+  if ([...REQUIRED].some(name => !output.has(name))) throw new TypeError("الحزمة يجب أن تحتوي manifest.json وpreview.png وplant-def.json.");
+  const manifest = parseJson(output, "manifest.json");
+  if (manifest.files?.rig && manifest.files.rig !== "pvz-rig.json") throw new TypeError("مسار Rig في manifest.json غير مدعوم.");
+  if (manifest.files?.effects && manifest.files.effects !== "pvz-effects.json") throw new TypeError("مسار المؤثرات في manifest.json غير مدعوم.");
+  validatePng(output.get("preview.png"), "preview.png", 512, 512);
+  const projectileName = manifest.files?.projectile || "P001-orb-projectile.png";
+  if (projectileName !== "P001-orb-projectile.png" && !/^[a-z0-9-]+\\.png$/.test(projectileName)) {
+    throw new TypeError("اسم ملف القذيفة في manifest.json غير صالح.");
   }
-  const parse = name => { try { return JSON.parse(output.get(name).toString("utf8")); } catch { throw new TypeError(name + " لا يحتوي JSON صالحاً بترميز UTF-8."); } };
-  return { manifest: parse("manifest.json"), definition: parse("plant-def.json"), previewBytes: new Uint8Array(png) };
+  const projectileBytes = output.get(projectileName) || null;
+  if (projectileBytes) validatePng(projectileBytes, projectileName, 448, 224);
+  const rig = output.has("pvz-rig.json") ? parseJson(output, "pvz-rig.json") : null;
+  const effects = output.has("pvz-effects.json") ? parseJson(output, "pvz-effects.json") : null;
+  return {
+    manifest,
+    definition: parseJson(output, "plant-def.json"),
+    rig,
+    effects,
+    previewBytes: new Uint8Array(output.get("preview.png")),
+    projectileBytes: projectileBytes ? new Uint8Array(projectileBytes) : null,
+    projectileGrid: projectileBytes ? { frameCount: 8, rows: 2, columns: 4 } : null,
+    hasUntrustedFxSource: output.has("electric-tree-fx.js")
+  };
 }
