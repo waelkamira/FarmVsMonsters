@@ -25,8 +25,8 @@ export function normalizePvzRigPackage({ definition, rig, effects }) {
       rig.source.coordinateSpace !== "original-image-pixels") {
     throw new TypeError("PVZ rig source dimensions do not match plant-def.json.");
   }
-  const canvasWidth = finite(source.canvasWidth, "canvas width", 1, 2048);
-  const canvasHeight = finite(source.canvasHeight, "canvas height", 1, 2048);
+  const canvasWidth = finite(source.canvasWidth, "canvas width", 512, 512);
+  const canvasHeight = finite(source.canvasHeight, "canvas height", 512, 512);
   const offsetX = finite(source.offsetX ?? 0, "source offsetX", 0, canvasWidth);
   const offsetY = finite(source.offsetY ?? 0, "source offsetY", 0, canvasHeight);
   if (offsetX + source.width > canvasWidth || offsetY + source.height > canvasHeight) {
@@ -40,6 +40,9 @@ export function normalizePvzRigPackage({ definition, rig, effects }) {
     finite(point.y, "anchor y", 0, source.height);
   }
   const idle = createCutoutRigDefinition(rig, "idle", { locomotion: { stridePx: 0 } });
+  if (rig.animations?.attack && rig.animations.attack.loop !== false) {
+    throw new TypeError("PVZ attack animation must be a one-shot clip with loop=false.");
+  }
   const attack = rig.animations?.attack
     ? createCutoutRigDefinition(rig, "attack", { locomotion: { stridePx: 0 } })
     : null;

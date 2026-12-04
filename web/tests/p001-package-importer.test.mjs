@@ -1,6 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { deflateSync } from "node:zlib";
 import { validatePlantPackage } from "../game/studio/plantPackageImporter.mjs";
+import { validatePlantPackagePng } from "../game/studio/plantPackageZip.server.mjs";
+
+function pngCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+  const chunk = Buffer.alloc(12 + data.length);
+  chunk.writeUInt32BE(data.length, 0);
+  chunk.write(type, 4, 4, "ascii");
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(pngCrc32(chunk.subarray(4, 8 + data.length)), 8 + data.length);
+  return chunk;
+}
+function makeTransparentPng(width, height) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; header[9] = 6;
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", deflateSync(raw)),
+    pngChunk("IEND", Buffer.alloc(0))
+  ]);
+}
 
 const previewBytes = new Uint8Array(32);
 const manifest = {
@@ -34,6 +66,16 @@ const existing = {
   combat: { mode: "melee", hp: 150, damage: 30, energyCost: 60, cooldownMs: 1800, range: 500, sizePercent: 200 }
 };
 
+test("projectile PNG validation decodes the complete image and rejects header-only files", () => {
+  const valid = makeTransparentPng(448, 224);
+  assert.doesNotThrow(() => validatePlantPackagePng(valid, "projectile.png", 448, 224));
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(448, 0); header.writeUInt32BE(224, 4);
+  header[8] = 8; header[9] = 6;
+  const truncated = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk("IHDR", header)]);
+  assert.throws(() => validatePlantPackagePng(truncated, "projectile.png", 448, 224), /قابلة للفك/);
+});
+
 test("P001 package accepts uppercase external ID and keeps canonical lowercase identity", () => {
   const result = validatePlantPackage({ manifest, definition, previewBytes, rig, effects, projectileBytes: previewBytes }, [existing], projectile);
   assert.equal(result.id, "p001");
@@ -63,6 +105,32 @@ test("P001 package rejects a rig whose source dimensions do not match plant-def"
   assert.throws(() => validatePlantPackage({
     manifest, definition, previewBytes, rig: { ...rig, source: { ...rig.source, width: 300 } }, effects
   }, [existing], projectile), /source dimensions/);
+});
+
+test("existing projectile is retained when a replacement package omits a projectile", () => {
+  const existingProjectile = {
+    ...existing,
+    combat: {
+      ...existing.combat,
+      mode: "projectile",
+      projectile: { ...projectile, id: "legacy-orb", path: "/assets/projectiles/plants/legacy-orb.png", frameCount: 4, rows: 2, columns: 2 }
+    }
+  };
+  const result = validatePlantPackage({ manifest, definition, previewBytes, rig, effects }, [existingProjectile]);
+  assert.equal(result.combat.mode, "projectile");
+  assert.equal(result.combat.projectile.id, "legacy-orb");
+  assert.equal(result.combat.projectile.frameCount, 4);
+  assert.equal(result.combat.projectile.rows * result.combat.projectile.columns, 4);
+});
+
+test("PVZ rig requires the fixed 512x512 preview canvas", () => {
+  const invalidDefinition = { ...definition, sourceImage: { ...definition.sourceImage, canvasWidth: 1024, offsetX: 700 } };
+  assert.throws(() => validatePlantPackage({ manifest, definition: invalidDefinition, previewBytes, rig, effects }, [existing], projectile), /canvas width/);
+});
+
+test("PVZ attack clip must be explicitly non-looping", () => {
+  const loopingRig = { ...rig, animations: { ...rig.animations, attack: { ...rig.animations.attack, loop: true } } };
+  assert.throws(() => validatePlantPackage({ manifest, definition, previewBytes, rig: loopingRig, effects }, [existing], projectile), /loop=false/);
 });
 
 test("P001 package rejects unsupported executable rig tracks", () => {

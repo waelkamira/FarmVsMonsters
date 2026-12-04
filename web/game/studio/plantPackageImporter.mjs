@@ -22,9 +22,11 @@ export function validatePlantPackage({ manifest, definition, previewBytes, rig =
   const behavior = String(combatInput.mode || combatInput.behavior || (packageProjectile ? "projectile" : existing?.combat?.mode || "melee"));
   let projectile = null;
   if (behavior === "projectile") {
-    const projectileId = String(combatInput.projectileAssetId || combatInput.projectile?.id || packageProjectile?.id || "");
+    const requestedProjectileId = String(combatInput.projectileAssetId || combatInput.projectile?.id || "");
+    const projectileId = requestedProjectileId || String(packageProjectile?.id || existing?.combat?.projectile?.id || "");
     const found = packageProjectile?.id === projectileId ? packageProjectile :
-      existingAssets.find(asset => asset.id === projectileId && asset.type === "plantProjectile" && asset.status !== "archived");
+      existingAssets.find(asset => asset.id === projectileId && asset.type === "plantProjectile" && asset.status !== "archived") ||
+      (existing?.combat?.projectile?.id === projectileId ? existing.combat.projectile : null);
     if (!found || typeof found.path !== "string" || !found.path.startsWith("/assets/projectiles/plants/") || found.path.includes("..")) {
       throw new TypeError("حزمة النبات تطلب قذيفة غير موجودة أو ذات مسار غير آمن.");
     }

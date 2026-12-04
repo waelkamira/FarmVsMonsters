@@ -56,7 +56,7 @@ export function attachElectricTreePlantFX(scene, sprite, profile) {
   };
   const worldPoint = (x, y) => {
     const matrix = sprite.getWorldTransformMatrix();
-    return matrix.transformPoint(x + pad, y + pad);
+    return matrix.transformPoint(x + pad - sprite.displayOriginX, y + pad - sprite.displayOriginY);
   };
   const drawBolt = (x1, y1, x2, y2, segments, jitter) => {
     const points = [{ x: x1, y: y1 }];

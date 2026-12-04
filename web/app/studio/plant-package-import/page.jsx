@@ -43,7 +43,7 @@ export default function PlantPackageImportPage() {
       </form>
       {message && <p className="plant-import-message" role="status">{message}</p>}
       {asset && <div className="plant-import-result"><img src={asset.previewUrl || asset.path} alt={asset.name || asset.id}/><div><b>{asset.name || asset.id}</b><span>المعرّف: {asset.id}</span><span>الإطارات: {asset.frameCount} · الشبكة: {asset.rows} × {asset.columns}</span><span>سلوك القتال: {asset.combat?.mode || "—"}</span><span>الحالة: مسودة — لم يتم النشر</span></div></div>}
-      <p className="plant-import-note">الحزمة لا تنفّذ أي JavaScript. تُحفظ الصورة في مسار immutable، وتُسجل نسخة سابقة عند الاستبدال. يمكن تضمين صورة القذيفة داخل الحزمة، أو ربط قذيفة موجودة في مكتبة Studio. تُحفظ القذيفة المضمنة كأصل مستقل، ولا تُشغّل ملفات JavaScript المرفقة.</p>
+      <p className="plant-import-note">الحزمة لا تنفّذ أي JavaScript. تُحفظ الصورة في مسار immutable، وتُسجل نسخة سابقة عند الاستبدال. يمكن تضمين صورة القذيفة داخل الحزمة، أو ربط قذيفة موجودة في مكتبة Studio. تُحفظ صورة القذيفة كملف مرفق بسجل النبات وتُستخدم تلقائياً معه؛ ولا تظهر كأصل مستقل قابل للاختيار في المكتبة. لا تُشغّل ملفات JavaScript المرفقة.</p>
     </section>
     <style jsx>{`
       .plant-import-shell{max-width:1100px;margin:0 auto;padding:32px 22px;color:var(--studio-text,#f4f4ef);min-height:100vh}

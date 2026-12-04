@@ -3494,12 +3494,15 @@ export default class BattleScene extends Scene {
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
         const electricFx = plant.view?.getData?.("studioPvzFx");
-        electricFx?.setCharge(1).flash();
+        electricFx?.setCharge(1);
         pvzRig.onComplete(() => {
           if (pvzAnimations.idle) pvzRig.setDefinition(pvzAnimations.idle);
           electricFx?.setCharge(0);
           plant.studioThrowing = false;
-          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+          if (plant.alive && target?.alive && !this.gameOver) {
+            electricFx?.flash();
+            this.fireThornProjectile(plant, target);
+          }
         });
         pvzRig.setDefinition(pvzAnimations.attack);
       } else if (plant.studioThrowing) {
@@ -3588,7 +3591,10 @@ export default class BattleScene extends Scene {
       if (pvzRig?.sprite?.active && pvzWeaponAnchor) {
         const pad = Number(plant.studioPlant.pvzRigProfile?.rig?.pad) || 8;
         const matrix = pvzRig.sprite.getWorldTransformMatrix();
-        pvzMuzzle = matrix.transformPoint(pvzWeaponAnchor.x + pad, pvzWeaponAnchor.y + pad);
+        pvzMuzzle = matrix.transformPoint(
+          pvzWeaponAnchor.x + pad - pvzRig.sprite.displayOriginX,
+          pvzWeaponAnchor.y + pad - pvzRig.sprite.displayOriginY
+        );
       }
       const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
       if (skeletalRig && !muzzle) {
