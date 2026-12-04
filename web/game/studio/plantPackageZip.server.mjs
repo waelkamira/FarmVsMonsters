@@ -45,7 +45,7 @@ export function extractPlantPackageZip(input) {
     cursor += 46 + nameLength + extraLength + commentLength;
     if (!name || name.startsWith("/") || name.split("/").includes("..") || name.includes("\0")) throw new TypeError("مسار ملف غير آمن داخل ZIP.");
     if (name.endsWith("/")) continue;
-    const clean = name.replace(/^[^/]+\\//, "");
+    const clean = name.replace(/^[^/]+\//, "");
     if ((!REQUIRED.has(clean) && !OPTIONAL.has(clean)) || output.has(clean)) throw new TypeError("ملف غير متوقع أو مكرر داخل الحزمة: " + name);
     if ((flags & 1) !== 0 || ![0, 8].includes(method)) throw new TypeError("ضغط ZIP مشفر أو غير مدعوم.");
     if (!uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) throw new TypeError("أحد ملفات الحزمة يتجاوز 8 MB.");
@@ -68,7 +68,7 @@ export function extractPlantPackageZip(input) {
   if (manifest.files?.effects && !output.has(manifest.files.effects)) throw new TypeError("حزمة النبات تفتقد ملف pvz-effects.json المشار إليه في manifest.json.");
   validatePng(output.get("preview.png"), "preview.png", 512, 512);
   const projectileName = manifest.files?.projectile || "P001-orb-projectile.png";
-  if (projectileName !== "P001-orb-projectile.png" && !/^[a-z0-9-]+\\.png$/.test(projectileName)) {
+  if (projectileName !== "P001-orb-projectile.png" && !/^[a-z0-9-]+\.png$/.test(projectileName)) {
     throw new TypeError("اسم ملف القذيفة في manifest.json غير صالح.");
   }
   const projectileBytes = output.get(projectileName) || null;
