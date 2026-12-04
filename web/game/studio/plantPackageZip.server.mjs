@@ -64,12 +64,15 @@ export function extractPlantPackageZip(input) {
   const manifest = parseJson(output, "manifest.json");
   if (manifest.files?.rig && manifest.files.rig !== "pvz-rig.json") throw new TypeError("مسار Rig في manifest.json غير مدعوم.");
   if (manifest.files?.effects && manifest.files.effects !== "pvz-effects.json") throw new TypeError("مسار المؤثرات في manifest.json غير مدعوم.");
+  if (manifest.files?.rig && !output.has(manifest.files.rig)) throw new TypeError("حزمة النبات تفتقد ملف pvz-rig.json المشار إليه في manifest.json.");
+  if (manifest.files?.effects && !output.has(manifest.files.effects)) throw new TypeError("حزمة النبات تفتقد ملف pvz-effects.json المشار إليه في manifest.json.");
   validatePng(output.get("preview.png"), "preview.png", 512, 512);
   const projectileName = manifest.files?.projectile || "P001-orb-projectile.png";
   if (projectileName !== "P001-orb-projectile.png" && !/^[a-z0-9-]+\\.png$/.test(projectileName)) {
     throw new TypeError("اسم ملف القذيفة في manifest.json غير صالح.");
   }
   const projectileBytes = output.get(projectileName) || null;
+  if (manifest.files?.projectile && !projectileBytes) throw new TypeError("حزمة النبات تفتقد ملف القذيفة المشار إليه في manifest.json.");
   if (projectileBytes) validatePng(projectileBytes, projectileName, 448, 224);
   const rig = output.has("pvz-rig.json") ? parseJson(output, "pvz-rig.json") : null;
   const effects = output.has("pvz-effects.json") ? parseJson(output, "pvz-effects.json") : null;
