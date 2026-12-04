@@ -84,7 +84,7 @@ export default function CharacterAnimationStates({asset,onSaved,readOnly=false})
   try{
    const uploads=[],used=new Set();
    for(const file of files){
-    const base=file.name.replace(/\\.[^.]+$/,"").trim().toLocaleLowerCase("ar").replace(/(?:[-_ ]?(?:sprite)?sheet)$/i,"");
+    const base=file.name.replace(/\.[^.]+$/,"").trim().toLocaleLowerCase("ar").replace(/(?:[-_ ]?(?:sprite)?sheet)$/i,"");
     const state=rows.find(item=>item.id.toLocaleLowerCase("ar")===base||String(item.name||"").trim().toLocaleLowerCase("ar")===base);
     if(!state)throw Error("اسم الملف «"+file.name+"» لا يطابق حالة معروفة. استخدم معرف الحركة مثل idle.png أو walk.png أو death.png.");
     if(used.has(state.id))throw Error("تم اختيار أكثر من ملف للحالة «"+state.name+"».");
