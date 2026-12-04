@@ -259,7 +259,7 @@ test("GitHub stage store reports an unverifiable ambiguous write without retryin
     }
     readCalls += 1;
     if (readCalls === 1) return fileResponse(validConfig, "f".repeat(40));
-    throw new Error("read unavailable");
+    return { status: 503, ok: false, json: async () => ({}) };
   };
   await assert.rejects(
     () => writeStageEncounterGitHub({
@@ -270,7 +270,7 @@ test("GitHub stage store reports an unverifiable ambiguous write without retryin
       config: configWithChangedBackground,
       fetchImpl
     }),
-    error => error.code === "STUDIO_WRITE_UNVERIFIED"
+    error => error.code === "STUDIO_WRITE_UNVERIFIED" && /could not be verified/.test(error.message)
   );
   assert.equal(putCalls, 1);
   assert.equal(readCalls, 2);
