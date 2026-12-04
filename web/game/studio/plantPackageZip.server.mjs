@@ -32,7 +32,7 @@ export function extractPlantPackageZip(input) {
     cursor += 46 + nameLength + extraLength + commentLength;
     if (!name || name.startsWith("/") || name.split("/").includes("..") || name.includes("\0")) throw new TypeError("مسار ملف غير آمن داخل ZIP.");
     if (name.endsWith("/")) continue;
-    const clean = name.replace(/^[^/]+\\//, "");
+    const clean = name.replace(/^[^/]+\//, "");
     if (!REQUIRED.has(clean) || output.has(clean)) throw new TypeError("ملف غير متوقع أو مكرر داخل الحزمة: " + name);
     if ((flags & 1) !== 0 || ![0, 8].includes(method)) throw new TypeError("ضغط ZIP مشفر أو غير مدعوم.");
     if (!uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) throw new TypeError("أحد ملفات الحزمة يتجاوز 8 MB.");
