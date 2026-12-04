@@ -1,3 +1,5 @@
+import { isCompatiblePhaserVersion } from "./phaserSemverCompatibility.mjs";
+
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COMPONENT_TYPES = Object.freeze([
   "VisualComponent", "AnimationComponent", "RigComponent", "AttachmentComponent",
@@ -99,8 +101,10 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
       role: typeof resource.role === "string" ? resource.role : null
     });
   });
-  const compatibility = object(manifest.compatibility || { engine: "phaser", engineVersion: "3.90.0", minimumSchemaVersion: "1.0" }, "Compatibility");
-  if (compatibility.engine !== "phaser" || compatibility.engineVersion !== "3.90.0") throw new TypeError("Incompatible engine requirements.");
+  const compatibility = object(manifest.compatibility || { engine: "phaser", engineVersion: null, minimumSchemaVersion: "1.0" }, "Compatibility");
+  if (compatibility.engine !== "phaser") throw new TypeError("Incompatible engine requirements.");
+  const phaser = isCompatiblePhaserVersion(compatibility.engineVersion);
+  if (!phaser.compatible) throw new TypeError(phaser.reason || "Incompatible engine requirements.");
   return Object.freeze({
     packageFormat: "fvm-universal-package",
     packageVersion: 1,

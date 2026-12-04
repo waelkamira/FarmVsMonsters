@@ -51,9 +51,11 @@ export function validateUniversalResourceBytes(resource, bytes) {
 export function buildUniversalResourceWrites(packageId, manifestResources, files) {
   const writes = [];
   for (const resource of manifestResources) {
-    if (!resource.required) continue;
     const bytes = files.get(resource.path);
-    if (!bytes) continue;
+    if (!bytes) {
+      if (resource.required) throw new TypeError("Required resource is missing: " + resource.id);
+      continue;
+    }
     const check = validateUniversalResourceBytes(resource, bytes);
     if (!check.valid) throw new TypeError(check.reason);
     const format = check.format || resourceFormat(resource, bytes);

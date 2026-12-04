@@ -21,36 +21,31 @@ This is the official versioned package contract for generated FarmVsMonsters con
   "packageVersion": 1,
   "schemaVersion": "1.0",
   "metadata": {
-    "packageId": "example-complex-rider",
-    "name": "Example Complex Rider",
-    "description": "Synthetic mounted enemy example"
+    "packageId": "example-mechanical-tower",
+    "name": "Example Mechanical Tower",
+    "description": "Synthetic mechanical enemy example"
   },
   "assets": [
     {
-      "id": "example-complex-rider",
+      "id": "example-mechanical-tower",
       "type": "monster",
-      "name": "Example Complex Rider",
+      "name": "Example Mechanical Tower",
       "previewResourceId": "rider-preview",
-      "componentIds": ["rider-rig", "rider-mount", "rider-melee", "machine-ranged", "rider-projectile"]
+      "componentIds": ["tower-rig", "tower-melee", "machine-ranged", "tower-projectile"]
     }
   ],
   "components": [
-    { "id": "rider-rig", "type": "RigComponent", "config": { "rigId": "rider-rig", "root": { "x": 0, "y": 0 } } },
-    { "id": "rider-mount", "type": "MountComponent", "config": { "mountId": "machine-mount", "riderAttachmentId": "rider-seat", "passengers": 1 } },
-    { "id": "rider-melee", "type": "MeleeComponent", "config": { "range": 180, "damage": 35, "cooldownMs": 1800 } },
+    { "id": "tower-rig", "type": "RigComponent", "config": { "rigId": "tower-rig", "root": { "x": 0, "y": 0 }, "parts": [{ "id": "tower-body", "parentId": "root", "point": { "x": 0, "y": 0 } }] } },
+    { "id": "tower-melee", "type": "MeleeComponent", "config": { "range": 180, "damage": 35, "cooldownMs": 1800 } },
     { "id": "machine-ranged", "type": "RangedAttackComponent", "config": { "projectileId": "machine-bolt", "weaponAttachmentId": "machine-muzzle", "cooldownMs": 2200, "damage": 24 } },
-    { "id": "rider-projectile", "type": "ProjectileComponent", "config": { "projectileId": "machine-bolt", "resourceId": "machine-bolt-image", "speed": 520, "range": 700, "collisionRadius": 22, "trajectory": "straight" } }
+    { "id": "tower-projectile", "type": "ProjectileComponent", "config": { "projectileId": "machine-bolt", "resourceId": "machine-bolt-image", "speed": 520, "range": 700, "collisionRadius": 22, "trajectory": "straight" } }
   ],
   "capabilities": [
-    { "id": "rider-melee-primary", "type": "melee-attack", "componentId": "rider-melee", "config": { "range": 180, "cooldownMs": 1800, "damageMultiplier": 1, "attachmentId": "rider-hand" } },
-    { "id": "machine-ranged-primary", "type": "projectile-attack", "componentId": "machine-ranged", "config": { "projectileAssetId": "machine-bolt", "speed": 520, "range": 700, "cooldownMs": 2200, "damageMultiplier": 0.8, "attachmentId": "machine-muzzle" } },
-    { "id": "machine-mount", "type": "mount", "componentId": "rider-mount", "config": { "riderAttachmentId": "rider-seat", "passengers": 1 } },
-    { "id": "machine-vehicle", "type": "vehicle", "config": { "weaponAttachmentIds": ["machine-muzzle"], "movementId": "machine-movement" } },
-    { "id": "machine-movement", "type": "movement", "config": { "mode": "ground", "speed": 55 } }
+    { "id": "tower-melee-primary", "type": "melee-attack", "componentId": "tower-melee", "config": { "range": 180, "cooldownMs": 1800, "damageMultiplier": 1, "attachmentId": "tower-hand" } },
+    { "id": "machine-ranged-primary", "type": "projectile-attack", "componentId": "machine-ranged", "config": { "projectileAssetId": "machine-bolt", "projectileResourceId": "machine-bolt-image", "speed": 520, "range": 700, "cooldownMs": 2200, "damageMultiplier": 0.8, "attachmentId": "machine-muzzle" } }
   ],
   "relationships": [
-    { "type": "mounts", "parentId": "example-complex-rider", "childId": "example-machine", "attachmentId": "rider-seat" },
-    { "type": "weapon-attached", "parentId": "example-machine", "childId": "machine-cannon", "attachmentId": "machine-muzzle" }
+    { "type": "weapon-attached", "parentId": "example-mechanical-tower", "childId": "machine-ranged", "attachmentId": "machine-muzzle" }
   ],
   "resources": [
     { "id": "rider-preview", "path": "preview.png", "type": "image", "required": true, "format": "png", "role": "preview" },

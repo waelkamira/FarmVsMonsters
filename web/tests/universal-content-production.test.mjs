@@ -9,22 +9,28 @@ import { extractUniversalPackageZip } from "../game/studio/universalPackageZip.s
 import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
 import { buildUniversalResourceWrites, validateUniversalResourceBytes } from "../game/studio/universalResourcePersistence.mjs";
 import { hydrateUniversalMonsterBehavior, hydrateUniversalPlantCombat, IMPLEMENTED_CAPABILITY_ADAPTERS, UNIMPLEMENTED_CAPABILITY_ADAPTERS } from "../game/studio/capabilityRuntime.mjs";
+import { validateField } from "../game/studio/universalPackageValidator.mjs";
+import { isCompatiblePhaserVersion } from "../game/studio/phaserSemverCompatibility.mjs";
+import { executeUniversalImportWorkflow } from "../game/studio/universalImportWorkflow.mjs";
+import { updateStudioAuthoringProfile } from "../game/studio/authoringProfiles.mjs";
+import { mkdtemp, rm, readFile, mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
 
 const complexPackage = {
   packageFormat: "fvm-universal-package",
   packageVersion: 1,
   schemaVersion: "1.0",
-  metadata: { packageId: "synthetic-mounted-tower", name: "Synthetic Mounted Tower", description: "Previously unseen test package" },
+  metadata: { packageId: "synthetic-mechanical-tower", name: "Synthetic Mechanical Tower", description: "Previously unseen test package" },
   assets: [{
-    id: "synthetic-mounted-tower",
+    id: "synthetic-mechanical-tower",
     type: "monster",
-    name: "Synthetic Mounted Tower",
+    name: "Synthetic Mechanical Tower",
     previewResourceId: "tower-preview",
-    componentIds: ["tower-rig", "tower-mount", "tower-melee", "tower-ranged", "tower-projectile"]
+    componentIds: ["tower-rig", "tower-melee", "tower-ranged", "tower-projectile"]
   }],
   components: [
-    { id: "tower-rig", type: "RigComponent", config: { rigId: "tower-rig", root: { x: 0, y: 0 }, parts: ["tower-body"] } },
-    { id: "tower-mount", type: "MountComponent", config: { mountId: "crawler", riderAttachmentId: "rider-seat", passengers: 1 } },
+    { id: "tower-rig", type: "RigComponent", config: { rigId: "tower-rig", root: { x: 0, y: 0 }, parts: [{ id:"tower-body", parentId:"root", point:{ x:0, y:0 } }] } },
     { id: "tower-melee", type: "MeleeComponent", config: { range: 180, damage: 35, cooldownMs: 1800 } },
     { id: "tower-ranged", type: "RangedAttackComponent", config: { projectileId: "tower-bolt", weaponAttachmentId: "crawler-muzzle", cooldownMs: 2200, damage: 24 } }
     ,{ id: "tower-projectile", type: "ProjectileComponent", config: { projectileId: "tower-bolt", resourceId: "tower-bolt-image", speed: 520, range: 700, collisionRadius: 22, trajectory: "straight" } }
@@ -34,8 +40,7 @@ const complexPackage = {
     { id: "crawler-ranged-primary", type: "projectile-attack", componentId: "tower-ranged", config: { projectileAssetId: "tower-bolt", projectileResourceId: "tower-bolt-image", speed: 520, range: 700, cooldownMs: 2200, damageMultiplier: 0.8, attachmentId: "crawler-muzzle" } }
   ],
   relationships: [
-    { type: "mounts", parentId: "synthetic-mounted-tower", childId: "tower-mount", attachmentId: "rider-seat" },
-    { type: "weapon-attached", parentId: "tower-mount", childId: "tower-ranged", attachmentId: "crawler-muzzle" }
+    { type: "weapon-attached", parentId: "synthetic-mechanical-tower", childId: "tower-ranged", attachmentId: "crawler-muzzle" }
   ],
   resources: [
     { id: "tower-preview", path: "preview.png", type: "image", required: true, format: "png" },
@@ -46,17 +51,17 @@ const complexPackage = {
   preview: { approximate: true }
 };
 
-test("universal package contract validates a complex mounted enemy and schema-driven authoring", () => {
+test("universal package contract validates a complex mechanical enemy and schema-driven authoring", () => {
   const packageRecord = validateUniversalPackageManifest(complexPackage, ["manifest.json", "preview.png", "resources/tower-bolt.png"]);
-  assert.equal(packageRecord.assets[0].id, "synthetic-mounted-tower");
-  assert.equal(packageRecord.components.length, 5);
+  assert.equal(packageRecord.assets[0].id, "synthetic-mechanical-tower");
+  assert.equal(packageRecord.components.length, 4);
   const asset = { universalPackage: { manifest: packageRecord } };
   const schemas = getUniversalAuthoringSchema(asset);
   assert.equal(schemas.find((entry) => entry.type === "RigComponent").title, "Rig Component");
-  assert.equal(schemas.find((entry) => entry.type === "MountComponent").fields.passengers, "number");
+  assert.equal(schemas.find((entry) => entry.type === "RigComponent").fields.root.type, "attachmentPoint");
 });
 
-test("generic capability runtime resolves melee projectile mount vehicle and movement without asset-name logic", () => {
+test("generic capability runtime resolves melee and projectile capabilities without asset-name logic", () => {
   const packageRecord = validateUniversalPackageManifest(complexPackage, ["manifest.json", "preview.png", "resources/tower-bolt.png"]);
   const resolution = resolveUniversalCapabilities({ universalPackage: { manifest: packageRecord } });
   assert.equal(resolution.valid, true);
@@ -202,6 +207,8 @@ test("machine-readable validator reports missing, duplicate, unsafe and unsuppor
 
   const unsupported = validateUniversalPackage({
     ...complexPackage,
+    assets: [{...complexPackage.assets[0], componentIds:[...complexPackage.assets[0].componentIds,"tower-mount"]}],
+    components: [...complexPackage.components,{id:"tower-mount",type:"MountComponent",config:{mountId:"crawler",riderAttachmentId:"rider-seat",passengers:1}}],
     capabilities: [
       ...complexPackage.capabilities,
       { id: "crawler-mount", type: "mount", componentId: "tower-mount", config: { riderAttachmentId: "rider-seat" } }
@@ -218,7 +225,7 @@ test("all declared resources persist with immutable hashes and actual format sig
     ["preview.png", png],
     ["resources/tower-bolt.png", png]
   ]);
-  const writes = buildUniversalResourceWrites("synthetic-mounted-tower", manifest.resources, files);
+  const writes = buildUniversalResourceWrites("synthetic-mechanical-tower", manifest.resources, files);
   assert.equal(writes.length, 2);
   assert.ok(writes.every((write) => write.path.startsWith("/assets/universal/")));
   assert.ok(writes.every((write) => /^[a-f0-9]{64}$/.test(write.sha256)));
@@ -236,11 +243,11 @@ test("ZIP traversal is rejected before extraction", () => {
 test("universal monster and plant runtime hydration stays in existing attack systems", () => {
   const manifest = validateUniversalPackageManifest(complexPackage, ["manifest.json", "preview.png", "resources/tower-bolt.png"]);
   const monster = {
-    id: "synthetic-mounted-tower",
+    id: "synthetic-mechanical-tower",
     type: "monster",
     universalPackage: {
       manifest,
-      resourcePaths: { "tower-bolt-image": "/assets/universal/images/synthetic-mounted-tower/tower-bolt.png" }
+      resourcePaths: { "tower-bolt-image": "/assets/universal/images/synthetic-mechanical-tower/tower-bolt.png" }
     },
     monsterBehavior: { version: 2, attacks: [], events: {} }
   };
@@ -286,4 +293,150 @@ test("FX Studio universal components save through the narrow revision API and at
   assert.match(universalRoute, /withFileRollback/);
   assert.match(universalRoute, /registryTarget/);
   assert.match(universalRoute, /validationReport/);
+});
+
+test("optional image audio and effect resources are persisted only when present", () => {
+  const resources = [
+    { id:"preview", path:"preview.png", type:"image", required:true, format:"png" },
+    { id:"optional-cover", path:"resources/cover.webp", type:"image", required:false, format:"webp" },
+    { id:"optional-sfx", path:"resources/hit.wav", type:"audio", required:false, format:"wav" },
+    { id:"optional-effect", path:"resources/hit-effect.json", type:"effect", required:false, format:"json" }
+  ];
+  const png = new Uint8Array([137,80,78,71,13,10,26,10]);
+  const wav = new Uint8Array([82,73,70,70,0,0,0,0,87,65,86,69]);
+  const effect = new TextEncoder().encode(JSON.stringify({ layers: [] }));
+  const absent = buildUniversalResourceWrites("optional-package", resources, new Map([["preview.png",png]]));
+  assert.equal(absent.length, 1);
+  const present = buildUniversalResourceWrites("optional-package", resources, new Map([
+    ["preview.png",png],
+    ["resources/cover.webp",new Uint8Array([82,73,70,70,0,0,0,0,87,69,66,80])],
+    ["resources/hit.wav",wav],
+    ["resources/hit-effect.json",effect]
+  ]));
+  assert.equal(present.length, 4);
+});
+
+test("schema field validation covers required ranges enums nested objects arrays and references", () => {
+  const errors = [];
+  validateField({ type:"number", required:true, min:24, max:1200 }, 1201, "speed", errors);
+  validateField({ type:"enum", required:true, allowed:["straight","arc"] }, "bezier", "trajectory", errors);
+  validateField({ type:"object", required:true, properties:{ point:{ type:"attachmentPoint", required:true } } }, { point:{x:1} }, "nested", errors);
+  validateField({ type:"array", required:true, minItems:1, items:{type:"string",required:true,pattern:"^[a-z]+$"} }, ["ok","bad space"], "items", errors);
+  validateField({ type:"string", required:true, pattern:"^[a-z]+$" }, undefined, "missing", errors);
+  assert.ok(errors.some((error) => /<= 1200/.test(error)));
+  assert.ok(errors.some((error) => /one of/.test(error)));
+  assert.ok(errors.some((error) => /y coordinates/.test(error)));
+  assert.ok(errors.some((error) => /pattern/.test(error)));
+  assert.ok(errors.some((error) => /required/.test(error)));
+});
+
+test("component validator rejects missing fields out of range enums malformed arrays and unknown fields", () => {
+  const base = JSON.parse(JSON.stringify(complexPackage));
+  const missing = validateUniversalPackage({
+    ...base,
+    components: base.components.map((component) => component.id === "tower-ranged"
+      ? { ...component, config: { ...component.config, cooldownMs: undefined } }
+      : component)
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.equal(missing.valid, false);
+  assert.ok(missing.correctable_errors.some((error) => /cooldownMs.*required/.test(error)));
+
+  const outOfRange = validateUniversalPackage({
+    ...base,
+    components: base.components.map((component) => component.id === "tower-ranged"
+      ? { ...component, config: { ...component.config, damage: 99999 } }
+      : component)
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(outOfRange.correctable_errors.some((error) => /damage.*<=/.test(error)));
+
+  const invalidEnum = validateUniversalPackage({
+    ...base,
+    components: base.components.map((component) => component.id === "tower-projectile"
+      ? { ...component, config: { ...component.config, trajectory:"teleport" } }
+      : component)
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(invalidEnum.correctable_errors.some((error) => /trajectory.*one of/.test(error)));
+
+  const unknown = validateUniversalPackage({
+    ...base,
+    components: base.components.map((component) => component.id === "tower-melee"
+      ? { ...component, config: { ...component.config, packageSpecificHack:true } }
+      : component)
+  }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.ok(unknown.correctable_errors.some((error) => /unknown config field/.test(error)));
+
+  const valid = validateUniversalPackage(base, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
+  assert.equal(valid.correctable_errors.length, 0, JSON.stringify(valid));
+});
+
+test("Phaser compatibility uses explicit SemVer policy", () => {
+  assert.equal(isCompatiblePhaserVersion("3.90.0").compatible, true);
+  assert.equal(isCompatiblePhaserVersion("3.90.12").compatible, true);
+  assert.equal(isCompatiblePhaserVersion("3.91.0").compatible, true);
+  assert.equal(isCompatiblePhaserVersion("4.0.0").compatible, false);
+  assert.equal(isCompatiblePhaserVersion("3.89.9").compatible, false);
+  assert.equal(isCompatiblePhaserVersion("three").compatible, false);
+  assert.equal(isCompatiblePhaserVersion(undefined).compatible, false);
+});
+
+test("package contract accepts exact and compatible Phaser SemVer declarations but rejects incompatible or missing declarations", () => {
+  for (const version of ["3.90.0","3.90.12","3.91.0"]) {
+    assert.doesNotThrow(() => validateUniversalPackageManifest({
+      ...complexPackage,
+      compatibility:{engine:"phaser",engineVersion:version,minimumSchemaVersion:"1.0"}
+    }, ["manifest.json","preview.png","resources/tower-bolt.png"]));
+  }
+  for (const version of ["4.0.0","3.89.9","invalid",undefined]) {
+    assert.throws(() => validateUniversalPackageManifest({
+      ...complexPackage,
+      compatibility:{engine:"phaser",engineVersion:version,minimumSchemaVersion:"1.0"}
+    }, ["manifest.json","preview.png","resources/tower-bolt.png"]));
+  }
+});
+
+test("complete universal import workflow persists reloads edits saves and rolls back late failure", async () => {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "fvm-universal-"));
+  const registryPath = path.join(tempRoot, "registry.json");
+  await mkdir(path.dirname(registryPath), { recursive:true });
+  await writeFile(registryPath, JSON.stringify({version:1,assets:[]},null,2)+"\n");
+  const png = new Uint8Array([137,80,78,71,13,10,26,10]);
+  const manifest = {
+    ...complexPackage,
+    compatibility:{engine:"phaser",engineVersion:"3.90.0",minimumSchemaVersion:"1.0"}
+  };
+  const files = new Map([["manifest.json",new TextEncoder().encode(JSON.stringify(manifest))],["preview.png",png],["resources/tower-bolt.png",png]]);
+  const registry = {version:1,assets:[]};
+  const imported = await executeUniversalImportWorkflow({
+    manifest, files, unknownFiles:[], existingAssets:[], registry,
+    projectRoot:tempRoot, registryPath
+  });
+  assert.equal(imported.ok, true, JSON.stringify(imported));
+  assert.equal(imported.record.universalPackage.manifest.components.length,4);
+
+  const savedFields = updateStudioAuthoringProfile(imported.record, "universalComponents", [
+    ...imported.record.universalPackage.manifest.components.map((component) =>
+      component.id === "tower-melee"
+        ? {...component,config:{...component.config,range:200}}
+        : component)
+  ], [imported.record]);
+  assert.equal(savedFields.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,200);
+  const reloaded = {...imported.record,...savedFields};
+  assert.equal(reloaded.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,200);
+  const runtime = hydrateUniversalMonsterBehavior(reloaded,reloaded.monsterBehavior);
+  assert.equal(runtime.attacks.length,2);
+
+  const existing = {id:"existing-valid",type:"monster",revision:1,name:"Existing",combat:{hp:150}};
+  const rollbackRegistry = {version:1,assets:[existing]};
+  await writeFile(registryPath, JSON.stringify(rollbackRegistry,null,2)+"\n");
+  const failed = await executeUniversalImportWorkflow({
+    manifest, files, unknownFiles:[], existingAsset:existing, replaceExisting:true,
+    existingAssets:[existing], registry:rollbackRegistry,
+    projectRoot:tempRoot, registryPath,
+    latePersistenceFailure:async()=>{throw new Error("late disk failure");}
+  });
+  assert.equal(failed.ok,false);
+  assert.equal(failed.rolledBack,true);
+  const unchanged = JSON.parse(await readFile(registryPath,"utf8"));
+  assert.equal(unchanged.assets.find((asset)=>asset.id==="existing-valid").name,"Existing");
+  await rm(tempRoot,{recursive:true,force:true});
 });

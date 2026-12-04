@@ -1,21 +1,96 @@
 export const UNIVERSAL_COMPONENT_SCHEMAS = Object.freeze({
-  VisualComponent: { fields: { resourceId: "string", anchor: "attachmentPoint", fit: "enum:contain|cover|native" } },
-  AnimationComponent: { fields: { states: "animationStates", rigId: "optionalString", spriteSheet: "optionalSpriteSheet" } },
-  RigComponent: { fields: { rigId: "string", root: "attachmentPoint", parts: "rigParts" } },
-  AttachmentComponent: { fields: { attachmentId: "string", parentPartId: "optionalString", point: "attachmentPoint" } },
-  WeaponComponent: { fields: { weaponId: "string", attachmentId: "string", kind: "enum:melee|projectile|area", damage: "number", cooldownMs: "number" } },
-  ProjectileComponent: { fields: { projectileId: "string", resourceId: "string", speed: "number", range: "number", collisionRadius: "number", trajectory: "enum:straight|arc|sine|bezier" } },
-  MeleeComponent: { fields: { range: "number", damage: "number", cooldownMs: "number", statusEffectId: "optionalString" } },
-  RangedAttackComponent: { fields: { projectileId: "string", weaponAttachmentId: "string", cooldownMs: "number", damage: "number" } },
-  CombatComponent: { fields: { hp: "number", damage: "number", cooldownMs: "number", range: "number" } },
-  MovementComponent: { fields: { speed: "number", mode: "enum:ground|fly|hover|mount", states: "animationStates" } },
-  MountComponent: { fields: { mountId: "string", riderAttachmentId: "string", passengers: "number" } },
-  VehicleComponent: { fields: { vehicleId: "string", weaponAttachmentIds: "stringList", movementId: "optionalString" } },
-  EffectComponent: { fields: { effectId: "string", visualEffectId: "optionalString", attachmentId: "optionalString" } },
-  AudioComponent: { fields: { audioId: "string", resourceId: "string", trigger: "string", volume: "number" } },
-  StatusEffectComponent: { fields: { statusEffectId: "string", durationMs: "optionalNumber", damagePerTick: "optionalNumber" } },
-  HealthComponent: { fields: { hp: "number", armor: "optionalNumber" } },
-  TargetingComponent: { fields: { mode: "enum:nearest|furthest|lowest-hp|highest-hp|lane", range: "number" } }
+  VisualComponent: { fields: {
+    resourceId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    anchor: { type:"attachmentPoint", required:false },
+    fit: { type:"enum", required:true, allowed:["contain","cover","native"] }
+  } },
+  AnimationComponent: { fields: {
+    states: { type:"animationStates", required:true },
+    rigId: { type:"string", required:false, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    spriteSheet: { type:"optionalSpriteSheet", required:false }
+  } },
+  RigComponent: { fields: {
+    rigId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    root: { type:"attachmentPoint", required:true },
+    parts: { type:"rigParts", required:true }
+  } },
+  AttachmentComponent: { fields: {
+    attachmentId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    parentPartId: { type:"string", required:false, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    point: { type:"attachmentPoint", required:true }
+  } },
+  WeaponComponent: { fields: {
+    weaponId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    attachmentId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    kind: { type:"enum", required:true, allowed:["melee","projectile","area"] },
+    damage: { type:"number", required:true, min:0, max:5000 },
+    cooldownMs: { type:"number", required:true, min:250, max:30000 }
+  } },
+  ProjectileComponent: { fields: {
+    projectileId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    resourceId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    speed: { type:"number", required:true, min:60, max:1200 },
+    range: { type:"number", required:true, min:24, max:1200 },
+    collisionRadius: { type:"number", required:true, min:4, max:100 },
+    trajectory: { type:"enum", required:true, allowed:["straight","arc","sine","bezier"] }
+  } },
+  MeleeComponent: { fields: {
+    range: { type:"number", required:true, min:24, max:1200 },
+    damage: { type:"number", required:true, min:0, max:5000 },
+    cooldownMs: { type:"number", required:true, min:250, max:30000 },
+    statusEffectId: { type:"string", required:false, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+  } },
+  RangedAttackComponent: { fields: {
+    projectileId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    weaponAttachmentId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    cooldownMs: { type:"number", required:true, min:250, max:30000 },
+    damage: { type:"number", required:true, min:0, max:5000 }
+  } },
+  CombatComponent: { fields: {
+    hp: { type:"number", required:true, min:1, max:50000 },
+    damage: { type:"number", required:true, min:0, max:5000 },
+    cooldownMs: { type:"number", required:true, min:250, max:30000 },
+    range: { type:"number", required:true, min:24, max:1200 }
+  } },
+  MovementComponent: { fields: {
+    speed: { type:"number", required:true, min:1, max:1000 },
+    mode: { type:"enum", required:true, allowed:["ground","fly","hover","mount"] },
+    states: { type:"animationStates", required:false }
+  } },
+  MountComponent: { fields: {
+    mountId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    riderAttachmentId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    passengers: { type:"number", required:true, min:1, max:8 }
+  } },
+  VehicleComponent: { fields: {
+    vehicleId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    weaponAttachmentIds: { type:"stringList", required:true },
+    movementId: { type:"string", required:false, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+  } },
+  EffectComponent: { fields: {
+    effectId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    visualEffectId: { type:"string", required:false, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    attachmentId: { type:"string", required:false, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+  } },
+  AudioComponent: { fields: {
+    audioId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    resourceId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    trigger: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    volume: { type:"number", required:true, min:0, max:1 }
+  } },
+  StatusEffectComponent: { fields: {
+    statusEffectId: { type:"string", required:true, pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    durationMs: { type:"number", required:false, min:100, max:120000 },
+    damagePerTick: { type:"number", required:false, min:0, max:500 }
+  } },
+  HealthComponent: { fields: {
+    hp: { type:"number", required:true, min:1, max:50000 },
+    armor: { type:"number", required:false, min:0, max:100 }
+  } },
+  TargetingComponent: { fields: {
+    mode: { type:"enum", required:true, allowed:["nearest","furthest","lowest-hp","highest-hp","lane"] },
+    range: { type:"number", required:true, min:24, max:1200 }
+  } }
 });
 
 export function getUniversalAuthoringSchema(assetsOrPackage) {

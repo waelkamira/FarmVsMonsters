@@ -24,33 +24,76 @@ function finiteIn(value, min, max) {
   return Number.isFinite(number) && number >= min && number <= max;
 }
 
-function validateField(type, value, label, errors) {
-  if (type === "string" || type === "optionalString") {
-    if (value === undefined && type === "optionalString") return;
-    if (typeof value !== "string" || (value !== "" && value.length > 128)) errors.push(label + " must be a string.");
-  } else if (type === "number" || type === "optionalNumber") {
-    if (value === undefined && type === "optionalNumber") return;
-    if (typeof value !== "number" || !Number.isFinite(value)) errors.push(label + " must be a finite number.");
-  } else if (type === "attachmentPoint") {
-    if (value === undefined) return;
-    if (!isObject(value) || !finiteIn(value.x, -4096, 4096) || !finiteIn(value.y, -4096, 4096)) errors.push(label + " must be an attachment point with x/y coordinates.");
-  } else if (type === "stringList") {
-    if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || !ID_PATTERN.test(item))) errors.push(label + " must be an array of lowercase IDs.");
-  } else if (type === "animationStates") {
-    if (value === undefined) return;
-    if (!isObject(value)) errors.push(label + " must be an animation state object.");
-  } else if (type === "rigParts") {
-    if (value === undefined) return;
-    if (!Array.isArray(value) || value.some((item) => !isObject(item))) errors.push(label + " must be an array of rig part objects.");
-  } else if (type === "optionalSpriteSheet") {
-    if (value === undefined) return;
-    if (!isObject(value)) errors.push(label + " must be a sprite sheet object.");
-  } else if (type.startsWith("enum:")) {
-    if (value !== undefined && !type.slice(5).split("|").includes(String(value))) errors.push(label + " must be one of " + type.slice(5).replace("|", ", "));
+export function validateField(type, value, label, errors = []) {
+  const descriptor = typeof type === "object" ? type : (
+    String(type).startsWith("enum:")
+      ? { type:"enum", required:true, allowed:String(type).slice(5).split("|") }
+      : { type:String(type).replace(/^optional/, "").replace(/^optionalNumber$/, "number"), required:!String(type).startsWith("optional") }
+  );
+  if (value === undefined) {
+    if (descriptor.required) errors.push(label + " is required.");
+    return;
+  }
+  switch (descriptor.type) {
+    case "string":
+      if (typeof value !== "string") { errors.push(label + " must be a string."); break; }
+      if (descriptor.pattern) { try { if (!new RegExp(descriptor.pattern).test(value)) errors.push(label + " does not match pattern " + descriptor.pattern); } catch { errors.push(label + " has an invalid declared pattern."); } }
+      if (typeof descriptor.minLength === "number" && value.length < descriptor.minLength) errors.push(label + " is shorter than " + descriptor.minLength);
+      if (typeof descriptor.maxLength === "number" && value.length > descriptor.maxLength) errors.push(label + " is longer than " + descriptor.maxLength);
+      break;
+    case "number":
+      if (typeof value !== "number" || !Number.isFinite(value)) { errors.push(label + " must be a finite number."); break; }
+      if (typeof descriptor.min === "number" && value < descriptor.min) errors.push(label + " must be >= " + descriptor.min);
+      if (typeof descriptor.max === "number" && value > descriptor.max) errors.push(label + " must be <= " + descriptor.max);
+      break;
+    case "enum":
+      if (!Array.isArray(descriptor.allowed) || !descriptor.allowed.includes(value)) errors.push(label + " must be one of " + (descriptor.allowed || []).join(", "));
+      break;
+    case "attachmentPoint":
+      if (!isObject(value) || !finiteIn(value.x, -4096, 4096) || !finiteIn(value.y, -4096, 4096)) errors.push(label + " must be an attachment point with x/y coordinates.");
+      else for (const key of Object.keys(value)) if (!["x","y"].includes(key)) errors.push(label + " has unknown nested field: " + key);
+      break;
+    case "stringList":
+      if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || !ID_PATTERN.test(item))) errors.push(label + " must be an array of lowercase IDs.");
+      break;
+    case "animationStates":
+      if (!isObject(value)) errors.push(label + " must be an animation state object.");
+      else for (const [stateId, state] of Object.entries(value)) {
+        if (!ID_PATTERN.test(stateId)) errors.push(label + " has invalid state ID: " + stateId);
+        if (!isObject(state)) errors.push(label + "." + stateId + " must be an object.");
+      }
+      break;
+    case "rigParts":
+      if (!Array.isArray(value) || value.length > 64) { errors.push(label + " must be an array of at most 64 rig part objects."); break; }
+      value.forEach((item, index) => {
+        if (!isObject(item)) { errors.push(label + "[" + index + "] must be an object."); return; }
+        if (typeof item.id !== "string" || !ID_PATTERN.test(item.id)) errors.push(label + "[" + index + "].id must be a lowercase ID.");
+        if (item.parentId != null && (typeof item.parentId !== "string" || !ID_PATTERN.test(item.parentId))) errors.push(label + "[" + index + "].parentId must be a lowercase ID.");
+        if (item.point != null) validateField({ type:"attachmentPoint", required:true }, item.point, label + "[" + index + "].point", errors);
+      });
+      break;
+    case "optionalSpriteSheet":
+      if (!isObject(value)) errors.push(label + " must be a sprite sheet object.");
+      else {
+        if (value.rows != null && (!Number.isInteger(value.rows) || value.rows < 1 || value.rows > 100)) errors.push(label + ".rows must be an integer from 1 to 100.");
+        if (value.columns != null && (!Number.isInteger(value.columns) || value.columns < 1 || value.columns > 100)) errors.push(label + ".columns must be an integer from 1 to 100.");
+      }
+      break;
+    case "array":
+      if (!Array.isArray(value)) { errors.push(label + " must be an array."); break; }
+      if (typeof descriptor.minItems === "number" && value.length < descriptor.minItems) errors.push(label + " needs at least " + descriptor.minItems + " items.");
+      if (typeof descriptor.maxItems === "number" && value.length > descriptor.maxItems) errors.push(label + " exceeds " + descriptor.maxItems + " items.");
+      if (descriptor.items) value.forEach((item, index) => validateField(descriptor.items, item, label + "[" + index + "]", errors));
+      break;
+    case "object":
+      if (!isObject(value)) { errors.push(label + " must be an object."); break; }
+      if (descriptor.properties) for (const [key, nested] of Object.entries(descriptor.properties)) validateField(nested, value[key], label + "." + key, errors);
+      for (const key of Object.keys(value)) if (descriptor.properties && !Object.hasOwn(descriptor.properties, key) && descriptor.additionalProperties !== true) errors.push(label + " has unknown nested field: " + key);
+      break;
   }
 }
 
-function validateComponentConfig(component, report) {
+function validateComponentConfig(component, report, manifest) {
   const schema = UNIVERSAL_COMPONENT_SCHEMAS[component.type];
   if (!schema) {
     report.correctable_errors.push("Unknown component schema: " + component.type);
@@ -66,6 +109,16 @@ function validateComponentConfig(component, report) {
   for (const key of Object.keys(component.config)) {
     if (!Object.prototype.hasOwnProperty.call(schema.fields, key)) {
       report.correctable_errors.push("Component " + component.id + " has unknown config field: " + key);
+    }
+    const resourceIds = new Set((manifest?.resources || []).map((resource) => resource.id));
+    for (const field of ["resourceId", "visualEffectId"]) {
+      if (typeof component.config[field] === "string" && !resourceIds.has(component.config[field])) {
+        report.correctable_errors.push("Component " + component.id + " references missing resource " + component.config[field] + ".");
+      }
+    }
+    if (typeof component.config.projectileId === "string") {
+      const projectileResource = (manifest?.components || []).find((item) => item.type === "ProjectileComponent" && item.config?.projectileId === component.config.projectileId);
+      if (!projectileResource) report.correctable_errors.push("Component " + component.id + " references unresolved projectile " + component.config.projectileId + ".");
     }
   }
 }
@@ -120,7 +173,7 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     return report;
   }
 
-  for (const component of manifest.components) validateComponentConfig(component, report);
+  for (const component of manifest.components) validateComponentConfig(component, report, manifest);
 
   const assetIds = new Set(manifest.assets.map((asset) => asset.id));
   const componentIds = new Set(manifest.components.map((component) => component.id));

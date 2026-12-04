@@ -319,21 +319,22 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly })
 }
 
 function UniversalComponentField({ label, type, value, onChange, disabled }) {
-  if (type.startsWith("enum:")) {
-    const options = type.slice(5).split("|");
+  const descriptor = typeof type === "object" ? type : { type: String(type).startsWith("enum:") ? "enum" : String(type), allowed: String(type).startsWith("enum:") ? String(type).slice(5).split("|") : undefined };
+  if (descriptor.type === "enum") {
+    const options = descriptor.allowed || [];
     return <label><span>{label}</span><select disabled={disabled} value={value ?? options[0]} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
   }
-  if (type === "number" || type === "optionalNumber") {
-    return <label><span>{label}</span><input type="number" disabled={disabled} value={value ?? ""} onChange={(event) => onChange(event.target.value === "" ? undefined : Number(event.target.value))} /></label>;
+  if (descriptor.type === "number") {
+    return <label><span>{label}</span><input type="number" min={descriptor.min} max={descriptor.max} disabled={disabled} value={value ?? ""} onChange={(event) => onChange(event.target.value === "" ? undefined : Number(event.target.value))} /></label>;
   }
-  if (type === "attachmentPoint") {
+  if (descriptor.type === "attachmentPoint") {
     const point = value && typeof value === "object" ? value : { x: 0, y: 0 };
     return <fieldset><legend>{label}</legend><label><span>x</span><input type="number" disabled={disabled} value={point.x ?? 0} onChange={(event) => onChange({ ...point, x: Number(event.target.value) })} /></label><label><span>y</span><input type="number" disabled={disabled} value={point.y ?? 0} onChange={(event) => onChange({ ...point, y: Number(event.target.value) })} /></label></fieldset>;
   }
-  if (type === "stringList") {
+  if (descriptor.type === "stringList") {
     return <label><span>{label}</span><input disabled={disabled} value={Array.isArray(value) ? value.join(", ") : ""} onChange={(event) => onChange(event.target.value.split(",").map((item) => item.trim()).filter(Boolean))} /></label>;
   }
-  if (["animationStates", "rigParts", "optionalSpriteSheet"].includes(type)) {
+  if (["animationStates", "rigParts", "optionalSpriteSheet"].includes(descriptor.type)) {
     return <label><span>{label}</span><textarea rows={5} disabled={disabled} value={value == null ? "" : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value)} onChange={(event) => {
       if (!event.target.value.trim()) { onChange(undefined); return; }
       try { onChange(JSON.parse(event.target.value)); } catch {}

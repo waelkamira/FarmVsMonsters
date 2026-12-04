@@ -3,7 +3,6 @@ import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { extractUniversalPackageZip } from "../../../../game/studio/universalPackageZip.server.mjs";
-import { validateUniversalPackageManifest } from "../../../../game/studio/universalPackageContract.mjs";
 import { resolveUniversalCapabilities } from "../../../../game/studio/capabilityRuntime.mjs";
 import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../game/studio/localRegistryStore.mjs";
 import { withLocalStudioStateLock } from "../../../../game/studio/localJsonStore.mjs";
@@ -13,8 +12,7 @@ import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
 import { withFileRollback } from "../../../../game/studio/fileTransaction.mjs";
 import { validatePlantPackage } from "../../../../game/studio/plantPackageImporter.mjs";
 import { validateCutoutCharacterPackage } from "../../../../game/studio/cutoutPackageImporter.mjs";
-import { validateUniversalPackage } from "../../../../game/studio/universalPackageValidator.mjs";
-import { buildUniversalResourceWrites } from "../../../../game/studio/universalResourcePersistence.mjs";
+import { executeUniversalImportWorkflow } from "../../../../game/studio/universalImportWorkflow.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -95,42 +93,38 @@ export async function POST(request) {
       let validationReport = null;
 
       if (extracted.manifest.packageFormat === "fvm-universal-package") {
-        validationReport = validateUniversalPackage(extracted.manifest, extracted.fileNames, extracted.unknownFiles);
-        if (!validationReport.valid) {
+        const existingAsset = registry.assets.find((asset) => asset.id === extracted.manifest.assets?.[0]?.id);
+        const workflow = await executeUniversalImportWorkflow({
+          manifest: extracted.manifest,
+          files: extracted.files,
+          unknownFiles: extracted.unknownFiles,
+          existingAsset,
+          replaceExisting: String(form.get("replace") || "false") === "true",
+          existingAssets: registry.assets,
+          registry,
+          projectRoot: process.cwd(),
+          registryPath: registryPath(),
+          writeRegistry: (target, next) => writeLocalRegistryAtomically(target, next, snapshot.sha),
+          writeResource: (target, bytes) => atomicWriteFile(target, bytes)
+        });
+        if (!workflow.ok) {
           return NextResponse.json({
-            error: "Universal package validation failed.",
-            code: "UNIVERSAL_VALIDATION_FAILED",
-            validation: validationReport
-          }, { status: 422 });
+            error: workflow.error || "Universal package validation failed.",
+            code: workflow.code,
+            validation: workflow.validation
+          }, { status: workflow.code === "ASSET_EXISTS" ? 409 : 422 });
         }
-        universalManifest = validationReport.resolved.manifest;
-        const primary = universalManifest.assets[0];
-        const previewResource = universalManifest.resources.find((resource) => resource.id === primary.previewResourceId) ||
-          universalManifest.resources.find((resource) => resource.type === "image");
-        if (!previewResource) throw new TypeError("Universal package requires a preview image resource.");
-        universalResourceWrites = buildUniversalResourceWrites(
-          universalManifest.metadata.packageId,
-          universalManifest.resources,
-          extracted.files
-        );
-        const previewWrite = universalResourceWrites.find((write) => write.resource.id === previewResource.id);
-        previewBytes = previewWrite?.bytes || extracted.files.get(previewResource.path);
-        if (!pngSignature(previewBytes)) throw new TypeError("Universal package preview must be a PNG.");
-        record = {
-          id: primary.id,
-          externalId: primary.id,
-          type: primary.type,
-          name: primary.name,
-          universalPackage: {
-            packageFormat: universalManifest.packageFormat,
-            packageVersion: universalManifest.packageVersion,
-            schemaVersion: universalManifest.schemaVersion,
-            packageId: universalManifest.metadata.packageId,
-            manifest: universalManifest,
-            resourcePaths: Object.fromEntries(universalResourceWrites.map((write) => [write.resource.id, write.path])),
-            unknownFiles: extracted.unknownFiles
-          }
-        };
+        return NextResponse.json({
+          success: true,
+          operation: existingAsset ? "replaced" : "created",
+          storage: "local",
+          asset: { ...workflow.record, previewUrl: workflow.record.path },
+          unknownFiles: extracted.unknownFiles,
+          capabilities: resolveUniversalCapabilities(workflow.record),
+          validation: workflow.validation,
+          resourcePaths: workflow.record.universalPackage.resourcePaths,
+          message: "Universal package imported as a draft. No assets were published."
+        }, { status: existingAsset ? 200 : 201 });
       } else {
         const legacy = legacyRecord(extracted, registry);
         record = legacy.result;
