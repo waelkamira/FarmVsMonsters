@@ -44,6 +44,13 @@
           "visible": true,
           "enabled": true,
           "unlocked": true
+        },
+        {
+          "id": "p001",
+          "count": 17,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
         }
       ],
       "background": "/assets/backgrounds/farm-battlefield-clean.svg",
