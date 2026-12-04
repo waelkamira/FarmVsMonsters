@@ -4,7 +4,7 @@
     "1": {
       "monsters": [
         {
-          "key": "entry-mx2rl3hv-3yig1",
+          "key": "entry-mx4t8lw1-i80kw",
           "id": "monster-1",
           "count": 1,
           "wave": 1,
@@ -17,9 +17,9 @@
           "enabled": true
         },
         {
-          "key": "entry-mx3p62nn-ryidg",
-          "id": "monster-2-level-1",
-          "count": 3,
+          "key": "entry-mx71q60v-dligm",
+          "id": "m003",
+          "count": 4,
           "wave": 1,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -34,6 +34,20 @@
         {
           "id": "nut-shooter-level-1",
           "count": 20,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
+          "id": "fire-pepper",
+          "count": 22,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
+        },
+        {
+          "id": "p001",
+          "count": 17,
           "visible": true,
           "enabled": true,
           "unlocked": true
