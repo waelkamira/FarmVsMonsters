@@ -5,7 +5,6 @@ import Link from "next/link";
 import { SKELETAL_EASES, SKELETAL_EVENT_TYPES, collectSkeletalClipEvents, createSkeletalRigProfile, evaluateSkeletalClip, snapSkeletalKeyframeTime } from "../../../game/studio/skeletalAnimation.mjs";
 import * as Rig from "../../../game/studio/rigEditorModel.mjs";
 import { createStandardRigProfile, listStandardRigTemplates } from "../../../game/studio/standardRigTemplates.mjs";
-import { appendExistingCombat } from "../assetFormData.js";
 import PartCutter from "./PartCutter.jsx";
 import "./rig-editor.css";
 
@@ -463,10 +462,12 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
     try { profile = createSkeletalRigProfile(draft); } catch (error) { setMessage("لا يمكن الحفظ: " + error.message); return; }
     setBusy(true); setMessage("جارٍ حفظ الهيكل…");
     try {
-      const form = new FormData();
-      appendExistingCombat(form, owner);
-      form.set("rigProfile", JSON.stringify(profile));
-      const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: owner.id, operation: "set-authoring-profile", profileType: "skeletalRig", profile, expectedRevision: owner.revision || 1 })
+      });
       const data = await readJson(response);
       if (!response.ok) throw new Error(data.error || "تعذر حفظ الهيكل.");
       setSavedJson(JSON.stringify(draft));
@@ -478,9 +479,12 @@ export default function SkeletalRigStudio({ initialAssetId = "" }) {
     if (!owner || !window.confirm("حذف الهيكل (Rig) من هذه الشخصية والعودة إلى الـSprite Sheet؟")) return;
     setBusy(true);
     try {
-      const form = new FormData();
-      appendExistingCombat(form, owner); form.set("rigProfile", "null");
-      const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: owner.id, operation: "set-authoring-profile", profileType: "skeletalRig", profile: null, expectedRevision: owner.revision || 1 })
+      });
       const data = await readJson(response);
       if (!response.ok) throw new Error(data.error || "تعذر حذف الهيكل.");
       setHistory({ past: [], present: null, future: [] }); setSavedJson("");

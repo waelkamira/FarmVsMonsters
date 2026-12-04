@@ -1,0 +1,25 @@
+{
+ "schemaVersion": 1,
+ "assetType": "plant",
+ "externalId": "P001",
+ "name": "Lightning Tree",
+ "sourceImage": {
+  "file": "preview.png",
+  "width": 292,
+  "height": 370,
+  "canvasWidth": 512,
+  "canvasHeight": 512,
+  "fit": "native-centered",
+  "offsetX": 110,
+  "offsetY": 71
+ },
+ "rig": "pvz-rig.json",
+ "effects": "pvz-effects.json",
+ "spriteSheets": [],
+ "animations": {
+  "idle": "rig",
+  "attack": "needs-review",
+  "hit": "needs-review",
+  "death": "needs-review"
+ }
+}
