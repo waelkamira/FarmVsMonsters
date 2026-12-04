@@ -3103,7 +3103,44 @@ export default class BattleScene extends Scene {
       const height = 88 * perspective * sizeFactor;
       container.setData("studioCharacterBounds", { x: 0, y: -height / 2 + 2, width: Math.min(height * ((Number(studioPlant.rigProfile?.canvas?.width) || 1) / (Number(studioPlant.rigProfile?.canvas?.height) || 1)), 100 * perspective * sizeFactor), height });
       let rigRendered = false;
-      if (studioPlant.rigProfile && studioPlant.rigPartTextures) {
+      if (studioPlant.pvzRigProfile?.rig && this.textures.exists(textureKey)) {
+        let pvzRig = null;
+        try {
+          const profile = studioPlant.pvzRigProfile;
+          const source = profile.sourceImage;
+          const image = this.textures.get(textureKey).getSourceImage();
+          const cropped = document.createElement("canvas");
+          cropped.width = source.width;
+          cropped.height = source.height;
+          const context = cropped.getContext("2d");
+          if (!context) throw new Error("Unable to create PVZ plant source canvas.");
+          context.drawImage(image, source.offsetX, source.offsetY, source.width, source.height, 0, 0, source.width, source.height);
+          const definition = profile.animations?.idle || createCutoutRigDefinition(profile.rig, "idle", { locomotion: { stridePx: 0 } });
+          this.studioPvzRigSequence = (this.studioPvzRigSequence || 0) + 1;
+          const rigTextureKey = "studio-plant-pvz-" + studioPlant.id + "-" + this.studioPvzRigSequence;
+          pvzRig = PVZCutoutRig.make(this, rigTextureKey, cropped, definition);
+          const pad = Number(profile.rig.pad) || 8;
+          const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
+          const outputWidth = source.width + pad * 2;
+          const outputHeight = source.height + pad * 2;
+          const rigScale = height / source.height;
+          pvzRig.sprite
+            .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
+            .setPosition(0, 2)
+            .setScale(rigScale)
+            .setData("studioPlantArtwork", true)
+            .setData("studioPlantSpriteSheet", false)
+            .setData("studioPlantPvzRig", true);
+          container.add(pvzRig.sprite);
+          container.setData("studioPvzRig", pvzRig);
+          container.setData("studioPvzRigProfile", profile);
+          rigRendered = true;
+        } catch (error) {
+          console.warn("Studio PVZ plant rig unavailable; preserving image fallback:", studioPlant.id, error);
+          pvzRig?.destroy();
+        }
+      }
+      if (!rigRendered && studioPlant.rigProfile && studioPlant.rigPartTextures) {
         try {
           const rig = createPhaserSkeletalRig(this, studioPlant.rigProfile, studioPlant.rigPartTextures);
           const canvas = rig.profile.canvas;
