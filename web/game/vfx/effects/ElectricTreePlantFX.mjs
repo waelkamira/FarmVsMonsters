@@ -138,7 +138,7 @@ export function attachElectricTreePlantFX(scene, sprite, profile) {
       const burst = scene.add.particles(center.x, center.y, SPARK_TEXTURE, {
         speed: { min: 90, max: 280 }, angle: { min: 0, max: 360 }, lifespan: 500,
         scale: { start: 1.5, end: 0 }, blendMode: additive, emitting: false
-      }).setDepth(sprite.depth + 2);
+      }).setDepth(effectDepth + 2);
       burst.explode(26);
       scene.time.delayedCall(700, () => burst.destroy());
       return api;
