@@ -20,6 +20,9 @@ test("the existing registry fixtures contain both supported character types", ()
   assert.ok(monster, "monster fixture is required");
   assert.ok(workspace.includes('filter((asset) => ["plant", "monster"].includes(asset.type)'));
   assert.ok(workspace.includes("assetFilter"));
+  assert.ok(workspace.includes("const registry = data.assets || []"));
+  assert.ok(workspace.includes("setRegistryAssets(registry)"));
+  assert.ok(workspace.includes("assets={registryAssets}"));
 });
 
 test("plant profile edits own only combat or animation fields", () => {
@@ -102,6 +105,7 @@ test("the unified workspace uses existing animation, behavior, status, and safe 
   assert.ok(assetApi.includes("updateStudioAuthoringProfile"));
   assert.ok(stateApi.includes("expectedRevision"));
   assert.ok(animationEditor.includes("expectedRevision:asset.revision"));
+  assert.match(animationEditor, /file\\.name\\.replace\\(\\/\\\\\\.\\[\\^\\.\\]\\+\\\$\\//);
   assert.ok(animationEditor.includes("window.location.reload()"));
 });
 
