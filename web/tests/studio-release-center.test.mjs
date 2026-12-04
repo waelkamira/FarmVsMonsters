@@ -18,7 +18,15 @@ test("Release Center compares Studio source with production and dispatches a dir
 
 test("production release workflow merges the exact Studio source onto current production and validates before promotion",()=>{
  const workflow=read("../.github/workflows/studio-release.yml");
+ const route=read("app/api/studio/release-center/route.js");
  assert.match(workflow,/workflow_dispatch:/);
+ assert.match(workflow,/operation:\s*[\s\S]*?required:\s*true[\s\S]*?type:\s*choice[\s\S]*?-\s*publish[\s\S]*?-\s*rollback/);
+ assert.match(workflow,/source_sha:\s*[\s\S]*?required:\s*false/);
+ assert.match(workflow,/target_sha:\s*[\s\S]*?required:\s*false/);
+ assert.doesNotMatch(workflow,/^\s*push:/m);
+ assert.match(route,/!\["publish","rollback"\]\.includes\(body\.operation\)/);
+ assert.match(route,/operation==="publish"&&!\/\^\[a-f0-9\]\{40\}\$\/i\.test\(inputs\.source_sha\)/);
+ assert.match(route,/operation==="rollback"&&!\/\^\[a-f0-9\]\{40\}\$\/i\.test\(inputs\.target_sha\)/);
  assert.match(workflow,/CURRENT_SOURCE/);
  assert.match(workflow,/merge --no-ff --no-edit "\$SOURCE_SHA"/);
  assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$CURRENT_MAIN"/);
@@ -28,4 +36,8 @@ test("production release workflow merges the exact Studio source onto current pr
  assert.ok(workflow.includes('git push origin "$RELEASE_SHA:refs/heads/main"'));
  assert.match(workflow,/git read-tree --reset -u/);
  assert.match(workflow,/gh release create/);
+ assert.match(workflow,/::error title=Studio Release Gate::/);
+ assert.match(workflow,/main moved during validation; refusing to overwrite newer production/);
+ assert.match(workflow,/Promotion of validated commit \$RELEASE_SHA returned an error/);
+ assert.match(workflow,/Production was promoted to \$RELEASE_SHA, but GitHub could not create the release record/);
 });
