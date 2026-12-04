@@ -10,7 +10,7 @@ export function validatePlantPackage({ manifest, definition, previewBytes, rig =
   if (manifest.files?.preview !== "preview.png" || manifest.files?.definition !== "plant-def.json") throw new TypeError("خريطة ملفات الحزمة غير مطابقة.");
   if (!definition || typeof definition !== "object" || Array.isArray(definition) || definition.assetType !== "plant") throw new TypeError("plant-def.json يجب أن يعرّف أصلاً من نوع plant.");
   const id = String(definition.id || manifest.assetId || "").trim().toLowerCase();
-  if (!ID.test(id) || id.length > 64 || manifest.assetId !== id) throw new TypeError("معرّف النبات غير صالح أو لا يطابق manifest.json.");
+  if (!ID.test(id) || id.length > 64 || String(manifest.assetId || "").trim().toLowerCase() !== id) throw new TypeError("معرّف النبات غير صالح أو لا يطابق manifest.json.");
   if (!(previewBytes instanceof Uint8Array) || previewBytes.length < 26) throw new TypeError("صورة معاينة النبات غير صالحة.");
   const rows = Number(definition.rows ?? 1), columns = Number(definition.columns ?? 1), frameCount = Number(definition.frameCount ?? 1);
   if (![rows, columns, frameCount].every(Number.isInteger) || rows < 1 || columns < 1 || frameCount < 1 || frameCount > 24 || rows * columns < frameCount || (rows - 1) * columns >= frameCount) {
