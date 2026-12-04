@@ -7979,15 +7979,23 @@
     {
       "id": "p001",
       "type": "plant",
-      "name": "الشجرة الصاعقة",
+      "name": "Lightning Tree",
       "rows": 1,
       "columns": 1,
       "frameCount": 1,
       "spriteSheet": true,
       "combat": {
-        "mode": "melee",
-        "statusEffectId": null,
-        "projectile": null,
+        "mode": "projectile",
+        "statusEffectId": "electric",
+        "projectile": {
+          "id": "p001-orb-projectile",
+          "path": "/assets/projectiles/plants/p001-orb-projectile-a5216267a0975d8e474e92cf75ce2d50b3ecb06daaa233638d04402f5ce48973.png",
+          "filename": "p001-orb-projectile.png",
+          "managed": false,
+          "frameCount": 8,
+          "rows": 2,
+          "columns": 4
+        },
         "energyCost": 60,
         "hp": 150,
         "cooldownMs": 1800,
@@ -7995,7 +8003,7 @@
         "range": 500,
         "projectileSpeed": 280,
         "projectileHeight": 0,
-        "projectileEffectColor": "#ffc247",
+        "projectileEffectColor": "#9fe3ff",
         "projectileRotation": 0,
         "projectileRotationMode": "auto",
         "projectileRotationOffset": 0,
@@ -8030,15 +8038,15 @@
         ],
         "projectileCurveX": 0,
         "projectileCurveY": 110,
-        "projectileLaunchOffsetX": 14,
-        "projectileLaunchOffsetY": -30,
+        "projectileLaunchOffsetX": 39,
+        "projectileLaunchOffsetY": -79,
         "projectileTargetOffsetX": 0,
         "projectileTargetOffsetY": 0,
         "projectileCollisionRadius": 22,
         "projectileSizePercent": 100,
         "energyAmount": 15,
         "energyIntervalMs": 12000,
-        "sizePercent": 200
+        "sizePercent": 150
       },
       "animationProfile": {
         "idle": {
@@ -8069,12 +8077,12 @@
       "status": "testing",
       "releaseRequest": null,
       "publishedAt": null,
-      "testingAt": "2026-12-04T03:25:20.107Z",
+      "testingAt": "2026-12-04T09:02:06.339Z",
       "archivedAt": null,
       "restoredFromVersion": null,
       "createdAt": "2026-12-04T03:19:06.055Z",
-      "updatedAt": "2026-12-04T03:25:07.364Z",
-      "revision": 2,
+      "updatedAt": "2026-12-04T09:01:30.127Z",
+      "revision": 4,
       "versions": [
         {
           "versionNumber": 1,
@@ -8147,10 +8155,381 @@
               "loop": false
             }
           }
+        },
+        {
+          "versionNumber": 2,
+          "savedAt": "2026-12-04T03:25:07.364Z",
+          "id": "p001",
+          "type": "plant",
+          "name": "الشجرة الصاعقة",
+          "filename": "p001.png",
+          "path": "/assets/plants/p001-fa22094975d63ff7ae0ae208f1467a74f6c3d3aed454e81a750e58d844ce54f4.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": true,
+          "combat": {
+            "mode": "melee",
+            "statusEffectId": null,
+            "projectile": null,
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 280,
+            "projectileHeight": 0,
+            "projectileEffectColor": "#ffc247",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "arc",
+            "projectilePathPoints": [
+              {
+                "progress": 0,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "progress": 0.5,
+                "x": 0,
+                "y": 110
+              },
+              {
+                "progress": 1,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 14,
+            "projectileLaunchOffsetY": -30,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 200
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null
+        },
+        {
+          "versionNumber": 3,
+          "savedAt": "2026-12-04T08:55:47.681Z",
+          "id": "p001",
+          "type": "plant",
+          "name": "Lightning Tree",
+          "filename": "p001.png",
+          "path": "/assets/plants/p001-fa22094975d63ff7ae0ae208f1467a74f6c3d3aed454e81a750e58d844ce54f4.png",
+          "rows": 1,
+          "columns": 1,
+          "spriteSheet": false,
+          "combat": {
+            "mode": "projectile",
+            "statusEffectId": "electric",
+            "projectile": {
+              "id": "p001-orb-projectile",
+              "path": "/assets/projectiles/plants/p001-orb-projectile-a5216267a0975d8e474e92cf75ce2d50b3ecb06daaa233638d04402f5ce48973.png",
+              "filename": "p001-orb-projectile.png",
+              "managed": false,
+              "frameCount": 8,
+              "rows": 2,
+              "columns": 4
+            },
+            "energyCost": 60,
+            "hp": 150,
+            "cooldownMs": 1800,
+            "damage": 30,
+            "range": 500,
+            "projectileSpeed": 280,
+            "projectileHeight": 0,
+            "projectileEffectColor": "#9fe3ff",
+            "projectileRotation": 0,
+            "projectileRotationMode": "auto",
+            "projectileRotationOffset": 0,
+            "projectileRotationSmoothing": 35,
+            "projectileRotationKeyframes": [
+              {
+                "progress": 0,
+                "angle": 0
+              },
+              {
+                "progress": 1,
+                "angle": 0
+              }
+            ],
+            "projectileTrajectoryType": "arc",
+            "projectilePathPoints": [
+              {
+                "progress": 0,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "progress": 0.5,
+                "x": 0,
+                "y": 110
+              },
+              {
+                "progress": 1,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "projectileCurveX": 0,
+            "projectileCurveY": 110,
+            "projectileLaunchOffsetX": 14,
+            "projectileLaunchOffsetY": -30,
+            "projectileTargetOffsetX": 0,
+            "projectileTargetOffsetY": 0,
+            "projectileCollisionRadius": 22,
+            "projectileSizePercent": 100,
+            "energyAmount": 15,
+            "energyIntervalMs": 12000,
+            "sizePercent": 200
+          },
+          "animationProfile": {
+            "idle": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 6,
+              "loop": true
+            },
+            "move": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "startFrame": 0,
+              "endFrame": 0,
+              "fps": 12,
+              "loop": false
+            }
+          },
+          "rigProfile": null
         }
       ],
       "flipX": false,
-      "rigProfile": null
+      "rigProfile": null,
+      "pvzRigProfile": {
+        "version": 1,
+        "rigType": "cutout-procedural",
+        "sourceImage": {
+          "width": 292,
+          "height": 370,
+          "canvasWidth": 512,
+          "canvasHeight": 512,
+          "offsetX": 110,
+          "offsetY": 71,
+          "fit": "native-centered"
+        },
+        "rig": {
+          "version": 1,
+          "rigType": "cutout-procedural",
+          "source": {
+            "width": 292,
+            "height": 370,
+            "coordinateSpace": "original-image-pixels",
+            "facing": "right"
+          },
+          "pad": 8,
+          "root": {
+            "pivot": {
+              "x": 146,
+              "y": 363
+            }
+          },
+          "anchors": {
+            "origin": {
+              "x": 146,
+              "y": 363
+            },
+            "feet": {
+              "x": 146,
+              "y": 363
+            },
+            "head": {
+              "x": 146,
+              "y": 268
+            },
+            "weapon": {
+              "x": 151.5,
+              "y": 128.7
+            },
+            "impact": {
+              "x": 290,
+              "y": 128.7
+            }
+          },
+          "parts": [
+            {
+              "id": "orb",
+              "type": "wheel",
+              "parent": "root",
+              "center": {
+                "x": 151.5,
+                "y": 128.7
+              },
+              "geometry": {
+                "radiusX": 42,
+                "radiusY": 42,
+                "tilt": 0,
+                "rotationDirection": 1
+              }
+            }
+          ],
+          "animations": {
+            "idle": {
+              "loop": true,
+              "durationMs": 4000,
+              "tracks": [
+                {
+                  "target": "orb",
+                  "property": "turnsPerCycle",
+                  "curve": {
+                    "fn": "const",
+                    "value": 1
+                  }
+                }
+              ]
+            },
+            "attack": {
+              "loop": false,
+              "durationMs": 900,
+              "tracks": [
+                {
+                  "target": "orb",
+                  "property": "turnsPerCycle",
+                  "curve": {
+                    "fn": "const",
+                    "value": 3
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "anchors": {
+          "origin": {
+            "x": 146,
+            "y": 363
+          },
+          "feet": {
+            "x": 146,
+            "y": 363
+          },
+          "head": {
+            "x": 146,
+            "y": 268
+          },
+          "weapon": {
+            "x": 151.5,
+            "y": 128.7
+          },
+          "impact": {
+            "x": 290,
+            "y": 128.7
+          }
+        },
+        "animations": {
+          "idle": {
+            "stateId": "idle",
+            "durationMs": 4000,
+            "loop": true,
+            "freq": 0.25,
+            "stride": 0,
+            "pad": 8,
+            "root": {
+              "pivot": [
+                146,
+                363
+              ]
+            },
+            "parts": [
+              {
+                "id": "orb",
+                "parent": "root",
+                "type": "wheel",
+                "c": [
+                  151.5,
+                  128.7
+                ],
+                "rx": 42,
+                "ry": 42,
+                "tilt": 0,
+                "turns": 1
+              }
+            ]
+          },
+          "attack": {
+            "stateId": "attack",
+            "durationMs": 900,
+            "loop": false,
+            "freq": 1.1111111111111112,
+            "stride": 0,
+            "pad": 8,
+            "root": {
+              "pivot": [
+                146,
+                363
+              ]
+            },
+            "parts": [
+              {
+                "id": "orb",
+                "parent": "root",
+                "type": "wheel",
+                "c": [
+                  151.5,
+                  128.7
+                ],
+                "rx": 42,
+                "ry": 42,
+                "tilt": 0,
+                "turns": 3
+              }
+            ]
+          }
+        }
+      },
+      "pvzEffectsProfile": {
+        "version": 1,
+        "effects": {}
+      }
     }
   ],
   "deletedAssetIds": [
