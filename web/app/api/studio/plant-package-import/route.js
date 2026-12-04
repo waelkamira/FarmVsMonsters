@@ -38,6 +38,9 @@ export async function POST(request) {
     const registry = snapshot.registry;
     let validatedAssets;
     const packageId = String(extracted.definition?.id || extracted.manifest?.assetId || "").trim().toLowerCase();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(packageId) || packageId.length > 64) {
+      return NextResponse.json({ error: "معرّف النبات داخل الحزمة غير صالح." }, { status: 422 });
+    }
     const projectileRelative = extracted.projectileBytes
       ? createImmutableAssetPath("projectiles/plants", packageId + "-orb-projectile", ".png", extracted.projectileBytes)
       : null;
