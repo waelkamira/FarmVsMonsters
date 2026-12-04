@@ -30,6 +30,7 @@ import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs"
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
 import { PVZStatusEffects } from "../vfx/effects/PVZStatusEffects.mjs";
+import { attachElectricTreePlantFX } from "../vfx/effects/ElectricTreePlantFX.mjs";
 
 // Studio stage rosters are the only source of gameplay plant and monster content.
 import { createSeededRandom } from "../rules/seededRandom.mjs";
@@ -3134,6 +3135,8 @@ export default class BattleScene extends Scene {
           container.add(pvzRig.sprite);
           container.setData("studioPvzRig", pvzRig);
           container.setData("studioPvzRigProfile", profile);
+          const electricFx = attachElectricTreePlantFX(this, pvzRig.sprite, profile);
+          if (electricFx) container.setData("studioPvzFx", electricFx);
           rigRendered = true;
         } catch (error) {
           console.warn("Studio PVZ plant rig unavailable; preserving image fallback:", studioPlant.id, error);
@@ -3490,8 +3493,11 @@ export default class BattleScene extends Scene {
       if (pvzRig && pvzAnimations?.attack) {
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
+        const electricFx = plant.view?.getData?.("studioPvzFx");
+        electricFx?.setCharge(1).flash();
         pvzRig.onComplete(() => {
           if (pvzAnimations.idle) pvzRig.setDefinition(pvzAnimations.idle);
+          electricFx?.setCharge(0);
           plant.studioThrowing = false;
           if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
         });
