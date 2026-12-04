@@ -92,6 +92,27 @@ New executable behavior requires a trusted implementation and schema version. Pa
 
 Existing `1.0` plant packages and M003 cutout monster packages remain accepted through the existing importers. Legacy imports are represented in the universal package field for consistent Studio discovery and do not change the old package formats.
 
+## Runtime capability status
+
+The following capability types are wired to existing trusted BattleScene adapters:
+
+- `melee-attack`
+- `projectile-attack`
+
+The following capability types are currently schema-valid but are **not** claimable as runtime-supported:
+
+- `area-attack`
+- `status-effect`
+- `health`
+- `targeting`
+- `mount`
+- `vehicle`
+- `attachment`
+- `movement`
+- `weapon`
+
+An isolated package is rejected when it declares an unimplemented capability. Mount, vehicle, independent weapon, and universal attachment composition require a later trusted adapter; they are not simulated by preview-only data.
+
 ## Universal stage package
 
 ```json

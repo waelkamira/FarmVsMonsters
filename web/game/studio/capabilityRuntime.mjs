@@ -3,6 +3,23 @@ const TRUSTED_CAPABILITIES = Object.freeze([
   "mount", "vehicle", "attachment", "movement", "health", "targeting", "weapon"
 ]);
 
+export const IMPLEMENTED_CAPABILITY_ADAPTERS = Object.freeze({
+  "melee-attack": "BattleScene monster attack loop",
+  "projectile-attack": "BattleScene authored monster projectile event"
+});
+
+export const UNIMPLEMENTED_CAPABILITY_ADAPTERS = Object.freeze({
+  "area-attack": "No generic area-radius executor in existing BattleScene",
+  "status-effect": "Universal status-effect application is not wired to canonical BattleScene status profiles",
+  "health": "Universal health values are not independently resolved into the existing combat runtime",
+  "targeting": "Universal targeting mode is not connected to BattleScene target selection",
+  "mount": "No generic mounted composition executor",
+  "vehicle": "No generic vehicle executor",
+  "attachment": "Existing rig attachments are parsed, but universal attachment execution is not wired",
+  "movement": "Universal movement must use existing monster motion profiles",
+  "weapon": "Universal weapon entities are not independently spawned"
+});
+
 const requireObject = (value) => value && typeof value === "object" && !Array.isArray(value);
 const bounded = (value, fallback, min, max) => {
   const number = Number(value ?? fallback);
@@ -27,8 +44,14 @@ export function resolveUniversalCapabilities(asset) {
   let vehicle = null;
   let health = null;
   let targeting = null;
+  const executed = [];
+  const unsupported = [];
 
   for (const capability of declared) {
+    if (!IMPLEMENTED_CAPABILITY_ADAPTERS[capability.type]) {
+      unsupported.push({ id: capability.id, type: capability.type, reason: UNIMPLEMENTED_CAPABILITY_ADAPTERS[capability.type] || "No trusted runtime adapter." });
+      continue;
+    }
     if (!TRUSTED_CAPABILITIES.includes(capability.type)) {
       errors.push("Unsupported executable capability: " + String(capability.type));
       continue;
@@ -37,6 +60,7 @@ export function resolveUniversalCapabilities(asset) {
     const config = requireObject(capability.config) ? capability.config : {};
     switch (capability.type) {
       case "melee-attack":
+        executed.push(capability.id);
         attacks.push({
           id: capability.id,
           kind: "melee",
@@ -49,6 +73,7 @@ export function resolveUniversalCapabilities(asset) {
         break;
       case "projectile-attack":
       case "ranged-attack":
+        executed.push(capability.id);
         attacks.push({
           id: capability.id,
           kind: "projectile",
@@ -57,6 +82,7 @@ export function resolveUniversalCapabilities(asset) {
           damageMultiplier: bounded(config.damageMultiplier, 1, 0, 5),
           projectile: {
             assetId: typeof config.projectileAssetId === "string" ? config.projectileAssetId : null,
+            resourceId: typeof config.projectileResourceId === "string" ? config.projectileResourceId : null,
             speed: bounded(config.speed, 460, 60, 1200),
             range: bounded(config.range, 500, 24, 1200),
             sizePercent: bounded(config.sizePercent, 100, 25, 200),
@@ -107,11 +133,108 @@ export function resolveUniversalCapabilities(asset) {
         targeting = { mode: ["nearest", "furthest", "lowest-hp", "highest-hp", "lane"].includes(config.mode) ? config.mode : "nearest", range: bounded(config.range, 500, 24, 1200) };
         break;
       case "status-effect":
+        executed.push(capability.id);
         effects.push({ id: capability.id, statusEffectId: typeof config.statusEffectId === "string" ? config.statusEffectId : null, durationMs: bounded(config.durationMs, 3000, 100, 120000), damagePerTick: bounded(config.damagePerTick, 0, 0, 500) });
         break;
       default:
         errors.push("Unregistered capability implementation: " + capability.type);
     }
   }
-  return { valid: errors.length === 0, errors, capabilities: declared, attacks, attachments, effects, movement, mount, vehicle, health, targeting };
+  return {
+    valid: errors.length === 0 && unsupported.length === 0,
+    errors,
+    unsupported,
+    executed,
+    capabilities: declared,
+    attacks,
+    attachments,
+    effects,
+    movement,
+    mount,
+    vehicle,
+    health,
+    targeting
+  };
+}
+
+export function hydrateUniversalMonsterBehavior(asset, existingBehavior = {}) {
+  const normalized = existingBehavior && typeof existingBehavior === "object" ? existingBehavior : {};
+  const resolution = resolveUniversalCapabilities(asset);
+  if (!resolution.valid) return normalized;
+  if (!resolution.attacks.length) return normalized;
+  const resourcePaths = asset?.universalPackage?.resourcePaths || {};
+  const manifest = asset?.universalPackage?.manifest;
+  const components = Array.isArray(manifest?.components) ? manifest.components : [];
+  const projectileComponents = new Map(components
+    .filter((component) => component.type === "ProjectileComponent")
+    .map((component) => [component.config?.projectileId, component]));
+  const attacks = resolution.attacks.map((attack) => {
+    if (attack.kind !== "projectile") return attack;
+    const projectileId = attack.projectile.assetId;
+    const component = projectileComponents.get(projectileId);
+    const resourceId = component?.config?.resourceId || attack.projectile.resourceId;
+    const path = resourcePaths[resourceId] || null;
+    return {
+      ...attack,
+      projectile: {
+        ...attack.projectile,
+        ...(path ? {
+          path,
+          key: "studio-monster-projectile-" + projectileId
+        } : {})
+      }
+    };
+  }).filter((attack) => attack.kind !== "projectile" || Boolean(attack.projectile.path));
+  if (!attacks.length) return normalized;
+  return {
+    ...normalized,
+    version: 2,
+    attacks,
+    events: normalized.events && typeof normalized.events === "object" ? normalized.events : {}
+  };
+}
+
+export function hydrateUniversalPlantCombat(asset, existingCombat = {}) {
+  const resolution = resolveUniversalCapabilities(asset);
+  if (!resolution.valid) return existingCombat || null;
+  const next = existingCombat && typeof existingCombat === "object" ? { ...existingCombat } : {};
+  const melee = resolution.attacks.find((attack) => attack.kind === "melee");
+  const projectile = resolution.attacks.find((attack) => attack.kind === "projectile");
+  if (melee) {
+    next.mode = "melee";
+    next.damage = Math.round(Number(next.damage) || 30);
+    next.cooldownMs = Math.max(250, Math.round(melee.cooldownMs));
+    next.range = Math.max(24, Math.round(melee.range));
+  }
+  if (projectile) {
+    const manifest = asset?.universalPackage?.manifest;
+    const resourcePaths = asset?.universalPackage?.resourcePaths || {};
+    const component = (manifest?.components || []).find((item) =>
+      item.type === "ProjectileComponent" &&
+      item.config?.projectileId === projectile.projectile?.assetId
+    );
+    const path = resourcePaths[component?.config?.resourceId || projectile.projectile.resourceId] || null;
+    if (path) {
+      next.mode = "projectile";
+      next.projectile = {
+        id: projectile.projectile.assetId,
+        path,
+        filename: String(path).split("/").pop(),
+        managed: false,
+        frameCount: 1,
+        rows: 1,
+        columns: 1
+      };
+      next.projectileSpeed = Math.round(projectile.projectile.speed);
+      next.projectileCollisionRadius = Math.round(projectile.projectile.collisionRadius);
+      next.projectileSizePercent = Math.round(projectile.projectile.sizePercent);
+      next.projectileTrajectoryType = projectile.projectile.trajectoryType;
+      next.cooldownMs = Math.max(250, Math.round(projectile.cooldownMs));
+    }
+  }
+  if (resolution.effects.length) next.statusEffectId = resolution.effects[0].statusEffectId;
+  if (resolution.health) {
+    next.hp = Math.round(resolution.health.hp);
+  }
+  return next;
 }

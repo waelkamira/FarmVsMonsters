@@ -6,6 +6,7 @@ import { normalizeMonsterBehavior } from "./monsterEventRuntime.mjs";
 import { createSkeletalRigProfile } from "./skeletalAnimation.mjs";
 import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
 import { resolveCutoutAnimationState } from "./cutoutPackageImporter.mjs";
+import { validateUniversalPackage } from "./universalPackageValidator.mjs";
 
 const MONSTER_COMBAT_LIMITS = Object.freeze({
   hp: [1, 50000],
@@ -96,8 +97,8 @@ function normalizeRig(input, asset, assets) {
 }
 
 export function updateStudioAuthoringProfile(asset, profileType, value, assets, soundKeys = new Set()) {
-  if (!asset || !["plant", "monster"].includes(asset.type)) {
-    throw new TypeError("Authoring profiles are supported only for plants and monsters.");
+  if (!asset || (!["plant", "monster"].includes(asset.type) && !asset.universalPackage)) {
+    throw new TypeError("Authoring profiles are supported only for plants, monsters, and validated universal assets.");
   }
   if (asset.status === "archived") throw new RangeError("Archived assets must be restored before editing.");
 
@@ -136,6 +137,33 @@ export function updateStudioAuthoringProfile(asset, profileType, value, assets, 
     case "skeletalRig":
       fields.rigProfile = normalizeRig(value, asset, assets);
       break;
+    case "universalComponents": {
+      if (!asset.universalPackage?.manifest) throw new TypeError("This asset has no universal component manifest.");
+      if (!Array.isArray(value)) throw new TypeError("Universal components must be an array.");
+      const manifest = JSON.parse(JSON.stringify(asset.universalPackage.manifest));
+      const byId = new Map((manifest.components || []).map((component) => [component.id, component]));
+      const nextComponents = value.map((component) => {
+        if (!component || typeof component !== "object" || typeof component.id !== "string") throw new TypeError("Invalid universal component.");
+        if (!byId.has(component.id)) throw new TypeError("Cannot add a component through a profile update: " + component.id);
+        return { ...byId.get(component.id), id: component.id, type: component.type || byId.get(component.id).type, config: component.config || {} };
+      });
+      manifest.components = nextComponents;
+      const availableFiles = manifest.resources.map((resource) => resource.path);
+      const report = validateUniversalPackage(manifest, availableFiles, []);
+      if (!report.valid) throw new RangeError([
+        ...report.correctable_errors,
+        ...report.missing_resources,
+        ...report.unsupported_formats,
+        ...report.unsupported_capabilities,
+        ...report.incompatible_versions,
+        ...report.security_violations
+      ].join(" "));
+      fields.universalPackage = {
+        ...asset.universalPackage,
+        manifest
+      };
+      break;
+    }
     default:
       throw new TypeError("Unsupported authoring profile.");
   }

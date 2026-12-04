@@ -18,3 +18,5 @@
 .fx-universal-component-card small{color:#9fb0a0}
 .fx-universal-component-card label{display:grid;gap:4px;color:#b9c8b4;font-size:12px}
 .fx-universal-component-card input{width:100%;box-sizing:border-box;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a;color:#eaf1e7;padding:8px}
+.fx-universal-component-card textarea,.fx-universal-component-card select{width:100%;box-sizing:border-box;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a;color:#eaf1e7;padding:8px}
+.fx-universal-component-card fieldset{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid #ffffff1f;border-radius:8px;padding:8px}

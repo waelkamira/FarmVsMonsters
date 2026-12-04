@@ -318,25 +318,75 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly })
   </>;
 }
 
+function UniversalComponentField({ label, type, value, onChange, disabled }) {
+  if (type.startsWith("enum:")) {
+    const options = type.slice(5).split("|");
+    return <label><span>{label}</span><select disabled={disabled} value={value ?? options[0]} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
+  }
+  if (type === "number" || type === "optionalNumber") {
+    return <label><span>{label}</span><input type="number" disabled={disabled} value={value ?? ""} onChange={(event) => onChange(event.target.value === "" ? undefined : Number(event.target.value))} /></label>;
+  }
+  if (type === "attachmentPoint") {
+    const point = value && typeof value === "object" ? value : { x: 0, y: 0 };
+    return <fieldset><legend>{label}</legend><label><span>x</span><input type="number" disabled={disabled} value={point.x ?? 0} onChange={(event) => onChange({ ...point, x: Number(event.target.value) })} /></label><label><span>y</span><input type="number" disabled={disabled} value={point.y ?? 0} onChange={(event) => onChange({ ...point, y: Number(event.target.value) })} /></label></fieldset>;
+  }
+  if (type === "stringList") {
+    return <label><span>{label}</span><input disabled={disabled} value={Array.isArray(value) ? value.join(", ") : ""} onChange={(event) => onChange(event.target.value.split(",").map((item) => item.trim()).filter(Boolean))} /></label>;
+  }
+  if (["animationStates", "rigParts", "optionalSpriteSheet"].includes(type)) {
+    return <label><span>{label}</span><textarea rows={5} disabled={disabled} value={value == null ? "" : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value)} onChange={(event) => {
+      if (!event.target.value.trim()) { onChange(undefined); return; }
+      try { onChange(JSON.parse(event.target.value)); } catch {}
+    }} /></label>;
+  }
+  return <label><span>{label}</span><input disabled={disabled} value={value ?? ""} onChange={(event) => onChange(event.target.value)} /></label>;
+}
+
+function UniversalComponentEditor({ asset, onSaved, readOnly }) {
+  const schemas = useMemo(() => getUniversalAuthoringSchema(asset), [asset]);
+  const [components, setComponents] = useState(() => schemas.map((component) => ({
+    id: component.id,
+    type: component.type,
+    config: JSON.parse(JSON.stringify(component.config || {}))
+  })));
+
+  function updateConfig(componentId, field, next) {
+    setComponents((current) => current.map((component) => component.id === componentId
+      ? { ...component, config: { ...component.config, [field]: next } }
+      : component));
+  }
+
+  return <SavedProfileForm asset={asset} profileType="universalComponents" profile={components} onSaved={onSaved} readOnly={readOnly}>
+    <h3>Universal components</h3>
+    <p>تُنشأ الحقول من Schema المسجل للحزمة، مع دعم القيم المتداخلة والقوائم والتركيبات المتعددة.</p>
+    <div className="fx-universal-component-grid">
+      {schemas.map((schema) => {
+        const edited = components.find((component) => component.id === schema.id) || schema;
+        return <article key={schema.id} className="fx-universal-component-card">
+          <b>{schema.title}</b>
+          <small>{schema.type} · {schema.id}</small>
+          {Object.entries(schema.fields).map(([field, type]) => (
+            <UniversalComponentField
+              key={field}
+              label={field}
+              type={type}
+              value={edited.config?.[field]}
+              disabled={readOnly}
+              onChange={(next) => updateConfig(schema.id, field, next)}
+            />
+          ))}
+        </article>;
+      })}
+    </div>
+  </SavedProfileForm>;
+}
+
 export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly }) {
   if (!asset) return null;
   return <div className="fx-unified-authoring" key={asset.id}>
     <ImageInspector asset={asset} />
     {getUniversalAuthoringSchema(asset).length > 0 && (
-      <section className="fx-universal-components" aria-label="Universal package components">
-        <div className="fx-editor-instructions"><b>Universal package components</b><p>Controls generated from the package schemas; values remain data-only and use trusted runtime capabilities.</p></div>
-        <div className="fx-universal-component-grid">
-          {getUniversalAuthoringSchema(asset).map((component) => (
-            <article key={component.id} className="fx-universal-component-card">
-              <b>{component.title}</b>
-              <small>{component.type} · {component.id}</small>
-              {Object.entries(component.fields).map(([field, type]) => (
-                <label key={field}><span>{field}</span><input readOnly value={component.config[field] == null ? "" : typeof component.config[field] === "object" ? JSON.stringify(component.config[field]) : String(component.config[field])} data-schema-type={type} /></label>
-              ))}
-            </article>
-          ))}
-        </div>
-      </section>
+      <UniversalComponentEditor asset={asset} onSaved={onSaved} readOnly={readOnly} />
     )}
     {asset.type === "plant"
       ? <PlantAuthoring asset={asset} assets={assets} onSaved={onSaved} readOnly={readOnly} />

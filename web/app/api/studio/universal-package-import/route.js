@@ -13,6 +13,8 @@ import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
 import { withFileRollback } from "../../../../game/studio/fileTransaction.mjs";
 import { validatePlantPackage } from "../../../../game/studio/plantPackageImporter.mjs";
 import { validateCutoutCharacterPackage } from "../../../../game/studio/cutoutPackageImporter.mjs";
+import { validateUniversalPackage } from "../../../../game/studio/universalPackageValidator.mjs";
+import { buildUniversalResourceWrites } from "../../../../game/studio/universalResourcePersistence.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,14 +91,30 @@ export async function POST(request) {
       let previewBytes;
       let universalManifest = null;
       let projectileWrite = null;
+      let universalResourceWrites = [];
+      let validationReport = null;
 
       if (extracted.manifest.packageFormat === "fvm-universal-package") {
-        universalManifest = validateUniversalPackageManifest(extracted.manifest, extracted.fileNames);
+        validationReport = validateUniversalPackage(extracted.manifest, extracted.fileNames, extracted.unknownFiles);
+        if (!validationReport.valid) {
+          return NextResponse.json({
+            error: "Universal package validation failed.",
+            code: "UNIVERSAL_VALIDATION_FAILED",
+            validation: validationReport
+          }, { status: 422 });
+        }
+        universalManifest = validationReport.resolved.manifest;
         const primary = universalManifest.assets[0];
         const previewResource = universalManifest.resources.find((resource) => resource.id === primary.previewResourceId) ||
           universalManifest.resources.find((resource) => resource.type === "image");
         if (!previewResource) throw new TypeError("Universal package requires a preview image resource.");
-        previewBytes = extracted.files.get(previewResource.path);
+        universalResourceWrites = buildUniversalResourceWrites(
+          universalManifest.metadata.packageId,
+          universalManifest.resources,
+          extracted.files
+        );
+        const previewWrite = universalResourceWrites.find((write) => write.resource.id === previewResource.id);
+        previewBytes = previewWrite?.bytes || extracted.files.get(previewResource.path);
         if (!pngSignature(previewBytes)) throw new TypeError("Universal package preview must be a PNG.");
         record = {
           id: primary.id,
@@ -109,6 +127,7 @@ export async function POST(request) {
             schemaVersion: universalManifest.schemaVersion,
             packageId: universalManifest.metadata.packageId,
             manifest: universalManifest,
+            resourcePaths: Object.fromEntries(universalResourceWrites.map((write) => [write.resource.id, write.path])),
             unknownFiles: extracted.unknownFiles
           }
         };
@@ -160,8 +179,10 @@ export async function POST(request) {
       if (existing && !replace) return NextResponse.json({ error: "Asset ID already exists. Enable replace to create a versioned update.", code: "ASSET_EXISTS" }, { status: 409 });
       if (existing && existing.type !== record.type) return NextResponse.json({ error: "Existing asset type conflicts with the package asset type.", code: "ASSET_TYPE_CONFLICT" }, { status: 409 });
       const folder = ({ plant: "plants", monster: "monsters", character: "characters", machine: "machines", vehicle: "vehicles", mount: "mounts", weapon: "items", projectile: "projectiles", item: "items", stage: "stages" })[record.type] || "characters";
-      const relative = createImmutableAssetPath(folder, record.id, ".png", previewBytes);
-      const assetPath = "/assets/" + relative;
+      const previewWrite = universalResourceWrites.find((write) => write.resource.id === record.universalPackage?.manifest?.assets?.[0]?.previewResourceId) ||
+        universalResourceWrites.find((write) => write.resource.type === "image");
+      const relative = previewWrite ? previewWrite.relative : createImmutableAssetPath(folder, record.id, ".png", previewBytes);
+      const assetPath = previewWrite ? previewWrite.path : "/assets/" + relative;
       const now = new Date().toISOString();
       const nextRecord = {
         ...(existing || {}),
@@ -190,9 +211,16 @@ export async function POST(request) {
       };
       const target = path.join(process.cwd(), "public/assets", relative);
       const projectileTarget = projectileWrite ? path.join(process.cwd(), "public/assets", projectileWrite.relative) : null;
-      await withFileRollback([target, ...(projectileTarget ? [projectileTarget] : [])], async () => {
+      const universalTargets = universalResourceWrites.map((write) => path.join(process.cwd(), "public/assets", write.relative));
+      const registryTarget = registryPath();
+      await withFileRollback([registryTarget, target, ...universalTargets, ...(projectileTarget ? [projectileTarget] : [])], async () => {
         await mkdir(path.dirname(target), { recursive: true });
-        await atomicWriteFile(target, previewBytes);
+        if (!previewWrite) await atomicWriteFile(target, previewBytes);
+        for (const write of universalResourceWrites) {
+          const writeTarget = path.join(process.cwd(), "public/assets", write.relative);
+          await mkdir(path.dirname(writeTarget), { recursive: true });
+          await atomicWriteFile(writeTarget, write.bytes);
+        }
         if (projectileTarget) {
           await mkdir(path.dirname(projectileTarget), { recursive: true });
           await atomicWriteFile(projectileTarget, projectileWrite.bytes);
@@ -206,10 +234,26 @@ export async function POST(request) {
         asset: { ...saved, previewUrl: assetPath },
         unknownFiles: extracted.unknownFiles,
         capabilities: capabilityResolution,
+        validation: validationReport || { valid: true, validContract: true, correctable_errors: [], missing_resources: [], unsupported_formats: [], unsupported_capabilities: [], incompatible_versions: [], security_violations: [] },
+        resourcePaths: record.universalPackage?.resourcePaths || {},
         message: "Universal package imported as a draft. No assets were published."
       }, { status: existing ? 200 : 201 });
     } catch (error) {
-      return NextResponse.json({ error: error.message || "Universal package validation failed.", code: error.code || "INVALID_UNIVERSAL_PACKAGE" }, { status: 422 });
+      const security = /unsafe|traversal|nul|absolute|script|javascript|executable/i.test(error.message || "");
+      return NextResponse.json({
+        error: error.message || "Universal package validation failed.",
+        code: security ? "UNIVERSAL_SECURITY_VIOLATION" : error.code || "INVALID_UNIVERSAL_PACKAGE",
+        validation: {
+          valid: false,
+          validContract: false,
+          correctable_errors: security ? [] : [error.message || "Invalid package."],
+          missing_resources: [],
+          unsupported_formats: [],
+          unsupported_capabilities: [],
+          incompatible_versions: [],
+          security_violations: security ? [error.message || "Security violation."] : []
+        }
+      }, { status: 422 });
     }
   });
 }

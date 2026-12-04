@@ -58,6 +58,23 @@ export function extractUniversalPackageZip(input) {
   let manifest;
   try { manifest = JSON.parse(Buffer.from(files.get("manifest.json")).toString("utf8")); }
   catch { throw new TypeError("manifest.json is not valid UTF-8 JSON."); }
-  for (const name of files.keys()) if (!/^(?:manifest\.json|assets\/|resources\/|components\/|preview\.)/.test(name)) unknownFiles.push(name);
+  const declaredResourcePaths = new Set(
+    Array.isArray(manifest.resources)
+      ? manifest.resources.map((resource) => typeof resource?.path === "string" ? resource.path.replace(/\\/g, "/") : null).filter(Boolean)
+      : []
+  );
+  for (const name of files.keys()) {
+    if (name === "manifest.json") continue;
+    if (declaredResourcePaths.has(name)) continue;
+    const lower = name.toLowerCase();
+    if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".cjs") || lower.endsWith(".ts") || lower.endsWith(".tsx") || lower.endsWith(".jsx") ||
+        lower.endsWith(".sh") || lower.endsWith(".py") || lower.endsWith(".exe") || lower.endsWith(".dll") || lower.endsWith(".ps1") ||
+        /(?:^|\/)(?:scripts?|bin)\//.test(lower)) {
+      unknownFiles.push(name);
+      continue;
+    }
+    const knownPrefix = /^(?:assets\/|resources\/|components\/|data\/|animations\/|rigs\/|effects\/|audio\/)/.test(lower);
+    if (!knownPrefix && name !== "preview.png") unknownFiles.push(name);
+  }
   return { manifest, files, fileNames: [...files.keys()], unknownFiles };
 }
