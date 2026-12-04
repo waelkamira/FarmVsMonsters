@@ -11,6 +11,7 @@ import {
   resolveCutoutAnimationState,
   validateCutoutCharacterPackage
 } from "../game/studio/cutoutPackageImporter.mjs";
+import { calculateCutoutUniformScale } from "../game/studio/cutoutRigScale.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
 const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
@@ -135,6 +136,60 @@ test("curve descriptors remain data-only and sum composes curves", () => {
   const sum = evaluateCutoutCurve({ fn: "sum", terms: [{ fn: "const", value: 2 }, { fn: "sin", a: 1, f: 0, o: 0 }] });
   assert.equal(sum(0.25), 2);
   assert.throws(() => evaluateCutoutCurve({ fn: "constructor" }), /Unsupported curve function/);
+});
+
+test("keyframe curves preserve exact endpoints and distinguish looping from non-looping completion", () => {
+  const keyframes = {
+    fn: "keyframes",
+    easing: "linear",
+    points: [
+      { t: 0, v: 10 },
+      { t: 0.5, v: 20 },
+      { t: 1, v: 42 }
+    ]
+  };
+  const oneShot = evaluateCutoutCurve(keyframes, 0, false);
+  assert.equal(oneShot(0), 10);
+  assert.equal(oneShot(0.25), 15);
+  assert.equal(oneShot(0.5), 20);
+  assert.equal(oneShot(1), 42);
+  assert.equal(oneShot(1.5), 42);
+  assert.equal(oneShot(-0.25), 10);
+
+  const looping = evaluateCutoutCurve(keyframes, 0, true);
+  assert.equal(looping(0), 10);
+  assert.equal(looping(0.5), 20);
+  assert.equal(looping(1), 10);
+  assert.equal(looping(-0.25), 31);
+  assert.equal(looping(1.25), 15);
+
+  const eased = evaluateCutoutCurve({
+    fn: "keyframes",
+    easing: "out",
+    points: [
+      { t: 0, v: 10 },
+      { t: 1, v: 42 }
+    ]
+  }, 0, false);
+  assert.equal(eased(0.5), 34);
+});
+
+test("Cutout uniform fit scale is identical for X and Y across different aspect ratios", () => {
+  const portrait = calculateCutoutUniformScale(292, 370);
+  const wide = calculateCutoutUniformScale(512, 256);
+  const tall = calculateCutoutUniformScale(200, 500);
+  assert.equal(portrait, 0.918 * Math.min(360 / 292, 298 / 370));
+  assert.equal(wide, 0.918 * Math.min(360 / 512, 298 / 256));
+  assert.equal(tall, 0.918 * Math.min(360 / 200, 298 / 500));
+  assert.equal(portrait > 0, true);
+  assert.equal(wide > 0, true);
+  assert.equal(tall > 0, true);
+});
+
+test("BattleScene applies the Cutout uniform scale helper and preserves fallback behavior", () => {
+  assert.match(battleRuntime, /calculateCutoutUniformScale\(outputWidth, outputHeight\)/);
+  assert.match(battleRuntime, /\.setScale\(cutoutScale\)/);
+  assert.match(battleRuntime, /Studio cutout rig unavailable; preserving image fallback/);
 });
 
 test("invalid package identity and unsupported track targets are rejected", () => {

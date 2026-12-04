@@ -25,7 +25,7 @@ const object = (value, label) => {
   return value;
 };
 
-export function evaluateCutoutCurve(descriptor, depth = 0) {
+export function evaluateCutoutCurve(descriptor, depth = 0, loop = true) {
   if (depth > MAX_CURVE_DEPTH) throw new TypeError("Curve nesting is too deep.");
   if (typeof descriptor === "number") return finite(descriptor, "curve");
   const d = object(descriptor, "curve");
@@ -41,7 +41,7 @@ export function evaluateCutoutCurve(descriptor, depth = 0) {
     case "pulse": return (c) => o + a * Math.max(0, Math.sin(TAU * (f * c + p)));
     case "sum": {
       if (!Array.isArray(d.terms) || d.terms.length < 1 || d.terms.length > 32) throw new TypeError("sum curve requires 1..32 terms.");
-      const terms = d.terms.map((term) => evaluateCutoutCurve(term, depth + 1));
+      const terms = d.terms.map((term) => evaluateCutoutCurve(term, depth + 1, loop));
       return (c) => terms.reduce((sum, term) => sum + (typeof term === "function" ? term(c) : term), 0);
     }
     case "keyframes": {
@@ -55,7 +55,11 @@ export function evaluateCutoutCurve(descriptor, depth = 0) {
       const ease = EASE[d.easing || "linear"];
       if (!ease) throw new TypeError("Unsupported keyframe easing.");
       return (c) => {
-        const t = ((c % 1) + 1) % 1;
+        const numeric = Number(c);
+        const progress = Number.isFinite(numeric) ? numeric : 0;
+        const t = loop
+          ? ((progress % 1) + 1) % 1
+          : Math.max(0, Math.min(1, progress));
         let i = 0;
         while (i < points.length - 2 && t >= points[i + 1].t) i++;
         const left = points[i], right = points[i + 1];
@@ -124,7 +128,7 @@ function validateRig(rig, animationId) {
     object(track, "animation track");
     if (!ids.has(track.target)) throw new TypeError("Track targets missing part: " + String(track.target));
     if (!["x", "y", "rot", "sx", "sy", "turnsPerCycle"].includes(track.property)) throw new TypeError("Unsupported track property: " + String(track.property));
-    evaluateCutoutCurve(track.curve);
+    evaluateCutoutCurve(track.curve, 0, animation.loop !== false);
   }
   return { width, height, animation };
 }
@@ -133,7 +137,7 @@ export function createCutoutRigDefinition(rig, animationId = "walk", monsterDef 
   const { animation } = validateRig(rig, animationId);
   const tracks = Object.create(null);
   for (const track of animation.tracks || []) {
-    (tracks[track.target] ||= Object.create(null))[track.property] = evaluateCutoutCurve(track.curve);
+    (tracks[track.target] ||= Object.create(null))[track.property] = evaluateCutoutCurve(track.curve, 0, animation.loop !== false);
   }
   const ids = new Set(["root", ...rig.parts.map((part) => part.id)]);
   const channel = (id) => {

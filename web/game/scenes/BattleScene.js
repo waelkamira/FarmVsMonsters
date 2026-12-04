@@ -11,6 +11,7 @@ import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
+import { calculateCutoutUniformScale } from "../studio/cutoutRigScale.mjs";
 import { RIG as PVZCutoutRig } from "../studio/pvzRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
@@ -4608,9 +4609,10 @@ export default class BattleScene extends Scene {
         const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
         const outputWidth = source.width + pad * 2;
         const outputHeight = source.height + pad * 2;
+        const cutoutScale = calculateCutoutUniformScale(outputWidth, outputHeight);
         studioCutoutRig.sprite
           .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
-          .setScale(0.918 * 360 / outputWidth, 0.918 * 298 / outputHeight);
+          .setScale(cutoutScale);
         view.setData('studioCutoutRig', studioCutoutRig);
       } catch (error) {
         console.warn('Studio cutout rig unavailable; preserving image fallback:', studioMonster.id, error);
