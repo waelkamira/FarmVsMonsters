@@ -42,6 +42,8 @@ test("P001 package accepts uppercase external ID and keeps canonical lowercase i
   assert.equal(result.combat.projectile.frameCount, 8);
   assert.equal(result.combat.projectile.rows, 2);
   assert.equal(result.combat.projectile.columns, 4);
+  assert.equal(result.combat.statusEffectId, "electric");
+  assert.equal(result.combat.projectileEffectColor, "#9fe3ff");
   assert.equal(result.combat.damage, 30);
   assert.equal(result.combat.hp, 150);
   assert.equal(result.combat.sizePercent, 200);
