@@ -17,6 +17,11 @@ test("plant projectile status ID resolves to the same monster status profile", (
   assert.equal(resolved.id, "burn");
   assert.equal(resolved.stateId, "burn");
   assert.equal(resolved.enabled, true);
+  const mineCombat = createStudioPlantCombatProfile({
+    behavior: "projectile", projectile, statusEffectId: "mine"
+  });
+  assert.equal(mineCombat.statusEffectId, "mine");
+  assert.equal(resolveMonsterStatusEffect(monsterProfile, mineCombat.statusEffectId).id, "mine");
 });
 
 test("plant projectile carries the canonical status ID through the impact effect list", async () => {
@@ -36,6 +41,11 @@ test("plant projectile carries the canonical status ID through the impact effect
   assert.match(source, /visual\.offsetY/);
   assert.match(source, /statusEffectSourcePoint: \{ x: launchPoint\.x, y: launchPoint\.y \}/);
   assert.match(source, /src: sourcePoint \|\| \{ x: point\.x - 350, y: point\.y \}/);
-  assert.match(source, /const stagedSpeed = \[1, 0\.8, 0\.6, 0\.4, 0\.2, 0\]\[stage\]/);
-  assert.match(source, /expiresAt = now \+ \(stage >= 5 \? binding\.durationMs : 5000\)/);
+  assert.match(source, /freezeStageDecayMs = Math\.max\(0, Number\(options\.decayMs \?\? 5000\) \|\| 0\)/);
+  assert.match(source, /freezeRequiredHits = requiredHits/);
+  assert.match(source, /freezeRecoveryIntervalMs = Math\.max\(100, Number\(options\.recoveryIntervalMs\) \|\| 400\)/);
+  assert.match(source, /const freezeSpeedByStage = \[0\.8, 0\.6, 0\.4, 0\.2\]/);
+  assert.match(source, /fullHoldMs: binding\.fullHoldMs/);
+  assert.match(source, /requiredHits: binding\.cumulativeHits/);
+  assert.match(source, /statusEffectModifiers = statusModifiers/);
 });

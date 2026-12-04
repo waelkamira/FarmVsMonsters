@@ -399,7 +399,7 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
 
 test("Studio plant and projectile status effects share the monster status registry and preserve freeze recovery", () => {
   assert.match(scene, /resolveMonsterStatusEffect\(monster\.studioMonster\?\.monsterStatusEffects, effectId\)/);
-  assert.match(scene, /if \(binding\.id === "freeze"\) \{[\s\S]*this\.freezeMonster\(monster\)/);
+  assert.match(scene, /if \(binding\.id === "freeze"\) \{[\s\S]*this\.freezeMonster\(monster,\s*\{/);
   assert.match(scene, /this\.applyMonsterStatusEffects\(monster, incoming\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
   assert.match(scene, /studioPlant\.combat/);

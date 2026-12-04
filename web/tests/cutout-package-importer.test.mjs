@@ -40,7 +40,7 @@ test("M003 package validates and preserves external ID plus reviewed state list"
   assert.equal(result.rig.stateId, "walk");
   assert.equal(result.rig.durationMs, 666.67);
   assert.equal(result.rig.loop, true);
-  assert.equal(Object.keys(result.statusEffects.effects).length, 22);
+  assert.equal(Object.keys(result.statusEffects.effects).length, 23);
   assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
 });
 

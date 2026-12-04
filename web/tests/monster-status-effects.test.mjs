@@ -7,15 +7,16 @@ import {
   resolveMonsterStatusEffect,
   resolveMonsterStatusEffectId
 } from "../game/studio/monsterStatusEffects.mjs";
+import { applyHitPointsDamage, calculateStatusEffectDamage } from "../game/rules/combatSimulation.mjs";
 import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
 import { getEffect } from "../game/vfx/effects/effectLibrary.mjs";
 
-test("the shared status catalog exposes all 22 canonical identifiers", async () => {
-  assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 22);
+test("the shared status catalog exposes all 23 canonical identifiers", async () => {
+  assert.equal(MONSTER_STATUS_EFFECT_DEFINITIONS.length, 23);
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.enabled), "all canonical effects are enabled for newly added monsters by default");
   assert.ok(MONSTER_STATUS_EFFECT_DEFINITIONS.every((item) => item.visualEffectId && getEffect(item.visualEffectId)), "all canonical status effects resolve to a previewable visual effect");
   const uploadedEngine = await readFile(new URL("../game/vfx/effects/PVZStatusEffects.mjs", import.meta.url), "utf8");
-  const uploadedIds = ["electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap", "hypno", "shrink", "knock", "splash", "explode", "squash", "chomp", "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"];
+  const uploadedIds = ["electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap", "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp", "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"];
   assert.ok(uploadedIds.every((id) => uploadedEngine.includes(id + ":{")), "the uploaded PVZ engine retains all canonical effect implementations");
   const battleScene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(battleScene, /PVZStatusEffects\.init\(this\)/);
@@ -24,8 +25,32 @@ test("the shared status catalog exposes all 22 canonical identifiers", async () 
   assert.match(battleScene, /PVZStatusEffects\.attach\(this, proxy, \{ targetSprite: sprite, targetTint \}\)/);
   assert.match(uploadedEngine, /target\.scaleX\*=m\.sx\/l\.sx/);
   assert.match(battleScene, /monster\.pvzStatusFx\.add\(binding\.id/);
+  assert.match(battleScene, /resetMonsterStatusEffectsForTest/);
+  assert.match(battleScene, /this\.isStudioPlaytest\) this\.resetMonsterStatusEffectsForTest\(monster\)/);
+  assert.match(battleScene, /this\.emitMonsterEvent\(monster, command, \{ effectId \}\)/);
+  assert.match(battleScene, /binding\.instantDamage/);
+  assert.match(battleScene, /statusModifiers\.charmed/);
+  assert.match(battleScene, /this\.incomingMonsterDamageMultiplier\(monster, binding\.ignoreArmor === true\)/);
+  assert.match(battleScene, /this\.incomingMonsterDamageMultiplier\(monster, effect\.ignoreArmor === true\)/);
+  assert.doesNotMatch(battleScene, /monster\?\.ignoreArmor/);
+  assert.match(battleScene, /statusModifiers\.pullStrength/);
+  assert.match(battleScene, /const stackCount = Math\.min\(binding\.maxStacks/);
+  assert.match(battleScene, /damagePerSecond: binding\.damagePerSecond \* stackCount/);
+  assert.match(battleScene, /this\.isStudioPlaytest \? Math\.min\(statusDamage, Math\.max\(0, monster\.hp - 1\)\)/);
+  assert.match(battleScene, /Math\.min\(damage, Math\.max\(0, monster\.hp - 1\)\)/);
+  assert.match(battleScene, /monster\.hp = Math\.max\(1, Number\(monster\.maxHp\)/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
+  const arena = await readFile(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url), "utf8");
+  assert.match(arena, /monsterStatusEffects:asset\?\.monsterStatusEffects/);
+  assert.match(arena, /status-effect-mine/);
   assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
+  assert.match(editor, /config\.instantDamage/);
+  assert.match(editor, /config\.maxStacks/);
+  assert.match(editor, /config\.scaleMultiplier/);
+  assert.match(editor, /config\.knockbackDistance/);
+  assert.match(editor, /config\.charmed/);
+  assert.match(editor, /config\.ignoreArmor/);
+  assert.match(editor, /selected\.id==="freeze"/);
   const singleImagePage = await readFile(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImagePage, /PVZStatusEffects\.attach\(this,sprite\)/);
   assert.doesNotMatch(singleImagePage, /^import\s+(?:\*\s+as\s+Phaser|.*PVZStatusEffects).*from\s+["\x27](?:phaser|.*PVZStatusEffects).*["\x27];/m);
@@ -44,7 +69,7 @@ test("the shared status catalog exposes all 22 canonical identifiers", async () 
   assert.match(battleScene, /sprite\.once\("destroy", onSpriteDestroy\)/);
   assert.deepEqual(MONSTER_STATUS_EFFECT_DEFINITIONS.map((item) => item.id), [
     "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
-    "hypno", "shrink", "knock", "splash", "explode", "squash", "chomp",
+    "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
     "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"
   ]);
 });
@@ -89,6 +114,60 @@ test("status settings are bounded and disabled effects cannot be applied", () =>
   assert.equal(resolveMonsterStatusEffect(profile, "not-a-status"), null);
 });
 
+test("all gameplay modifiers are normalized and permanent charm remains applicable", () => {
+  const profile = createMonsterStatusEffectProfile({
+    effects: {
+      mine: { instantDamage: 180, verticalImpulse: 210 },
+      hypno: { durationMs: 0, charmed: true },
+      fume: { ignoreArmor: true },
+      freeze: { cumulativeHits: 5, fullHoldMs: 2500, recoveryIntervalMs: 400 }
+    }
+  });
+  assert.equal(profile.effects.mine.instantDamage, 180);
+  assert.equal(profile.effects.mine.verticalImpulse, 210);
+  assert.equal(profile.effects.hypno.durationMs, 0);
+  assert.equal(profile.effects.hypno.charmed, true);
+  assert.equal(resolveMonsterStatusEffect(profile, "hypno").id, "hypno");
+  assert.equal(profile.effects.fume.ignoreArmor, true);
+  assert.equal(profile.effects.burn.maxStacks, 3);
+  assert.equal(profile.effects.electric.maxStacks, 1);
+  assert.equal(profile.effects.freeze.cumulativeHits, 5);
+  assert.equal(profile.effects.freeze.fullHoldMs, 2500);
+  assert.equal(profile.effects.freeze.recoveryIntervalMs, 400);
+  assert.equal(resolveMonsterStatusEffectId("dirt-pop"), "mine");
+  assert.equal(resolveMonsterStatusEffectId("lightning-strike"), "laser");
+  assert.equal(resolveMonsterStatusEffectId("magic-sparkle"), "hypno");
+});
+
+test("instant and over-time status damage applies armor unless that effect explicitly ignores it", () => {
+  const profile = createMonsterStatusEffectProfile();
+  const armoredDamage = 40;
+  const armorMultiplier = 0.25;
+  const incomingMultiplier = 1;
+  const cases = [
+    { source: "instant", effect: resolveMonsterStatusEffect(profile, "burn"), expectedHp: 90 },
+    { source: "damage-over-time", effect: resolveMonsterStatusEffect(profile, "burn"), expectedHp: 90 },
+    { source: "instant", effect: resolveMonsterStatusEffect(profile, "fume"), expectedHp: 60 },
+    { source: "damage-over-time", effect: resolveMonsterStatusEffect(profile, "fume"), expectedHp: 60 }
+  ];
+
+  assert.equal(profile.effects.burn.ignoreArmor, false);
+  assert.equal(profile.effects.fume.ignoreArmor, true);
+  for (const { source, effect, expectedHp } of cases) {
+    const appliedDamage = calculateStatusEffectDamage(
+      armoredDamage,
+      armorMultiplier,
+      incomingMultiplier,
+      effect.ignoreArmor
+    );
+    assert.equal(
+      applyHitPointsDamage(100, appliedDamage).hp,
+      expectedHp,
+      source + " damage from " + effect.id
+    );
+  }
+});
+
 test("enabled status effects add matching status scenarios to monster readiness tests", () => {
   const profile = createMonsterStatusEffectProfile();
   const scenarios = getRequiredMonsterTestScenarios({
@@ -97,7 +176,7 @@ test("enabled status effects add matching status scenarios to monster readiness 
     monsterBehavior: { attacks: [], events: {} },
     combat: { mode: "melee" }
   });
-  for (const scenario of ["status-electric-shock", "status-freeze", "status-burn", "status-poison", "status-stun-stars"]) {
+  for (const scenario of ["status-effect-electric", "status-effect-freeze", "status-effect-burn", "status-effect-poison", "status-effect-mine", "status-effect-hypno", "status-effect-stun"]) {
     assert.ok(scenarios.includes(scenario), scenario);
   }
 });

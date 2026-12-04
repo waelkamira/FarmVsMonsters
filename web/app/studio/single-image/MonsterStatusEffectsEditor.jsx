@@ -27,13 +27,31 @@ export default function MonsterStatusEffectsEditor({value,selectedId,onChange,on
     <label>زاوية التأثير <b>{visual.rotation}°</b><input type="range" min="-180" max="180" step="1" value={visual.rotation} disabled={disabled} onChange={e=>updateVisual("rotation",Number(e.target.value))}/></label>
    </div>
    <div className="single-grid">
-    <label>مدة التأثير (ms)<b>{config.durationMs}</b><input type="range" min="0" max="30000" step="50" value={Math.min(30000,config.durationMs)} disabled={disabled} onChange={e=>update("durationMs",Number(e.target.value))}/></label>
+    <label>مدة التأثير (ms)<b>{config.durationMs===0?"دائم":config.durationMs}</b><input type="range" min="0" max="30000" step="50" value={Math.min(30000,config.durationMs)} disabled={disabled} onChange={e=>update("durationMs",Number(e.target.value))}/></label>
+    <label>الضرر الفوري<b>{config.instantDamage}</b><input type="range" min="0" max="250" step="1" value={Math.min(250,config.instantDamage)} disabled={disabled} onChange={e=>update("instantDamage",Number(e.target.value))}/></label>
     <label>الضرر المستمر / ثانية<b>{config.damagePerSecond}</b><input type="range" min="0" max="100" step="1" value={Math.min(100,config.damagePerSecond)} disabled={disabled} onChange={e=>update("damagePerSecond",Number(e.target.value))}/></label>
+    <label>الحد الأقصى لتراكم التأثير<b>{config.maxStacks}</b><input type="range" min="1" max="5" step="1" value={config.maxStacks} disabled={disabled} onChange={e=>update("maxStacks",Number(e.target.value))}/></label>
     <label>مضاعف سرعة الحركة<b>{config.movementMultiplier.toFixed(2)}</b><input type="range" min="0" max="2" step=".05" value={config.movementMultiplier} disabled={disabled} onChange={e=>update("movementMultiplier",Number(e.target.value))}/></label>
     <label>مضاعف سرعة الهجوم<b>{config.attackMultiplier.toFixed(2)}</b><input type="range" min="0" max="2" step=".05" value={config.attackMultiplier} disabled={disabled} onChange={e=>update("attackMultiplier",Number(e.target.value))}/></label>
+    <label>مضاعف حجم الوحش<b>{config.scaleMultiplier.toFixed(2)}</b><input type="range" min=".1" max="2" step=".05" value={config.scaleMultiplier} disabled={disabled} onChange={e=>update("scaleMultiplier",Number(e.target.value))}/></label>
+    <label>مسافة الدفع للخلف<b>{config.knockbackDistance}</b><input type="range" min="0" max="700" step="5" value={config.knockbackDistance} disabled={disabled} onChange={e=>update("knockbackDistance",Number(e.target.value))}/></label>
+    <label>اتجاه الدفع<select value={config.knockbackDirection} disabled={disabled} onChange={e=>update("knockbackDirection",Number(e.target.value))}><option value="1">بعيداً عن النبات</option><option value="-1">نحو النبات</option></select></label>
+    <label>قوة السحب المغناطيسي<b>{config.pullStrength}</b><input type="range" min="0" max="30" step="1" value={config.pullStrength} disabled={disabled} onChange={e=>update("pullStrength",Number(e.target.value))}/></label>
+    <label>ارتفاع الارتداد<b>{config.verticalImpulse}</b><input type="range" min="0" max="220" step="5" value={config.verticalImpulse} disabled={disabled} onChange={e=>update("verticalImpulse",Number(e.target.value))}/></label>
+    <label>مسافة الغرق البصري<b>{config.sinkDistance}</b><input type="range" min="0" max="70" step="1" value={config.sinkDistance} disabled={disabled} onChange={e=>update("sinkDistance",Number(e.target.value))}/></label>
     <label>أولوية العرض عند تداخل الحالات<b>{config.priority}</b><input type="range" min="0" max="200" step="5" value={config.priority} disabled={disabled} onChange={e=>update("priority",Number(e.target.value))}/></label>
    </div>
-   <small>التأثيرات مفعّلة افتراضياً وتُستدعى عند إصابة الوحش برمز التأثير المطابق لقذيفة النبات. الأزرار هنا للمعاينة وضبط القيم فقط.</small>
+   {selected.id==="freeze"&&<div className="single-grid">
+    <label>عدد الضربات اللازمة للتجمّد الكامل<b>{config.cumulativeHits}</b><input type="range" min="1" max="10" step="1" value={config.cumulativeHits} disabled={disabled} onChange={e=>update("cumulativeHits",Number(e.target.value))}/></label>
+    <label>مدة التجمّد الكامل (ms)<b>{config.fullHoldMs}</b><input type="range" min="0" max="10000" step="100" value={config.fullHoldMs} disabled={disabled} onChange={e=>update("fullHoldMs",Number(e.target.value))}/></label>
+    <label>فاصل استعادة الحركة (ms)<b>{config.recoveryIntervalMs}</b><input type="range" min="100" max="2000" step="50" value={config.recoveryIntervalMs} disabled={disabled} onChange={e=>update("recoveryIntervalMs",Number(e.target.value))}/></label>
+   </div>}
+   <div className="monster-status-flags">
+    <label><input type="checkbox" checked={config.stunned} disabled={disabled} onChange={e=>update("stunned",e.target.checked)}/> شلل الحركة والهجوم</label>
+    <label><input type="checkbox" checked={config.charmed} disabled={disabled} onChange={e=>update("charmed",e.target.checked)}/> تنويم وتحويل الوحش لمهاجمة الوحوش الأخرى</label>
+    <label><input type="checkbox" checked={config.ignoreArmor} disabled={disabled} onChange={e=>update("ignoreArmor",e.target.checked)}/> تجاهل الدرع</label>
+   </div>
+   <small>المدة صفر تعني استمرار الحالة حتى موت الوحش أو نهاية المعركة. تكرار التأثير يزيد الضرر المستمر حتى حد التراكم المحدد. التأثيرات الافتراضية تُطبق تلقائياً على الوحش عند إصابته؛ أزرار التأثيرات في المعاينة لا تحفظ حالة لعب جديدة.</small>
   </div>:stateControls}
  </section>;
 }

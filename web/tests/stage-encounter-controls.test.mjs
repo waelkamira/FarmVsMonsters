@@ -94,6 +94,7 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
  assert.match(api,/INVALID_STAGE_CONFIG/);
  assert.match(api,/console\.error\("\[stage-encounters\] Failed to save stage settings\."/);
  assert.match(api,/STAGE_SAVE_FAILED/);
+ assert.match(api,/stageEncounterWriteError\(error\)/);
  assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });
 
@@ -102,13 +103,16 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/Pending local save · Not yet persisted/);
  assert.match(manager,/Save failed · Local draft preserved/);
  assert.match(manager,/Saved locally · Remote sync not confirmed/);
+ assert.match(manager,/Remote save result unverified · Reload remote settings before retrying/);
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
- assert.match(manager,/attempt<2/);
- assert.match(manager,/response\.status===409/);
+ assert.match(manager,/requestStageEncounterSave\(config,sha\)/);
+ assert.match(manager,/needsRemoteVerification/);
+ assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
+ assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
  assert.match(manager,/await load\(\)/);
  assert.match(manager,/storage==="github"\?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"/);
 });
@@ -268,6 +272,8 @@ test("stage config development storage ignores GitHub environment settings",()=>
  assert.match(api,/const driver=getStorageDriver\(\)/);
  assert.match(api,/if\(driver==="github"\)/);
  assert.match(api,/writeStageEncounterGitHub/);
+ assert.match(api,/config:saved\.config/);
+ assert.doesNotMatch(api,/const verified=await readGithub\(workingBranch\(\)\)/);
 });
 
 test("stage selection visibly marks locked plants instead of presenting every card as unlocked",()=>{
@@ -592,7 +598,7 @@ test("local stage draft saves use the shared lock and SHA compare-and-swap",()=>
  assert.match(api,/body\.sha!==current\.sha/);
  assert.match(api,/writeLocal\(config,body\.sha\)/);
  assert.match(api,/verified\.sha!==savedSha/);
- assert.match(manager,/JSON\.stringify\(\{config,sha\}\)/);
+ assert.match(read("game/studio/stageEncounterSave.mjs"),/JSON\.stringify\(\{\s*config,\s*sha\s*\}\)/);
 });
 
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../game/studio/stageRosterInput.mjs";

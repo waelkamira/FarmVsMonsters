@@ -109,6 +109,21 @@ export function applyHitPointsDamage(currentHp, damage) {
   });
 }
 
+export function calculateStatusEffectDamage(damage, armorMultiplier, incomingMultiplier, ignoreArmor = false) {
+  if (!Number.isFinite(damage) || damage < 0) {
+    throw new RangeError("INVALID_STATUS_EFFECT_DAMAGE");
+  }
+  const armor = ignoreArmor === true
+    ? 1
+    : Number.isFinite(armorMultiplier) && armorMultiplier > 0
+      ? armorMultiplier
+      : 1;
+  const incoming = Number.isFinite(incomingMultiplier) && incomingMultiplier >= 0
+    ? incomingMultiplier
+    : 1;
+  return damage * armor * incoming;
+}
+
 export function resolveMonsterLaneStep({
   localX,
   speed,

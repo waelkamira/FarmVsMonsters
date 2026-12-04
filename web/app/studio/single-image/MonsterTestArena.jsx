@@ -3,7 +3,8 @@ import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {getRequiredMonsterTestScenarios} from "../../../game/studio/monsterLifecycle.mjs";
 
-const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"القفز",attack:"الهجوم",projectile:"إطلاق القذيفة",hurt:"الإصابة","hurt-heavy":"إصابة قوية",death:"الموت",spawn:"الظهور",land:"الهبوط","projectile-impact":"اصطدام القذيفة",explosion:"الانفجار","status-burn":"الحرق","status-freeze":"التجمّد","status-poison":"التسمّم","status-electric-shock":"الصعق الكهربائي","status-stun-stars":"الذهول"};
+const LABELS={idle:"الخمول",walk:"المشي",run:"الركض",jump:"القفز",attack:"الهجوم",projectile:"إطلاق القذيفة",hurt:"الإصابة","hurt-heavy":"إصابة قوية",death:"الموت",spawn:"الظهور",land:"الهبوط","projectile-impact":"اصطدام القذيفة",explosion:"الانفجار","status-burn":"الحرق","status-freeze":"التجمّد","status-poison":"التسمّم","status-electric-shock":"الصعق الكهربائي","status-stun-stars":"الذهول",
+ "status-effect-electric":"الصعق الكهربائي","status-effect-chill":"التبريد","status-effect-freeze":"التجمّد التراكمي","status-effect-burn":"الحرق","status-effect-poison":"التسمّم","status-effect-fume":"الغاز السام","status-effect-butter":"الشلل بالزبدة","status-effect-sap":"الصمغ اللزج","status-effect-hypno":"التنويم المغناطيسي","status-effect-shrink":"التصغير","status-effect-knock":"الارتداد","status-effect-splash":"الرذاذ","status-effect-explode":"الانفجار","status-effect-squash":"السحق","status-effect-mine":"القذف للأعلى","status-effect-chomp":"البلع","status-effect-blow":"النفخ","status-effect-magnet":"السحب المغناطيسي","status-effect-spikes":"الأشواك","status-effect-stun":"الذهول","status-effect-laser":"الليزر","status-effect-plasma":"البلازما","status-effect-tangle":"التشابك"};
 const AUTO_SCENARIOS=new Set(["spawn","projectile","projectile-impact","land"]);
 const STAGES={draft:"مسودة",preparing:"قيد التجهيز","ready-to-test":"جاهز للاختبار","passed-test":"اجتاز الاختبار","ready-to-publish":"جاهز للنشر",published:"منشور داخل اللعبة"};
 
@@ -18,7 +19,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const configHash=asset?.monsterProductionProfile?.configHash||"";
  const session=asset?.monsterProductionProfile?.activeTestSession||null;
  const sessionId=session?.configHash===configHash?session.id:"";
- const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{},combat:asset?.combat||null,fxProfile:asset?.fxProfile||null}),[asset]);
+ const required=useMemo(()=>getRequiredMonsterTestScenarios({singleImageProfile:asset?.singleImageProfile||{},monsterBehavior:asset?.monsterProductionProfile?.behavior||asset?.monsterBehavior||{},monsterStatusEffects:asset?.monsterStatusEffects||asset?.monsterProductionProfile?.monsterStatusEffects||{},combat:asset?.combat||null,fxProfile:asset?.fxProfile||null}),[asset]);
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
