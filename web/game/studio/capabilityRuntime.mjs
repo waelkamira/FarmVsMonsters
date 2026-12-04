@@ -30,7 +30,21 @@ const bounded = (value, fallback, min, max) => {
 export function resolveUniversalCapabilities(asset) {
   if (!asset || typeof asset !== "object") throw new TypeError("Universal capability resolution requires an asset.");
   const universal = asset.universalPackage;
-  if (!universal) return { valid: true, capabilities: [], attacks: [], attachments: {}, mount: null, vehicle: null, errors: [] };
+  if (!universal) return {
+    valid: true,
+    capabilities: [],
+    attacks: [],
+    attachments: {},
+    effects: [],
+    movement: [],
+    mount: null,
+    vehicle: null,
+    health: null,
+    targeting: null,
+    executed: [],
+    unsupported: [],
+    errors: []
+  };
   const manifest = requireObject(universal.manifest) ? universal.manifest : universal;
   const declared = Array.isArray(manifest.capabilities) ? manifest.capabilities : [];
   const components = Array.isArray(manifest.components) ? manifest.components : [];
@@ -232,7 +246,8 @@ export function hydrateUniversalPlantCombat(asset, existingCombat = {}) {
       next.cooldownMs = Math.max(250, Math.round(projectile.cooldownMs));
     }
   }
-  if (resolution.effects.length) next.statusEffectId = resolution.effects[0].statusEffectId;
+  const effects = Array.isArray(resolution.effects) ? resolution.effects : [];
+  if (effects.length) next.statusEffectId = effects[0].statusEffectId;
   if (resolution.health) {
     next.hp = Math.round(resolution.health.hp);
   }
