@@ -26,7 +26,7 @@ test("server replacement updates the existing registry slot rather than appendin
 
 test("Phaser clears cached Studio images and animations before reloading replacement assets", () => {
   assert.match(battleScene, /const clearStudioTexture = \(key\) => \{\s*if \(this\.textures\.exists\(key\)\) this\.textures\.remove\(key\);/);
-  assert.match(battleScene, /clearStudioAnimation\(\"studio-\" \+ entry\.id \+ \"-idle\"\)/);
+  assert.match(battleScene, /clearStudioAnimation\(\"studio-\" \+ hydratedEntry\.id \+ \"-idle\"\)/);
   assert.match(battleScene, /clearStudioAnimation\(\"studio-monster-\" \+ entry\.id \+ \"-idle\"\)/);
 });
 

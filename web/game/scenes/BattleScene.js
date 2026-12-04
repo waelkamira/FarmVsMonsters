@@ -26,6 +26,7 @@ import { ATTACK, sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/a
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
+import { hydrateUniversalMonsterBehavior, hydrateUniversalPlantCombat } from "../studio/capabilityRuntime.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
@@ -186,23 +187,24 @@ export default class BattleScene extends Scene {
           this.fxKitAtlasQueued = true;
           this.load.atlas("fxkit-sample-atlas", "/api/fx-kit/sample-atlas", "/fx-kit/data/atlas.json");
         }
-        for (const entry of entries) {
-          if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
-              typeof entry.path !== "string" || !(entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview="))) continue;
-          const plantTextureKey = "studio-plant-" + variant + "-" + entry.id;
+        for (const rawEntry of entries) {
+          const hydratedEntry = rawEntry?.universalPackage ? { ...rawEntry, combat: hydrateUniversalPlantCombat(rawEntry, rawEntry.combat) } : rawEntry;
+          if (!hydratedEntry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hydratedEntry.id || "") ||
+              typeof hydratedEntry.path !== "string" || !(hydratedEntry.path.startsWith("/assets/") || hydratedEntry.path.startsWith("/api/studio/assets?preview="))) continue;
+          const plantTextureKey = "studio-plant-" + variant + "-" + hydratedEntry.id;
           clearStudioTexture(plantTextureKey);
-          clearStudioAnimation("studio-" + entry.id + "-idle");
-          clearStudioAnimation("studio-" + entry.id + "-attack");
-          this.load.image(plantTextureKey, entry.path);
-          queueRigPartTextures(entry, variant);
-          queueCharacterStateTextures(entry, variant, "plant");
-          if (entry.combat?.mode === "projectile" && entry.combat.projectile?.path && (entry.combat.projectile.path.startsWith("/assets/") || entry.combat.projectile.path.startsWith("/api/studio/assets?preview="))) {
-            const projectileTextureKey = "studio-projectile-" + variant + "-" + entry.id;
+          clearStudioAnimation("studio-" + hydratedEntry.id + "-idle");
+          clearStudioAnimation("studio-" + hydratedEntry.id + "-attack");
+          this.load.image(plantTextureKey, hydratedEntry.path);
+          queueRigPartTextures(hydratedEntry, variant);
+          queueCharacterStateTextures(hydratedEntry, variant, "plant");
+          if (hydratedEntry.combat?.mode === "projectile" && hydratedEntry.combat.projectile?.path && (hydratedEntry.combat.projectile.path.startsWith("/assets/") || hydratedEntry.combat.projectile.path.startsWith("/api/studio/assets?preview="))) {
+            const projectileTextureKey = "studio-projectile-" + variant + "-" + hydratedEntry.id;
             clearStudioTexture(projectileTextureKey);
-            clearStudioAnimation("studio-projectile-" + entry.id);
-            this.load.image(projectileTextureKey, entry.combat.projectile.path);
+            clearStudioAnimation("studio-projectile-" + hydratedEntry.id);
+            this.load.image(projectileTextureKey, hydratedEntry.combat.projectile.path);
           }
-          const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
+          const behaviorAttacks = hydratedEntry.monsterProductionProfile?.behavior?.attacks || hydratedEntry.monsterBehavior?.attacks || [];
           for (const attack of behaviorAttacks) {
             const projectile = attack?.projectile;
             if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
@@ -210,9 +212,9 @@ export default class BattleScene extends Scene {
             clearStudioTexture(projectile.key);
             this.load.image(projectile.key, projectile.path);
           }
-          const attachment = entry.fxProfile?.profile?.projectileAttachment;
+          const attachment = hydratedEntry.fxProfile?.profile?.projectileAttachment;
           if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
-            const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
+            const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + hydratedEntry.id;
             clearStudioTexture(attachmentKey);
             this.load.image(attachmentKey, attachment.path);
           }
@@ -251,7 +253,8 @@ export default class BattleScene extends Scene {
               this.load.audio(sound.key, soundPath);
             }
           }
-          const behaviorAttacks = entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || [];
+          const hydratedMonsterBehavior = hydrateUniversalMonsterBehavior(entry, entry.monsterProductionProfile?.behavior || entry.monsterBehavior);
+          const behaviorAttacks = hydratedMonsterBehavior?.attacks || [];
           for (const attack of behaviorAttacks) {
             const projectile = attack?.projectile;
             const projectilePath = projectile?.previewUrl || projectile?.path;
@@ -459,7 +462,8 @@ export default class BattleScene extends Scene {
       : [];
     const studioPlantMap = new Map();
     const addStudioPlants = (entries, testOnly) => {
-      for (const entry of entries) {
+      for (const rawEntry of entries) {
+        const entry = rawEntry?.universalPackage ? { ...rawEntry, combat: hydrateUniversalPlantCombat(rawEntry, rawEntry.combat) } : rawEntry;
         if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
             typeof entry.path !== "string" || !(entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview=")) ||
             !entry.combat?.mode) continue;
@@ -468,6 +472,7 @@ export default class BattleScene extends Scene {
         const runtimeType = canonicalPlantId(entry.id);
         studioPlantMap.set(runtimeType, {
           ...entry,
+          combat: hydrateUniversalPlantCombat(entry, entry.combat),
           runtimeType,
           frameCount: plantFrameCount,
           spriteSheet: Boolean(entry.spriteSheet && plantFrameCount > 1),
@@ -588,7 +593,7 @@ export default class BattleScene extends Scene {
             spriteSheet: Boolean(entry.spriteSheet && frameCount > 1),
             monsterProfile,
             animationProfile,
-            monsterBehavior: normalizeMonsterBehavior(entry.monsterProductionProfile?.behavior || entry.monsterBehavior).behavior,
+            monsterBehavior: normalizeMonsterBehavior(hydrateUniversalMonsterBehavior(entry, entry.monsterProductionProfile?.behavior || entry.monsterBehavior)).behavior,
             testOnly,
             textureKey: "studio-monster-" + variant + "-" + entry.id,
             fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
@@ -4721,6 +4726,8 @@ export default class BattleScene extends Scene {
     if (studioCutoutRig && monsterRecord.pvzStatusFx) studioCutoutRig.link(monsterRecord.pvzStatusFx);
     this.monsters.push(monsterRecord);
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
+    const runtimeBehavior = hydrateUniversalMonsterBehavior(studioMonster, studioMonster.monsterProductionProfile?.behavior || studioMonster.monsterBehavior);
+    this.monsterEvents?.attach(monsterRecord, runtimeBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
     this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
     if (this.isStudioPlaytest && monsterRecord.studioMonster?.id === this.studioMonsterTestId && typeof window !== "undefined" && window.parent !== window) {

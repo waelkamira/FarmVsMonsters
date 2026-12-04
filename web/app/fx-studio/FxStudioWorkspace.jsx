@@ -10,7 +10,7 @@ import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSprit
 import "./fx-studio-additions.css";
 
 const statusNames = { draft: "مسودة", testing: "قيد الاختبار", approved: "بانتظار اعتماد النشر", published: "منشور", archived: "مؤرشف" };
-const typeNames = { plant: "نبات", monster: "وحش" };
+const typeNames = { plant: "نبات", monster: "وحش", character: "شخصية", machine: "آلة", vehicle: "مركبة", mount: "مركوب", weapon: "سلاح", item: "غرض", projectile: "قذيفة", stage: "مرحلة" };
 const defaultAnimation = { idle: { startFrame: 0, endFrame: 0, fps: 6, loop: true }, move: { startFrame: 0, endFrame: 8, fps: 10, loop: true }, attack: { startFrame: 0, endFrame: 8, fps: 12, loop: false } };
 const defaultMonster = { baseArchetype: "standard", hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1, widthScale: 1, heightScale: 1, spawnWeight: 0, firstWave: 1 };
 
@@ -275,7 +275,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
 
         <section className="fx-panel">
           <div className="fx-panel-heading"><div><small>STEP 02</small><h2>شخصياتي</h2></div><span>{visibleAssets.length} شخصية</span></div>
-          <label className="fx-asset-filter">تصفية حسب النوع<select value={assetFilter} onChange={(event) => setAssetFilter(event.target.value)}><option value="all">النباتات والوحوش</option><option value="plant">النباتات</option><option value="monster">الوحوش</option></select></label>
+          <label className="fx-asset-filter">تصفية حسب النوع<select value={assetFilter} onChange={(event) => setAssetFilter(event.target.value)}><option value="all">جميع الأصول</option><option value="plant">النباتات</option><option value="monster">الوحوش</option><option value="character">الشخصيات</option><option value="machine">الآلات</option><option value="vehicle">المركبات</option><option value="mount">المركوبات</option><option value="weapon">الأسلحة</option><option value="item">الأغراض</option><option value="projectile">القذائف</option></select></label>
           <div className="fx-asset-list">
             {visibleAssets.length === 0 && <p className="fx-empty">{assets.length ? "لا توجد نتائج لهذا النوع." : "لا توجد شخصيات بعد. ارفع أول شخصية من القسم أعلاه."}</p>}
             {visibleAssets.map((asset) => <button type="button" key={asset.id} className={"fx-asset-item" + (asset.id === selectedId ? " is-active" : "")} onClick={() => { setSelectedId(asset.id); setMessage(""); }}>

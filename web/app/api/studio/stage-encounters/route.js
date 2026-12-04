@@ -10,6 +10,7 @@ import {validateStagePlantReferences} from "../../../../game/studio/stagePlantRe
 import {normalizeStageEncounterConfig,validateStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
 import {readStageEncounterGitHub,writeStageEncounterGitHub} from "../../../../game/studio/stageEncounterGitHubStore.mjs";
 import {stageEncounterWriteError} from "../../../../game/studio/stageEncounterSave.mjs";
+import {validateUniversalStagePackage} from "../../../../game/studio/universalStagePackage.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -165,6 +166,13 @@ export async function PATCH(req){
  let body;
  try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings.",code:"INVALID_STAGE_CONFIG"},{status:400});}
  if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings.",code:"INVALID_STAGE_CONFIG"},{status:400});
+ if(body.operation==="import-stage-package"){
+  let validated;
+  try{validated=validateUniversalStagePackage(body.package);}catch(error){
+   return NextResponse.json({error:error.message||"Invalid universal stage package.",code:"INVALID_STAGE_PACKAGE"},{status:422});
+  }
+  body={...body,config:validated.stage};
+ }
  if(body.sha===undefined||(body.sha!==null&&typeof body.sha!=="string"))return NextResponse.json({error:"إصدار إعدادات المرحلة غير موجود. أعد تحميل الصفحة قبل الحفظ.",code:"STAGE_SHA_REQUIRED"},{status:409});
  if(!Object.prototype.hasOwnProperty.call(body,"config"))return NextResponse.json({error:"Stage configuration is required.",code:"INVALID_STAGE_CONFIG"},{status:400});
  let config;

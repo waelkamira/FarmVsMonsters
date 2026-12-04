@@ -59,13 +59,13 @@ test("monster sounds route through playSfx so global mute and volume are respect
 });
 
 test("catalog entries get a normalized behavior so old monsters without one still load", () => {
-  assert.ok(scene.includes("monsterBehavior: normalizeMonsterBehavior(entry.monsterProductionProfile?.behavior || entry.monsterBehavior).behavior"));
+  assert.ok(scene.includes("hydrateUniversalMonsterBehavior(entry, entry.monsterProductionProfile?.behavior || entry.monsterBehavior)") && scene.includes("normalizeMonsterBehavior"));
 });
 
 
 test("monster catalog preloads every referenced authored attack projectile texture", () => {
   const loader = scene.slice(scene.indexOf("const queueStudioMonsterCatalog"), scene.indexOf('this.load.once("filecomplete-json-stage-encounter-config"'));
-  assert.ok(loader.includes("entry.monsterProductionProfile?.behavior?.attacks || entry.monsterBehavior?.attacks || []"));
+  assert.ok(loader.includes("hydrateUniversalMonsterBehavior(entry") && loader.includes("hydratedMonsterBehavior?.attacks || []"));
   assert.ok(loader.includes('attack?.kind !== "projectile" || attack.enabled === false'));
   assert.ok(loader.includes('projectile.key !== "studio-monster-projectile-" + projectile.assetId'));
   assert.ok(loader.includes("const projectilePath = projectile?.previewUrl || projectile?.path"));

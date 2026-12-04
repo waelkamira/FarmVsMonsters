@@ -12,3 +12,11 @@
 .fx-source-inspector canvas{display:block;max-width:100%;max-height:180px;object-fit:contain;image-rendering:pixelated;background-color:#17221a;background-image:linear-gradient(45deg,#ffffff12 25%,transparent 25%),linear-gradient(-45deg,#ffffff12 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff12 75%),linear-gradient(-45deg,transparent 75%,#ffffff12 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
 .fx-authoring-panel ul{margin:0;padding-inline-start:22px;display:grid;gap:5px}
 @media(max-width:600px){.fx-source-inspector{grid-template-columns:1fr}.fx-authoring-fields fieldset{grid-column:1/-1}}
+.fx-universal-components{margin:18px 0;padding:18px;border:1px solid #9bbf9138;border-radius:16px;background:#ffffff08}
+.fx-universal-component-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.fx-universal-component-card{display:grid;gap:8px;padding:12px;border:1px solid #ffffff1f;border-radius:12px;background:#0d1b14}
+.fx-universal-component-card small{color:#9fb0a0}
+.fx-universal-component-card label{display:grid;gap:4px;color:#b9c8b4;font-size:12px}
+.fx-universal-component-card input{width:100%;box-sizing:border-box;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a;color:#eaf1e7;padding:8px}
+.fx-universal-component-card textarea,.fx-universal-component-card select{width:100%;box-sizing:border-box;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a;color:#eaf1e7;padding:8px}
+.fx-universal-component-card fieldset{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid #ffffff1f;border-radius:8px;padding:8px}
