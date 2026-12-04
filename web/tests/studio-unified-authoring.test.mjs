@@ -105,7 +105,7 @@ test("the unified workspace uses existing animation, behavior, status, and safe 
   assert.ok(assetApi.includes("updateStudioAuthoringProfile"));
   assert.ok(stateApi.includes("expectedRevision"));
   assert.ok(animationEditor.includes("expectedRevision:asset.revision"));
-  assert.ok(animationEditor.includes("file.name.replace(/\\\\.[^.]+$/"));
+  assert.ok(animationEditor.includes('file.name.replace(/\\.[^.]+$/'));
   assert.ok(animationEditor.includes("window.location.reload()"));
 });
 
