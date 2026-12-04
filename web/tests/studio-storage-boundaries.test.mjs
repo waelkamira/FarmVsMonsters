@@ -296,7 +296,15 @@ test("Git status reports the actual studio/assets versus main diff", async () =>
     assert.deepEqual(status.productionChangedFiles.map((item) => item.path), ["fixture.txt"]);
     assert.ok(status.syncStates.includes("Production differs"));
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    for (let attempt = 0; attempt < 8; attempt++) {
+      try {
+        rmSync(root, { recursive: true, force: true });
+        break;
+      } catch (error) {
+        if (error.code !== "EBUSY" && error.code !== "EPERM") throw error;
+        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+      }
+    }
   }
 });
 
