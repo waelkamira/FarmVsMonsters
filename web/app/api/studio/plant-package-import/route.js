@@ -37,7 +37,18 @@ export async function POST(request) {
     const snapshot = await readLocalRegistrySnapshot(registryPath());
     const registry = snapshot.registry;
     let validatedAssets;
-    try { validatedAssets = validatePlantPackage(extracted, registry.assets); }
+    const packageId = String(extracted.definition?.id || extracted.manifest?.assetId || "").trim().toLowerCase();
+    const projectileRelative = extracted.projectileBytes
+      ? createImmutableAssetPath("projectiles/plants", packageId + "-orb-projectile", ".png", extracted.projectileBytes)
+      : null;
+    const packageProjectile = projectileRelative ? {
+      id: packageId + "-orb-projectile",
+      path: "/assets/" + projectileRelative,
+      filename: packageId + "-orb-projectile.png",
+      managed: false,
+      ...extracted.projectileGrid
+    } : null;
+    try { validatedAssets = validatePlantPackage(extracted, registry.assets, packageProjectile); }
     catch (error) { return NextResponse.json({ error: error.message || "حزمة النبات غير صالحة." }, { status: 422 }); }
     const existing = registry.assets.find(asset => asset.id === validatedAssets.id);
     const replaceExisting = String(form.get("replace") || "false") === "true";
@@ -64,10 +75,17 @@ export async function POST(request) {
       deletedAssetIds: tombstones
     };
     const target = path.join(process.cwd(), "public/assets", relative);
+    const projectileTarget = projectileRelative
+      ? path.join(process.cwd(), "public/assets", projectileRelative)
+      : null;
     try {
-      await withFileRollback([target], async () => {
+      await withFileRollback([target, ...(projectileTarget ? [projectileTarget] : [])], async () => {
         await mkdir(path.dirname(target), { recursive: true });
         await atomicWriteFile(target, extracted.previewBytes);
+        if (projectileTarget) {
+          await mkdir(path.dirname(projectileTarget), { recursive: true });
+          await atomicWriteFile(projectileTarget, extracted.projectileBytes);
+        }
         await writeLocalRegistryAtomically(registryPath(), next, snapshot.sha);
       });
     } catch (error) {
