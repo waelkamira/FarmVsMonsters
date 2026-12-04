@@ -15,7 +15,8 @@ import { executeUniversalImportWorkflow } from "../game/studio/universalImportWo
 import { updateStudioAuthoringProfile } from "../game/studio/authoringProfiles.mjs";
 import { createStudioSession } from "../game/studio/signedSession.mjs";
 import { NextRequest } from "next/server.js";
-import { mkdtemp, rm, readFile, mkdir, writeFile, unlink } from "node:fs/promises";
+import { mkdtemp, rm, readFile, mkdir, writeFile } from "node:fs/promises";
+import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
 import path from "node:path";
 import os from "node:os";
 
@@ -396,50 +397,88 @@ test("package contract accepts exact and compatible Phaser SemVer declarations b
   }
 });
 
-test("complete universal import workflow persists reloads edits saves and rolls back late failure", async () => {
-  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "fvm-universal-"));
+test("late registry write failure restores resources and registry after real resource writes", async () => {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "fvm-late-rollback-"));
   const registryPath = path.join(tempRoot, "registry.json");
   await mkdir(path.dirname(registryPath), { recursive:true });
-  await writeFile(registryPath, JSON.stringify({version:1,assets:[]},null,2)+"\n");
-  const png = new Uint8Array([137,80,78,71,13,10,26,10]);
-  const manifest = {
-    ...complexPackage,
-    compatibility:{engine:"phaser",engineVersion:"3.90.0",minimumSchemaVersion:"1.0"}
+  await mkdir(path.join(tempRoot, "public/assets"), { recursive:true });
+
+  const existingAsset = {
+    id:"synthetic-mechanical-tower",
+    type:"monster",
+    name:"Existing Mechanical Tower",
+    revision:3,
+    status:"draft",
+    combat:{mode:"melee",hp:150,damage:30},
+    universalPackage:{preserve:"existing-settings"}
   };
-  const files = new Map([["manifest.json",new TextEncoder().encode(JSON.stringify(manifest))],["preview.png",png],["resources/tower-bolt.png",png]]);
-  const registry = {version:1,assets:[]};
-  const imported = await executeUniversalImportWorkflow({
-    manifest, files, unknownFiles:[], existingAssets:[], registry,
-    projectRoot:tempRoot, registryPath
-  });
-  assert.equal(imported.ok, true, JSON.stringify(imported));
-  assert.equal(imported.record.universalPackage.manifest.components.length,4);
+  const originalRegistryBytes = Buffer.from(JSON.stringify({
+    version:1,
+    assets:[existingAsset],
+    deletedAssetIds:[]
+  },null,2)+"\n");
+  await writeFile(registryPath, originalRegistryBytes);
 
-  const savedFields = updateStudioAuthoringProfile(imported.record, "universalComponents", [
-    ...imported.record.universalPackage.manifest.components.map((component) =>
-      component.id === "tower-melee"
-        ? {...component,config:{...component.config,range:200}}
-        : component)
-  ], [imported.record]);
-  assert.equal(savedFields.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,200);
-  const reloaded = {...imported.record,...savedFields};
-  assert.equal(reloaded.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,200);
-  const runtime = hydrateUniversalMonsterBehavior(reloaded,reloaded.monsterBehavior);
-  assert.equal(runtime.attacks.length,2);
+  const png = new Uint8Array([137,80,78,71,13,10,26,10]);
+  const bolt = new Uint8Array([137,80,78,71,13,10,26,10,1,2,3]);
+  const effect = new TextEncoder().encode(JSON.stringify({layers:[{type:"glow"}]}));
+  const manifest = {
+    ...JSON.parse(JSON.stringify(complexPackage)),
+    metadata:{...complexPackage.metadata,packageId:"synthetic-mechanical-tower",name:"Synthetic Mechanical Tower"},
+    resources:[
+      ...complexPackage.resources,
+      {id:"tower-effect",path:"resources/tower-effect.json",type:"effect",required:false,format:"json"}
+    ]
+  };
+  const files = new Map([
+    ["manifest.json",new TextEncoder().encode(JSON.stringify(manifest))],
+    ["preview.png",png],
+    ["resources/tower-bolt.png",bolt],
+    ["resources/tower-effect.json",effect]
+  ]);
+  const writes = buildUniversalResourceWrites(manifest.metadata.packageId, manifest.resources, files);
+  const previewWrite = writes.find((write)=>write.resource.id==="tower-preview");
+  const boltWrite = writes.find((write)=>write.resource.id==="tower-bolt-image");
+  const effectWrite = writes.find((write)=>write.resource.id==="tower-effect");
+  assert.ok(previewWrite && boltWrite && effectWrite);
 
-  const existing = {id:"existing-valid",type:"monster",revision:1,name:"Existing",combat:{hp:150}};
-  const rollbackRegistry = {version:1,assets:[existing]};
-  await writeFile(registryPath, JSON.stringify(rollbackRegistry,null,2)+"\n");
+  const previewTarget = path.join(tempRoot, "public/assets", previewWrite.relative);
+  const boltTarget = path.join(tempRoot, "public/assets", boltWrite.relative);
+  await mkdir(path.dirname(previewTarget), { recursive:true });
+  await mkdir(path.dirname(boltTarget), { recursive:true });
+  const originalPreviewBytes = Buffer.from("pre-existing-preview");
+  const originalBoltBytes = Buffer.from("pre-existing-bolt");
+  await writeFile(previewTarget, originalPreviewBytes);
+  await writeFile(boltTarget, originalBoltBytes);
+
+  const registry = JSON.parse(originalRegistryBytes.toString("utf8"));
   const failed = await executeUniversalImportWorkflow({
-    manifest, files, unknownFiles:[], existingAsset:existing, replaceExisting:true,
-    existingAssets:[existing], registry:rollbackRegistry,
-    projectRoot:tempRoot, registryPath,
-    latePersistenceFailure:async()=>{throw new Error("late disk failure");}
+    manifest,
+    files,
+    unknownFiles:[],
+    existingAsset,
+    replaceExisting:true,
+    existingAssets:[existingAsset],
+    registry,
+    projectRoot:tempRoot,
+    registryPath,
+    writeRegistry:async()=>{throw new Error("late registry write failure");},
+    writeResource:async(target,bytes)=>atomicWriteFile(target,bytes)
   });
+
   assert.equal(failed.ok,false);
   assert.equal(failed.rolledBack,true);
-  const unchanged = JSON.parse(await readFile(registryPath,"utf8"));
-  assert.equal(unchanged.assets.find((asset)=>asset.id==="existing-valid").name,"Existing");
+  assert.equal(failed.error,"late registry write failure");
+  assert.deepEqual(await readFile(registryPath), originalRegistryBytes);
+  assert.deepEqual(await readFile(previewTarget), originalPreviewBytes);
+  assert.deepEqual(await readFile(boltTarget), originalBoltBytes);
+  const effectTarget = path.join(tempRoot,"public/assets",effectWrite.relative);
+  const effectAfter = await readFile(effectTarget).catch((error)=>error.code==="ENOENT"?null:error);
+  assert.equal(effectAfter,null);
+
+  const remainingRegistry = JSON.parse(await readFile(registryPath,"utf8"));
+  assert.equal(remainingRegistry.assets.length,1);
+  assert.deepEqual(remainingRegistry.assets[0],existingAsset);
   await rm(tempRoot,{recursive:true,force:true});
 });
 
@@ -485,6 +524,10 @@ test("real API import, Studio save, disk reload and runtime integration includin
     assert.equal(importData.validation.valid,true);
     assert.ok(importData.resourcePaths["tower-preview"]);
     assert.ok(importData.resourcePaths["tower-bolt-image"]);
+    const previewDiskPath = path.join(tempRoot,"public/assets",importData.resourcePaths["tower-preview"].replace(/^\/assets\//,""));
+    const boltDiskPath = path.join(tempRoot,"public/assets",importData.resourcePaths["tower-bolt-image"].replace(/^\/assets\//,""));
+    assert.deepEqual(await readFile(previewDiskPath),Buffer.from(png));
+    assert.deepEqual(await readFile(boltDiskPath),Buffer.from(png));
 
     const loadedRequest = new NextRequest("http://localhost/api/studio/assets",{headers:{cookie}});
     const loadedResponse = await assetsGET(loadedRequest);
@@ -522,34 +565,6 @@ test("real API import, Studio save, disk reload and runtime integration includin
     assert.equal(hydrated.attacks.length,2);
     assert.ok(hydrated.attacks.some((attack)=>attack.kind==="melee"));
     assert.ok(hydrated.attacks.some((attack)=>attack.kind==="projectile"));
-
-    const registryBefore = JSON.parse(await readFile(registryPath,"utf8"));
-    const existingBefore = JSON.parse(JSON.stringify(registryBefore.assets.find((asset)=>asset.id==="existing-valid")));
-    const lockPath = registryPath+".lock";
-    await writeFile(lockPath,JSON.stringify({pid:process.pid,createdAt:new Date().toISOString()}));
-    const rollbackManifest = {
-      ...importedManifest,
-      metadata:{...importedManifest.metadata,packageId:"late-failure-tower",name:"Late Failure Tower"},
-      assets:[{...importedManifest.assets[0],id:"late-failure-tower",name:"Late Failure Tower"}],
-      relationships:[{type:"weapon-attached",parentId:"late-failure-tower",childId:"tower-ranged",attachmentId:"crawler-muzzle"}]
-    };
-    const rollbackZip = makeZip([
-      ["manifest.json",Buffer.from(JSON.stringify(rollbackManifest))],
-      ["preview.png",Buffer.from(png)],
-      ["resources/tower-bolt.png",Buffer.from(png)]
-    ]);
-    const rollbackForm = new FormData();
-    rollbackForm.set("packageZip",new Blob([rollbackZip],{type:"application/zip"}),"rollback.zip");
-    const rollbackRequest = new NextRequest("http://localhost/api/studio/universal-package-import",{method:"POST",headers:{cookie},body:rollbackForm});
-    const rollbackResponse = await importPOST(rollbackRequest);
-    const rollbackData = await rollbackResponse.json();
-    assert.equal(rollbackResponse.status,409);
-    assert.equal(rollbackData.code,"STUDIO_WRITE_CONFLICT");
-    await unlink(lockPath).catch(()=>{});
-    const registryAfter = JSON.parse(await readFile(registryPath,"utf8"));
-    assert.equal(registryAfter.assets.find((asset)=>asset.id==="late-failure-tower"),undefined);
-    assert.deepEqual(registryAfter.assets.find((asset)=>asset.id==="existing-valid"),existingBefore);
-    assert.equal((registryAfter.assets || []).length,2);
   } finally {
     process.chdir(originalCwd);
     delete process.env.STUDIO_SESSION_SECRET;
