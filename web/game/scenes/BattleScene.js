@@ -3485,8 +3485,21 @@ export default class BattleScene extends Scene {
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
       const spriteSheet = sprite?.getData?.("studioPlantSpriteSheet") === true;
-      const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
-      if (skeletalRig?.profile.clips.some((clip) => clip.id === "attack")) {
+      const pvzRig = plant.view?.getData?.("studioPvzRig");
+      const pvzAnimations = plant.studioPlant.pvzRigProfile?.animations;
+      if (pvzRig && pvzAnimations?.attack) {
+        if (plant.studioThrowing) return;
+        plant.studioThrowing = true;
+        pvzRig.onComplete(() => {
+          if (pvzAnimations.idle) pvzRig.setDefinition(pvzAnimations.idle);
+          plant.studioThrowing = false;
+          if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
+        });
+        pvzRig.setDefinition(pvzAnimations.attack);
+      } else if (plant.studioThrowing) {
+        return;
+      } else if (plant.view?.getData?.("studioSkeletalRig")?.profile.clips.some((clip) => clip.id === "attack")) {
+        const skeletalRig = plant.view.getData("studioSkeletalRig");
         if (plant.studioThrowing) return;
         plant.studioThrowing = true;
         this.playStudioSkeletalRig(skeletalRig, "attack", () => {
