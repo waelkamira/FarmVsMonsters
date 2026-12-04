@@ -7,6 +7,7 @@ import {
   resolveMonsterStatusEffect,
   resolveMonsterStatusEffectId
 } from "../game/studio/monsterStatusEffects.mjs";
+import { applyHitPointsDamage, calculateStatusEffectDamage } from "../game/rules/combatSimulation.mjs";
 import { computeMonsterConfigHash, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
 import { getEffect } from "../game/vfx/effects/effectLibrary.mjs";
 
@@ -29,11 +30,13 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /this\.emitMonsterEvent\(monster, command, \{ effectId \}\)/);
   assert.match(battleScene, /binding\.instantDamage/);
   assert.match(battleScene, /statusModifiers\.charmed/);
-  assert.match(battleScene, /monster\?\.ignoreArmor/);
+  assert.match(battleScene, /this\.incomingMonsterDamageMultiplier\(monster, binding\.ignoreArmor === true\)/);
+  assert.match(battleScene, /this\.incomingMonsterDamageMultiplier\(monster, effect\.ignoreArmor === true\)/);
+  assert.doesNotMatch(battleScene, /monster\?\.ignoreArmor/);
   assert.match(battleScene, /statusModifiers\.pullStrength/);
   assert.match(battleScene, /const stackCount = Math\.min\(binding\.maxStacks/);
   assert.match(battleScene, /damagePerSecond: binding\.damagePerSecond \* stackCount/);
-  assert.match(battleScene, /Math\.min\(binding\.instantDamage, Math\.max\(0, monster\.hp - 1\)\)/);
+  assert.match(battleScene, /this\.isStudioPlaytest \? Math\.min\(statusDamage, Math\.max\(0, monster\.hp - 1\)\)/);
   assert.match(battleScene, /Math\.min\(damage, Math\.max\(0, monster\.hp - 1\)\)/);
   assert.match(battleScene, /monster\.hp = Math\.max\(1, Number\(monster\.maxHp\)/);
   const editor = await readFile(new URL("../app/studio/single-image/MonsterStatusEffectsEditor.jsx", import.meta.url), "utf8");
@@ -134,6 +137,35 @@ test("all gameplay modifiers are normalized and permanent charm remains applicab
   assert.equal(resolveMonsterStatusEffectId("dirt-pop"), "mine");
   assert.equal(resolveMonsterStatusEffectId("lightning-strike"), "laser");
   assert.equal(resolveMonsterStatusEffectId("magic-sparkle"), "hypno");
+});
+
+test("instant and over-time status damage applies armor unless that effect explicitly ignores it", () => {
+  const profile = createMonsterStatusEffectProfile();
+  const armoredDamage = 40;
+  const armorMultiplier = 0.25;
+  const incomingMultiplier = 1;
+  const cases = [
+    { source: "instant", effect: resolveMonsterStatusEffect(profile, "burn"), expectedHp: 90 },
+    { source: "damage-over-time", effect: resolveMonsterStatusEffect(profile, "burn"), expectedHp: 90 },
+    { source: "instant", effect: resolveMonsterStatusEffect(profile, "fume"), expectedHp: 60 },
+    { source: "damage-over-time", effect: resolveMonsterStatusEffect(profile, "fume"), expectedHp: 60 }
+  ];
+
+  assert.equal(profile.effects.burn.ignoreArmor, false);
+  assert.equal(profile.effects.fume.ignoreArmor, true);
+  for (const { source, effect, expectedHp } of cases) {
+    const appliedDamage = calculateStatusEffectDamage(
+      armoredDamage,
+      armorMultiplier,
+      incomingMultiplier,
+      effect.ignoreArmor
+    );
+    assert.equal(
+      applyHitPointsDamage(100, appliedDamage).hp,
+      expectedHp,
+      source + " damage from " + effect.id
+    );
+  }
 });
 
 test("enabled status effects add matching status scenarios to monster readiness tests", () => {

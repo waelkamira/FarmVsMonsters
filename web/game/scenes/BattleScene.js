@@ -56,6 +56,7 @@ import {
   applyHitPointsDamage,
   resolveMonsterLaneStep,
   resolveProjectileLaneStep,
+  calculateStatusEffectDamage,
   selectLaneBlocker,
   selectFarmerMeleeTarget,
   advanceCooldown,
@@ -3610,7 +3611,9 @@ export default class BattleScene extends Scene {
       appliedEffectIds.add(binding.id);
       if (binding.id === "freeze" && (monster.freezeStage || 0) >= binding.cumulativeHits) continue;
       if (binding.instantDamage > 0) {
-        const instantDamage = this.isStudioPlaytest ? Math.min(binding.instantDamage, Math.max(0, monster.hp - 1)) : binding.instantDamage;
+        const statusDamage = binding.instantDamage *
+          this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
+        const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
@@ -3653,7 +3656,7 @@ export default class BattleScene extends Scene {
     const now = Number(this.time?.now) || 0;
     const active = monster?.activeStatusEffects || {};
     let speedMultiplier = 1, attackMultiplier = 1, scaleMultiplier = 1, pullStrength = 0;
-    let damage = 0, stunned = false, charmed = false, ignoreArmor = false, verticalOffset = 0;
+    let damage = 0, stunned = false, charmed = false, verticalOffset = 0;
     const visible = [];
     for (const [id, effect] of Object.entries(active)) {
       const expiresAt = Number(effect?.expiresAt);
@@ -3664,7 +3667,6 @@ export default class BattleScene extends Scene {
       pullStrength += Math.max(0, Number(effect.pullStrength) || 0);
       stunned = stunned || effect.stunned === true;
       charmed = charmed || effect.charmed === true;
-      ignoreArmor = ignoreArmor || effect.ignoreArmor === true;
       const startedAt = Number.isFinite(Number(effect.startedAt)) ? Number(effect.startedAt) : now;
       const duration = Math.max(1, expiresAt - startedAt);
       const progress = Number.isFinite(expiresAt) ? Math.max(0, Math.min(1, (now - startedAt) / duration)) : 0;
@@ -3674,7 +3676,7 @@ export default class BattleScene extends Scene {
         Math.max(0, Number(effect.damagePerSecond) || 0) * Math.max(0, deltaMs) / 1000;
       const wholeDamage = Math.floor(accumulated);
       effect.damageRemainder = accumulated - wholeDamage;
-      damage += wholeDamage;
+      damage += wholeDamage * this.incomingMonsterDamageMultiplier(monster, effect.ignoreArmor === true);
       if (effect.stateId) visible.push(effect);
     }
     if (stunned) { speedMultiplier = 0; attackMultiplier = 0; }
@@ -3731,7 +3733,6 @@ export default class BattleScene extends Scene {
     }
     monster.statusEffectVisualState = nextState;
     monster.charmed = charmed;
-    monster.ignoreArmor = ignoreArmor;
     const needsViewTransform = charmed || scaleMultiplier !== 1;
     if (needsViewTransform && monster.view?.active) {
       if (!Number.isFinite(monster.statusBaseScaleX)) {
@@ -3746,7 +3747,7 @@ export default class BattleScene extends Scene {
       monster.view.setScale(monster.statusBaseScaleX, monster.statusBaseScaleY || monster.statusBaseScaleX);
       monster.statusBaseScaleX = null; monster.statusBaseScaleY = null;
     }
-    monster.statusEffectModifiers = { speedMultiplier, attackMultiplier, scaleMultiplier, pullStrength, verticalOffset, stunned, charmed, ignoreArmor };
+    monster.statusEffectModifiers = { speedMultiplier, attackMultiplier, scaleMultiplier, pullStrength, verticalOffset, stunned, charmed };
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
@@ -4551,8 +4552,8 @@ export default class BattleScene extends Scene {
       attackCooldown: 0, freezeRemainingMs: 0, freezeStage: 0, freezeFrameIndex: 0,
       freezeStageDecayMs: 0, freezeRequiredHits: 5, freezeRecoveryIntervalMs: 400,
       freezeFullHoldMs: 0, freezeRecoveryMs: 0, iceBiteCooldownMs: 3600, frozenTextureKey: null,
-      activeStatusEffects: {}, statusEffectModifiers: { speedMultiplier: 1, attackMultiplier: 1, scaleMultiplier: 1, pullStrength: 0, verticalOffset: 0, stunned: false, charmed: false, ignoreArmor: false },
-      statusEffectVisualState: "", statusBaseScaleX: null, statusBaseScaleY: null, charmed: false, ignoreArmor: false,
+      activeStatusEffects: {}, statusEffectModifiers: { speedMultiplier: 1, attackMultiplier: 1, scaleMultiplier: 1, pullStrength: 0, verticalOffset: 0, stunned: false, charmed: false },
+      statusEffectVisualState: "", statusBaseScaleX: null, statusBaseScaleY: null, charmed: false,
       frozenAnimationKey: null, frozenSpriteSize: null, alive: true, view, dustTimer: 0,
       replayMoveElapsedMs: 0, replayMoveStartLocalX: SPAWN_LOCAL_X, replayLastMovementTick: Math.floor(this.combatClockMs), replayLastBlockerCol: null,
       knockedPlants: new Set(),
@@ -5628,11 +5629,15 @@ export default class BattleScene extends Scene {
     this.projectiles = this.projectiles.filter((shot) => shot.alive);
   }
 
-  incomingMonsterDamageMultiplier(monster) {
-    const armorMultiplier = monster?.ignoreArmor ? 1 : (monster.incomingDamageMultiplier || 1);
+  incomingMonsterDamageMultiplier(monster, ignoreArmor = false) {
     // Bracing cuts a further 45% from incoming hits, but only while the
     // Monster 01 is stationary and actively biting a plant.
-    return armorMultiplier * getMonsterIncomingDamageMultiplier();
+    return calculateStatusEffectDamage(
+      1,
+      monster?.incomingDamageMultiplier,
+      getMonsterIncomingDamageMultiplier(),
+      ignoreArmor === true
+    );
   }
 
   createMonsterDefeatMotes(monster) {
@@ -5891,9 +5896,8 @@ export default class BattleScene extends Scene {
     monster.pvzStatusFx?.destroy?.();
     monster.pvzStatusFx = null;
     monster.activeStatusEffects = {};
-    monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1, scaleMultiplier: 1, pullStrength: 0, verticalOffset: 0, stunned: false, charmed: false, ignoreArmor: false };
+    monster.statusEffectModifiers = { speedMultiplier: 1, attackMultiplier: 1, scaleMultiplier: 1, pullStrength: 0, verticalOffset: 0, stunned: false, charmed: false };
     monster.charmed = false;
-    monster.ignoreArmor = false;
     if (Number.isFinite(monster.statusBaseScaleX) && monster.view?.active) {
       monster.view.setScale(monster.statusBaseScaleX, monster.statusBaseScaleY || monster.statusBaseScaleX);
     }
