@@ -1,6 +1,11 @@
 export const STUDIO_ASSET_TYPES=Object.freeze({
  plant:{folder:"plants",accepts:["image/png","image/webp"],spriteSheet:true},
  monster:{folder:"monsters",accepts:["image/png","image/webp"],spriteSheet:true},
+ character:{folder:"characters",accepts:["image/png","image/webp"],spriteSheet:true},
+ machine:{folder:"machines",accepts:["image/png","image/webp"],spriteSheet:true},
+ vehicle:{folder:"vehicles",accepts:["image/png","image/webp"],spriteSheet:true},
+ mount:{folder:"mounts",accepts:["image/png","image/webp"],spriteSheet:true},
+ stage:{folder:"stages",accepts:["application/json"],spriteSheet:false},
  background:{folder:"backgrounds",accepts:["image/png","image/jpeg","image/webp"],spriteSheet:false},
  plantProjectile:{folder:"projectiles/plants",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
  monsterProjectile:{folder:"projectiles/monsters",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},

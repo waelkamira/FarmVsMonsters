@@ -26,6 +26,7 @@ import { ATTACK, sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/a
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
+import { resolveUniversalCapabilities } from "../studio/capabilityRuntime.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
@@ -4721,6 +4722,18 @@ export default class BattleScene extends Scene {
     if (studioCutoutRig && monsterRecord.pvzStatusFx) studioCutoutRig.link(monsterRecord.pvzStatusFx);
     this.monsters.push(monsterRecord);
     this.monsterEvents?.attach(monsterRecord, studioMonster.monsterBehavior);
+    const universalResolution = resolveUniversalCapabilities(studioMonster);
+    const runtimeBehavior = universalResolution.valid && universalResolution.attacks.length
+      ? {
+        ...(studioMonster.monsterBehavior || {}),
+        attacks: universalResolution.attacks,
+        __universalAttachments: universalResolution.attachments,
+        __universalEffects: universalResolution.effects,
+        __universalMount: universalResolution.mount,
+        __universalVehicle: universalResolution.vehicle
+      }
+      : studioMonster.monsterBehavior;
+    this.monsterEvents?.attach(monsterRecord, runtimeBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
     this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
     if (this.isStudioPlaytest && monsterRecord.studioMonster?.id === this.studioMonsterTestId && typeof window !== "undefined" && window.parent !== window) {

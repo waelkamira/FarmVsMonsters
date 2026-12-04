@@ -8,6 +8,7 @@ import "../studio/assets/[id]/animation-states.css";
 import "../studio/single-image/single-image.css";
 import { MONSTER_STATUS_EFFECT_DEFINITIONS, createMonsterStatusEffectProfile } from "../../game/studio/monsterStatusEffects.mjs";
 import { getMonsterAnimationAvailability } from "../../game/studio/authoringProfiles.mjs";
+import { getUniversalAuthoringSchema } from "../../game/studio/universalComponentRegistry.mjs";
 import "./unified-authoring.css";
 
 const EMPTY_PLANT_COMBAT = {
@@ -318,11 +319,29 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly })
 }
 
 export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly }) {
-  if (!asset || !["plant", "monster"].includes(asset.type)) return null;
+  if (!asset) return null;
   return <div className="fx-unified-authoring" key={asset.id}>
     <ImageInspector asset={asset} />
+    {getUniversalAuthoringSchema(asset).length > 0 && (
+      <section className="fx-universal-components" aria-label="Universal package components">
+        <div className="fx-editor-instructions"><b>Universal package components</b><p>Controls generated from the package schemas; values remain data-only and use trusted runtime capabilities.</p></div>
+        <div className="fx-universal-component-grid">
+          {getUniversalAuthoringSchema(asset).map((component) => (
+            <article key={component.id} className="fx-universal-component-card">
+              <b>{component.title}</b>
+              <small>{component.type} · {component.id}</small>
+              {Object.entries(component.fields).map(([field, type]) => (
+                <label key={field}><span>{field}</span><input readOnly value={component.config[field] == null ? "" : typeof component.config[field] === "object" ? JSON.stringify(component.config[field]) : String(component.config[field])} data-schema-type={type} /></label>
+              ))}
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
     {asset.type === "plant"
       ? <PlantAuthoring asset={asset} assets={assets} onSaved={onSaved} readOnly={readOnly} />
-      : <MonsterAuthoring asset={asset} assets={assets} onSaved={onSaved} onRefreshAssets={onRefreshAssets} readOnly={readOnly} />}
+      : asset.type === "monster"
+        ? <MonsterAuthoring asset={asset} assets={assets} onSaved={onSaved} onRefreshAssets={onRefreshAssets} readOnly={readOnly} />
+        : null}
   </div>;
 }
