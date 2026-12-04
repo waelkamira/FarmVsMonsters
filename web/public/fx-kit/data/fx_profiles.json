@@ -1,0 +1,1475 @@
+{
+  "version": 1,
+  "profiles": {
+    "u001_01": {
+      "move": {
+        "speed": 9,
+        "bob": 0.018,
+        "tilt": 3.5,
+        "squash": 0.03,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.1,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 16,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.28,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_02": {
+      "move": {
+        "speed": 9,
+        "bob": 0.018,
+        "tilt": 3.5,
+        "squash": 0.03,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.1,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 16,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.28,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_03": {
+      "move": {
+        "speed": 9,
+        "bob": 0.018,
+        "tilt": 3.5,
+        "squash": 0.03,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.1,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 16,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.28,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_04": {
+      "move": {
+        "speed": 14,
+        "bob": 0.008,
+        "tilt": 1.2,
+        "squash": 0.012,
+        "stretch": 0,
+        "lean": 1.5,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.07,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 22,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.35,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": true,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#d0d0d0",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_05": {
+      "move": {
+        "speed": 4.5,
+        "bob": 0.012,
+        "tilt": 2.5,
+        "squash": 0.025,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.06,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0.002
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 12,
+        "stepBurst": 3,
+        "size": [
+          0.07,
+          0.14
+        ],
+        "grow": 1.9,
+        "life": [
+          400,
+          800
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.4,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_06": {
+      "move": {
+        "speed": 14,
+        "bob": 0.008,
+        "tilt": 1.2,
+        "squash": 0.012,
+        "stretch": 0,
+        "lean": 1.5,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.07,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 22,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.35,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": true,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#d0d0d0",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_07": {
+      "move": {
+        "speed": 9,
+        "bob": 0.018,
+        "tilt": 3.5,
+        "squash": 0.03,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.1,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 16,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.28,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_08": {
+      "move": {
+        "speed": 14,
+        "bob": 0.008,
+        "tilt": 1.2,
+        "squash": 0.012,
+        "stretch": 0,
+        "lean": 1.5,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.07,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 22,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.35,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": true,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#d0d0d0",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_09": {
+      "move": {
+        "speed": 9,
+        "bob": 0.018,
+        "tilt": 3.5,
+        "squash": 0.03,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.1,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 16,
+        "stepBurst": 2,
+        "size": [
+          0.05,
+          0.1
+        ],
+        "grow": 1.9,
+        "life": [
+          300,
+          650
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.28,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    },
+    "u001_10": {
+      "move": {
+        "speed": 4.5,
+        "bob": 0.012,
+        "tilt": 2.5,
+        "squash": 0.025,
+        "stretch": 0,
+        "lean": 2,
+        "shake": 0,
+        "idleAmp": 0.25,
+        "refSpeed": 60,
+        "startSquash": 0.06,
+        "stopSquash": 0.06,
+        "fireSquash": 0.08,
+        "stepShake": 0.002
+      },
+      "dust": {
+        "enabled": true,
+        "rate": 12,
+        "stepBurst": 3,
+        "size": [
+          0.07,
+          0.14
+        ],
+        "grow": 1.9,
+        "life": [
+          400,
+          800
+        ],
+        "color": "#cdb88f",
+        "colorVar": 0.1,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "spread": 0.4,
+        "drift": 0.3,
+        "rise": 0.1,
+        "ax": null,
+        "ay": 1,
+        "front": true
+      },
+      "smoke": {
+        "enabled": false,
+        "rate": 7,
+        "idleFactor": 0.35,
+        "color": "#e6e6e6",
+        "colorVar": 0.15,
+        "alpha": [
+          0.55,
+          0
+        ],
+        "size": [
+          0.04,
+          0.08
+        ],
+        "grow": 3,
+        "life": [
+          700,
+          1300
+        ],
+        "rise": 0.25,
+        "drift": 0.25,
+        "wobble": 0.05,
+        "jitter": 0.04,
+        "behind": true,
+        "emitters": [
+          {
+            "x": 0.12,
+            "y": 0.82
+          }
+        ]
+      },
+      "attack": {
+        "preset": null,
+        "role": null,
+        "power": 1,
+        "durScale": 1,
+        "shake": null
+      },
+      "muzzleFx": {
+        "enabled": true,
+        "type": "puff",
+        "count": 6,
+        "color": "#ffe9a8",
+        "size": [
+          0.03,
+          0.06
+        ],
+        "life": [
+          200,
+          420
+        ],
+        "speed": 0.6,
+        "smoke": false
+      },
+      "projectile": {
+        "source": "sheet",
+        "frame": null,
+        "custom": null,
+        "scale": 1,
+        "spin": null,
+        "arc": null,
+        "speed": 0.55,
+        "trail": {
+          "enabled": false,
+          "rate": 30,
+          "color": "#ffffff",
+          "size": [
+            0.015,
+            0.035
+          ],
+          "life": [
+            200,
+            420
+          ],
+          "alpha": [
+            0.6,
+            0
+          ]
+        },
+        "impact": {
+          "enabled": true,
+          "type": "puff",
+          "count": 8,
+          "color": "#cdb88f",
+          "size": [
+            0.03,
+            0.07
+          ],
+          "life": [
+            250,
+            500
+          ],
+          "speed": 0.5
+        }
+      },
+      "hit": {
+        "flashColor": "#ff7070",
+        "flash": 120,
+        "shake": 0.01,
+        "knockback": 1,
+        "deathPuff": 10,
+        "deathColor": "#d8d8d8"
+      },
+      "muzzle": null
+    }
+  }
+}

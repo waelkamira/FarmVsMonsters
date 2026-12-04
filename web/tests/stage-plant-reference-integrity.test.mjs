@@ -40,8 +40,8 @@ test("stage plant references reject built-ins, missing and archived assets even 
 
 test("the committed stage plant roster resolves against the published Studio catalog", () => {
   const config = readJson("game/data/stageEncounterConfig.json");
-  const catalog = readJson("public/assets/studio-plant-catalog.json");
-  const assets = (catalog.plants || []).map(asset => ({ ...asset, type: "plant", status: "published" }));
+  const registry = readJson("game/data/studioAssetRegistry.json");
+  const assets = (registry.assets || []).map(asset => ({ ...asset, type: asset.type || "plant", status: asset.status || "testing" }));
   assert.deepEqual(validateStagePlantReferences(config, assets), []);
 });
 

@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
+import {randomUUID} from "node:crypto";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESERVED_PLANT_IDS,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
 import {createStudioPlantCombatProfile} from "../../../../game/studio/plantProfiles.mjs";
@@ -13,15 +14,25 @@ import {getStageAssetReferences} from "../../../../game/studio/stageMonsterRefer
 import {createStudioAnimationProfile} from "../../../../game/studio/animationProfiles.mjs";
 import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimation.mjs";
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
-import {safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
-import {getAssetReleasePaths,createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
+import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
+import {createMonsterStatusEffectProfile} from "../../../../game/studio/monsterStatusEffects.mjs";
+import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
+import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios,createMonsterProductionConfig} from "../../../../game/studio/monsterLifecycle.mjs";
+import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
+import soundAssets from "../../../../game/data/sound-assets.json";
+import effectSoundAssets from "../../../../game/data/effect-sound-assets.json";
+import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.mjs";
+import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
+import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
+import {auditStudioAssetRegistry,safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
+import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
 import {validateCharacterStateAnimation} from "../../../../game/studio/characterStateAnimations.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
-import {importManifestPlants} from "../../../../game/studio/assetLibraryImport.mjs";
+import {importManifestAssets,importManifestPlants,importManifestMonsters} from "../../../../game/studio/assetLibraryImport.mjs";
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {createHash} from "node:crypto";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
@@ -42,15 +53,16 @@ let localRegistryMutationTail=Promise.resolve();
 function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
 function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
+function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
 function getRigPartAssets(assets,asset){const bones=Array.isArray(asset?.rigProfile?.bones)?asset.rigProfile.bones:[];const ids=[...new Set(bones.map(bone=>bone?.part?.assetId).filter(Boolean))];return ids.map(id=>assets.find(item=>item.id===id));}
 function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacity=Math.max(1,Number(part.rows||1)*Number(part.columns||1));const count=Number(part.frameCount)||capacity;return Math.max(1,Math.min(capacity,Number.isInteger(count)?count:capacity));}
+function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath};}
+function serializeAssetFxProfile(assets,asset){return serializeFxProfileForCatalog(asset?.fxProfile,serializeFxProjectileAttachment(assets,asset));}
 function serializeRigParts(assets,asset){const github=getStudioStorageDriver()==="github";return getRigPartAssets(assets,asset).filter(part=>part&&["item","plant","monster","effect"].includes(part.type)&&part.status!=="archived"&&safeAssetPath(part.path)).map(part=>({id:part.id,name:part.name,type:part.type,path:github?"/api/studio/assets?preview="+encodeURIComponent(part.path):part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)}));}
 function githubHeaders(token){return {Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};}
 function githubUrl(filePath){return "https://api.github.com/repos/"+(process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters")+"/contents/"+filePath;}
 async function githubGetDocument(filePath,token,branch){const response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(branch),{headers:githubHeaders(token)});if(response.status===404)return null;if(!response.ok)throw Error("GitHub read failed ("+response.status+").");const data=await response.json();return {content:Buffer.from(data.content||"","base64").toString("utf8"),sha:data.sha};}
 async function githubGet(filePath,token,branch){const document=await githubGetDocument(filePath,token,branch);return document?.content??null;}
-async function githubGetBytes(filePath,token,branch){let response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(branch),{headers:{...githubHeaders(token),Accept:"application/vnd.github.raw"}});if(response.status===404){const targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main";if(targetBranch!==branch)response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(targetBranch),{headers:{...githubHeaders(token),Accept:"application/vnd.github.raw"}});}if(!response.ok)throw Error("GitHub asset read failed ("+response.status+"): "+filePath);return Buffer.from(await response.arrayBuffer());}
-async function githubPutImmutable(filePath,bytes,message,token,branch){const api=githubUrl(filePath),headers=githubHeaders(token);const verify=async()=>{const response=await fetch(api+"?ref="+encodeURIComponent(branch),{headers:{...headers,Accept:"application/vnd.github.raw"}});if(response.status===404)return false;if(!response.ok)throw Error("GitHub immutable asset lookup failed ("+response.status+").");return Buffer.from(await response.arrayBuffer()).equals(bytes);};if(await verify())return;const saved=await fetch(api,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({message,branch,content:Buffer.from(bytes).toString("base64")})});if(saved.ok)return;if(await verify())return;const data=await saved.json().catch(()=>({}));throw Error(data.message||"GitHub immutable asset save failed ("+saved.status+").");}
 function githubApiUrl(endpoint){return "https://api.github.com/repos/"+(process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters")+endpoint;}
 async function githubGetPullRequest(number,token){
  const response=await fetch(githubApiUrl("/pulls/"+Number(number)),{headers:githubHeaders(token)});
@@ -107,9 +119,9 @@ function releaseAssetFingerprint(asset){
  const identity={
   id:asset?.id,type:asset?.type,revision:asset?.revision||1,path:asset?.path,
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
-  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,
-  combat:asset?.combat,monsterProfile:asset?.monsterProfile,flipX:asset?.flipX,
-  effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations
+  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
+  combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
+  effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects,cutoutRigProfile:asset?.cutoutRigProfile
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
 }
@@ -145,52 +157,42 @@ async function beginProductionRelease(token,id,operation,baseBranch,asset){
  await githubCreateReleaseBranch(token,baseBranch,releaseBranch);
  return {branch:releaseBranch,marker,fingerprint,pr:null};
 }
-async function finishProductionRelease(token,release,{baseBranch,title,body,asset,operation}){
+async function finishProductionRelease(token,release,{baseBranch,title,body,asset}){
  const pr=release.pr||await githubCreateReleasePullRequest(token,{branch:release.branch,base:baseBranch,title,body:body+String.fromCharCode(10)+String.fromCharCode(10)+release.marker,marker:release.marker});
  if(!pr.branch||pr.branch!==release.branch)throw Object.assign(new Error("Release PR head does not match the prepared release branch; no registry state was recorded."),{code:"STUDIO_RELEASE_BRANCH_MISMATCH"});
  if(pr.merged){
   const productionDocument=await githubGetDocument(REGISTRY_PATH,token,baseBranch);
   const productionRegistry=productionDocument?JSON.parse(productionDocument.content):{assets:[],deletedAssetIds:[]};
-  const verified=operation==="delete"
-   ?findAssetDeletionTombstone(productionRegistry,asset.id)?.releaseRequest?.number===pr.number
-   :Boolean(productionRegistry.assets?.some((item)=>item.id===asset.id&&releaseAssetFingerprint(item)===release.fingerprint));
+  const verified=findAssetDeletionTombstone(productionRegistry,asset.id)?.releaseRequest?.number===pr.number;
   if(!verified)throw Error("A previous release PR was merged without its matching registry state. Automatic finalization was blocked; manual repair is required.");
-  return {number:pr.number,url:pr.url,branch:pr.branch,state:"merged",operation,fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
+  return {number:pr.number,url:pr.url,branch:pr.branch,state:"merged",operation:"delete",fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
  }
  if(pr.state!=="open")throw Error("The release PR is not open; registry state was not finalized.");
  let nodeId=pr.nodeId,draft=pr.draft;
  if(!nodeId){const detail=await githubGetPullRequest(pr.number,token);nodeId=detail?.nodeId;draft=detail?.draft;}
  if(!nodeId)throw Error("GitHub did not return the release PR node ID.");
  if(!draft){await githubConvertPullRequestToDraft(token,nodeId);draft=true;}
- const releaseRequest={number:pr.number,url:pr.url,branch:pr.branch,state:"open",operation,fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
- await writeProductionRegistryRelease(token,pr.branch,asset,releaseRequest,operation);
+ const releaseRequest={number:pr.number,url:pr.url,branch:pr.branch,state:"open",operation:"delete",fingerprint:release.fingerprint,requestedAt:pr.createdAt||null};
+ await writeProductionRegistryRelease(token,pr.branch,asset,releaseRequest);
  const stagedDocument=await githubGetDocument(REGISTRY_PATH,token,pr.branch);
  const stagedRegistry=stagedDocument?JSON.parse(stagedDocument.content):{assets:[],deletedAssetIds:[]};
- const staged=operation==="delete"
-  ?findAssetDeletionTombstone(stagedRegistry,asset.id)?.releaseRequest?.number===pr.number
-  :stagedRegistry.assets?.some((item)=>item.id===asset.id&&item.releaseRequest?.number===pr.number&&releaseAssetFingerprint(item)===release.fingerprint);
+ const staged=findAssetDeletionTombstone(stagedRegistry,asset.id)?.releaseRequest?.number===pr.number;
  if(!staged)throw Error("The release registry change could not be verified on the PR head; the PR remains draft and cannot be merged.");
  if(draft)await githubMarkPullRequestReady(token,nodeId);
  return releaseRequest;
 }
-async function writeProductionRegistryRelease(token,branch,asset,releaseRequest,operation){
+async function writeProductionRegistryRelease(token,branch,asset,releaseRequest){
  const document=await githubGetDocument(REGISTRY_PATH,token,branch);
  const registry=document?JSON.parse(document.content):{version:1,assets:[],deletedAssetIds:[]};
  registry.assets=Array.isArray(registry.assets)?registry.assets:[];
  registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];
- const index=registry.assets.findIndex((item)=>item.id===asset.id);
- if(operation==="delete"){
-  registry.assets=registry.assets.filter((item)=>item.id!==asset.id);
-  const tombstone={id:asset.id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:asset.deletedAt||releaseRequest.requestedAt||new Date().toISOString(),releaseRequest:{...releaseRequest,operation:"delete"}};
-  const oldIndex=registry.deletedAssetIds.findIndex((entry)=>typeof entry==="string"?entry===asset.id:entry?.id===asset.id);
-  if(oldIndex>=0)registry.deletedAssetIds[oldIndex]=tombstone;else registry.deletedAssetIds.push(tombstone);
- }else{
-  const pending={...asset,status:"approved",releaseRequest:{...releaseRequest,operation:"publish",state:"open"}};
-  if(index>=0)registry.assets[index]={...registry.assets[index],...pending};else registry.assets.push(pending);
- }
+ registry.assets=registry.assets.filter((item)=>item.id!==asset.id);
+ const tombstone={id:asset.id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:asset.deletedAt||releaseRequest.requestedAt||new Date().toISOString(),releaseRequest:{...releaseRequest,operation:"delete"}};
+ const oldIndex=registry.deletedAssetIds.findIndex((entry)=>typeof entry==="string"?entry===asset.id:entry?.id===asset.id);
+ if(oldIndex>=0)registry.deletedAssetIds[oldIndex]=tombstone;else registry.deletedAssetIds.push(tombstone);
  const content=JSON.stringify(registry,null,2)+"\n";
  if(document?.content===content)return;
- await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record "+operation+" request for "+asset.id,token,branch,document?.sha??null);
+ await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record delete request for "+asset.id,token,branch,document?.sha??null);
 }
 async function removeLocalAssetManifestReferences(assetPaths){
   const target=path.join(process.cwd(),"public/assets/asset-manifest.json");
@@ -229,19 +231,43 @@ const localRegistryPath=()=>path.join(process.cwd(),"game/data/studioAssetRegist
 async function localRegistrySnapshot(){return readLocalRegistrySnapshot(localRegistryPath());}
 async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
-function isRetiredEnemyAsset(asset){return /hyena|dragon/i.test(JSON.stringify(asset||{}));}
-function addStatePreviewUrls(asset){return asset;}
-function addPreviewUrls(registry){const driver=getStudioStorageDriver(),github=driver==="github";const assets=(registry.assets||[]).filter(asset=>!isRetiredEnemyAsset(asset));return {...registry,storage:driver,assets:assets.map(asset=>({...asset,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path,...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}]))}:{}),rigParts:serializeRigParts(assets,asset),...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})}))};}
+function addMonsterAttackProjectilePreviewUrls(asset,github=getStudioStorageDriver()==="github"){
+ if(asset?.type!=="monster")return asset;
+ const withPreviews=behavior=>behavior&&typeof behavior==="object"?{
+  ...behavior,
+  attacks:Array.isArray(behavior.attacks)?behavior.attacks.map(attack=>{
+   const projectile=attack?.projectile;
+   if(typeof projectile?.path!=="string")return attack;
+   return {...attack,projectile:{...projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(projectile.path):projectile.path}};
+  }):behavior.attacks,
+  events:behavior.events&&typeof behavior.events==="object"?Object.fromEntries(Object.entries(behavior.events).map(([eventId,event])=>[eventId,{
+   ...event,
+   steps:Array.isArray(event?.steps)?event.steps.map(step=>step?.kind==="sound"&&Array.isArray(step.sounds)?{...step,sounds:step.sounds.map(sound=>typeof sound?.path==="string"?{...sound,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(sound.path):sound.path}:sound)}:step):event.steps
+  }])):behavior.events
+ }:behavior;
+ const profile=asset.monsterProductionProfile;
+ return {...asset,
+  ...(profile?.behavior?{monsterProductionProfile:{...profile,behavior:withPreviews(profile.behavior)}}:{}),
+  ...(asset.monsterBehavior?{monsterBehavior:withPreviews(asset.monsterBehavior)}:{}),
+  ...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:typeof state?.path==="string"?(github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path):state?.path}]))}:{}),
+  ...(Array.isArray(asset.animationStates)?{animationStates:asset.animationStates.map(state=>({...state,previewUrl:typeof state?.path==="string"?(github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path):state?.path}))}:{}),
+  ...(asset.combat?.projectile?.path?{combat:{...asset.combat,projectile:{...asset.combat.projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})
+ };
+}
+function addStatePreviewUrls(asset){return addMonsterAttackProjectilePreviewUrls(asset);}
+function addPreviewUrls(registry){const driver=getStudioStorageDriver(),github=driver==="github";const assets=(registry.assets||[]).filter(asset=>!isRetiredEnemyAsset(asset));return {...registry,storage:driver,assets:assets.map(asset=>({...addMonsterAttackProjectilePreviewUrls(asset,github),previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path,...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}]))}:{}),...(Array.isArray(asset.animationStates)?{animationStates:asset.animationStates.map(state=>({...state,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path}))}:{}),rigParts:serializeRigParts(assets,asset),...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})}))};}
+function monsterProductionConfig(asset){return createMonsterProductionConfig(asset);}
 function readCombatForm(form,projectile,existing){
  const previous=existing?.combat;
  return createStudioPlantCombatProfile({
   projectile:projectile||null,
   behavior:String(form.get("behavior")||previous?.mode||"melee"),
+  statusEffectId:form.get("statusEffectId")??previous?.statusEffectId??null,
   energyCost:form.get("energyCost")??previous?.energyCost??60,
   hp:form.get("hp")??previous?.hp??150,
   cooldownMs:form.get("cooldownMs")??previous?.cooldownMs??1800,
   damage:form.get("damage")??previous?.damage??30,
-  range:form.get("range")??previous?.range??180,
+  range:form.get("range")??previous?.range??500,
   projectileSpeed:form.get("projectileSpeed")??previous?.projectileSpeed??280,
   projectileHeight:form.get("projectileHeight")??previous?.projectileHeight??0,
   projectileEffectColor:form.get("projectileEffectColor")??previous?.projectileEffectColor??"#ffc247",
@@ -267,12 +293,13 @@ function readCombatForm(form,projectile,existing){
  });
 }
 export async function GET(req){
- if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
  const driver=getStudioStorageDriver();
+ const catalog=req.nextUrl.searchParams.get("catalog");
+ const localGameCatalog=driver==="local"&&(catalog==="testing"||catalog==="testing-monsters");
+ if(!authorized(req)&&!localGameCatalog)return NextResponse.json({error:"Unauthorized."},{status:401});
  if(driver==="github"){
   const token=process.env.STUDIO_GITHUB_TOKEN,branch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
   if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN is required."},{status:503});
-  const catalog=req.nextUrl.searchParams.get("catalog");
   if(catalog==="testing-monsters"){
    try{
     const raw=await githubGet(REGISTRY_PATH,token,branch);
@@ -281,7 +308,7 @@ export async function GET(req){
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
     }));
-    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset)}));
+    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }catch(error){return NextResponse.json({error:error.message||"Could not load testing monster catalog."},{status:502});}
   }
@@ -297,6 +324,7 @@ export async function GET(req){
      ...addStatePreviewUrls(asset),
      path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),
      rigParts:serializeRigParts(registry.assets||[],asset),
+     fxProfile:serializeAssetFxProfile(registry.assets||[],asset),
      ...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,path:"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path)}}}:{})
     }));
     return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
@@ -377,22 +405,23 @@ export async function GET(req){
    const type=localCatalog==="testing-monsters"?"monster":"plant";
    const candidates=(registry.assets||[]).filter(asset=>asset.type===type&&asset.status==="testing");
    if(type==="monster"){
-    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset)}));
+    const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),testOnly:true,rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }
-   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset)}));
+   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
    return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل كتالوج اختبار Studio المحلي."},{status:500});}
  }
  const gitStatus=await getLocalGitStatus();
  return NextResponse.json({...addPreviewUrls(await localRegistry()),syncStates:gitStatus.syncStates,gitStatus,sourceBranch:"local"},{headers:{"Cache-Control":"private, no-store"}});
 }
-export async function POST(req){
+export async function POST(req,{expectedType=null}={}){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
  if(!canWriteStudioStorage())return NextResponse.json({error:"لا يمكن إنشاء أو تعديل مسودة من واجهة الإنتاج. استخدم بيئة التطوير المحلية ثم راجع طلب النشر."},{status:403});
  return withLocalRegistryLock(async()=>{
  let form;try{form=await req.formData();}catch{return NextResponse.json({error:"Invalid multipart upload."},{status:400});}
  const id=String(form.get("id")||"").trim().toLowerCase(),type=String(form.get("type")||""),config=STUDIO_ASSET_TYPES[type],file=form.get("file"),projectileFile=form.get("projectileFile"),stateAnimationFile=form.get("stateAnimationFile"),stateId=String(form.get("stateId")||""),stateRows=Number(form.get("stateRows")||1),stateColumns=Number(form.get("stateColumns")||1),stateFrameCount=Number(form.get("stateFrameCount")||1),stateFps=Number(form.get("stateFps")||10),rows=Number(form.get("rows")||1),columns=Number(form.get("columns")||1),frameCount=Number(form.get("frameCount")||9),replace=String(form.get("replace")||"false")==="true";
+ if(expectedType&&type!==expectedType)return NextResponse.json({error:expectedType==="monster"?"هذا المسار مخصص لحفظ أصول الوحوش فقط.":"نوع الأصل غير مسموح في هذا المسار."},{status:400});
  if(!config||!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid category or ID. Use a lowercase slug up to 64 characters."},{status:400});
 
  const hasFile=Boolean(file&&typeof file.arrayBuffer==="function"&&file.size>0);
@@ -401,13 +430,24 @@ export async function POST(req){
  const removeProjectile=String(form.get("removeProjectile")||"false")==="true";
  const driver="local";let old,registrySha;
  try{const snapshot=await localRegistrySnapshot();old=snapshot.registry;registrySha=snapshot.sha;}catch(error){return NextResponse.json({error:error.message},{status:502});}
-  if(findAssetDeletionTombstone(old,id))return NextResponse.json({error:"هذا المعرّف مسجل كأصل محذوف ولا يمكن إعادة استخدامه."},{status:409});
+  const deletionTombstone=findAssetDeletionTombstone(old,id);
+  if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
+ let singleImageProfile=null;
+ if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
+  try{
+   const rawSingleImageProfile=String(form.get("singleImageProfile")||"");
+   singleImageProfile=createSingleImageMonsterProfile(rawSingleImageProfile?JSON.parse(rawSingleImageProfile):existing?.singleImageProfile||{});
+  }catch(error){return NextResponse.json({error:error.message||"Invalid single-image monster profile."},{status:400});}
+ }
+
+ if(existing&&existing.type!==type)return NextResponse.json({error:"لا يمكن تغيير فئة الأصل أثناء تعديله. أنشئ أصلاً جديداً للفئة الأخرى حتى لا تنتقل الشخصية بين قوائم النباتات والوحوش."},{status:409});
  if(type==="plant"&&STUDIO_RESERVED_PLANT_IDS.includes(id)&&!existing)return NextResponse.json({error:"هذا المعرّف محجوز لنبتة أساسية في اللعبة. اختر معرّفاً جديداً."},{status:409});
  const projectileAssetId=String(form.get("projectileAssetId")||"").trim();
- const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&asset.type==="plantProjectile"):null;
- if(projectileAssetId&&type!=="plant")return NextResponse.json({error:"يمكن ربط القذائف بالنباتات فقط."},{status:400});
+ const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
+  const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&asset.type===expectedProjectileType):null;
+ if(projectileAssetId&&type!=="plant"&&type!=="monster")return NextResponse.json({error:"يمكن ربط القذائف بالشخصيات فقط."},{status:400});
  if(projectileAssetId&&!selectedProjectileAsset)return NextResponse.json({error:"القذيفة المحددة غير موجودة في مكتبة Studio."},{status:404});
  if(selectedProjectileAsset?.status==="archived")return NextResponse.json({error:"لا يمكن استخدام قذيفة مؤرشفة."},{status:409});
  if(projectileAssetId&&hasProjectile)return NextResponse.json({error:"اختر قذيفة من المكتبة أو ارفع ملفاً جديداً، وليس كليهما."},{status:400});
@@ -426,23 +466,23 @@ export async function POST(req){
   if(!preliminary.valid)return NextResponse.json({error:preliminary.errors.join(" ")},{status:400});
   if(!replace||!existing||!(type==="plant"||type==="monster"))return NextResponse.json({error:"إطارات الحالات متاحة لتعديل نبتة أو وحش موجود فقط."},{status:400});
   if(stateAnimationFile.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(stateAnimationFile.type))return NextResponse.json({error:"ارفع صورة PNG أو WebP حتى 8 MB."},{status:415});
-  if(!Number.isInteger(stateFrameCount)||stateFrameCount<1||stateFrameCount>24||!Number.isInteger(stateRows)||!Number.isInteger(stateColumns)||stateRows<1||stateColumns<1||stateRows*stateColumns!==stateFrameCount)return NextResponse.json({error:"شبكة إطارات الحالة غير صحيحة."},{status:400});
+  if(!Number.isInteger(stateFrameCount)||stateFrameCount<1||stateFrameCount>24||!Number.isInteger(stateRows)||!Number.isInteger(stateColumns)||stateRows<1||stateColumns<1||stateRows*stateColumns<stateFrameCount||(stateRows-1)*stateColumns>=stateFrameCount)return NextResponse.json({error:"شبكة إطارات الحالة غير صحيحة."},{status:400});
   if(!Number.isFinite(stateFps)||stateFps<1||stateFps>30)return NextResponse.json({error:"سرعة الحالة يجب أن تكون بين 1 و30 FPS."},{status:400});
  }
- if(config.spriteSheet&&(!Number.isInteger(frameCount)||frameCount<1||frameCount>24||!Number.isInteger(rows)||!Number.isInteger(columns)||rows<1||columns<1||rows*columns!==frameCount))return NextResponse.json({error:"عدد الإطارات يجب أن يكون من 1 إلى 24، ويجب أن يطابق حاصل ضرب الصفوف والأعمدة."},{status:400});
+ if(config.spriteSheet&&(!Number.isInteger(frameCount)||frameCount<1||frameCount>24||!Number.isInteger(rows)||!Number.isInteger(columns)||rows<1||columns<1||rows*columns<frameCount||(rows-1)*columns>=frameCount))return NextResponse.json({error:"عدد الإطارات يجب أن يكون من 1 إلى 24، ويجب أن تتسع له الشبكة (الصفوف × الأعمدة) دون صف فارغ بالكامل."},{status:400});
  let animationProfile=null;
  if(config.spriteSheet&&(type==="plant"||type==="monster")){
   try{
    const rawProfile=String(form.get("animationProfile")||"");
    const submittedProfile=rawProfile?JSON.parse(rawProfile):(existing?.animationProfile||null);
-   animationProfile=createStudioAnimationProfile(submittedProfile,rows*columns);
+   animationProfile=createStudioAnimationProfile(submittedProfile,(Number.isInteger(frameCount)&&frameCount>=1?frameCount:rows*columns));
   }catch(error){return NextResponse.json({error:error.message||"Invalid animation profile."},{status:400});}
  }
  let rigProfile=null;
- if(config.spriteSheet&&(type==="plant"||type==="monster")){
+ if(config.spriteSheet&&(type==="plant"||type==="monster")&&singleImageProfile?.mode!=="single-image"){
   try{
    const rawRigProfile=String(form.get("rigProfile")||"");
-   const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):(existing?.rigProfile||null);
+   const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):null;
    rigProfile=submittedRigProfile?createSkeletalRigProfile(submittedRigProfile):null;
    if(rigProfile){
     if(!rigProfile.bones.some(bone=>bone.part))throw new Error("يجب ربط صورة واحدة على الأقل بأحد عظام الهيكل قبل الحفظ.");
@@ -462,30 +502,30 @@ export async function POST(req){
  }
  if(hasProjectile&&removeProjectile)return NextResponse.json({error:"Choose a new projectile or remove the existing projectile, not both."},{status:400});
  if(projectileAssetId&&removeProjectile)return NextResponse.json({error:"لا يمكن ربط قذيفة وإزالة القذيفة الحالية في العملية نفسها."},{status:400});
- if(hasProjectile&&(type!=="plant"||!STUDIO_ASSET_TYPES.plantProjectile.accepts.includes(projectileFile.type)||projectileFile.size>STUDIO_MAX_UPLOAD_BYTES))return NextResponse.json({error:"Projectile must be a supported PNG/WebP/GIF file up to 8 MB and can only be attached to a plant."},{status:415});
+ if(hasProjectile&&(!(type==="plant"||type==="monster")||!STUDIO_ASSET_TYPES[expectedProjectileType].accepts.includes(projectileFile.type)||projectileFile.size>STUDIO_MAX_UPLOAD_BYTES))return NextResponse.json({error:"Projectile must be a supported PNG/WebP/GIF file up to 8 MB and can only be attached to a plant or monster."},{status:415});
  const projectileBytes=hasProjectile?Buffer.from(await projectileFile.arrayBuffer()):null;
- if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
+ if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});if(singleImageProfile&&hasAnimatedImagePayload(projectileFile.type,projectileBytes))return NextResponse.json({error:"قذيفة نظام الصورة الواحدة يجب أن تكون صورة ثابتة بإطار واحد."},{status:415});}
  let combatProfile=null;
- if(type==="plant"){
+ if(type==="plant"||type==="monster"){
   const behavior=String(form.get("behavior")||existing?.combat?.mode||"melee");
-  if(!behavior)return NextResponse.json({error:"اختر نظام النبتة يدوياً قبل حفظها."},{status:400});
+  if(!behavior)return NextResponse.json({error:"اختر نظام القتال يدوياً قبل حفظ الشخصية."},{status:400});
   if(hasProjectile&&behavior!=="projectile")return NextResponse.json({error:"اختر نظام إطلاق المقذوفات لاستخدام ملف القذيفة، أو أزل ملف القذيفة."},{status:400});
   if(projectileAssetId&&behavior!=="projectile")return NextResponse.json({error:"اختر نظام إطلاق المقذوفات لاستخدام قذيفة المكتبة."},{status:400});
   if(selectedProjectileAsset&&(!selectedProjectileAsset.path?.startsWith("/assets/")||selectedProjectileAsset.path.includes("..")))return NextResponse.json({error:"مسار القذيفة المحددة غير صالح."},{status:400});
-  const projectileFrameCount=Number(form.get("projectileFrameCount")||9);
+  const projectileFrameCount=Number(form.get("projectileFrameCount")||1);
   const projectileRows=Number(form.get("projectileRows")||1);
   const projectileColumns=Number(form.get("projectileColumns")||1);
   if(hasProjectile&&(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount))return NextResponse.json({error:"عدد إطارات القذيفة يجب أن يكون من 1 إلى 24، ويجب أن يطابق حاصل ضرب صفوفها وأعمدتها."},{status:400});
   const currentProjectile=behavior==="projectile"
     ?(hasProjectile
-      ?{id:id+"-projectile",filename:id+"-projectile"+ext(projectileFile.type),path:"/assets/"+createImmutableAssetPath("projectiles/plants",id+"-projectile",ext(projectileFile.type),projectileBytes),managed:false,frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns}
+      ?{id:id+"-projectile",filename:id+"-projectile"+ext(projectileFile.type),path:"/assets/"+createImmutableAssetPath(type==="monster"?"projectiles/monsters":"projectiles/plants",id+"-projectile",ext(projectileFile.type),projectileBytes),managed:false,frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns}
       :(selectedProjectileAsset
         ?{id:selectedProjectileAsset.id,filename:selectedProjectileAsset.filename,path:selectedProjectileAsset.path,managed:true,frameCount:selectedProjectileAsset.frameCount??1,rows:selectedProjectileAsset.rows??1,columns:selectedProjectileAsset.columns??1}
-        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&item.type==="plantProjectile")}:null))))
+        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&item.type===expectedProjectileType)}:null))))
     :null;
   try{combatProfile=readCombatForm(form,currentProjectile,existing);}catch(error){return NextResponse.json({error:error.message},{status:400});}
-  if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع النبتة أو اختر سلوكاً بديلاً."},{status:400});
-  if(rigProfile&&combatProfile.mode==="projectile"&&!rigProfile.attachments.some(item=>item.id==="muzzle"))return NextResponse.json({error:"النبتة ذات الهيكل تحتاج نقطة تثبيت باسم muzzle لإطلاق القذيفة من فوهة السلاح."},{status:400});
+  if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
+  if(rigProfile&&combatProfile.mode==="projectile"&&!rigProfile.attachments.some(item=>item.id==="muzzle"))return NextResponse.json({error:"الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle لإطلاق القذيفة من فوهة السلاح."},{status:400});
  }
  let monsterProfile=null;
  if(type==="monster"){
@@ -494,10 +534,49 @@ export async function POST(req){
    monsterProfile=createStudioMonsterProfile(rawMonsterProfile?JSON.parse(rawMonsterProfile):(existing?.monsterProfile||{}));
   }catch(error){return NextResponse.json({error:error.message||"Invalid monster profile."},{status:400});}
  }
+ let monsterStatusEffects=null;
+ if(type==="monster"){
+  try{
+   const rawStatusEffects=String(form.get("monsterStatusEffects")||"");
+   monsterStatusEffects=createMonsterStatusEffectProfile(rawStatusEffects?JSON.parse(rawStatusEffects):(existing?.monsterStatusEffects||{}));
+  }catch(error){return NextResponse.json({error:error.message||"إعدادات حالات التأثير غير صالحة."},{status:400});}
+ }
+ let monsterBehavior=null;
+ if(type==="monster"){
+  try{
+   const rawBehavior=String(form.get("monsterBehavior")||"");
+   const submitted=rawBehavior?JSON.parse(rawBehavior):(existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{});
+   const knownSounds=new Set([
+    ...(soundAssets.assets||[]).map(item=>item.key),
+    ...(effectSoundAssets.assets||[]).map(item=>item.key),
+    ...old.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id)
+   ]);
+   const normalized=normalizeMonsterBehavior(submitted,{effectIds:isKnownEffectId,soundKeys:key=>knownSounds.has(key)});
+   if(!normalized.valid)return NextResponse.json({error:"إعدادات أحداث الوحش غير صالحة.",details:normalized.errors},{status:400});
+   for(const event of Object.values(normalized.behavior.events)){
+    for(const step of event.steps){
+     if(step.kind!=="sound")continue;
+     for(const sound of step.sounds||[]){
+      if(sound.assetId){
+       const audio=old.assets.find(item=>item.id===sound.assetId&&item.type==="audio"&&item.status!=="archived");
+       if(!audio||audio.path!==sound.path)return NextResponse.json({error:"مرجع الصوت غير موجود أو لا يطابق الملف المحفوظ: "+sound.assetId},{status:409});
+       if(sound.key!=="studio-monster-sound-"+audio.id)return NextResponse.json({error:"مفتاح الصوت المرفوع غير مطابق لمعرّف الأصل."},{status:400});
+      }
+     }
+    }
+   }
+   for(const attack of normalized.behavior.attacks||[]){
+    if(attack.kind!=="projectile"||!attack.projectile?.assetId)continue;
+    const projectileAsset=old.assets.find(item=>item.id===attack.projectile.assetId&&item.type==="monsterProjectile"&&item.status!=="archived");
+    if(!projectileAsset||projectileAsset.path!==attack.projectile.path||attack.projectile.key!=="studio-monster-projectile-"+projectileAsset.id)return NextResponse.json({error:"قذيفة الهجوم غير موجودة في مكتبة القذائف أو تغير مسارها: "+attack.projectile.assetId},{status:409});
+   }
+   monsterBehavior=normalized.behavior;
+  }catch(error){return NextResponse.json({error:error.message||"Invalid monster behavior."},{status:400});}
+ }
  const extension=hasFile?ext(file.type):(existing?.filename?path.extname(existing.filename):path.extname(existing?.path||""));
  if(!extension)return NextResponse.json({error:"Unknown file extension."},{status:415});
  const bytes=hasFile?Buffer.from(await file.arrayBuffer()):null;
- if(hasFile){const signature=validateStudioAssetBytes(file.type,bytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
+ if(hasFile){const signature=validateStudioAssetBytes(file.type,bytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});if(singleImageProfile&&hasAnimatedImagePayload(file.type,bytes))return NextResponse.json({error:"نظام الصورة الواحدة يقبل صوراً ثابتة غير متحركة فقط."},{status:415});}
  const stateAnimationBytes=hasStateAnimation?Buffer.from(await stateAnimationFile.arrayBuffer()):null;
  if(hasStateAnimation){const signature=validateStudioAssetBytes(stateAnimationFile.type,stateAnimationBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});}
  const relative=hasFile?createImmutableAssetPath(config.folder,id,extension,bytes):(existing?.path||"").replace(/^\/assets\//,"");
@@ -505,21 +584,75 @@ export async function POST(req){
  const stateRelative=hasStateAnimation?createImmutableAssetPath(config.folder+"/states",id+"-"+stateId,stateExtension,stateAnimationBytes):null;
  const statePath=stateRelative?"/assets/"+stateRelative:null;
  const stateLoop=String(form.get("stateLoop")||"true")==="true";
- const stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:(existing?.stateAnimations||{});
+ let stateAnimations=hasStateAnimation?{...(existing?.stateAnimations||{}),[stateId]:{stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop,spriteSheet:true,updatedAt:new Date().toISOString()}}:{...(existing?.stateAnimations||{})};
+ if(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true")stateAnimations={};
+ let singleImageRemoveStateIds=[];
+ try{const raw=String(form.get("singleImageRemoveStateIds")||"[]");singleImageRemoveStateIds=JSON.parse(raw);if(!Array.isArray(singleImageRemoveStateIds)||singleImageRemoveStateIds.length>24||singleImageRemoveStateIds.some(value=>typeof value!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)||value.length>48))throw new Error("قائمة حذف صور الحالات غير صالحة.");}
+ catch(error){return NextResponse.json({error:error.message||"قائمة حذف صور الحالات غير صالحة."},{status:400});}
+ if(singleImageRemoveStateIds.length&&type!=="monster")return NextResponse.json({error:"حذف صور نظام الصورة الواحدة مخصص للوحوش فقط."},{status:400});
+ for(const stateId of singleImageRemoveStateIds)delete stateAnimations[stateId];
  if(hasStateAnimation){const validation=validateCharacterStateAnimation({stateId,path:statePath,rows:stateRows,columns:stateColumns,frameCount:stateFrameCount,fps:stateFps,loop:stateLoop});if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});}
+ const singleImageStateUploads=[];
+ let singleImageStateIds=[];
+ try{const raw=String(form.get("singleImageStateIds")||"[]");singleImageStateIds=JSON.parse(raw);if(!Array.isArray(singleImageStateIds)||singleImageStateIds.length>24||singleImageStateIds.some((value)=>typeof value!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)||value.length>48))throw new Error("قائمة صور الحالات غير صالحة.");}
+ catch(error){return NextResponse.json({error:error.message||"قائمة صور الحالات غير صالحة."},{status:400});}
+ if(singleImageStateIds.length&&type!=="monster")return NextResponse.json({error:"صور نظام الصورة الواحدة مخصصة للوحوش فقط."},{status:400});
+ for(const singleStateId of [...new Set(singleImageStateIds)]){
+  const upload=form.get("singleImageState_"+singleStateId);
+  if(!upload||typeof upload.arrayBuffer!=="function"||!upload.size)continue;
+  if(upload.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/jpeg","image/webp"].includes(upload.type))return NextResponse.json({error:"صور الحالات يجب أن تكون PNG أو WebP حتى 8 MB."},{status:415});
+  const validation=validateCharacterStateAnimation({stateId:singleStateId,path:"/assets/single-image-validation.png",rows:1,columns:1,frameCount:1,fps:1,loop:false},{allowSingleImage:true});
+  if(!validation.valid)return NextResponse.json({error:validation.errors.join(" ")},{status:400});
+  const imageBytes=Buffer.from(await upload.arrayBuffer()),signature=validateStudioAssetBytes(upload.type,imageBytes);
+  if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});
+  if(hasAnimatedImagePayload(upload.type,imageBytes))return NextResponse.json({error:"صور الحالات يجب أن تكون ثابتة بإطار واحد."},{status:415});
+  const imageExtension=ext(upload.type),imageRelative=createImmutableAssetPath(config.folder+"/states",id+"-"+singleStateId,imageExtension,imageBytes);
+  const imagePath="/assets/"+imageRelative;
+  let customLabels={};try{customLabels=JSON.parse(String(form.get("singleImageStateLabels")||"{}"));}catch{return NextResponse.json({error:"أسماء حالات الصور غير صالحة."},{status:400});}
+  const stateLabel=typeof customLabels[singleStateId]==="string"?customLabels[singleStateId].trim().slice(0,48):"";
+  stateAnimations[singleStateId]={stateId:singleStateId,...(stateLabel?{label:stateLabel}:{}),path:imagePath,rows:1,columns:1,frameCount:1,fps:1,loop:false,spriteSheet:true,updatedAt:new Date().toISOString()};
+  singleImageStateUploads.push({relative:imageRelative,bytes:imageBytes});
+ }
+ let monsterProductionProfile=null;
+ if(type==="monster"){
+  const productionConfig={
+   path:hasFile?"/assets/"+relative:existing?.path,
+   singleImageProfile,cutoutRigProfile:existing?.cutoutRigProfile||null,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
+   stateAnimations,fxProfile:existing?.fxProfile||null,
+   effects:existing?.effects||[],
+   effectAnchors:existing?.effectAnchors||null,
+   projectileImpactAnchor:existing?.projectileImpactAnchor||null,
+   flipX:form.get("flipX")==="true"
+  };
+  const priorLifecycle=existing?.monsterProductionProfile?.lifecycle;
+  const initialLifecycle=existing?.status==="published"
+   ?createMonsterLifecycle({stage:"draft"})
+   :createMonsterLifecycle(priorLifecycle||{},{legacyStatus:existing?.status});
+  const lifecycle=existing?.status==="published"
+   ?initialLifecycle
+   :applyConfigChange(initialLifecycle,productionConfig);
+  monsterProductionProfile={
+   version:3,
+   behavior:monsterBehavior,
+   lifecycle,
+   configHash:computeMonsterConfigHash(productionConfig)
+  };
+ }
  const now=new Date().toISOString();
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...(type==="plant"?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(Object.keys(stateAnimations).length?{stateAnimations}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows,columns,frameCount:config.spriteSheet?frameCount:1,spriteSheet:config.spriteSheet,status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.get("flipX")==="true",...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
- const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record]};
+ const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record],deletedAssetIds:(Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[]).filter(entry=>(typeof entry==="string"?entry:entry?.id)!==id)};
  const transactionPaths=[
   ...(hasFile?[path.join(process.cwd(),"public/assets",relative)]:[]),
   ...(hasStateAnimation?[path.join(process.cwd(),"public/assets",stateRelative)]:[]),
+  ...singleImageStateUploads.map((entry)=>path.join(process.cwd(),"public/assets",entry.relative)),
   ...(hasProjectile?[path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""))]:[]),
  ];
  try{
   await withFileRollback(transactionPaths,async()=>{
    if(hasFile){const target=path.join(process.cwd(),"public/assets",relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);}
    if(hasStateAnimation){const stateTarget=path.join(process.cwd(),"public/assets",stateRelative);await mkdir(path.dirname(stateTarget),{recursive:true});await atomicWriteFile(stateTarget,stateAnimationBytes);}
+   for(const entry of singleImageStateUploads){const target=path.join(process.cwd(),"public/assets",entry.relative);await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,entry.bytes);}
    if(hasProjectile){const pTarget=path.join(process.cwd(),"public",record.combat.projectile.path.replace(/^\//,""));await mkdir(path.dirname(pTarget),{recursive:true});await atomicWriteFile(pTarget,projectileBytes);}
    await saveLocalRegistry(next,registrySha);
   });
@@ -537,22 +670,28 @@ export async function PATCH(req){
   try{
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
    const manifest=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/asset-manifest.json"),"utf8"));
-   let catalog={plants:[]};
+   let catalog={plants:[],monsters:[]};
    try{catalog=JSON.parse(await readFile(path.join(process.cwd(),PUBLISHED_CATALOG_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}
-   const result=importManifestPlants(registry,manifest,catalog);
+   const monsterCatalog={...catalog,monsters:[]};
+   try{monsterCatalog.monsters=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/studio-monster-catalog.json"),"utf8")).monsters||[];}catch(error){if(error.code!=="ENOENT")throw error;}
+   const plants=importManifestPlants(registry,manifest,{...catalog,...monsterCatalog});
+   const monsters=importManifestMonsters(plants.registry,manifest,{...catalog,...monsterCatalog});
+   const result={registry:monsters.registry,imported:plants.imported+monsters.imported,skippedDeleted:[...new Set([...plants.skippedDeleted,...monsters.skippedDeleted])]};
    if(result.imported)await saveLocalRegistry(result.registry,registrySha);
    return NextResponse.json({success:true,operation,imported:result.imported,skippedDeleted:result.skippedDeleted,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
+ if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX));
+ if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile));
+ if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
- if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","begin-test-session","record-test-scenario","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
  if(driver!=="github"){
-  if(operation==="publish")return NextResponse.json({error:"Publishing requires a production release request."},{status:503});
   return withLocalRegistryLock(async()=>{
   try{
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
@@ -586,7 +725,8 @@ export async function PATCH(req){
      path.join(root,"public/assets/asset-audit.json"),
      path.join(root,"public/assets/studio-plant-catalog.json"),
      path.join(root,"public/assets/studio-monster-catalog.json"),
-     path.join(root,"public/assets/studio-background-catalog.json")
+     path.join(root,"public/assets/studio-background-catalog.json"),
+     path.join(root,"game/data/stageEncounterConfig.json")
     ];
     for(const assetPath of plan.filesToDelete){
      const target=path.resolve(root,"public",assetPath.slice(1));
@@ -600,6 +740,21 @@ export async function PATCH(req){
      backupRoot:path.join(root,".studio-deletion-recovery"),
      operation:async()=>{
       await removeLocalAssetManifestReferences(plan.filesToDelete);
+      const stageConfigPath=path.join(root,"game/data/stageEncounterConfig.json");
+      try{
+       const stageConfig=JSON.parse(await readFile(stageConfigPath,"utf8"));
+       let changed=false;
+       for(const stage of Object.values(stageConfig.stages||{})){
+        for(const field of ["plants","monsters"]){
+         if(!Array.isArray(stage[field]))continue;
+         const filtered=stage[field].filter(entry=>!closureIds.has(String(entry?.id||"")));
+         if(filtered.length!==stage[field].length){stage[field]=filtered;changed=true;}
+        }
+        const deletedBackground=[...closureIds].map(deletedId=>removedRecords.get(deletedId)).find(record=>record?.type==="background"&&stage.background===record.path);
+        if(deletedBackground){delete stage.background;changed=true;}
+       }
+       if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"\n");
+      }catch(error){if(error.code!=="ENOENT")throw error;}
       for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"]]){
        const target=path.join(root,catalogPath);
        try{
@@ -626,23 +781,116 @@ export async function PATCH(req){
     });
     return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
    }
+   if(operation==="begin-test-session"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Live arena sessions are supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل بدء جلسة جديدة."},{status:409});
+    const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config),sessionId=randomUUID(),startedAt=new Date().toISOString();
+    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,activeTestSession:{id:sessionId,configHash,startedAt,observedScenarios:[]},configHash};
+    const updated={...asset,monsterProductionProfile:productionProfile,updatedAt:startedAt};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,sessionId,configHash,asset:updated,storage:"local"});
+   }
+   if(operation==="record-test-scenario"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Arena scenario observations are supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل السيناريو."},{status:409});
+    const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
+    const activeSession=asset.monsterProductionProfile?.activeTestSession;
+    if(!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash)return NextResponse.json({error:"جلسة الاختبار غير صالحة أو لا تطابق إعدادات الوحش الحالية."},{status:409});
+    const scenario=String(body.scenario||"");
+    const required=getRequiredMonsterTestScenarios(config);
+    if(!required.includes(scenario))return NextResponse.json({error:"سيناريو الاختبار غير مطلوب أو غير معروف."},{status:400});
+    const observedScenarios=[...new Set([...(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]),scenario])];
+    const updated={...asset,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),activeTestSession:{...activeSession,observedScenarios},configHash},updatedAt:new Date().toISOString()};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,scenario,observedScenarios,requiredScenarios:required,asset:updated,storage:"local"});
+   }
+   if(operation==="record-test"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل نتيجة المحاكاة."},{status:409});
+    const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
+    const activeSession=asset.monsterProductionProfile?.activeTestSession;
+    if(!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash)return NextResponse.json({error:"جلسة الاختبار غير صالحة أو لا تطابق إعدادات الوحش الحالية. ابدأ جلسة اختبار جديدة."},{status:409});
+    const requiredScenarios=getRequiredMonsterTestScenarios(config);
+    const observedScenarios=new Set(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]);
+    const missingScenarios=requiredScenarios.filter(scenario=>!observedScenarios.has(scenario));
+    if(missingScenarios.length)return NextResponse.json({error:"لم تسجل ساحة المعركة جميع السيناريوهات المطلوبة فعلياً.",missingScenarios},{status:409});
+    const results=Object.fromEntries(requiredScenarios.map(scenario=>[scenario,observedScenarios.has(scenario)]));
+    const record=createTestRecord({config,results});
+    let nextLifecycle=attachTestRecord(lifecycle,record);
+    if(record.passed)nextLifecycle=transitionMonsterStage(nextLifecycle,"passed-test",{config});
+    const productionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,activeTestSession:null,configHash};
+    const updated={...asset,monsterProductionProfile:productionProfile,status:legacyStatusForStage(nextLifecycle.stage),updatedAt:new Date().toISOString(),lastTestRecord:record};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,passed:record.passed,requiredScenarios:record.requiredScenarios,record,asset:updated,storage:"local"});
+   }
+   if(operation==="approve-readiness"){
+    if(asset.type!=="monster")return NextResponse.json({error:"Production readiness approval is supported for monsters only."},{status:400});
+    const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+    if(asset.status!=="testing"||lifecycle.stage!=="passed-test")return NextResponse.json({error:"يجب اجتياز جميع سيناريوهات الاختبار أولاً."},{status:409});
+    const readiness=auditStudioAssetRegistry(registry.assets).assets.find(entry=>entry.id===id);
+    if(!readiness||readiness.errors.length)return NextResponse.json({error:"فحص الجاهزية لم ينجح.",missing:readiness?.errors||["تعذر العثور على تقرير الأصل."]},{status:409});
+    const config=monsterProductionConfig(asset);
+    const nextLifecycle=transitionMonsterStage(lifecycle,"ready-to-publish",{config});
+    const updated={...asset,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,lifecycle:nextLifecycle},status:legacyStatusForStage(nextLifecycle.stage),updatedAt:new Date().toISOString()};
+    registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,asset:updated,readiness,storage:"local"});
+   }
    if(operation==="prepare-test"){
-    if(asset.status==="testing")return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
-    if(asset.status!=="draft")return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
+    const currentLifecycle=asset.type==="monster"?(asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status})):null;
+    if(asset.status==="testing"&&asset.type==="monster"&&!asset.monsterProductionProfile?.lifecycle){
+      const normalized=normalizeMonsterBehavior(asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{});
+      if(!normalized.valid)return NextResponse.json({error:"إعدادات أحداث الوحش القديمة غير صالحة.",details:normalized.errors},{status:409});
+      const migratedBase={...asset,releaseRequest:null,testingAt:null,monsterBehavior:normalized.behavior,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:currentLifecycle}};
+      const migratedConfig=monsterProductionConfig(migratedBase);
+      const migrated={...migratedBase,monsterProductionProfile:{...migratedBase.monsterProductionProfile,configHash:computeMonsterConfigHash(migratedConfig)}};
+      registry.assets[index]=migrated;await saveLocalRegistry(registry,registrySha);
+      return NextResponse.json({success:true,operation,asset:migrated,alreadyPrepared:true,migratedLifecycle:true,storage:"local"});
+    }
+    if(asset.status==="testing"&&(!currentLifecycle||currentLifecycle.stage==="ready-to-test"||currentLifecycle.stage==="passed-test"))return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
+    if(asset.status!=="draft"&&!(asset.type==="monster"&&currentLifecycle?.stage==="preparing"))return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
+    const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
+    if(readiness?.readiness==="blocked")return NextResponse.json({error:"الأصل غير مكتمل ولا يمكن اختباره.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
     const rigPartIds=[...new Set((asset.rigProfile?.bones||[]).map(bone=>bone?.part?.assetId).filter(Boolean))];
     const rigPartAssets=getRigPartAssets(registry.assets,asset);
     const related=[...rigPartAssets,...(asset.combat?.projectile?.managed?registry.assets.filter(item=>item.id===asset.combat.projectile.id):[])];
     if(rigPartAssets.length!==rigPartIds.length||related.some(item=>!item||item.status==="archived"||!safeAssetPath(item.path)))return NextResponse.json({error:"A required rig or projectile dependency is missing or invalid."},{status:409});
-    const required=[asset.path,...(asset.combat?.projectile?.path?[asset.combat.projectile.path]:[]),...Object.values(asset.stateAnimations||{}).map(state=>state?.path),...related.map(item=>item.path)];
+    const required=[asset.path,...(asset.combat?.projectile?.path?[asset.combat.projectile.path]:[]),...Object.values(asset.stateAnimations||{}).map(state=>state?.path),...(Array.isArray(asset.animationStates)?asset.animationStates.map(state=>state?.path):[]),...related.map(item=>item.path)];
     if(required.some(assetPath=>!safeAssetPath(assetPath)))return NextResponse.json({error:"A required artwork, state, or projectile reference has an invalid path."},{status:409});
     for(const assetPath of required){try{await access(path.join(process.cwd(),"public",decodeURIComponent(assetPath.slice(1))));}catch{return NextResponse.json({error:"Required local test asset is missing: "+assetPath},{status:409});}}
+    if(asset.type==="monster"){
+     const config=monsterProductionConfig(asset);
+     let nextLifecycle=currentLifecycle;
+     if(nextLifecycle.stage==="draft")nextLifecycle=transitionMonsterStage(nextLifecycle,"preparing",{config});
+     if(nextLifecycle.stage==="preparing")nextLifecycle=transitionMonsterStage(nextLifecycle,"ready-to-test",{config});
+     if(nextLifecycle.stage!=="ready-to-test")return NextResponse.json({error:"لا يمكن بدء الاختبار من مرحلة الإنتاج الحالية: "+nextLifecycle.stage},{status:409});
+     const updated={...asset,status:legacyStatusForStage(nextLifecycle.stage),testingAt:new Date().toISOString(),releaseRequest:null,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,configHash:computeMonsterConfigHash(config)}};
+     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+    }
     const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+   }
+   if(operation==="request-publish"){
+    if(asset.type==="monster"&&Array.isArray(asset.cutoutRigProfile?.needsReview)&&asset.cutoutRigProfile.needsReview.length){return NextResponse.json({error:"لا يمكن نشر الوحش قبل مراجعة حركات Cutout Rig التالية: "+asset.cutoutRigProfile.needsReview.join("، ")},{status:409});}
+    const monsterReady=asset.type==="monster"&&asset.status==="approved"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
+    if(((asset.type==="monster"&&monsterReady)||(asset.type!=="monster"&&asset.status==="testing"))&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
+    if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
+    const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
+    if(readiness?.readiness==="blocked")return NextResponse.json({error:"لا يمكن طلب الاعتماد لأصل غير مكتمل.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
+    const now=new Date().toISOString();
+    const updated={...asset,updatedAt:now,releaseRequest:{scope:"local-release-center",operation:"publish",state:"queued-local",requestedAt:now}};
+    registry.assets[index]=updated;
+    await saveLocalRegistry(registry,registrySha);
+    return NextResponse.json({success:true,operation,asset:updated,storage:"local",message:"تم حفظ طلب اعتماد الشخصية محلياً على جهازك. لن يتم الاتصال بـ GitHub أو نشر أي شيء للاعبين الآن. انشر جميع التعديلات لاحقاً من مركز الإصدار."});
    }
    if(operation==="delete")return NextResponse.json({error:"Local deletion requires a dependency preview. Use plan-delete and confirm-delete.",code:"STUDIO_DELETE_PLAN_REQUIRED"},{status:409});
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
-   let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+   let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}
+   if(asset.type==="monster"&&(operation==="restore"||operation==="archive"))updated={...updated,monsterProductionProfile:{...(updated.monsterProductionProfile||{}),version:3,lifecycle:createMonsterLifecycle({stage:"draft"}),activeTestSession:null,configHash:null}};
+   registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"Studio local action failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,recoveryBackupDir:error.recoveryBackupDir||null,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"||error.code==="STUDIO_DELETE_PLAN_STALE"?409:500});}  });
  }
  const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=process.env.STUDIO_PUBLISH_BRANCH||"main",storageBranch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
@@ -702,69 +950,11 @@ export async function PATCH(req){
      title:"Remove Studio asset "+id,
      body:"Remove the published Studio asset and its unshared dependencies after stage and asset reference checks.",
      asset:deletionPlan.asset,
-     operation:"delete"
     })
    });
    return NextResponse.json({success:true,operation:result.operation,deletedId:id,finalized:result.finalized,alreadyDeleted:result.alreadyDeleted,status:result.finalized?"archived":"published",releaseRequest:result.releaseRequest,message:result.finalized?productionDeletionMessages.finalized:productionDeletionMessages.requestAccepted},{status:result.finalized?200:202});
   }
-  if(operation!=="publish")return NextResponse.json({error:"عملية Studio غير معروفة."},{status:400});
-  if(asset.type!=="plant"&&asset.type!=="monster"&&asset.type!=="background")return NextResponse.json({error:"هذه العملية متاحة للنباتات والوحوش والخلفيات فقط."},{status:409});
-  if(asset.status!=="testing")return NextResponse.json({error:"يجب تجهيز الأصل للاختبار والتحقق منه داخل اللعبة أولاً."},{status:409});
-  if(!safeAssetPath(asset.path))return NextResponse.json({error:"Invalid asset path."},{status:400});
-  if(asset.releaseRequest?.number&&asset.releaseRequest?.fingerprint===releaseAssetFingerprint(asset)){
-   let previous;
-   try{previous=await githubGetPullRequest(asset.releaseRequest.number,token);}catch(error){return NextResponse.json({error:error.message||"تعذر التحقق من طلب النشر الحالي."},{status:502});}
-   const resolved=resolveStudioReleaseAsset(asset,previous);
-   if(previous?.state==="open")return NextResponse.json({success:true,operation:"publish-requested",asset:resolved,releaseRequest:resolved.releaseRequest,published:false,idempotent:true});
-   if(previous?.merged)return NextResponse.json({success:true,operation:"published",asset:resolved,releaseRequest:resolved.releaseRequest,published:true,idempotent:true});
-  }
-  const rigPartIds=[...new Set((asset.rigProfile?.bones||[]).map(bone=>bone?.part?.assetId).filter(Boolean))];
-  const rigPartAssets=getRigPartAssets(registry.assets,asset);
-  if(rigPartAssets.length!==rigPartIds.length||rigPartAssets.some(part=>!part||!["item","plant","monster","effect"].includes(part.type)||part.status==="archived"||!safeAssetPath(part.path)))return NextResponse.json({error:"يوجد جزء هيكلي مفقود أو غير صالح؛ أصلح تبعيات الهيكل قبل النشر."},{status:409});
-  const rigPartById=new Map(rigPartAssets.filter(Boolean).map(part=>[part.id,part]));
-  const invalidRigFrame=(asset.rigProfile?.bones||[]).some(bone=>{if(!bone?.part)return false;const part=rigPartById.get(bone.part.assetId);const count=getRigPartFrameCount(part);return !part||!Number.isInteger(count)||bone.part.frame>=count;});
-  if(invalidRigFrame)return NextResponse.json({error:"يوجد إطار غير صالح في أحد أجزاء الهيكل؛ صحح رقم الإطار قبل النشر."},{status:409});
-  const releasePaths=getAssetReleasePaths(registry.assets,asset);
-  if(releasePaths.some((assetPath)=>!safeAssetPath(assetPath)))return NextResponse.json({error:"توجد تبعية أصل بمسار غير صالح؛ أصلح الروابط قبل النشر."},{status:409});
-  if(asset.combat?.projectile?.path&&!safeAssetPath(asset.combat.projectile.path))return NextResponse.json({error:"The linked projectile asset is missing."},{status:409});
-  for(const [stateId,state] of Object.entries(asset.stateAnimations||{}))if(!safeAssetPath(state?.path))return NextResponse.json({error:"إطارات الحالة "+stateId+" لها مسار غير صالح."},{status:409});
-   if(findAssetDeletionTombstone(productionRegistry,id))return NextResponse.json({error:"هذا المعرّف مسجل كأصل محذوف في الإنتاج ولا يمكن إحياؤه تلقائياً."},{status:409});
-  if(await githubFindReleasePullRequest(token,targetBranch,"<!-- studio-release:delete:"+id+":"))return NextResponse.json({error:"يوجد طلب إزالة مفتوح لهذا الأصل؛ أغلقه قبل طلب نشر جديد."},{status:409});
-
-  // Branch from production only after all references have passed validation.
-  const release=await beginProductionRelease(token,id,"publish",targetBranch,asset);
-  if(release.completed){const published=productionRegistry.assets?.find(item=>item.id===id);if(!published||releaseAssetFingerprint(published)!==release.fingerprint)return NextResponse.json({error:"تم دمج طلب قديم لكن سجل الإنتاج لا يطابق النسخة المختبرة؛ أوقفنا اعتبارها منشورة تلقائياً."},{status:409});return NextResponse.json({success:true,operation:"published",asset:resolveStudioReleaseAsset(asset,release.completed),releaseRequest:release.completed,published:true,idempotent:true});}
-  if(release.pr){
-   const request=await finishProductionRelease(token,release,{baseBranch:targetBranch,title:"Publish Studio asset "+id,body:"Publish the tested Studio asset with all referenced files and catalog data.",asset,operation:"publish"});
-   const pending=resolveStudioReleaseAsset(asset,{state:"open",merged:false});
-   return NextResponse.json({success:true,operation:"publish-requested",asset:{...pending,releaseRequest:request},releaseRequest:request,targetBranch,status:"approved",idempotent:true,message:"طلب النشر مفتوح بالفعل؛ لم يُكتب إلى فرع الإنتاج."});
-  }
-  const releaseBranch=release.branch;
-  for(const assetPath of releasePaths){
-   const filePath="web/public"+assetPath;
-   const bytes=await githubGetBytes(filePath,token,storageBranch);
-   await githubPutImmutable(filePath,bytes,"studio: include "+assetPath+" for "+asset.type+" "+id,token,releaseBranch);
-  }
-
-  const isMonster=asset.type==="monster",isBackground=asset.type==="background";
-  const catalogPath=isMonster?PUBLISHED_MONSTER_CATALOG_PATH:isBackground?PUBLISHED_BACKGROUND_CATALOG_PATH:PUBLISHED_CATALOG_PATH;
-   const catalogDocument=await githubGetDocument(catalogPath,token,releaseBranch);
-  const catalog=catalogDocument?JSON.parse(catalogDocument.content):(isMonster?{version:1,monsters:[]}:isBackground?{version:1,backgrounds:[]}:{version:1,plants:[]});
-  const publishedAt=new Date().toISOString();
-  const publishedRecord=isMonster
-   ?{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),monsterProfile:asset.monsterProfile,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},projectileImpactAnchor:asset.projectileImpactAnchor||null,stateAnimations:asset.stateAnimations||{},publishedAt}
-   :isBackground?{id:asset.id,name:asset.name,path:asset.path,filename:asset.filename,publishedAt}
-   :{id:asset.id,name:asset.name,path:asset.path,rows:asset.rows,columns:asset.columns,spriteSheet:asset.spriteSheet,animationProfile:asset.animationProfile||null,rigProfile:asset.rigProfile||null,rigParts:rigPartAssets.map(part=>({id:part.id,name:part.name,path:part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.columns||1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)})),combat:asset.combat,flipX:Boolean(asset.flipX),effects:Array.isArray(asset.effects)?asset.effects:[],effectAnchors:asset.effectAnchors||{},projectileImpactAnchor:asset.projectileImpactAnchor||null,stateAnimations:asset.stateAnimations||{},publishedAt};
-  const collectionKey=isMonster?"monsters":isBackground?"backgrounds":"plants";
-  const collection=Array.isArray(catalog[collectionKey])?catalog[collectionKey]:[];
-  const pathConflict=collection.find(item=>item.id!==id&&item.path===asset.path);
-  if(pathConflict)return NextResponse.json({error:"مسار الصورة مستخدم بالفعل بواسطة أصل آخر؛ يجب أن يكون لكل نبتة أو وحش ملف مصدر مستقل واحد."},{status:409});
-  catalog[collectionKey]=[...collection.filter(item=>item.id!==id),publishedRecord];
-  catalog.version=1;
-   await githubPut(catalogPath,Buffer.from(JSON.stringify(catalog,null,2)+"\n"),"studio: request publication of "+asset.type+" "+id,token,releaseBranch,catalogDocument?.sha??null);
-   const request=await finishProductionRelease(token,release,{baseBranch:targetBranch,title:"Publish Studio asset "+id,body:"Publish the tested Studio asset and include its artwork, skeletal parts, projectiles, state frames, and catalog entry.",asset:{...asset,publishedAt},operation:"publish"});
-   const pending={...asset,status:"approved",releaseRequest:request};
-   return NextResponse.json({success:true,operation:"publish-requested",asset:pending,releaseRequest:request,targetBranch,status:"approved",published:false,message:"أُنشئ طلب مراجعة إلى فرع الإنتاج؛ لن تصبح الحالة منشورة قبل دمج الطلب."});
+  return NextResponse.json({error:"Production Studio is read-only. Sync tested assets to studio/assets locally; promotion to main is a separate reviewed pull request."},{status:403});
  }catch(error){return NextResponse.json({error:error.message||"Studio action failed."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:502});}
 }
 
@@ -779,7 +969,8 @@ async function setAssetEffectAnchors(id,requested){
   if(asset.status==="archived")return {error:"لا يمكن تعديل مواضع أصل مؤرشف. استعده أولاً.",status:409};
   const check=validateEffectAnchors(requested);
   if(!check.ok)return {error:check.error,status:400};
-  const updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  let updated={...asset,effectAnchors:check.effectAnchors,updatedAt:new Date().toISOString()};
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   return {asset:updated,message:"تم حفظ نقاط ارتباط التأثيرات."};
  };
@@ -803,7 +994,8 @@ async function setAssetProjectileImpactAnchor(id,requested){
  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل نقطة وصول أصل مؤرشف. استعده أولاً."},{status:409});
  const check=validateProjectileImpactAnchor(requested);
  if(!check.ok)return NextResponse.json({error:check.error},{status:400});
- const updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ let updated={...asset,projectileImpactAnchor:check.anchor,updatedAt:new Date().toISOString()};
+ updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
  registry.assets[index]=updated;
  const message=asset.status==="testing"?"تم حفظ نقطة وصول المقذوف، وتظهر الآن في مختبر الاختبار.":asset.status==="draft"?"تم حفظ نقطة وصول المقذوف، وستظهر عند اختبار الأصل.":"تم حفظ نقطة وصول المقذوف. لتصل للاعبين أعد تجهيز الأصل للاختبار ثم انشره.";
  try{
@@ -822,7 +1014,8 @@ async function setAssetEffects(id,requested){
   if(asset.status==="archived")return {error:"لا يمكن تعديل تأثيرات أصل مؤرشف. استعده أولاً.",status:409};
   const check=validateEffectSelection(asset.type,requested);
   if(!check.ok)return {error:check.error,status:400};
-  const updated={...asset,effects:check.effects,updatedAt:new Date().toISOString()};
+  let updated={...asset,effects:check.effects,updatedAt:new Date().toISOString()};
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   const message=asset.status==="draft"?"تم حفظ التأثيرات، وستظهر عند اختبار الأصل داخل اللعبة."
    :asset.status==="testing"?"تم حفظ التأثيرات، وتظهر الآن في مختبر الاختبار."
@@ -836,4 +1029,114 @@ async function setAssetEffects(id,requested){
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-effects",asset:result.asset,message:result.message});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
+
+// Persist the character's horizontal facing direction as part of its Studio revision.
+async function setAssetFacingDirection(id,requested){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ اتجاه الشخصية متاح من بيئة التطوير المحلية فقط؛ احفظه محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
+ if(!STUDIO_ID_PATTERN.test(id)||typeof requested!=="boolean")return NextResponse.json({error:"اتجاه الشخصية أو معرّف الأصل غير صالح."},{status:400});
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
+  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
+  if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
+  const now=new Date().toISOString();
+  let updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,registrySha);
+  return NextResponse.json({success:true,operation:"set-facing-direction",asset:updated,message:requested?"تم حفظ اتجاه الشخصية نحو اليسار.":"تم حفظ اتجاه الشخصية نحو اليمين."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ اتجاه الشخصية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
+// Save the original FX Studio profile on the selected game asset revision.
+function invalidateMonsterLifecycleAfterFxChange(asset,updated){
+ if(asset?.type!=="monster")return updated;
+ const config={
+  path:updated.path,
+  singleImageProfile:updated.singleImageProfile||null,
+  cutoutRigProfile:updated.cutoutRigProfile||null,
+  monsterProfile:updated.monsterProfile||null,
+  combat:updated.combat||null,
+  monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
+  monsterStatusEffects:updated.monsterStatusEffects||null,
+  stateAnimations:updated.stateAnimations||{},
+  fxProfile:updated.fxProfile||null,
+  effects:updated.effects||[],
+  effectAnchors:updated.effectAnchors||null,
+  projectileImpactAnchor:updated.projectileImpactAnchor||null,
+  flipX:Boolean(updated.flipX)
+ };
+ const prior=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
+ const lifecycle=prior.stage==="published"
+  ?createMonsterLifecycle({stage:"draft"})
+  :applyConfigChange(prior,config);
+ return {
+  ...updated,
+  status:legacyStatusForStage(lifecycle.stage),
+  releaseRequest:null,
+  activeTestSession:null,
+  publishedAt:null,
+  testingAt:null,
+  monsterProductionProfile:{
+   ...(updated.monsterProductionProfile||{}),
+   version:3,
+   behavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
+   lifecycle,
+   configHash:computeMonsterConfigHash(config)
+  }
+ };
+}
+
+async function setAssetFxProfile(id,requested,requestedEffects=null){
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
+ if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
+ if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"ملف إعدادات FX غير صالح."},{status:400});
+ if(requestedEffects!==null&&(!Array.isArray(requestedEffects)||requestedEffects.length>4||requestedEffects.some(effectId=>typeof effectId!=="string"||!getEffect(effectId))))return NextResponse.json({error:"قائمة تأثيرات القذيفة غير صالحة أو تتجاوز الحد المسموح."},{status:400});
+ const allowed=new Set(["move","dust","smoke","attack","muzzleFx","projectile","hit","muzzle","projectileAttachment"]);
+ if(Object.keys(requested).some(key=>!allowed.has(key)))return NextResponse.json({error:"يحتوي ملف FX على حقول غير معروفة."},{status:400});
+ let serialized;
+ try{serialized=JSON.stringify(requested);}catch{return NextResponse.json({error:"تعذر قراءة إعدادات FX."},{status:400});}
+ if(serialized.length>250000)return NextResponse.json({error:"حجم إعدادات FX كبير جداً (الحد الأقصى 250 كيلوبايت). استخدم صورة مقذوف مضغوطة."},{status:413});
+ let nodes=0;
+ const inspect=(value,depth=0)=>{
+  nodes++;
+  if(nodes>5000||depth>10)throw new Error("إعدادات FX معقدة أكثر من الحد المسموح.");
+  if(typeof value==="number"&&!Number.isFinite(value))throw new Error("تحتوي إعدادات FX على رقم غير صالح.");
+  if(typeof value==="string"&&value.length>200000)throw new Error("أحد حقول إعدادات FX طويل جداً (200 كيلوبايت كحد أقصى).");
+  if(Array.isArray(value)){if(value.length>128)throw new Error("قائمة إعدادات FX طويلة جداً.");for(const item of value)inspect(item,depth+1);return;}
+  if(value&&typeof value==="object"){for(const [key,item] of Object.entries(value)){if(["__proto__","prototype","constructor"].includes(key))throw new Error("مفتاح غير مسموح في إعدادات FX.");inspect(item,depth+1);}}
+  else if(value!==null&&!["string","number","boolean"].includes(typeof value))throw new Error("نوع قيمة غير مسموح في إعدادات FX.");
+ };
+ try{inspect(requested);}catch(error){return NextResponse.json({error:error.message||"إعدادات FX غير صالحة."},{status:400});}
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
+  if(requested.projectileAttachment!=null){
+   const attachment=requested.projectileAttachment;
+   if(!attachment||typeof attachment!=="object"||Array.isArray(attachment))return NextResponse.json({error:"بيانات ربط القذيفة غير صالحة."},{status:400});
+   const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
+   const linked=registry.assets.find(item=>item.id===attachment.assetId&&item.type===expectedType);
+   if(!linked||linked.status==="archived"||!safeAssetPath(linked.path))return NextResponse.json({error:"القذيفة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
+   const point=attachment.anchor;
+   if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return NextResponse.json({error:"موضع إطلاق القذيفة يجب أن يكون بين 0 و100%."},{status:400});
+   if(!Array.isArray(attachment.effects)||attachment.effects.length>4||attachment.effects.some(effectId=>typeof effectId!=="string"||!getEffect(effectId)))return NextResponse.json({error:"تحتوي القذيفة على تأثيرات غير معروفة أو تتجاوز الحد المسموح."},{status:400});
+   if(!Number.isFinite(attachment.scale)||attachment.scale<0.1||attachment.scale>4)return NextResponse.json({error:"حجم القذيفة خارج النطاق المسموح."},{status:400});
+  }
+  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
+  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
+  const now=new Date().toISOString();
+  let updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,registrySha);
+  return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات FX Studio."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }

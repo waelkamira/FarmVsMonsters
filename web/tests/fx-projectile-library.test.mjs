@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path.startsWith("../") ? path : "../" + path, import.meta.url), "utf8");
+const component = read("../app/fx-studio/FxProjectileLibrary.jsx");
+const route = read("../app/api/studio/assets/route.js");
+const dependencies = read("../game/studio/assetDependencies.mjs");
+const frame = read("../app/studio/fx-kit/FxStudioFrame.jsx");
+const editor = read("../public/fx-kit/fx_studio.html");
+const workspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
+
+test("FX Studio exposes a reusable 24-item projectile library with image upload", () => {
+  const ids = [...component.matchAll(/id:"([a-z0-9-]+)",name:/g)].map((match) => match[1]);
+  assert.equal(ids.length, 24);
+  for (const id of ["explosive-shell","incendiary-shell","arrow","spear","stone","rocket","bone","ice-shard","poison-orb","boomerang","bomb"]) assert.ok(ids.includes(id), id);
+  assert.match(component, /asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(component, /image\/png,image\/webp,image\/gif/);
+  assert.match(component, /toBlob\(/);
+});
+
+test("projectile loadouts persist validated asset references and effect-library IDs", () => {
+  assert.match(route, /projectileAttachment/);
+  assert.match(route, /getEffect\(effectId\)/);
+  assert.match(route, /set-projectile-loadout/);
+  assert.match(route, /monsterProjectile/);
+  assert.match(dependencies, /fxProfile\?\.profile\?\.projectileAttachment/);
+  assert.match(dependencies, /relation: \"fx-projectile\"/);
+});
+
+test("FX Studio preview loads the linked projectile into its Phaser atlas and muzzle anchor", () => {
+  assert.match(frame, /attachment\?\.assetId/);
+  assert.match(frame, /projectileFrame/);
+  assert.match(frame, /projectileBitmap/);
+  assert.match(frame, /anchor\.x/);
+  assert.match(editor, /unit\.cfg\.projectile\?\.scale/);
+  assert.match(editor, /next\.projectile\.source = \"sheet\"/);
+});
+
+test("FX Studio binds projectile and effect library controls to the selected character", () => {
+  assert.match(workspace, /FxProjectileLibrary/);
+  assert.match(workspace, /EffectPicker/);
+  assert.match(component, /operation:"set-projectile-loadout"/);
+  assert.match(route, /set-projectile-loadout/);
+  assert.match(component, /onPointerMove/);
+});
+
+test("published character catalogs carry the resolved FX projectile asset path", () => {
+  const records = read("game/studio/catalogRecords.mjs");
+  const sync = read("scripts/sync-studio-source-assets.mjs");
+  assert.match(records, /projectileAttachmentFor/);
+  assert.match(records, /projectileAttachment: projectileAttachmentFor\(asset, relatedAssets\)/);
+  assert.match(sync, /fxProfile\?\.profile\?\.projectileAttachment\?\.assetId/);
+});
+
+test("battle preloads attached FX projectile textures for plants and monsters", () => {
+  const battle = read("game/scenes/BattleScene.js");
+  assert.equal((battle.match(/studio-fx-loadout-projectile-/g) || []).length >= 4, true);
+  assert.match(battle, /entry\.fxProfile\?\.profile\?\.projectileAttachment/);
+  assert.match(battle, /fxLoadoutProjectileTextureKey/);
+});
+
+test("plant combat uses the saved projectile image, normalized launch anchor, scale and assigned fire/hit effects", () => {
+  const battle = read("game/scenes/BattleScene.js");
+  const start = battle.indexOf("  fireThornProjectile(plant, target) {");
+  const end = battle.indexOf("  // ---- مكتبة التأثيرات", start);
+  const fire = battle.slice(start, end);
+  assert.match(fire, /projectileAttachment/);
+  assert.match(fire, /bodyBounds\.left \+ bodyBounds\.width \* attachment\.anchor\.x/);
+  assert.match(fire, /fxLoadoutProjectileTextureKey/);
+  assert.match(fire, /attachmentScale/);
+  assert.match(fire, /playAssigned\(projectileEffects, "fire"/);
+  assert.match(battle, /shot\.projectileEffects\s*\|\|\s*\[\]/);
+  assert.match(battle, /additionalEffectIds/);
+  assert.match(battle, /applyMonsterDamage\(|effectDirector\?\.playAssigned|projectileEffects/);
+});
+test("monster saved projectile loadouts opt into ranged combat without changing default bite behavior", () => {
+  const battle = read("../game/scenes/BattleScene.js");
+  assert.match(battle, /monsterAttachment\?\.assetId/);
+  assert.match(battle, /rangedDistance <= attackRange/);
+  assert.match(battle, /fireMonsterLoadoutProjectile\(monster,\s*blocker(?:,\s*[^)]*)?\)/);
+  assert.match(battle, /updateMonsterProjectiles\(dt\)/);
+  assert.match(battle, /monster_projectile_fired/);
+  assert.match(battle, /monster_projectile_hit/);
+  assert.match(battle, /resolveBiteAttack\(/);
+});
+test("projectile preview resolves the selected library asset before rendering", () => {
+  assert.match(component, /const activeProjectile=library\.find\(item=>item\.id===selectedId\)\|\|null/);
+  assert.match(component, /activeProjectile\?\.previewUrl/);
+  assert.match(component, /activeProjectile\?\.path/);
+});
+
+test("selecting a saved preset projectile keeps its matching effects preset in sync", () => {
+  assert.match(component, /function selectSavedProjectile\(id\)/);
+  assert.match(component, /PRESETS\.find\(item=>id===projectilePrefix\+item\.id\)/);
+  assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
+});
+
+test("ranged monsters hold their firing line instead of walking into bite range", () => {
+  const battle = read("../game/scenes/BattleScene.js");
+  const rangedBranch = battle.slice(
+    battle.indexOf("if (hasMonsterRangedLoadout && blocker"),
+    battle.indexOf("if (withinBiteRange)", battle.indexOf("if (hasMonsterRangedLoadout && blocker"))
+  );
+  assert.match(rangedBranch, /monster\.localX = blockerLocalX \+ firingDistance/);
+  assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y \+ \(statusModifiers\.verticalOffset \|\| 0\)\)/);
+});

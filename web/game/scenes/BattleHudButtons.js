@@ -18,7 +18,7 @@ export const BATTLE_HUD_BUTTONS = Object.freeze([
   { key: "quickMonstersButton", label: "monsters", y: 628 }
 ]);
 
-export const BATTLE_HUD_BUTTON_X = 1080;
+export const BATTLE_HUD_BUTTON_X = 1060;
 export const BATTLE_HUD_TOUCH_TARGET_SIZE = 76;
 
 function setTouchTarget(gameObject, width = BATTLE_HUD_TOUCH_TARGET_SIZE, height = BATTLE_HUD_TOUCH_TARGET_SIZE) {
@@ -35,25 +35,111 @@ function setTouchTarget(gameObject, width = BATTLE_HUD_TOUCH_TARGET_SIZE, height
 
 export function layoutBattleHudButtons(scene) {
   if (!scene) return [];
-
-  const positioned = [];
   for (const definition of BATTLE_HUD_BUTTONS) {
     const button = scene[definition.key];
-    if (!button?.active) continue;
-    button.setPosition(BATTLE_HUD_BUTTON_X, definition.y);
-    button.setDepth?.(72);
-    positioned.push(definition.key);
+    if (button?.active) button.setVisible(false).disableInteractive?.();
   }
-
-  // The audio popover opens inward, left of the button column. Keep its
-  // dismissal hit area aligned with the relocated speaker button.
-  if (scene.audioMenu?.active) {
-    scene.audioMenu.setPosition(930, 350);
+  if (scene.battleMenuControl?.active) {
+    scene.battleMenuControl.setPosition(BATTLE_HUD_BUTTON_X, 30).setDepth(82).setVisible(true);
   }
-  scene.audioMenuBounds = { left: 800, right: 1060, top: 230, bottom: 470 };
-  scene.audioButtonBounds = { left: 1042, right: 1120, top: 230, bottom: 306 };
+  if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
+  scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
+  scene.audioButtonBounds = { left: 1020, right: 1100, top: 0, bottom: 70 };
+  return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
+}
 
-  return positioned;
+function createBattleMenuControl() {
+  this.battleMenuOpen = false;
+  this.battleMenuSuppressPointer = false;
+  const root = this.add.container(930, 258).setDepth(90).setVisible(false);
+  const glow = this.add.rectangle(0, 0, 350, 420, 0x9fe0a2, 0.18).setStrokeStyle(1.5, 0xf2fff1, 0.42);
+  const panel = this.add.rectangle(0, 0, 340, 410, 0x153d29, 0.88).setStrokeStyle(1.5, 0xd8f3d4, 0.82);
+  const inset = this.add.rectangle(0, 0, 326, 396, 0x78b987, 0.12).setStrokeStyle(1, 0xe8ffea, 0.34);
+  root.add([glow, panel, inset]);
+  const language = window.localStorage.getItem("farmVsMonsters.language") || "ar";
+  const heading = this.add.text(0, -176, this.translate("BATTLE MENU", language), {
+    fontFamily: "Arial", fontSize: "18px", color: "#f2fff1", fontStyle: "bold",
+    stroke: "#123d28", strokeThickness: 3
+  }).setOrigin(0.5).setData("localeKey", "BATTLE MENU");
+  const hint = this.add.text(0, -151, this.translate("GAME CONTROLS", language), {
+    fontFamily: "Arial", fontSize: "10px", color: "#cce8c9", letterSpacing: 1
+  }).setOrigin(0.5).setData("localeKey", "GAME CONTROLS");
+  root.add([heading, hint]);
+  const items = [
+    { icon: "Ⅱ", key: "PAUSE", action: () => this.pauseGame() },
+    { icon: "⚙", key: "SETTINGS", action: () => this.openSettingsMenu() },
+    { icon: "1×", key: "GAME SPEED", action: () => this.toggleBattleSpeed() },
+    { icon: "♫", key: "AUDIO", action: () => this.openAudioMenu() },
+    { icon: "▤", key: "FARM JOURNAL", action: () => this.toggleCollectionMenu() },
+    { icon: "▣", key: "INVENTORY", action: () => this.openInventory() },
+    { icon: "✿", key: "PLANTS", action: () => this.openCollectionMenuTab("plants") },
+    { icon: "⚑", key: "ADVENTURES", action: () => this.openCollectionMenuTab("phases") },
+    { icon: "♟", key: "MONSTERS", action: () => this.openCollectionMenuTab("monsters") }
+  ];
+  items.forEach((item, index) => {
+    const x = index % 2 === 0 ? -82 : 82;
+    const y = -108 + Math.floor(index / 2) * 68;
+    const button = this.add.container(x, y);
+    const face = this.add.rectangle(0, 0, 150, 54, 0x9ed6a3, 0.22).setStrokeStyle(1.2, 0xe4f7df, 0.62);
+    const gloss = this.add.rectangle(0, -14, 144, 22, 0xffffff, 0.08);
+    const icon = this.add.text(-58, 0, item.icon, { fontFamily: "Arial", fontSize: "20px", color: "#efffee", fontStyle: "bold" }).setOrigin(0.5);
+    const label = this.add.text(10, 0, this.translate(item.key, language), {
+      fontFamily: "Arial", fontSize: "12px", color: "#f4fff1", fontStyle: "bold",
+      stroke: "#173d28", strokeThickness: 2, align: "center", wordWrap: { width: 94 }
+    }).setOrigin(0.5).setData("localeKey", item.key);
+    button.add([face, gloss, icon, label]);
+    setTouchTarget(face, 150, 54);
+    face.on("pointerover", () => { face.setFillStyle(0xb7e6b5, 0.46); button.setScale(1.035); });
+    face.on("pointerout", () => { face.setFillStyle(0x9ed6a3, 0.22); button.setScale(1); });
+    face.on("pointerdown", () => {
+      this.battleMenuSuppressPointer = true;
+      this.closeBattleMenu();
+      item.action();
+    });
+    root.add(button);
+  });
+  this.battleMenuLayer = root;
+  const trigger = this.add.container(0, 0).setDepth(82);
+  const shadow = this.add.circle(0, 3, 23, 0x0b2919, 0.34);
+  const ring = this.add.circle(0, 0, 21, 0x8bcf91, 0.28).setStrokeStyle(1.5, 0xe7ffe5, 0.88);
+  const face = this.add.circle(0, 0, 17, 0x397b4e, 0.92).setStrokeStyle(1, 0xc8edc6, 0.78);
+  const glyph = this.add.text(0, -6, "☰", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
+  const menuLabel = this.add.text(0, 12, "MENU", { fontFamily: "Arial", fontSize: "8px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 1 }).setOrigin(0.5);
+  trigger.add([shadow, ring, face, glyph, menuLabel]);
+  setTouchTarget(face, 76, 76);
+  face.on("pointerover", () => { face.setFillStyle(0x65a96f, 1); trigger.setScale(1.06); });
+  face.on("pointerout", () => { face.setFillStyle(0x397b4e, 0.92); trigger.setScale(1); });
+  face.on("pointerdown", () => {
+    this.battleMenuSuppressPointer = true;
+    if (this.battleMenuOpen) this.closeBattleMenu();
+    else this.openBattleMenu();
+  });
+  this.battleMenuControl = trigger;
+}
+
+function openBattleMenu() {
+  if (this.gameOver || !this.battleMenuLayer?.active) return;
+  if (this.audioMenuOpen) this.closeAudioMenu();
+  this.battleMenuOpen = true;
+  this.battleMenuLayer.setVisible(true).setScale(0.96);
+  this.tweens.add({ targets: this.battleMenuLayer, scale: 1, duration: 120, ease: "Back.Out" });
+}
+
+function closeBattleMenu() {
+  if (!this.battleMenuOpen) return;
+  this.battleMenuOpen = false;
+  this.battleMenuLayer?.setVisible(false);
+}
+
+function toggleBattleMenu() {
+  if (this.battleMenuOpen) this.closeBattleMenu();
+  else this.openBattleMenu();
+}
+
+function toggleBattleSpeed() {
+  this.gameSpeed = this.gameSpeed === 1 ? 1.5 : 1;
+  if (this.game?.loop) this.game.loop.timeScale = this.gameSpeed;
+  this.speedLabel?.setText(this.gameSpeed === 1 ? "1×" : "1.5×");
 }
 
 function createAudioControls() {
@@ -343,13 +429,10 @@ function createSpeedControl() {
     }).setOrigin(0.5).setDepth(49);
     setTouchTarget(artwork);
     button.add([glass, artwork, speedLabel]);
+    this.speedLabel = speedLabel;
     artwork.on("pointerover", () => button.setScale(1.07));
     artwork.on("pointerout", () => button.setScale(1));
-    artwork.on("pointerdown", () => {
-      this.gameSpeed = this.gameSpeed === 1 ? 1.5 : 1;
-      if (this.game?.loop) this.game.loop.timeScale = this.gameSpeed;
-      speedLabel.setText(this.gameSpeed === 1 ? "1×" : "1.5×");
-    });
+    artwork.on("pointerdown", () => this.toggleBattleSpeed());
     this.speedControl = button;
     this.events.once("shutdown", () => {
       if (this.game?.loop) this.game.loop.timeScale = 1;
@@ -368,6 +451,11 @@ export function createBattleHudButtons(scene, translateFn) {
   // otherwise leave BattleScene without createAudioControls at runtime.
   const methods = {
     createAudioControls,
+    createBattleMenuControl,
+    openBattleMenu,
+    closeBattleMenu,
+    toggleBattleMenu,
+    toggleBattleSpeed,
     createAudioVolumeSlider,
     openAudioMenu,
     closeAudioMenu,
@@ -382,6 +470,7 @@ export function createBattleHudButtons(scene, translateFn) {
     scene[name] = method.bind(scene);
   }
   scene.createAudioControls();
+  scene.createBattleMenuControl();
   scene.createPauseControl();
   scene.createSettingsControl();
   scene.createSpeedControl();

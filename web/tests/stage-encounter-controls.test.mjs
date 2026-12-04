@@ -1,4 +1,5 @@
-import {resolveWaveSpawnStep, resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
+import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
+import {validateStageEncounterConfig} from "../game/studio/stageEncounterConfig.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -36,10 +37,11 @@ test("battle consumes configured monster counts, timings, strength and plant lim
  assert.match(battle,/stages\?\.\[String\(this\.stageNumber\)\]/);
  assert.match(battle,/this\.totalWaves = this\.stageWaveCount/);
  assert.match(battle,/this\.stageNumber === 1 && this\.wave === this\.totalWaves/);
- assert.match(battle,/if \(this\.stageNumber !== 1\) \{\s*this\.endGame\(true\)/);
+ assert.doesNotMatch(battle,/if \(this\.stageNumber !== 1\)\s*\{\s*this\.endGame\(true\)/);
  assert.match(battle,/getStageWaveSize/);
  assert.match(battle,/totalConfiguredMonsters/);
- assert.match(battle,/spawnIntervalMs:\s*this\.getStageMonsterEntry/);
+  assert.match(battle,/resolveStageMonsterGroupSpawnStep\(\{/);
+  assert.match(read("game/rules/combatSimulation.mjs"),/spawnIntervalMs/);
  assert.match(battle,/stageEntry\.hpMultiplier/);
  assert.match(battle,/stageEntry\.speedMultiplier/);
  assert.match(battle,/stagePlantRosterConfigured/);
@@ -59,14 +61,68 @@ test("stage seed selection respects only enabled plants for a configured stage",
  assert.match(selection,/selectedPlants\.length < 1/);
 });
 
-test("configured first spawn delay is not overwritten and final wave has no boss trigger",()=>{
+test("configured first spawn delay uses Studio group timing and final wave has no boss trigger",()=>{
  const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/const firstStageMonster = this\.getStageMonsterEntry\(0\);\s*this\.spawnTimer = this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\) : PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
- assert.doesNotMatch(battle,/this\.combatClockMs = 0;\s*this\.spawnTimer = PHASE_ONE_TIMING\.firstMonsterSpawnDelayMs;/);
+ assert.doesNotMatch(battle,/spawnTimer|firstStageMonster|firstMonsterSpawnDelayMs|nextWaveSpawnDelayMs/);
+ assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
+ assert.match(read("game/rules/combatSimulation.mjs"),/firstSpawnDelayMs/);
+ assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
+ assert.match(battle,/stageMonsterRosterConfigured = true/);
  assert.doesNotMatch(battle,/dragon|beginDragonEncounter/i);
  assert.doesNotMatch(battle,/this\.wave === 5 && this\.spawnedThisWave === 2/);
 });
 
+
+test("stage encounter PATCH configuration validation rejects malformed updates without changing stored data",()=>{
+ const existing={version:1,stages:{1:{monsters:[{id:"monster-1",count:2,wave:1,enabled:true}],plants:[{id:"nut-shooter-level-1",count:1,visible:true,enabled:true,unlocked:true}],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false,monstersConfigured:true,plantsConfigured:true}}};
+ const stored=structuredClone(existing);
+ assert.throws(()=>validateStageEncounterConfig(null),/Stage configuration must be a JSON object/);
+ assert.throws(()=>validateStageEncounterConfig({}),/Unsupported stage configuration version/);
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{}}),/at least one stage/);
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:"bad",plants:[]}}}),/monster and plant arrays/);
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:[{id:"bad id",count:1,wave:1,enabled:true}],plants:[],background:"/assets/backgrounds/test.svg",published:false,monstersConfigured:true,plantsConfigured:true}}}),/invalid id/);
+ assert.deepEqual(existing,stored);
+ const valid=validateStageEncounterConfig(existing);
+ assert.equal(valid.stages["1"].monsters[0].id,"monster-1");
+ assert.equal(valid.stages["1"].monsters[0].count,2);
+});
+
+test("stage encounter PATCH route rejects missing config and safe unexpected errors",()=>{
+ const api=read("app/api/studio/stage-encounters/route.js");
+ assert.match(api,/!Object\.prototype\.hasOwnProperty\.call\(body,"config"\)/);
+ assert.match(api,/validateStageEncounterConfig\(body\.config\)/);
+ assert.match(api,/INVALID_STAGE_CONFIG/);
+ assert.match(api,/console\.error\("\[stage-encounters\] Failed to save stage settings\."/);
+ assert.match(api,/STAGE_SAVE_FAILED/);
+ assert.match(api,/stageEncounterWriteError\(error\)/);
+ assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
+});
+
+test("stage persistence UI reports pending, saved, synced and stale-save states",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ assert.match(manager,/Pending local save · Not yet persisted/);
+ assert.match(manager,/Save failed · Local draft preserved/);
+ assert.match(manager,/Saved locally · Remote sync not confirmed/);
+ assert.match(manager,/Remote save result unverified · Reload remote settings before retrying/);
+ assert.match(manager,/Syncing to studio\/assets/);
+ assert.match(manager,/Synced to studio\/assets/);
+ assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
+ assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
+ assert.match(manager,/requestStageEncounterSave\(config,sha\)/);
+ assert.match(manager,/needsRemoteVerification/);
+ assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
+ assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
+ assert.match(manager,/await load\(\)/);
+ assert.match(manager,/storage==="github"\?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"/);
+});
+
+test("stage source sync rolls back local publication after a failed remote synchronization",()=>{
+ const route=read("app/api/studio/stage-release/route.js");
+ assert.match(route,/previousStageConfigRaw=await readFile\(stageConfigPath,"utf8"\)/);
+ assert.match(route,/await atomicWriteFile\(stageConfigPath,previousStageConfigRaw\)/);
+ assert.match(route,/STAGE_SYNC_FAILED/);
+});
 
 test("all configured stages can finish directly after their final wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
@@ -76,18 +132,30 @@ test("all configured stages can finish directly after their final wave",()=>{
 });
 
 
-test("configured stages support up to ten waves in the shared spawn simulation",()=>{
- const step=resolveWaveSpawnStep({wave:6,totalWaves:10,waveSize:2,spawnedThisWave:0,intermissionMs:0,spawnTimerMs:0,spawnIntervalMs:900,deltaMs:16});
- assert.equal(step.shouldSpawn,true);
- assert.equal(step.spawnedThisWave,1);
+test("configured stages support ten waves through Studio group schedules",()=>{
+ const groups=[
+  {wave:6,count:2,firstSpawnDelayMs:0,spawnIntervalMs:900},
+  {wave:10,count:1,firstSpawnDelayMs:300,spawnIntervalMs:500}
+ ];
+ assert.equal(findNextConfiguredMonsterWave(groups,1,10),6);
+ assert.equal(findNextConfiguredMonsterWave(groups,7,10),10);
+ const step=resolveStageMonsterGroupSpawnStep({
+  groups:[groups[0]],
+  progress:[{spawned:0}],
+  elapsedMs:0,
+  deltaMs:16
+ });
+ assert.equal(step.dueSpawns.length,1);
+ assert.equal(step.dueSpawns[0].groupIndex,0);
 });
 
 test("configured first-spawn delays are measured from the beginning of each wave",()=>{
  const battle=read("game/scenes/BattleScene.js");
- assert.match(battle,/this\.stageMonsterRosterConfigured && firstStageMonster \? Math\.max\(0, Number\(firstStageMonster\.firstSpawnDelayMs\) \|\| 0\)/);
+ assert.doesNotMatch(battle,/spawnTimer|firstStageMonster/);
  assert.match(battle,/resolveStageMonsterGroupSpawnStep/);
  assert.match(battle,/stageWaveElapsedMs = 0/);
- assert.match(battle,/firstSpawnDelayMs/);
+ assert.match(read("game/rules/combatSimulation.mjs"),/firstSpawnDelayMs/);
+ assert.match(battle,/this\.stageWaveElapsedMs = groupStep\.elapsedMs/);
  assert.match(battle,/spawnMonster\(this\.spawnedThisWave, stageEntry\)/);
 });
 
@@ -157,25 +225,30 @@ test("configured stage rosters override campaign locks and control plant presenc
  assert.match(battle,/this\.isStudioPlaytest \|\| unlocked\.has\(type\)/);
  assert.doesNotMatch(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
  assert.match(battle,/this\.stagePlantRosterConfigured && \(!stagePlantEntry \|\| stagePlantEntry\.unlocked === false\)/);
+ assert.match(battle,/process\.env\.NODE_ENV !== "production"/);
+ assert.match(read("app/game/page.js"),/api\/studio\/assets\?catalog=testing/);
+ assert.match(battle,/process\.env\.NODE_ENV !== "production"/);
+ assert.match(read("app/game/page.js"),/api\/studio\/assets\?catalog=testing/);
  assert.doesNotMatch(battle,/if \(!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest\)/);
  assert.doesNotMatch(battle,/ALL_PLAYTEST_PLANT_IDS/);
 });
 
 test("stage publication controls player-visible plants, per-stage unlocks and battlefield background",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
+ const configModule=read("game/studio/stageEncounterConfig.mjs");
  const manager=read("app/studio/StageRosterManager.jsx");
  const selection=read("app/stage/1/select/page.js");
  const battle=read("game/scenes/BattleScene.js");
- assert.match(api,/const visible=item\.visible!==false && item\.enabled!==false/);
- assert.match(api,/unlocked:item\.unlocked!==false/);
- assert.match(api,/published:raw\?\.published===true/);
- assert.match(api,/background=typeof raw\?\.background==="string"/);
+ assert.match(configModule,/item\.visible !== false && item\.enabled !== false/);
+ assert.match(configModule,/unlocked: item\.unlocked !== false/);
+ assert.match(configModule,/published: raw\.published === true/);
+ assert.match(configModule,/typeof raw\.background === "string"/);
  assert.match(api,/export async function GET\(req\)/);
  assert.match(api,/if\(isStudio\)/);
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
  assert.doesNotMatch(manager,/async function publishStage\(\)/);
- assert.match(manager,/حفظ مسودة محلية/);
+ assert.match(manager,/حفظ ومزامنة المسودة/);
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
@@ -196,8 +269,11 @@ test("stage config development storage ignores GitHub environment settings",()=>
  const api=read("app/api/studio/stage-encounters/route.js");
  assert.match(api,/function getStorageDriver\(\)/);
  assert.match(api,/return getStudioStorageDriver\(\)/);
- assert.match(api,/if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
- assert.equal((api.match(/const driver=getStorageDriver\(\);/g)||[]).length,2);
+ assert.match(api,/const driver=getStorageDriver\(\)/);
+ assert.match(api,/if\(driver==="github"\)/);
+ assert.match(api,/writeStageEncounterGitHub/);
+ assert.match(api,/config:saved\.config/);
+ assert.doesNotMatch(api,/const verified=await readGithub\(workingBranch\(\)\)/);
 });
 
 test("stage selection visibly marks locked plants instead of presenting every card as unlocked",()=>{
@@ -209,9 +285,10 @@ test("stage selection visibly marks locked plants instead of presenting every ca
 
 test("production stage config cannot silently fall back to the stale local campaign defaults",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
+ const store=read("game/studio/stageEncounterGitHubStore.mjs");
  assert.match(api,/return getStudioStorageDriver\(\)/);
- assert.match(api,/if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
- assert.match(api,/const releaseBranch=\(\)=>process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
+ assert.match(store,/Stage configuration not found on the Studio source branch/);
+ assert.match(api,/Synced to Studio source branch/);
 });
 
 test("stage seed selection blocks battle start when authoritative stage settings fail to load",()=>{
@@ -235,7 +312,7 @@ test("Studio reads drafts from the working branch while players read the release
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
 });
 
-test("stage editing remains a local draft and publishes directly after the dedicated review gate",()=>{
+test("stage editing stays local until the one-click review action publishes to players",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const manager=read("app/studio/StageRosterManager.jsx");
  const release=read("app/api/studio/stage-release/route.js");
@@ -243,19 +320,18 @@ test("stage editing remains a local draft and publishes directly after the dedic
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة ونشر المرحلة/);
  assert.match(manager,/نشر المرحلة الآن/);
- assert.doesNotMatch(manager,/إنشاء طلب إصدار ثم اعتماده/);
- assert.doesNotMatch(manager,/onClick=\{publishStage\}/);
- assert.match(manager,/حفظ مسودة محلية/);
- assert.match(api,/await writeLocal\(config,body\.sha\)/);
- assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
- assert.match(release,/confirmedTested!==true\|\|body\.confirmedReport!==true/);
- assert.match(release,/method:"PUT"/);
- assert.match(release,/branch:RELEASE_BRANCH/);
- assert.match(release,/body\.expectedReleaseSha/);
- assert.match(release,/release\.sha!==body\.expectedReleaseSha/);
- assert.doesNotMatch(release,/refs\/heads\//);
- assert.doesNotMatch(release,/\/pulls/);
- assert.match(review,/لا تضغط زر النشر إلا بعد حفظ التعديلات ولعب المرحلة بنفسك/);
+ assert.match(manager,/حفظ ومزامنة المسودة/);
+ assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.ok(api.includes("await writeLocal(config,body.sha)"));
+ assert.ok(release.includes("confirmedTested!==true||body.confirmedReport!==true"));
+ assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
+ assert.ok(release.includes('branch:"main"'));
+ assert.ok(release.includes("actions/workflows/studio-release.yml/dispatches"));
+ assert.ok(release.includes('operation:"publish"'));
+ assert.ok(release.includes("source_sha:source.sha"));
+ assert.ok(release.includes('publishedConfig(token,"main")'));
+ assert.doesNotMatch(release,/method:"PUT"/);
+ assert.match(review,/لا تزامن المرحلة إلا بعد حفظ التعديلات ولعبها بنفسك/);
  assert.match(reviewPage,/<Suspense/);
  assert.match(review,/لقد لعبت المرحلة بنفسي/);
  assert.match(review,/راجعت كل البيانات والتغييرات أعلاه/);
@@ -273,13 +349,14 @@ test("stage playtest is restricted to the configured visible roster instead of e
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured[\s\S]*?this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)\.map/);
 });
 
-test("stage draft saves are separate from release catalog validation",()=>{
+test("stage draft saves are separate from Studio source sync validation",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
- assert.match(release,/studio-plant-catalog\.json/);
+ assert.ok(release.includes("studioAssetRegistry.json"));
  assert.match(release,/missingPlants/);
+ assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
 });
 
 
@@ -295,10 +372,12 @@ test("stage preview and player battle use the same stage-specific seed loadout a
  assert.doesNotMatch(battle,/stagePlantEntries\.filter\(entry => this\.isStudioPlaytest \|\| entry\.unlocked !== false\)/);
 });
 
-test("release submission requires production-ready plant and monster catalog entries",()=>{
+test("stage source sync validates Studio registry plant and monster entries",()=>{
  const route=read("app/api/studio/stage-release/route.js");
- assert.match(route,/studio-plant-catalog\.json/);
- assert.match(route,/studio-monster-catalog\.json/);
+ assert.ok(route.includes("studioAssetRegistry.json"));
+ const post=route.slice(route.indexOf("export async function POST(req)"));
+ assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(route,/missingPlants/);
  assert.match(route,/missingMonsters/);
 });
@@ -323,14 +402,18 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 });
 
 
-test("stage release API verifies production catalog references before direct publication",()=>{
+test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
- assert.match(release,/studio-plant-catalog\.json/);
- assert.match(release,/studio-monster-catalog\.json/);
+ assert.ok(release.includes("studioAssetRegistry.json"));
+ const post=release.slice(release.indexOf("export async function POST(req)"));
+ assert.doesNotMatch(post,/studio-plant-catalog\.json/);
+ assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
- assert.match(release,/published:true/);
  assert.match(release,/confirmedTested/);
+ assert.ok(release.includes("studio/assets"));
+ assert.doesNotMatch(release,/published:true/);
+ assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
 });
 
 
@@ -357,9 +440,11 @@ test("missing or unpublished stage data never restores built-in plant or monster
  assert.doesNotMatch(battle,/!this\.stagePlantRosterConfigured && !this\.isStudioPlaytest && !studioPlant/);
 });
 
-test("the Studio monster registry starts empty and has no Monster 01 asset fallback",()=>{
+test("the Studio monster registry contains authored local assets without published monster fallbacks",()=>{
   const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
-  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"),[]);
+  assert.ok(registry.assets.filter(asset=>asset.type==="monster").every(asset=>asset.id&&asset.path));
+  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"&&asset.status!=="testing"&&asset.status!=="archived"),[]);
+ 
   const catalog=JSON.parse(read("public/assets/studio-monster-catalog.json"));
   assert.deepEqual(catalog.monsters,[]);
   const battle=read("game/scenes/BattleScene.js");
@@ -513,7 +598,7 @@ test("local stage draft saves use the shared lock and SHA compare-and-swap",()=>
  assert.match(api,/body\.sha!==current\.sha/);
  assert.match(api,/writeLocal\(config,body\.sha\)/);
  assert.match(api,/verified\.sha!==savedSha/);
- assert.match(manager,/JSON\.stringify\(\{config,sha\}\)/);
+ assert.match(read("game/studio/stageEncounterSave.mjs"),/JSON\.stringify\(\{\s*config,\s*sha\s*\}\)/);
 });
 
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../game/studio/stageRosterInput.mjs";

@@ -24,6 +24,7 @@ export function assetOwnedPaths(asset) {
     snapshot?.audio?.path,
     snapshot?.combat?.projectile?.path,
     ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
+    ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
     ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).filter((dependency) => dependency?.ownership === "owned").map((dependency) => dependency.path)),
     ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object" && dependency.ownership === "owned").map((dependency) => dependency.path) : [])
   ]).filter((value) => typeof value === "string" && safeAssetPath(value)))];
@@ -39,6 +40,7 @@ export function assetPathStillUsed(assets, assetPath) {
       snapshot?.audio?.path,
       snapshot?.combat?.projectile?.path,
       ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
+    ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
       ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path)),
       ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object").map((dependency) => dependency.path) : [])
     ].includes(assetPath))
@@ -88,7 +90,16 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
       if (stableIdMatch || pathMatch || (catalogEntityRecord && key === "id")) {
         const matchPath = `${path}.${key}`;
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
-        found.push({ entityId: target, source, path: matchPath, relation: catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference", ...(stageId ? { stageId } : {}), record: value });
+        const stageRoster = source === "game/data/stageEncounterConfig.json"
+          ? /\.stages\.([^.[\]]+)\.(plants|monsters)\[\d+\]\.id$/.exec(matchPath)
+          : null;
+        found.push({
+          entityId: target, source, path: matchPath,
+          relation: stageRoster ? "managed-stage-roster-reference" : catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference",
+          ...(stageId ? { stageId } : {}),
+          ...(stageRoster ? { kind: stageRoster[2] === "plants" ? "plant" : "monster" } : {}),
+          record: value
+        });
       }
       walk(item, `${path}.${key}`);
     }
@@ -188,7 +199,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   const stageEntries = [];
   for (const [stageId, stage] of Object.entries(stageConfig?.stages || {})) {
     for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
-      if (deletionIds.has(String(entry?.id || ""))) stageEntries.push({ entityId: String(entry.id), stageId, kind: field === "plants" ? "plant" : "monster", enabled: entry.enabled !== false, entry });
+      if (deletionIds.has(String(entry?.id || ""))) { const referencedAsset = byId.get(String(entry.id)); stageEntries.push({ entityId: String(entry.id), stageId, kind: referencedAsset?.type || (field === "plants" ? "plant" : "monster"), enabled: entry.enabled !== false, entry }); }
     }
     for (const closureEntity of closureEntities) {
       if (closureEntity.type === "background" && stage?.background === closureEntity.path) stageEntries.push({ entityId: String(closureEntity.id), stageId, kind: "background", enabled: true });
@@ -251,7 +262,12 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   // maintained indexes, not live gameplay dependencies. The delete transaction
   // removes them atomically. References from stages, other catalog records, or
   // arbitrary data remain blockers in both lifecycle contexts.
-  const blockingDataReferences = dataReferences.filter((reference) => !isAutomaticallyCleanableIndexReference(reference));
+  const isManagedStageReference = (reference) =>
+    ["plant", "monster"].includes(reference?.kind) && reference?.stageId != null;
+  const blockingDataReferences = dataReferences.filter((reference) =>
+    !isAutomaticallyCleanableIndexReference(reference) &&
+    !isManagedStageReference(reference)
+  );
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
@@ -308,8 +324,9 @@ export function planDeletion(entityId, context = {}) {
           fileFingerprints[assetPath] = createHash("sha256").update(bytes).digest("hex");
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
+          // Missing owned files are already absent; retain the null fingerprint
+          // so confirmation can detect if a file appears before the transaction.
           fileFingerprints[assetPath] = null;
-          plan.unresolvedDependencies.push({ path: assetPath, source: "candidate-file", reason: "Referenced asset file is missing." });
         }
       }
       const sourceFingerprints = collected.sourceFingerprints || {};
@@ -423,7 +440,11 @@ export async function removeAssetManifestReferencesFromBranch({ assetPaths, bran
   const manifest = JSON.parse(manifestDocument.content);
   const removed = new Set(assetPaths);
   const entries = [...(Array.isArray(manifest.assets) ? manifest.assets : []), ...Object.values(manifest.groups || {}).flatMap((items) => Array.isArray(items) ? items : [])];
-  const hasReferences = entries.some((item) => removed.has(item?.url));
+  const hasReferences = entries.some((item) =>
+    removed.has(item?.url) ||
+    removed.has(item?.atlasMetadataPath) ||
+    removed.has(item?.atlas?.jsonPath)
+  );
   const updatedManifest = hasReferences ? removeManifestAssetReferences(manifest, assetPaths) : manifest;
   let changed = false;
   if (hasReferences) {
@@ -442,14 +463,30 @@ export async function removeAssetManifestReferencesFromBranch({ assetPaths, bran
   return { changed };
 }
 
+function cleanManifestEntry(item, removed) {
+  if (!item || typeof item !== "object") return item;
+  if (removed.has(item.url)) return null;
+  const next = { ...item };
+  if (removed.has(next.atlasMetadataPath)) delete next.atlasMetadataPath;
+  if (next.atlas && typeof next.atlas === "object" && removed.has(next.atlas.jsonPath)) {
+    next.atlas = { ...next.atlas };
+    delete next.atlas.jsonPath;
+  }
+  return next;
+}
+
+function cleanManifestList(items, removed) {
+  return items.map((item) => cleanManifestEntry(item, removed)).filter(Boolean);
+}
+
 export function removeManifestAssetReferences(manifest, assetPaths) {
   const removed = new Set(assetPaths);
   if (Array.isArray(manifest.assets)) {
-    manifest.assets = manifest.assets.filter((item) => !removed.has(item?.url));
+    manifest.assets = cleanManifestList(manifest.assets, removed);
   }
   if (manifest.groups && typeof manifest.groups === "object") {
     for (const [group, items] of Object.entries(manifest.groups)) {
-      if (Array.isArray(items)) manifest.groups[group] = items.filter((item) => !removed.has(item?.url));
+      if (Array.isArray(items)) manifest.groups[group] = cleanManifestList(items, removed);
     }
   }
   const all = manifestEntries(manifest);

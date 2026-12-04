@@ -223,8 +223,8 @@ export default function StageOneSeedSelectionPage() {
         {stageSettingsError && <p className="seed-select-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
         {notice && <p className="seed-select-notice" role="alert">{notice}</p>}
         <footer className="seed-select-actions">
-          <Link href="/stage/1" className="seed-select-secondary">{ar ? "رجوع" : "Back"}</Link>
-          <button type="button" className="seed-select-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}>{ar ? "ابدأ المعركة ←" : "Start Battle →"}</button>
+          <Link href="/stage/1" className="seed-select-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
+          <button type="button" className="seed-select-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
         </footer>
       </section>
     </main>

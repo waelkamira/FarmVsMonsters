@@ -29,7 +29,11 @@ export async function POST(req) {
     });
     return NextResponse.json({ success: true, output: String(result.stdout || "").trim() }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    const detail = String(error.stderr || error.message || "").trim();
-    return NextResponse.json({ error: detail || "Could not synchronize tested assets to studio/assets." }, { status: 409 });
+    const knownConflict = /conflict|changed|tombstoned|open release request|revision/i.test(String(error.stderr || error.message || ""));
+    console.error("[source-sync] Failed to synchronize Studio assets.",error);
+    return NextResponse.json({
+      error: knownConflict ? "Studio source synchronization was rejected because the source or asset state changed." : "Could not synchronize tested assets to studio/assets.",
+      code: knownConflict ? "STUDIO_SOURCE_CONFLICT" : "STUDIO_SOURCE_SYNC_FAILED"
+    }, { status: knownConflict ? 409 : 502 });
   }
 }

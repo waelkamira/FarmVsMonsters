@@ -50,21 +50,30 @@ function declaredDependencies(asset, byId) {
   if (sound?.id || sound?.key) {
     dependencies.push(normalizedRelation(asset, { ...sound, id: sound.id || sound.key, relation: "sound-event", source: asset?.audio ? "audio" : "sound", ownership: sound.ownership || "shared" }, byId));
   }
+  const fxProjectile = asset?.fxProfile?.profile?.projectileAttachment;
+  if (fxProjectile?.assetId) {
+    const target = byId.get(String(fxProjectile.assetId));
+    const expectedType = asset?.type === "monster" ? "monsterProjectile" : "plantProjectile";
+    dependencies.push(target && target.type === expectedType && target.id !== asset.id && target.status !== "archived"
+      ? { ...normalizedRelation(asset, { id: target.id, relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(target.path), resolved: true }
+      : { ...normalizedRelation(asset, { id: String(fxProjectile.assetId), relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: String(fxProjectile.assetId), targetType: expectedType, resolved: false });
+  }
   const projectile = asset?.combat?.projectile;
+  const expectedCombatProjectileType = asset?.type === "monster" ? "monsterProjectile" : "plantProjectile";
   if (projectile && (projectile.id || projectile.path)) {
     const projectileId = projectile.id ? String(projectile.id) : "";
     const target = projectileId ? byId.get(projectileId) : null;
     if (projectile.managed === true) {
-      const validTarget = target?.type === "plantProjectile" && target.id !== asset.id ? target : null;
+      const validTarget = target?.type === expectedCombatProjectileType && target.id !== asset.id ? target : null;
       dependencies.push(validTarget
         ? { ...normalizedRelation(asset, { id: validTarget.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: validTarget.name || validTarget.id, targetType: validTarget.type, path: normalizePath(projectile.path || validTarget.path), resolved: true }
-        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: "plantProjectile", path: normalizePath(projectile.path), resolved: false });
+        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: expectedCombatProjectileType, path: normalizePath(projectile.path), resolved: false });
     } else if (projectile.managed === false) {
-      dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", managedWithOwner: true });
+      dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     } else {
-      dependencies.push(target?.type === "plantProjectile" && target.id !== asset.id
+      dependencies.push(target?.type === expectedCombatProjectileType && target.id !== asset.id
         ? { ...normalizedRelation(asset, { id: target.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
-        : { ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: "plantProjectile", managedWithOwner: true });
+        : { ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     }
   }
   for (const bone of asList(asset?.rigProfile?.bones)) {
@@ -83,6 +92,23 @@ function declaredDependencies(asset, byId) {
   for (const [relation, reference] of Object.entries(asset?.dependencyRefs || {})) {
     for (const item of asList(reference).length ? asList(reference) : reference ? [reference] : []) {
       dependencies.push(normalizedRelation(asset, typeof item === "string" ? { id: item } : item, byId, { relation, source: "dependencyRefs." + relation, ownership: "shared" }));
+    }
+  }
+  const monsterEvents = asset?.monsterProductionProfile?.behavior?.events || asset?.monsterBehavior?.events || {};
+  for (const [eventId, event] of Object.entries(monsterEvents)) {
+    for (const step of asList(event?.steps)) {
+      if (step?.kind !== "sound") continue;
+      for (const sound of asList(step?.sounds)) {
+        if (!sound?.assetId) continue;
+        dependencies.push(normalizedRelation(asset, { id: String(sound.assetId), path: sound.path, relation: "monster-event-audio", source: "monsterProductionProfile.behavior.events." + eventId, ownership: "shared" }, byId));
+      }
+    }
+  }
+  const monsterAttacks = asset?.monsterProductionProfile?.behavior?.attacks || asset?.monsterBehavior?.attacks || [];
+  for (const attack of asList(monsterAttacks)) {
+    const projectile = attack?.projectile;
+    if (attack?.kind === "projectile" && projectile?.assetId) {
+      dependencies.push(normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "monster-attack-projectile", source: "monsterProductionProfile.behavior.attacks." + attack.id, ownership: "shared" }, byId));
     }
   }
   for (const [state, animation] of Object.entries(asset?.stateAnimations || {})) {
@@ -109,14 +135,25 @@ function collectFileUses(assets) {
       add(asset, "atlas-json", snapshot.atlas?.jsonPath);
       add(asset, "atlas-image", snapshot.atlas?.imagePath);
       add(asset, "audio", snapshot.audio?.path);
+      for (const attack of asList(snapshot.monsterProductionProfile?.behavior?.attacks || snapshot.monsterBehavior?.attacks)) {
+        if (attack?.kind === "projectile") add(asset, "monster-attack-projectile:" + attack.id, attack.projectile?.path);
+      }
+      const monsterEvents = snapshot.monsterProductionProfile?.behavior?.events || snapshot.monsterBehavior?.events || {};
+      for (const [eventId, event] of Object.entries(monsterEvents)) {
+        for (const step of asList(event?.steps)) {
+          if (step?.kind !== "sound") continue;
+          for (const sound of asList(step?.sounds)) add(asset, "monster-audio:" + eventId, sound?.path);
+        }
+      }
       for (const [state, animation] of Object.entries(snapshot.stateAnimations || {})) add(asset, "animation:" + state, animation?.path);
+      for (const animation of Array.isArray(snapshot.animationStates) ? snapshot.animationStates : []) add(asset, "animation:" + animation.id, animation?.path);
       for (const dependency of asList(snapshot.dependencies)) add(asset, dependency?.relation || "dependency", dependency?.path);
       for (const dependencyList of Object.values(snapshot.dependencyRefs || {})) {
         for (const dependency of asList(dependencyList).length ? asList(dependencyList) : dependencyList ? [dependencyList] : []) add(asset, dependency?.relation || "dependency", dependency?.path);
       }
       const projectile = snapshot.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
-      const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === "plantProjectile");
+      const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile"));
       if (!managed) add(asset, "projectile", projectile?.path);
     }
   }

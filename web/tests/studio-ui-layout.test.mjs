@@ -7,9 +7,9 @@ const css = readFileSync(new URL("../app/studio/studio.css", import.meta.url), "
 const editor = readFileSync(new URL("../app/studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
 const profile = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
 
-test("Studio asset library is five viewport-heights tall and scrolls its own list", () => {
+test("Studio asset library uses natural height and keeps only its list independently scrollable", () => {
   assert.match(page, /className="studio-panel studio-library-panel"/);
-  assert.match(css, /\.studio-library-panel\{height:500vh;height:500svh;min-height:2500px;max-height:none/);
+  assert.match(css, /\.studio-library-panel\{height:auto;max-height:none/);
   assert.match(css, /\.studio-library-panel>\.studio-list\{flex:1;min-height:0;max-height:none;overflow-y:auto/);
   assert.doesNotMatch(css, /\.studio-list\{[^}]*max-height:320px/);
 });
@@ -32,13 +32,15 @@ test("Studio animation preview defaults to all frames and supports selecting one
 });
 
 
-test("Studio shows the same test and publish action controls for new plant and monster assets", () => {
+test("Studio exposes local source sync instead of a publish-to-main action", () => {
   assert.match(page, /data-asset-type=\{a\.type\} data-asset-status=\{a\.status\}/);
-  assert.match(page, /\(a\.type===\"plant\"\|\|a\.type===\"monster\"\|\|a\.type===\"background\"\)&&<>/);
-  assert.match(page, /data-testid=\"studio-prepare-test\" disabled=\{!authenticated\|\|busy\|\|storage===\"github\"\|\|a\.assetAvailability===\"awaiting-upload\"\|\|a\.status!==\"draft\"\}/);
-  assert.match(page, /data-testid=\"studio-publish\" disabled=\{!authenticated\|\|busy\|\|storage!==\"github\"\|\|a\.assetAvailability===\"awaiting-upload\"\|\|a\.status!==\"testing\"\}/);
+  assert.match(page, /data-testid="studio-prepare-test"/);
+  assert.doesNotMatch(page, /data-testid="studio-publish"/);
+  assert.doesNotMatch(css, /studio-publish-button/);
+  assert.match(page, /onClick=\{syncSourceAssets\}>مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
+  assert.match(page, /ترقية المحتوى إلى main تتم لاحقاً عبر Pull Request منفصل/);
+  assert.doesNotMatch(page, /النشر ينشئ طلب PR إلى فرع الإنتاج/);
   assert.match(page, /اختبار الوحش داخل اللعبة/);
-  assert.match(page, /الأصل متاح الآن للاختبار مباشرة داخل اللعبة/);
   assert.match(css, /\.studio-list \.studio-asset-row>\.studio-asset-actions\{display:flex!important;visibility:visible!important/);
 });
 
@@ -49,15 +51,36 @@ test("Studio plant editor follows the name, code, plant image, plant attributes,
   const order = [
     "اسم العنصر",
     "المعرّف البرمجي",
-    'type==="plant"&&<label className="studio-drop">',
+    '(type==="plant"||type==="monster")&&<label className="studio-drop" data-testid="studio-character-sprite-upload"',
     "عدد الإطارات",
-    "سلوك النبتة في اللعبة",
-    "حجم النبتة (%)",
-    "صورة القذيفة",
+    'سلوك {type==="monster"?"الوحش":"النبتة"} في المعركة',
+    'حجم {type==="monster"?"الوحش":"النبتة"} (%)',
+    'صورة قذيفة {type==="monster"?"الوحش":"النبتة"}',
     "عدد إطارات القذيفة",
-    "إعدادات القذيفة"
+    'إعدادات قذيفة {type==="monster"?"الوحش":"النبتة"}'
   ].map((label) => form.indexOf(label));
   assert.ok(order.every((index) => index >= 0), "all plant and projectile sections should be present");
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "plant form sections should appear in the requested order");
-  assert.match(page, /\{type!=="plant"&&<label className="studio-drop">/);
+  assert.match(page, /\{type!=="plant"&&type!=="monster"&&<label className="studio-drop">/);
+  assert.match(page, /type==="monster"\?"اختر Sprite Sheet الوحش للرفع"/);
+});
+
+
+test("Studio plant and projectile forms show replaceable image previews and stable cursors", () => {
+  assert.match(page, /studio-upload-preview/);
+  assert.match(page, /currentProjectilePreviewUrl&&<img className="studio-upload-preview studio-projectile-upload-preview"/);
+  assert.match(page, /اضغط هنا لاختيار صورة بديلة/);
+  assert.match(css, /\.studio-drop,\.studio-drop \*\{cursor:default\}/);
+  assert.match(css, /\.studio-drop input\[type="file"\]\{cursor:pointer\}/);
+});
+
+test("Studio defaults projectile frame count to one and plant attack range to 500", () => {
+  assert.match(page, /\[projectileFrameCount,setProjectileFrameCount\]=useState\(1\)/);
+  assert.ok(page.includes("عدد الإطارات داخل صورة القذيفة (1–24). الافتراضي 1"));
+  assert.match(page, /\[range,setRange\]=useState\(500\)/);
+  assert.match(profile, /range = 500,/);
+});
+
+test("Studio no longer mounts the Cutout Rig editor", () => {
+  assert.doesNotMatch(page, /RigEditor|rigProfile:JSON\.stringify/);
 });

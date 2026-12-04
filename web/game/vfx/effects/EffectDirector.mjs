@@ -25,6 +25,48 @@ const ADD_BLEND = 1; // Phaser.BlendModes.ADD
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const clampNumber = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback;
+
+export function applyEffectContextModifiers(effect, context = {}) {
+  if (!effect || !Array.isArray(effect.layers)) return effect;
+  const scale = clampNumber(context.scale, 0.05, 6, 1);
+  const alpha = clampNumber(context.alpha, 0, 1, 1);
+  const intensity = clampNumber(context.intensity, 0, 5, 1);
+  const speed = clampNumber(context.speed, 0.1, 4, 1);
+  const rotation = clampNumber(context.rotation, -360, 360, 0);
+  const durationMs = clampNumber(context.durationMs, 0, 10000, 0);
+  const originalDuration = Math.max(1, ...effect.layers.map((layer) => (Number(layer.delay) || 0) + (Number(layer.life) || 0)));
+  const timeScale = (durationMs > 0 ? durationMs / originalDuration : 1) / speed;
+  const spatialFields = ["size", "radius", "width", "height", "spreadX", "spreadY", "originSpreadX", "originSpreadY", "jitterX", "jitterY", "wobble", "distance", "thickness", "gravity", "length"];
+  const layers = effect.layers.map((layer) => {
+    const next = { ...layer };
+    for (const field of spatialFields) {
+      if (typeof next[field] === "number") next[field] *= scale;
+      else if (Array.isArray(next[field])) next[field] = next[field].map((value) => Number(value) * scale);
+    }
+    if (typeof next.count === "number") next.count = Math.max(1, Math.round(next.count * intensity));
+    if (Array.isArray(next.speed)) next.speed = next.speed.map((value) => Number(value) * speed);
+    else if (typeof next.speed === "number") next.speed *= speed;
+    if (typeof next.life === "number") next.life = Math.max(50, Math.min(10000, next.life * timeScale));
+    if (typeof next.delay === "number") next.delay = Math.max(0, Math.min(10000, next.delay * timeScale));
+    if (Array.isArray(next.alpha)) next.alpha = next.alpha.map((value) => Math.max(0, Math.min(1, Number(value) * alpha)));
+    else if (typeof next.alpha === "number") next.alpha = Math.max(0, Math.min(1, next.alpha * alpha));
+    if (typeof next.angle === "number") next.angle += rotation;
+    if (Array.isArray(next.spread)) next.spread = next.spread.map((value) => Number(value) + rotation);
+    return next;
+  });
+  return { ...effect, layers };
+}
+
+const varyColor = (value, amount = 0) => {
+  const variance = Math.max(0, Math.min(1, Number(amount) || 0)) * 255;
+  if (!variance) return value;
+  const channel = (shift) => Math.max(0, Math.min(255, Math.round(shift)));
+  const r = channel(((value >> 16) & 255) + rand(-variance, variance));
+  const g = channel(((value >> 8) & 255) + rand(-variance, variance));
+  const b = channel((value & 255) + rand(-variance, variance));
+  return (r << 16) | (g << 8) | b;
+};
 
 /** يولّد ملمس أشكال الجسيمات (+ خط المطر) مرة واحدة. يشاركه EffectDirector وAmbientFX. */
 export function ensureEffectTextures(scene, warn = () => {}) {
@@ -101,14 +143,15 @@ export class EffectDirector {
     const effect = typeof effectId === "string" ? getEffect(effectId) : effectId;
     if (!effect || !Number.isFinite(ctx.x) || !Number.isFinite(ctx.y)) return false;
     try {
-      this.#playSound(effect);
+      const preparedEffect = applyEffectContextModifiers(effect, ctx);
+      this.#playSound(preparedEffect);
       const origin = this.#resolveEffectOrigin(ctx);
       const effectContext = { ...ctx, ...origin };
-      for (const layer of effect.layers) {
+      for (const layer of preparedEffect.layers) {
         if (layer.delay > 0 && this.scene.time?.delayedCall) {
-          this.scene.time.delayedCall(layer.delay, () => this.#runLayerSafe(layer, effectContext, effect));
+          this.scene.time.delayedCall(layer.delay, () => this.#runLayerSafe(layer, effectContext, preparedEffect));
         } else {
-          this.#runLayerSafe(layer, effectContext, effect);
+          this.#runLayerSafe(layer, effectContext, preparedEffect);
         }
       }
       return true;
@@ -256,8 +299,12 @@ export class EffectDirector {
       if (mirror) angle = Math.PI - angle;
       const speed = rand(layer.speed[0], layer.speed[1]);
       const size = rand(layer.size[0], layer.size[1]);
+      const startX = ctx.x + rand(-(layer.originSpreadX || 0), layer.originSpreadX || 0);
+      const startY = ctx.y + rand(-(layer.originSpreadY || 0), layer.originSpreadY || 0);
+      const color = varyColor(pick(layer.colors), layer.colorVar);
       particles.push({
-        sprite: this.#makeSprite(layer.shape, ctx.x, ctx.y, size, pick(layer.colors), layer.additive, depth),
+        sprite: this.#makeSprite(layer.shape, startX, startY, size, color, layer.additive, depth + (layer.depthOffset || 0)),
+        x0: startX, y0: startY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         size,
@@ -269,9 +316,11 @@ export class EffectDirector {
       const s = t * lifeSec;
       for (const p of particles) {
         if (!p.sprite.active) continue;
-        p.sprite.setPosition(ctx.x + p.vx * s, ctx.y + p.vy * s + 0.5 * layer.gravity * s * s);
-        p.sprite.setAlpha(1 - t * t);
-        p.sprite.setScale(p.size * (grows ? 1 + t * 0.9 : 1 - t * 0.45));
+        p.sprite.setPosition(p.x0 + p.vx * s, p.y0 + p.vy * s + 0.5 * layer.gravity * s * s);
+        const alpha = Array.isArray(layer.alpha) ? layer.alpha : [1, 0];
+        const grow = Number.isFinite(layer.grow) ? layer.grow : (grows ? 1.9 : 0.55);
+        p.sprite.setAlpha(alpha[0] + (alpha[1] - alpha[0]) * t);
+        p.sprite.setScale(p.size * (1 + (grow - 1) * t));
         if (p.spin) p.sprite.rotation = p.spin * s;
       }
     }, () => {
@@ -290,11 +339,13 @@ export class EffectDirector {
     for (let i = 0; i < count; i += 1) {
       const size = rand(layer.size[0], layer.size[1]);
       const startX = ctx.x + rand(-layer.spreadX, layer.spreadX);
-      const startY = ctx.y + (layer.down ? -34 : rand(-6, 10));
+      const startY = ctx.y + (layer.down ? -34 : rand(-(layer.jitterY || 6), layer.jitterY || 10));
       particles.push({
-        sprite: this.#makeSprite(layer.shape, startX, startY, size, pick(layer.colors), layer.additive, depth),
+        sprite: this.#makeSprite(layer.shape, startX, startY, size, varyColor(pick(layer.colors), layer.colorVar), layer.additive, depth + (layer.depthOffset || 0)),
         x0: startX, y0: startY, size,
         speed: rand(layer.speed[0], layer.speed[1]),
+        driftX: (layer.driftX || 0) * (ctx.facing === -1 ? -1 : 1),
+        wobble: layer.wobble || 6,
         phase: rand(0, TAU)
       });
     }
@@ -303,9 +354,14 @@ export class EffectDirector {
       const s = t * lifeSec;
       for (const p of particles) {
         if (!p.sprite.active) continue;
-        p.sprite.setPosition(p.x0 + Math.sin(p.phase + s * 5) * 6, p.y0 + dir * p.speed * s);
-        p.sprite.setAlpha(Math.sin(Math.PI * t) * 0.95);
-        p.sprite.setScale(p.size * (1 - t * 0.3));
+        p.sprite.setPosition(p.x0 + p.driftX * s + Math.sin(p.phase + s * 5) * p.wobble, p.y0 + dir * p.speed * s);
+        const alpha = Array.isArray(layer.alpha) ? layer.alpha : [0, 0.95, 0];
+        const alphaValue = alpha.length > 2
+          ? (t < 0.5 ? alpha[0] + (alpha[1] - alpha[0]) * (t * 2) : alpha[1] + (alpha[2] - alpha[1]) * ((t - 0.5) * 2))
+          : alpha[0] + (alpha[1] - alpha[0]) * t;
+        const grow = Number.isFinite(layer.grow) ? layer.grow : 0.7;
+        p.sprite.setAlpha(clamp01(alphaValue));
+        p.sprite.setScale(p.size * (1 + (grow - 1) * t));
       }
     }, () => {
       for (const p of particles) p.sprite.destroy();
@@ -316,7 +372,7 @@ export class EffectDirector {
   #ring(layer, ctx) {
     if (!this.#reserve(1)) return;
     const circle = this.scene.add.circle(ctx.x, ctx.y, layer.radius, 0xffffff, 0)
-      .setStrokeStyle(layer.width, layer.color, 1)
+      .setStrokeStyle(layer.width, layer.color, ctx.alpha ?? 1)
       .setDepth(this.#depth(ctx));
     const from = layer.inward ? 1 : 0.2;
     const to = layer.inward ? 0.2 : 1;
@@ -329,13 +385,13 @@ export class EffectDirector {
 
   #flash(layer, ctx) {
     if (!this.#reserve(1)) return;
-    const glow = this.scene.add.circle(ctx.x, ctx.y, layer.radius, layer.color, 0.85)
+    const glow = this.scene.add.circle(ctx.x, ctx.y, layer.radius, layer.color, 0.85 * (ctx.alpha ?? 1))
       .setDepth(this.#depth(ctx))
       .setBlendMode(ADD_BLEND);
     this.#animate(layer.life, (t) => {
       if (!glow.active) return;
       glow.setScale(0.8 + t * 0.9);
-      glow.setAlpha(0.85 * (1 - t));
+      glow.setAlpha(0.85 * (1 - t) * (ctx.alpha ?? 1));
     }, () => { glow.destroy(); this.#release(1); });
   }
 
@@ -374,11 +430,11 @@ export class EffectDirector {
       if (layer.regenerateMs > 0) {
         const step = Math.floor((t * layer.life) / layer.regenerateMs);
         if (step !== lastStep) { lastStep = step; draw(); }
-        g.setAlpha(1 - t * t * 0.6);
+        g.setAlpha((1 - t * t * 0.6) * (ctx.alpha ?? 1));
         return;
       }
       if (!redrawn && t > 0.4) { redrawn = true; draw(); }
-      g.setAlpha(1 - t * t);
+      g.setAlpha((1 - t * t) * (ctx.alpha ?? 1));
     }, () => { g.destroy(); this.#release(1); });
   }
 
@@ -483,7 +539,7 @@ export class EffectDirector {
         if (!s.sprite.active) continue;
         const a = s.base + t * TAU * 2.5;
         s.sprite.setPosition(origin.x + Math.cos(a) * layer.radius, origin.y + Math.sin(a) * layer.radius * 0.35);
-        s.sprite.setAlpha(fade);
+        s.sprite.setAlpha(fade * (ctx.alpha ?? 1));
         s.sprite.rotation = a;
       }
     }, () => {
@@ -497,9 +553,9 @@ export class EffectDirector {
     const flip = ctx.facing === -1 ? -1 : 1;
     const g = this.scene.add.graphics({ x: ctx.x, y: ctx.y }).setDepth(this.#depth(ctx));
     const radius = layer.size * 0.6;
-    g.lineStyle(8, layer.color, 0.45);
+    g.lineStyle(8, layer.color, 0.45 * (ctx.alpha ?? 1));
     g.beginPath(); g.arc(0, 0, radius, -2.3, -0.5, false); g.strokePath();
-    g.lineStyle(4, layer.color, 1);
+    g.lineStyle(4, layer.color, ctx.alpha ?? 1);
     g.beginPath(); g.arc(0, 0, radius, -2.2, -0.6, false); g.strokePath();
     g.setRotation(layer.angle * DEG * flip);
     g.setScale(flip, 1);

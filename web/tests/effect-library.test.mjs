@@ -173,6 +173,19 @@ test("effect anchors are validated as normalized coordinates and resolve against
   assert.deepEqual(DEFAULT_EFFECT_ANCHOR, { x: 0.5, y: 0.16 });
 });
 
+test("FX Studio previews saved effects on the uploaded character at its saved anchor", () => {
+  const picker = fs.readFileSync("app/studio/EffectPicker.jsx", "utf8");
+  const preview = fs.readFileSync("app/studio/CharacterEffectPreview.jsx", "utf8");
+  const renderer = fs.readFileSync("game/vfx/effects/effectPreview.mjs", "utf8");
+  assert.match(picker, /CharacterEffectPreview/);
+  assert.match(picker, /showCharacterPreview && selected.length > 0 && !saving/);
+  assert.match(fs.readFileSync("app/fx-studio/FxStudioWorkspace.jsx", "utf8"), /showCharacterPreview/);
+  assert.match(preview, /effectAnchors/);
+  assert.match(preview, /createEffectPreview/);
+  assert.match(renderer, /effectOrigin/);
+  assert.match(preview, /إعادة التجربة مع الصوت/);
+});
+
 test("Studio exposes per-character effect attachment and Phaser resolves it from the target", () => {
   const picker = fs.readFileSync("app/studio/EffectPicker.jsx", "utf8");
   const editor = fs.readFileSync("app/studio/EffectAnchorEditor.jsx", "utf8");
@@ -189,4 +202,18 @@ test("Studio exposes per-character effect attachment and Phaser resolves it from
   assert.match(director, /resolveEffectAnchorPoint/);
   assert.match(battle, /effectAnchorsForTarget/);
   assert.match(route, /localCatalog===\"testing-monsters\"/);
+});
+
+
+test("the 23 shared monster status effect IDs are available to plant assignments", () => {
+  const ids = [
+    "electric", "chill", "freeze", "burn", "poison", "fume", "butter", "sap",
+    "hypno", "shrink", "knock", "splash", "explode", "squash", "mine", "chomp",
+    "blow", "magnet", "spikes", "stun", "laser", "plasma", "tangle"
+  ];
+  for (const id of ids) {
+    assert.ok(isKnownEffectId(id), id);
+    assert.ok(getEffect(id).layers.length > 0, id + " must resolve to a visual effect");
+  }
+  assert.equal(new Set(EFFECT_LIBRARY.map((effect) => effect.id)).size, EFFECT_LIBRARY.length);
 });

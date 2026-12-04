@@ -1,0 +1,128 @@
+name: Studio Release Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish Studio changes or restore a previous release
+        required: true
+        type: choice
+        options:
+          - publish
+          - rollback
+      source_sha:
+        description: Exact studio/assets commit to publish
+        required: false
+        type: string
+      target_sha:
+        description: Previous release commit to restore
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-production-release
+  cancel-in-progress: false
+
+jobs:
+  validate-and-promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch production and Studio refs
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Prepare exact release tree
+        id: target
+        shell: bash
+        env:
+          OPERATION: ${{ inputs.operation }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TARGET_SHA: ${{ inputs.target_sha }}
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error title=Studio Release Gate::$1"
+            printf '%s\n' "$1" >&2
+            exit 1
+          }
+          [[ "$OPERATION" == "publish" || "$OPERATION" == "rollback" ]] || fail "Choose publish or rollback."
+          if ! git fetch origin main studio/assets --tags; then
+            fail "Could not fetch the current production and Studio source refs."
+          fi
+          if ! CURRENT_MAIN="$(git rev-parse origin/main)"; then
+            fail "Could not resolve the current production commit."
+          fi
+          if [[ "$OPERATION" == "publish" ]]; then
+            [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Publish requires a full 40-character source_sha."
+            if ! CURRENT_SOURCE="$(git rev-parse origin/studio/assets)"; then
+              fail "Could not resolve studio/assets; verify the configured Studio source branch."
+            fi
+            [[ "$SOURCE_SHA" == "$CURRENT_SOURCE" ]] || fail "studio/assets changed after the report was generated. Refresh Release Center and review the new source commit."
+            git cat-file -e "$SOURCE_SHA^{commit}" || fail "The requested source_sha is not an available Git commit."
+            git merge-base "$CURRENT_MAIN" "$SOURCE_SHA" >/dev/null || fail "Studio source and production do not share history; refusing an unsafe publish."
+            if git merge-base --is-ancestor "$SOURCE_SHA" "$CURRENT_MAIN"; then
+              fail "There are no unpublished Studio changes."
+            fi
+            git checkout -B release-work "$CURRENT_MAIN"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" merge --no-ff --no-edit "$SOURCE_SHA" || fail "Could not merge Studio changes cleanly into current production. No files were published; resolve the conflicts in Studio and retry."
+            RELEASE_SHA="$(git rev-parse HEAD)"
+          elif [[ "$OPERATION" == "rollback" ]]; then
+            [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Rollback requires a full 40-character target_sha."
+            git cat-file -e "$TARGET_SHA^{commit}" || fail "The requested target_sha is not an available Git commit."
+            git merge-base --is-ancestor "$TARGET_SHA" "$CURRENT_MAIN" || fail "Rollback target is not an ancestor of current production; refusing to replace unrelated history."
+            [[ "$TARGET_SHA" != "$CURRENT_MAIN" ]] || fail "Production is already at this release."
+            git checkout -B rollback-work "$CURRENT_MAIN"
+            git read-tree --reset -u "$TARGET_SHA"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "revert: restore production release $TARGET_SHA"
+            RELEASE_SHA="$(git rev-parse HEAD)"
+          fi
+          git checkout --detach "$RELEASE_SHA"
+          echo "current_main=$CURRENT_MAIN" >> "$GITHUB_OUTPUT"
+          echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "operation=$OPERATION" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+      - name: Run tests
+        working-directory: web
+        run: npm test
+      - name: Run lint
+        working-directory: web
+        run: npm run lint
+      - name: Build production app
+        working-directory: web
+        run: npm run build
+      - name: Promote validated release
+        shell: bash
+        env:
+          OPERATION: ${{ steps.target.outputs.operation }}
+          CURRENT_MAIN: ${{ steps.target.outputs.current_main }}
+          RELEASE_SHA: ${{ steps.target.outputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error title=Studio Release Gate::$1"
+            printf '%s\n' "$1" >&2
+            exit 1
+          }
+          if ! git fetch origin main; then
+            fail "Could not re-fetch main immediately before promotion; production was not changed."
+          fi
+          [[ "$(git rev-parse origin/main)" == "$CURRENT_MAIN" ]] || fail "main moved during validation; refusing to overwrite newer production."
+          git push origin "$RELEASE_SHA:refs/heads/main" || fail "Promotion of validated commit $RELEASE_SHA returned an error. Check main before retrying because the result may be uncertain."
+          if ! gh release create "studio-release-$GITHUB_RUN_NUMBER" "$RELEASE_SHA" --title "Studio release $GITHUB_RUN_NUMBER" --notes "Operation: $OPERATION
+          Validated by Studio Release Gate run $GITHUB_RUN_ID."; then
+            fail "Production was promoted to $RELEASE_SHA, but GitHub could not create the release record. Check tags and release permissions before retrying."
+          fi

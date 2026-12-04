@@ -6,6 +6,11 @@ import { createStudioMonsterProfile } from "./monsterProfiles.mjs";
 import { buildAssetDependencyReport } from "./assetDependencies.mjs";
 import { validateCharacterStateAnimations } from "./characterStateAnimations.mjs";
 import { validateProjectileImpactAnchor } from "./projectileImpactAnchor.mjs";
+import { normalizeMonsterBehavior } from "./monsterEventRuntime.mjs";
+import { computeMonsterConfigHash, isTestRecordValidFor, legacyStatusForStage, isMonsterStage, createMonsterProductionConfig } from "./monsterLifecycle.mjs";
+import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
+import soundAssets from "../data/sound-assets.json" with { type: "json" };
+import effectSoundAssets from "../data/effect-sound-assets.json" with { type: "json" };
 
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;
@@ -24,7 +29,7 @@ export function applyStudioAssetFileAudit(report, assets, statusByPath = {}) {
   const sourceAssets = Array.isArray(assets) ? assets : [];
   const auditedAssets = report.assets.map((entry, index) => {
     const source = sourceAssets[index];
-    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path)].filter((value) => safeAssetPath(value)))];
+    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path), ...(Array.isArray(source?.animationStates) ? source.animationStates.map((state) => state?.path) : []), ...Object.values(source?.monsterProductionProfile?.behavior?.events || source?.monsterBehavior?.events || {}).flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound").flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))), ...(source?.monsterProductionProfile?.behavior?.attacks || source?.monsterBehavior?.attacks || []).map((attack) => attack?.projectile?.path)].filter((value) => safeAssetPath(value)))];
     const fileChecks = paths.map((assetPath) => {
       checkedPaths.add(assetPath);
       const status = statusByPath[assetPath] === "present" || statusByPath[assetPath] === "missing" ? statusByPath[assetPath] : "unknown";
@@ -85,27 +90,31 @@ export function auditStudioAssetRegistry(input) {
         Number(asset.rows) < 1 || Number(asset.columns) < 1 || frameCount > 100)) {
       errors.push("شبكة Sprite Sheet غير صالحة؛ يجب أن يكون مجموع الإطارات بين 1 و100.");
     }
-    if (type === "plant") {
+    if (type === "plant" || type === "monster") {
       const combat = asset.combat || {};
       const validation = validateStudioPlantCombatProfile({
         ...combat,
         behavior: combat.mode,
         projectile: combat.projectile || null
       });
-      if (!validation.valid) validation.errors.forEach((message) => errors.push("إعدادات النبتة: " + message));
-      if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك النبتة لا يطلق مقذوفات.");
+      if (!validation.valid) validation.errors.forEach((message) => errors.push((type === "monster" ? "إعدادات الوحش: " : "إعدادات النبتة: ") + message));
+      if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك الشخصية لا يطلق مقذوفات.");
       if (combat.projectile && !safeAssetPath(combat.projectile.path)) errors.push("مسار القذيفة المرتبطة غير صالح أو غير آمن.");
       if (combat.projectile?.managed === true) {
-        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && candidate.type === "plantProjectile");
+        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && candidate.type === (type === "monster" ? "monsterProjectile" : "plantProjectile"));
         if (!linked) errors.push("القذيفة المُدارة المرتبطة غير موجودة في مكتبة الأصول.");
         else if (linked.status === "archived") errors.push("القذيفة المرتبطة مؤرشفة ولا يمكن استخدامها.");
         else if (!safeAssetPath(linked.path)) errors.push("مسار أصل القذيفة المُدارة غير صالح أو غير آمن.");
-        else if (linked.path !== combat.projectile.path) errors.push("مسار القذيفة المحفوظ في النبتة لا يطابق مسار أصل القذيفة الحالي.");
+        else if (linked.path !== combat.projectile.path) errors.push("مسار القذيفة المحفوظ في الشخصية لا يطابق مسار أصل القذيفة الحالي.");
+      }
+      const fxAttachment=asset.fxProfile?.profile?.projectileAttachment;
+      if(combat.mode==="projectile"&&fxAttachment?.assetId&&combat.projectile?.id&&fxAttachment.assetId!==combat.projectile.id){
+        warnings.push("توجد قذيفتان قديمتان متعارضتان؛ تسود إعدادات القتال ويجب توحيدها قبل النشر.");
       }
     }
-    if (asset?.rigProfile && type === "plant" && asset.combat?.mode === "projectile" &&
+    if (asset?.rigProfile && (type === "plant" || type === "monster") && asset.combat?.mode === "projectile" &&
         (!Array.isArray(asset.rigProfile.attachments) || !asset.rigProfile.attachments.some((attachment) => attachment?.id === "muzzle"))) {
-      errors.push("النبتة الهيكلية التي تطلق قذيفة تحتاج نقطة تثبيت باسم muzzle.");
+      errors.push("الشخصية الهيكلية التي تطلق قذيفة تحتاج نقطة تثبيت باسم muzzle.");
     }
     if (asset?.rigProfile && (!Array.isArray(asset.rigProfile.bones) || !asset.rigProfile.bones.some((bone) => bone?.part))) {
       errors.push("يجب أن يحتوي الهيكل على صورة جزء واحدة على الأقل.");
@@ -137,8 +146,55 @@ export function auditStudioAssetRegistry(input) {
       if (!stateValidation.valid) stateValidation.errors.forEach((message) => errors.push("حالات الشخصية: " + message));
     }
     if (type === "monster") {
+      if (Array.isArray(asset.cutoutRigProfile?.needsReview) && asset.cutoutRigProfile.needsReview.length) {
+        warnings.push("حزمة Cutout Rig تحتوي حركات غير مراجعة: " + asset.cutoutRigProfile.needsReview.join("، ") + ". يمكن اختبار الوحش، لكن يجب مراجعة هذه الحركات قبل النشر.");
+      }
       try { createStudioMonsterProfile(asset.monsterProfile); }
       catch (error) { errors.push("إعدادات الوحش: " + error.message); }
+      const knownSounds = new Set([...(soundAssets.assets || []).map((item) => item.key), ...(effectSoundAssets.assets || []).map((item) => item.key), ...assets.filter((item) => item.type === "audio" && item.status !== "archived").map((item) => "studio-monster-sound-" + item.id)]);
+      const builtinPaths = new Set([...(soundAssets.assets || []), ...(effectSoundAssets.assets || [])].map((item) => item.path));
+      const behavior = asset.monsterProductionProfile?.behavior || asset.monsterBehavior || {};
+      const normalizedBehavior = normalizeMonsterBehavior(behavior, { effectIds: isKnownEffectId, soundKeys: (key) => knownSounds.has(key) });
+      if (!normalizedBehavior.valid) normalizedBehavior.errors.forEach((message) => errors.push("سلوك الوحش: " + message));
+      for (const [eventId, event] of Object.entries(normalizedBehavior.behavior.events || {})) {
+        for (const step of event.steps || []) {
+          if (step.kind !== "sound") continue;
+          for (const sound of step.sounds || []) {
+            if (sound.assetId) {
+              const audio = assets.find((candidate) => candidate.id === sound.assetId && candidate.type === "audio" && candidate.status !== "archived");
+              if (!audio || audio.path !== sound.path) errors.push("الصوت المرتبط بالحدث " + eventId + " غير موجود أو تغير مساره: " + sound.assetId);
+            } else if (sound.path && !builtinPaths.has(sound.path)) {
+              errors.push("الصوت المخصص في الحدث " + eventId + " يجب أن يرتبط بأصل صوتي من المكتبة.");
+            }
+          }
+        }
+      }
+      for (const attack of normalizedBehavior.behavior.attacks || []) {
+        if (attack.kind !== "projectile") continue;
+        if (attack.projectile?.assetId) {
+          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && candidate.type === "monsterProjectile" && candidate.status !== "archived");
+          if (!projectileAsset || projectileAsset.path !== attack.projectile.path || attack.projectile.key !== "studio-monster-projectile-" + projectileAsset.id) errors.push("قذيفة الهجوم " + attack.label + " غير موجودة أو غير متطابقة مع المكتبة.");
+        } else if (!(asset.combat?.mode === "projectile" && asset.combat?.projectile?.path) && !asset.fxProfile?.profile?.projectileAttachment?.path) {
+          errors.push("الهجوم " + attack.label + " يطلب قذيفة لكن لم تُربط قذيفة صالحة بالوحش.");
+        }
+      }
+      const jumpEvent = normalizedBehavior.behavior.events?.jump;
+      const landEvent = normalizedBehavior.behavior.events?.land;
+      if (jumpEvent?.enabled !== false && jumpEvent?.steps?.length && asset.singleImageProfile?.jump !== true) {
+        errors.push("حدث القفز مضبوط في Timeline لكن خيار القفز الاختياري معطّل في إعدادات الحركة.");
+      }
+      if (landEvent?.enabled !== false && landEvent?.steps?.length && asset.singleImageProfile?.jump !== true) {
+        errors.push("حدث الهبوط لا يمكن اختباره لأن القفز معطّل.");
+      }
+      const production = asset.monsterProductionProfile;
+      if (production) {
+        const config = createMonsterProductionConfig({ ...asset, monsterBehavior: behavior });
+        if (production.configHash && production.configHash !== computeMonsterConfigHash(config)) errors.push("بصمة إعدادات الإنتاج قديمة؛ احفظ الوحش من جديد قبل الاختبار أو النشر.");
+        const stage = production.lifecycle?.stage;
+        if (stage && !isMonsterStage(stage)) errors.push("مرحلة إنتاج الوحش غير معروفة في مخطط البيانات الحالي.");
+        else if (stage && legacyStatusForStage(stage) !== asset.status) errors.push("مرحلة إنتاج الوحش لا تتطابق مع حالة الأصل في مكتبة Studio.");
+        if (["passed-test", "ready-to-publish", "published"].includes(stage) && !isTestRecordValidFor(production.lifecycle?.testRecord, config)) errors.push("سجل الاختبار لا يطابق إعدادات الوحش الحالية.");
+      }
     }
     if (config?.spriteSheet && (type === "plant" || type === "monster")) {
       if (!asset.animationProfile) warnings.push("لا يوجد ملف أنيميشن محفوظ؛ سيستخدم المحرك الإعداد الافتراضي الآمن.");

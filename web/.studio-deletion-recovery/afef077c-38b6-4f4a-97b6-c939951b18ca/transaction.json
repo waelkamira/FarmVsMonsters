@@ -1,0 +1,55 @@
+{
+  "transactionId": "afef077c-38b6-4f4a-97b6-c939951b18ca",
+  "status": "committed",
+  "committedAt": "2026-12-02T06:05:52.576Z",
+  "files": [
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\game\\data\\studioAssetRegistry.json",
+      "existed": true,
+      "sha256": "af46df26b3a3e701c5b66925b9a49cfa42406ba899ef5c715caa45e44c489f10",
+      "backupFile": "0000.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\game\\data\\stageEncounterConfig.json",
+      "existed": true,
+      "sha256": "b21161256f0f290f7e8012158b0afefb9b6605c4d1200afafd8b94a2f118a1eb",
+      "backupFile": "0001.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\public\\assets\\studio-plant-catalog.json",
+      "existed": true,
+      "sha256": "98d7259607ae11f1c3d590242be5aac9020fbd510aeac9c00e008e3dd66ef706",
+      "backupFile": "0002.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\public\\assets\\studio-monster-catalog.json",
+      "existed": true,
+      "sha256": "f1242b9fca6543b4e03e7cf6fca7d0ccbeb83baa7033c780ff2cb3a94993c074",
+      "backupFile": "0003.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\public\\assets\\studio-background-catalog.json",
+      "existed": true,
+      "sha256": "3751ff664878dce87a444d061790ebfe67b34eeb735072e6465c6c8d985f3aa7",
+      "backupFile": "0004.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\public\\assets\\asset-manifest.json",
+      "existed": true,
+      "sha256": "898619a61753444e6c49d2ac1e527e13c5239e981304c967b0d64526c1fc7ca7",
+      "backupFile": "0005.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\public\\assets\\asset-audit.json",
+      "existed": true,
+      "sha256": "9296134fa7160fe16afe2472a61d5a35d3d100094830f04570f5a1a31441e3dc",
+      "backupFile": "0006.backup"
+    },
+    {
+      "targetPath": "H:\\FarmVsMonsters\\web\\public\\assets\\monsters\\monster-4-63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22.png",
+      "existed": true,
+      "sha256": "63f5687a2d65d08bbf78a4e9a6930dd3b97520262353e4738ba2793af6147c22",
+      "backupFile": "0007.backup"
+    }
+  ]
+}

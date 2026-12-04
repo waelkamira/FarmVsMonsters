@@ -2,6 +2,19 @@ function copyJson(value) {
   return value === undefined || value === null ? value : JSON.parse(JSON.stringify(value));
 }
 
+function resetMonsterProductionForDraft(asset) {
+  if (asset?.type !== "monster" || !asset.monsterProductionProfile || typeof asset.monsterProductionProfile !== "object") return {};
+  return {
+    monsterProductionProfile: {
+      ...copyJson(asset.monsterProductionProfile),
+      version: 3,
+      lifecycle: { version: 1, stage: "draft", stageChangedAt: null, testRecord: null, migratedFromLegacy: false },
+      activeTestSession: null,
+      configHash: null
+    }
+  };
+}
+
 function copyCombat(combat) {
   return combat ? copyJson(combat) : null;
 }
@@ -21,8 +34,12 @@ export function snapshotStudioAsset(asset, versionNumber) {
     combat: copyCombat(asset.combat),
     animationProfile: copyJson(asset.animationProfile),
     stateAnimations: copyJson(asset.stateAnimations),
+    animationStates: copyJson(asset.animationStates),
     rigProfile: copyJson(asset.rigProfile),
+    cutoutRigProfile: copyJson(asset.cutoutRigProfile),
+    fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
+    monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     effectAnchors: copyJson(asset.effectAnchors),
     projectileImpactAnchor: copyJson(asset.projectileImpactAnchor),
@@ -49,6 +66,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
   const currentSnapshot = snapshotStudioAsset(asset, currentRevision);
   return {
     ...asset,
+    ...resetMonsterProductionForDraft(asset),
     name: target.name,
     filename: target.filename,
     path: target.path,
@@ -58,8 +76,12 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     combat: copyCombat(target.combat),
     animationProfile: copyJson(target.animationProfile),
     stateAnimations: copyJson(target.stateAnimations),
+    animationStates: copyJson(target.animationStates),
     rigProfile: copyJson(target.rigProfile),
+    cutoutRigProfile: copyJson(target.cutoutRigProfile),
+    fxProfile: copyJson(target.fxProfile),
     monsterProfile: copyJson(target.monsterProfile),
+    monsterStatusEffects: copyJson(target.monsterStatusEffects),
     effects: copyJson(target.effects),
     effectAnchors: copyJson(target.effectAnchors !== undefined ? target.effectAnchors : asset.effectAnchors),
     projectileImpactAnchor: copyJson(target.projectileImpactAnchor !== undefined ? target.projectileImpactAnchor : asset.projectileImpactAnchor),
@@ -84,11 +106,16 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
   if (!asset?.path || !asset?.type) throw new TypeError("لا يمكن نسخ أصل غير مكتمل.");
   return {
     ...asset,
+    ...resetMonsterProductionForDraft(asset),
     combat: copyCombat(asset.combat),
     animationProfile: copyJson(asset.animationProfile),
     stateAnimations: copyJson(asset.stateAnimations),
+    animationStates: copyJson(asset.animationStates),
     rigProfile: copyJson(asset.rigProfile),
+    cutoutRigProfile: copyJson(asset.cutoutRigProfile),
+    fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
+    monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     effectAnchors: copyJson(asset.effectAnchors),
     projectileImpactAnchor: copyJson(asset.projectileImpactAnchor),

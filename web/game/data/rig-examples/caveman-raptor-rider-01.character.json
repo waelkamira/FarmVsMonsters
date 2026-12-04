@@ -1,0 +1,26 @@
+{
+  "id": "caveman-raptor-rider-01",
+  "rig": "rider",
+  "parts": {
+    "head": "caveman-rider-head",
+    "torso": "caveman-rider-torso",
+    "arm_front": "caveman-rider-arm-front",
+    "hand_front": "caveman-rider-hand-front",
+    "mount_body": "raptor-mount-body",
+    "mount_head": "raptor-mount-head",
+    "mount_leg_front": "raptor-mount-leg-front",
+    "mount_leg_back": "raptor-mount-leg-back"
+  },
+  "equipment": {
+    "hand_front": { "assetId": "caveman-stone-spear", "x": 4, "y": 2, "rotation": -28, "pivot": { "x": 14, "y": 48 } },
+    "mount_front": { "assetId": "raptor-bridle", "x": 30, "y": 0 }
+  },
+  "motion": {
+    "speedMul": 0.9,
+    "amp": 1.2
+  },
+  "stats": {
+    "hp": 420,
+    "speed": 42
+  }
+}

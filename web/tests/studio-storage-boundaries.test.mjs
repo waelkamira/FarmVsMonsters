@@ -31,6 +31,15 @@ test("development always uses local Studio storage even with a stale GitHub sett
   assert.equal(canWriteStudioStorage(env), true);
 });
 
+test("local gameplay may read only the local testing catalogs without a Studio session", () => {
+  const start = assetsRoute.indexOf("export async function GET(req)");
+  const end = assetsRoute.indexOf("export async function POST(req)", start);
+  const get = assetsRoute.slice(start, end);
+  assert.match(get, /driver==="local"&&\(catalog==="testing"\|\|catalog==="testing-monsters"\)/);
+  assert.match(get, /if\(!authorized\(req\)&&!localGameCatalog\)/);
+  assert.match(get, /const localCatalog=req\.nextUrl\.searchParams\.get\("catalog"\)/);
+});
+
 test("production GitHub mode is readable but not directly writable", () => {
   const env = { NODE_ENV: "production", STUDIO_STORAGE_DRIVER: "local", STUDIO_GITHUB_TOKEN: "configured" };
   assert.equal(getStudioStorageDriver(env), "github");
@@ -39,7 +48,7 @@ test("production GitHub mode is readable but not directly writable", () => {
 
 test("opening the asset library GET cannot write, hydrate, or sync files", () => {
   const start = assetsRoute.indexOf("export async function GET(req)");
-  const end = assetsRoute.indexOf("export async function POST(req)", start);
+  const end = assetsRoute.search(/export async function POST\(req(?:,|\))/);
   const get = assetsRoute.slice(start, end);
   assert.doesNotMatch(get, /hydratePlantLibrary|saveLocalRegistry|writeFile\(|githubPut\(|githubDelete/);
   assert.match(get, /const driver=getStudioStorageDriver\(\)/);
@@ -47,7 +56,7 @@ test("opening the asset library GET cannot write, hydrate, or sync files", () =>
 
 test("Studio GET reconciles finalized removals from the production tombstone registry", () => {
   const start = assetsRoute.indexOf("export async function GET(req)");
-  const end = assetsRoute.indexOf("export async function POST(req)", start);
+  const end = assetsRoute.search(/export async function POST\(req(?:,|\))/);
   const get = assetsRoute.slice(start, end);
   assert.match(get, /githubGetDocument\(REGISTRY_PATH,token,process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"\)/);
   assert.match(get, /if\(!productionDocument\)throw new Error\("Production Studio registry is unavailable/);
@@ -63,6 +72,7 @@ test("manifest import is an explicit authenticated local-only operation", () => 
   assert.match(action, /if\s*\(!canWriteStudioStorage\(\)\)/);
   assert.match(action, /asset-manifest\.json/);
   assert.match(action, /importManifestPlants\(/);
+  assert.match(action, /importManifestMonsters\(/);
   assert.match(action, /saveLocalRegistry\(result\.registry,registrySha\)/);
   assert.doesNotMatch(action, /fetch\(|githubPut|STUDIO_GITHUB_TOKEN/);
 });
@@ -85,12 +95,14 @@ test("manifest import adds only absent assets and preserves tombstoned and exist
   assert.equal(repeated.registry.assets.length, result.registry.assets.length);
 });
 
-test("local asset uploads cannot reuse a tombstoned ID", () => {
-  const start = assetsRoute.indexOf("export async function POST(req)");
+test("local uploads can reuse IDs from local-only deletions but cannot revive production-deleted IDs", () => {
+  const start = assetsRoute.search(/export async function POST\(req(?:,|\))/);
   const end = assetsRoute.indexOf("export async function PATCH(req)", start);
   const post = assetsRoute.slice(start, end);
-  assert.match(post, /findAssetDeletionTombstone\(old,id\)/);
-  assert.match(post, /status:409/);
+  assert.match(post, /const deletionTombstone=findAssetDeletionTombstone\(old,id\)/);
+  assert.match(post, /if\(deletionTombstone\?\.releaseRequest\)/);
+  assert.match(post, /deletedAssetIds:\(Array\.isArray\(old\.deletedAssetIds\)\?old\.deletedAssetIds:\[\]\)\.filter\(entry=>\(typeof entry==="string"\?entry:entry\?\.id\)!==id\)/);
+  assert.match(assetsRoute, /const tombstone=\{id:asset\.id,type:asset\.type,path:asset\.path,filename:asset\.filename,deletedAt:asset\.deletedAt\|\|releaseRequest\.requestedAt\|\|new Date\(\)\.toISOString\(\),releaseRequest:\{\.\.\.releaseRequest,operation:"delete"\}\}/);
 });
 
 test("explicit import preserves real grouped Manifest Atlas and animation metadata", () => {
@@ -175,13 +187,14 @@ test("local effects and test preparation do not use GitHub operations", () => {
   assert.match(testingRoute, /const driver = getStudioStorageDriver\(\)/);
 });
 
-test("stage edits in production are rejected before any GitHub write path", () => {
+test("stage edits in production use authenticated GitHub source writes and never target main", () => {
   const start = stageRoute.indexOf("export async function PATCH(req)");
   const end = stageRoute.indexOf("\n}", start);
   const patch = stageRoute.slice(start, end);
-  assert.match(patch, /if\(!canWriteStudioStorage\(\)\)return NextResponse\.json/);
-  assert.match(patch, /await writeLocal\(config,body\.sha\)/);
-  assert.doesNotMatch(patch, /writeGithub\(|https:\/\/api\.github\.com/);
+  assert.match(patch, /if\(driver==="github"\)/);
+  assert.match(patch, /writeGithub|writeStageEncounterGitHub/);
+  assert.match(patch, /if\(!authorized\(req\)\)/);
+  assert.doesNotMatch(patch, /branch:"main"|branch==="main"/);
 });
 
 test("stage reference checks cover both plant and monster rosters", () => {
@@ -192,20 +205,13 @@ test("stage reference checks cover both plant and monster rosters", () => {
   assert.equal(getStageAssetReferences({ stages: { "1": { monsters: [{ id: "cave-brute", wave: 2 }] } } }, "cave-brute")[0].wave, 2);
 });
 
-test("production publish and delete use a release branch and PR before recording request state", () => {
+test("production deletion uses a reviewed release branch", () => {
   assert.match(assetsRoute, /githubCreateReleaseBranch/);
   assert.match(assetsRoute, /githubCreateReleasePullRequest/);
-  assert.match(assetsRoute, /draft:true/);
-  assert.match(assetsRoute, /githubMarkPullRequestReady/);
-  assert.match(assetsRoute, /releaseAssetFingerprint/);
-  assert.match(assetsRoute, /beginProductionRelease\(token,id,"publish",targetBranch,asset\)/);
-  assert.match(assetsRoute, /for\(const assetPath of releasePaths\)[\s\S]*?githubPutImmutable\(filePath,bytes,[\s\S]*?releaseBranch\)/);
-  assert.match(assetsRoute, /operation:"publish-requested"/);
-  assert.match(assetsRoute, /published:false/);
-  assert.match(assetsRoute, /writeProductionRegistryRelease\(token,pr\.branch/);
-  assert.match(assetsRoute, /findAssetDeletionTombstone\(productionRegistry,id\)/);
+  assert.match(assetsRoute, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
   assert.match(assetsRoute, /if\(operation==="delete"&&deletionTombstone\)return NextResponse\.json/);
-  assert.doesNotMatch(assetsRoute, /githubPutImmutable\(artworkPath,artworkBytes,[\s\S]{0,100}token,targetBranch\)/);
+  assert.doesNotMatch(assetsRoute, /beginProductionRelease\(token,id,"publish"/);
+  assert.doesNotMatch(assetsRoute, /operation:"publish-requested"/);
 });
 
 test("GitHub failures cannot mark a release successful and retries reuse the matching open PR", () => {
@@ -305,10 +311,13 @@ test("production deletion planning includes production-only shared assets", () =
   assert.match(assetsRoute, /createProductionAssetDeletionPlan\(\{registry:deletionRegistry,assetId:id/);
 });
 
-test("publish rejects assets outside plant and monster catalogs", () => {
-  const publishIndex = assetsRoute.indexOf('if(operation!=="publish")');
-  const publishBranch = assetsRoute.slice(publishIndex, publishIndex + 500);
-  assert.match(publishBranch, /asset\.type!=="plant"&&asset\.type!=="monster"/);
+test("Studio asset API no longer exposes the legacy publish-to-main operation", () => {
+  assert.doesNotMatch(assetsRoute, /"prepare-test","publish","archive"/);
+  assert.doesNotMatch(assetsRoute, /beginProductionRelease\(token,id,"publish"/);
+  assert.doesNotMatch(assetsRoute, /sync-studio-source-assets\.mjs/);
+  const sourceSync = readFileSync(new URL("../app/api/studio/source-sync/route.js", import.meta.url), "utf8");
+  assert.match(sourceSync, /sync-studio-source-assets\.mjs/);
+  assert.match(sourceSync, /if\s*\(!canWriteStudioStorage\(\)\)/);
 });
 
 test("Studio source sync is local-only, authenticated, and uses Git pull/push", () => {
@@ -328,6 +337,9 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
+  assert.match(syncScript, /effectAnchors: asset\?\.effectAnchors/);
+  assert.match(syncScript, /projectileImpactAnchor: asset\?\.projectileImpactAnchor/);
+  assert.match(syncScript, /createStudioCatalogRecord/);
   assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
 });
 
@@ -443,16 +455,19 @@ test("atomic writer preserves uploaded binary asset bytes", async () => {
 });
 
 
-test("source sync carries local stage drafts to studio/assets without changing one-click stage publishing", () => {
+test("stage source sync carries local drafts to Studio then dispatches the player publish workflow", () => {
   const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /stageConfigChanged/);
-  assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
-  assert.doesNotMatch(syncScript, /if\s*\(!roots\.length\)/);
-  assert.match(stageReleaseRoute, /method:"PUT"/);
-  assert.match(stageReleaseRoute, /branch:RELEASE_BRANCH/);
-  assert.match(stageReleaseRoute, /const RELEASE_BRANCH=process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
-  assert.doesNotMatch(stageReleaseRoute, /createPullRequest|\/pulls/);
+  assert.ok(syncScript.includes("web/game/data/stageEncounterConfig.json"));
+  assert.ok(!syncScript.includes("if (!roots.length)"));
+  assert.ok(stageReleaseRoute.includes("scripts/sync-studio-source-assets.mjs"));
+  assert.ok(stageReleaseRoute.includes('branch:"main"'));
+  assert.ok(stageReleaseRoute.includes("actions/workflows/studio-release.yml/dispatches"));
+  assert.ok(stageReleaseRoute.includes('operation:"publish"'));
+  assert.ok(stageReleaseRoute.includes("source_sha:source.sha"));
+  assert.ok(stageReleaseRoute.includes('const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets"'));
+  assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
 });
 
 
@@ -498,7 +513,7 @@ test("local asset deletion requires a dependency preview and commits metadata an
 
 
 test("Studio asset creation and replacement roll back uploaded files while the registry uses compare-and-swap", () => {
-  const postStart = assetsRoute.indexOf("export async function POST(req)");
+  const postStart = assetsRoute.search(/export async function POST\(req(?:,|\))/);
   const patchStart = assetsRoute.indexOf("export async function PATCH(req)");
   const postRoute = assetsRoute.slice(postStart, patchStart);
   assert.ok(postStart >= 0 && patchStart > postStart);
@@ -513,17 +528,11 @@ test("Studio asset creation and replacement roll back uploaded files while the r
 });
 
 
-test("background asset release uses its own catalog and deletion is blocked by stage path references", () => {
-  const publishStart = assetsRoute.indexOf('if(operation!=="publish")');
-  const deleteStart = assetsRoute.indexOf('if(operation==="delete"){', assetsRoute.indexOf("const productionRegistry="));
-  assert.ok(publishStart >= 0);
-  assert.match(assetsRoute.slice(publishStart), /asset\.type!=="background"/);
+test("background assets remain protected by stage path references during production deletion", () => {
   assert.match(assetsRoute, /PUBLISHED_BACKGROUND_CATALOG_PATH/);
-  assert.match(assetsRoute, /".jpg":"image\/jpeg"/);
-  assert.match(assetsRoute, /isBackground\?PUBLISHED_BACKGROUND_CATALOG_PATH/);
   assert.match(assetsRoute, /backgroundStages/);
   assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\),asset\.path\)/);
-  assert.ok(deleteStart >= 0);
+  assert.match(assetsRoute, /createProductionAssetDeletionPlan\(\{registry:deletionRegistry,assetId:id/);
 });
 
 

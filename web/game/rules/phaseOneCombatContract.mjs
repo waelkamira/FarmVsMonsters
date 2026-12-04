@@ -1,10 +1,9 @@
 // Versioned, renderer-independent combat contract for Stage 1.
 // Keep gameplay values here so a future trusted server simulator and the Phaser
 // client consume the same rules instead of maintaining separate balance tables.
-export const PHASE_ONE_COMBAT_CONTRACT_VERSION = 1;
+export const PHASE_ONE_COMBAT_CONTRACT_VERSION = 2;
 
-// Stage 1 is a guided onboarding campaign: 30 ordinary monsters in five readable waves.
-export const PHASE_ONE_WAVE_SIZES = Object.freeze([3, 5, 6, 7, 9]);
+// Stage rosters and wave schedules are authored per stage in Studio.
 export const PHASE_ONE_BOARD = Object.freeze({ columns: 8, rows: 5, laneWidth: 420.823, spawnLocalX: 238.4115, homeLocalX: -300 });
 export function getPlantLaneLocalX(col) {
   if (!Number.isInteger(col) || col < 0 || col >= PHASE_ONE_BOARD.columns) throw new RangeError("INVALID_PLANT_COLUMN");
@@ -13,24 +12,9 @@ export function getPlantLaneLocalX(col) {
 export const PHASE_ONE_ENERGY = Object.freeze({ initial: 150, maximum: 300 });
 
 export const PHASE_ONE_TIMING = Object.freeze({
-  firstMonsterSpawnDelayMs: 1800,
-  nextWaveSpawnDelayMs: 1600,
   waveIntermissionMs: 5000,
-  minimumMonsterSpawnIntervalMs: 2300,
-  monsterSpawnIntervalBaseMs: 5200,
-  monsterSpawnIntervalWaveReductionMs: 120,
   energyPickupTtlMs: 12000
 });
-
-export function getMonsterSpawnIntervalMs(wave) {
-  if (!Number.isInteger(wave) || wave < 1 || wave > PHASE_ONE_WAVE_SIZES.length) {
-    throw new RangeError("INVALID_WAVE_NUMBER");
-  }
-  return Math.max(
-    PHASE_ONE_TIMING.minimumMonsterSpawnIntervalMs,
-    PHASE_ONE_TIMING.monsterSpawnIntervalBaseMs - wave * PHASE_ONE_TIMING.monsterSpawnIntervalWaveReductionMs
-  );
-}
 
 export const PHASE_ONE_REWARDS = Object.freeze({
   ordinaryMonsterDefeatCoins: 8
@@ -54,6 +38,31 @@ export const PHASE_ONE_MONSTERS = Object.freeze({
     baseHp: 175, hitsToDefeat: 7, speedMultiplier: 1, maxSpeed: 30, plantDamage: 16,
     attackIntervalMs: 1150, incomingDamageMultiplier: 1, widthScale: 1,
     heightScale: 1, wobbleDurationMs: 520
+  }),
+  tank: Object.freeze({
+    baseHp: 260, hitsToDefeat: 10, speedMultiplier: 0.72, maxSpeed: 22, plantDamage: 18,
+    attackIntervalMs: 1250, incomingDamageMultiplier: 0.85, widthScale: 1.18,
+    heightScale: 1.12, wobbleDurationMs: 620
+  }),
+  fast: Object.freeze({
+    baseHp: 120, hitsToDefeat: 5, speedMultiplier: 1.35, maxSpeed: 40, plantDamage: 12,
+    attackIntervalMs: 900, incomingDamageMultiplier: 1, widthScale: 0.88,
+    heightScale: 0.92, wobbleDurationMs: 420
+  }),
+  ranged: Object.freeze({
+    baseHp: 145, hitsToDefeat: 6, speedMultiplier: 0.9, maxSpeed: 27, plantDamage: 14,
+    attackIntervalMs: 1400, incomingDamageMultiplier: 1, widthScale: 1,
+    heightScale: 1, wobbleDurationMs: 500
+  }),
+  armored: Object.freeze({
+    baseHp: 230, hitsToDefeat: 9, speedMultiplier: 0.78, maxSpeed: 24, plantDamage: 20,
+    attackIntervalMs: 1300, incomingDamageMultiplier: 0.7, widthScale: 1.12,
+    heightScale: 1.08, wobbleDurationMs: 680
+  }),
+  boss: Object.freeze({
+    baseHp: 520, hitsToDefeat: 18, speedMultiplier: 0.65, maxSpeed: 20, plantDamage: 35,
+    attackIntervalMs: 1600, incomingDamageMultiplier: 0.6, widthScale: 1.55,
+    heightScale: 1.45, wobbleDurationMs: 760
   })
 });
 

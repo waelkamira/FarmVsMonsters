@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const selectionPage = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+const gamePage = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
 
 test("stage seed cards are generated only from Studio catalogs", () => {
   assert.match(selectionPage, /studio-plant-catalog\.json/);
@@ -24,4 +25,22 @@ test("one-frame Studio assets render as complete images without sprite-sheet cro
   assert.match(selectionPage, /spriteSheet: Boolean\(plant\.spriteSheet\)/);
   assert.match(selectionPage, /frameCount: Number\(plant\.frameCount\)/);
   assert.match(selectionPage, /image: plant\.path/);
+});
+
+
+test("seed selection uses the unified lime glass visual system and clear primary/secondary actions", () => {
+  assert.match(styles, /\.seed-select-panel\s*\{[^}]*background:linear-gradient\(145deg,rgba\(250,248,224/);
+  assert.match(styles, /\.seed-select-card\s*\{[^}]*background:linear-gradient\(180deg,#F7F76E 0%,#68B301 100%\)!important/s);
+  assert.match(styles, /\.seed-select-start\s*\{[^}]*background:linear-gradient\(180deg,#F7F76E 0%,#68B301 100%\)/s);
+  assert.match(styles, /\.seed-select-secondary\s*\{[^}]*background:linear-gradient\(145deg,rgba\(255,255,255/);
+  assert.match(selectionPage, /className="seed-select-secondary"><span aria-hidden="true">←<\/span>/);
+  assert.match(selectionPage, /className="seed-select-start"[^>]*>[\s\S]*<span aria-hidden="true">⚔<\/span>/);
+});
+
+test("battle view switches to a viewport-sized canvas without the surrounding page note", () => {
+  assert.match(gamePage, /showBattle \? "game-shell-battle-only" : "game-shell-seed-entry"/);
+  assert.match(styles, /\.game-shell-battle-only\s*\{[^}]*height:100dvh;[^}]*overflow:hidden/s);
+  assert.match(styles, /\.game-shell-battle-only \.game-panel\s*\{[^}]*height:min\(100dvh,calc\(100vw \* 680 \/ 1120\)\)/s);
+  assert.match(styles, /\.game-shell-battle-only \.phaser-host canvas\s*\{[^}]*height:100%!important/s);
+  assert.doesNotMatch(gamePage, /prototype-note/);
 });

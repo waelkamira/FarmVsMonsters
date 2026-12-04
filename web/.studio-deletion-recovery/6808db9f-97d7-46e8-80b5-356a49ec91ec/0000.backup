@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "monster-1",
+      "type": "monster",
+      "name": "monster-1",
+      "filename": "monster-1.png",
+      "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "status": "testing",
+      "releaseRequest": null,
+      "publishedAt": null,
+      "testingAt": "2026-11-30T03:56:47.452Z",
+      "archivedAt": null,
+      "restoredFromVersion": null,
+      "createdAt": "2026-11-30T03:56:05.856Z",
+      "updatedAt": "2026-11-30T03:56:05.856Z",
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "flipX": false,
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 0,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 8,
+          "fps": 12,
+          "loop": false,
+          "frameDurationsMs": [
+            180,
+            180,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70,
+            70
+          ]
+        }
+      },
+      "rigProfile": null,
+      "revision": 1,
+      "versions": []
+    }
+  ],
+  "deletedAssetIds": [
+    {
+      "id": "nut-shooter-level-1",
+      "type": "plant",
+      "path": "/assets/plants/nut-shooter-level-1-d65c2d27bc21b6c097b077850790f6b8c7d7635c4c7b70d0ad6c92d40dcd49c0.webp",
+      "filename": "nut-shooter-level-1.webp",
+      "deletedAt": "2026-11-30T03:46:01.294Z"
+    }
+  ]
+}

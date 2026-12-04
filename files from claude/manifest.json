@@ -1,0 +1,15 @@
+{
+ "packageVersion": 1,
+ "schemaVersion": 1,
+ "engine": "phaser",
+ "engineVersion": "3.90.0",
+ "assetType": "monster",
+ "assetId": "M003",
+ "files": {
+  "preview": "preview.png",
+  "definition": "monster-def.json",
+  "effects": "pvz-effects.json",
+  "rig": "pvz-rig.json"
+ },
+ "sprites": []
+}

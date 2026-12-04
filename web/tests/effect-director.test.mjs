@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EffectDirector } from "../game/vfx/effects/EffectDirector.mjs";
+import { EffectDirector, applyEffectContextModifiers } from "../game/vfx/effects/EffectDirector.mjs";
 import { EFFECT_LIBRARY, EFFECT_SHAPES, getEffect } from "../game/vfx/effects/effectLibrary.mjs";
 
 function makeObject(tracker) {
@@ -167,4 +167,17 @@ test("tint restores the view and flicker timers do not outlive the effect", () =
   director.play(getEffect("electric-shock"), { x: 1, y: 1, view });
   assert.equal(view.tinted, false);
   assert.ok(scene.tracker.events.every((e) => e.removed || e.cfg.loop !== true));
+});
+
+test("effect context modifiers scale, fade, rotate, intensify, and time authored FX layers", () => {
+  const effect = getEffect("burn");
+  const prepared = applyEffectContextModifiers(effect, { scale: 2, alpha: 0.5, rotation: 30, intensity: 2, speed: 2, durationMs: 800 });
+  assert.notEqual(prepared, effect);
+  assert.equal(prepared.layers.length, effect.layers.length);
+  const original = effect.layers[0], modified = prepared.layers[0];
+  if (typeof original.count === "number") assert.equal(modified.count, Math.max(1, Math.round(original.count * 2)));
+  if (typeof original.life === "number") assert.ok(modified.life > 0 && modified.life <= 800);
+  if (Array.isArray(original.alpha)) assert.ok(modified.alpha.every((value) => value <= 0.5));
+  if (typeof original.angle === "number") assert.equal(modified.angle, original.angle + 30);
+  assert.notEqual(prepared.layers[0], effect.layers[0]);
 });

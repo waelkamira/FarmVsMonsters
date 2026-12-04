@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
+import { EFFECT_LIBRARY } from "../vfx/effects/effectLibrary.mjs";
 
 const CORE_JSON = [
   "game/data/studioAssetRegistry.json",
@@ -17,6 +17,13 @@ const CORE_JSON = [
 const SOURCE_DIRS = ["game", "app", "scripts"];
 const CODE_EXTENSIONS = new Set([".js", ".jsx", ".mjs"]);
 const PRODUCTION_JSON_ALLOWLIST = new Set(CORE_JSON);
+const REQUIRED_DELETE_SOURCES = new Set([
+  "game/data/studioAssetRegistry.json",
+  "game/data/stageEncounterConfig.json",
+  "public/assets/studio-plant-catalog.json",
+  "public/assets/studio-monster-catalog.json",
+  "public/assets/studio-background-catalog.json"
+]);
 
 async function walkFiles(directory, root, output) {
   let entries;
@@ -201,7 +208,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
       ? JSON.stringify(options.approvedStageConfig)
       : await readUtf8(absolute);
     if (content == null) {
-      unresolved.push({ source: relative, reason: "Required dependency source is missing." });
+      if (REQUIRED_DELETE_SOURCES.has(relative)) unresolved.push({ source: relative, reason: "Required dependency source is missing." });
       continue;
     }
     sourceFingerprints[relative] = createHash("sha256").update(content).digest("hex");
@@ -220,15 +227,10 @@ export async function collectProjectDependencies(entityId, options = {}) {
     }
   }
   const registry = dataSources["game/data/studioAssetRegistry.json"] || {};
-  let effectLibrary = [];
-  try {
-    const effectModuleUrl = pathToFileURL(path.join(root, "game/vfx/effects/effectLibrary.mjs")).href;
-    const effectModule = await import(effectModuleUrl);
-    effectLibrary = Array.isArray(effectModule.EFFECT_LIBRARY) ? effectModule.EFFECT_LIBRARY : [];
-  } catch (error) {
-    unresolved.push({ source: "game/vfx/effects/effectLibrary.mjs", reason: "Effect library could not be loaded: " + error.message });
-  }
-  const assets = collectAssetRecords(registry, dataSources, mode, effectLibrary);
+  // The effect library is part of the application source, not a user-selected
+  // module path. Import it statically so dependency discovery works in Node,
+  // Next.js and restricted module resolvers without evaluating a dynamic path.
+  const assets = collectAssetRecords(registry, dataSources, mode, EFFECT_LIBRARY);
   const entity = assets.find((asset) => String(asset.id) === String(entityId));
   const registeredAliases = aliasesFor(assets, entityId);
   const identityValues = [String(entityId), ...registeredAliases];
@@ -236,6 +238,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
     snapshot.path, snapshot.atlasMetadataPath, snapshot.atlas?.jsonPath, snapshot.atlas?.imagePath,
     snapshot.audio?.path, snapshot.combat?.projectile?.path,
     ...Object.values(snapshot.stateAnimations || {}).map((animation) => animation?.path),
+    ...(Array.isArray(snapshot.animationStates) ? snapshot.animationStates.map((animation) => animation?.path) : []),
     ...(Array.isArray(snapshot.dependencies) ? snapshot.dependencies.map((dependency) => typeof dependency === "object" ? dependency.path : null) : []),
     ...Object.values(snapshot.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path))
   ]).filter(Boolean) : [];

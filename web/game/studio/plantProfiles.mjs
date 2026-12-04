@@ -1,4 +1,5 @@
 import { normalizeProjectilePathPoints } from "./projectileTrajectory.mjs";
+import { resolveMonsterStatusEffectId } from "./monsterStatusEffects.mjs";
 export const STUDIO_PLANT_BEHAVIORS = Object.freeze({
   projectile: Object.freeze({ label: "إطلاق مقذوفات", description: "يطلق قذيفة مرتبطة بهذه النبتة." }),
   blocker: Object.freeze({ label: "حاجز دفاعي", description: "يمتص عضّات الوحوش ويوقف تقدمها دون إطلاق مقذوفات." }),
@@ -29,7 +30,7 @@ function boundedNumber(value, field, fallback) {
   const numeric = Number(value ?? fallback);
   const [min, max] = LIMITS[field];
   if (!Number.isFinite(numeric) || numeric < min || numeric > max) {
-    throw new RangeError(`Invalid plant setting: ${field} must be between ${min} and ${max}.`);
+    throw new RangeError(`Invalid character combat setting: ${field} must be between ${min} and ${max}.`);
   }
   return Math.round(numeric);
 }
@@ -37,11 +38,12 @@ function boundedNumber(value, field, fallback) {
 export function createStudioPlantCombatProfile({
   projectile = null,
   behavior = "melee",
+  statusEffectId = null,
   energyCost = 60,
   hp = 150,
   cooldownMs = 1800,
   damage = 30,
-  range = 180,
+  range = 500,
   projectileSpeed = 280,
   projectileHeight = 0,
   projectileEffectColor = "#ffc247",
@@ -66,10 +68,10 @@ export function createStudioPlantCombatProfile({
 } = {}) {
   const mode = behavior;
   if (mode !== "projectile" && !Object.hasOwn(STUDIO_PLANT_BEHAVIORS, mode)) {
-    throw new RangeError("Choose a supported attack or defense behavior for this plant.");
+    throw new RangeError("Choose a supported attack or defense behavior for this character.");
   }
   if (mode === "projectile" && (!projectile?.path || !projectile?.id)) {
-    throw new RangeError("A projectile plant must have an associated projectile asset.");
+    throw new RangeError("A projectile character must have an associated projectile asset.");
   }
   const projectileFrameCount = Number(projectile?.frameCount ?? 1);
   const projectileRows = Number(projectile?.rows ?? 1);
@@ -85,6 +87,7 @@ export function createStudioPlantCombatProfile({
 
   return Object.freeze({
     mode,
+    statusEffectId: mode !== "projectile" || statusEffectId == null || statusEffectId === "" ? null : (() => { const id = resolveMonsterStatusEffectId(String(statusEffectId)); if (!id) throw new RangeError("Choose a supported monster status effect."); return id; })(),
     projectile: mode === "projectile" ? Object.freeze({
       id: String(projectile.id),
       path: String(projectile.path),
@@ -103,7 +106,7 @@ export function createStudioPlantCombatProfile({
     range: boundedNumber(range, "range", 180),
     projectileSpeed: boundedNumber(projectileSpeed, "projectileSpeed", 280),
     projectileHeight: boundedNumber(projectileHeight, "projectileHeight", 0),
-    projectileEffectColor: (() => { const color = String(projectileEffectColor ?? "#ffc247").trim().toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(color)) throw new RangeError("Invalid plant setting: projectileEffectColor must be a six-digit hex color."); return color; })(),
+    projectileEffectColor: (() => { const color = String(projectileEffectColor ?? "#ffc247").trim().toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(color)) throw new RangeError("Invalid character combat setting: projectileEffectColor must be a six-digit hex color."); return color; })(),
     projectileRotation: boundedNumber(projectileRotation, "projectileRotation", 0),
     projectileRotationMode: (() => { const value = String(projectileRotationMode || "auto"); if (!["fixed","auto","keyframed"].includes(value)) throw new RangeError("Invalid projectile rotation mode."); return value; })(),
     projectileRotationOffset: boundedNumber(projectileRotationOffset, "projectileRotationOffset", 0),
@@ -118,7 +121,7 @@ export function createStudioPlantCombatProfile({
       return frames;
     })(),
     projectileTrajectoryType: (() => { const value = String(projectileTrajectoryType || "arc"); if (!["straight","arc","sine","bezier","custom"].includes(value)) throw new RangeError("Invalid projectile trajectory type."); return value; })(),
-    projectilePathPoints: projectilePathPoints == null ? null : normalizeProjectilePathPoints(projectilePathPoints),
+    projectilePathPoints: projectilePathPoints == null || (Array.isArray(projectilePathPoints) && projectilePathPoints.length === 0) ? null : normalizeProjectilePathPoints(projectilePathPoints),
     projectileCurveX: Math.max(-180, Math.min(180, Math.round(Number(projectileCurveX) || 0))),
     projectileCurveY: Math.max(-300, Math.min(300, Math.round(Number(projectileCurveY) || 0))),
     projectileLaunchOffsetX: Math.max(-300, Math.min(300, Math.round(Number(projectileLaunchOffsetX) || 0))),

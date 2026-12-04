@@ -17,8 +17,8 @@ import {
   advanceCooldown,
   resolveBiteAttack,
   resolveMonsterMovementEffectsStep,
-  resolveWaveSpawnStep,
-  resolveMonsterArchetype
+  findNextConfiguredMonsterWave,
+  resolveStageMonsterGroupSpawnStep
 } from "../game/rules/combatSimulation.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -164,7 +164,7 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
   assert.match(scene, /applyHitPointsDamage\(/);
   assert.match(scene, /monster\.attackCooldown = bite\.cooldownMs/);
   assert.match(scene, /plant\.cooldown = advanceCooldown\(/);
-  assert.match(scene, /resolveMonsterMovementEffectsStep\(/);
+  assert.match(scene, /resolveSingleImageMonsterJumpStep\(/);
   assert.match(scene, /resolveBiteAttack\(/);
 });
 
@@ -347,84 +347,42 @@ test("Monster 01 combines jump and burst movement multipliers", () => {
   assert.equal(step.burstRemainingMs, 50);
 });
 
-test("phase-one wave scheduler preserves intermission, first spawn delay and interval cadence", () => {
-  const intermission = resolveWaveSpawnStep({
-    wave: 2, waveSize: 5, spawnedThisWave: 0,
-    intermissionMs: 5000, spawnTimerMs: 1600, deltaMs: 1000
+test("Studio monster groups schedule spawns from their authored timestamps", () => {
+  const groups = [
+    { count: 2, firstSpawnDelayMs: 100, spawnIntervalMs: 200 },
+    { count: 1, firstSpawnDelayMs: 350, spawnIntervalMs: 100 }
+  ];
+  const first = resolveStageMonsterGroupSpawnStep({
+    groups,
+    progress: [{ spawned: 0 }, { spawned: 0 }],
+    elapsedMs: 0,
+    deltaMs: 100
   });
-  assert.equal(intermission.shouldSpawn, false);
-  assert.equal(intermission.intermissionMs, 4000);
-  assert.equal(intermission.spawnTimerMs, 1600);
-  assert.equal(intermission.remainingIntermissionSecond, 4);
+  assert.deepEqual(first.dueSpawns, [{ groupIndex: 0, spawnOrdinal: 0, scheduledAtMs: 100 }]);
 
-  const firstSpawn = resolveWaveSpawnStep({
-    wave: 2, waveSize: 5, spawnedThisWave: 0,
-    intermissionMs: 0, spawnTimerMs: 100, deltaMs: 120
+  const second = resolveStageMonsterGroupSpawnStep({
+    groups,
+    progress: first.progress,
+    elapsedMs: first.elapsedMs,
+    deltaMs: 250
   });
-  assert.equal(firstSpawn.shouldSpawn, true);
-  assert.equal(firstSpawn.spawnedThisWave, 1);
-  assert.equal(firstSpawn.spawnTimerMs, 4960);
-
-  const waiting = resolveWaveSpawnStep({
-    wave: 2, waveSize: 5, spawnedThisWave: 1,
-    intermissionMs: 0, spawnTimerMs: 500, deltaMs: 100
-  });
-  assert.equal(waiting.shouldSpawn, false);
-  assert.equal(waiting.spawnTimerMs, 400);
+  assert.deepEqual(second.dueSpawns, [
+    { groupIndex: 0, spawnOrdinal: 1, scheduledAtMs: 300 },
+    { groupIndex: 1, spawnOrdinal: 0, scheduledAtMs: 350 }
+  ]);
+  assert.equal(second.allScheduled, true);
 });
 
-test("stage wave scheduler accepts configured counts, empty waves and custom spawn cadence", () => {
-  const custom = resolveWaveSpawnStep({
-    wave: 2, waveSize: 10, spawnedThisWave: 0,
-    intermissionMs: 0, spawnTimerMs: 0, spawnIntervalMs: 2750, deltaMs: 16
-  });
-  assert.equal(custom.shouldSpawn, true);
-  assert.equal(custom.spawnedThisWave, 1);
-  assert.equal(custom.spawnTimerMs, 2750);
-
-  const empty = resolveWaveSpawnStep({
-    wave: 3, waveSize: 0, spawnedThisWave: 0,
-    intermissionMs: 0, spawnTimerMs: 0, deltaMs: 16
-  });
-  assert.equal(empty.shouldSpawn, false);
-  assert.equal(empty.spawnedThisWave, 0);
+test("configured wave lookup skips disabled entries and never invents missing waves", () => {
+  const groups = [
+    { wave: 1, enabled: true },
+    { wave: 2, enabled: false },
+    { wave: 4, enabled: true }
+  ];
+  assert.equal(findNextConfiguredMonsterWave(groups, 1, 4), 1);
+  assert.equal(findNextConfiguredMonsterWave(groups, 2, 4), 4);
+  assert.equal(findNextConfiguredMonsterWave(groups, 5, 4), null);
 });
-
-test("phase-one wave scheduler spawns at most one monster per update and stops at roster size", () => {
-  const lastSpawn = resolveWaveSpawnStep({
-    wave: 5, waveSize: 9, spawnedThisWave: 8,
-    intermissionMs: 0, spawnTimerMs: 0, deltaMs: 16
-  });
-  assert.equal(lastSpawn.shouldSpawn, true);
-  assert.equal(lastSpawn.spawnedThisWave, 9);
-
-  const complete = resolveWaveSpawnStep({
-    wave: 5, waveSize: 9, spawnedThisWave: 9,
-    intermissionMs: 0, spawnTimerMs: 0, deltaMs: 5000
-  });
-  assert.equal(complete.shouldSpawn, false);
-  assert.equal(complete.spawnedThisWave, 9);
-  assert.equal(complete.spawnTimerMs, 0);
-
-  const shorterConfiguredWave = resolveWaveSpawnStep({
-    wave: 5, waveSize: 8, spawnedThisWave: 0,
-    intermissionMs: 0, spawnTimerMs: 0, deltaMs: 16
-  });
-  assert.equal(shorterConfiguredWave.shouldSpawn, true);
-  assert.throws(() => resolveWaveSpawnStep({
-    wave: 5, waveSize: 501, spawnedThisWave: 0,
-    intermissionMs: 0, spawnTimerMs: 0, deltaMs: 16
-  }), /INVALID_WAVE_SPAWN_STATE/);
-});
-
-test("spawn composition stays fixed and validates only campaign-wide spawn indices", () => {
-  assert.equal(resolveMonsterArchetype(1, 0), "standard");
-  assert.equal(resolveMonsterArchetype(3, 1), "standard");
-  assert.equal(resolveMonsterArchetype(5, 4), "standard");
-  assert.equal(resolveMonsterArchetype(5, 1), "standard");
-  assert.throws(() => resolveMonsterArchetype(1, 30), /INVALID_MONSTER_SPAWN_INDEX/);
-});
-
 
 test("deleted built-in plant art is not loaded by Phaser", () => {
   const preload = scene.slice(scene.indexOf("  preload() {"), scene.indexOf("  create() {"));
@@ -439,9 +397,10 @@ test("monster freeze timer immobilizes for 2600ms and then thaws", () => {
   assert.throws(() => resolveMonsterFreezeStep(100, -1), /INVALID_MONSTER_FREEZE_STEP/);
 });
 
-test("Studio plants apply assigned freeze effects to monsters and restore them after thawing", () => {
-  assert.match(scene, /this\.effectIdsForPlantType\(plant\.type\)\.includes\("freeze"\)[\s\S]*this\.freezeMonster\(target\)/);
-  assert.match(scene, /this\.effectIdsForPlantType\(shot\.plantType\)\.includes\("freeze"\)[\s\S]*this\.freezeMonster\(shot\.target\)/);
+test("Studio plant and projectile status effects share the monster status registry and preserve freeze recovery", () => {
+  assert.match(scene, /resolveMonsterStatusEffect\(monster\.studioMonster\?\.monsterStatusEffects, effectId\)/);
+  assert.match(scene, /if \(binding\.id === "freeze"\) \{[\s\S]*this\.freezeMonster\(monster,\s*\{/);
+  assert.match(scene, /this\.applyMonsterStatusEffects\(monster, incoming\)/);
   assert.match(scene, /restoreMonsterAfterFreeze/);
   assert.match(scene, /studioPlant\.combat/);
   assert.doesNotMatch(scene, /characters\/monsters\/01\/01\.png/);

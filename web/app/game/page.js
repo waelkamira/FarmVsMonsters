@@ -54,6 +54,8 @@ export default function GamePage() {
   const stageParam = new URLSearchParams(locationSearch).get("stage");
   const isStagePlaytest = stageParam !== null && Number.isInteger(Number(stageParam)) && Number(stageParam) >= 1;
   const studioPlaytestRequested = new URLSearchParams(locationSearch).get("studioPlaytest") === "1";
+  const studioMonsterTestId = new URLSearchParams(locationSearch).get("monsterId");
+  const isMonsterTestArena = Boolean(studioMonsterTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioMonsterTestId));
   const [studioSession, setStudioSession] = useState({ checked: false, authenticated: false });
   const [stageEncounter, setStageEncounter] = useState(null);
   const [stageEncounterReady, setStageEncounterReady] = useState(false);
@@ -66,10 +68,18 @@ export default function GamePage() {
     Promise.all([
       fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null),
       fetch("/assets/studio-plant-catalog.json", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
-    ]).then(([config, assets]) => {
+    ]).then(async ([config, assets]) => {
+      let localPlants = [];
+      if (config?.localPlaytest === true) {
+        const response = await fetch("/api/studio/assets?catalog=testing", { cache: "no-store" }).catch(() => null);
+        if (response?.ok) {
+          const localCatalog = await response.json().catch(() => null);
+          localPlants = Array.isArray(localCatalog?.plants) ? localCatalog.plants : [];
+        }
+      }
       if (!active) return;
       setStageEncounter(config?.stages?.[String(stageParam === null ? 1 : Number(stageParam))] || null);
-      setStageAssetRecords(Array.isArray(assets?.plants) ? assets.plants : []);
+      setStageAssetRecords([...new Map([...((Array.isArray(assets?.plants) ? assets.plants : [])), ...localPlants].map((asset) => [asset.id, asset])).values()]);
       setStageEncounterReady(true);
     }).catch(() => {
       if (active) {
@@ -143,7 +153,7 @@ export default function GamePage() {
     });
   }, [stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
   const [battleStarted, setBattleStarted] = useState(false);
-  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest));
+  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isMonsterTestArena && authorizedStudioPlaytest);
   const [saveError, setSaveError] = useState(false);
 
 
@@ -177,7 +187,7 @@ export default function GamePage() {
     setBattleStarted(true);
   }
 
-  return <main className="game-shell game-shell-seed-entry" dir={arabic ? "rtl" : "ltr"}>
+  return <main className={`game-shell ${showBattle ? "game-shell-battle-only" : "game-shell-seed-entry"}`} dir={arabic ? "rtl" : "ltr"}>
     {blockStudioPlaytest ? <section className="seed-selection-shell" aria-live="polite"><h1>{studioSession.checked ? (arabic ? "غير مصرح بالوصول" : "Administrator access required") : (arabic ? "جارٍ التحقق من صلاحية الاستديو…" : "Verifying Studio access…")}</h1><p>{studioSession.checked ? (arabic ? "سجّل الدخول إلى الاستديو ثم أعد بدء اختبار المرحلة." : "Sign in to Studio, then restart this stage playtest.") : (arabic ? "لحظة من فضلك." : "Please wait.")}</p></section> : !showBattle ? <section className="seed-selection-shell" aria-labelledby="seed-selection-title">
       <div className="seed-selection-heading">
         <span className="seed-selection-eyebrow">{t("BEFORE THE BATTLE")}</span>
@@ -225,8 +235,9 @@ export default function GamePage() {
         {saveError && <p className="seed-save-error" role="alert">{t("Could not save your loadout. Check browser storage and try again.")}</p>}
       </div>
     </section> : <>
-      <section className="game-panel" aria-label={t("Stone age battle arena")}><PhaserGame /></section>
-      <p className="prototype-note">{t("A prehistoric farm-defense battle. Prepare Studio-authored defenders and protect the tribe's home.")}</p>
+      <section className="game-panel" aria-label={t("Stone age battle arena")}>
+        <PhaserGame />
+      </section>
     </>}
     <style jsx global>{`
       .game-shell-seed-entry { min-height: 100dvh; padding: clamp(10px, 2vw, 24px); }

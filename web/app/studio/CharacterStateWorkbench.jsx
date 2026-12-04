@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { inferSpriteGrid } from "../../game/studio/spriteSheetGrid.mjs";
+import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import { CHARACTER_STATUS_STATES } from "../../game/studio/characterStateAnimations.mjs";
 import { getEffect, listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
 import { createEffectPreview } from "../../game/vfx/effects/effectPreview.mjs";
+import FxProjectileLibrary from "../fx-studio/FxProjectileLibrary.jsx";
+import { appendExistingCombat } from "../fx-studio/assetFormData.js";
 
 function FramePreview({ src, rows = 1, columns = 1, frameCount = 1, fps = 8, loop = true, label, startFrame = 0 }) {
   const [frame, setFrame] = useState(0);
+  const [loaded, setLoaded] = useState(0);
   const canvasRef = useRef(null);
+  const imageRef = useRef(null);
   const count = Math.max(1, Number(frameCount) || 1);
   useEffect(() => {
     if (!src || count < 2) return;
@@ -16,72 +20,35 @@ function FramePreview({ src, rows = 1, columns = 1, frameCount = 1, fps = 8, loo
     const timer = window.setInterval(() => setFrame((current) => current + 1 >= count ? (loop ? 0 : current) : current + 1), delay);
     return () => window.clearInterval(timer);
   }, [src, count, fps, loop]);
+  // Decode the image ONCE per source. Re-creating an Image for every animation frame made the preview flicker.
+  useEffect(() => {
+    if (!src) { imageRef.current = null; return; }
+    let active = true;
+    const image = new Image();
+    image.onload = () => { if (active) { imageRef.current = image; setLoaded((value) => value + 1); } };
+    image.src = src;
+    return () => { active = false; image.onload = null; };
+  }, [src]);
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !src) return;
-    const image = new Image();
-    image.onload = () => {
-      const frameWidth = Math.max(1, Math.floor(image.naturalWidth / Math.max(1, columns)));
-      const frameHeight = Math.max(1, Math.floor(image.naturalHeight / Math.max(1, rows)));
-      const absoluteFrame = Math.max(0, Number(startFrame) || 0) + frame;
-      const column = absoluteFrame % Math.max(1, columns);
-      const row = Math.floor(absoluteFrame / Math.max(1, columns));
-      canvas.width = frameWidth;
-      canvas.height = frameHeight;
-      const context = canvas.getContext("2d");
-      context?.clearRect(0, 0, frameWidth, frameHeight);
-      context?.drawImage(image, column * frameWidth, row * frameHeight, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
-    };
-    image.src = src;
-  }, [src, rows, columns, frame, startFrame]);
+    const image = imageRef.current;
+    if (!canvas || !image) return;
+    const frameWidth = Math.max(1, Math.floor(image.naturalWidth / Math.max(1, columns)));
+    const frameHeight = Math.max(1, Math.floor(image.naturalHeight / Math.max(1, rows)));
+    const absoluteFrame = Math.max(0, Number(startFrame) || 0) + frame;
+    const column = absoluteFrame % Math.max(1, columns);
+    const row = Math.floor(absoluteFrame / Math.max(1, columns));
+    if (canvas.width !== frameWidth) canvas.width = frameWidth;
+    if (canvas.height !== frameHeight) canvas.height = frameHeight;
+    const context = canvas.getContext("2d");
+    context?.clearRect(0, 0, frameWidth, frameHeight);
+    context?.drawImage(image, column * frameWidth, row * frameHeight, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
+  }, [loaded, rows, columns, frame, startFrame]);
   return <div className="studio-state-preview-wrap">
     <canvas ref={canvasRef} className="studio-state-preview" role="img" aria-label={label || "معاينة إطارات الشخصية"} />
     <div className="studio-state-preview-meta"><span>الإطار {frame + 1} / {count}</span><span>{fps} FPS</span></div>
     <input aria-label="تحديد إطار المعاينة" type="range" min="0" max={count - 1} value={frame} onChange={(event) => setFrame(Number(event.target.value))} />
   </div>;
-}
-
-function appendExistingCombat(form, asset) {
-  const combat = asset.combat || {};
-  const projectile = combat.projectile || {};
-  const values = {
-    type: asset.type, id: asset.id, name: asset.name || asset.id,
-    rows: String(asset.rows || 1), columns: String(asset.columns || 1),
-    frameCount: String(asset.frameCount || ((asset.rows || 1) * (asset.columns || 1))),
-    replace: "true", removeProjectile: "false",
-    behavior: combat.mode || "",
-    energyCost: String(combat.energyCost ?? 60), hp: String(combat.hp ?? 150),
-    damage: String(combat.damage ?? 30), cooldownMs: String(combat.cooldownMs ?? 1800),
-    range: String(combat.range ?? 180), energyAmount: String(combat.energyAmount ?? 15),
-    energyIntervalMs: String(combat.energyIntervalMs ?? 12000),
-    projectileSpeed: String(combat.projectileSpeed ?? 280),
-    projectileCollisionRadius: String(combat.projectileCollisionRadius ?? 22),
-    projectileSizePercent: String(combat.projectileSizePercent ?? 100),
-    projectileHeight: String(combat.projectileHeight ?? 0),
-    projectileEffectColor: combat.projectileEffectColor || "#ffc247",
-    projectileRotation: String(combat.projectileRotation ?? 0),
-    projectileRotationMode: combat.projectileRotationMode || "auto",
-    projectileRotationOffset: String(combat.projectileRotationOffset ?? 0),
-    projectileRotationSmoothing: String(combat.projectileRotationSmoothing ?? 35),
-    projectileRotationKeyframes: JSON.stringify(combat.projectileRotationKeyframes || [{ progress: 0, angle: 0 }, { progress: 1, angle: 0 }]),
-    projectileTrajectoryType: combat.projectileTrajectoryType || "arc",
-    projectilePathPoints: JSON.stringify(combat.projectilePathPoints || null),
-    projectileCurveX: String(combat.projectileCurveX ?? 0),
-    projectileCurveY: String(combat.projectileCurveY ?? 110),
-    projectileLaunchOffsetX: String(combat.projectileLaunchOffsetX ?? 14),
-    projectileLaunchOffsetY: String(combat.projectileLaunchOffsetY ?? -30),
-    projectileTargetOffsetX: String(combat.projectileTargetOffsetX ?? 0),
-    projectileTargetOffsetY: String(combat.projectileTargetOffsetY ?? 0),
-    sizePercent: String(combat.sizePercent ?? 100), flipX: String(Boolean(asset.flipX)),
-    animationProfile: JSON.stringify(asset.animationProfile || null),
-    rigProfile: JSON.stringify(asset.rigProfile || null),
-    monsterProfile: JSON.stringify(asset.monsterProfile || {}),
-    projectileAssetId: projectile.managed ? projectile.id : "",
-    projectileFrameCount: String(projectile.frameCount || 1),
-    projectileRows: String(projectile.rows || 1),
-    projectileColumns: String(projectile.columns || 1)
-  };
-  Object.entries(values).forEach(([key, value]) => form.set(key, value));
 }
 
 export default function CharacterStateWorkbench({ asset, onSaved }) {
@@ -91,6 +58,8 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const effectCanvasRef = useRef(null);
   const effectPreviewRef = useRef(null);
   const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [imageSize, setImageSize] = useState(null);
   const [grid, setGrid] = useState({ rows: 3, columns: 3, frameCount: 9 });
   const [fps, setFps] = useState(10);
   const [loop, setLoop] = useState(true);
@@ -103,7 +72,6 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const [rotationKeyframes, setRotationKeyframes] = useState(asset.combat?.projectileRotationKeyframes || [{ progress: 0, angle: 0 }, { progress: 1, angle: 0 }]);
   const [rotationKeyProgress, setRotationKeyProgress] = useState(0.5);
   const [rotationKeyAngle, setRotationKeyAngle] = useState(0);
-  const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   const states = asset.stateAnimations || {};
   const selectedStateData = states[selectedState] || null;
   const selectedStateDefinition = CHARACTER_STATUS_STATES.find((state) => state.id === selectedState) || CHARACTER_STATUS_STATES[0];
@@ -113,9 +81,20 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
   const baseClipUrl = asset.previewUrl || asset.path;
   const availablePreviewEffects = useMemo(() => listEffects({ appliesTo: asset.type }), [asset.type]);
   const previewEffect = getEffect(previewEffectId);
+  const gridValid = isValidSpriteGrid(grid.rows, grid.columns, grid.frameCount);
+  const divisibilityWarning = imageSize ? getSpriteSheetDivisibilityWarning(imageSize.width, imageSize.height, grid.rows, grid.columns) : null;
   const effectTarget = file && previewUrl ? { path: previewUrl, rows: grid.rows, columns: grid.columns, frameCount: grid.frameCount, fps, loop, startFrame: 0 } : selectedStateData ? { ...selectedStateData, path: selectedStateData.previewUrl || selectedStateData.path, startFrame: 0 } : { path: baseClipUrl, rows: asset.rows || 1, columns: asset.columns || 1, frameCount: baseClipCount, fps: clip.fps || 8, loop: clip.loop !== false, startFrame: clip.startFrame || 0 };
 
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  // The object URL is created and revoked inside one effect so React StrictMode's double-invoke cannot revoke a live URL.
+  useEffect(() => {
+    if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the previous file preview URL when selection is removed
+      setPreviewUrl(""); return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   useEffect(() => {
     const canvas = effectCanvasRef.current;
     if (!canvas || !previewEffect || !effectTarget?.path) return;
@@ -187,16 +166,47 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
     };
   }, [previewEffect, effectTarget.path, effectTarget.rows, effectTarget.columns, effectTarget.frameCount, effectTarget.fps, effectTarget.loop, effectTarget.startFrame]);
 
+  // Read the chosen sheet's size once, then guess a grid for the CURRENT frame count (not a hard-coded 9).
   useEffect(() => {
     let active = true;
-    if (!file) return;
+    if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear dimensions associated with the previous sprite sheet
+      setImageSize(null); return;
+    }
     createImageBitmap(file).then((image) => {
-      const inferred = inferSpriteGrid(image.width, image.height, 9);
+      const size = { width: image.width, height: image.height };
       image.close();
-      if (active) setGrid({ ...inferred, frameCount: 9 });
+      if (!active) return;
+      setImageSize(size);
+      setGrid((current) => {
+        try { return { ...inferSpriteGrid(size.width, size.height, current.frameCount), frameCount: current.frameCount }; }
+        catch { return current; }
+      });
     }).catch(() => { if (active) setMessage("تعذر قراءة أبعاد صورة الحالة."); });
     return () => { active = false; };
   }, [file]);
+
+  // The three grid fields no longer fight each other:
+  // • frame count → re-guess rows/columns from the image shape
+  // • rows or columns → keep the frame count if the grid still fits it, otherwise fill the grid.
+  function changeFrameCount(value) {
+    const frameCount = Math.max(1, Math.min(STUDIO_UPLOAD_MAX_FRAMES, Math.round(Number(value) || 1)));
+    setGrid((current) => {
+      try {
+        const inferred = imageSize ? inferSpriteGrid(imageSize.width, imageSize.height, frameCount) : { rows: 1, columns: frameCount };
+        return { ...inferred, frameCount };
+      } catch { return { ...current, frameCount }; }
+    });
+  }
+  function changeGridSide(side, value) {
+    const next = Math.max(1, Math.min(STUDIO_UPLOAD_MAX_FRAMES, Math.round(Number(value) || 1)));
+    setGrid((current) => {
+      const candidate = { ...current, [side]: next };
+      if (isValidSpriteGrid(candidate.rows, candidate.columns, candidate.frameCount)) return candidate;
+      const filled = candidate.rows * candidate.columns;
+      return filled <= STUDIO_UPLOAD_MAX_FRAMES ? { ...candidate, frameCount: filled } : current;
+    });
+  }
 
   async function saveProjectileRotation() {
     if (asset.type !== "plant" || asset.combat?.mode !== "projectile") return;
@@ -221,7 +231,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
 
   async function saveStateAnimation() {
     if (!file) { setMessage("اختر Sprite Sheet لحالة الشخصية أولاً."); return; }
-    if (grid.rows * grid.columns !== grid.frameCount) { setMessage("تقسيم الإطارات غير متطابق."); return; }
+    if (!gridValid) { setMessage("الشبكة لا تتسع لعدد الإطارات، أو فيها صف فارغ بالكامل."); return; }
     setBusy(true); setMessage("");
     try {
       const form = new FormData();
@@ -252,6 +262,7 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
 
   return <section className="studio-detail-panel studio-character-workbench" data-testid="character-state-workbench">
     <div className="studio-workbench-heading"><div><small>CHARACTER ANIMATION LAB</small><h2>مختبر حركة وحالات الشخصية</h2></div><span>{asset.type === "monster" ? "مختبر الوحوش" : "مختبر النباتات"}</span></div>
+    {asset.type === "monster" && <section className="studio-state-stage" data-testid="monster-projectile-controls"><div className="studio-state-section-head"><h3>إضافة قذيفة الوحش والتحكم بها</h3><span>مكتبة القذائف والمؤثرات</span></div><p className="studio-detail-muted">ارفع صورة قذيفة مخصصة أو اختر قالباً جاهزاً، ثم اضبط نقطة الإطلاق والحجم واحفظ الربط والمؤثرات مع الوحش.</p><FxProjectileLibrary key={"monster-projectile-" + asset.id} asset={asset} onSaved={onSaved} /></section>}
     <p className="studio-detail-muted">اختبر إطارات الشخصية الأساسية أولاً، ثم جهّز Sprite Sheet منفصلاً لكل حالة وتأكّد من شكله وسرعته قبل اعتماد الأصل.</p>
     {asset.type === "plant" && asset.combat?.mode === "projectile" && <section className="studio-state-stage" data-testid="projectile-rotation-controls">
       <div className="studio-state-section-head"><h3>توجيه دوران القذيفة</h3><span>يُطبّق في Studio وPhaser</span></div>
@@ -304,15 +315,17 @@ export default function CharacterStateWorkbench({ asset, onSaved }) {
       </label>
       {file && <div className="studio-state-new-preview"><b>معاينة قبل الحفظ</b><FramePreview key={"new-" + selectedState + "-" + grid.rows + "-" + grid.columns + "-" + grid.frameCount} src={previewUrl} rows={grid.rows} columns={grid.columns} frameCount={grid.frameCount} fps={fps} loop={loop} label={"معاينة " + selectedStateDefinition.label} />
         <div className="studio-state-grid-controls">
-          <label>الصفوف<input type="number" min="1" max="24" value={grid.rows} onChange={(event) => setGrid((current) => { const rows = Math.max(1, Math.min(24, Number(event.target.value) || 1)); const frameCount = rows * current.columns; return frameCount <= 24 ? { ...current, rows, frameCount } : current; })} /></label>
-          <label>الأعمدة<input type="number" min="1" max="24" value={grid.columns} onChange={(event) => setGrid((current) => { const columns = Math.max(1, Math.min(24, Number(event.target.value) || 1)); const frameCount = current.rows * columns; return frameCount <= 24 ? { ...current, columns, frameCount } : current; })} /></label>
-          <label>عدد الإطارات<input type="number" min="1" max="24" value={grid.frameCount} onChange={(event) => setGrid((current) => { const frameCount = Math.max(1, Math.min(24, Number(event.target.value) || 1)); return { ...current, frameCount, columns: frameCount, rows: 1 }; })} /></label>
+          <label>الصفوف<input type="number" min="1" max={STUDIO_UPLOAD_MAX_FRAMES} value={grid.rows} onChange={(event) => changeGridSide("rows", event.target.value)} /></label>
+          <label>الأعمدة<input type="number" min="1" max={STUDIO_UPLOAD_MAX_FRAMES} value={grid.columns} onChange={(event) => changeGridSide("columns", event.target.value)} /></label>
+          <label>عدد الإطارات<input type="number" min="1" max={STUDIO_UPLOAD_MAX_FRAMES} value={grid.frameCount} onChange={(event) => changeFrameCount(event.target.value)} /></label>
           <label>سرعة الحركة<input type="number" min="1" max="30" value={fps} onChange={(event) => setFps(Math.max(1, Math.min(30, Number(event.target.value) || 1)))} /></label>
           <label className="studio-state-loop"><input type="checkbox" checked={loop} onChange={(event) => setLoop(event.target.checked)} /> تكرار مستمر</label>
         </div>
-        <small>التقسيم المكتشف: {grid.rows} صف × {grid.columns} أعمدة. يمكنك ضبط عدد الإطارات ثم معاينتها قبل الحفظ.</small>
+        <small>التقسيم الحالي: {grid.rows} صف × {grid.columns} أعمدة لعدد {grid.frameCount} إطار. يُسمح بخلايا فارغة في الصف الأخير فقط.</small>
+        {!gridValid && <small role="alert">الشبكة لا تتسع لعدد الإطارات أو فيها صف فارغ بالكامل.</small>}
+        {divisibilityWarning && <small role="alert">{divisibilityWarning}</small>}
       </div>}
-      <button type="button" className="studio-state-save" disabled={busy || !file} onClick={saveStateAnimation}>{busy ? "جارٍ الحفظ…" : "حفظ إطارات الحالة"}</button>
+      <button type="button" className="studio-state-save" disabled={busy || !file || !gridValid} onClick={saveStateAnimation}>{busy ? "جارٍ الحفظ…" : "حفظ إطارات الحالة"}</button>
       {message && <p className="studio-message" role="status" aria-live="polite">{message}</p>}
     </section>
   </section>;

@@ -1,0 +1,18 @@
+{
+  "id": "sunbud-guardian-01",
+  "rig": "plant_stem",
+  "parts": {
+    "stem": "sunbud-guardian-01-stem",
+    "head": "sunbud-guardian-01-flower-head",
+    "leaf_front": "sunbud-guardian-01-leaf-front",
+    "leaf_back": "sunbud-guardian-01-leaf-back"
+  },
+  "motion": {
+    "speedMul": 1,
+    "amp": 0.85
+  },
+  "stats": {
+    "hp": 180,
+    "speed": 0
+  }
+}

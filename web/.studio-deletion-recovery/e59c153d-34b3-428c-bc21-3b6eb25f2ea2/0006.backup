@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-02T18:24:19.323Z",
+  "assetCount": 114,
+  "totalBytes": 9938557,
+  "groups": {
+    "audio": {
+      "assetCount": 47,
+      "totalBytes": 370668
+    },
+    "backgrounds": {
+      "assetCount": 2,
+      "totalBytes": 131104
+    },
+    "characters/farmer": {
+      "assetCount": 10,
+      "totalBytes": 5918254
+    },
+    "items/currency": {
+      "assetCount": 2,
+      "totalBytes": 604713
+    },
+    "items/ui": {
+      "assetCount": 20,
+      "totalBytes": 2887182
+    },
+    "vfx-icons": {
+      "assetCount": 33,
+      "totalBytes": 26636
+    }
+  },
+  "exactDuplicates": [
+    {
+      "file": "characters/farmer/farmer-uproot.png",
+      "identicalTo": "characters/farmer/farmer-plant.png",
+      "bytes": 632940
+    }
+  ],
+  "largeFiles": [],
+  "spritesheets": [
+    {
+      "key": "farmer-attack",
+      "url": "/assets/characters/farmer/farmer-attack.png",
+      "bytes": 460124,
+      "frameConfig": {
+        "frameWidth": 180,
+        "frameHeight": 360
+      }
+    },
+    {
+      "key": "farmer-collect",
+      "url": "/assets/characters/farmer/farmer-collect.png",
+      "bytes": 598589,
+      "frameConfig": {
+        "frameWidth": 180,
+        "frameHeight": 360
+      }
+    },
+    {
+      "key": "farmer-death",
+      "url": "/assets/characters/farmer/farmer-death.png",
+      "bytes": 388574,
+      "frameConfig": {
+        "frameWidth": 152,
+        "frameHeight": 430
+      }
+    },
+    {
+      "key": "farmer-hit",
+      "url": "/assets/characters/farmer/farmer-hit.png",
+      "bytes": 475771,
+      "frameConfig": {
+        "frameWidth": 152,
+        "frameHeight": 430
+      }
+    },
+    {
+      "key": "farmer-idle",
+      "url": "/assets/characters/farmer/farmer-idle.png",
+      "bytes": 492063,
+      "frameConfig": {
+        "frameWidth": 540,
+        "frameHeight": 360
+      }
+    },
+    {
+      "key": "farmer-jump",
+      "url": "/assets/characters/farmer/farmer-jump.png",
+      "bytes": 602627,
+      "frameConfig": {
+        "frameWidth": 216,
+        "frameHeight": 720
+      }
+    },
+    {
+      "key": "farmer-plant",
+      "url": "/assets/characters/farmer/farmer-plant.png",
+      "bytes": 632940,
+      "frameConfig": {
+        "frameWidth": 360,
+        "frameHeight": 430
+      }
+    },
+    {
+      "key": "farmer-run",
+      "url": "/assets/characters/farmer/farmer-run.png",
+      "bytes": 702835,
+      "frameConfig": {
+        "frameWidth": 360,
+        "frameHeight": 430
+      }
+    },
+    {
+      "key": "farmer-uproot",
+      "url": "/assets/characters/farmer/farmer-uproot.png",
+      "bytes": 632940,
+      "frameConfig": {
+        "frameWidth": 360,
+        "frameHeight": 430
+      }
+    },
+    {
+      "key": "farmer-walk",
+      "url": "/assets/characters/farmer/farmer-walk.png",
+      "bytes": 931791,
+      "frameConfig": {
+        "frameWidth": 360,
+        "frameHeight": 430
+      }
+    },
+    {
+      "key": "gold-coin",
+      "url": "/assets/items/currency/gold-coin.png",
+      "bytes": 345442,
+      "frameConfig": {
+        "frameWidth": 170,
+        "frameHeight": 170
+      }
+    }
+  ]
+}

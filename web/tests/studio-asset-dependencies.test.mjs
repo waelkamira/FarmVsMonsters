@@ -5,12 +5,15 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { buildAssetDependencyReport, getAssetDependents } from "../game/studio/assetDependencies.mjs";
 import { getAssetReleasePaths } from "../game/studio/assetDeletion.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const routeSource = readFileSync(path.join(here, "../app/api/studio/assets/route.js"), "utf8");
 const detailsSource = readFileSync(path.join(here, "../app/studio/assets/[id]/page.js"), "utf8");
 const studioSource = readFileSync(path.join(here, "../app/studio/page.js"), "utf8");
 const battleSceneSource = readFileSync(path.join(here, "../game/scenes/BattleScene.js"), "utf8");
+const catalogRecordsSource = readFileSync(path.join(here, "../game/studio/catalogRecords.mjs"), "utf8");
+const sourceSyncScript = readFileSync(path.join(here, "../scripts/sync-studio-source-assets.mjs"), "utf8");
 
 
 test("explicit inline projectile remains an inline file even when its id matches a library projectile", () => {
@@ -161,6 +164,7 @@ test("plant projectile references resolve to a managed projectile asset and bloc
   assert.match(routeSource, /getAssetDependents/);
   assert.match(routeSource, /managed:true/);
   assert.match(routeSource, /managed:false/);
+  assert.match(catalogRecordsSource, /monsterProfile: asset\.monsterProfile, combat: asset\.combat/);
   assert.match(routeSource, /managed:old\.assets\.some/);
 });
 
@@ -181,10 +185,13 @@ test("rig part references are reported as dependencies and block source-part arc
   assert.equal(buildAssetDependencyReport(assets, "head-part").canArchive, false);
 });
 
-test("Studio asset API validates and publishes the rig profile with plant and monster catalogs", () => {
+test("Studio saves rig profiles and source sync exports referenced parts into game catalogs", () => {
   assert.match(routeSource, /createSkeletalRigProfile/);
   assert.match(routeSource, /form\.get\("rigProfile"\)/);
-  assert.match(routeSource, /rigProfile:asset\.rigProfile\|\|null/);
+  assert.match(routeSource, /\{animationProfile,rigProfile\}/);
+  assert.match(catalogRecordsSource, /rigProfile: asset\.rigProfile \|\| null/);
+  assert.match(catalogRecordsSource, /rigParts: rigPartsFor\(asset, relatedAssets\)/);
+  assert.match(sourceSyncScript, /createStudioCatalogRecord/);
 });
 
 test("release staging includes every referenced skeletal bitmap part", () => {
@@ -198,14 +205,14 @@ test("release staging includes every referenced skeletal bitmap part", () => {
   assert.ok(releasePaths.includes("/assets/parts/head.json"));
 });
 
-test("rejects archived rig part assets during Studio save and release", () => {
+test("rejects archived rig part assets during Studio save and source sync", () => {
   assert.match(routeSource, /partAsset\.status==="archived"/);
-  assert.match(routeSource, /part\.status==="archived"/);
+  assert.match(sourceSyncScript, /asset\.status === "archived"/);
 });
 
-test("Studio API validates skeletal part frame indices at save and release time", () => {
+test("Studio API validates skeletal part frame indices before saving", () => {
   assert.match(routeSource, /partFrameCount/);
-  assert.match(routeSource, /invalidRigFrame/);
+  assert.match(routeSource, /bone\.part\.frame>=partFrameCount/);
 });
 
 test("BattleScene loads rig bitmap parts and uses skeletal plant and monster renderers", () => {
@@ -223,10 +230,8 @@ test("BattleScene uses rig muzzle attachments and skeletal attack/hurt hitboxes 
   assert.match(battleSceneSource, /studioProjectileHitsMonster/);
   assert.match(battleSceneSource, /getStudioRigHitboxWorld/);
 });
-test("Studio asset form persists the visual rig profile", () => {
-  assert.match(studioSource, /import RigEditor from "\.\/RigEditor\.jsx"/);
-  assert.match(studioSource, /rigProfile:JSON\.stringify\(rigProfile\)/);
-  assert.match(studioSource, /<RigEditor profile=\{rigProfile\}/);
+test("Studio no longer exposes the Cutout Rig editor or submits rig profiles", () => {
+  assert.doesNotMatch(studioSource, /RigEditor|rigProfile:JSON\.stringify/);
 });
 test("testing catalogs include the referenced rig bitmap assets", () => {
   assert.match(routeSource, /serializeRigParts/);
@@ -236,17 +241,9 @@ test("testing catalogs include the referenced rig bitmap assets", () => {
 test("rigged projectile assets require the standard muzzle attachment", () => {
   assert.match(routeSource, /rigProfile\.attachments\.some\(item=>item\.id==="muzzle"\)/);
   assert.match(routeSource, /نقطة تثبيت باسم muzzle/);
-  assert.match(routeSource, /النبتة ذات الهيكل تحتاج نقطة تثبيت باسم muzzle/);
+  assert.match(routeSource, /الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle/);
 });
 
-test("Rig Editor supports canvas zoom/pan, direct attachment handles, presets, and FPS", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /function handleWheel/);
-  assert.match(editor, /تحريك مساحة العمل/);
-  assert.match(editor, /updateToolPosition/);
-  assert.match(editor, /applyPreset/);
-  assert.match(editor, /updateClip\("fps"/);
-});
 
 test("Studio API rejects empty skeletal rigs before saving", () => {
   assert.match(routeSource, /يجب ربط صورة واحدة على الأقل بأحد عظام الهيكل قبل الحفظ/);
@@ -274,11 +271,6 @@ test("Studio monster skeletal state priorities protect frozen and death states",
   assert.match(battleSceneSource, /wasAlreadyFrozen/);
   assert.match(battleSceneSource, /returnsToIdle = \["attack", "hit"\]\.includes\(action\)/);
 });
-test("Rig Editor snaps every edited keyframe to an integer clip frame", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /snapSkeletalKeyframeTime\(timeMs, targetClip\.fps, targetClip\.durationMs\)/);
-  assert.match(editor, /snapSkeletalKeyframeTime\(timeMs, target\.fps, target\.durationMs\)/);
-});
 
 test("Studio skeletal collision evaluates every authored hitbox using oriented rectangle SAT", () => {
   assert.match(battleSceneSource, /getStudioRigHitboxesWorld/);
@@ -287,22 +279,8 @@ test("Studio skeletal collision evaluates every authored hitbox using oriented r
   assert.match(battleSceneSource, /hurtboxes\.some/);
 });
 
-test("Rig Editor resets canvas transforms before applying viewport zoom and pan", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /context\.setTransform\(1, 0, 0, 1, 0, 0\);\s*context\.clearRect/);
-});
 
-test("Rig Editor blocks readiness when referenced bitmap parts are unavailable", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.match(editor, /missingPartIds/);
-  assert.match(editor, /availableParts\.some\(\(asset\) => asset\.id === item\.part\.assetId\)/);
-  assert.match(editor, /rigIsReady = validation\.valid && hasVisualPart && missingPartIds\.length === 0/);
-});
 
-test("Rig Editor resolves available part assets before readiness validation", () => {
-  const editor = readFileSync(path.join(here, "../app/studio/RigEditor.jsx"), "utf8");
-  assert.ok(editor.indexOf("const availableParts = useMemo") < editor.indexOf("const missingPartIds ="));
-});
 
 test("BattleScene delegates skeletal hitbox collision to shared tested geometry", () => {
   assert.match(battleSceneSource, /from "\.\.\/studio\/skeletalCollision\.mjs"/);
@@ -352,4 +330,29 @@ test("historical revisions keep their files and managed dependencies alive", () 
   ];
   const report = buildAssetDependencyReport(assets, "old-shot");
   assert.deepEqual(report.dependents.map((item) => item.assetId), ["owner"]);
+});
+
+
+test("monster combat projectile dependencies resolve only against the monster projectile library", () => {
+  const assets = [
+    { id: "cave-scout", type: "monster", path: "/assets/monsters/cave-scout.png", combat: { projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png", managed: true } } },
+    { id: "cave-shot", type: "monsterProjectile", name: "Cave Shot", path: "/assets/projectiles/monsters/cave-shot.png", status: "draft" },
+    { id: "plant-shot", type: "plantProjectile", path: "/assets/projectiles/plants/plant-shot.png" }
+  ];
+  const report = buildAssetDependencyReport(assets, "cave-shot");
+  assert.deepEqual(report.dependents.map((item) => item.assetId), ["cave-scout"]);
+  assert.equal(report.canArchive, false);
+  assert.equal(buildAssetDependencyReport(assets, "plant-shot").dependents.length, 0);
+});
+
+
+test("published monster catalog retains its complete combat profile for release review", () => {
+  const record = createStudioCatalogRecord({
+    id: "cave-scout", type: "monster", name: "Cave Scout", path: "/assets/monsters/cave-scout.png",
+    monsterProfile: { baseArchetype: "standard" },
+    combat: { mode: "projectile", hp: 220, damage: 35, projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png" } }
+  });
+  assert.equal(record.combat.mode, "projectile");
+  assert.equal(record.combat.hp, 220);
+  assert.equal(record.combat.projectile.id, "cave-shot");
 });

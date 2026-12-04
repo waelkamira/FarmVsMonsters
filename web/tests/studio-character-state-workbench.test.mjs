@@ -64,6 +64,9 @@ test("Studio exposes the workbench before effect assignment and persists status 
   assert.ok(details.indexOf("<InteractionWorkbench") < details.indexOf("<CharacterStateWorkbench"));
   assert.match(readFileSync(new URL("../app/studio/InteractionWorkbench.jsx", import.meta.url), "utf8"), /EffectPicker/);
   assert.match(workbench, /CHARACTER_STATUS_STATES/);
+  assert.match(workbench, /FxProjectileLibrary/);
+  assert.match(workbench, /monster-projectile-controls/);
+  assert.match(workbench, /asset\.type === "monster"/);
   assert.match(workbench, /FramePreview/);
   assert.match(workbench, /الصفوف/);
   assert.match(workbench, /الأعمدة/);
@@ -75,8 +78,10 @@ test("Studio exposes the workbench before effect assignment and persists status 
   assert.match(route, /createImmutableAssetPath\(config\.folder\+"\/states"/);
   assert.ok(route.includes('const stateTarget=path.join(process.cwd(),"public/assets",stateRelative);await mkdir(path.dirname(stateTarget),{recursive:true});await atomicWriteFile(stateTarget,stateAnimationBytes)'));
   assert.match(route, /stateAnimations/);
-  assert.match(route, /stateAnimations:asset\.stateAnimations\|\|\{\}/);
-  assert.match(route, /state frames/);
+  assert.match(route, /stateAnimations/);
+  const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
+  assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
+  assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
   assert.match(route, /addStatePreviewUrls/);
   assert.match(deletion, /stateAnimations/);
   assert.match(battle, /queueCharacterStateTextures/);
@@ -116,4 +121,149 @@ test("permanent deletion owns state sheets across all revisions and protects sha
   assert.deepEqual(assetOwnedPaths(asset).sort(), ["/assets/monsters/brute.png", "/assets/monsters/old.png", "/assets/monsters/states/burn.png", "/assets/monsters/states/freeze.png"].sort());
   assert.equal(assetPathStillUsed([{ id: "other", stateAnimations: { burn: { path: "/assets/monsters/states/burn.png" } } }], "/assets/monsters/states/burn.png"), true);
   assert.equal(assetPathStillUsed([], "/assets/monsters/states/freeze.png"), false);
+});
+
+test("expandable movement-state panel defines seven monster and four plant defaults and uses an array", () => {
+  const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const panelStyles = readFileSync(new URL("../app/studio/assets/[id]/animation-states.css", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
+  const deletion = readFileSync(new URL("../game/studio/assetDeletion.mjs", import.meta.url), "utf8");
+  assert.match(panel, /monster:\[\["walk","المشي"\],\["run","الركض"\],\["jump","القفز"\],\["idle","الخمول"\],\["attack","الهجوم"\],\["hit","الإصابة"\],\["death","الموت"\]\]/);
+  assert.match(panel, /plant:\[\["idle","الخمول"\],\["attack","الهجوم"\],\["hit","الإصابة"\],\["death","الموت"\]\]/);
+  assert.match(panel, /Array\.isArray\(asset\.animationStates\)/);
+  assert.match(panel, /إضافة حالة جديدة/);
+  assert.match(panel, /image\/png,image\/webp/);
+  assert.match(panelStyles, /\.studio-animation-state-row/);
+  assert.match(panelStyles, /@media\(max-width:760px\)/);
+  assert.match(panelStyles, /\.studio-animation-add/);
+  assert.match(route, /animationStates/);
+  assert.match(route, /createStudioAssetRevision/);
+  assert.match(panel, /عدد الإطارات/);
+  assert.match(panel, /Number\(state\.frameCount\)\|\|9/);
+  assert.match(route, /frameCount=Number\(item\?\.frameCount\?\?previous\?\.frameCount\?\?9\)/);
+  assert.match(deletion, /snapshot\?\.animationStates/);
+  const versions = readFileSync(new URL("../game/studio/assetVersions.mjs", import.meta.url), "utf8");
+  assert.match(versions, /animationStates: copyJson\(asset\.animationStates\)/);
+  assert.match(versions, /animationStates: copyJson\(target\.animationStates\)/);
+});
+
+
+test("asset animation panel previews movement sheets and explicitly saves per-character clip settings", () => {
+  const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../app/studio/assets/[id]/animation-states.css", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
+  const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(panel, /شاشة معاينة الحركات الأساسية/);
+  assert.match(panel, /AnimationPreview/);
+  assert.match(panel, /image\.naturalWidth\/columns/);
+  assert.match(panel, /image\.naturalHeight\/rows/);
+  assert.match(panel, /Math\.floor\(Number\(state\.frameCount\)\|\|rows\*columns\)/);
+  assert.match(panel, /ctx\.drawImage\(image,x,y,frameWidth,frameHeight,0,0,canvasWidth,canvasHeight\)/);
+  assert.match(panel, /async function updateFrameCount\(state,value\)/);
+  assert.match(panel, /inferExactSpriteGrid\(image\.naturalWidth,image\.naturalHeight,frameCount\)/);
+  assert.match(panel, /rows:Number\(s\.rows\)\|\|1,columns:Number\(s\.columns\)\|\|frameCount/);
+  assert.match(route, /rows=Number\(item\?\.rows\?\?previous\?\.rows\?\?1\)/);
+  assert.match(route, /rows\*columns!==frameCount/);
+  assert.match(panel, /canvas\.dataset\.sheetWidth/);
+  assert.match(panel, /معاينة حركة/);
+  assert.match(styles, /\.studio-animation-preview-canvas\{position:relative;display:flex/);
+  assert.match(panel, /حفظ إعدادات الحركات/);
+  assert.match(panel, /method:"PATCH"/);
+  assert.match(panel, /سرعة الحركة/);
+  assert.match(panel, /تكرار مستمر/);
+  assert.match(route, /export async function PATCH/);
+  assert.match(route, /fps/);
+  assert.match(route, /createStudioAssetRevision/);
+  assert.match(styles, /\.studio-animation-preview-stage/);
+  assert.match(styles, /\.studio-animation-state-list\{max-height:640px;overflow-y:auto/);
+  assert.match(battle, /Array\.isArray\(asset\?\.animationStates\)/);
+  assert.match(battle, /hasDeathAnimation/);
+});
+
+test("effect assignment browser has a searchable list constrained by a visible scrollbar", () => {
+  const picker = readFileSync(new URL("../app/studio/EffectPicker.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../app/studio/effects.css", import.meta.url), "utf8");
+  assert.match(picker, /بحث في التأثيرات/);
+  assert.match(picker, /fx-browser-scroll/);
+  assert.match(picker, /normalizedSearch/);
+  assert.match(styles, /\.fx-browser-scroll\{max-height:520px;overflow-y:auto/);
+  assert.match(styles, /::-webkit-scrollbar-thumb/);
+});
+
+
+test("Studio exposes the sprite-sheet uploader for both plants and monsters and keeps the selected asset category immutable on edit", () => {
+  const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+  assert.match(page, /\(type==="plant"\|\|type==="monster"\)&&<label className="studio-drop"/);
+  assert.match(page, /data-testid="studio-character-sprite-upload" data-asset-type=\{type\}/);
+  assert.match(page, /type==="monster"\?"اختر Sprite Sheet الوحش للرفع"/);
+  assert.match(page, /Object\.entries\(\{type,id:targetId/);
+  assert.match(route, /if\(existing&&existing\.type!==type\)return NextResponse\.json\(\{error:/);
+  assert.match(route, /id,type,name:String\(form\.get\("name"\)\|\|id\)/);
+});
+
+
+test("monster creation exposes the complete plant combat form but saves through a dedicated monster route and projectile namespace", () => {
+  const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  const assetRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+  const monsterRoute = readFileSync(new URL("../app/api/studio/monsters/route.js", import.meta.url), "utf8");
+  const dependencies = readFileSync(new URL("../game/studio/assetDependencies.mjs", import.meta.url), "utf8");
+  const readiness = readFileSync(new URL("../game/studio/assetReadiness.mjs", import.meta.url), "utf8");
+  assert.match(page, /data-testid="studio-combat-fields"/);
+  assert.match(page, /\(type==="plant"\|\|type==="monster"\).*studio-combat-settings/);
+  assert.match(page, /type==="monster"\?"\/api\/studio\/monsters":"\/api\/studio\/assets"/);
+  assert.match(page, /type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(page, /type==="monster"\?"تكلفة استدعاء الوحش":"تكلفة زراعة النبتة"/);
+  assert.match(assetRoute, /if\(type==="plant"\|\|type==="monster"\)/);
+  assert.match(assetRoute, /expectedProjectileType=type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(assetRoute, /createImmutableAssetPath\(type==="monster"\?"projectiles\/monsters":"projectiles\/plants"/);
+  assert.match(assetRoute, /\(type==="plant"\|\|type==="monster"\)\?\{combat:combatProfile\}/);
+  assert.match(monsterRoute, /expectedType: "monster"/);
+  assert.match(monsterRoute, /saveStudioAsset\(request/);
+  assert.match(dependencies, /expectedCombatProjectileType/);
+  assert.match(readiness, /type === "plant" \|\| type === "monster"/);
+  assert.match(readiness, /type === "monster" \? "monsterProjectile" : "plantProjectile"/);
+  assert.match(dependencies, /managedTarget\?\.type === \(asset\.type === "monster" \? "monsterProjectile" : "plantProjectile"\)/);
+});
+
+
+test("monster combat trajectory preview launches from the monster side toward plants", () => {
+  const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../app/studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  assert.match(page, /direction=\{type==="monster"\?"right-to-left":"left-to-right"\}/);
+  assert.match(page, /characterLabel=\{type==="monster"\?"الوحش":"النبتة"\}/);
+  assert.match(page, /<option value="standard">Standard · متوازن<\/option>/);
+  assert.match(editor, /direction==="right-to-left"\?735:105/);
+  assert.match(editor, /direction==="right-to-left"\?105:735/);
+  assert.match(editor, /characterLabel/);
+  assert.match(editor, /targetLabel/);
+});
+
+test("main Studio edit screen exposes plant and monster animation-state upload beside the character sprite", () => {
+  const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+  assert.match(page, /import CharacterAnimationStates from "\.\/CharacterAnimationStates\.jsx"/);
+  assert.match(page, /studio-main-animation-states/);
+  assert.match(page, /editingAsset&&\(type==="plant"\|\|type==="monster"\)/);
+  assert.match(page, /setEditingAsset\(current=>current\?\(\{\.\.\.current,\.\.\.updated\}\):current\)/);
+  assert.match(page, /setAssets\(current=>current\.map\(item=>item\.id===updated\.id/);
+});
+
+test("Studio uploads multiple named character states in one atomic character revision", () => {
+  const panel = readFileSync(new URL("../app/studio/CharacterAnimationStates.jsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/studio/character-states/route.js", import.meta.url), "utf8");
+  assert.match(panel, /multiple disabled=\{!!busy\}/);
+  assert.match(panel, /uploadBatch\(files\)/);
+  assert.match(panel, /batchStates/);
+  assert.match(panel, /form\.append\("file:"\+item\.state\.id/);
+  assert.match(panel, /frameCount=Math\.max\(1,Math\.min\(24,Number\(settings\.frameCount\)\|\|9\)\)/);
+  assert.match(panel, /Number\(state\.frameCount\)\|\|9/);
+  assert.match(route, /batchRaw=f\.get\("batchStates"\)/);
+  assert.match(route, /batch\.length>12/);
+  assert.match(route, /totalBytes>32\*1024\*1024/);
+  assert.match(route, /writeFiles:uploads\.map/);
+  assert.match(route, /createStudioAssetRevision/);
+  assert.match(route, /writeLocalRegistryAtomically/);
+  assert.match(route, /access\(target\)/);
+  assert.match(route, /if\(!existed\)written\.push\(target\)/);
+  assert.match(route, /previous revision references them/);
 });

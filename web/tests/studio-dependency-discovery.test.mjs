@@ -39,6 +39,7 @@ test("automatically discovers plant sheet, projectile, stable-ID code refs and p
   writeFileSync(path.join(root, "game/rules/plants.mjs"), 'export const supportedPlants = ["plant-alpha", "plant-alpha-legacy"];\n');
   const plan = await planDeletion("plant-alpha", { projectRoot: root, mode: "local-draft" });
   assert.equal(plan.discovery.mode, "local-draft");
+  assert.ok(!plan.unresolvedDependencies.some((entry) => entry.source === "game/vfx/effects/effectLibrary.mjs"));
   assert.ok(plan.entityIdsInDeletionClosure.includes("shot-alpha"));
   assert.ok(plan.codeReferences.some((reference) => reference.file === "game/rules/plants.mjs"));
   assert.ok(plan.codeReferences.some((reference) => reference.matchedValue === "plant-alpha-legacy"));
@@ -73,7 +74,8 @@ test("automatically reports the same plant in multiple stage rosters", async (t)
   });
   const plan = await planDeletion("stage-plant", { projectRoot: root });
   assert.deepEqual(plan.affectedStages.map((stage) => stage.stageId).sort(), ["one", "two"]);
-  assert.equal(plan.canDelete, false);
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
 });
 
 test("unparseable relevant source is recorded as unresolved rather than ignored", async (t) => {
@@ -122,4 +124,11 @@ test("short numeric asset IDs ignore unrelated numeric literals but retain expli
   const referenced = await planDeletion("01", { projectRoot: root });
   assert.ok(referenced.codeReferences.some((reference) => reference.file === "game/rules/unrelated.mjs"));
   assert.equal(referenced.canDelete, false);
+});
+
+test("effect library is loaded through a static module dependency during deletion discovery", async (t) => {
+  const { root } = fixture(t, { assets: [{ id: "effect-owner", type: "plant", status: "draft", path: "/assets/plants/effect-owner.png", effects: ["freeze"] }] });
+  const collected = await collectProjectDependencies("effect-owner", { projectRoot: root });
+  assert.ok(collected.assets.some((asset) => asset.id === "freeze"));
+  assert.equal(collected.discoveryUnresolved.some((entry) => entry.source === "game/vfx/effects/effectLibrary.mjs"), false);
 });

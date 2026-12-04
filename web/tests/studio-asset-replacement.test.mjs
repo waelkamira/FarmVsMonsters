@@ -57,5 +57,5 @@ test("Phaser uses first frame for multi-frame Studio assets and keeps one-frame 
   assert.match(battleScene, /studioMonster\.spriteSheet/);
   assert.match(battleScene, /studioMonster\.frameCount > 1/);
   assert.match(battleScene, /artwork\.setData\("studioPlantSprite", sheet\)/);
-  assert.match(battleScene, /if \(typeof sprite\.stop === "function"\) sprite\.stop\(\)/);
+  assert.match(battleScene, /typeof sprite\.stop === "function"|sprite\.anims\?\.stop/);
 });

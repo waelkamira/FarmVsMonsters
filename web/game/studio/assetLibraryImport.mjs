@@ -67,3 +67,59 @@ export function importManifestPlants(registry, manifest, catalog, now = new Date
   }
   return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(id)) };
 }
+
+/** Import missing manifest/catalog monsters without mutating existing records. */
+export function importManifestMonsters(registry, manifest, catalog, now = new Date().toISOString()) {
+  const next = { ...(registry || {}), version: registry?.version || 1, assets: [...(registry?.assets || [])] };
+  const known = new Set(next.assets.map((asset) => asset.id));
+  const deleted = deletedIdSet(next);
+  const catalogItems = Array.isArray(catalog?.monsters) ? catalog.monsters : [];
+  const catalogById = new Map(catalogItems.map((monster) => [monster.id, monster]));
+  const catalogByPath = new Map(catalogItems.filter((monster) => monster?.path).map((monster) => [monster.path, monster]));
+  const tombstones = Array.isArray(next.deletedAssetIds) ? next.deletedAssetIds : [];
+  const tombstonesByPath = new Map(tombstones.filter((entry) => typeof entry === "object" && entry?.path).map((entry) => [entry.path, entry]));
+  const candidates = new Map();
+
+  for (const source of [...manifestEntries(manifest), ...manifestEntries(catalog)]) {
+    if (source?.group !== "monsters" && !source?.path?.startsWith("/assets/monsters/")) continue;
+    const url = source.url || source.path;
+    if (typeof url !== "string" || !url.startsWith("/assets/monsters/")) continue;
+    const publishedRecord = catalogByPath.get(url);
+    const tombstone = tombstonesByPath.get(url);
+    const id = publishedRecord?.id || tombstone?.id || idFromUrl(url);
+    if (id && !candidates.has(id)) candidates.set(id, { ...source, url, publishedRecord, tombstoned: Boolean(tombstone) });
+  }
+
+  let imported = 0;
+  for (const [id, source] of candidates) {
+    if (known.has(id) || deleted.has(id) || source.tombstoned) continue;
+    const published = source.publishedRecord || catalogById.get(id);
+    const metadata = resolvePlantSpriteMetadata(source, published);
+    next.assets.push({
+      ...(published || {}),
+      ...source,
+      id,
+      type: "monster",
+      name: published?.name || id,
+      filename: path.basename(source.url),
+      path: source.url,
+      ...metadata,
+      status: published ? "published" : "draft",
+      createdAt: published?.publishedAt || now,
+      updatedAt: now
+    });
+    known.add(id);
+    imported += 1;
+  }
+  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(id)) };
+}
+
+export function importManifestAssets(registry, manifest, catalog, now) {
+  const plants = importManifestPlants(registry, manifest, catalog, now);
+  const monsters = importManifestMonsters(plants.registry, manifest, catalog, now);
+  return {
+    registry: monsters.registry,
+    imported: plants.imported + monsters.imported,
+    skippedDeleted: [...new Set([...plants.skippedDeleted, ...monsters.skippedDeleted])]
+  };
+}

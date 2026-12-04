@@ -4,6 +4,9 @@ import { auditStudioAssetRegistry, applyStudioAssetFileAudit } from "../game/stu
 import { createStudioPlantCombatProfile } from "../game/studio/plantProfiles.mjs";
 import { createStudioAnimationProfile } from "../game/studio/animationProfiles.mjs";
 import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
+import { createSingleImageMonsterProfile } from "../game/studio/singleImageMonsterProfile.mjs";
+import { createMonsterProductionConfig, computeMonsterConfigHash, createTestRecord, getRequiredMonsterTestScenarios } from "../game/studio/monsterLifecycle.mjs";
+import { normalizeMonsterBehavior } from "../game/studio/monsterEventRuntime.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -295,4 +298,69 @@ test("readiness rejects invalid projectile impact anchor coordinates", () => {
   const report = auditStudioAssetRegistry([invalid]);
   assert.equal(report.blocked, 1);
   assert.ok(report.assets[0].errors.some((message) => message.includes("نقطة وصول المقذوف")));
+});
+
+
+test("readiness validates a monster combat profile against its dedicated monster projectile asset", () => {
+  const monster = validMonster({
+    combat: createStudioPlantCombatProfile({
+      behavior: "projectile",
+      projectile: { id: "cave-shot", filename: "cave-shot.png", path: "/assets/projectiles/monsters/cave-shot.png", managed: true }
+    })
+  });
+  const projectile = validProjectile({
+    id: "cave-shot", name: "Cave Shot", type: "monsterProjectile",
+    path: "/assets/projectiles/monsters/cave-shot.png"
+  });
+  const report = auditStudioAssetRegistry([monster, projectile]);
+  assert.equal(report.blocked, 0);
+  assert.equal(report.ready, 2);
+});
+
+
+test("readiness accepts a projectile asset assigned directly to a monster attack", () => {
+  const projectile = {
+    id: "spit-orb", name: "Spit Orb", type: "monsterProjectile", status: "published",
+    path: "/assets/projectiles/monsters/spit-orb.png", rows: 1, columns: 1, frameCount: 1, spriteSheet: false
+  };
+  const behavior = normalizeMonsterBehavior({
+    attacks: [{
+      id: "spit", label: "Spit", kind: "projectile", enabled: true,
+      projectile: { assetId: projectile.id, path: projectile.path, key: "studio-monster-projectile-" + projectile.id }
+    }]
+  }).behavior;
+  const monster = validMonster({
+    singleImageProfile: createSingleImageMonsterProfile(),
+    monsterBehavior: behavior
+  });
+  const report = auditStudioAssetRegistry([monster, projectile]);
+  const audited = report.assets.find((asset) => asset.id === monster.id);
+  assert.equal(audited.errors.some((message) => message.includes("لم تُربط قذيفة")), false);
+});
+
+test("readiness accepts a passing monster test hash that includes FX anchors and facing settings", () => {
+  const behavior = normalizeMonsterBehavior({ attacks: [{ id: "primary", kind: "melee", enabled: true }] }).behavior;
+  const monster = validMonster({
+    status: "testing",
+    singleImageProfile: createSingleImageMonsterProfile(),
+    monsterBehavior: behavior,
+    effects: [],
+    effectAnchors: null,
+    projectileImpactAnchor: { x: 0.5, y: 0.5 },
+    flipX: true,
+    fxProfile: { version: 1, profile: { move: { enabled: true } } }
+  });
+  const config = createMonsterProductionConfig(monster);
+  const required = getRequiredMonsterTestScenarios(config);
+  const testRecord = createTestRecord({ config, results: Object.fromEntries(required.map((id) => [id, true])) });
+  monster.monsterProductionProfile = {
+    version: 3,
+    behavior,
+    configHash: computeMonsterConfigHash(config),
+    lifecycle: { version: 1, stage: "passed-test", testRecord }
+  };
+  const report = auditStudioAssetRegistry([monster]);
+  const audited = report.assets.find((entry) => entry.id === monster.id);
+  assert.equal(audited.errors.some((message) => message.includes("بصمة إعدادات الإنتاج قديمة")), false);
+  assert.equal(audited.errors.some((message) => message.includes("سجل الاختبار لا يطابق إعدادات الوحش الحالية")), false);
 });
