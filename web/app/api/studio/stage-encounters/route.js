@@ -180,9 +180,7 @@ export async function PATCH(req){
     return NextResponse.json({error:"Stage configuration references missing or archived assets.",invalidReferences,invalidPlantReferences,code:"INVALID_STAGE_REFERENCES"},{status:409});
    }
    const saved=await writeGithub(config,body.sha);
-   const verified=await readGithub(workingBranch());
-   if(saved.sha!==verified.sha)return NextResponse.json({error:"تغيرت إعدادات المرحلة أثناء التحقق من الحفظ. أعد تحميل الإعدادات قبل المتابعة.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
-   return NextResponse.json({success:true,published:false,config:verified.config,storage:"github",sha:verified.sha,sourceBranch:workingBranch(),syncStates:["Synced to Studio source branch","Pending production publication"],commitSha:saved.commitSha});
+   return NextResponse.json({success:true,published:false,config:saved.config,storage:"github",sha:saved.sha,sourceBranch:workingBranch(),syncStates:["Synced to Studio source branch","Pending production publication"],commitSha:saved.commitSha,commitInfoUnavailable:saved.commitInfoUnavailable===true});
   }catch(error){
    if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"The stage settings changed while saving. Reload them and try again.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
    console.error("[stage-encounters] Failed to synchronize stage settings.",error);

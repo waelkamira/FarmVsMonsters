@@ -268,6 +268,8 @@ test("stage config development storage ignores GitHub environment settings",()=>
  assert.match(api,/const driver=getStorageDriver\(\)/);
  assert.match(api,/if\(driver==="github"\)/);
  assert.match(api,/writeStageEncounterGitHub/);
+ assert.match(api,/config:saved\.config/);
+ assert.doesNotMatch(api,/const verified=await readGithub\(workingBranch\(\)\)/);
 });
 
 test("stage selection visibly marks locked plants instead of presenting every card as unlocked",()=>{
