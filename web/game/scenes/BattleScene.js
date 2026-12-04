@@ -218,9 +218,9 @@ export default class BattleScene extends Scene {
             clearStudioTexture(attachmentKey);
             this.load.image(attachmentKey, attachment.path);
           }
-          const fxProjectile = entry.fxProfile?.profile?.projectile;
+          const fxProjectile = hydratedEntry.fxProfile?.profile?.projectile;
           if (fxProjectile?.source === "custom" && typeof fxProjectile.custom === "string" && /^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(fxProjectile.custom)) {
-            const fxProjectileTextureKey = "studio-fx-projectile-" + variant + "-" + entry.id;
+            const fxProjectileTextureKey = "studio-fx-projectile-" + variant + "-" + hydratedEntry.id;
             clearStudioTexture(fxProjectileTextureKey);
             this.load.image(fxProjectileTextureKey, fxProjectile.custom);
           }
