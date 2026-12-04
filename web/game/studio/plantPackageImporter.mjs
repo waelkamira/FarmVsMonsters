@@ -38,6 +38,10 @@ export function validatePlantPackage({ manifest, definition, previewBytes, rig =
   delete combatInput.behavior;
   delete combatInput.projectileAssetId;
   delete combatInput.projectile;
+  if (packageProjectile) {
+    if (combatInput.statusEffectId == null || combatInput.statusEffectId === "") combatInput.statusEffectId = "electric";
+    if (combatInput.projectileEffectColor == null || combatInput.projectileEffectColor === "") combatInput.projectileEffectColor = "#9fe3ff";
+  }
   const previousCombat = existing?.combat || {};
   const combat = createStudioPlantCombatProfile({ ...previousCombat, ...combatInput, behavior, projectile });
   const animationProfile = createStudioAnimationProfile(definition.animationProfile || existing?.animationProfile || {}, frameCount);
