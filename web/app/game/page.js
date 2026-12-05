@@ -69,12 +69,7 @@ export default function GamePage() {
   const [stageAssetRecords, setStageAssetRecords] = useState([]);
   useEffect(() => {
     let active = true;
-    if (studioPlaytestRequested) {
-      setStageEncounter(null);
-      setStageAssetRecords([]);
-      setStageEncounterReady(true);
-      return () => { active = false; };
-    }
+    if (studioPlaytestRequested) return () => { active = false; };
     Promise.resolve().then(() => {
       if (active) setStageEncounterReady(false);
     });
