@@ -25,7 +25,8 @@ export function extractUniversalPackageFiles(files) {
     const knownPrefix = /^(?:assets\/|resources\/|components\/|data\/|animations\/|rigs\/|effects\/|audio\/)/.test(lower);
     if (!knownPrefix && name !== "preview.png") unknownFiles.push(name);
   }
-  return { manifest, files, fileNames: [...files.keys()], unknownFiles };
+  unknownFiles.sort();
+  return { manifest, files, fileNames: [...files.keys()].sort(), unknownFiles };
 }
 
 export function extractUniversalPackageZip(input) {
