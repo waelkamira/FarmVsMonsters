@@ -258,7 +258,7 @@ function AnimationAvailability({ asset, onSaved, readOnly }) {
     </ul> : <ul>{availability.some((state) => state.status !== "missing")
       ? availability.filter((state) => state.status !== "missing").map((state) => <li key={state.id}>{state.id}: {state.status === "available" ? "متاحة" : "تحتاج للمراجعة"}</li>)
       : <li>لا توجد حالات حركة مرفوعة لهذا الأصل.</li>}</ul>}
-    <CutoutAnimationReview key={asset.id} asset={asset} onSaved={onSaved} readOnly={readOnly} />
+    <CutoutAnimationReview key={`${asset.id}:${asset.revision || 1}`} asset={asset} onSaved={onSaved} readOnly={readOnly} />
     {asset.rigProfile && <div><p>مقاطع الـSkeletal Rig المؤلفة (منفصلة عن Sprite Sheets وCutout Rig):</p>
       <ul>{(asset.rigProfile.clips || []).length
         ? asset.rigProfile.clips.map((clip) => <li key={clip.id}>{clip.id} · {clip.durationMs}ms · {clip.fps} FPS</li>)
