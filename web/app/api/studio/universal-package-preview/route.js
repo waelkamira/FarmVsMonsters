@@ -76,8 +76,8 @@ export async function POST(request) {
     const memoryPaths = Object.fromEntries(workflow.writes.map((write) => [write.resource.id, "memory://" + write.resource.id]));
     const memoryAsset = {
       ...workflow.record,
-      path: previewDataUrl,
-      previewUrl: previewDataUrl,
+      path: "memory://" + previewResource.id,
+      previewUrl: "memory://" + previewResource.id,
       universalPackage: {
         ...workflow.record.universalPackage,
         resourcePaths: memoryPaths
