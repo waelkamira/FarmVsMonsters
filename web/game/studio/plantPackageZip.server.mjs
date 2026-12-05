@@ -72,7 +72,7 @@ export function validatePlantPackagePng(bytes, name, width, height) {
 
 export function extractPlantPackageFiles(output) {
   if (!(output instanceof Map)) throw new TypeError("Plant package files must be a Map.");
-  if (output.size > 16) throw new TypeError("Plant package contains too many files.");
+  if ((output.entryCount ?? output.size) > 16) throw new TypeError("Plant package contains too many entries.");
   if ([...REQUIRED].some((name) => !output.has(name))) throw new TypeError("الحزمة يجب أن تحتوي manifest.json وpreview.png وplant-def.json.");
   for (const name of output.keys()) {
     if (!REQUIRED.has(name) && !OPTIONAL.has(name)) throw new TypeError("ملف غير متوقع داخل الحزمة: " + name);
