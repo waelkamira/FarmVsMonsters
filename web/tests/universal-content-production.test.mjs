@@ -15,7 +15,7 @@ import { executeUniversalImportWorkflow } from "../game/studio/universalImportWo
 import { updateStudioAuthoringProfile } from "../game/studio/authoringProfiles.mjs";
 import { createStudioSession } from "../game/studio/signedSession.mjs";
 import { NextRequest } from "next/server.js";
-import { mkdtemp, rm, readFile, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from "node:fs/promises";
 import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
 import path from "node:path";
 import os from "node:os";
@@ -503,6 +503,57 @@ test("late registry write failure restores resources and registry after real res
   assert.equal(remainingRegistry.assets.length,1);
   assert.deepEqual(remainingRegistry.assets[0],existingAsset);
   await rm(tempRoot,{recursive:true,force:true});
+});
+
+test("universal package preview builds a temporary in-memory registry without writing registry or public assets", async () => {
+  const originalCwd = process.cwd();
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "fvm-universal-preview-"));
+  await mkdir(path.join(tempRoot, "game/data"), { recursive:true });
+  const registryPath = path.join(tempRoot, "game/data/studioAssetRegistry.json");
+  const originalRegistry = Buffer.from(JSON.stringify({ version:1, assets:[], deletedAssetIds:[] }, null, 2) + "\n");
+  await writeFile(registryPath, originalRegistry);
+  process.env.STUDIO_SESSION_SECRET = "universal-preview-secret";
+  process.env.NODE_ENV = "test";
+  process.chdir(tempRoot);
+  try {
+    const { POST: previewPOST } = await import("../app/api/studio/universal-package-preview/route.js");
+    const session = createStudioSession(process.env.STUDIO_SESSION_SECRET);
+    const cookie = "fvm_studio_session=" + session;
+    const png = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const previewManifest = {
+      ...JSON.parse(JSON.stringify(complexPackage)),
+      metadata:{...complexPackage.metadata,packageId:"memory-preview-tower",name:"Memory Preview Tower"},
+      assets:[{...complexPackage.assets[0],id:"memory-preview-tower",name:"Memory Preview Tower",previewResourceId:"tower-preview"}]
+    };
+    const zip = makeZip([
+      ["manifest.json",Buffer.from(JSON.stringify(previewManifest))],
+      ["preview.png",Buffer.from(png)],
+      ["resources/tower-bolt.png",Buffer.from(png)]
+    ]);
+    const form = new FormData();
+    form.set("packageZip",new Blob([zip],{type:"application/zip"}),"preview.zip");
+    const response = await previewPOST(new NextRequest("http://localhost/api/studio/universal-package-preview",{method:"POST",headers:{cookie},body:form}));
+    const data = await response.json();
+    assert.equal(response.status,200,JSON.stringify(data));
+    assert.equal(data.success,true);
+    assert.equal(data.previewOnly,true);
+    assert.equal(data.temporaryRegistry.storage,"memory");
+    assert.equal(data.temporaryRegistry.persistent,false);
+    assert.equal(data.temporaryRegistry.assets.length,1);
+    assert.equal(data.temporaryRegistry.assets[0].id,"memory-preview-tower");
+    assert.match(data.preview.dataUrl,/^data:image\/png;base64,/);
+    assert.ok(data.resources.some((resource)=>resource.id==="tower-bolt-image"&&resource.storage==="memory"));
+    assert.ok(Object.values(data.temporaryRegistry.assets[0].universalPackage.resourcePaths).every((value)=>value.startsWith("memory://")));
+    assert.equal(data.validation.valid,true);
+    assert.deepEqual(await readFile(registryPath),originalRegistry);
+    const publicAssets = await readdir(path.join(tempRoot,"public/assets")).catch((error)=>error.code==="ENOENT"?null:Promise.reject(error));
+    assert.equal(publicAssets,null);
+  } finally {
+    process.chdir(originalCwd);
+    delete process.env.STUDIO_SESSION_SECRET;
+    delete process.env.NODE_ENV;
+    await rm(tempRoot,{recursive:true,force:true});
+  }
 });
 
 test("real API import, Studio save, disk reload and runtime integration including route rollback", async () => {
