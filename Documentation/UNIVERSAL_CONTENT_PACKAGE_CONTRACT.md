@@ -52,6 +52,8 @@ This is the official versioned package contract for generated FarmVsMonsters con
     { "id": "machine-bolt-image", "path": "resources/machine-bolt.png", "type": "image", "required": true, "format": "png", "role": "projectile" }
   ],
   "dependencies": [],
+The `engineVersion` value is a concrete producer target version, checked against the supported Phaser compatibility range: `3.90.0` and later Phaser 3 minor/patch releases are accepted; Phaser versions below 3.90 or outside major version 3 are rejected. Legacy plant packages without engine metadata remain accepted; when a plant package declares engine metadata, both `engine: "phaser"` and a compatible `engineVersion` are required.
+
   "compatibility": {
     "engine": "phaser",
     "engineVersion": "3.90.0",
