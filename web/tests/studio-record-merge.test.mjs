@@ -187,7 +187,7 @@ test("field ownership metadata is retained in revision snapshots and restored ve
   const asset = {
     ...first.record,
     revision: 2,
-    versions: [snapshotStudioAsset(first.record)]
+    versions: [snapshotStudioAsset(first.record, 1)]
   };
   const snapshot = snapshotStudioAsset(asset, 2);
   assert.deepEqual(snapshot.fieldMeta, first.record.fieldMeta);
