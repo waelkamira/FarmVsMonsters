@@ -54,8 +54,11 @@ export default function GamePage() {
   const stageParam = new URLSearchParams(locationSearch).get("stage");
   const isStagePlaytest = stageParam !== null && Number.isInteger(Number(stageParam)) && Number(stageParam) >= 1;
   const studioPlaytestRequested = new URLSearchParams(locationSearch).get("studioPlaytest") === "1";
-  const studioMonsterTestId = new URLSearchParams(locationSearch).get("monsterId");
-  const isMonsterTestArena = Boolean(studioMonsterTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioMonsterTestId));
+  const studioTestParams = new URLSearchParams(locationSearch);
+  const studioTestId = studioTestParams.get("studioTestId") || studioTestParams.get("monsterId") || "";
+  const studioTestType = studioTestParams.get("studioTestType") || (studioTestParams.has("monsterId") ? "monster" : "");
+  const isStudioTestArena = Boolean(studioTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioTestId) && ["plant", "monster"].includes(studioTestType));
+  const isMonsterTestArena = isStudioTestArena && studioTestType === "monster";
   const [studioSession, setStudioSession] = useState({ checked: false, authenticated: false });
   const [stageEncounter, setStageEncounter] = useState(null);
   const [stageEncounterReady, setStageEncounterReady] = useState(false);
@@ -153,7 +156,7 @@ export default function GamePage() {
     });
   }, [stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
   const [battleStarted, setBattleStarted] = useState(false);
-  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isMonsterTestArena && authorizedStudioPlaytest);
+  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isStudioTestArena && authorizedStudioPlaytest);
   const [saveError, setSaveError] = useState(false);
 
 
