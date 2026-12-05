@@ -99,6 +99,9 @@ export async function POST(request) {
         const rawResolutions = String(form.get("conflictResolutions") || "");
         const expectedConflictFingerprint = String(form.get("expectedConflictFingerprint") || "");
         if (rawResolutions) {
+          if (rawResolutions.length > 64 * 1024) {
+            return NextResponse.json({ error: "Conflict resolution payload is too large.", code: "INVALID_CONFLICT_RESOLUTION" }, { status: 400 });
+          }
           try {
             conflictResolutions = JSON.parse(rawResolutions);
             if (!conflictResolutions || typeof conflictResolutions !== "object" || Array.isArray(conflictResolutions)) {
