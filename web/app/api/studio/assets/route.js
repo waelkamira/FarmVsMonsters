@@ -34,7 +34,6 @@ import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/stu
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
 import {importManifestAssets,importManifestPlants,importManifestMonsters} from "../../../../game/studio/assetLibraryImport.mjs";
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
-import {createHash} from "node:crypto";
 import {approveCutoutAnimationProfile} from "../../../../game/studio/cutoutAnimationReview.mjs";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import {withFileRollback,withFileTransaction} from "../../../../game/studio/fileTransaction.mjs";
