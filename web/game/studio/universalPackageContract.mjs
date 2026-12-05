@@ -48,12 +48,18 @@ function assertKnownFields(value, allowed, path) {
 function assertCapabilityConfig(config, type, path) {
   const allowed = CAPABILITY_CONFIG_FIELDS[type] || [];
   assertKnownFields(config, allowed, path);
-  if (Array.isArray(config.attachments)) {
+  if (Object.prototype.hasOwnProperty.call(config, "attachments")) {
+    if (!Array.isArray(config.attachments)) throw new TypeError(path + ".attachments must be an array.");
     config.attachments.forEach((attachment, index) => {
+      const attachmentPath = path + ".attachments[" + index + "]";
       if (!attachment || typeof attachment !== "object" || Array.isArray(attachment)) {
-        throw new TypeError(path + ".attachments[" + index + "] must be an object.");
+        throw new TypeError(attachmentPath + " must be an object.");
       }
-      assertKnownFields(attachment, ["id", "parentPartId", "x", "y"], path + ".attachments[" + index + "]");
+      assertKnownFields(attachment, ["id", "parentPartId", "x", "y"], attachmentPath);
+      if (attachment.id !== undefined && typeof attachment.id !== "string") throw new TypeError(attachmentPath + ".id must be a string.");
+      if (attachment.parentPartId !== undefined && typeof attachment.parentPartId !== "string") throw new TypeError(attachmentPath + ".parentPartId must be a string.");
+      if (attachment.x !== undefined && !Number.isFinite(attachment.x)) throw new TypeError(attachmentPath + ".x must be a finite number.");
+      if (attachment.y !== undefined && !Number.isFinite(attachment.y)) throw new TypeError(attachmentPath + ".y must be a finite number.");
     });
   }
 }
