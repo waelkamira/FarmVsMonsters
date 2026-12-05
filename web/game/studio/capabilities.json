@@ -173,6 +173,56 @@
       "key": "sum"
     },
     {
+      "id": "cutout.easing.in",
+      "key": "in",
+      "domain": "cutout.easing",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_EASING_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.easing.inout",
+      "key": "inout",
+      "domain": "cutout.easing",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_EASING_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.easing.linear",
+      "key": "linear",
+      "domain": "cutout.easing",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_EASING_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.easing.out",
+      "key": "out",
+      "domain": "cutout.easing",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_EASING_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.easing.stepped",
+      "key": "stepped",
+      "domain": "cutout.easing",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_EASING_FUNCTIONS"
+      }
+    },
+    {
       "id": "cutout.rig-part.helical-cone",
       "domain": "cutout.rig-part",
       "status": "declared",
