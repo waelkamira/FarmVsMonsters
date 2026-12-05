@@ -290,7 +290,7 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
       report.correctable_errors.push(message);
     }
     report.errors.push({
-      code: error.code || (error.code === "UNKNOWN_CAPABILITY" ? "UNKNOWN_CAPABILITY" : "INVALID_PACKAGE"),
+      code: error.code || "INVALID_PACKAGE",
       path: error.path || null,
       category,
       message
