@@ -1181,3 +1181,8 @@ The game remains authored in a fixed 1120×680 landscape coordinate space. CI ca
 - Removed the full-screen green fallback wash behind the battlefield fallback artwork; retained the existing battlefield image and all stage lighting, weather, particles, and combat effects.
 - Added regression coverage for the frame-free plant cards and the absence of the green fallback wash.
 - GitHub Actions validation is required; no local browser gameplay verification is claimed.
+
+## 2026-12-05 — One-shot character animation final-frame hold
+- Completed non-looping Studio state animations now remain on their final frame instead of restarting on repeated state updates.
+- New attack events explicitly restart one-shot plant attacks, monster attacks, and bite cycles; ordinary per-frame state polling does not restart them.
+- Added a pure playback decision helper and regression tests for final-frame hold, explicit event restart, state changes, and stopped looping clips.
