@@ -1838,41 +1838,66 @@ export default class BattleScene extends Scene {
     return true;
   }
 
+  playStudioTestPlantState(plant, state) {
+    if (!plant?.view?.active || !plant?.studioPlant) return false;
+    const pvzRig = plant.view.getData?.("studioPvzRig");
+    const pvzAnimation = plant.studioPlant.pvzRigProfile?.animations?.[state];
+    if (pvzRig && pvzAnimation) {
+      pvzRig.setDefinition(pvzAnimation);
+      pvzRig.play(1);
+      return true;
+    }
+    const skeletalRig = plant.view.getData?.("studioSkeletalRig");
+    const skeletalClip = state === "idle" ? resolveSkeletalIdleClip(skeletalRig?.profile) : { id: state };
+    if (skeletalRig?.profile?.clips?.some((clip) => clip.id === skeletalClip?.id)) {
+      return this.playStudioSkeletalRig(skeletalRig, skeletalClip.id);
+    }
+    return this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", state, { restart: true });
+  }
+
   handleStudioPlantTestCommand(command) {
     if (this.studioTestType !== "plant" || !this.studioTestPlant) return false;
     let plant = this.studioTestPlant;
     if (command === "spawn") return this.createStudioTestPlant();
     if (!plant.alive || !plant.view?.active) return false;
     if (command === "idle") {
-      const played = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle", { restart: true });
+      const played = this.playStudioTestPlantState(plant, "idle");
       this.recordStudioTestEvent("idle", "plant", { played });
       return played;
     }
     if (command === "attack") {
-      const pvzRig = plant.view.getData?.("studioPvzRig");
-      const pvzAttack = plant.studioPlant.pvzRigProfile?.animations?.attack;
-      const skeletalRig = plant.view.getData?.("studioSkeletalRig");
-      let played = false;
-      if (pvzRig && pvzAttack) {
-        pvzRig.setDefinition(pvzAttack);
-        pvzRig.play(1);
-        played = true;
-      } else if (skeletalRig?.profile?.clips?.some((clip) => clip.id === "attack")) {
-        played = this.playStudioSkeletalRig(skeletalRig, "attack");
-      } else {
-        played = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true });
-      }
+      const played = this.playStudioTestPlantState(plant, "attack");
       if (played) this.recordStudioTestEvent("attack", "plant", { played });
       return Boolean(played);
     }
     if (command === "hit") {
-      this.applyPlantHitStop(plant);
-      this.recordStudioTestEvent("hit", "plant");
+      const played = this.playStudioTestPlantState(plant, "hit");
+      if (!played) this.applyPlantHitStop(plant);
+      this.recordStudioTestEvent("hit", "plant", { played: Boolean(played) });
       return true;
     }
     if (command === "death") {
-      this.destroyPlant(plant);
+      const skeletalRig = plant.view.getData?.("studioSkeletalRig");
+      const pvzRig = plant.view.getData?.("studioPvzRig");
+      const hasSkeletalDeath = skeletalRig?.profile?.clips?.some((clip) => clip.id === "death");
+      const hasPvzDeath = Boolean(pvzRig && plant.studioPlant.pvzRigProfile?.animations?.death);
+      if (hasSkeletalDeath || hasPvzDeath) {
+        plant.alive = false;
+        const finishDeath = () => {
+          if (plant.view?.active) plant.view.destroy();
+          if (plant.energyCounter?.active) plant.energyCounter.destroy();
+        };
+        if (hasSkeletalDeath) this.playStudioSkeletalRig(skeletalRig, "death", finishDeath);
+        else {
+          const definition = plant.studioPlant.pvzRigProfile.animations.death;
+          pvzRig.setDefinition(definition);
+          pvzRig.play(1);
+          const durationMs = Math.max(450, Math.min(6000, 1000 / Math.max(0.1, Number(definition.freq) || 1)));
+          this.time.delayedCall(durationMs, finishDeath);
+        }
+      } else this.destroyPlant(plant);
       this.recordStudioTestEvent("death", "plant");
+      return true;
       return true;
     }
     return false;
