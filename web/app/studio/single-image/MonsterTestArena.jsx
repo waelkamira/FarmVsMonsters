@@ -23,7 +23,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const completed=required.filter(id=>observed[id]===true).length;
  const prepared=asset?.status==="testing"&&stage==="ready-to-test";
  const passed=stage==="passed-test"||stage==="ready-to-publish"||stage==="published";
- const iframeUrl="/game?studioPlaytest=1&monsterId="+encodeURIComponent(asset?.id||"")+"&testFrame="+frameKey+"&configHash="+encodeURIComponent(configHash)+"&testSession="+encodeURIComponent(sessionId);
+ const iframeUrl="/game?studioPlaytest=1&studioTestId="+encodeURIComponent(asset?.id||"")+"&studioTestType=monster&testFrame="+frameKey+"&configHash="+encodeURIComponent(configHash)+"&testSession="+encodeURIComponent(sessionId);
 
  useEffect(()=>{
   const listener=event=>{
