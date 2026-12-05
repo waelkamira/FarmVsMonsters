@@ -22,6 +22,9 @@ test("generic Studio test panel sends only the five supported state commands and
   assert.match(panel, /event\.origin !== window\.location\.origin/);
   assert.match(panel, /event\.source !== iframeRef\.current\?\.contentWindow/);
   assert.match(panel, /slice\(-40\)/);
+  assert.doesNotMatch(panel, /fetch\(/);
+  const authoring = await read("../app/fx-studio/TypeSpecificAuthoring.jsx");
+  assert.match(authoring, /<StudioContentTestPanel key=/);
 });
 
 test("BattleScene validates generic test identity, source, origin, asset and session before commands", async () => {
