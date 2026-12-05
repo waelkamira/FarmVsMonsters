@@ -39,15 +39,12 @@ function inspectSchema(node, root, location = "$", visited = new Set()) {
     assert.notEqual(node.additionalProperties, true, location + " must not allow arbitrary additional properties.");
   }
   for (const [key, value] of Object.entries(node)) {
-    if (key === "properties" || key === "patternProperties" || key === "$defs") {
-      for (const [name, child] of Object.entries(value || {})) inspectSchema(child, root, location + "." + key + "." + name, visited);
-    } else if (key === "additionalProperties" && value && typeof value === "object") {
-      inspectSchema(value, root, location + ".additionalProperties", visited);
-    } else if (key === "items" && value && typeof value === "object") {
-      inspectSchema(value, root, location + ".items", visited);
-    } else if (["oneOf", "anyOf", "allOf", "not", "if", "then", "else"].includes(key)) {
-      if (Array.isArray(value)) value.forEach((child, index) => inspectSchema(child, root, location + "." + key + "[" + index + "]", visited));
-      else inspectSchema(value, root, location + "." + key, visited);
+    if (Array.isArray(value)) {
+      value.forEach((child, index) => {
+        if (child && typeof child === "object") inspectSchema(child, root, location + "." + key + "[" + index + "]", visited);
+      });
+    } else if (value && typeof value === "object") {
+      inspectSchema(value, root, location + "." + key, visited);
     }
   }
 }
