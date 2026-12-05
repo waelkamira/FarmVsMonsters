@@ -54,7 +54,9 @@ test("stage seed selection respects only enabled plants for a configured stage",
  assert.match(selection,/entry\.enabled !== false/);
  assert.match(selection,/new URLSearchParams\(window\.location\.search\)\.get\("stage"\)/);
  assert.match(selection,/stages\?\.\[String\(activeStage\)\]/);
- assert.match(selection,/router\.push\("\/game\?stage=" \+ stageNumber \+ \(studioPlaytest \? "&studioPlaytest=1" : ""\)\)/);
+ assert.match(selection,/if \(studioPlaytest\) \{\s*const selectedIds = selectedPlants\.map/);
+ assert.match(selection,/router\.push\("\/game\?stage=" \+ stageNumber \+ "&studioPlaytest=1&studioStageSelection="/);
+ assert.match(selection,/const saved = isStudioPlaytest \? null : JSON\.parse/);
  assert.match(selection,/setStagePlantsConfigured\(useStageRoster\)/);
  assert.match(selection,/farmVsMonsters\.selectedPlants\.stage\.\" \+ activeStage/);
  assert.match(selection,/window\.localStorage\.setItem\("farmVsMonsters\.selectedPlants\.stage\." \+ stageNumber, savedSelection\)/);
