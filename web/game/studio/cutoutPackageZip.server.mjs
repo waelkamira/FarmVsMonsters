@@ -3,7 +3,7 @@ import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 const REQUIRED = new Set(["manifest.json", "preview.png", "monster-def.json", "pvz-rig.json", "pvz-effects.json"]);
 
 export function extractCutoutPackageZip(input) {
-  const output = readSafeZipEntries(input, { maxEntries: 32, rootMode: "single" });
+  const output = readSafeZipEntries(input, { maxEntries: 32, rootMode: "single", allowedFiles: REQUIRED });
   if (output.size !== REQUIRED.size || [...REQUIRED].some((name) => !output.has(name))) {
     throw new TypeError("Package is missing one or more required files.");
   }
