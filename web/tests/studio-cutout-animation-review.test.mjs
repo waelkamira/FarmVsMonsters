@@ -16,7 +16,7 @@ test("pending clips are exposed only in the authenticated Studio preview mode", 
     readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"),
     readFile(new URL("../app/fx-studio/CutoutAnimationReview.jsx", import.meta.url), "utf8")
   ]);
-  assert.ok(battleScene.includes('this.isStudioCutoutReview = this.isStudioPlaytest && new URLSearchParams(window.location.search).get("cutoutReview") === "1";'));
+  assert.ok(battleScene.includes('this.isStudioCutoutReview = this.isStudioPlaytest && this.studioTestType === "monster" && studioTestParams.get("cutoutReview") === "1";'));
   assert.ok(battleScene.includes("this.isStudioCutoutReview && Array.isArray(profile.availableAnimations)"));
   assert.ok(battleScene.includes('command.startsWith("cutout-animation:")'));
   assert.ok(battleScene.includes("monster.studioCutoutReviewAnimationId = animationId"));
