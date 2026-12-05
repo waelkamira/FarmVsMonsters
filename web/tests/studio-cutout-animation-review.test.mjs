@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PATCH } from "../app/api/studio/assets/route.js";
-import { createStudioSession, STUDIO_SESSION_COOKIE } from "../game/studio/signedSession.mjs";
+import { createStudioSession } from "../game/studio/signedSession.mjs";
 import { validateCutoutCharacterPackage } from "../game/studio/cutoutPackageImporter.mjs";
 import { restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
 
@@ -65,7 +65,7 @@ test("Cutout animation approval requires a preview confirmation, checks revision
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), "fvm-cutout-review-"));
   const secret = "cutout-review-test-secret-with-enough-entropy";
   const session = createStudioSession(secret);
-  const cookie = `${STUDIO_SESSION_COOKIE}=${session}`;
+  const cookie = `fvm_studio_session=${session}`;
   try {
     process.env.NODE_ENV = "test";
     process.env.STUDIO_SESSION_SECRET = secret;
