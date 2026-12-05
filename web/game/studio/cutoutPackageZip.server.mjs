@@ -1,11 +1,6 @@
 import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 
-const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
-const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 const REQUIRED = new Set(["manifest.json", "preview.png", "monster-def.json", "pvz-rig.json", "pvz-effects.json"]);
-
-function readU16(bytes, offset) { return bytes.readUInt16LE(offset); }
-function readU32(bytes, offset) { return bytes.readUInt32LE(offset); }
 
 export function extractCutoutPackageZip(input) {
   const output = readSafeZipEntries(input, { maxEntries: 32, rootMode: "single" });
