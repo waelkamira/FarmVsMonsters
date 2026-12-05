@@ -54,5 +54,8 @@ jobs:
       - name: Verify generated capability registry
         run: npm run capabilities:check
 
+      - name: Verify package schemas and examples
+        run: npm run package:schema:check
+
       - name: Full unit test suite
         run: npm test
