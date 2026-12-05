@@ -397,10 +397,14 @@ export default class BattleScene extends Scene {
     }
     if (this.studioMonsterTestId && typeof window !== "undefined") {
       this.handleMonsterTestCommand = (event) => {
-        if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command" || event.data?.assetId !== this.studioMonsterTestId || event.data?.sessionId !== this.studioMonsterTestSessionId) return;
+        const genericCommand = event.data?.type === "farm-studio-test-command" && event.data?.entityType === "monster";
+        const legacyCommand = event.data?.type === "farm-monster-test-command";
+        if (event.source !== window.parent || event.origin !== window.location.origin || (!genericCommand && !legacyCommand) ||
+            event.data?.assetId !== this.studioMonsterTestId || event.data?.sessionId !== this.studioMonsterTestSessionId) return;
         const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
         if (!monster) return;
-        const command = event.data.command;
+        let command = event.data.command;
+        if (genericCommand && command === "hit") command = "hurt";
         if (this.isStudioCutoutReview && typeof command === "string" && command.startsWith("cutout-animation:")) {
           const animationId = command.slice("cutout-animation:".length);
           const definition = monster.studioCutoutAnimations?.[animationId];
@@ -456,7 +460,12 @@ export default class BattleScene extends Scene {
           monster.testArenaRunRequested = false; monster.testArenaSuppressAttacks = true;
           monster.lastMonsterMovementState = null;
         };
-        if (command === "idle") { resetMovementTestPosition(); monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
+        if (genericCommand && command === "spawn") {
+          resetMovementTestPosition();
+          this.emitMonsterEvent(monster, "spawn");
+          this.recordStudioTestEvent("spawn", "monster");
+        }
+        else if (command === "idle") { resetMovementTestPosition(); monster.speed = 0; this.emitMonsterEvent(monster, "idle"); }
         else if (command === "walk") { resetMovementTestPosition(); monster.speed = walkSpeed; this.emitMonsterEvent(monster, "walk"); }
         else if (command === "run") { resetMovementTestPosition(); monster.speed = runSpeed; monster.testArenaRunRequested = true; monster.eventMotion = { state: "run", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "run"); }
         else if (command === "jump" && isSingleImageMonsterJumpEnabled(monster.studioMonster?.singleImageProfile)) { resetMovementTestPosition(); monster.jumpCooldown = 0; monster.speed = baseSpeed; monster.jumpCooldown = 0; monster.testArenaJumpRequested = true; monster.eventMotion = { state: "jump", until: (Number(this.time?.now) || 0) + 1200 }; this.emitMonsterEvent(monster, "jump"); }
@@ -479,7 +488,7 @@ export default class BattleScene extends Scene {
           monster.isEating = false; monster.attackCooldown = 0; monster.speed = baseSpeed;
         }
         else if (command === "land") { monster.eventMotion = null; monster.isJumping = false; this.emitMonsterEvent(monster, "land"); this.recordStudioMonsterTestScenario(monster, "land"); }
-        else if (command === "hurt") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08))); }
+        else if (command === "hurt") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08))); if (genericCommand) this.recordStudioTestEvent("hit", "monster"); }
         else if (command === "hurt-heavy") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.3))); }
         else if (command === "explosion") { resetMovementTestPosition(); monster.singleImageStatus = "explosion"; monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + 700; this.emitMonsterEvent(monster, "explosion"); }
         else if (command === "death") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, monster.hp + 1)); }
