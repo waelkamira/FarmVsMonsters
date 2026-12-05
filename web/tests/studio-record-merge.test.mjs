@@ -61,7 +61,7 @@ async function importPackage({ manifest, existingAsset = null, writes = null }) 
       existingAssets: registry.assets,
       registry,
       projectRoot: root,
-      registryPath: null,
+      registryPath: path.join(root, "registry.json"),
       writeResource: async () => { if (writes) writes.resources += 1; },
       writeRegistry: async () => { if (writes) writes.registry += 1; }
     });
