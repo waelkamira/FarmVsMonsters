@@ -76,6 +76,9 @@ function preparePreview(payload) {
   }
 
   const asset = replaceResourcePaths(payload.asset, replacements);
+  if (Array.isArray(payload.asset.universalPackage?.manifest?.resources)) {
+    asset.universalPackage.manifest.resources = payload.asset.universalPackage.manifest.resources;
+  }
   const primaryId = asset.universalPackage?.manifest?.assets?.[0]?.previewResourceId;
   const primary = resourcesById.get(primaryId) || [...resourcesById.values()].find((resource) => /^image\//i.test(resource.dataUrl?.slice(5, resource.dataUrl.indexOf(";")) || ""));
   if (!primary) throw new Error("Standalone preview package has no primary image resource.");
@@ -136,10 +139,10 @@ function destroy() {
 }
 
 function load(payload) {
-  destroy();
-  const prepared = preparePreview(payload);
   const sessionId = String(payload.sessionId || new URLSearchParams(window.location.search).get("previewSession") || "");
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(sessionId)) throw new Error("Standalone preview session ID is invalid.");
+  destroy();
+  const prepared = preparePreview(payload);
   installRequestMap(prepared.urlMap);
   window.__FVM_STANDALONE_PREVIEW__ = {
     version: 1,
@@ -185,7 +188,7 @@ window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== window.location.origin) return;
   const data = event.data;
   if (!data || data.type !== "fvm-standalone-preview-load" || !data.payload) return;
-  if (expectedSession && data.sessionId !== expectedSession) return;
+  if (!expectedSession || data.sessionId !== expectedSession) return;
   try {
     load({ ...data.payload, sessionId: data.sessionId });
   } catch (error) {
