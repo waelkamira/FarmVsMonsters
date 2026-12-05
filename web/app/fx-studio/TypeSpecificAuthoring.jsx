@@ -9,6 +9,7 @@ import "../studio/single-image/single-image.css";
 import { MONSTER_STATUS_EFFECT_DEFINITIONS, createMonsterStatusEffectProfile } from "../../game/studio/monsterStatusEffects.mjs";
 import { getMonsterAnimationAvailability } from "../../game/studio/authoringProfiles.mjs";
 import CutoutAnimationReview from "./CutoutAnimationReview.jsx";
+import StudioContentTestPanel from "./StudioContentTestPanel.jsx";
 import { getUniversalAuthoringSchema } from "../../game/studio/universalComponentRegistry.mjs";
 import "./unified-authoring.css";
 
@@ -388,6 +389,9 @@ export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefres
   if (!asset) return null;
   return <div className="fx-unified-authoring" key={asset.id}>
     <ImageInspector asset={asset} />
+    {["plant", "monster"].includes(asset.type) && (
+      <StudioContentTestPanel key={`${asset.id}:${asset.revision || 1}`} asset={asset} />
+    )}
     {getUniversalAuthoringSchema(asset).length > 0 && (
       <UniversalComponentEditor asset={asset} onSaved={onSaved} readOnly={readOnly} />
     )}
