@@ -58,7 +58,7 @@ export function buildCapabilities() {
       policy: { ...PHASER_COMPATIBILITY_POLICY }
     }
   ];
-  capabilities.sort((a, b) => a.id.localeCompare(b.id));
+  capabilities.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const ids = new Set();
   for (const capability of capabilities) {
     if (ids.has(capability.id)) throw new Error("Duplicate capability id: " + capability.id);
