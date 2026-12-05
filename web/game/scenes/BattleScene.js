@@ -16,6 +16,7 @@ import { RIG as PVZCutoutRig } from "../studio/pvzRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
 import { resolveCharacterAnimationState, resolveCharacterMovementState } from "../studio/characterAnimationStateRuntime.mjs";
+import { shouldPlayCharacterAnimation } from "../studio/characterAnimationPlayback.mjs";
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
@@ -3389,7 +3390,7 @@ export default class BattleScene extends Scene {
         const attackSprite = attackArtwork?.getData?.("studioPlantSpriteSheet") === true ? attackArtwork : null;
         const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
         const hasStateAttack = attackSprite
-          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack")
+          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioAttacking })
           : false;
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
@@ -3490,7 +3491,7 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
-      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack");
+      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioThrowing });
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
       const spriteSheet = sprite?.getData?.("studioPlantSpriteSheet") === true;
@@ -4771,7 +4772,7 @@ export default class BattleScene extends Scene {
     this.playMonsterLandSound();
   }
 
-  playStudioAnimationState(view, asset, kind, requestedState) {
+  playStudioAnimationState(view, asset, kind, requestedState, options = {}) {
     if (!view?.active || !asset?.stateAnimationTextureKeys) return false;
     const sprite = view.list?.find((child) =>
       child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
@@ -4828,9 +4829,16 @@ export default class BattleScene extends Scene {
     if (!textureKey || !this.textures.exists(textureKey)) return false;
 
     if (this.anims.exists(animationKey)) {
-      const completedHitHold = resolvedState === "hit" && requestedState !== "hit" && now < hitUntil && currentAnimationKey === animationKey && !currentPlaying;
-      const completedJumpHold = resolvedState === "jump" && requestedState === "jump" && currentState === "jump" && currentAnimationKey === animationKey && !currentPlaying;
-      if (currentAnimationKey !== animationKey || (!currentPlaying && !completedHitHold && !completedJumpHold)) {
+      const forceRestart = options?.restart === true && resolvedState === requestedState;
+      if (shouldPlayCharacterAnimation({
+        currentState,
+        resolvedState,
+        currentAnimationKey,
+        animationKey,
+        currentPlaying,
+        currentLoop,
+        forceRestart
+      })) {
         sprite.play(animationKey);
       }
     } else {
@@ -5091,7 +5099,7 @@ export default class BattleScene extends Scene {
           if (monster.attackCooldown <= 0 && statusModifiers.attackMultiplier > 0) {
             const baseDamage = Math.max(1, Number(monster.plantDamage) || Number(monster.combatProfile?.damage) || 10);
             const damage = Math.max(1, Math.round(baseDamage * this.incomingMonsterDamageMultiplier(charmedTarget)));
-            this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack");
+            this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack", { restart: true });
             this.playMonster01Animation(monster, "monster-01-bite");
             this.emitMonsterEvent(monster, "attack", { target: charmedTarget, damage });
             charmedTarget.hp = applyHitPointsDamage(charmedTarget.hp, damage).hp;
@@ -5246,6 +5254,7 @@ export default class BattleScene extends Scene {
         });
         monster.attackCooldown = bite.cooldownMs;
         if (bite.shouldAttack) {
+          this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack", { restart: true });
           const biteDamage = Math.max(0, Math.round(monster.plantDamage * (Number.isFinite(Number(activeMeleeAttack?.damageMultiplier)) ? Number(activeMeleeAttack.damageMultiplier) : 1)));
           this.recordCombatEvent("monster_bite", {
             monsterId: monster.combatId, plantCol: blocker.col, plantRow: blocker.row,
@@ -6008,7 +6017,7 @@ export default class BattleScene extends Scene {
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
       if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
-      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
+      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit", { restart: true });
       if (attackedByPlant) {
         const incoming=[...new Set([...this.effectIdsForPlantType(plantType), ...(Array.isArray(additionalEffectIds)?additionalEffectIds:[])])];
         const statusEffectIds = incoming.filter((effectId) =>
@@ -6156,7 +6165,7 @@ export default class BattleScene extends Scene {
 
   applyPlantHitStop(plant, durationMs = 80) {
     if (!plant?.alive || !plant.view?.active) return;
-    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "hit");
+    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "hit", { restart: true });
     if (plant.hitStopTimer) {
       plant.hitStopTimer.remove(false);
       plant.hitStopTimer = null;

@@ -9,9 +9,11 @@ test("battle runtime loads, registers, and plays Studio movement-state sheets", 
   assert.match(battle, /Array\.isArray\(entry\.animationStates\)/);
   assert.match(battle, /Array\.isArray\(asset\.animationStates\)/);
   assert.match(battle, /playStudioAnimationState\(plant\.view, studioPlant, "plant", "idle"\)/);
-  assert.match(battle, /playStudioAnimationState\(plant\.view, plant\.studioPlant, "plant", "attack"\)/);
+  assert.match(battle, /playStudioAnimationState\(plant\.view, plant\.studioPlant, "plant", "attack", \{ restart: !plant\.studioAttacking \}\)/);
+  assert.match(battle, /playStudioAnimationState\(plant\.view, plant\.studioPlant, "plant", "attack", \{ restart: !plant\.studioThrowing \}\)/);
   assert.match(battle, /playStudioAnimationState\(monster\.view, asset, "monster", movementState\)/);
-  assert.match(battle, /playStudioAnimationState\(monster\.view, monster\.studioMonster, "monster", "hit"\)/);
+  assert.match(battle, /playStudioAnimationState\(monster\.view, monster\.studioMonster, "monster", "hit", \{ restart: true \}\)/);
+  assert.match(battle, /shouldPlayCharacterAnimation\(/);
   assert.match(battle, /playStudioAnimationState\(monster\.view, monster\.studioMonster, "monster", "death"\)/);
   assert.match(battle, /hasOneShotStudioDeath/);
   assert.match(battle, /deathSprite\.once\("animationcomplete", finishDeath\)/);
