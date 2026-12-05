@@ -419,10 +419,21 @@ test("late registry write failure restores resources and registry after real res
     id:"synthetic-mechanical-tower",
     type:"monster",
     name:"Existing Mechanical Tower",
+    path:"/assets/monsters/existing.png",
     revision:3,
     status:"draft",
     combat:{mode:"melee",hp:150,damage:30},
-    universalPackage:{preserve:"existing-settings"}
+    universalPackage:{preserve:"existing-settings"},
+    fieldMeta:{
+      version:1,
+      owners:{type:"producer",name:"shared",path:"shared",universalPackage:"shared",combat:"studio"},
+      producerBaseline:{
+        type:"monster",
+        name:"Existing Mechanical Tower",
+        path:"/assets/monsters/existing.png",
+        universalPackage:{preserve:"existing-settings"}
+      }
+    }
   };
   const originalRegistryBytes = Buffer.from(JSON.stringify({
     version:1,
@@ -479,7 +490,7 @@ test("late registry write failure restores resources and registry after real res
   });
 
   assert.equal(failed.ok,false);
-  assert.equal(failed.rolledBack,true);
+  assert.equal(failed.rolledBack,true, JSON.stringify(failed));
   assert.equal(failed.error,"late registry write failure");
   assert.deepEqual(await readFile(registryPath), originalRegistryBytes);
   assert.deepEqual(await readFile(previewTarget), originalPreviewBytes);

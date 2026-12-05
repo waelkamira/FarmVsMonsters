@@ -132,6 +132,20 @@ The producer-facing contracts are published as JSON Schema Draft 2020-12:
 
 The schemas close object fields and are checked against runtime component, capability, and stage vocabularies in CI. Run `npm run package:schema:check` from `web/` to verify schema drift and the valid/invalid examples. Runtime validation remains authoritative for cross-references, actual resource bytes, compatibility, and verified capability support.
 
+## Studio field ownership and safe reimport
+
+Imported records carry `fieldMeta.version = 1`. It records the owner of producer fields, Studio-authored fields, and shared paths such as `universalPackage.manifest.components`. It also stores `producerBaseline`, the last producer values accepted by Studio.
+
+When a package is reimported, Studio performs a three-way merge using the previous producer baseline, the current registry record, and the incoming package:
+- If Studio has not changed a value since the baseline, the incoming producer value is applied.
+- If the producer has not changed a value since the baseline, the current Studio value is preserved.
+- Independent changes to separate object properties are merged recursively.
+- Arrays are treated as atomic values. If both sides changed the same array, the import is blocked rather than guessing how to combine it.
+
+Studio-owned fields such as combat settings, animation profiles, FX profiles, and effect anchors are retained. Asset type and external identity are producer-owned; display name, preview/resource paths, frame layout, and the universal package manifest are shared because both the producer and Studio can edit them. Universal component data is shared because Studio authoring can edit it.
+
+A same-field conflict returns HTTP 409 with code `STUDIO_WRITE_CONFLICT` and structured `conflicts[].field` paths. The importer performs no resource writes and does not save a new registry record when conflicts remain. Existing records without `fieldMeta` are handled conservatively: changed values that cannot be compared to a known producer baseline are conflicts, not permission to overwrite Studio data. Conflict-resolution UI is a later task; until then the safe behavior is to keep the current record unchanged.
+
 ## Runtime capability status
 
 The following capability types are wired to existing trusted BattleScene adapters:

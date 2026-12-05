@@ -111,7 +111,8 @@ export async function POST(request) {
           return NextResponse.json({
             error: workflow.error || "Universal package validation failed.",
             code: workflow.code,
-            validation: workflow.validation
+            validation: workflow.validation,
+            conflicts: workflow.conflicts || []
           }, { status: workflow.code === "ASSET_EXISTS" || workflow.code === "ASSET_TYPE_CONFLICT" || workflow.code === "STUDIO_WRITE_CONFLICT" ? 409 : 422 });
         }
         return NextResponse.json({

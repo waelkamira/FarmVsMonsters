@@ -43,7 +43,8 @@ export function snapshotStudioAsset(asset, versionNumber) {
     effects: copyJson(asset.effects),
     effectAnchors: copyJson(asset.effectAnchors),
     projectileImpactAnchor: copyJson(asset.projectileImpactAnchor),
-    dependencies: copyJson(asset.dependencies)
+    dependencies: copyJson(asset.dependencies),
+    fieldMeta: copyJson(asset.fieldMeta)
   };
 }
 
@@ -86,6 +87,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     effectAnchors: copyJson(target.effectAnchors !== undefined ? target.effectAnchors : asset.effectAnchors),
     projectileImpactAnchor: copyJson(target.projectileImpactAnchor !== undefined ? target.projectileImpactAnchor : asset.projectileImpactAnchor),
     dependencies: copyJson(target.dependencies),
+    fieldMeta: copyJson(target.fieldMeta !== undefined ? target.fieldMeta : asset.fieldMeta),
     revision: currentRevision + 1,
     versions: [...versions, currentSnapshot],
     status: "draft",
