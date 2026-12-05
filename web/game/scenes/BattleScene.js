@@ -1231,42 +1231,54 @@ export default class BattleScene extends Scene {
       });
     }
     let selectedTypes = [];
-    try {
-      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
-      const stageAllowedTypes = this.stagePlantRosterConfigured
-        ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
-        : null;
-      const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
-        stageAllowedTypes
-          ? stageAllowedTypes.has(type)
-          : this.isStudioPlaytest || unlocked.has(type)
-      ));
-      const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
-      const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
-      const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
-      const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
-      if (this.stagePlantRosterConfigured) {
-        // A Studio stage roster is the source of truth for playtest availability,
-        // not campaign unlock progress or the built-in starter loadout.
-        const requestedLoadout = savedPlantTypes || [...availableTypes];
-        selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
+    if (this.isStudioPlaytest) {
+      const availableTypes = new Set(plantOptions.map((plant) => plant.type));
+      if (this.studioTestType === "plant") {
+        const target = this.studioPlantsByType?.[canonicalPlantId(this.studioTestId)];
+        const targetType = target?.runtimeType || (target ? canonicalPlantId(target.id) : "");
+        selectedTypes = targetType && availableTypes.has(targetType) ? [targetType] : [];
+      } else if (this.studioTestType === "monster") {
+        selectedTypes = [];
+      } else if (this.stagePlantRosterConfigured) {
+        selectedTypes = [...new Set(this.stagePlantEntries
+          .filter((entry) => entry.unlocked !== false)
+          .map((entry) => canonicalPlantId(entry.id))
+          .filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
       } else {
-        // Apply the campaign six-packet limit and starter ordering as usual.
-        const testingTypes = (this.studioPlants || [])
-          .filter((plant) => plant.testOnly)
-          .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
-          .filter((type) => availableTypes.has(type));
-        const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
-          .filter((type) => availableTypes.has(type));
-        selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
+        selectedTypes = plantOptions
+          .filter((plant) => plant.studioPlant?.testOnly)
+          .map((plant) => plant.type)
+          .slice(0, MAX_SEED_PACKETS);
       }
-    } catch {
-      // Storage failures keep the configured stage roster playable when possible.
-      selectedTypes = this.stagePlantRosterConfigured
-        ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)).slice(0, MAX_SEED_PACKETS)
-        : this.isStudioPlaytest
-          ? plantOptions.map((plant) => plant.type).slice(0, MAX_SEED_PACKETS)
-          : [];
+    } else {
+      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
+            const stageAllowedTypes = this.stagePlantRosterConfigured
+              ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
+              : null;
+            const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
+              stageAllowedTypes
+                ? stageAllowedTypes.has(type)
+                : this.isStudioPlaytest || unlocked.has(type)
+            ));
+            const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
+            const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
+            const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
+            const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
+            if (this.stagePlantRosterConfigured) {
+              // A Studio stage roster is the source of truth for playtest availability,
+              // not campaign unlock progress or the built-in starter loadout.
+              const requestedLoadout = savedPlantTypes || [...availableTypes];
+              selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
+            } else {
+              // Apply the campaign six-packet limit and starter ordering as usual.
+              const testingTypes = (this.studioPlants || [])
+                .filter((plant) => plant.testOnly)
+                .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
+                .filter((type) => availableTypes.has(type));
+              const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
+                .filter((type) => availableTypes.has(type));
+              selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
+            }
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
@@ -1650,6 +1662,7 @@ export default class BattleScene extends Scene {
   }
 
   saveAudioPreference(key, value) {
+    if (this.isStudioPlaytest) return;
     try {
       window.localStorage.setItem("farmVsMonsters.audio." + key, String(value));
     } catch (error) {
