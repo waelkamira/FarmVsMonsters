@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const STATE_LABELS = {
   idle: "Idle",
@@ -12,15 +12,10 @@ const STATE_LABELS = {
   spawn: "Spawn"
 };
 
-function createSessionId() {
-  if (typeof window !== "undefined" && window.crypto?.randomUUID) return window.crypto.randomUUID();
-  return `review-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
 export default function CutoutAnimationReview({ asset, onSaved, readOnly = false }) {
   const iframeRef = useRef(null);
-  const [sessionId, setSessionId] = useState(() => createSessionId());
   const [frameKey, setFrameKey] = useState(0);
+  const sessionId = `${useId()}-${frameKey}`;
   const [monsterReady, setMonsterReady] = useState(false);
   const [previewed, setPreviewed] = useState({});
   const [confirmed, setConfirmed] = useState({});
@@ -69,7 +64,6 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
     setConfirmed({});
     setSelectedAnimation("");
     setMessage("");
-    setSessionId(createSessionId());
     setFrameKey((value) => value + 1);
   }
 
