@@ -329,6 +329,7 @@ export default class BattleScene extends Scene {
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
     this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    this.isStudioCutoutReview = this.isStudioPlaytest && new URLSearchParams(window.location.search).get("cutoutReview") === "1";
     const requestedMonsterTestId = new URLSearchParams(window.location.search).get("monsterId") || "";
     this.studioMonsterTestId = this.isStudioPlaytest && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedMonsterTestId) ? requestedMonsterTestId : "";
     this.studioMonsterTestSessionId = this.studioMonsterTestId ? new URLSearchParams(window.location.search).get("testSession") || "" : "";
@@ -384,6 +385,28 @@ export default class BattleScene extends Scene {
         const monster = this.monsters.find((item) => item.alive && item.studioMonster?.id === this.studioMonsterTestId);
         if (!monster) return;
         const command = event.data.command;
+        if (this.isStudioCutoutReview && typeof command === "string" && command.startsWith("cutout-animation:")) {
+          const animationId = command.slice("cutout-animation:".length);
+          const definition = monster.studioCutoutAnimations?.[animationId];
+          if (!definition || !monster.studioCutoutRig) return;
+          resetMovementTestPosition();
+          monster.speed = 0;
+          monster.isEating = false;
+          monster.isEatingIce = false;
+          monster.isJumping = false;
+          monster.eventMotion = null;
+          monster.testArenaSuppressAttacks = true;
+          monster.studioCutoutReviewAnimationId = animationId;
+          monster.studioCutoutRig.setDefinition(definition);
+          monster.studioCutoutRig.play(1);
+          window.parent.postMessage({
+            type: "farm-monster-cutout-animation-previewed",
+            assetId: this.studioMonsterTestId,
+            sessionId: this.studioMonsterTestSessionId,
+            animationId
+          }, window.location.origin);
+          return;
+        }
         if (command !== "run") monster.testArenaRunRequested = false;
         const baseSpeed = Math.max(1, Number(monster.combatProfile?.maxSpeed) || Number(monster.speed) || 30);
         const runThreshold = Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
@@ -4370,6 +4393,7 @@ export default class BattleScene extends Scene {
   }
 
   playMonster01Animation(monster, key, force = false) {
+    if (this.isStudioCutoutReview && monster?.studioCutoutReviewAnimationId && monster.studioCutoutRig) return true;
     if(monster?.studioMonster?.singleImageProfile?.enabled)return false;
     if (monster?.studioMonster?.cutoutRigProfile && monster.studioCutoutRig) {
       const rig = monster.studioCutoutRig;
@@ -4612,7 +4636,9 @@ export default class BattleScene extends Scene {
         const context = cropped.getContext('2d');
         if (!context) throw new Error('Unable to create cutout source canvas.');
         context.drawImage(image, source.offsetX, source.offsetY, source.width, source.height, 0, 0, source.width, source.height);
-        const reviewedAnimations = Array.isArray(profile.reviewedAnimations) ? profile.reviewedAnimations : ["walk"];
+        const reviewedAnimations = this.isStudioCutoutReview && Array.isArray(profile.availableAnimations)
+          ? profile.availableAnimations
+          : Array.isArray(profile.reviewedAnimations) ? profile.reviewedAnimations : ["walk"];
         studioCutoutAnimations = Object.create(null);
         for (const animationId of reviewedAnimations) {
           if (profile.rig.animations?.[animationId]) {
