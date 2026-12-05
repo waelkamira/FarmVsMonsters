@@ -9,6 +9,7 @@ import path from "node:path";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const COOKIE = "fvm_studio_session";
+const MAX_STANDALONE_RESPONSE_BYTES = 4 * 1024 * 1024;
 const registryPath = () => path.join(process.cwd(), "game/data/studioAssetRegistry.json");
 const authorized = (request) => verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "", request.cookies.get(COOKIE)?.value || "");
 const MIME_TYPES = Object.freeze({
@@ -16,7 +17,12 @@ const MIME_TYPES = Object.freeze({
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   webp: "image/webp",
-  gif: "image/gif"
+  gif: "image/gif",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  m4a: "audio/mp4",
+  json: "application/json"
 });
 
 function json(body, status = 200) {
@@ -29,6 +35,7 @@ export async function POST(request) {
   try { form = await request.formData(); }
   catch { return json({ error: "تعذر قراءة ملف الحزمة." }, 400); }
 
+  const includeRuntime = new URL(request.url).searchParams.get("includeRuntime") === "1";
   const upload = form.get("packageZip");
   if (!upload || typeof upload.arrayBuffer !== "function" || !upload.size) {
     return json({ error: "اختر ملف ZIP للحزمة." }, 400);
@@ -90,6 +97,10 @@ export async function POST(request) {
       assets: [memoryAsset]
     });
     const capabilities = resolveUniversalCapabilities(memoryAsset);
+    const runtimeBytes = workflow.writes.reduce((total, write) => total + write.bytes.length, 0);
+    if (includeRuntime && runtimeBytes > 3 * 1024 * 1024) {
+      return json({ error: "Runtime preview resources exceed the 3 MB standalone response limit.", code: "PREVIEW_RUNTIME_TOO_LARGE" }, 413);
+    }
     const resources = workflow.writes.map((write) => ({
       id: write.resource.id,
       type: write.resource.type,
@@ -98,25 +109,45 @@ export async function POST(request) {
       required: Boolean(write.resource.required),
       size: write.bytes.length,
       sha256: write.sha256,
-      storage: write.resource.id === previewResource.id ? "memory-bytes" : "memory-metadata",
-      previewDataAvailable: write.resource.id === previewResource.id
+      storage: includeRuntime || write.resource.id === previewResource.id ? "memory-bytes" : "memory-metadata",
+      previewDataAvailable: includeRuntime || write.resource.id === previewResource.id
     }));
+    const runtimeResources = includeRuntime ? workflow.writes.map((write) => {
+      const format = String(write.resource.format || write.resource.path.split(".").pop()).toLowerCase();
+      const runtimeMime = MIME_TYPES[format];
+      if (!runtimeMime) throw new TypeError("Unsupported standalone resource format: " + format);
+      return {
+        id: write.resource.id,
+        type: write.resource.type,
+        path: write.resource.path,
+        format,
+        mime: runtimeMime,
+        size: write.bytes.length,
+        sha256: write.sha256,
+        dataUrl: "data:" + runtimeMime + ";base64," + Buffer.from(write.bytes).toString("base64")
+      };
+    }) : undefined;
 
-    return json({
+    const responseBody = {
       success: true,
       previewOnly: true,
       temporaryRegistry,
       preview: {
         resourceId: previewResource.id,
         format,
-        dataUrl: previewDataUrl
+        ...(!includeRuntime ? { dataUrl: previewDataUrl } : {})
       },
       resources,
+      ...(includeRuntime ? { runtimeResources, runtimeBytes } : {}),
       unknownFiles: extracted.unknownFiles,
       validation: workflow.validation,
       capabilities,
       message: "Preview ready in temporary memory only. Nothing was imported, published, or written to registry/public assets."
-    });
+    };
+    if (includeRuntime && Buffer.byteLength(JSON.stringify(responseBody)) > MAX_STANDALONE_RESPONSE_BYTES) {
+      return json({ error: "Standalone preview response exceeds the 4 MB serverless response budget.", code: "PREVIEW_RUNTIME_RESPONSE_TOO_LARGE" }, 413);
+    }
+    return json(responseBody);
   } catch (error) {
     const message = error?.message || "Universal package preview failed.";
     const security = /unsafe|traversal|nul|absolute|script|javascript|executable/i.test(message);
