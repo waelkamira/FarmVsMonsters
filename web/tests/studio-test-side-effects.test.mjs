@@ -19,7 +19,10 @@ test("BattleScene test mode bypasses player loadout reads and disables audio pre
   assert.ok(loadout.indexOf("if (this.isStudioPlaytest)") < loadout.indexOf("window.localStorage.getItem"));
   assert.match(battle, /saveAudioPreference\(key, value\) \{\s*if \(this\.isStudioPlaytest\) return;/);
   assert.match(battle, /window\.localStorage\.setItem\("farmVsMonsters\.audio\." \+ key/);
+  assert.doesNotMatch(battle, /fetch\s*\(/);
   assert.doesNotMatch(battle, /unlockNextStage\(|unlockPlantReward\(/);
+  const audioWriter = battle.slice(battle.indexOf("saveAudioPreference(key, value)"), battle.indexOf("readAudioVolume", battle.indexOf("saveAudioPreference(key, value)")));
+  assert.ok(audioWriter.indexOf("if (this.isStudioPlaytest) return;") < audioWriter.indexOf("window.localStorage.setItem"));
 });
 
 test("the generic Studio test arena uses only the authenticated read-only game route", async () => {
