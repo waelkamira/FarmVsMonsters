@@ -11,6 +11,21 @@ import { restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
 
+test("pending clips are exposed only in the authenticated Studio preview mode", async () => {
+  const [battleScene, reviewUI] = await Promise.all([
+    readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"),
+    readFile(new URL("../app/fx-studio/CutoutAnimationReview.jsx", import.meta.url), "utf8")
+  ]);
+  assert.ok(battleScene.includes('this.isStudioCutoutReview = this.isStudioPlaytest && new URLSearchParams(window.location.search).get("cutoutReview") === "1";'));
+  assert.ok(battleScene.includes("this.isStudioCutoutReview && Array.isArray(profile.availableAnimations)"));
+  assert.ok(battleScene.includes('command.startsWith("cutout-animation:")'));
+  assert.ok(battleScene.includes("monster.studioCutoutReviewAnimationId = animationId"));
+  assert.ok(battleScene.includes('type: "farm-monster-cutout-animation-previewed"'));
+  assert.ok(reviewUI.includes('cutoutReview: "1"'));
+  assert.ok(reviewUI.includes("previewConfirmed: true"));
+  assert.ok(reviewUI.includes("!previewed[animationId] || !confirmed[animationId] || readOnly"));
+});
+
 test("Cutout animation approval requires a preview confirmation, checks revision, and records an auditable snapshot", async () => {
   const [manifest, definition, baseRig, effects] = await Promise.all([
     readJson("manifest.json"),
