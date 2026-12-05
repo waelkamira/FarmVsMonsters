@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, unlink, stat } from "node:fs/promises";
 import { validateUniversalPackage } from "./universalPackageValidator.mjs";
 import { buildUniversalResourceWrites } from "./universalResourcePersistence.mjs";
 import { createStudioAssetRevision } from "./assetVersions.mjs";
+import { mergeRecord } from "./recordMerge.mjs";
 
 async function readBytes(filePath) {
   try { return await readFile(filePath); } catch (error) { if (error.code === "ENOENT") return null; throw error; }
@@ -43,8 +44,7 @@ export async function executeUniversalImportWorkflow({
   if (!previewWrite) throw new TypeError("Universal preview resource is missing or unsupported.");
 
   const now = new Date().toISOString();
-  const record = createStudioAssetRevision(existingAsset || null, {
-    ...(existingAsset || {}),
+  const incomingRecord = {
     id: primary.id,
     externalId: primary.id,
     type: primary.type,
@@ -55,14 +55,6 @@ export async function executeUniversalImportWorkflow({
     columns: 1,
     frameCount: 1,
     spriteSheet: false,
-    status: "draft",
-    releaseRequest: null,
-    publishedAt: null,
-    testingAt: null,
-    archivedAt: null,
-    restoredFromVersion: null,
-    createdAt: existingAsset?.createdAt || now,
-    updatedAt: now,
     universalPackage: {
       packageFormat: resolved.packageFormat,
       packageVersion: resolved.packageVersion,
@@ -72,6 +64,27 @@ export async function executeUniversalImportWorkflow({
       resourcePaths: Object.fromEntries(writes.map((write) => [write.resource.id, write.path])),
       unknownFiles
     }
+  };
+  const merged = mergeRecord(existingAsset, incomingRecord);
+  if (!merged.ok) {
+    return {
+      ok: false,
+      code: "STUDIO_WRITE_CONFLICT",
+      validation,
+      conflicts: merged.conflicts,
+      error: "Package changes conflict with Studio-authored fields. No record or resource was saved."
+    };
+  }
+  const record = createStudioAssetRevision(existingAsset || null, {
+    ...merged.record,
+    status: "draft",
+    releaseRequest: null,
+    publishedAt: null,
+    testingAt: null,
+    archivedAt: null,
+    restoredFromVersion: null,
+    createdAt: existingAsset?.createdAt || now,
+    updatedAt: now
   });
   const nextRegistry = {
     ...(registry || { version:1, assets:[] }),
