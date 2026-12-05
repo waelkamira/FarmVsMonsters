@@ -14,6 +14,7 @@ import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
 import { withFileRollback } from "../../../../game/studio/fileTransaction.mjs";
 import { extractCutoutPackageZip } from "../../../../game/studio/cutoutPackageZip.server.mjs";
 import { validateCutoutCharacterPackage } from "../../../../game/studio/cutoutPackageImporter.mjs";
+import { mergeCutoutAnimationReviewState } from "../../../../game/studio/cutoutAnimationReview.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,11 +70,11 @@ export async function POST(request) {
     const monsterBehavior = normalizedBehavior.behavior;
     const monsterStatusEffects = existing?.monsterStatusEffects || validated.statusEffects;
     const combat = existing?.combat || createStudioPlantCombatProfile({ behavior: "melee", hp: 150, damage: 30, cooldownMs: 1800 });
-    const cutoutRigProfile = {
+    const cutoutRigProfile = mergeCutoutAnimationReviewState(existing?.cutoutRigProfile, {
       version: 1, rig: extracted.rig, sourceImage: extracted.definition.sourceImage,
       availableAnimations: validated.availableAnimations, reviewedAnimations: validated.reviewedAnimations, needsReview: validated.needsReview,
       locomotion: extracted.definition.locomotion || {}
-    };
+    }, { reviewedAt: now, packageVersion: extracted.manifest.packageVersion });
     const productionConfig = {
       path: assetPath, singleImageProfile: null, cutoutRigProfile, monsterProfile,
       combat, monsterBehavior, monsterStatusEffects,
