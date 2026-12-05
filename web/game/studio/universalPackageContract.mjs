@@ -91,6 +91,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
   const metadata = object(manifest.metadata, "Package metadata");
   assertKnownFields(metadata, ["packageId", "id", "name", "description"], "metadata");
   const packageId = string(metadata.packageId || metadata.id, "Package metadata.packageId", 64).toLowerCase();
+  const packageName = optionalString(metadata.name, "Package metadata.name");
   if (!ID.test(packageId)) throw new TypeError("Package ID must use lowercase letters, numbers, and hyphens.");
   const assets = optionalArray(manifest.assets, "manifest.assets");
   if (!assets.length || assets.length > 64) throw new TypeError("A universal package must contain 1 to 64 assets.");
@@ -105,10 +106,11 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     if (!UNIVERSAL_ASSET_TYPES.includes(asset.type)) throw new TypeError("Unsupported asset type: " + String(asset.type) + ".");
     const previewResourceId = optionalString(asset.previewResourceId, "Asset " + index + ".previewResourceId");
     const componentIdsInput = optionalArray(asset.componentIds, "Asset " + index + ".componentIds");
+    const name = optionalString(asset.name, "Asset " + index + ".name");
     return {
       id,
       type: asset.type,
-      name: string(asset.name || id, "Asset " + index + ".name", 80),
+      name: string(name || id, "Asset " + index + ".name", 80),
       previewResourceId,
       componentIds: componentIdsInput.map((id) => string(id, "Asset component ID", 64))
     };
@@ -187,7 +189,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     const dependency = object(item, "Dependency " + index);
     assertKnownFields(dependency, ["packageId", "id", "packageVersion", "schemaVersion"], "dependencies[" + index + "]");
     return JSON.parse(JSON.stringify(dependency));
-  }).slice(0, 64);
+  });
   const preview = manifest.preview == null ? null : object(manifest.preview, "Preview");
   if (preview) {
     assertKnownFields(preview, ["approximate", "cleanup"], "preview");
@@ -201,7 +203,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     packageFormat: "fvm-universal-package",
     packageVersion: 1,
     schemaVersion: "1.0",
-    metadata: { packageId, name: string(metadata.name || packageId, "Package name", 80), description: typeof metadata.description === "string" ? metadata.description.slice(0, 500) : "" },
+    metadata: { packageId, name: string(packageName || packageId, "Package name", 80), description: typeof metadata.description === "string" ? metadata.description.slice(0, 500) : "" },
     assets: normalizedAssets,
     components,
     capabilities,
