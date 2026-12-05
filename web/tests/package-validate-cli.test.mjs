@@ -66,7 +66,8 @@ test("package:validate validates the committed M003 ZIP through the cutout impor
 test("package:validate accepts a plant package directory and fully validates preview.png", async () => {
   await withTempFolder(async (root) => {
     const folder = path.join(root, "plant-package");
-    await mkdir(folder);
+    const packageRoot = path.join(folder, "P001");
+    await mkdir(packageRoot, { recursive: true });
     const manifest = {
       packageVersion: 1,
       schemaVersion: 1,
@@ -82,9 +83,10 @@ test("package:validate accepts a plant package directory and fully validates pre
       columns: 1,
       frameCount: 1
     };
-    await writeFile(path.join(folder, "manifest.json"), JSON.stringify(manifest));
-    await writeFile(path.join(folder, "plant-def.json"), JSON.stringify(definition));
-    await writeFile(path.join(folder, "preview.png"), makeTransparentPng(512, 512));
+    await writeFile(path.join(packageRoot, "manifest.json"), JSON.stringify(manifest));
+    await writeFile(path.join(packageRoot, "plant-def.json"), JSON.stringify(definition));
+    await writeFile(path.join(packageRoot, "preview.png"), makeTransparentPng(512, 512));
+    await writeFile(path.join(packageRoot, ".DS_Store"), "metadata");
     const result = runCli(folder);
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const report = JSON.parse(result.stdout);
