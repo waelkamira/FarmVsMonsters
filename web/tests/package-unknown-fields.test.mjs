@@ -131,3 +131,18 @@ test("nested capability attachment objects reject undeclared fields", () => {
     (error) => error.code === "UNKNOWN_FIELD" && error.path === "capabilities[0].config.attachments[0].executable"
   );
 });
+
+test("nested component schema fields carry a precise path in structured errors", () => {
+  const candidate = structuredClone(base);
+  candidate.assets[0].componentIds = ["mover"];
+  candidate.components = [{
+    id: "mover",
+    type: "MovementComponent",
+    config: { speed: 30, mode: "ground", states: { idle: { unexpected: true } } }
+  }];
+  const report = validateUniversalPackage(candidate);
+  assert.ok(report.errors.some((error) =>
+    error.code === "UNKNOWN_FIELD" &&
+    error.path === "components[mover].config.states.idle.unexpected"
+  ));
+});
