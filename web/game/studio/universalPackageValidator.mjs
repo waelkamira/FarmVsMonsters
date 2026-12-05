@@ -26,7 +26,7 @@ function finiteIn(value, min, max) {
 }
 
 function inferUnknownFieldPath(message) {
-  const nested = message.match(/^Component ([^ ]+) has unknown nested field: ([^.]+)\.$/);
+  const nested = message.match(/^Component (.+) has unknown nested field: ([^.]+)\.$/);
   if (nested) {
     const [componentId, ...segments] = nested[1].split(".");
     return "components[" + componentId + "].config." + [...segments, nested[2]].join(".");
