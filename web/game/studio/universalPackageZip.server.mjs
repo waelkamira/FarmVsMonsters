@@ -2,7 +2,7 @@ import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 
 export function extractUniversalPackageFiles(files) {
   if (!(files instanceof Map)) throw new TypeError("Universal package files must be a Map.");
-  if ((files.entryCount ?? files.size) > 64) throw new TypeError("Universal package contains too many entries.");
+  if (files.size > 64 || (files.entryCount ?? files.size) > 64) throw new TypeError("Universal package contains too many entries.");
   if (!files.has("manifest.json")) throw new TypeError("Universal package requires manifest.json.");
   let manifest;
   try { manifest = JSON.parse(Buffer.from(files.get("manifest.json")).toString("utf8")); }
