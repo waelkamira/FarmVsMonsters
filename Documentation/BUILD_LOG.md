@@ -1186,3 +1186,9 @@ The game remains authored in a fixed 1120×680 landscape coordinate space. CI ca
 - Completed non-looping Studio state animations now remain on their final frame instead of restarting on repeated state updates.
 - New attack and impact events explicitly restart one-shot plant attacks, monster attacks, bite cycles, and hit reactions; ordinary per-frame state polling does not restart them.
 - Added a pure playback decision helper and regression tests for final-frame hold, explicit event restart, state changes, and stopped looping clips.
+
+## 2026-12-05 — Proportional Studio cutout and rig scaling
+- Added a reusable uniform-fit scale helper and retained the existing Cutout scale API/validation contract.
+- Applied uniform fitting to legacy monster rigProfile, plant rigProfile, PVZ plant rigs, and still/sprite-sheet plant fallbacks.
+- Updated Studio character bounds from the actual fitted dimensions so status overlays do not assume a stretched 360×298 box.
+- Added aspect-ratio and BattleScene render-path regression tests.

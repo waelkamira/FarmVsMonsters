@@ -11,7 +11,7 @@ import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
-import { calculateCutoutUniformScale } from "../studio/cutoutRigScale.mjs";
+import { calculateCutoutUniformScale, calculateUniformFitScale } from "../studio/cutoutRigScale.mjs";
 import { RIG as PVZCutoutRig } from "../studio/pvzRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
@@ -3109,7 +3109,14 @@ export default class BattleScene extends Scene {
     this.addGroundContactShadow(container, Math.min(92 * perspective * sizeFactor, 132), 22 * perspective, 0.2);
     if (studioPlant.rigProfile || this.textures.exists(textureKey)) {
       const height = 88 * perspective * sizeFactor;
-      container.setData("studioCharacterBounds", { x: 0, y: -height / 2 + 2, width: Math.min(height * ((Number(studioPlant.rigProfile?.canvas?.width) || 1) / (Number(studioPlant.rigProfile?.canvas?.height) || 1)), 100 * perspective * sizeFactor), height });
+      const maxWidth = 100 * perspective * sizeFactor;
+      const rigCanvas = studioPlant.rigProfile?.canvas;
+      if (rigCanvas?.width > 0 && rigCanvas?.height > 0) {
+        const baseScale = calculateUniformFitScale(rigCanvas.width, rigCanvas.height, { fitWidth: maxWidth, fitHeight: height });
+        const displayWidth = rigCanvas.width * baseScale;
+        const displayHeight = rigCanvas.height * baseScale;
+        container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width: displayWidth, height: displayHeight });
+      }
       let rigRendered = false;
       if (studioPlant.pvzRigProfile?.rig && this.textures.exists(textureKey)) {
         let pvzRig = null;
@@ -3131,7 +3138,10 @@ export default class BattleScene extends Scene {
           const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
           const outputWidth = source.width + pad * 2;
           const outputHeight = source.height + pad * 2;
-          const rigScale = height / source.height;
+          const rigScale = calculateUniformFitScale(outputWidth, outputHeight, { fitWidth: maxWidth, fitHeight: height });
+          const displayWidth = outputWidth * rigScale;
+          const displayHeight = outputHeight * rigScale;
+          container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width: displayWidth, height: displayHeight });
           pvzRig.sprite
             .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
             .setPosition(0, 2)
@@ -3154,9 +3164,12 @@ export default class BattleScene extends Scene {
         try {
           const rig = createPhaserSkeletalRig(this, studioPlant.rigProfile, studioPlant.rigPartTextures);
           const canvas = rig.profile.canvas;
-          const width = Math.min(height * (canvas.width / canvas.height), 100 * perspective * sizeFactor);
-          rig.root.setPosition(-canvas.width / 2, -canvas.height / 2 - height / 2 + 2);
-          rig.root.setScale(width / canvas.width, height / canvas.height);
+          const uniformScale = calculateUniformFitScale(canvas.width, canvas.height, { fitWidth: maxWidth, fitHeight: height });
+          const displayWidth = canvas.width * uniformScale;
+          const displayHeight = canvas.height * uniformScale;
+          container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width: displayWidth, height: displayHeight });
+          rig.root.setPosition(-displayWidth / 2, -canvas.height / 2 - displayHeight / 2 + 2);
+          rig.root.setScale(uniformScale);
           container.add(rig.root);
           container.setData("studioSkeletalRig", rig);
           const idleClip = resolveSkeletalIdleClip(rig.profile) || rig.profile.clips[0];
@@ -3169,13 +3182,16 @@ export default class BattleScene extends Scene {
       if (!rigRendered && this.textures.exists(textureKey)) {
         const sheet = Boolean(studioPlant.spriteSheet);
         const frame = this.textures.getFrame(textureKey, sheet ? "0" : undefined);
-        const width = Math.min(height * (frame.realWidth / frame.realHeight), 100 * perspective * sizeFactor);
+        const uniformScale = calculateUniformFitScale(frame.realWidth, frame.realHeight, { fitWidth: maxWidth, fitHeight: height });
+        const width = frame.realWidth * uniformScale;
+        const displayHeight = frame.realHeight * uniformScale;
+        container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width, height: displayHeight });
         const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
         // Anchor every plant artwork at its planting point so attack recoil,
         // squash/stretch, and rotation never make the roots slide off the cell.
         const artwork = sheet
-          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, height)
-          : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, height);
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, displayHeight)
+          : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, displayHeight);
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
         artwork.setData("studioPlantSpriteSheet", sheet);
@@ -4611,9 +4627,12 @@ export default class BattleScene extends Scene {
         const outputWidth = source.width + pad * 2;
         const outputHeight = source.height + pad * 2;
         const cutoutScale = calculateCutoutUniformScale(outputWidth, outputHeight);
+        const displayWidth = outputWidth * cutoutScale;
+        const displayHeight = outputHeight * cutoutScale;
         studioCutoutRig.sprite
           .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
           .setScale(cutoutScale);
+        view.setData("studioCharacterBounds", { x: 0, y: 0, width: displayWidth, height: displayHeight });
         view.setData('studioCutoutRig', studioCutoutRig);
       } catch (error) {
         console.warn('Studio cutout rig unavailable; preserving image fallback:', studioMonster.id, error);
@@ -4625,8 +4644,12 @@ export default class BattleScene extends Scene {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
-        studioRig.root.setPosition(-canvas.width / 2, -canvas.height);
-        studioRig.root.setScale((studioMonster.flipX ? -1 : 1) * 0.918 * 360 / canvas.width, 0.918 * 298 / canvas.height);
+        const rigScale = calculateCutoutUniformScale(canvas.width, canvas.height);
+        const displayWidth = canvas.width * rigScale;
+        const displayHeight = canvas.height * rigScale;
+        studioRig.root.setPosition(-displayWidth / 2, -displayHeight);
+        studioRig.root.setScale((studioMonster.flipX ? -1 : 1) * rigScale, rigScale);
+        view.setData("studioCharacterBounds", { x: 0, y: 0, width: displayWidth, height: displayHeight });
         view.add(studioRig.root);
         view.setData("studioSkeletalRig", studioRig);
         const idleClip = resolveSkeletalIdleClip(studioRig.profile) || studioRig.profile.clips[0];

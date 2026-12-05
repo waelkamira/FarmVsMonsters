@@ -272,5 +272,5 @@ test("single-image Studio plants receive visible procedural attack motion and im
   assert.match(battleScene, /const fallback = plant\?\.studioPlant\?\.combat\?\.mode === "projectile" \? ATTACK\.shoot : ATTACK\.whip/);
   assert.match(battleScene, /this\.time\.delayedCall\(tuning\.durationMs \* fireAt/);
   assert.match(battleScene, /studioPlantArtwork/);
-  assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, height\)/);
+  assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
 });
