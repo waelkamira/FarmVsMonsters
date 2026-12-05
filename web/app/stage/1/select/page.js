@@ -109,7 +109,7 @@ export default function StageOneSeedSelectionPage() {
       setUnlockedIds(safeUnlocked);
       try {
         const stageSelectionKey = "farmVsMonsters.selectedPlants.stage." + activeStage;
-        const saved = JSON.parse(window.localStorage.getItem(stageSelectionKey) || (activeStage === 1 ? window.localStorage.getItem("farmVsMonsters.selectedPlants") : "null"));
+        const saved = isStudioPlaytest ? null : JSON.parse(window.localStorage.getItem(stageSelectionKey) || (activeStage === 1 ? window.localStorage.getItem("farmVsMonsters.selectedPlants") : "null"));
         const validSaved = Array.isArray(saved)
           ? saved.filter((id) => safeUnlocked.includes(id) && nextPlants.some((plant) => plant.id === id))
           : [];
@@ -153,11 +153,15 @@ export default function StageOneSeedSelectionPage() {
       setNotice(ar ? "اختر نبتة واحدة على الأقل من النباتات المنشورة في Studio." : "Choose at least one plant published from Studio.");
       return;
     }
+    if (studioPlaytest) {
+      const selectedIds = selectedPlants.map((plant) => plant.id);
+      router.push("/game?stage=" + stageNumber + "&studioPlaytest=1&studioStageSelection=" + encodeURIComponent(selectedIds.join(",")));
+      return;
+    }
     try {
       const savedSelection = JSON.stringify(selectedPlants.map((plant) => plant.id));
       window.localStorage.setItem("farmVsMonsters.selectedPlants.stage." + stageNumber, savedSelection);
-      // Keep campaign loadout untouched; the battle runtime reads this stage-scoped key.
-      router.push("/game?stage=" + stageNumber + (studioPlaytest ? "&studioPlaytest=1" : ""));
+      router.push("/game?stage=" + stageNumber);
     } catch {
       setNotice(ar ? "تعذر حفظ التشكيلة. تحقق من إعدادات التخزين في المتصفح." : "Could not save your loadout. Check browser storage settings.");
     }
