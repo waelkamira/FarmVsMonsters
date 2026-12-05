@@ -13,6 +13,7 @@ import {
 } from "../game/studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../game/studio/cutoutRigScale.mjs";
 import { approveCutoutAnimationProfile, mergeCutoutAnimationReviewState } from "../game/studio/cutoutAnimationReview.mjs";
+import { isCompatiblePhaserVersion } from "../game/studio/phaserSemverCompatibility.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
 const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
@@ -29,6 +30,24 @@ test("the committed M003 ZIP extracts safely and matches the unpacked definition
   assert.equal(extracted.definition.externalId, "M003");
   assert.equal(extracted.previewBytes.length > 24, true);
   assert.equal(extracted.rig.parts.filter((part) => part.type === "wheel").length, 2);
+});
+
+test("Cutout package manifests use the shared Phaser 3.90+ compatibility range", () => {
+  for (const engineVersion of ["3.90.0", "3.90.1", "3.90.12", "3.91.0", "3.99.99"]) {
+    assert.equal(isCompatiblePhaserVersion(engineVersion).compatible, true);
+    assert.doesNotThrow(() => validateCutoutCharacterPackage({
+      manifest: { ...manifest, engineVersion }, definition, rig, effects
+    }));
+  }
+  for (const engineVersion of ["3.89.9", "4.0.0", "3.90", "invalid", undefined]) {
+    assert.equal(isCompatiblePhaserVersion(engineVersion).compatible, false);
+    assert.throws(() => validateCutoutCharacterPackage({
+      manifest: { ...manifest, engineVersion }, definition, rig, effects
+    }), /Unsupported package or Phaser version/);
+  }
+  assert.throws(() => validateCutoutCharacterPackage({
+    manifest: { ...manifest, engine: "other-engine" }, definition, rig, effects
+  }), /Unsupported package or Phaser version/);
 });
 
 test("M003 package validates and preserves external ID plus reviewed state list", () => {

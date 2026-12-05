@@ -1,3 +1,4 @@
+import { isCompatiblePhaserVersion } from "./phaserSemverCompatibility.mjs";
 import { createStudioPlantCombatProfile } from "./plantProfiles.mjs";
 import { createStudioAnimationProfile } from "./animationProfiles.mjs";
 import { normalizePvzRigPackage } from "./pvzRigPackageAdapter.mjs";
@@ -7,6 +8,11 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function validatePlantPackage({ manifest, definition, previewBytes, rig = null, effects = null }, existingAssets = [], packageProjectile = null) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new TypeError("manifest.json غير صالح.");
   if (manifest.packageVersion !== 1 || manifest.schemaVersion !== 1 || manifest.assetType !== "plant") throw new TypeError("إصدار أو نوع حزمة النبات غير مدعوم.");
+  const declaresEngine = Object.prototype.hasOwnProperty.call(manifest, "engine") || Object.prototype.hasOwnProperty.call(manifest, "engineVersion");
+  if (declaresEngine) {
+    const phaserCompatibility = isCompatiblePhaserVersion(manifest.engineVersion);
+    if (manifest.engine !== "phaser" || !phaserCompatibility.compatible) throw new TypeError("إصدار محرك حزمة النبات غير متوافق: " + (phaserCompatibility.reason || "unsupported engine") + ".");
+  }
   if (manifest.files?.preview !== "preview.png" || manifest.files?.definition !== "plant-def.json") throw new TypeError("خريطة ملفات الحزمة غير مطابقة.");
   if (!definition || typeof definition !== "object" || Array.isArray(definition) || definition.assetType !== "plant") throw new TypeError("plant-def.json يجب أن يعرّف أصلاً من نوع plant.");
   const id = String(definition.id || manifest.assetId || "").trim().toLowerCase();
