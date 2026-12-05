@@ -94,6 +94,35 @@ test("package:validate accepts a plant package directory and fully validates pre
   });
 });
 
+test("package:validate accepts a universal package directory and validates its preview resource", async () => {
+  await withTempFolder(async (root) => {
+    const folder = path.join(root, "universal-package");
+    await mkdir(folder);
+    const manifest = {
+      packageFormat: "fvm-universal-package",
+      packageVersion: 1,
+      schemaVersion: "1.0",
+      metadata: { packageId: "cli-universal", name: "CLI Universal" },
+      assets: [{ id: "cli-universal", type: "plant", name: "CLI Universal", previewResourceId: "preview", componentIds: ["visual"] }],
+      components: [{ id: "visual", type: "VisualComponent", config: { resourceId: "preview", fit: "contain" } }],
+      capabilities: [],
+      relationships: [],
+      resources: [{ id: "preview", path: "preview.png", type: "image", required: true, format: "png", role: "preview" }],
+      dependencies: [],
+      compatibility: { engine: "phaser", engineVersion: "3.90.0", minimumSchemaVersion: "1.0" }
+    };
+    await writeFile(path.join(folder, "manifest.json"), JSON.stringify(manifest));
+    await writeFile(path.join(folder, "preview.png"), makeTransparentPng(512, 512));
+    const result = runCli(folder);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.valid, true);
+    assert.equal(report.packageType, "universal");
+    assert.equal(report.packageId, "cli-universal");
+    assert.deepEqual(report.assetIds, ["cli-universal"]);
+  });
+});
+
 test("package:validate returns stable UNKNOWN_FIELD JSON and a nonzero exit code", async () => {
   await withTempFolder(async (root) => {
     const folder = path.join(root, "invalid-universal");
