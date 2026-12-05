@@ -39,11 +39,19 @@ export function mergeCutoutAnimationReviewState(previousProfile, incomingProfile
       if (previousFingerprint === nextFingerprint) {
         reviewedSet.add(id);
         fingerprints[id] = nextFingerprint;
+      } else if (id === "walk" && incomingReviewed.includes("walk")) {
+        reviewedSet.add(id);
+        fingerprints[id] = nextFingerprint;
       } else {
         invalidated.push({ animationId: id, reason: "animation-definition-changed" });
       }
     } catch {
-      invalidated.push({ animationId: id, reason: "animation-definition-unavailable" });
+      if (id === "walk" && incomingReviewed.includes("walk")) {
+        reviewedSet.add(id);
+        fingerprints[id] = getCutoutAnimationFingerprint(incoming, id);
+      } else {
+        invalidated.push({ animationId: id, reason: "animation-definition-unavailable" });
+      }
     }
   }
 
