@@ -99,7 +99,7 @@ function createFieldMeta(producerBaseline, previous = null) {
  *
  * producerBaseline is the last package value accepted by Studio. If Studio
  * changed a field while the producer left it alone, the Studio value wins.
- * If both changed the same leaf, the merge is rejected and nothing is saved.
+ * If both changed the same leaf, the caller must provide an explicit choice.
  */
 export function mergeRecord(existing, incoming, resolutions = {}) {
   if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
