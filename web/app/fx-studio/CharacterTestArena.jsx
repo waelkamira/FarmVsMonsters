@@ -24,7 +24,7 @@ export default function CharacterTestArena({ asset }) {
     function onMessage(event) {
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data;
-      if (!data || data.assetId !== asset.id || data.sessionId !== sessionId) return;
+      if (!data || data.assetId !== asset.id || data.sessionId !== sessionId || (data.entityType && data.entityType !== asset.type)) return;
       if (data.type === "farm-studio-test-ready" || data.type === "farm-monster-test-ready" || data.type === "farm-monster-test-monster-ready") {
         setReady(true);
       }
