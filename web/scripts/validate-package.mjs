@@ -213,7 +213,7 @@ function validateUniversal(extracted, inputPath) {
       const previewResourceIds = new Set(report.resolved.assets.map((asset) => asset.previewResourceId).filter(Boolean));
       for (const resource of report.resolved.manifest.resources) {
         const isPreview = previewResourceIds.has(resource.id) || resource.role === "preview";
-        if (isPreview && resource.type === "image" && /\\.png$/i.test(resource.path)) {
+        if (isPreview && resource.type === "image" && /\.png$/i.test(resource.path)) {
           validatePreviewPng(extracted.files.get(resource.path), resource.path);
         }
       }
