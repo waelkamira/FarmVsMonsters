@@ -53,15 +53,16 @@ async function readPackageFolderEntries(inputPath) {
       const relative = path.relative(root, absoluteEntry).split(path.sep).join("/");
       const normalizedRaw = relative.replace(/\\/g, "/");
       const clean = normalizeEntryPath(relative);
-      if (isMetadataPath(normalizedRaw) || isMetadataPath(clean)) continue;
+      const metadata = isMetadataPath(normalizedRaw) || isMetadataPath(clean);
       if (info.isDirectory()) {
-        await visit(absoluteEntry);
+        if (!metadata) await visit(absoluteEntry);
         continue;
       }
       if (!info.isFile()) throw new TypeError("Unsupported filesystem entry in package folder: " + clean);
       if (info.size <= 0 || info.size > MAX_ENTRY_BYTES) throw new TypeError("Package file size is invalid or exceeds 8 MB: " + clean);
       totalBytes += info.size;
       if (totalBytes > MAX_TOTAL_BYTES) throw new TypeError("Package folder exceeds the 20 MB total size limit.");
+      if (metadata) continue;
       if (files.has(clean)) throw new TypeError("Duplicate normalized package folder path: " + clean);
       files.set(clean, await readFile(absoluteEntry));
     }
