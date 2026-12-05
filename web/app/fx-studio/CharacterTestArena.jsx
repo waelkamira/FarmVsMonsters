@@ -37,6 +37,10 @@ export default function CharacterTestArena({ asset }) {
   }, [asset.id, sessionId]);
 
   function send(command) {
+    if (command === "spawn" && asset.type === "monster") {
+      restart();
+      return;
+    }
     iframeRef.current?.contentWindow?.postMessage({
       type:"farm-studio-test-command",
       entityType:asset.type,
