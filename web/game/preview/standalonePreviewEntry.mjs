@@ -83,7 +83,7 @@ function preparePreview(payload) {
       asset.universalPackage.manifest.resources = payload.asset.universalPackage.manifest.resources;
     }
     const primaryId = asset.universalPackage?.manifest?.assets?.[0]?.previewResourceId;
-    const primary = resourcesById.get(primaryId) || [...resourcesById.values()].find((resource) => /^image\\//i.test(resource.dataUrl?.slice(5, resource.dataUrl.indexOf(";")) || ""));
+    const primary = resourcesById.get(primaryId) || [...resourcesById.values()].find((resource) => /^image\//i.test(resource.dataUrl?.slice(5, resource.dataUrl.indexOf(";")) || ""));
     if (!primary) throw new Error("Standalone preview package has no primary image resource.");
     asset.path = primary.routePath;
     asset.previewUrl = primary.routePath;
