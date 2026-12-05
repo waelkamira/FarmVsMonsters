@@ -6,6 +6,7 @@ const MAX_TRACKS = 512;
 const MAX_CURVE_DEPTH = 8;
 export const CUTOUT_CURVE_FUNCTIONS = Object.freeze(["const", "sin", "bounce", "pulse", "sum", "keyframes"]);
 export const CUTOUT_RIG_PART_TYPES = Object.freeze(["sprite-part", "wheel", "helical-cone"]);
+export const CUTOUT_EASING_FUNCTIONS = Object.freeze(["linear", "in", "out", "inout", "stepped"]);
 const EASE = Object.freeze({
   linear: (t) => t,
   in: (t) => t * t,
@@ -55,7 +56,9 @@ export function evaluateCutoutCurve(descriptor, depth = 0, loop = true) {
       }).sort((x, y) => x.t - y.t);
       if (points[0].t !== 0 || points[points.length - 1].t !== 1) throw new TypeError("keyframes must start at 0 and end at 1.");
       for (let i = 1; i < points.length; i++) if (points[i].t <= points[i - 1].t) throw new TypeError("keyframe times must be unique.");
-      const ease = EASE[d.easing || "linear"];
+      const easing = d.easing || "linear";
+      if (!CUTOUT_EASING_FUNCTIONS.includes(easing)) throw new TypeError("Unsupported keyframe easing.");
+      const ease = EASE[easing];
       if (!ease) throw new TypeError("Unsupported keyframe easing.");
       return (c) => {
         const numeric = Number(c);
