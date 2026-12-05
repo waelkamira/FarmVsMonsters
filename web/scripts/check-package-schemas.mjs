@@ -94,7 +94,11 @@ function assertDescriptor(schemaRoot, schemaNode, descriptor, location) {
       break;
     case "object":
       assert.equal(resolved.type, "object");
-      assert.equal(resolved.additionalProperties, false);
+      if (descriptor.additionalProperties && typeof descriptor.additionalProperties === "object") {
+        assertDescriptor(schemaRoot, resolved.additionalProperties, descriptor.additionalProperties, location + ".*");
+      } else {
+        assert.equal(resolved.additionalProperties, false);
+      }
       assert.deepEqual(sorted(Object.keys(resolved.properties || {})), sorted(Object.keys(descriptor.properties || {})), location + " nested fields drifted.");
       const required = Object.entries(descriptor.properties || {}).filter(([, field]) => field.required).map(([field]) => field);
       assert.deepEqual(sorted(resolved.required || []), sorted(required), location + " nested required fields drifted.");
