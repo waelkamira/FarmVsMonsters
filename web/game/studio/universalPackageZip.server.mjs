@@ -1,7 +1,7 @@
 import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 
-export function extractUniversalPackageZip(input) {
-  const files = readSafeZipEntries(input, { maxEntries: 64, rootMode: "single" });
+export function extractUniversalPackageFiles(files) {
+  if (!(files instanceof Map)) throw new TypeError("Universal package files must be a Map.");
   if (!files.has("manifest.json")) throw new TypeError("Universal package requires manifest.json.");
   let manifest;
   try { manifest = JSON.parse(Buffer.from(files.get("manifest.json")).toString("utf8")); }
@@ -18,12 +18,17 @@ export function extractUniversalPackageZip(input) {
     const lower = name.toLowerCase();
     if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".cjs") || lower.endsWith(".ts") || lower.endsWith(".tsx") || lower.endsWith(".jsx") ||
         lower.endsWith(".sh") || lower.endsWith(".py") || lower.endsWith(".exe") || lower.endsWith(".dll") || lower.endsWith(".ps1") ||
-        /(?:^|\/)(?:scripts?|bin)\//.test(lower)) {
+        /(?:^|\\/)(?:scripts?|bin)\\//.test(lower)) {
       unknownFiles.push(name);
       continue;
     }
-    const knownPrefix = /^(?:assets\/|resources\/|components\/|data\/|animations\/|rigs\/|effects\/|audio\/)/.test(lower);
+    const knownPrefix = /^(?:assets\\/|resources\\/|components\\/|data\\/|animations\\/|rigs\\/|effects\\/|audio\\/)/.test(lower);
     if (!knownPrefix && name !== "preview.png") unknownFiles.push(name);
   }
   return { manifest, files, fileNames: [...files.keys()], unknownFiles };
+}
+
+export function extractUniversalPackageZip(input) {
+  const files = readSafeZipEntries(input, { maxEntries: 64, rootMode: "single" });
+  return extractUniversalPackageFiles(files);
 }
