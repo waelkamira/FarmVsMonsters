@@ -30,9 +30,11 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
 
   const profile = asset?.cutoutRigProfile;
   const pending = Array.isArray(profile?.needsReview) ? profile.needsReview : [];
+  const available = Array.isArray(profile?.availableAnimations) ? profile.availableAnimations : [];
+  const previewablePending = pending.filter((animationId) => available.includes(animationId));
   const audit = Array.isArray(profile?.animationReviewAudit) ? profile.animationReviewAudit : [];
   const iframeUrl = useMemo(() => {
-    if (!sessionId || !asset?.id || pending.length === 0) return "";
+    if (!sessionId || !asset?.id || previewablePending.length === 0) return "";
     const params = new URLSearchParams({
       studioPlaytest: "1",
       monsterId: asset.id,
@@ -41,7 +43,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
       cutoutReview: "1"
     });
     return `/game?${params.toString()}`;
-  }, [asset?.id, frameKey, pending.length, sessionId]);
+  }, [asset?.id, frameKey, previewablePending.length, sessionId]);
 
   useEffect(() => {
     setSessionId(createSessionId());
@@ -81,7 +83,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   }
 
   function previewAnimation(animationId) {
-    if (!monsterReady || !iframeRef.current?.contentWindow) return;
+    if (!available.includes(animationId) || !monsterReady || !iframeRef.current?.contentWindow) return;
     setSelectedAnimation(animationId);
     setMessage(`Loading preview for ${animationId}…`);
     iframeRef.current.contentWindow.postMessage({
@@ -129,11 +131,13 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
         {pending.map((animationId) => <div key={animationId} style={{ border: "1px solid #ffffff24", borderRadius: 10, padding: 12 }}>
           <strong>{STATE_LABELS[animationId] || animationId}</strong>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-            <button type="button" disabled={!monsterReady || Boolean(busyAnimation)} onClick={() => previewAnimation(animationId)}>
-              {selectedAnimation === animationId ? "Replay preview" : "Preview"}
-            </button>
-          </div>
+          {available.includes(animationId) ? <>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+              <button type="button" disabled={!monsterReady || Boolean(busyAnimation)} onClick={() => previewAnimation(animationId)}>
+                {selectedAnimation === animationId ? "Replay preview" : "Preview"}
+              </button>
+            </div>
+          </> : <p style={{ color: "#e7bd72", fontSize: 13 }}>Rig clip data is missing. Add this animation to the Cutout package before it can be previewed or approved.</p>}
           {previewed[animationId] && <>
             <label style={{ display: "block", marginTop: 10, fontSize: 13 }}>
               <input type="checkbox" checked={Boolean(confirmed[animationId])} disabled={Boolean(busyAnimation) || readOnly} onChange={(event) => setConfirmed((current) => ({ ...current, [animationId]: event.target.checked }))} />{" "}
@@ -145,10 +149,12 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
           </>}
         </div>)}
       </div>
-      <div style={{ marginTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <strong>{monsterReady ? "Test monster ready" : "Loading isolated test scene…"}</strong>
-        <button type="button" onClick={restartPreview} disabled={Boolean(busyAnimation)}>Restart preview scene</button>
-      </div>
+      {previewablePending.length > 0 ? <>
+        <div style={{ marginTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+          <strong>{monsterReady ? "Test monster ready" : "Loading isolated test scene…"}</strong>
+          <button type="button" onClick={restartPreview} disabled={Boolean(busyAnimation)}>Restart preview scene</button>
+        </div>
+      </> : <p>No pending animation currently has rig data available for preview. Add the missing clips before approval.</p>}
       {iframeUrl && <iframe
         key={`${asset.id}-${frameKey}-${sessionId}`}
         ref={iframeRef}
