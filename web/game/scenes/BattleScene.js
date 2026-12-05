@@ -399,12 +399,16 @@ export default class BattleScene extends Scene {
           monster.studioCutoutReviewAnimationId = animationId;
           monster.studioCutoutRig.setDefinition(definition);
           monster.studioCutoutRig.play(1);
-          window.parent.postMessage({
-            type: "farm-monster-cutout-animation-previewed",
-            assetId: this.studioMonsterTestId,
-            sessionId: this.studioMonsterTestSessionId,
-            animationId
-          }, window.location.origin);
+          const previewCycleMs = Math.max(400, Math.min(6000, 1000 / Math.max(0.1, Number(definition.freq) || 1)));
+          this.time.delayedCall(previewCycleMs, () => {
+            if (!this.sys.isActive() || monster.studioCutoutReviewAnimationId !== animationId || !monster.view?.active) return;
+            window.parent.postMessage({
+              type: "farm-monster-cutout-animation-previewed",
+              assetId: this.studioMonsterTestId,
+              sessionId: this.studioMonsterTestSessionId,
+              animationId
+            }, window.location.origin);
+          });
           return;
         }
         if (command !== "run") monster.testArenaRunRequested = false;
