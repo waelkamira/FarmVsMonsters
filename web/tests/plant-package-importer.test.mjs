@@ -18,6 +18,29 @@ test("valid plant package creates a draft-ready plant record", () => {
   assert.equal(result.animationProfile.move.endFrame, 8);
 });
 
+test("plant package validates Phaser compatibility when the manifest declares an engine", () => {
+  for (const engineVersion of ["3.90.0", "3.90.12", "3.91.0"]) {
+    assert.doesNotThrow(() => validatePlantPackage({
+      ...base, manifest: { ...base.manifest, engine: "phaser", engineVersion }
+    }));
+  }
+  for (const engineVersion of ["3.89.9", "4.0.0", "invalid", undefined]) {
+    assert.throws(() => validatePlantPackage({
+      ...base, manifest: { ...base.manifest, engine: "phaser", engineVersion }
+    }), /إصدار محرك حزمة النبات غير متوافق/);
+  }
+  assert.throws(() => validatePlantPackage({
+    ...base, manifest: { ...base.manifest, engineVersion: "3.90.0" }
+  }), /إصدار محرك حزمة النبات غير متوافق/);
+  assert.throws(() => validatePlantPackage({
+    ...base, manifest: { ...base.manifest, engine: "other", engineVersion: "3.90.0" }
+  }), /إصدار محرك حزمة النبات غير متوافق/);
+});
+
+test("legacy plant manifests without engine metadata remain backward compatible", () => {
+  assert.doesNotThrow(() => validatePlantPackage(base));
+});
+
 test("plant package rejects monster package metadata", () => {
   assert.throws(() => validatePlantPackage({ ...base, manifest: { ...base.manifest, assetType: "monster" } }), /غير مدعوم/);
 });
