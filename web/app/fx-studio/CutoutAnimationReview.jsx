@@ -21,6 +21,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   const iframeRef = useRef(null);
   const [sessionId, setSessionId] = useState("");
   const [frameKey, setFrameKey] = useState(0);
+  const [listenerReady, setListenerReady] = useState(false);
   const [monsterReady, setMonsterReady] = useState(false);
   const [previewed, setPreviewed] = useState({});
   const [confirmed, setConfirmed] = useState({});
@@ -35,7 +36,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   const audit = Array.isArray(profile?.animationReviewAudit) ? profile.animationReviewAudit : [];
   const reviewContentKey = JSON.stringify({ rig: profile?.rig, available });
   const iframeUrl = useMemo(() => {
-    if (!sessionId || !asset?.id || previewablePending.length === 0) return "";
+    if (!listenerReady || !sessionId || !asset?.id || previewablePending.length === 0) return "";
     const params = new URLSearchParams({
       studioPlaytest: "1",
       monsterId: asset.id,
@@ -44,7 +45,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
       cutoutReview: "1"
     });
     return `/game?${params.toString()}`;
-  }, [asset?.id, frameKey, previewablePending.length, sessionId]);
+  }, [asset?.id, frameKey, listenerReady, previewablePending.length, sessionId]);
 
   useEffect(() => {
     setSessionId(createSessionId());
@@ -68,7 +69,10 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   }, [asset?.revision]);
 
   useEffect(() => {
-    if (!sessionId) return undefined;
+    if (!sessionId) {
+      setListenerReady(false);
+      return undefined;
+    }
     function handleMessage(event) {
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data;
@@ -82,12 +86,17 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
       }
     }
     window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+    setListenerReady(true);
+    return () => {
+      window.removeEventListener("message", handleMessage);
+      setListenerReady(false);
+    };
   }, [asset?.id, sessionId]);
 
   if (!profile || pending.length === 0 && audit.length === 0) return null;
 
   function restartPreview() {
+    setListenerReady(false);
     setSessionId(createSessionId());
     setFrameKey((value) => value + 1);
   }
