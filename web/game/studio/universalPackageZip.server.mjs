@@ -18,11 +18,11 @@ export function extractUniversalPackageFiles(files) {
     const lower = name.toLowerCase();
     if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".cjs") || lower.endsWith(".ts") || lower.endsWith(".tsx") || lower.endsWith(".jsx") ||
         lower.endsWith(".sh") || lower.endsWith(".py") || lower.endsWith(".exe") || lower.endsWith(".dll") || lower.endsWith(".ps1") ||
-        /(?:^|\\/)(?:scripts?|bin)\\//.test(lower)) {
+        /(?:^|\/)(?:scripts?|bin)\//.test(lower)) {
       unknownFiles.push(name);
       continue;
     }
-    const knownPrefix = /^(?:assets\\/|resources\\/|components\\/|data\\/|animations\\/|rigs\\/|effects\\/|audio\\/)/.test(lower);
+    const knownPrefix = /^(?:assets\/|resources\/|components\/|data\/|animations\/|rigs\/|effects\/|audio\/)/.test(lower);
     if (!knownPrefix && name !== "preview.png") unknownFiles.push(name);
   }
   return { manifest, files, fileNames: [...files.keys()], unknownFiles };
