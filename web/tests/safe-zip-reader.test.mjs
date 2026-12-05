@@ -117,3 +117,14 @@ test("the committed M003 archive still extracts through the shared reader", asyn
   assert.equal(result.definition.externalId, "M003");
   assert.equal(result.rig.parts.filter((part) => part.type === "wheel").length, 2);
 });
+
+test("shared ZIP reader enforces package-specific allowlists after path normalization", () => {
+  const zip = makeZip([
+    ["plant/manifest.json", Buffer.from("{}")],
+    ["plant/extra.bin", Buffer.from("unexpected")]
+  ]);
+  assert.throws(() => readSafeZipEntries(zip, {
+    rootMode: "single",
+    allowedFiles: new Set(["manifest.json", "preview.png"])
+  }), /Unexpected ZIP package file/);
+});
