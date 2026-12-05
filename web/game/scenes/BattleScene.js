@@ -4641,8 +4641,12 @@ export default class BattleScene extends Scene {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
-        studioRig.root.setPosition(-canvas.width / 2, -canvas.height);
-        studioRig.root.setScale((studioMonster.flipX ? -1 : 1) * 0.918 * 360 / canvas.width, 0.918 * 298 / canvas.height);
+        const rigScale = calculateCutoutUniformScale(canvas.width, canvas.height);
+        const displayWidth = canvas.width * rigScale;
+        const displayHeight = canvas.height * rigScale;
+        studioRig.root.setPosition(-displayWidth / 2, -displayHeight);
+        studioRig.root.setScale((studioMonster.flipX ? -1 : 1) * rigScale, rigScale);
+        view.setData("studioCharacterBounds", { x: 0, y: 0, width: displayWidth, height: displayHeight });
         view.add(studioRig.root);
         view.setData("studioSkeletalRig", studioRig);
         const idleClip = resolveSkeletalIdleClip(studioRig.profile) || studioRig.profile.clips[0];
