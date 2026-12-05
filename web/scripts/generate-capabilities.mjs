@@ -5,7 +5,7 @@ import { STUDIO_PLANT_BEHAVIORS } from "../game/studio/plantProfiles.mjs";
 import { EFFECT_LIBRARY, EFFECT_SHAPES, EFFECT_TRIGGERS } from "../game/vfx/effects/effectLibrary.mjs";
 import { MONSTER_EVENT_IDS, MONSTER_MOTION_STATES, MONSTER_STEP_KINDS } from "../game/studio/monsterEventRuntime.mjs";
 import { MONSTER_STATUS_EFFECT_DEFINITIONS } from "../game/studio/monsterStatusEffects.mjs";
-import { CUTOUT_CURVE_FUNCTIONS, CUTOUT_RIG_PART_TYPES } from "../game/studio/cutoutPackageImporter.mjs";
+import { CUTOUT_CURVE_FUNCTIONS, CUTOUT_EASING_FUNCTIONS, CUTOUT_RIG_PART_TYPES } from "../game/studio/cutoutPackageImporter.mjs";
 import { CHARACTER_STATUS_STATES, SINGLE_IMAGE_ONLY_STATE_IDS } from "../game/studio/characterStateAnimations.mjs";
 import { UNIVERSAL_ASSET_TYPES, UNIVERSAL_CAPABILITY_TYPES, UNIVERSAL_COMPONENT_TYPES } from "../game/studio/universalPackageContract.mjs";
 import { PHASER_COMPATIBILITY_POLICY } from "../game/studio/phaserSemverCompatibility.mjs";
@@ -45,6 +45,7 @@ export function buildCapabilities() {
       stateId: item.stateId
     })),
     ...entries("cutout.curve", CUTOUT_CURVE_FUNCTIONS, "game/studio/cutoutPackageImporter.mjs", "CUTOUT_CURVE_FUNCTIONS"),
+    ...entries("cutout.easing", CUTOUT_EASING_FUNCTIONS, "game/studio/cutoutPackageImporter.mjs", "CUTOUT_EASING_FUNCTIONS"),
     ...entries("cutout.rig-part", CUTOUT_RIG_PART_TYPES, "game/studio/cutoutPackageImporter.mjs", "CUTOUT_RIG_PART_TYPES"),
     ...entries("character.status-state", CHARACTER_STATUS_STATES, "game/studio/characterStateAnimations.mjs", "CHARACTER_STATUS_STATES"),
     ...entries("character.single-image-state", SINGLE_IMAGE_ONLY_STATE_IDS, "game/studio/characterStateAnimations.mjs", "SINGLE_IMAGE_ONLY_STATE_IDS"),
