@@ -147,7 +147,7 @@
                 },
                 "background": {
                   "type": "string",
-                  "pattern": "^/assets/backgrounds/[a-zA-Z0-9._-]+\\.(?:png|jpe?g|webp|svg)$"
+                  "pattern": "^/assets/backgrounds/[a-zA-Z0-9._-]+\\.(?:[pP][nN][gG]|[jJ][pP][eE]?[gG]|[wW][eE][bB][pP]|[sS][vV][gG])$"
                 },
                 "published": {
                   "type": "boolean"
@@ -270,7 +270,7 @@
                 },
                 "background": {
                   "type": "string",
-                  "pattern": "^/assets/backgrounds/[a-zA-Z0-9._-]+\\.(?:png|jpe?g|webp|svg)$"
+                  "pattern": "^/assets/backgrounds/[a-zA-Z0-9._-]+\\.(?:[pP][nN][gG]|[jJ][pP][eE]?[gG]|[wW][eE][bB][pP]|[sS][vV][gG])$"
                 },
                 "published": {
                   "type": "boolean"
