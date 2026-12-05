@@ -34,7 +34,7 @@ export default function CharacterTestArena({ asset }) {
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [asset.id, sessionId]);
+  }, [asset.id, asset.type, sessionId]);
 
   function send(command) {
     if (command === "spawn" && asset.type === "monster") {
