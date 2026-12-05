@@ -73,6 +73,12 @@ function assertSchemaVocabulary(schema) {
     assert.equal(variant.properties.config.$ref, "#/$defs/capabilityConfig/" + type);
     assert.deepEqual(sorted(Object.keys(schema.$defs.capabilityConfig[type].properties)), sorted(CAPABILITY_CONFIG_FIELDS[type]), type + " capability config fields drifted.");
   }
+  for (const type of ["attachment", "weapon"]) {
+    const attachments = schema.$defs.capabilityConfig[type].properties.attachments;
+    assert.equal(attachments.type, "array");
+    assert.deepEqual(sorted(Object.keys(attachments.items.properties)), ["id", "parentPartId", "x", "y"]);
+    assert.equal(attachments.items.additionalProperties, false);
+  }
 }
 
 function assertStageVocabulary(schema) {
@@ -84,6 +90,9 @@ function assertStageVocabulary(schema) {
   assert.deepEqual(sorted(Object.keys(stageOne.properties.plants.items.properties)), sorted(PLANT_FIELDS));
   assert.equal(stageOne.properties.monsters.items.properties.wave.maximum, 5);
   assert.equal(otherStages.properties.monsters.items.properties.wave.maximum, 10);
+  const stageIdPattern = new RegExp(Object.keys(stageMap.patternProperties)[0]);
+  assert.ok(stageIdPattern.test("2") && stageIdPattern.test("100"));
+  assert.equal(stageIdPattern.test("101"), false);
 }
 
 const universalSchema = await readJson("schemas/universal-package.schema.json");
@@ -107,6 +116,9 @@ assert.ok(invalidCapabilityReport.errors.some((error) => error.code === "UNKNOWN
 const stageValid = await readJson("schemas/examples/universal-stage-package.valid.json");
 const stageInvalid = await readJson("schemas/examples/universal-stage-package.invalid-unknown-field.json");
 assert.doesNotThrow(() => validateUniversalStagePackage(stageValid));
+const stageBackgroundPattern = new RegExp(stageSchema.properties.stage.properties.stages.properties["1"].properties.background.pattern);
+assert.ok(stageBackgroundPattern.test(stageValid.stage.stages["1"].background));
+assert.ok(stageBackgroundPattern.test("/assets/backgrounds/field.SVG"));
 assert.throws(
   () => validateUniversalStagePackage(stageInvalid),
   (error) => error.code === "UNKNOWN_FIELD" && /bossWave/.test(error.path)
