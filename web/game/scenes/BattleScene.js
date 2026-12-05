@@ -1927,8 +1927,13 @@ export default class BattleScene extends Scene {
     if (!["walk", "run", "jump", "land", "spawn", "projectile"].includes(eventId)) {
       this.recordStudioMonsterTestScenario(monster, eventId);
     }
-    if (!this.monsterEvents) return { handled: false, hasSound: false, hasProjectile: false };
-    return this.monsterEvents.emit(monster, eventId, extra);
+    const result = this.monsterEvents
+      ? this.monsterEvents.emit(monster, eventId, extra)
+      : { handled: false, hasSound: false, hasProjectile: false };
+    if (this.studioTestType === "monster" && monster?.studioMonster?.id === this.studioTestId) {
+      this.postStudioTestEvent("monster-event", { eventId, handled: result.handled, hasSound: result.hasSound, hasProjectile: result.hasProjectile });
+    }
+    return result;
   }
 
   createMonsterEventHost() {
@@ -4944,6 +4949,10 @@ export default class BattleScene extends Scene {
     this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
     if (this.isStudioPlaytest && monsterRecord.studioMonster?.id === this.studioMonsterTestId && typeof window !== "undefined" && window.parent !== window) {
       window.parent.postMessage({ type: "farm-monster-test-monster-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
+    }
+    if (this.studioTestType === "monster" && monsterRecord.studioMonster?.id === this.studioTestId && typeof window !== "undefined" && window.parent !== window) {
+      window.parent.postMessage({ type: "farm-studio-test-entity-ready", assetId: this.studioTestId, assetType: "monster", sessionId: this.studioTestSessionId }, window.location.origin);
+      this.postStudioTestEvent("spawn", { entityType: "monster", source: "BattleScene" });
     }
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
