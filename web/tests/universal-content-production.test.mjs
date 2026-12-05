@@ -557,6 +557,7 @@ test("universal package preview builds a temporary in-memory registry without wr
     assert.equal(data.temporaryRegistry.persistent,false);
     assert.equal(data.temporaryRegistry.assets.length,1);
     assert.equal(data.temporaryRegistry.assets[0].id,"memory-preview-tower");
+    assert.ok(data.temporaryRegistry.assets[0].path.startsWith("memory://"));
     assert.match(data.preview.dataUrl,/^data:image\/png;base64,/);
     assert.ok(data.resources.some((resource)=>resource.id==="tower-bolt-image"&&resource.storage==="memory"));
     assert.ok(Object.values(data.temporaryRegistry.assets[0].universalPackage.resourcePaths).every((value)=>value.startsWith("memory://")));
