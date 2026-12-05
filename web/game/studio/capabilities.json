@@ -1,0 +1,2080 @@
+{
+  "format": "farmvsmonsters-capabilities",
+  "version": 1,
+  "policy": {
+    "initialStatus": "declared",
+    "productionRequires": "verified",
+    "statusOrder": [
+      "declared",
+      "validated",
+      "implemented",
+      "verified"
+    ]
+  },
+  "generatedFrom": [
+    "game/studio/plantProfiles.mjs",
+    "game/vfx/effects/effectLibrary.mjs",
+    "game/studio/monsterEventRuntime.mjs",
+    "game/studio/monsterStatusEffects.mjs",
+    "game/studio/cutoutPackageImporter.mjs",
+    "game/studio/characterStateAnimations.mjs",
+    "game/studio/universalPackageContract.mjs",
+    "game/studio/phaserSemverCompatibility.mjs"
+  ],
+  "capabilities": [
+    {
+      "id": "character.single-image-state.attack",
+      "domain": "character.single-image-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
+      }
+    },
+    {
+      "id": "character.single-image-state.death",
+      "domain": "character.single-image-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
+      }
+    },
+    {
+      "id": "character.single-image-state.explosion",
+      "domain": "character.single-image-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
+      }
+    },
+    {
+      "id": "character.single-image-state.hit",
+      "domain": "character.single-image-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
+      }
+    },
+    {
+      "id": "character.status-state.burn",
+      "domain": "character.status-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "CHARACTER_STATUS_STATES"
+      }
+    },
+    {
+      "id": "character.status-state.electric-shock",
+      "domain": "character.status-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "CHARACTER_STATUS_STATES"
+      }
+    },
+    {
+      "id": "character.status-state.freeze",
+      "domain": "character.status-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "CHARACTER_STATUS_STATES"
+      }
+    },
+    {
+      "id": "character.status-state.poison",
+      "domain": "character.status-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "CHARACTER_STATUS_STATES"
+      }
+    },
+    {
+      "id": "character.status-state.stun-stars",
+      "domain": "character.status-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/characterStateAnimations.mjs",
+        "export": "CHARACTER_STATUS_STATES"
+      }
+    },
+    {
+      "id": "cutout.curve.bounce",
+      "domain": "cutout.curve",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_CURVE_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.curve.const",
+      "domain": "cutout.curve",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_CURVE_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.curve.keyframes",
+      "domain": "cutout.curve",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_CURVE_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.curve.pulse",
+      "domain": "cutout.curve",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_CURVE_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.curve.sin",
+      "domain": "cutout.curve",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_CURVE_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.curve.sum",
+      "domain": "cutout.curve",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_CURVE_FUNCTIONS"
+      }
+    },
+    {
+      "id": "cutout.rig-part.helical-cone",
+      "domain": "cutout.rig-part",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_RIG_PART_TYPES"
+      }
+    },
+    {
+      "id": "cutout.rig-part.sprite-part",
+      "domain": "cutout.rig-part",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_RIG_PART_TYPES"
+      }
+    },
+    {
+      "id": "cutout.rig-part.wheel",
+      "domain": "cutout.rig-part",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/cutoutPackageImporter.mjs",
+        "export": "CUTOUT_RIG_PART_TYPES"
+      }
+    },
+    {
+      "id": "effect.definition.blow",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.bubble-pop-death",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "death",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.burn",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.butter",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.cannon-swell",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "fire",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.charge-glow",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "fire",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.chew-crumbs",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "damaged",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.chill",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.chomp",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "damaged",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.coin-pop",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "death",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.comic-stars",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.dirt-pop",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "spawn",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.electric",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.electric-shock",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.explode",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.explosion",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.fire-aura",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "aura",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.freeze",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.frost-aura",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "aura",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.fume",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.glow-pulse",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "aura",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.heavy-landing",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "spawn",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.heavy-smash",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.hypno",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.jolt-bounce",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.juice-splat",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.knock",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "fire",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.laser",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.leaf-burst",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.lightning-strike",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.magic-sparkle",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.magic-summon",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "spawn",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.magnet",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.mine",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "spawn",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.muzzle-flare",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "fire",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.plasma",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "fire",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.poison",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.poof-vanish",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "death",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.rage-steam",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "aura",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.recoil-pop",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "fire",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.sap",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.shrink",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.slash",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.smoke-puff",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.speed-dust",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.spikes",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.splash",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.squash",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.stone-shatter",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.stun",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.stun-stars",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.tangle",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "hit",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.definition.white-flash",
+      "domain": "effect.definition",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_LIBRARY"
+      },
+      "trigger": "damaged",
+      "appliesTo": [
+        "plant",
+        "monster"
+      ]
+    },
+    {
+      "id": "effect.shape.bubble",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.coin",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.crumb",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.dot",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.drop",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.flame",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.leaf",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.puff",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.shard",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.snow",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.spark",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.shape.star",
+      "domain": "effect.shape",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_SHAPES"
+      }
+    },
+    {
+      "id": "effect.trigger.aura",
+      "domain": "effect.trigger",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_TRIGGERS"
+      }
+    },
+    {
+      "id": "effect.trigger.damaged",
+      "domain": "effect.trigger",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_TRIGGERS"
+      }
+    },
+    {
+      "id": "effect.trigger.death",
+      "domain": "effect.trigger",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_TRIGGERS"
+      }
+    },
+    {
+      "id": "effect.trigger.fire",
+      "domain": "effect.trigger",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_TRIGGERS"
+      }
+    },
+    {
+      "id": "effect.trigger.hit",
+      "domain": "effect.trigger",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_TRIGGERS"
+      }
+    },
+    {
+      "id": "effect.trigger.spawn",
+      "domain": "effect.trigger",
+      "status": "declared",
+      "source": {
+        "path": "game/vfx/effects/effectLibrary.mjs",
+        "export": "EFFECT_TRIGGERS"
+      }
+    },
+    {
+      "id": "engine.phaser-compatibility",
+      "domain": "engine",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/phaserSemverCompatibility.mjs",
+        "export": "PHASER_COMPATIBILITY_POLICY"
+      },
+      "policy": {
+        "major": 3,
+        "minimumMinor": 90,
+        "minimumPatch": 0,
+        "description": "Accept Phaser 3.x releases with minor >= 90. Patch releases are compatible within the declared minor line; later 3.x minor releases remain compatible unless a future contract declares otherwise."
+      }
+    },
+    {
+      "id": "monster.event.attack",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.death",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.explosion",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.hurt",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.hurt-heavy",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.idle",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.jump",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.land",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.projectile-impact",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.run",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.spawn",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.status-burn",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.status-electric-shock",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.status-freeze",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.status-poison",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.status-stun-stars",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.event.walk",
+      "domain": "monster.event",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_EVENT_IDS"
+      }
+    },
+    {
+      "id": "monster.motion-state.attack",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.burn",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.death",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.electric-shock",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.explosion",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.freeze",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.hit",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.hurt",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.idle",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.jump",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.land",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.poison",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.run",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.spawn",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.stun-stars",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.motion-state.walk",
+      "domain": "monster.motion-state",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_MOTION_STATES"
+      }
+    },
+    {
+      "id": "monster.step-kind.fx",
+      "domain": "monster.step-kind",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_STEP_KINDS"
+      }
+    },
+    {
+      "id": "monster.step-kind.motion",
+      "domain": "monster.step-kind",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_STEP_KINDS"
+      }
+    },
+    {
+      "id": "monster.step-kind.projectile",
+      "domain": "monster.step-kind",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_STEP_KINDS"
+      }
+    },
+    {
+      "id": "monster.step-kind.sound",
+      "domain": "monster.step-kind",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterEventRuntime.mjs",
+        "export": "MONSTER_STEP_KINDS"
+      }
+    },
+    {
+      "id": "plant.behavior.blocker",
+      "domain": "plant.behavior",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/plantProfiles.mjs",
+        "export": "STUDIO_PLANT_BEHAVIORS"
+      }
+    },
+    {
+      "id": "plant.behavior.contact",
+      "domain": "plant.behavior",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/plantProfiles.mjs",
+        "export": "STUDIO_PLANT_BEHAVIORS"
+      }
+    },
+    {
+      "id": "plant.behavior.energy",
+      "domain": "plant.behavior",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/plantProfiles.mjs",
+        "export": "STUDIO_PLANT_BEHAVIORS"
+      }
+    },
+    {
+      "id": "plant.behavior.melee",
+      "domain": "plant.behavior",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/plantProfiles.mjs",
+        "export": "STUDIO_PLANT_BEHAVIORS"
+      }
+    },
+    {
+      "id": "plant.behavior.projectile",
+      "domain": "plant.behavior",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/plantProfiles.mjs",
+        "export": "STUDIO_PLANT_BEHAVIORS"
+      }
+    },
+    {
+      "id": "status-effect.blow",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "speed-dust",
+      "stateId": "blow"
+    },
+    {
+      "id": "status-effect.burn",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "burn",
+      "stateId": "burn"
+    },
+    {
+      "id": "status-effect.butter",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "stun-stars",
+      "stateId": "stun-stars"
+    },
+    {
+      "id": "status-effect.chill",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "freeze",
+      "stateId": "freeze"
+    },
+    {
+      "id": "status-effect.chomp",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "chew-crumbs",
+      "stateId": "chomp"
+    },
+    {
+      "id": "status-effect.electric",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "electric-shock",
+      "stateId": "electric-shock"
+    },
+    {
+      "id": "status-effect.explode",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "explosion",
+      "stateId": "explosion"
+    },
+    {
+      "id": "status-effect.freeze",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "freeze",
+      "stateId": "freeze"
+    },
+    {
+      "id": "status-effect.fume",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "smoke-puff",
+      "stateId": "poison"
+    },
+    {
+      "id": "status-effect.hypno",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "magic-sparkle",
+      "stateId": "hypno"
+    },
+    {
+      "id": "status-effect.knock",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "recoil-pop",
+      "stateId": "knock"
+    },
+    {
+      "id": "status-effect.laser",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "lightning-strike",
+      "stateId": "laser"
+    },
+    {
+      "id": "status-effect.magnet",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "charge-glow",
+      "stateId": "magnet"
+    },
+    {
+      "id": "status-effect.mine",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "dirt-pop",
+      "stateId": "mine"
+    },
+    {
+      "id": "status-effect.plasma",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "charge-glow",
+      "stateId": "plasma"
+    },
+    {
+      "id": "status-effect.poison",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "poison",
+      "stateId": "poison"
+    },
+    {
+      "id": "status-effect.sap",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "leaf-burst",
+      "stateId": "sap"
+    },
+    {
+      "id": "status-effect.shrink",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "magic-sparkle",
+      "stateId": "shrink"
+    },
+    {
+      "id": "status-effect.spikes",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "slash",
+      "stateId": "spikes"
+    },
+    {
+      "id": "status-effect.splash",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "juice-splat",
+      "stateId": "splash"
+    },
+    {
+      "id": "status-effect.squash",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "heavy-smash",
+      "stateId": "squash"
+    },
+    {
+      "id": "status-effect.stun",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "stun-stars",
+      "stateId": "stun-stars"
+    },
+    {
+      "id": "status-effect.tangle",
+      "domain": "status-effect",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/monsterStatusEffects.mjs",
+        "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
+      },
+      "visualEffectId": "leaf-burst",
+      "stateId": "tangle"
+    },
+    {
+      "id": "universal.asset-type.character",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.item",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.machine",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.monster",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.mount",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.plant",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.projectile",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.stage",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.vehicle",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.asset-type.weapon",
+      "domain": "universal.asset-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_ASSET_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.area-attack",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.attachment",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.health",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.melee-attack",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.mount",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.movement",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.projectile-attack",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.status-effect",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.targeting",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.vehicle",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.capability-type.weapon",
+      "domain": "universal.capability-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_CAPABILITY_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.AnimationComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.AttachmentComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.AudioComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.CombatComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.EffectComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.HealthComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.MeleeComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.MountComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.MovementComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.ProjectileComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.RangedAttackComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.RigComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.StatusEffectComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.TargetingComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.VehicleComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.VisualComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    },
+    {
+      "id": "universal.component-type.WeaponComponent",
+      "domain": "universal.component-type",
+      "status": "declared",
+      "source": {
+        "path": "game/studio/universalPackageContract.mjs",
+        "export": "UNIVERSAL_COMPONENT_TYPES"
+      }
+    }
+  ]
+}
