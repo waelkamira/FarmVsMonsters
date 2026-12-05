@@ -100,6 +100,8 @@ test("Cutout animation approval requires a preview confirmation, checks revision
     const approvedData = await approvedResponse.json();
     assert.equal(approvedResponse.status, 200, JSON.stringify(approvedData));
     assert.equal(approvedData.asset.revision, 2);
+    assert.equal(approvedData.asset.status, "draft");
+    assert.equal(approvedData.asset.monsterProductionProfile.lifecycle.stage, "draft");
     assert.ok(approvedData.asset.cutoutRigProfile.reviewedAnimations.includes("attack"));
     assert.ok(!approvedData.asset.cutoutRigProfile.needsReview.includes("attack"));
     assert.equal(approvedData.auditEntry.animationId, "attack");
@@ -147,6 +149,21 @@ test("Cutout animation approval requires a preview confirmation, checks revision
     assert.equal(repeatedData.alreadyReviewed, true);
     assert.equal(repeatedData.asset.revision, 2);
     assert.equal(repeatedData.asset.cutoutRigProfile.animationReviewAudit.length, 1);
+
+    const registryPath = path.join(tempRoot, "game/data/studioAssetRegistry.json");
+    const archivedRegistry = JSON.parse(await readFile(registryPath, "utf8"));
+    archivedRegistry.assets[0].status = "archived";
+    await writeFile(registryPath, JSON.stringify(archivedRegistry, null, 2));
+    const archivedResponse = await patch({
+      id: asset.id,
+      operation: "approve-cutout-animation",
+      animationId: "attack",
+      previewConfirmed: true,
+      expectedRevision: 2
+    });
+    const archivedData = await archivedResponse.json();
+    assert.equal(archivedResponse.status, 409);
+    assert.equal(archivedData.code, "STUDIO_ASSET_ARCHIVED");
   } finally {
     process.chdir(originalCwd);
     if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
