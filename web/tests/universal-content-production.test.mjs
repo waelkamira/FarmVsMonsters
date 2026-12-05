@@ -579,6 +579,7 @@ test("universal package preview builds a temporary in-memory registry without wr
     assert.equal(runtimeData.runtimeResources.length,2);
     assert.ok(runtimeData.runtimeResources.every((resource)=>resource.dataUrl.startsWith("data:image/png;base64,")));
     assert.equal(runtimeData.runtimeBytes,16);
+    assert.equal(runtimeData.preview.dataUrl,undefined);
     assert.ok(runtimeData.resources.every((resource)=>resource.storage==="memory-bytes"&&resource.previewDataAvailable));
     assert.deepEqual(await readFile(registryPath),originalRegistry);
     const publicAssets = await readdir(path.join(tempRoot,"public/assets")).catch((error)=>error.code==="ENOENT"?null:Promise.reject(error));
