@@ -1804,6 +1804,51 @@ export default class BattleScene extends Scene {
     }
   }
 
+  postStudioTestEvent(event, payload = {}) {
+    if (!this.isStudioPlaytest || !this.studioTestId || !this.studioTestSessionId ||
+        typeof window === "undefined" || window.parent === window) return false;
+    this.studioTestEventSequence = (Number(this.studioTestEventSequence) || 0) + 1;
+    window.parent.postMessage({
+      type: "farm-studio-test-event",
+      assetId: this.studioTestId,
+      assetType: this.studioTestType,
+      sessionId: this.studioTestSessionId,
+      sequence: this.studioTestEventSequence,
+      event: String(event || "unknown"),
+      payload: payload && typeof payload === "object" ? payload : { value: payload },
+      timestamp: Number(this.time?.now) || Date.now()
+    }, window.location.origin);
+    return true;
+  }
+
+  playStudioPlantTestAnimation(plant, state) {
+    if (!plant?.view?.active || !plant.studioPlant ||
+        !["idle", "attack", "hit", "death", "spawn"].includes(state)) return false;
+    const asset = plant.studioPlant;
+    const pvzRig = plant.view.getData?.("studioPvzRig");
+    const pvzDefinition = asset.pvzRigProfile?.animations?.[state];
+    if (pvzRig && pvzDefinition) {
+      pvzRig.setDefinition(pvzDefinition);
+      pvzRig.play(1);
+      return true;
+    }
+    const skeletalRig = plant.view.getData?.("studioSkeletalRig");
+    if (skeletalRig?.profile?.clips?.some((clip) => clip.id === state)) {
+      return this.playStudioSkeletalRig(skeletalRig, state);
+    }
+    if (this.playStudioAnimationState(plant.view, asset, "plant", state, { restart: true })) return true;
+    const artwork = plant.view.list?.find((child) => child?.active && child.getData?.("studioPlantArtwork"));
+    const animationKey = "studio-" + asset.id + "-" + state;
+    if (artwork?.active && artwork.getData?.("studioPlantSpriteSheet") === true && this.anims.exists(animationKey)) {
+      artwork.play(animationKey);
+      return true;
+    }
+    if (state === "attack" && artwork?.active) {
+      return this.playStudioStaticPlantAttack(plant, artwork, () => {}, () => {});
+    }
+    return false;
+  }
+
   recordStudioMonsterTestScenario(monster, scenario) {
     const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {}, combat: monster?.studioMonster?.combat || null, fxProfile: monster?.studioMonster?.fxProfile || null });
     if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
