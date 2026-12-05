@@ -3138,9 +3138,9 @@ export default class BattleScene extends Scene {
           const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
           const outputWidth = source.width + pad * 2;
           const outputHeight = source.height + pad * 2;
-          const rigScale = calculateUniformFitScale(source.width, source.height, { fitWidth: maxWidth, fitHeight: height });
-          const displayWidth = source.width * rigScale;
-          const displayHeight = source.height * rigScale;
+          const rigScale = calculateUniformFitScale(outputWidth, outputHeight, { fitWidth: maxWidth, fitHeight: height });
+          const displayWidth = outputWidth * rigScale;
+          const displayHeight = outputHeight * rigScale;
           container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width: displayWidth, height: displayHeight });
           pvzRig.sprite
             .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
@@ -4627,9 +4627,12 @@ export default class BattleScene extends Scene {
         const outputWidth = source.width + pad * 2;
         const outputHeight = source.height + pad * 2;
         const cutoutScale = calculateCutoutUniformScale(outputWidth, outputHeight);
+        const displayWidth = outputWidth * cutoutScale;
+        const displayHeight = outputHeight * cutoutScale;
         studioCutoutRig.sprite
           .setOrigin((pad + root.x) / outputWidth, (pad + root.y) / outputHeight)
           .setScale(cutoutScale);
+        view.setData("studioCharacterBounds", { x: 0, y: 0, width: displayWidth, height: displayHeight });
         view.setData('studioCutoutRig', studioCutoutRig);
       } catch (error) {
         console.warn('Studio cutout rig unavailable; preserving image fallback:', studioMonster.id, error);
