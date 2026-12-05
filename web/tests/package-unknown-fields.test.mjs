@@ -53,6 +53,13 @@ test("unknown capability types are distinguished from unsupported known capabili
   assert.equal(report.valid, false);
   assert.ok(report.unsupported_capabilities.length > 0);
   assert.ok(report.errors.some((error) => error.code === "UNKNOWN_CAPABILITY" && error.path === "capabilities[0].type"));
+
+  const knownButUnimplemented = structuredClone(base);
+  knownButUnimplemented.capabilities = [{ id: "mount-capability", type: "mount", config: { riderAttachmentId: "seat", passengers: 1 } }];
+  const knownReport = validateUniversalPackage(knownButUnimplemented);
+  assert.ok(knownReport.unsupported_capabilities.length > 0);
+  assert.ok(knownReport.errors.some((error) => error.code === "UNSUPPORTED_CAPABILITY"));
+  assert.equal(knownReport.errors.some((error) => error.code === "UNKNOWN_CAPABILITY"), false);
 });
 
 test("capability configuration rejects undeclared fields instead of silently ignoring them", () => {
