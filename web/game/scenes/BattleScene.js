@@ -1240,10 +1240,15 @@ export default class BattleScene extends Scene {
       } else if (this.studioTestType === "monster") {
         selectedTypes = [];
       } else if (this.stagePlantRosterConfigured) {
-        selectedTypes = [...new Set(this.stagePlantEntries
+        const requestedStageSelection = new URLSearchParams(window.location.search).get("studioStageSelection");
+        const requestedTypes = requestedStageSelection === null
+          ? null
+          : requestedStageSelection.split(",").map((id) => canonicalPlantId(id)).filter(Boolean);
+        const stageTypes = this.stagePlantEntries
           .filter((entry) => entry.unlocked !== false)
-          .map((entry) => canonicalPlantId(entry.id))
-          .filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
+          .map((entry) => canonicalPlantId(entry.id));
+        const selectedStageTypes = requestedTypes || stageTypes;
+        selectedTypes = [...new Set(selectedStageTypes.filter((type) => stageTypes.includes(type) && availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
       } else {
         selectedTypes = plantOptions
           .filter((plant) => plant.studioPlant?.testOnly)
