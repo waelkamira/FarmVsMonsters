@@ -4,6 +4,8 @@ import { UNIVERSAL_COMPONENT_SCHEMAS } from "./universalComponentRegistry.mjs";
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EXECUTABLE_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".wasm", ".exe", ".dll", ".sh", ".bat", ".ps1", ".py"]);
+export const ANIMATION_STATE_FIELDS = Object.freeze(["resourceId", "rigId", "frameCount", "startFrame", "endFrame", "fps", "durationMs", "loop"]);
+const ANIMATION_STATE_FIELD_SET = new Set(ANIMATION_STATE_FIELDS);
 
 const emptyReport = () => ({
   valid: false,
@@ -95,7 +97,7 @@ export function validateField(type, value, label, errors = []) {
         if (!ID_PATTERN.test(stateId)) errors.push(label + " has invalid state ID: " + stateId);
         if (!isObject(state)) errors.push(label + "." + stateId + " must be an object.");
         else for (const key of Object.keys(state)) {
-          if (!["resourceId", "rigId", "frameCount", "startFrame", "endFrame", "fps", "durationMs", "loop"].includes(key)) {
+          if (!ANIMATION_STATE_FIELD_SET.has(key)) {
             errors.push(label + "." + stateId + " has unknown nested field: " + key);
           }
         }
@@ -216,8 +218,7 @@ function validateComponentConfig(component, report, manifest) {
         for (const [stateId, state] of Object.entries(states)) {
           if (!ID_PATTERN.test(stateId)) report.correctable_errors.push("AnimationComponent " + component.id + " has invalid state ID " + stateId + ".");
           if (!isObject(state)) continue;
-          const allowedStateFields = new Set(["resourceId","rigId","frameCount","startFrame","endFrame","fps","durationMs","loop"]);
-          for (const key of Object.keys(state)) if (!allowedStateFields.has(key)) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " has unknown nested field " + key + ".");
+          for (const key of Object.keys(state)) if (!ANIMATION_STATE_FIELD_SET.has(key)) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " has unknown nested field " + key + ".");
           if (!Object.hasOwn(state, "frameCount")) report.correctable_errors.push("AnimationComponent " + component.id + " state " + stateId + " is missing required frameCount.");
           if (Object.hasOwn(state, "startFrame") && Object.hasOwn(state, "endFrame") &&
               (state.startFrame > state.endFrame || state.endFrame >= state.frameCount)) {
