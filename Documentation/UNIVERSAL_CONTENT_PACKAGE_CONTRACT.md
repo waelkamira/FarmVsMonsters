@@ -123,6 +123,15 @@ The command uses the same package extractors and validators as Studio for univer
 
 Exit codes are stable: `0` means valid, `1` means the package is invalid or could not be read, and `2` means invalid command usage. With `--json`, stdout contains one deterministic JSON report with `valid`, `packageType`, `input`, `packageId`, `assetIds`, `warnings`, and structured `errors`. Folder inputs reject symbolic links and enforce a 20 MB total size, an 8 MB per-file size, and the same package-specific entry limits as ZIP inputs (16 plant, 32 cutout monster, 64 universal/stage).
 
+## JSON Schemas and examples
+
+The producer-facing contracts are published as JSON Schema Draft 2020-12:
+- [Universal content package schema](../web/schemas/universal-package.schema.json)
+- [Universal stage package schema](../web/schemas/universal-stage-package.schema.json)
+- [Valid and invalid manifest examples](../web/schemas/examples/)
+
+The schemas close object fields and are checked against runtime component, capability, and stage vocabularies in CI. Run `npm run package:schema:check` from `web/` to verify schema drift and the valid/invalid examples. Runtime validation remains authoritative for cross-references, actual resource bytes, compatibility, and verified capability support.
+
 ## Runtime capability status
 
 The following capability types are wired to existing trusted BattleScene adapters:
