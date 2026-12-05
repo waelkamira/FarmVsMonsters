@@ -59,14 +59,14 @@ function assertDescriptor(schemaRoot, schemaNode, descriptor, location) {
   switch (descriptor.type) {
     case "string":
       assert.equal(resolved.type, "string", location + " must be a string.");
-      if (descriptor.pattern) assert.equal(resolved.pattern, descriptor.pattern, location + " pattern drifted.");
-      if (descriptor.minLength !== undefined) assert.equal(resolved.minLength, descriptor.minLength);
-      if (descriptor.maxLength !== undefined) assert.equal(resolved.maxLength, descriptor.maxLength);
+      assert.equal(resolved.pattern, descriptor.pattern, location + " pattern drifted.");
+      assert.equal(resolved.minLength, descriptor.minLength, location + " minimum length drifted.");
+      assert.equal(resolved.maxLength, descriptor.maxLength, location + " maximum length drifted.");
       break;
     case "number":
       assert.equal(resolved.type, "number", location + " must be a number.");
-      if (descriptor.min !== undefined) assert.equal(resolved.minimum, descriptor.min, location + " minimum drifted.");
-      if (descriptor.max !== undefined) assert.equal(resolved.maximum, descriptor.max, location + " maximum drifted.");
+      assert.equal(resolved.minimum, descriptor.min, location + " minimum drifted.");
+      assert.equal(resolved.maximum, descriptor.max, location + " maximum drifted.");
       break;
     case "boolean":
       assert.equal(resolved.type, "boolean", location + " must be a boolean.");
@@ -88,8 +88,8 @@ function assertDescriptor(schemaRoot, schemaNode, descriptor, location) {
       break;
     case "array":
       assert.equal(resolved.type, "array");
-      if (descriptor.minItems !== undefined) assert.equal(resolved.minItems, descriptor.minItems);
-      if (descriptor.maxItems !== undefined) assert.equal(resolved.maxItems, descriptor.maxItems);
+      assert.equal(resolved.minItems, descriptor.minItems, location + " minimum items drifted.");
+      assert.equal(resolved.maxItems, descriptor.maxItems, location + " maximum items drifted.");
       if (descriptor.items) assertDescriptor(schemaRoot, resolved.items, descriptor.items, location + "[]");
       break;
     case "object":
