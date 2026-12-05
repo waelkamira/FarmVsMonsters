@@ -33,12 +33,12 @@ test("standalone preview accepts only bounded validated resource payloads and ma
   assert.match(entry, /from "phaser"/);
   assert.match(entry, /from "\.\.\/scenes\/BattleScene\.js"/);
   assert.match(entry, /from "\.\.\/scenes\/PauseScene\.js"/);
-  assert.match(entry, /MAX_RESOURCE_BYTES = 8 \* 1024 \* 1024/);
-  assert.match(entry, /MAX_TOTAL_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(entry, /MAX_RESOURCE_BYTES = 3 \* 1024 \* 1024/);
+  assert.match(entry, /MAX_TOTAL_BYTES = 3 \* 1024 \* 1024/);
   assert.match(entry, /XMLHttpRequest\.prototype\.open/);
   assert.match(entry, /fvm-standalone-preview-load/);
   assert.match(route, /includeRuntime/);
   assert.match(route, /runtimeResources/);
-  assert.match(route, /runtimeBytes > 20 \* 1024 \* 1024/);
+  assert.match(route, /runtimeBytes > 3 \* 1024 \* 1024/);
   assert.match(route, /previewOnly: true/);
 });
