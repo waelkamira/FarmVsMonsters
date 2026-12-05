@@ -6017,7 +6017,7 @@ export default class BattleScene extends Scene {
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
       if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
-      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
+      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit", { restart: true });
       if (attackedByPlant) {
         const incoming=[...new Set([...this.effectIdsForPlantType(plantType), ...(Array.isArray(additionalEffectIds)?additionalEffectIds:[])])];
         const statusEffectIds = incoming.filter((effectId) =>
@@ -6165,7 +6165,7 @@ export default class BattleScene extends Scene {
 
   applyPlantHitStop(plant, durationMs = 80) {
     if (!plant?.alive || !plant.view?.active) return;
-    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "hit");
+    this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "hit", { restart: true });
     if (plant.hitStopTimer) {
       plant.hitStopTimer.remove(false);
       plant.hitStopTimer = null;
