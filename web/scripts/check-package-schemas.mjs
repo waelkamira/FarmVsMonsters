@@ -58,6 +58,7 @@ function assertSchemaVocabulary(schema) {
   assert.equal(resourcePathPattern.test("resources/../preview.png"), false);
   assert.equal(resourcePathPattern.test("resources//preview.png"), false);
   assert.equal(resourcePathPattern.test("C:/preview.png"), false);
+  assert.equal(resourcePathPattern.test("\\\\\\\\server\\\\share"), false);
   const componentVariants = schema.$defs.component.oneOf;
   const componentTypes = componentVariants.map((variant) => variant.properties.type.const);
   assert.deepEqual(sorted(componentTypes), sorted(UNIVERSAL_COMPONENT_TYPES));
