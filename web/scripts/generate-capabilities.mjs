@@ -18,7 +18,8 @@ function entries(prefix, values, source, symbol, metadata = () => ({})) {
   return values.map((value) => {
     const item = typeof value === "string" ? { id: value } : value;
     return {
-      id: prefix + "." + item.id,
+      id: prefix + "." + String(item.id).replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(),
+      key: item.id,
       domain: prefix,
       status: STATUS,
       source: { path: source, export: symbol },
@@ -52,6 +53,7 @@ export function buildCapabilities() {
     ...entries("universal.capability-type", UNIVERSAL_CAPABILITY_TYPES, "game/studio/universalPackageContract.mjs", "UNIVERSAL_CAPABILITY_TYPES"),
     {
       id: "engine.phaser-compatibility",
+      key: "phaser-compatibility",
       domain: "engine",
       status: STATUS,
       source: { path: "game/studio/phaserSemverCompatibility.mjs", export: "PHASER_COMPATIBILITY_POLICY" },
