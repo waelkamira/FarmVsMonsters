@@ -31,7 +31,8 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   const iframeUrl = sessionId && asset?.id && previewablePending.length > 0
     ? `/game?${new URLSearchParams({
       studioPlaytest: "1",
-      monsterId: asset.id,
+      studioTestId: asset.id,
+      studioTestType: "monster",
       testSession: sessionId,
       testFrame: String(frameKey),
       cutoutReview: "1"
