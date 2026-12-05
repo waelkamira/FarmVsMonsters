@@ -1074,7 +1074,7 @@
         },
         "parentId": {
           "type": "string",
-          "pattern": "^(?:root|^[a-z0-9]+(?:-[a-z0-9]+)*$)$"
+          "pattern": "^(?:root|[a-z0-9]+(?:-[a-z0-9]+)*)$"
         },
         "type": {
           "enum": [
