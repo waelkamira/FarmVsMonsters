@@ -3390,7 +3390,7 @@ export default class BattleScene extends Scene {
         const attackSprite = attackArtwork?.getData?.("studioPlantSpriteSheet") === true ? attackArtwork : null;
         const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
         const hasStateAttack = attackSprite
-          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack")
+          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true })
           : false;
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
@@ -3491,7 +3491,7 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
-      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack");
+      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true });
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
       const spriteSheet = sprite?.getData?.("studioPlantSpriteSheet") === true;
@@ -5099,7 +5099,7 @@ export default class BattleScene extends Scene {
           if (monster.attackCooldown <= 0 && statusModifiers.attackMultiplier > 0) {
             const baseDamage = Math.max(1, Number(monster.plantDamage) || Number(monster.combatProfile?.damage) || 10);
             const damage = Math.max(1, Math.round(baseDamage * this.incomingMonsterDamageMultiplier(charmedTarget)));
-            this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack");
+            this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack", { restart: true });
             this.playMonster01Animation(monster, "monster-01-bite");
             this.emitMonsterEvent(monster, "attack", { target: charmedTarget, damage });
             charmedTarget.hp = applyHitPointsDamage(charmedTarget.hp, damage).hp;
@@ -5254,6 +5254,7 @@ export default class BattleScene extends Scene {
         });
         monster.attackCooldown = bite.cooldownMs;
         if (bite.shouldAttack) {
+          this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "attack", { restart: true });
           const biteDamage = Math.max(0, Math.round(monster.plantDamage * (Number.isFinite(Number(activeMeleeAttack?.damageMultiplier)) ? Number(activeMeleeAttack.damageMultiplier) : 1)));
           this.recordCombatEvent("monster_bite", {
             monsterId: monster.combatId, plantCol: blocker.col, plantRow: blocker.row,
