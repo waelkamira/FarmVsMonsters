@@ -78,7 +78,7 @@ export default function StageRosterManager({kind}){
    const draft=unverifiedDraft.current;
    if(draft){
     const reconciled=reconcileUnverifiedStageSave(cd,draft);
-    setConfig(reconciled.config);setSha(reconciled.sha);setStorage(cd.storage||ad.storage||"local");
+    setConfig({version:reconciled.config.version,stages:reconciled.config.stages});setSha(reconciled.sha);setStorage(cd.storage||ad.storage||"local");
     unverifiedDraft.current=null;setNeedsRemoteVerification(false);
     if(reconciled.matches){
      setSaveState("synced");setMessage("The remote stage settings match your submitted draft; the save is confirmed.");
@@ -86,7 +86,7 @@ export default function StageRosterManager({kind}){
      setSaveState("pending");setMessage("Remote settings were reloaded and differ from your draft. Your draft is preserved and any retry will use the refreshed remote version.");
     }
    }else{
-    setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState(cd.storage==="github"?"synced":"saved");setMessage("");
+    setConfig({version:cd.version,stages:cd.stages});setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState(cd.storage==="github"?"synced":"saved");setMessage("");
    }
   }catch(error){setMessage(error.message);}finally{setLoading(false);}
  },[kind]);
