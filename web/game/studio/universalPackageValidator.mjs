@@ -135,7 +135,14 @@ function validateComponentConfig(component, report, manifest) {
   }
   for (const key of Object.keys(component.config)) {
     if (!Object.prototype.hasOwnProperty.call(schema.fields, key)) {
-      report.correctable_errors.push("Component " + component.id + " has unknown config field: " + key);
+      const message = "Component " + component.id + " has unknown config field: " + key;
+      report.correctable_errors.push(message);
+      report.errors.push({
+        code: "UNKNOWN_FIELD",
+        path: "components[" + component.id + "].config." + key,
+        category: "correctable_errors",
+        message
+      });
     }
 
     if (component.type === "RigComponent") {
