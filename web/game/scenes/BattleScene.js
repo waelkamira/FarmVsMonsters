@@ -16,6 +16,7 @@ import { RIG as PVZCutoutRig } from "../studio/pvzRig.mjs";
 import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
 import { resolveCharacterAnimationState, resolveCharacterMovementState } from "../studio/characterAnimationStateRuntime.mjs";
+import { shouldPlayCharacterAnimation } from "../studio/characterAnimationPlayback.mjs";
 import { circleIntersectsConvexPolygon, convexPolygonsOverlap } from "../studio/skeletalCollision.mjs";
 import { transformRigHitboxToWorld, transformRigPointToWorld } from "../studio/skeletalWorldTransform.mjs";
 import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProjectileLaunchPoint, getProjectileTrajectoryAngle } from "../studio/projectileTrajectory.mjs";
@@ -4771,7 +4772,7 @@ export default class BattleScene extends Scene {
     this.playMonsterLandSound();
   }
 
-  playStudioAnimationState(view, asset, kind, requestedState) {
+  playStudioAnimationState(view, asset, kind, requestedState, options = {}) {
     if (!view?.active || !asset?.stateAnimationTextureKeys) return false;
     const sprite = view.list?.find((child) =>
       child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
@@ -4828,9 +4829,16 @@ export default class BattleScene extends Scene {
     if (!textureKey || !this.textures.exists(textureKey)) return false;
 
     if (this.anims.exists(animationKey)) {
-      const completedHitHold = resolvedState === "hit" && requestedState !== "hit" && now < hitUntil && currentAnimationKey === animationKey && !currentPlaying;
-      const completedJumpHold = resolvedState === "jump" && requestedState === "jump" && currentState === "jump" && currentAnimationKey === animationKey && !currentPlaying;
-      if (currentAnimationKey !== animationKey || (!currentPlaying && !completedHitHold && !completedJumpHold)) {
+      const forceRestart = options?.restart === true && resolvedState === requestedState;
+      if (shouldPlayCharacterAnimation({
+        currentState,
+        resolvedState,
+        currentAnimationKey,
+        animationKey,
+        currentPlaying,
+        currentLoop,
+        forceRestart
+      })) {
         sprite.play(animationKey);
       }
     } else {
