@@ -227,10 +227,11 @@ function validateUniversal(extracted, inputPath) {
 
 function validateStage(extracted, inputPath) {
   const result = baseResult(inputPath, "stage");
-  if (extracted.unknownFiles.length) {
-    result.errors.push(...extracted.unknownFiles.map((name) => ({
+  const allowedStageFiles = new Set(["manifest.json", "preview.png"]);
+  for (const name of extracted.fileNames) {
+    if (!allowedStageFiles.has(name)) result.errors.push({
       code: "UNKNOWN_FILE", path: name, category: "correctable_errors", message: "Unknown stage package file: " + name
-    })));
+    });
   }
   if (extracted.files.has("preview.png")) validatePreviewPng(extracted.files.get("preview.png"));
   const stage = validateUniversalStagePackage(extracted.manifest);
@@ -245,6 +246,7 @@ async function run(inputPath) {
   const info = await lstat(absolute);
   const isZip = info.isFile();
   if (!isZip && !info.isDirectory()) throw new TypeError("Package input must be a ZIP file or directory.");
+  if (isZip && (info.size <= 0 || info.size > MAX_TOTAL_BYTES)) throw new TypeError("ZIP file size is invalid or exceeds 20 MB.");
   const zipBytes = isZip ? await readFile(absolute) : null;
   const files = isZip ? null : await readPackageFolderEntries(absolute);
   const extracted = isZip ? extractUniversalPackageZip(zipBytes) : parsePackageManifest(files);
