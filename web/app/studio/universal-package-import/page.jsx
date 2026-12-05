@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 function conflictReason(reason) {
@@ -17,6 +18,44 @@ export default function UniversalPackageImportPage() {
   const [conflicts, setConflicts] = useState([]);
   const [resolutions, setResolutions] = useState({});
   const [conflictFingerprint, setConflictFingerprint] = useState("");
+  const [previewData, setPreviewData] = useState(null);
+  const previewRegistryRef = useRef(new Map());
+
+  async function previewPackage() {
+    if (!file) {
+      setMessage("Choose a universal package ZIP.");
+      return;
+    }
+    setBusy(true);
+    setResult(null);
+    setConflicts([]);
+    setResolutions({});
+    setConflictFingerprint("");
+    setPreviewData(null);
+    previewRegistryRef.current.clear();
+    setMessage("Validating package and building a temporary in-memory preview...");
+    try {
+      const form = new FormData();
+      form.append("packageZip", file);
+      const response = await fetch("/api/studio/universal-package-preview", {
+        method: "POST",
+        credentials: "same-origin",
+        body: form
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Universal package preview failed.");
+      const asset = data.temporaryRegistry?.assets?.[0];
+      if (!asset || !data.preview?.dataUrl) throw new Error("Preview response did not contain a usable temporary asset.");
+      const resources = new Map((data.resources || []).map((resource) => [resource.id, resource]));
+      previewRegistryRef.current.set(asset.id, { asset, resources });
+      setPreviewData(data);
+      setMessage(data.message || "Temporary preview ready. Nothing was imported.");
+    } catch (error) {
+      setMessage(error.message || "Universal package preview failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function sendImport(applyResolutions = false) {
     if (!file) {
@@ -33,6 +72,8 @@ export default function UniversalPackageImportPage() {
       ? "Rechecking the asset and applying your conflict choices..."
       : "Validating manifest, resources, components, and capabilities...");
     setResult(null);
+    setPreviewData(null);
+    previewRegistryRef.current.clear();
 
     try {
       const form = new FormData();
@@ -91,6 +132,8 @@ export default function UniversalPackageImportPage() {
   function updateFile(nextFile) {
     setFile(nextFile);
     setResult(null);
+    setPreviewData(null);
+    previewRegistryRef.current.clear();
     setConflicts([]);
     setResolutions({});
     setConflictFingerprint("");
@@ -122,12 +165,42 @@ export default function UniversalPackageImportPage() {
           <input type="checkbox" checked={replace} disabled={busy || conflicts.length > 0} onChange={(event) => setReplace(event.target.checked)} />{" "}
           Replace an existing asset ID as a versioned update
         </label>
-        <button type="submit" disabled={busy || !file || conflicts.length > 0}>
-          {busy ? "Validating…" : "Import draft"}
-        </button>
+        <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginTop:14 }}>
+          <button type="button" disabled={busy || !file} onClick={previewPackage}>
+            {busy ? "Working…" : "Preview without importing"}
+          </button>
+          <button type="submit" disabled={busy || !file || conflicts.length > 0}>
+            {busy ? "Importing…" : "Import draft"}
+          </button>
+        </div>
       </form>
 
       {message && <p role="status" aria-live="polite">{message}</p>}
+
+      {previewData && <section aria-labelledby="temporary-preview-heading" style={{ marginTop:20, border:"1px solid #78c99588", borderRadius:14, padding:16, background:"#10271c" }} data-preview-storage="memory-only">
+        <h2 id="temporary-preview-heading">Temporary package preview — not imported</h2>
+        <p>This is the incoming package view; Studio-owned field merges are not applied here. The asset is held only in the temporary in-memory preview registry for this page. No registry entry or public asset file was created.</p>
+        <div style={{ display:"grid", gridTemplateColumns:"minmax(180px, 280px) minmax(0, 1fr)", gap:18, alignItems:"start" }}>
+          <Image src={previewData.preview.dataUrl} alt={previewData.temporaryRegistry.assets[0].name || previewData.temporaryRegistry.assets[0].id} width={280} height={280} unoptimized style={{ width:"100%", height:"auto", objectFit:"contain", borderRadius:10, background:"#0a1710" }} />
+          <div>
+            <h3>{previewData.temporaryRegistry.assets[0].name}</h3>
+            <p><strong>ID:</strong> {previewData.temporaryRegistry.assets[0].id}</p>
+            <p><strong>Type:</strong> {previewData.temporaryRegistry.assets[0].type}</p>
+            <p><strong>Components:</strong> {previewData.temporaryRegistry.assets[0].universalPackage.manifest.components.length}</p>
+            <p><strong>Resources:</strong> {previewData.resources.length}</p>
+            <p><strong>Capabilities:</strong> {previewData.temporaryRegistry.assets[0].universalPackage.manifest.capabilities.length}</p>
+            <p><strong>Validation:</strong> {previewData.validation.valid ? "Valid" : "Invalid"}</p>
+          </div>
+        </div>
+        <h3>Package components</h3>
+        <ul>{previewData.temporaryRegistry.assets[0].universalPackage.manifest.components.map((component) => <li key={component.id}>{component.id} · {component.type}</li>)}</ul>
+        <h3>Temporary resource registry</h3>
+        <ul>{previewData.resources.map((resource) => <li key={resource.id}>{resource.id} · {resource.type} · {resource.format} · {resource.size} bytes · {resource.previewDataAvailable ? "preview bytes in memory" : "metadata only"}</li>)}</ul>
+        <details>
+          <summary>Resolved capabilities and validation report</summary>
+          <pre style={{ whiteSpace:"pre-wrap", overflowWrap:"anywhere", maxHeight:260, overflow:"auto" }}>{JSON.stringify({ capabilities:previewData.capabilities, validation:previewData.validation }, null, 2)}</pre>
+        </details>
+      </section>}
 
       {conflicts.length > 0 && <section aria-labelledby="conflict-heading" style={{ marginTop: 20, border: "1px solid #d6a64a88", borderRadius: 12, padding: 16, background: "#392f1c" }}>
         <h2 id="conflict-heading">Review import conflicts</h2>
