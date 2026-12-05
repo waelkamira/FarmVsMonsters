@@ -6,9 +6,9 @@ import {
   UNIVERSAL_ASSET_TYPES,
   UNIVERSAL_CAPABILITY_TYPES,
   UNIVERSAL_COMPONENT_TYPES,
-  CAPABILITY_CONFIG_FIELDS,
-  validateUniversalPackage
+  CAPABILITY_CONFIG_FIELDS
 } from "../game/studio/universalPackageContract.mjs";
+import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
 import { UNIVERSAL_COMPONENT_SCHEMAS } from "../game/studio/universalComponentRegistry.mjs";
 import {
   MONSTER_FIELDS,
