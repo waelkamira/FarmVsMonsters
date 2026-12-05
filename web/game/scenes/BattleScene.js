@@ -1269,7 +1269,12 @@ export default class BattleScene extends Scene {
           const requestedLoadout = savedPlantTypes || [...availableTypes];
           selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
         } else {
-          const preferredLoadout = savedPlantTypes || [];
+          const testingTypes = (this.studioPlants || [])
+            .filter((plant) => plant.testOnly)
+            .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
+            .filter((type) => availableTypes.has(type));
+          const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
+            .filter((type) => availableTypes.has(type));
           selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
         }
       } catch {
