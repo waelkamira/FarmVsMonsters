@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import BattleScene from "../scenes/BattleScene.js";
 import PauseScene from "../scenes/PauseScene.js";
+import { isValidStandaloneResourceId, replaceResourcePaths } from "./standalonePreviewResources.mjs";
 
 const MAX_RESOURCE_BYTES = 3 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
@@ -39,12 +40,6 @@ function installRequestMap(urlMap) {
   };
 }
 
-function replaceResourcePaths(value, replacements) {
-  if (typeof value === "string") return replacements.get(value) || value;
-  if (Array.isArray(value)) return value.map((item) => replaceResourcePaths(item, replacements));
-  if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceResourcePaths(item, replacements)]));
-}
 
 function preparePreview(payload) {
   const firstOwnedUrl = objectUrls.length;
@@ -63,7 +58,7 @@ function preparePreview(payload) {
     const resourcesById = new Map();
 
     for (const resource of payload.runtimeResources) {
-      if (!resource || typeof resource.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(resource.id) || resourcesById.has(resource.id)) {
+      if (!resource || !isValidStandaloneResourceId(resource.id) || resourcesById.has(resource.id)) {
         throw new Error("Standalone preview contains an invalid or duplicate resource ID.");
       }
       const blob = dataUrlToBlob(resource.dataUrl);

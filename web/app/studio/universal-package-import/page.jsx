@@ -28,12 +28,23 @@ export default function UniversalPackageImportPage() {
   const previewRegistryRef = useRef(new Map());
   const standaloneFrameRef = useRef(null);
   const standalonePayloadRef = useRef(null);
+  const standaloneRequestGenerationRef = useRef(0);
+
+  function invalidateStandalonePreviewRequest() {
+    standaloneRequestGenerationRef.current += 1;
+    setStandaloneBusy(false);
+    setStandalonePreview(null);
+    setStandaloneError("");
+    setStandaloneEvents([]);
+    standalonePayloadRef.current = null;
+  }
 
   async function previewPackage() {
     if (!file) {
       setMessage("Choose a universal package ZIP.");
       return;
     }
+    invalidateStandalonePreviewRequest();
     setBusy(true);
     setResult(null);
     setConflicts([]);
@@ -87,6 +98,7 @@ export default function UniversalPackageImportPage() {
 
   async function openStandalonePreview() {
     if (!file) return;
+    const requestGeneration = ++standaloneRequestGenerationRef.current;
     setStandaloneBusy(true);
     setStandaloneError("");
     setStandalonePreview(null);
@@ -100,7 +112,9 @@ export default function UniversalPackageImportPage() {
         credentials: "same-origin",
         body: form
       });
+      if (requestGeneration !== standaloneRequestGenerationRef.current) return;
       const data = await response.json().catch(() => ({}));
+      if (requestGeneration !== standaloneRequestGenerationRef.current) return;
       if (!response.ok) throw new Error(data.error || "Standalone BattleScene preview could not be prepared.");
       const asset = data.temporaryRegistry?.assets?.[0];
       if (!asset || !Array.isArray(data.runtimeResources) || data.runtimeResources.length === 0) {
@@ -112,9 +126,11 @@ export default function UniversalPackageImportPage() {
       setStandaloneSessionId(sessionId);
       setStandalonePreview({ asset, resourceCount:data.runtimeResources.length });
     } catch (error) {
-      setStandaloneError(error.message || "Standalone BattleScene preview failed.");
+      if (requestGeneration === standaloneRequestGenerationRef.current) {
+        setStandaloneError(error.message || "Standalone BattleScene preview failed.");
+      }
     } finally {
-      setStandaloneBusy(false);
+      if (requestGeneration === standaloneRequestGenerationRef.current) setStandaloneBusy(false);
     }
   }
 
@@ -154,6 +170,7 @@ export default function UniversalPackageImportPage() {
       return;
     }
 
+    invalidateStandalonePreviewRequest();
     setBusy(true);
     setMessage(applyResolutions
       ? "Rechecking the asset and applying your conflict choices..."
@@ -222,6 +239,7 @@ export default function UniversalPackageImportPage() {
   }
 
   function updateFile(nextFile) {
+    invalidateStandalonePreviewRequest();
     setFile(nextFile);
     setResult(null);
     setPreviewData(null);

@@ -69,7 +69,7 @@ const html = `<!doctype html>
     }));
   </script>
 </body>
-</html>`.replace("/* FVM_STANDALONE_RUNTIME */", bundle);
+</html>`.replace("/* FVM_STANDALONE_RUNTIME */", () => bundle);
 
 await mkdir(path.dirname(outputPath), { recursive: true });
 await writeFile(outputPath, html, "utf8");
