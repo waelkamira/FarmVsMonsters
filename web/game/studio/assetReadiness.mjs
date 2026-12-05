@@ -12,6 +12,18 @@ import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
 import soundAssets from "../data/sound-assets.json" with { type: "json" };
 import effectSoundAssets from "../data/effect-sound-assets.json" with { type: "json" };
 
+export const STUDIO_ASSET_LIFECYCLE_STATES = Object.freeze(["draft", "testing", "approved", "published", "archived"]);
+
+export function isPlayerReleaseEligibleAsset(asset) {
+  const pendingRequest = Boolean(
+    asset?.releaseRequest?.number &&
+    asset.releaseRequest.state !== "merged"
+  );
+  return asset?.status === "published" &&
+    !pendingRequest &&
+    asset.assetAvailability !== "awaiting-upload";
+}
+
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;
   if (/[?#\\\x00-\x1f\x7f]/.test(value) || /%(?:2f|5c)/i.test(value)) return false;
@@ -23,13 +35,38 @@ export function safeAssetPath(value) {
   return segments.length > 0 && segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
 }
 
+export function collectStudioAssetFilePaths(assets) {
+  const paths = (Array.isArray(assets) ? assets : []).flatMap((asset) => [
+    asset?.path,
+    asset?.atlas?.jsonPath,
+    asset?.atlas?.imagePath,
+    asset?.atlasMetadataPath,
+    asset?.audio?.path,
+    asset?.sound?.path,
+    asset?.combat?.projectile?.path,
+    ...Object.values(asset?.stateAnimations || {}).map((state) => state?.path),
+    ...(Array.isArray(asset?.animationStates) ? asset.animationStates.map((state) => state?.path) : []),
+    ...Object.values(asset?.monsterProductionProfile?.behavior?.events || asset?.monsterBehavior?.events || {})
+      .flatMap((event) => (event?.steps || [])
+        .filter((step) => step?.kind === "sound")
+        .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
+    ...(asset?.monsterProductionProfile?.behavior?.attacks || asset?.monsterBehavior?.attacks || [])
+      .map((attack) => attack?.projectile?.path),
+    ...(Array.isArray(asset?.dependencies) ? asset.dependencies.map((dependency) => dependency?.path) : []),
+    ...Object.values(asset?.dependencyRefs || {}).flatMap((references) =>
+      (Array.isArray(references) ? references : references ? [references] : [])
+        .map((dependency) => dependency?.path))
+  ].filter((value) => safeAssetPath(value)));
+  return [...new Set(paths)];
+}
+
 export function applyStudioAssetFileAudit(report, assets, statusByPath = {}) {
   const checkedPaths = new Set();
   const counts = { present: 0, missing: 0, unknown: 0 };
   const sourceAssets = Array.isArray(assets) ? assets : [];
   const auditedAssets = report.assets.map((entry, index) => {
     const source = sourceAssets[index];
-    const paths = [...new Set([source?.path, source?.combat?.projectile?.path, ...Object.values(source?.stateAnimations || {}).map((state) => state?.path), ...(Array.isArray(source?.animationStates) ? source.animationStates.map((state) => state?.path) : []), ...Object.values(source?.monsterProductionProfile?.behavior?.events || source?.monsterBehavior?.events || {}).flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound").flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))), ...(source?.monsterProductionProfile?.behavior?.attacks || source?.monsterBehavior?.attacks || []).map((attack) => attack?.projectile?.path)].filter((value) => safeAssetPath(value)))];
+    const paths = collectStudioAssetFilePaths(source ? [source] : []);
     const fileChecks = paths.map((assetPath) => {
       checkedPaths.add(assetPath);
       const status = statusByPath[assetPath] === "present" || statusByPath[assetPath] === "missing" ? statusByPath[assetPath] : "unknown";
