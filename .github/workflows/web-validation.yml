@@ -51,5 +51,8 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Verify generated capability registry
+        run: npm run capabilities:check
+
       - name: Full unit test suite
         run: npm test
