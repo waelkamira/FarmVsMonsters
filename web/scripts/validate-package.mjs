@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { lstat, realpath, readdir, readFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
 import path from "node:path";
 import { extractPlantPackageFiles, extractPlantPackageZip } from "../game/studio/plantPackageZip.server.mjs";
 import { extractCutoutPackageFiles, extractCutoutPackageZip } from "../game/studio/cutoutPackageZip.server.mjs";
@@ -71,14 +72,66 @@ async function readPackageFolderEntries(inputPath) {
   return files;
 }
 
+const CRC_TABLE = new Uint32Array(256);
+for (let index = 0; index < 256; index++) {
+  let value = index;
+  for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  CRC_TABLE[index] = value >>> 0;
+}
+function pngCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 function validatePreviewPng(bytes, name = "preview.png") {
   const png = Buffer.from(bytes || []);
-  if (png.length < 24 || !png.subarray(0, 8).equals(PNG_SIGNATURE) || png.toString("ascii", 12, 16) !== "IHDR") {
-    throw new TypeError(name + " must be a valid PNG with an IHDR header.");
+  const fail = () => { throw new TypeError(name + " must be a complete, decodable PNG preview."); };
+  if (png.length < 45 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) fail();
+  let offset = 8, seenHeader = false, seenData = false, dataEnded = false, seenEnd = false;
+  let width = 0, height = 0, bytesPerPixel = 0;
+  const compressedParts = [];
+  while (offset + 12 <= png.length) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString("ascii", offset + 4, offset + 8);
+    const dataStart = offset + 8, crcOffset = dataStart + length, nextOffset = crcOffset + 4;
+    if (length > MAX_ENTRY_BYTES || nextOffset > png.length || !/^[A-Za-z]{4}$/.test(type)) fail();
+    const chunkData = png.subarray(dataStart, crcOffset);
+    if (pngCrc32(png.subarray(offset + 4, crcOffset)) !== png.readUInt32BE(crcOffset)) fail();
+    if (!seenHeader && type !== "IHDR") fail();
+    if (type === "IHDR") {
+      if (seenHeader || length !== 13) fail();
+      seenHeader = true;
+      width = chunkData.readUInt32BE(0);
+      height = chunkData.readUInt32BE(4);
+      const bitDepth = chunkData[8], colorType = chunkData[9];
+      if (!width || !height || width > 4096 || height > 4096 || bitDepth !== 8 || ![0, 2, 4, 6].includes(colorType) ||
+          chunkData[10] !== 0 || chunkData[11] !== 0 || chunkData[12] !== 0) fail();
+      bytesPerPixel = ({ 0: 1, 2: 3, 4: 2, 6: 4 })[colorType];
+    } else if (type === "IDAT") {
+      if (dataEnded || seenEnd) fail();
+      seenData = true;
+      compressedParts.push(chunkData);
+    } else if (type === "IEND") {
+      if (length !== 0 || !seenData || seenEnd) fail();
+      seenEnd = true;
+      offset = nextOffset;
+      break;
+    } else {
+      if (seenData) dataEnded = true;
+      if (type[0] === type[0].toUpperCase()) fail();
+    }
+    offset = nextOffset;
   }
-  const width = png.readUInt32BE(16);
-  const height = png.readUInt32BE(20);
-  if (!width || !height || width > 4096 || height > 4096) throw new TypeError(name + " dimensions must be between 1 and 4096 pixels.");
+  if (!seenHeader || !seenData || !seenEnd || offset !== png.length) fail();
+  const expectedLength = (width * bytesPerPixel + 1) * height;
+  if (expectedLength > 32 * 1024 * 1024) fail();
+  let decoded;
+  try { decoded = inflateSync(Buffer.concat(compressedParts), { maxOutputLength: expectedLength }); }
+  catch { fail(); }
+  if (decoded.length !== expectedLength) fail();
+  const rowBytes = width * bytesPerPixel;
+  for (let row = 0; row < height; row++) if (decoded[row * (rowBytes + 1)] > 4) fail();
   return { width, height };
 }
 
@@ -157,6 +210,13 @@ function validateUniversal(extracted, inputPath) {
     try {
       buildUniversalResourceWrites(report.resolved.manifest.metadata.packageId, report.resolved.manifest.resources, extracted.files);
       if (extracted.files.has("preview.png")) validatePreviewPng(extracted.files.get("preview.png"));
+      const previewResourceIds = new Set(report.resolved.assets.map((asset) => asset.previewResourceId).filter(Boolean));
+      for (const resource of report.resolved.manifest.resources) {
+        const isPreview = previewResourceIds.has(resource.id) || resource.role === "preview";
+        if (isPreview && resource.type === "image" && /\\.png$/i.test(resource.path)) {
+          validatePreviewPng(extracted.files.get(resource.path), resource.path);
+        }
+      }
       result.valid = true;
     } catch (error) {
       result.errors.push(structuredError(error, "INVALID_RESOURCE"));
