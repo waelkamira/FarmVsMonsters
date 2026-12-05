@@ -65,6 +65,11 @@ export function validateField(type, value, label, errors = []) {
       else for (const [stateId, state] of Object.entries(value)) {
         if (!ID_PATTERN.test(stateId)) errors.push(label + " has invalid state ID: " + stateId);
         if (!isObject(state)) errors.push(label + "." + stateId + " must be an object.");
+        else for (const key of Object.keys(state)) {
+          if (!["resourceId", "rigId", "frameCount", "startFrame", "endFrame", "fps", "durationMs", "loop"].includes(key)) {
+            errors.push(label + "." + stateId + " has unknown nested field: " + key);
+          }
+        }
       }
       break;
     case "rigParts":
@@ -79,6 +84,11 @@ export function validateField(type, value, label, errors = []) {
     case "optionalSpriteSheet":
       if (!isObject(value)) errors.push(label + " must be a sprite sheet object.");
       else {
+        for (const key of Object.keys(value)) {
+          if (!["rows", "columns", "frameCount", "frameWidth", "frameHeight", "loop", "fps"].includes(key)) {
+            errors.push(label + " has unknown nested field: " + key);
+          }
+        }
         if (value.rows != null && (!Number.isInteger(value.rows) || value.rows < 1 || value.rows > 100)) errors.push(label + ".rows must be an integer from 1 to 100.");
         if (value.columns != null && (!Number.isInteger(value.columns) || value.columns < 1 || value.columns > 100)) errors.push(label + ".columns must be an integer from 1 to 100.");
       }
@@ -216,7 +226,9 @@ function normalizeDependency(dependency) {
 export function validateUniversalPackage(input, availableFiles = [], unknownFiles = []) {
   const report = emptyReport();
   if (!isObject(input)) {
-    report.correctable_errors.push("Manifest must be a JSON object.");
+    const message = "Manifest must be a JSON object.";
+    report.correctable_errors.push(message);
+    report.errors.push({ code: "INVALID_PACKAGE", path: "manifest", category: "correctable_errors", message });
     return report;
   }
   if (input.packageFormat !== "fvm-universal-package") {
