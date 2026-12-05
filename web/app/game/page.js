@@ -32,6 +32,9 @@ function normalizeStageSeedLoadout(selectedIds, unlockedIds) {
 }
 
 function getLoadoutSnapshot() {
+  if (new URLSearchParams(window.location.search).get("studioPlaytest") === "1") {
+    return JSON.stringify({ ready: true, unlocked: [], selected: [] });
+  }
   let unlocked = [];
   try {
     unlocked = loadUnlockedPlantIds(window.localStorage);
@@ -66,6 +69,12 @@ export default function GamePage() {
   const [stageAssetRecords, setStageAssetRecords] = useState([]);
   useEffect(() => {
     let active = true;
+    if (studioPlaytestRequested) {
+      setStageEncounter(null);
+      setStageAssetRecords([]);
+      setStageEncounterReady(true);
+      return () => { active = false; };
+    }
     Promise.resolve().then(() => {
       if (active) setStageEncounterReady(false);
     });
@@ -93,7 +102,7 @@ export default function GamePage() {
       }
     });
     return () => { active = false; };
-  }, [isStagePlaytest, stageParam]);
+  }, [isStagePlaytest, stageParam, studioPlaytestRequested]);
   useEffect(() => {
     let active = true;
     if (!studioPlaytestRequested) return () => { active = false; };
@@ -174,6 +183,7 @@ export default function GamePage() {
   }
 
   function enterBattle() {
+    if (studioPlaytestRequested) return;
     const safeLoadout = stageRosterConfigured
       ? normalizeStageSeedLoadout(activeSelected, selectionUnlocked)
       : normalizeSeedLoadout(activeSelected, selectionUnlocked);
