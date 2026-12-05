@@ -1,15 +1,15 @@
 import { isCompatiblePhaserVersion } from "./phaserSemverCompatibility.mjs";
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const COMPONENT_TYPES = Object.freeze([
+export const UNIVERSAL_COMPONENT_TYPES = Object.freeze([
   "VisualComponent", "AnimationComponent", "RigComponent", "AttachmentComponent",
   "WeaponComponent", "ProjectileComponent", "MeleeComponent", "RangedAttackComponent",
   "CombatComponent", "MovementComponent", "MountComponent", "VehicleComponent",
   "EffectComponent", "AudioComponent", "StatusEffectComponent", "HealthComponent",
   "TargetingComponent"
 ]);
-const SUPPORTED_ASSET_TYPES = Object.freeze(["plant", "monster", "character", "weapon", "machine", "vehicle", "mount", "item", "projectile", "stage"]);
-const SUPPORTED_CAPABILITIES = Object.freeze([
+export const UNIVERSAL_ASSET_TYPES = Object.freeze(["plant", "monster", "character", "weapon", "machine", "vehicle", "mount", "item", "projectile", "stage"]);
+export const UNIVERSAL_CAPABILITY_TYPES = Object.freeze([
   "melee-attack", "projectile-attack", "area-attack", "status-effect",
   "mount", "vehicle", "attachment", "movement", "health", "targeting", "weapon"
 ]);
@@ -42,7 +42,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     const id = string(asset.id, "Asset " + index + ".id", 64).toLowerCase();
     if (!ID.test(id) || assetIds.has(id)) throw new TypeError("Asset IDs must be unique lowercase safe identifiers.");
     assetIds.add(id);
-    if (!SUPPORTED_ASSET_TYPES.includes(asset.type)) throw new TypeError("Unsupported asset type: " + String(asset.type) + ".");
+    if (!UNIVERSAL_ASSET_TYPES.includes(asset.type)) throw new TypeError("Unsupported asset type: " + String(asset.type) + ".");
     return {
       id,
       type: asset.type,
@@ -57,7 +57,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     const id = string(component.id, "Component " + index + ".id", 64);
     if (!ID.test(id) || componentIds.has(id)) throw new TypeError("Component IDs must be unique lowercase safe identifiers.");
     componentIds.add(id);
-    if (!COMPONENT_TYPES.includes(component.type)) throw new TypeError("Unsupported component type: " + String(component.type) + ".");
+    if (!UNIVERSAL_COMPONENT_TYPES.includes(component.type)) throw new TypeError("Unsupported component type: " + String(component.type) + ".");
     const config = component.config == null ? {} : object(component.config, "Component " + id + ".config");
     return Object.freeze({ id, type: component.type, config: JSON.parse(JSON.stringify(config)) });
   });
@@ -70,7 +70,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     const id = string(capability.id, "Capability " + index + ".id", 64);
     if (!ID.test(id) || capabilityIds.has(id)) throw new TypeError("Capability IDs must be unique lowercase safe identifiers.");
     capabilityIds.add(id);
-    if (!SUPPORTED_CAPABILITIES.includes(capability.type)) throw new TypeError("Unsupported capability: " + String(capability.type) + ".");
+    if (!UNIVERSAL_CAPABILITY_TYPES.includes(capability.type)) throw new TypeError("Unsupported capability: " + String(capability.type) + ".");
     if (capability.componentId && !componentIds.has(capability.componentId)) throw new TypeError("Capability " + id + " references a missing component.");
     return Object.freeze({
       id,

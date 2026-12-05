@@ -4,6 +4,9 @@ const TAU = Math.PI * 2;
 const MAX_PARTS = 64;
 const MAX_TRACKS = 512;
 const MAX_CURVE_DEPTH = 8;
+export const CUTOUT_CURVE_FUNCTIONS = Object.freeze(["const", "sin", "bounce", "pulse", "sum", "keyframes"]);
+export const CUTOUT_RIG_PART_TYPES = Object.freeze(["sprite-part", "wheel", "helical-cone"]);
+export const CUTOUT_EASING_FUNCTIONS = Object.freeze(["linear", "in", "out", "inout", "stepped"]);
 const EASE = Object.freeze({
   linear: (t) => t,
   in: (t) => t * t,
@@ -30,6 +33,7 @@ export function evaluateCutoutCurve(descriptor, depth = 0, loop = true) {
   if (typeof descriptor === "number") return finite(descriptor, "curve");
   const d = object(descriptor, "curve");
   const fn = d.fn;
+  if (!CUTOUT_CURVE_FUNCTIONS.includes(fn)) throw new TypeError("Unsupported curve function: " + String(fn));
   const a = finite(d.a ?? 1, "curve.a", -10000, 10000);
   const f = finite(d.f ?? 1, "curve.f", -1000, 1000);
   const p = finite(d.p ?? 0, "curve.p", -10000, 10000);
@@ -52,7 +56,9 @@ export function evaluateCutoutCurve(descriptor, depth = 0, loop = true) {
       }).sort((x, y) => x.t - y.t);
       if (points[0].t !== 0 || points[points.length - 1].t !== 1) throw new TypeError("keyframes must start at 0 and end at 1.");
       for (let i = 1; i < points.length; i++) if (points[i].t <= points[i - 1].t) throw new TypeError("keyframe times must be unique.");
-      const ease = EASE[d.easing || "linear"];
+      const easing = d.easing || "linear";
+      if (!CUTOUT_EASING_FUNCTIONS.includes(easing)) throw new TypeError("Unsupported keyframe easing.");
+      const ease = EASE[easing];
       if (!ease) throw new TypeError("Unsupported keyframe easing.");
       return (c) => {
         const numeric = Number(c);
@@ -86,6 +92,7 @@ function validateRig(rig, animationId) {
     if (typeof part.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(part.id) || ids.has(part.id)) throw new TypeError("Rig part IDs must be unique safe identifiers.");
     ids.add(part.id);
     if (part.parent && part.parent !== "root" && !rig.parts.some((candidate) => candidate.id === part.parent)) throw new TypeError("Missing parent for part " + part.id);
+    if (!CUTOUT_RIG_PART_TYPES.includes(part.type)) throw new TypeError("Unsupported rig part type: " + String(part.type));
     if (part.type === "sprite-part") {
       point([part.pivot?.x, part.pivot?.y], part.id + ".pivot");
       if (!Array.isArray(part.mask?.polygon) || part.mask.polygon.length < 3 || part.mask.polygon.length > 256) throw new TypeError("Invalid polygon mask for " + part.id);
