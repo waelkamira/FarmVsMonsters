@@ -4,6 +4,7 @@ const REQUIRED = new Set(["manifest.json", "preview.png", "monster-def.json", "p
 
 export function extractCutoutPackageFiles(output) {
   if (!(output instanceof Map)) throw new TypeError("Cutout package files must be a Map.");
+  if ((output.entryCount ?? output.size) > 32) throw new TypeError("Cutout package contains too many entries.");
   if (output.size !== REQUIRED.size || [...REQUIRED].some((name) => !output.has(name))) {
     throw new TypeError("Package is missing one or more required files.");
   }
