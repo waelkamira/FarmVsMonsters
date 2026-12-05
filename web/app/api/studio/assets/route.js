@@ -702,6 +702,7 @@ export async function PATCH(req){
     if(index<0)return NextResponse.json({error:"Asset not found."},{status:404});
     const asset=registry.assets[index];
     if(asset.type!=="monster"||!asset.cutoutRigProfile)return NextResponse.json({error:"This asset has no Cutout Rig profile."},{status:409});
+    if(asset.status==="archived")return NextResponse.json({error:"Archived assets must be restored before reviewing animations.",code:"STUDIO_ASSET_ARCHIVED"},{status:409});
     const currentRevision=Number.isInteger(asset.revision)&&asset.revision>0?asset.revision:1;
     if(Number(body.expectedRevision)!==currentRevision)return NextResponse.json({error:"تغيّرت بيانات الوحش منذ فتح المراجعة. حدّث الاستديو وأعد معاينة الحركة.",code:"STUDIO_ASSET_REVISION_CONFLICT",currentRevision},{status:409});
     const sessionNonce=String(req.cookies.get(COOKIE)?.value||"").split(".")[0];
@@ -712,11 +713,12 @@ export async function PATCH(req){
      reviewedAt,reviewerSessionId,auditId:randomUUID()
     });
     if(approval.alreadyReviewed)return NextResponse.json({success:true,alreadyReviewed:true,asset,storage:"local"});
-    const updated=createStudioAssetRevision(asset,{
+    const revision=createStudioAssetRevision(asset,{
      ...asset,
      cutoutRigProfile:approval.profile,
      updatedAt:reviewedAt
     });
+    const updated=invalidateMonsterLifecycleAfterFxChange(asset,revision);
     registry.assets[index]=updated;
     await saveLocalRegistry(registry,snapshot.sha);
     return NextResponse.json({success:true,alreadyReviewed:false,asset:updated,auditEntry:approval.auditEntry,storage:"local"});
