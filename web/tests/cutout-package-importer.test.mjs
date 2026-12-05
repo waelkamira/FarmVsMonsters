@@ -12,6 +12,7 @@ import {
   validateCutoutCharacterPackage
 } from "../game/studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../game/studio/cutoutRigScale.mjs";
+import { approveCutoutAnimationProfile } from "../game/studio/cutoutAnimationReview.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
 const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
@@ -57,6 +58,65 @@ test("all explicitly rig-backed animation states are imported while missing stat
   assert.deepEqual(result.reviewedAnimations.sort(), ["idle", "walk"]);
   assert.ok(result.needsReview.includes("attack"));
   assert.ok(!result.needsReview.includes("idle"));
+});
+
+test("pending Cutout clips can be approved only when rig data exists, with an audit record", () => {
+  const multiRig = structuredClone(rig);
+  multiRig.animations.attack = structuredClone(rig.animations.walk);
+  const multiDefinition = {
+    ...definition,
+    animations: { ...definition.animations, attack: "needs-review" }
+  };
+  const validated = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
+  const profile = {
+    rig: validated.rig,
+    availableAnimations: validated.availableAnimations,
+    reviewedAnimations: validated.reviewedAnimations,
+    needsReview: validated.needsReview,
+    locomotion: multiDefinition.locomotion || {}
+  };
+  const approved = approveCutoutAnimationProfile(profile, "attack", {
+    reviewedAt: "2026-12-05T10:00:00.000Z",
+    reviewerSessionId: "0123456789abcdef",
+    auditId: "audit-attack-001"
+  });
+  assert.equal(approved.alreadyReviewed, false);
+  assert.deepEqual(approved.profile.reviewedAnimations, ["walk", "attack"]);
+  assert.ok(!approved.profile.needsReview.includes("attack"));
+  assert.ok(approved.profile.needsReview.includes("idle"));
+  assert.equal(approved.auditEntry.animationId, "attack");
+  assert.equal(approved.auditEntry.action, "approved");
+  assert.equal(approved.auditEntry.previewConfirmed, true);
+  assert.equal(approved.auditEntry.reviewer.type, "authenticated-studio-session");
+  assert.equal(approved.auditEntry.reviewer.sessionId, "0123456789abcdef");
+  assert.equal(approved.profile.animationReviewAudit.length, 1);
+
+  const repeated = approveCutoutAnimationProfile(approved.profile, "attack", {
+    reviewedAt: "2026-12-05T10:01:00.000Z",
+    reviewerSessionId: "0123456789abcdef",
+    auditId: "audit-attack-002"
+  });
+  assert.equal(repeated.alreadyReviewed, true);
+  assert.equal(repeated.auditEntry, null);
+  assert.equal(repeated.profile.animationReviewAudit.length, 1);
+});
+
+test("Cutout states without an actual rig clip cannot be approved", () => {
+  const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
+  const profile = {
+    rig: validated.rig,
+    availableAnimations: validated.availableAnimations,
+    reviewedAnimations: validated.reviewedAnimations,
+    needsReview: validated.needsReview
+  };
+  assert.throws(
+    () => approveCutoutAnimationProfile(profile, "attack", {
+      reviewedAt: "2026-12-05T10:00:00.000Z",
+      reviewerSessionId: "0123456789abcdef",
+      auditId: "audit-missing-001"
+    }),
+    (error) => error.code === "CUTOUT_ANIMATION_NOT_AVAILABLE"
+  );
 });
 
 test("a package cannot claim an animation is rig-backed when its rig data is missing", () => {
