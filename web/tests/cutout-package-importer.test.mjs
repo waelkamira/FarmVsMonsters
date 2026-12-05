@@ -207,6 +207,7 @@ test("BattleScene uses uniform fitting for Cutout, legacy rigProfile, PVZ, and i
   assert.match(battleRuntime, /rig\.root\.setScale\(uniformScale\)/);
   assert.match(battleRuntime, /studioRig\.root\.setScale\(\(studioMonster\.flipX \? -1 : 1\) \* rigScale, rigScale\)/);
   assert.match(battleRuntime, /\.setDisplaySize\(width, displayHeight\)/);
+  assert.match(battleRuntime, /this\.add\.image\(0, 2, textureKey\)\.setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
   assert.doesNotMatch(battleRuntime, /0\.918 \* 360 \/ canvas\.width/);
   assert.doesNotMatch(battleRuntime, /width \/ canvas\.width, height \/ canvas\.height/);
   assert.match(battleRuntime, /Studio cutout rig unavailable; preserving image fallback/);
