@@ -588,6 +588,70 @@ test("real API import, Studio save, disk reload and runtime integration includin
     assert.equal(hydrated.attacks.length,2);
     assert.ok(hydrated.attacks.some((attack)=>attack.kind==="melee"));
     assert.ok(hydrated.attacks.some((attack)=>attack.kind==="projectile"));
+
+    const producerUpdate = {
+      ...importedManifest,
+      components: importedManifest.components.map((component) => component.id === "tower-melee"
+        ? { ...component, config: { ...component.config, range: 240 } }
+        : component)
+    };
+    const conflictZip = makeZip([
+      ["manifest.json", Buffer.from(JSON.stringify(producerUpdate))],
+      ["preview.png", Buffer.from(png)],
+      ["resources/tower-bolt.png", Buffer.from(png)]
+    ]);
+    const conflictForm = new FormData();
+    conflictForm.set("packageZip", new Blob([conflictZip], { type: "application/zip" }), "updated-package.zip");
+    conflictForm.set("replace", "true");
+    const conflictResponse = await importPOST(new NextRequest("http://localhost/api/studio/universal-package-import", {
+      method: "POST", headers: { cookie }, body: conflictForm
+    }));
+    const conflictData = await conflictResponse.json();
+    assert.equal(conflictResponse.status, 409);
+    assert.equal(conflictData.code, "STUDIO_WRITE_CONFLICT");
+    assert.ok(conflictData.conflicts.some((item) => item.field === "universalPackage.manifest.components"));
+    assert.match(conflictData.conflictFingerprint, /^[a-f0-9]{64}$/);
+
+    const registryDiskPath = path.join(tempRoot, "game/data/studioAssetRegistry.json");
+    const registryAfterConflict = JSON.parse(await readFile(registryDiskPath, "utf8"));
+    const recordAfterConflict = registryAfterConflict.assets.find((asset) => asset.id === "api-mechanical-tower");
+    recordAfterConflict.combat = { mode: "melee", damage: 99 };
+    await writeFile(registryDiskPath, JSON.stringify(registryAfterConflict, null, 2) + "\n");
+
+    const staleForm = new FormData();
+    staleForm.set("packageZip", new Blob([conflictZip], { type: "application/zip" }), "updated-package.zip");
+    staleForm.set("replace", "true");
+    staleForm.set("conflictResolutions", JSON.stringify({ "universalPackage.manifest.components": "producer" }));
+    staleForm.set("expectedConflictFingerprint", conflictData.conflictFingerprint);
+    const staleResponse = await importPOST(new NextRequest("http://localhost/api/studio/universal-package-import", {
+      method: "POST", headers: { cookie }, body: staleForm
+    }));
+    const staleData = await staleResponse.json();
+    assert.equal(staleResponse.status, 409);
+    assert.equal(staleData.code, "STUDIO_CONFLICT_STALE");
+
+    const refreshedConflictForm = new FormData();
+    refreshedConflictForm.set("packageZip", new Blob([conflictZip], { type: "application/zip" }), "updated-package.zip");
+    refreshedConflictForm.set("replace", "true");
+    const refreshedConflictResponse = await importPOST(new NextRequest("http://localhost/api/studio/universal-package-import", {
+      method: "POST", headers: { cookie }, body: refreshedConflictForm
+    }));
+    const refreshedConflictData = await refreshedConflictResponse.json();
+    assert.equal(refreshedConflictResponse.status, 409);
+    assert.equal(refreshedConflictData.code, "STUDIO_WRITE_CONFLICT");
+
+    const resolvedForm = new FormData();
+    resolvedForm.set("packageZip", new Blob([conflictZip], { type: "application/zip" }), "updated-package.zip");
+    resolvedForm.set("replace", "true");
+    resolvedForm.set("conflictResolutions", JSON.stringify({ "universalPackage.manifest.components": "producer" }));
+    resolvedForm.set("expectedConflictFingerprint", refreshedConflictData.conflictFingerprint);
+    const resolvedResponse = await importPOST(new NextRequest("http://localhost/api/studio/universal-package-import", {
+      method: "POST", headers: { cookie }, body: resolvedForm
+    }));
+    const resolvedData = await resolvedResponse.json();
+    assert.equal(resolvedResponse.status, 200, JSON.stringify(resolvedData));
+    assert.equal(resolvedData.asset.universalPackage.manifest.components.find((component) => component.id === "tower-melee").config.range, 240);
+    assert.equal(resolvedData.asset.combat.damage, 99);
   } finally {
     process.chdir(originalCwd);
     delete process.env.STUDIO_SESSION_SECRET;

@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from "next/server.js";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { extractUniversalPackageZip } from "../../../../game/studio/universalPackageZip.server.mjs";
@@ -94,12 +95,41 @@ export async function POST(request) {
 
       if (extracted.manifest.packageFormat === "fvm-universal-package") {
         const existingAsset = registry.assets.find((asset) => asset.id === extracted.manifest.assets?.[0]?.id);
+        let conflictResolutions = {};
+        const rawResolutions = String(form.get("conflictResolutions") || "");
+        const expectedConflictFingerprint = String(form.get("expectedConflictFingerprint") || "");
+        if (rawResolutions) {
+          if (rawResolutions.length > 64 * 1024) {
+            return NextResponse.json({ error: "Conflict resolution payload is too large.", code: "INVALID_CONFLICT_RESOLUTION" }, { status: 400 });
+          }
+          try {
+            conflictResolutions = JSON.parse(rawResolutions);
+            if (!conflictResolutions || typeof conflictResolutions !== "object" || Array.isArray(conflictResolutions)) {
+              throw new TypeError("Conflict resolutions must be a JSON object.");
+            }
+          } catch (error) {
+            return NextResponse.json({ error: error.message || "Invalid conflict resolutions.", code: "INVALID_CONFLICT_RESOLUTION" }, { status: 400 });
+          }
+          if (!expectedConflictFingerprint || !/^[a-f0-9]{64}$/.test(expectedConflictFingerprint)) {
+            return NextResponse.json({ error: "Conflict review fingerprint is missing or invalid.", code: "STUDIO_CONFLICT_STALE" }, { status: 409 });
+          }
+          if (!existingAsset) {
+            return NextResponse.json({ error: "The asset changed after conflict review. Review the import again.", code: "STUDIO_CONFLICT_STALE" }, { status: 409 });
+          }
+          const currentFingerprint = createHash("sha256").update(JSON.stringify(existingAsset)).digest("hex");
+          if (currentFingerprint !== expectedConflictFingerprint) {
+            return NextResponse.json({ error: "The asset changed after conflict review. Review the latest values before importing.", code: "STUDIO_CONFLICT_STALE" }, { status: 409 });
+          }
+        } else if (expectedConflictFingerprint) {
+          return NextResponse.json({ error: "Conflict choices are missing.", code: "INVALID_CONFLICT_RESOLUTION" }, { status: 400 });
+        }
         const workflow = await executeUniversalImportWorkflow({
           manifest: extracted.manifest,
           files: extracted.files,
           unknownFiles: extracted.unknownFiles,
           existingAsset,
           replaceExisting: String(form.get("replace") || "false") === "true",
+          conflictResolutions,
           existingAssets: registry.assets,
           registry,
           projectRoot: process.cwd(),
@@ -112,8 +142,11 @@ export async function POST(request) {
             error: workflow.error || "Universal package validation failed.",
             code: workflow.code,
             validation: workflow.validation,
-            conflicts: workflow.conflicts || []
-          }, { status: workflow.code === "ASSET_EXISTS" || workflow.code === "ASSET_TYPE_CONFLICT" || workflow.code === "STUDIO_WRITE_CONFLICT" ? 409 : 422 });
+            conflicts: workflow.conflicts || [],
+            ...(workflow.code === "STUDIO_WRITE_CONFLICT" && existingAsset ? {
+              conflictFingerprint: createHash("sha256").update(JSON.stringify(existingAsset)).digest("hex")
+            } : {})
+          }, { status: workflow.code === "ASSET_EXISTS" || workflow.code === "ASSET_TYPE_CONFLICT" || workflow.code === "STUDIO_WRITE_CONFLICT" || workflow.code === "STUDIO_CONFLICT_STALE" ? 409 : workflow.code === "INVALID_CONFLICT_RESOLUTION" ? 400 : 422 });
         }
         return NextResponse.json({
           success: true,

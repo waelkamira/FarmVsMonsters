@@ -29,7 +29,15 @@ const same = (left, right) => left === MISSING || right === MISSING
   ? left === right
   : isDeepStrictEqual(left, right);
 
-function mergeThreeWay(base, current, incoming, field, conflicts) {
+function summarize(value) {
+  if (value === MISSING) return "(missing)";
+  let serialized;
+  try { serialized = JSON.stringify(value); } catch { return "(unavailable)"; }
+  if (serialized === undefined) return "(undefined)";
+  return serialized.length > 700 ? serialized.slice(0, 700) + "…" : serialized;
+}
+
+function mergeThreeWay(base, current, incoming, field, conflicts, resolutions, usedResolutions) {
   if (same(current, base)) return clone(incoming);
   if (same(incoming, base)) return clone(current);
   if (same(current, incoming)) return clone(current);
@@ -43,14 +51,30 @@ function mergeThreeWay(base, current, incoming, field, conflicts) {
         Object.hasOwn(current, key) ? current[key] : MISSING,
         Object.hasOwn(incoming, key) ? incoming[key] : MISSING,
         field ? field + "." + key : key,
-        conflicts
+        conflicts,
+        resolutions,
+        usedResolutions
       );
       if (value !== MISSING) merged[key] = value;
     }
     return merged;
   }
 
-  conflicts.push({ field, reason: "both_changed" });
+  const choice = resolutions[field];
+  if (choice === "studio") {
+    usedResolutions.add(field);
+    return clone(current);
+  }
+  if (choice === "producer") {
+    usedResolutions.add(field);
+    return clone(incoming);
+  }
+  conflicts.push({
+    field,
+    reason: "both_changed",
+    studioValue: summarize(current),
+    packageValue: summarize(incoming)
+  });
   return clone(current);
 }
 
@@ -75,12 +99,17 @@ function createFieldMeta(producerBaseline, previous = null) {
  *
  * producerBaseline is the last package value accepted by Studio. If Studio
  * changed a field while the producer left it alone, the Studio value wins.
- * If both changed the same leaf, the merge is rejected and nothing is saved.
+ * If both changed the same leaf, the caller must provide an explicit choice.
  */
-export function mergeRecord(existing, incoming) {
+export function mergeRecord(existing, incoming, resolutions = {}) {
   if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
     throw new TypeError("Incoming package record must be an object.");
   }
+  if (!isObject(resolutions) || Object.keys(resolutions).length > 128 ||
+      Object.entries(resolutions).some(([field, choice]) => !field.trim() || field.length > 512 || !["studio", "producer"].includes(choice))) {
+    return { ok: false, code: "INVALID_CONFLICT_RESOLUTION", conflicts: [] };
+  }
+  const usedResolutions = new Set();
 
   const producerBaseline = Object.fromEntries(
     MERGED_RECORD_FIELDS
@@ -89,6 +118,9 @@ export function mergeRecord(existing, incoming) {
   );
 
   if (!existing) {
+    if (Object.keys(resolutions).length) {
+      return { ok: false, code: "STUDIO_CONFLICT_STALE", conflicts: Object.keys(resolutions).map((field) => ({ field, reason: "stale_resolution" })) };
+    }
     return {
       ok: true,
       conflicts: [],
@@ -121,21 +153,43 @@ export function mergeRecord(existing, incoming) {
     let value;
 
     if (priorBaseline && Object.hasOwn(priorBaseline, field)) {
-      value = mergeThreeWay(priorBaseline[field], current, next, field, conflicts);
+      value = mergeThreeWay(priorBaseline[field], current, next, field, conflicts, resolutions, usedResolutions);
     } else if (current === MISSING || next === undefined || same(current, next)) {
       // Old records without fieldMeta are accepted only when the replacement
       // does not overwrite a value that Studio may have authored.
       value = current === MISSING ? clone(next) : clone(current);
     } else {
-      conflicts.push({ field, reason: "baseline_missing" });
-      value = clone(current);
+      const choice = resolutions[field];
+      if (choice === "studio") {
+        usedResolutions.add(field);
+        value = clone(current);
+      } else if (choice === "producer") {
+        usedResolutions.add(field);
+        value = clone(next);
+      } else {
+        conflicts.push({
+          field,
+          reason: "baseline_missing",
+          studioValue: summarize(current),
+          packageValue: summarize(next)
+        });
+        value = clone(current);
+      }
     }
 
     if (value === MISSING) delete merged[field];
     else merged[field] = value;
   }
 
-  if (conflicts.length) return { ok: false, conflicts };
+  const staleResolutions = Object.keys(resolutions).filter((field) => !usedResolutions.has(field));
+  if (staleResolutions.length) {
+    return {
+      ok: false,
+      code: "STUDIO_CONFLICT_STALE",
+      conflicts: staleResolutions.map((field) => ({ field, reason: "stale_resolution" }))
+    };
+  }
+  if (conflicts.length) return { ok: false, code: "STUDIO_WRITE_CONFLICT", conflicts };
 
   merged.fieldMeta = createFieldMeta(producerBaseline, existing.fieldMeta);
   return { ok: true, conflicts: [], record: merged };

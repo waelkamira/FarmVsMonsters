@@ -49,7 +49,7 @@ function packageFiles(manifest) {
   ]);
 }
 
-async function importPackage({ manifest, existingAsset = null, writes = null }) {
+async function importPackage({ manifest, existingAsset = null, writes = null, conflictResolutions = {} }) {
   const root = await mkdtemp(path.join(os.tmpdir(), "fvm-record-merge-"));
   try {
     const registry = { version: 1, assets: existingAsset ? [existingAsset] : [], deletedAssetIds: [] };
@@ -58,6 +58,7 @@ async function importPackage({ manifest, existingAsset = null, writes = null }) 
       files: packageFiles(manifest),
       existingAsset,
       replaceExisting: Boolean(existingAsset),
+      conflictResolutions,
       existingAssets: registry.assets,
       registry,
       projectRoot: root,
@@ -195,4 +196,81 @@ test("field ownership metadata is retained in revision snapshots and restored ve
   assert.deepEqual(snapshot.fieldMeta, first.record.fieldMeta);
   const restored = restoreStudioAssetRevision(asset, 1);
   assert.deepEqual(restored.fieldMeta, first.record.fieldMeta);
+});
+
+test("explicit conflict choices can keep Studio values or accept producer values", async () => {
+  const first = await importPackage({ manifest: packageManifest() });
+  const studioEdited = {
+    ...first.record,
+    universalPackage: {
+      ...first.record.universalPackage,
+      manifest: {
+        ...first.record.universalPackage.manifest,
+        components: [{
+          ...first.record.universalPackage.manifest.components[0],
+          config: { ...first.record.universalPackage.manifest.components[0].config, fit: "cover" }
+        }]
+      }
+    }
+  };
+  const manifest = packageManifest({ fit: "native" });
+  const conflict = await importPackage({ manifest, existingAsset: studioEdited });
+  assert.equal(conflict.code, "STUDIO_WRITE_CONFLICT");
+
+  const keepStudio = await importPackage({
+    manifest,
+    existingAsset: studioEdited,
+    conflictResolutions: { "universalPackage.manifest.components": "studio" }
+  });
+  assert.equal(keepStudio.ok, true);
+  assert.equal(keepStudio.record.universalPackage.manifest.components[0].config.fit, "cover");
+  assert.equal(keepStudio.record.fieldMeta.producerBaseline.universalPackage.manifest.components[0].config.fit, "native");
+
+  const useProducer = await importPackage({
+    manifest,
+    existingAsset: studioEdited,
+    conflictResolutions: { "universalPackage.manifest.components": "producer" }
+  });
+  assert.equal(useProducer.ok, true);
+  assert.equal(useProducer.record.universalPackage.manifest.components[0].config.fit, "native");
+});
+
+test("stale and malformed conflict choices are rejected", () => {
+  const existing = {
+    id: "ownership-test-plant",
+    type: "plant",
+    name: "Studio Name",
+    fieldMeta: { version: 1, producerBaseline: { name: "Producer Name" } }
+  };
+  const incoming = { id: existing.id, type: "plant", name: "New Producer Name" };
+  const stale = mergeRecord(existing, incoming, { "unrelated.field": "studio" });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.code, "STUDIO_CONFLICT_STALE");
+
+  const invalid = mergeRecord(existing, incoming, { name: "overwrite-everything" });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.code, "INVALID_CONFLICT_RESOLUTION");
+});
+
+test("legacy records can be resolved explicitly against a missing producer baseline", () => {
+  const existing = {
+    id: "ownership-test-plant",
+    type: "plant",
+    name: "Studio Renamed Plant",
+    path: "/assets/plants/legacy.png"
+  };
+  const incoming = {
+    ...existing,
+    name: "Producer Renamed Plant",
+    path: "/assets/universal/images/ownership-test-plant/preview.png"
+  };
+  const keepStudio = mergeRecord(existing, incoming, { name: "studio", path: "studio" });
+  assert.equal(keepStudio.ok, true);
+  assert.equal(keepStudio.record.name, "Studio Renamed Plant");
+  assert.equal(keepStudio.record.path, "/assets/plants/legacy.png");
+
+  const useProducer = mergeRecord(existing, incoming, { name: "producer", path: "producer" });
+  assert.equal(useProducer.ok, true);
+  assert.equal(useProducer.record.name, "Producer Renamed Plant");
+  assert.equal(useProducer.record.path, "/assets/universal/images/ownership-test-plant/preview.png");
 });
