@@ -10,6 +10,8 @@ test("Studio test target accepts typed plant and monster targets only in playtes
   assert.equal(resolveStudioTestTarget(new URLSearchParams("studioTestType=plant&studioTestId=green-guard")).enabled, false);
   assert.equal(resolveStudioTestTarget(new URLSearchParams("studioPlaytest=1&studioTestType=weapon&studioTestId=green-guard")).enabled, false);
   assert.equal(resolveStudioTestTarget(new URLSearchParams("studioPlaytest=1&studioTestType=plant&studioTestId=../secret")).enabled, false);
+  assert.equal(resolveStudioTestTarget(new URLSearchParams("studioPlaytest=1&studioTestType=plant&studioTestId=green-guard")).enabled, false);
+  assert.equal(resolveStudioTestTarget(new URLSearchParams("studioPlaytest=1&studioTestType=plant&studioTestId=green-guard&studioTestSession=bad%20session")).enabled, false);
 });
 
 test("shared Studio test events are structured and delivered to the parent", () => {
