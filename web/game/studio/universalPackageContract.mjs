@@ -197,13 +197,14 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     optionalString(preview.cleanup, "preview.cleanup");
   }
   if (metadata.description != null && typeof metadata.description !== "string") throw new TypeError("Package metadata.description must be a string.");
+  if (typeof metadata.description === "string" && metadata.description.length > 500) throw new TypeError("Package metadata.description exceeds 500 characters.");
   if (compatibility.engineVersion != null && typeof compatibility.engineVersion !== "string") throw new TypeError("compatibility.engineVersion must be a string.");
   if (compatibility.minimumSchemaVersion != null && typeof compatibility.minimumSchemaVersion !== "string") throw new TypeError("compatibility.minimumSchemaVersion must be a string.");
   return Object.freeze({
     packageFormat: "fvm-universal-package",
     packageVersion: 1,
     schemaVersion: "1.0",
-    metadata: { packageId, name: string(packageName || packageId, "Package name", 80), description: typeof metadata.description === "string" ? metadata.description.slice(0, 500) : "" },
+    metadata: { packageId, name: string(packageName || packageId, "Package name", 80), description: metadata.description || "" },
     assets: normalizedAssets,
     components,
     capabilities,
