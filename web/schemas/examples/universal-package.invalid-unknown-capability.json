@@ -1,0 +1,59 @@
+{
+  "packageFormat": "fvm-universal-package",
+  "packageVersion": 1,
+  "schemaVersion": "1.0",
+  "metadata": {
+    "packageId": "sample-herb",
+    "name": "Sample Herb",
+    "description": "A minimal universal plant package example."
+  },
+  "assets": [
+    {
+      "id": "sample-herb",
+      "type": "plant",
+      "name": "Sample Herb",
+      "previewResourceId": "preview",
+      "componentIds": [
+        "visual"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "visual",
+      "type": "VisualComponent",
+      "config": {
+        "resourceId": "preview",
+        "fit": "contain"
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "teleport",
+      "type": "teleport",
+      "config": {}
+    }
+  ],
+  "relationships": [],
+  "resources": [
+    {
+      "id": "preview",
+      "path": "resources/sample-herb-preview.png",
+      "type": "image",
+      "required": true,
+      "format": "png",
+      "role": "preview"
+    }
+  ],
+  "dependencies": [],
+  "compatibility": {
+    "engine": "phaser",
+    "engineVersion": "3.90.0",
+    "minimumSchemaVersion": "1.0"
+  },
+  "preview": {
+    "approximate": false,
+    "cleanup": "transparent-padding-trimmed"
+  }
+}
