@@ -14,6 +14,7 @@ const emptyReport = () => ({
   unsupported_capabilities: [],
   incompatible_versions: [],
   security_violations: [],
+  errors: [],
   resolved: null
 });
 
@@ -246,10 +247,30 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     report.validContract = true;
   } catch (error) {
     const message = error.message || String(error);
-    if (/missing/i.test(message)) report.missing_resources.push(message);
-    else if (/version|engine|incompatible/i.test(message)) report.incompatible_versions.push(message);
-    else if (/unsafe|traversal|script|javascript|executable/i.test(message)) report.security_violations.push(message);
-    else report.correctable_errors.push(message);
+    let category = "correctable_errors";
+    if (error.code === "UNKNOWN_CAPABILITY") {
+      category = "unsupported_capabilities";
+      report.unsupported_capabilities.push(message);
+    } else if (error.code === "UNKNOWN_FIELD") {
+      report.correctable_errors.push(message);
+    } else if (/missing/i.test(message)) {
+      category = "missing_resources";
+      report.missing_resources.push(message);
+    } else if (/version|engine|incompatible/i.test(message)) {
+      category = "incompatible_versions";
+      report.incompatible_versions.push(message);
+    } else if (/unsafe|traversal|script|javascript|executable/i.test(message)) {
+      category = "security_violations";
+      report.security_violations.push(message);
+    } else {
+      report.correctable_errors.push(message);
+    }
+    report.errors.push({
+      code: error.code || (error.code === "UNKNOWN_CAPABILITY" ? "UNKNOWN_CAPABILITY" : "INVALID_PACKAGE"),
+      path: error.path || null,
+      category,
+      message
+    });
     return report;
   }
 
@@ -343,5 +364,20 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     !report.unsupported_capabilities.length &&
     !report.incompatible_versions.length &&
     !report.security_violations.length;
+  const categories = [
+    ["correctable_errors", "UNKNOWN_FIELD"],
+    ["missing_resources", "MISSING_RESOURCE"],
+    ["unsupported_formats", "UNSUPPORTED_FORMAT"],
+    ["unsupported_capabilities", "UNSUPPORTED_CAPABILITY"],
+    ["incompatible_versions", "INCOMPATIBLE_VERSION"],
+    ["security_violations", "SECURITY_VIOLATION"]
+  ];
+  for (const [category, fallbackCode] of categories) {
+    for (const message of report[category]) {
+      if (report.errors.some((entry) => entry.message === message)) continue;
+      const code = /unknown (?:manifest |nested |config )?field/i.test(message) ? "UNKNOWN_FIELD" : fallbackCode;
+      report.errors.push({ code, path: null, category, message });
+    }
+  }
   return report;
 }
