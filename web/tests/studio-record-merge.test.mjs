@@ -77,6 +77,7 @@ test("new package records declare producer and Studio field ownership with a pro
   assert.equal(result.record.fieldMeta.version, 1);
   assert.equal(result.record.fieldMeta.owners.name, "producer");
   assert.equal(result.record.fieldMeta.owners.universalPackage, "producer");
+  assert.equal(result.record.fieldMeta.owners["universalPackage.manifest.components"], "shared");
   assert.equal(result.record.fieldMeta.owners.combat, "studio");
   assert.equal(result.record.fieldMeta.producerBaseline.name, "Ownership Test Plant");
   assert.deepEqual(result.record.fieldMeta.producerBaseline.universalPackage, result.record.universalPackage);
