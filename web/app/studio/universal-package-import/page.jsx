@@ -27,6 +27,10 @@ export default function UniversalPackageImportPage() {
       return;
     }
     setBusy(true);
+    setResult(null);
+    setConflicts([]);
+    setResolutions({});
+    setConflictFingerprint("");
     setPreviewData(null);
     previewRegistryRef.current.clear();
     setMessage("Validating package and building a temporary in-memory preview...");
