@@ -91,8 +91,8 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none" }
 
     const directory = rawName.endsWith("/") || rawName.endsWith("\\");
     const slashName = rawName.replace(/\\/g, "/");
-    if (isMetadataPath(slashName)) continue;
     const clean = normalizePath(directory ? slashName.slice(0, -1) : slashName, rootMode);
+    if (isMetadataPath(slashName)) continue;
     if (directory) continue;
     if (files.has(clean)) throw new TypeError("Duplicate normalized ZIP entry path: " + clean);
 
