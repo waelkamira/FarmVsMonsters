@@ -1631,10 +1631,18 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {},
-                "parentPartId": {},
-                "x": {},
-                "y": {}
+                "id": {
+                  "type": "string"
+                },
+                "parentPartId": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
               },
               "required": [],
               "additionalProperties": false
@@ -1679,10 +1687,18 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {},
-                "parentPartId": {},
-                "x": {},
-                "y": {}
+                "id": {
+                  "type": "string"
+                },
+                "parentPartId": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
               },
               "required": [],
               "additionalProperties": false
