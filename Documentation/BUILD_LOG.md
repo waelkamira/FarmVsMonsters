@@ -1184,5 +1184,5 @@ The game remains authored in a fixed 1120×680 landscape coordinate space. CI ca
 
 ## 2026-12-05 — One-shot character animation final-frame hold
 - Completed non-looping Studio state animations now remain on their final frame instead of restarting on repeated state updates.
-- New attack events explicitly restart one-shot plant attacks, monster attacks, and bite cycles; ordinary per-frame state polling does not restart them.
+- New attack and impact events explicitly restart one-shot plant attacks, monster attacks, bite cycles, and hit reactions; ordinary per-frame state polling does not restart them.
 - Added a pure playback decision helper and regression tests for final-frame hold, explicit event restart, state changes, and stopped looping clips.
