@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run preview:bundle && next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test tests/*.test.mjs",
@@ -14,7 +14,8 @@
     "studio:sync": "node scripts/sync-studio-test-assets.mjs",
     "studio:sync-source": "node scripts/sync-studio-source-assets.mjs",
     "package:validate": "node scripts/validate-package.mjs",
-    "package:schema:check": "node scripts/check-package-schemas.mjs"
+    "package:schema:check": "node scripts/check-package-schemas.mjs",
+    "preview:bundle": "node scripts/build-preview-bundle.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "eslint": "^9.0.0",
-    "eslint-config-next": "^16.0.0"
+    "eslint-config-next": "^16.0.0",
+    "esbuild": "0.28.2"
   }
 }
