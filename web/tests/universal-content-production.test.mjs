@@ -489,7 +489,7 @@ test("late registry write failure restores resources and registry after real res
   });
 
   assert.equal(failed.ok,false);
-  assert.equal(failed.rolledBack,true);
+  assert.equal(failed.rolledBack,true, JSON.stringify(failed));
   assert.equal(failed.error,"late registry write failure");
   assert.deepEqual(await readFile(registryPath), originalRegistryBytes);
   assert.deepEqual(await readFile(previewTarget), originalPreviewBytes);
