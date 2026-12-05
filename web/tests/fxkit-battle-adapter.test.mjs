@@ -72,7 +72,7 @@ test("BattleScene consumes saved FX profiles on combat and projectile events",()
  assert.ok(battle.includes('this.playFxKitProfileEffect(fxAsset, "trail"'));
  assert.ok(battle.includes('scale: action.scale, alpha: action.alpha, rotation: action.rotation,'));
  assert.ok(battle.includes('intensity: action.intensity, speed: action.speed, durationMs: action.durationMs'));
- assert.ok(battle.includes('"studio-fx-projectile-" + variant + "-" + entry.id'));
+ assert.ok(battle.includes('"studio-fx-projectile-" + variant + "-" + hydratedEntry.id'));
  assert.ok(battle.includes("fxProjectile.speed"));
  assert.ok(battle.includes("fxProjectile.arc"));
  assert.ok(battle.includes("resolveFxKitAttackRuntime(plant.studioPlant.fxProfile?.profile)"));
