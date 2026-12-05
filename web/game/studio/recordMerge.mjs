@@ -52,7 +52,8 @@ function createFieldMeta(producerBaseline, previous = null) {
     ...(previous?.owners && typeof previous.owners === "object" ? previous.owners : {}),
     id: "identity",
     ...Object.fromEntries(PRODUCER_OWNED_RECORD_FIELDS.map((field) => [field, "producer"])),
-    ...Object.fromEntries(STUDIO_OWNED_RECORD_FIELDS.map((field) => [field, "studio"]))
+    ...Object.fromEntries(STUDIO_OWNED_RECORD_FIELDS.map((field) => [field, "studio"])),
+    "universalPackage.manifest.components": "shared"
   };
   return {
     version: 1,
