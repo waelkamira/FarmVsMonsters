@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -122,7 +122,6 @@ test("package:validate rejects symbolic links in package folders", async () => {
     await mkdir(folder);
     const outside = path.join(root, "outside.json");
     await writeFile(outside, "{}");
-    const { symlink } = await import("node:fs/promises");
     await symlink(outside, path.join(folder, "manifest.json"));
     const result = runCli(folder);
     assert.equal(result.status, 1);
