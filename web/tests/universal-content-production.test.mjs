@@ -68,6 +68,13 @@ test("universal package preview is authenticated, memory-only, and separate from
   assert.match(page, /new Map\(\)/);
   assert.match(page, /Preview without importing/);
   assert.match(page, /data-preview-storage="memory-only"/);
+  assert.match(page, /const \[previewError, setPreviewError\] = useState\(null\)/);
+  assert.match(page, /role="alert"/);
+  assert.match(page, /previewError\.validation\?\.errors/);
+  for (const category of ["missing_resources","unsupported_formats","unsupported_capabilities","incompatible_versions","security_violations","correctable_errors"]) {
+    assert.ok(page.includes(category), `preview UI must surface ${category}`);
+  }
+  assert.match(page, /previewError\.conflicts\.map/);
 });
 
 test("universal package contract validates a complex mechanical enemy and schema-driven authoring", () => {
