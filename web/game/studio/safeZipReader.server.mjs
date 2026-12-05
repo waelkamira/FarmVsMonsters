@@ -92,12 +92,10 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none" }
     const directory = rawName.endsWith("/") || rawName.endsWith("\\");
     const slashName = rawName.replace(/\\/g, "/");
     const clean = normalizePath(directory ? slashName.slice(0, -1) : slashName, rootMode);
-    if (isMetadataPath(slashName)) continue;
     if (directory) continue;
-    if (files.has(clean)) throw new TypeError("Duplicate normalized ZIP entry path: " + clean);
-
     if ((flags & 1) !== 0 || (flags & 0x40) !== 0 || ![0, 8].includes(method)) throw new TypeError("Encrypted or unsupported ZIP entry.");
     if (!uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) throw new TypeError("ZIP entry exceeds the 8 MB limit.");
+    if (!isMetadataPath(slashName) && files.has(clean)) throw new TypeError("Duplicate normalized ZIP entry path: " + clean);
     if (localOffset + 30 > centralOffset || u32(bytes, localOffset) !== 0x04034b50) throw new TypeError("Invalid ZIP local file header.");
     const localFlags = u16(bytes, localOffset + 6);
     const localMethod = u16(bytes, localOffset + 8);
@@ -117,6 +115,7 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none" }
       throw new TypeError("ZIP entry could not be safely decompressed.");
     }
     if (data.length !== uncompressedSize || crc32(data) !== expectedCrc) throw new TypeError("ZIP entry size or CRC does not match.");
+    if (isMetadataPath(slashName)) continue;
     files.set(clean, data);
   }
   if (cursor !== centralOffset + centralSize) throw new TypeError("ZIP central-directory entry count does not match its bounds.");
