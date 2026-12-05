@@ -135,7 +135,7 @@ export async function POST(request) {
       preview: {
         resourceId: previewResource.id,
         format,
-        dataUrl: previewDataUrl
+        ...(!includeRuntime ? { dataUrl: previewDataUrl } : {})
       },
       resources,
       ...(includeRuntime ? { runtimeResources, runtimeBytes } : {}),
