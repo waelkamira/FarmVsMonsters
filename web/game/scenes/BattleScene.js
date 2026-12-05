@@ -510,7 +510,8 @@ export default class BattleScene extends Scene {
             monster.studioMonster?.animationStates?.some?.((clip) => clip?.id === state));
           const baseClip = monster.studioMonster?.animationProfile?.[state];
           const hasBaseClip = Boolean(monster.studioMonster?.spriteSheet && baseClip &&
-            Number(baseClip.endFrame) > Number(baseClip.startFrame));
+            Number.isFinite(Number(baseClip.startFrame)) && Number.isFinite(Number(baseClip.endFrame)) &&
+            Number(baseClip.endFrame) >= Number(baseClip.startFrame));
           const key = ({ idle: "monster-01-idle", attack: "monster-01-bite", hit: "monster-01-hit", death: "monster-01-death", spawn: "monster-01-spawn" })[state];
           const rigPlayed = hasCutoutClip || hasSkeletalClip || hasBaseClip
             ? this.playMonster01Animation(monster, key, true)
