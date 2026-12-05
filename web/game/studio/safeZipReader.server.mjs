@@ -44,7 +44,7 @@ function normalizePath(name, rootMode) {
  * Shared ZIP central-directory reader. It returns validated, decompressed files
  * without applying any package-specific allowlist or manifest semantics.
  */
-export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none" } = {}) {
+export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none", allowedFiles = null } = {}) {
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input || []);
   if (bytes.length < 22 || bytes.length > MAX_ARCHIVE_BYTES) throw new TypeError("ZIP archive size is invalid or exceeds 20 MB.");
 
@@ -95,6 +95,7 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none" }
     if (directory) continue;
     if ((flags & 1) !== 0 || (flags & 0x40) !== 0 || ![0, 8].includes(method)) throw new TypeError("Encrypted or unsupported ZIP entry.");
     if (!uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) throw new TypeError("ZIP entry exceeds the 8 MB limit.");
+    if (!isMetadataPath(slashName) && allowedFiles && !allowedFiles.has(clean)) throw new TypeError("Unexpected ZIP package file: " + clean);
     if (!isMetadataPath(slashName) && files.has(clean)) throw new TypeError("Duplicate normalized ZIP entry path: " + clean);
     if (localOffset + 30 > centralOffset || u32(bytes, localOffset) !== 0x04034b50) throw new TypeError("Invalid ZIP local file header.");
     const localFlags = u16(bytes, localOffset + 6);
