@@ -22,6 +22,8 @@ test("every registered capability starts declared and carries source evidence", 
     assert.ok(!ids.has(capability.id), "duplicate id " + capability.id);
     ids.add(capability.id);
     assert.equal(capability.status, "declared");
+    assert.match(capability.id, /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/);
+    assert.ok(capability.key);
     assert.ok(capability.source.path);
     assert.ok(capability.source.export);
   }
@@ -29,6 +31,7 @@ test("every registered capability starts declared and carries source evidence", 
     "plant.behavior.projectile",
     "monster.event.spawn",
     "cutout.curve.keyframes",
+    "cutout.easing.stepped",
     "cutout.rig-part.helical-cone",
     "effect.trigger.hit",
     "engine.phaser-compatibility"
