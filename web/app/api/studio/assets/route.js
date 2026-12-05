@@ -1,7 +1,7 @@
 import {NextResponse, NextRequest} from "next/server.js";
 import {access,mkdir,readFile,unlink} from "node:fs/promises";
 import path from "node:path";
-import {randomUUID} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESERVED_PLANT_IDS,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
 import {createStudioPlantCombatProfile} from "../../../../game/studio/plantProfiles.mjs";
@@ -34,7 +34,7 @@ import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/stu
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
 import {importManifestAssets,importManifestPlants,importManifestMonsters} from "../../../../game/studio/assetLibraryImport.mjs";
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
-import {createHash} from "node:crypto";
+import {approveCutoutAnimationProfile} from "../../../../game/studio/cutoutAnimationReview.mjs";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import {withFileRollback,withFileTransaction} from "../../../../game/studio/fileTransaction.mjs";
 import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/studio/deletionPlanToken.mjs";
@@ -690,6 +690,44 @@ export async function PATCH(req){
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(operation==="set-authoring-profile")return withLocalRegistryLock(()=>setAssetAuthoringProfile(id,body.profileType,body.profile,body.expectedRevision));
+ if(operation==="approve-cutout-animation"){
+  if(!canWriteStudioStorage())return NextResponse.json({error:"اعتماد حركات Cutout متاح من بيئة التطوير المحلية فقط."},{status:403});
+  const animationId=String(body.animationId||"");
+  if(!STUDIO_ID_PATTERN.test(id)||!/^[a-z][a-z0-9-]{0,31}$/.test(animationId)||body.previewConfirmed!==true||!Number.isInteger(Number(body.expectedRevision))){
+   return NextResponse.json({error:"طلب اعتماد حركة Cutout غير صالح."},{status:400});
+  }
+  return withLocalRegistryLock(async()=>{
+   try{
+    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,index=registry.assets.findIndex((asset)=>asset.id===id);
+    if(index<0)return NextResponse.json({error:"Asset not found."},{status:404});
+    const asset=registry.assets[index];
+    if(asset.type!=="monster"||!asset.cutoutRigProfile)return NextResponse.json({error:"This asset has no Cutout Rig profile."},{status:409});
+    if(asset.status==="archived")return NextResponse.json({error:"Archived assets must be restored before reviewing animations.",code:"STUDIO_ASSET_ARCHIVED"},{status:409});
+    const currentRevision=Number.isInteger(asset.revision)&&asset.revision>0?asset.revision:1;
+    if(Number(body.expectedRevision)!==currentRevision)return NextResponse.json({error:"تغيّرت بيانات الوحش منذ فتح المراجعة. حدّث الاستديو وأعد معاينة الحركة.",code:"STUDIO_ASSET_REVISION_CONFLICT",currentRevision},{status:409});
+    const sessionNonce=String(req.cookies.get(COOKIE)?.value||"").split(".")[0];
+    if(!/^[a-f0-9]{64}$/.test(sessionNonce))return NextResponse.json({error:"Studio session is invalid."},{status:401});
+    const reviewerSessionId=createHash("sha256").update(sessionNonce).digest("hex").slice(0,16);
+    const reviewedAt=new Date().toISOString();
+    const approval=approveCutoutAnimationProfile(asset.cutoutRigProfile,animationId,{
+     reviewedAt,reviewerSessionId,auditId:randomUUID()
+    });
+    if(approval.alreadyReviewed)return NextResponse.json({success:true,alreadyReviewed:true,asset,storage:"local"});
+    const revision=createStudioAssetRevision(asset,{
+     ...asset,
+     cutoutRigProfile:approval.profile,
+     updatedAt:reviewedAt
+    });
+    const updated=invalidateMonsterLifecycleAfterFxChange(asset,revision);
+    registry.assets[index]=updated;
+    await saveLocalRegistry(registry,snapshot.sha);
+    return NextResponse.json({success:true,alreadyReviewed:false,asset:updated,auditEntry:approval.auditEntry,storage:"local"});
+   }catch(error){
+    const status=error.code==="CUTOUT_ANIMATION_NOT_AVAILABLE"||error.code==="CUTOUT_ANIMATION_NOT_PENDING"||error.code==="CUTOUT_ANIMATION_DEFINITION_MISSING"||error.code==="STUDIO_WRITE_CONFLICT"?409:422;
+    return NextResponse.json({error:error.message||"تعذر اعتماد حركة Cutout.",code:error.code||"CUTOUT_ANIMATION_REVIEW_FAILED"},{status});
+   }
+  });
+ }
  if(!STUDIO_ID_PATTERN.test(id)||!["prepare-test","begin-test-session","record-test-scenario","record-test","approve-readiness","request-publish","archive","restore","restore-version","clone","delete","plan-delete","confirm-delete"].includes(operation))return NextResponse.json({error:"Invalid asset or operation."},{status:400});
  const driver=getStudioStorageDriver();
  if(driver==="github"&&(operation==="plan-delete"||operation==="confirm-delete"))return NextResponse.json({error:"Production deletion uses its separate reviewed release request."},{status:409});
