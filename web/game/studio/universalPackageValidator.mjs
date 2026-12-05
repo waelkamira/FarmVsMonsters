@@ -36,6 +36,24 @@ function inferUnknownFieldPath(message) {
   return null;
 }
 
+function populateStructuredErrors(report) {
+  const categories = [
+    ["correctable_errors", "INVALID_PACKAGE"],
+    ["missing_resources", "MISSING_RESOURCE"],
+    ["unsupported_formats", "UNSUPPORTED_FORMAT"],
+    ["unsupported_capabilities", "UNSUPPORTED_CAPABILITY"],
+    ["incompatible_versions", "INCOMPATIBLE_VERSION"],
+    ["security_violations", "SECURITY_VIOLATION"]
+  ];
+  for (const [category, fallbackCode] of categories) {
+    for (const message of report[category]) {
+      if (report.errors.some((entry) => entry.message === message)) continue;
+      const code = /unknown (?:manifest |nested |config )?field/i.test(message) ? "UNKNOWN_FIELD" : fallbackCode;
+      report.errors.push({ code, path: code === "UNKNOWN_FIELD" ? inferUnknownFieldPath(message) : null, category, message });
+    }
+  }
+}
+
 export function validateField(type, value, label, errors = []) {
   const descriptor = typeof type === "object" ? type : (
     String(type).startsWith("enum:")
@@ -306,6 +324,7 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
       category,
       message
     });
+    populateStructuredErrors(report);
     return report;
   }
 
@@ -399,20 +418,6 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     !report.unsupported_capabilities.length &&
     !report.incompatible_versions.length &&
     !report.security_violations.length;
-  const categories = [
-    ["correctable_errors", "INVALID_PACKAGE"],
-    ["missing_resources", "MISSING_RESOURCE"],
-    ["unsupported_formats", "UNSUPPORTED_FORMAT"],
-    ["unsupported_capabilities", "UNSUPPORTED_CAPABILITY"],
-    ["incompatible_versions", "INCOMPATIBLE_VERSION"],
-    ["security_violations", "SECURITY_VIOLATION"]
-  ];
-  for (const [category, fallbackCode] of categories) {
-    for (const message of report[category]) {
-      if (report.errors.some((entry) => entry.message === message)) continue;
-      const code = /unknown (?:manifest |nested |config )?field/i.test(message) ? "UNKNOWN_FIELD" : fallbackCode;
-      report.errors.push({ code, path: code === "UNKNOWN_FIELD" ? inferUnknownFieldPath(message) : null, category, message });
-    }
-  }
+  populateStructuredErrors(report);
   return report;
 }
