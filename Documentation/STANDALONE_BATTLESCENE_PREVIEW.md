@@ -32,7 +32,7 @@ The response includes:
 - `runtimeResources[]`: validated resource IDs, paths, formats, SHA-256 digests, byte sizes, and base64 data URLs.
 - `runtimeBytes`: total uncompressed runtime resource bytes.
 
-The endpoint is read-only. Runtime bytes are returned only when `includeRuntime=1` is explicit. Each resource is capped at 8 MB and the combined runtime payload at 20 MB. The package is not written to the registry or public asset directory.
+The endpoint is read-only. Runtime bytes are returned only when `includeRuntime=1` is explicit. Each resource and the combined runtime payload are capped at 3 MB to keep the base64 JSON response below the Vercel Function 4.5 MB response limit. The package is not written to the registry or public asset directory.
 
 ## Embed and load
 
