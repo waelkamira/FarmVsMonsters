@@ -21,9 +21,11 @@ const base = {
 
 test("universal contract rejects unknown fields at every manifest-owned object boundary", () => {
   for (const [label, mutate, expectedPath] of [
+    ["manifest", (value) => { value.unexpected = true; }, "manifest.unexpected"],
     ["metadata", (value) => { value.metadata.extra = true; }, "metadata.extra"],
     ["asset", (value) => { value.assets[0].extra = true; }, "assets[0].extra"],
     ["component", (value) => { value.components.push({ id: "visual", type: "VisualComponent", config: {}, extra: true }); }, "components[0].extra"],
+    ["capability", (value) => { value.capabilities.push({ id: "melee", type: "melee-attack", config: {}, extra: true }); }, "capabilities[0].extra"],
     ["relationship", (value) => { value.relationships.push({ type: "linked", parentId: "a", childId: "b", extra: true }); }, "relationships[0].extra"],
     ["resource", (value) => { value.resources.push({ id: "preview", path: "preview.png", type: "image", extra: true }); }, "resources[0].extra"],
     ["compatibility", (value) => { value.compatibility.extra = true; }, "compatibility.extra"],
@@ -114,5 +116,18 @@ test("resource paths containing backslash traversal are rejected after separator
   assert.throws(
     () => validateUniversalPackageManifest(candidate),
     /is unsafe/
+  );
+});
+
+test("nested capability attachment objects reject undeclared fields", () => {
+  const candidate = structuredClone(base);
+  candidate.capabilities = [{
+    id: "trusted-attachment",
+    type: "attachment",
+    config: { attachments: [{ id: "muzzle", parentPartId: "body", x: 4, y: 8, executable: true }] }
+  }];
+  assert.throws(
+    () => validateUniversalPackageManifest(candidate),
+    (error) => error.code === "UNKNOWN_FIELD" && error.path === "capabilities[0].config.attachments[0].executable"
   );
 });
