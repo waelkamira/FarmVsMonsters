@@ -76,6 +76,11 @@ export function validateField(type, value, label, errors = []) {
       if (!Array.isArray(value) || value.length > 64) { errors.push(label + " must be an array of at most 64 rig part objects."); break; }
       value.forEach((item, index) => {
         if (!isObject(item)) { errors.push(label + "[" + index + "] must be an object."); return; }
+        for (const key of Object.keys(item)) {
+          if (!["id", "parentId", "type", "point", "pivot", "width", "height", "resourceId"].includes(key)) {
+            errors.push(label + "[" + index + "] has unknown nested field: " + key);
+          }
+        }
         if (typeof item.id !== "string" || !ID_PATTERN.test(item.id)) errors.push(label + "[" + index + "].id must be a lowercase ID.");
         if (item.parentId != null && (typeof item.parentId !== "string" || !ID_PATTERN.test(item.parentId))) errors.push(label + "[" + index + "].parentId must be a lowercase ID.");
         if (item.point != null) validateField({ type:"attachmentPoint", required:true }, item.point, label + "[" + index + "].point", errors);
