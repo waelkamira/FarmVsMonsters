@@ -13,6 +13,51 @@ export const UNIVERSAL_CAPABILITY_TYPES = Object.freeze([
   "melee-attack", "projectile-attack", "area-attack", "status-effect",
   "mount", "vehicle", "attachment", "movement", "health", "targeting", "weapon"
 ]);
+
+const CAPABILITY_CONFIG_FIELDS = Object.freeze({
+  "melee-attack": ["range", "cooldownMs", "damageMultiplier", "attachmentId"],
+  "projectile-attack": ["projectileAssetId", "projectileResourceId", "speed", "range", "cooldownMs", "damageMultiplier", "attachmentId", "weaponAttachmentId", "sizePercent", "collisionRadius", "trajectoryType", "launchOffsetX", "launchOffsetY"],
+  "area-attack": ["cooldownMs", "damageMultiplier", "radius"],
+  "status-effect": ["statusEffectId", "durationMs", "damagePerTick"],
+  mount: ["riderAttachmentId", "passengers"],
+  vehicle: ["weaponAttachmentIds", "movementId"],
+  attachment: ["attachments"],
+  movement: ["mode", "speed"],
+  health: ["hp", "armor"],
+  targeting: ["mode", "range"],
+  weapon: ["attachments"]
+});
+
+export class PackageContractError extends TypeError {
+  constructor(code, path, message) {
+    super(message);
+    this.name = "PackageContractError";
+    this.code = code;
+    this.path = path;
+  }
+}
+
+function assertKnownFields(value, allowed, path) {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      throw new PackageContractError("UNKNOWN_FIELD", path ? path + "." + key : key, "Unknown field at " + (path ? path + "." + key : key) + ".");
+    }
+  }
+}
+
+function assertCapabilityConfig(config, type, path) {
+  const allowed = CAPABILITY_CONFIG_FIELDS[type] || [];
+  assertKnownFields(config, allowed, path);
+  if (Array.isArray(config.attachments)) {
+    config.attachments.forEach((attachment, index) => {
+      if (!attachment || typeof attachment !== "object" || Array.isArray(attachment)) {
+        throw new TypeError(path + ".attachments[" + index + "] must be an object.");
+      }
+      assertKnownFields(attachment, ["id", "parentPartId", "x", "y"], path + ".attachments[" + index + "]");
+    });
+  }
+}
+
 const object = (value, label) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(label + " must be an object.");
   return value;
@@ -22,16 +67,18 @@ const string = (value, label, max = 128) => {
   return value.trim();
 };
 const safePath = (value, label) => {
-  const path = string(value, label, 512).replace(/\\/g, "/");
-  if (path.startsWith("/") || path.split("/").includes("..") || path.includes("\0")) throw new TypeError(label + " is unsafe.");
+  const path = string(value, label, 512).replace(/\\\\/g, "/");
+  if (path.startsWith("/") || path.split("/").includes("..") || path.includes("\\0")) throw new TypeError(label + " is unsafe.");
   return path;
 };
 
 export function validateUniversalPackageManifest(input, availableFiles = []) {
   const manifest = object(input, "Universal package manifest");
+  assertKnownFields(manifest, ["packageFormat", "packageVersion", "schemaVersion", "metadata", "assets", "components", "capabilities", "relationships", "resources", "dependencies", "compatibility", "preview"], "manifest");
   if (manifest.packageFormat !== "fvm-universal-package") throw new TypeError("Unsupported universal package format.");
   if (manifest.packageVersion !== 1 || manifest.schemaVersion !== "1.0") throw new TypeError("Unsupported universal package or schema version.");
   const metadata = object(manifest.metadata, "Package metadata");
+  assertKnownFields(metadata, ["packageId", "id", "name", "description"], "metadata");
   const packageId = string(metadata.packageId || metadata.id, "Package metadata.packageId", 64).toLowerCase();
   if (!ID.test(packageId)) throw new TypeError("Package ID must use lowercase letters, numbers, and hyphens.");
   const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
@@ -39,6 +86,8 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
   const assetIds = new Set();
   const normalizedAssets = assets.map((raw, index) => {
     const asset = object(raw, "Asset " + index);
+    const path = "assets[" + index + "]";
+    assertKnownFields(asset, ["id", "type", "name", "previewResourceId", "componentIds"], path);
     const id = string(asset.id, "Asset " + index + ".id", 64).toLowerCase();
     if (!ID.test(id) || assetIds.has(id)) throw new TypeError("Asset IDs must be unique lowercase safe identifiers.");
     assetIds.add(id);
@@ -54,6 +103,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
   const componentIds = new Set();
   const components = (Array.isArray(manifest.components) ? manifest.components : []).map((raw, index) => {
     const component = object(raw, "Component " + index);
+    assertKnownFields(component, ["id", "type", "config"], "components[" + index + "]");
     const id = string(component.id, "Component " + index + ".id", 64);
     if (!ID.test(id) || componentIds.has(id)) throw new TypeError("Component IDs must be unique lowercase safe identifiers.");
     componentIds.add(id);
@@ -67,20 +117,27 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
   const capabilityIds = new Set();
   const capabilities = (Array.isArray(manifest.capabilities) ? manifest.capabilities : []).map((raw, index) => {
     const capability = object(raw, "Capability " + index);
+    const path = "capabilities[" + index + "]";
+    assertKnownFields(capability, ["id", "type", "componentId", "config"], path);
     const id = string(capability.id, "Capability " + index + ".id", 64);
     if (!ID.test(id) || capabilityIds.has(id)) throw new TypeError("Capability IDs must be unique lowercase safe identifiers.");
     capabilityIds.add(id);
-    if (!UNIVERSAL_CAPABILITY_TYPES.includes(capability.type)) throw new TypeError("Unsupported capability: " + String(capability.type) + ".");
+    if (!UNIVERSAL_CAPABILITY_TYPES.includes(capability.type)) {
+      throw new PackageContractError("UNKNOWN_CAPABILITY", path + ".type", "Unsupported capability: " + String(capability.type) + ".");
+    }
     if (capability.componentId && !componentIds.has(capability.componentId)) throw new TypeError("Capability " + id + " references a missing component.");
+    const config = capability.config == null ? {} : object(capability.config, "Capability " + id + ".config");
+    assertCapabilityConfig(config, capability.type, path + ".config");
     return Object.freeze({
       id,
       type: capability.type,
       componentId: typeof capability.componentId === "string" ? capability.componentId : null,
-      config: JSON.parse(JSON.stringify(capability.config == null ? {} : object(capability.config, "Capability " + id + ".config")))
+      config: JSON.parse(JSON.stringify(config))
     });
   });
   const relationships = (Array.isArray(manifest.relationships) ? manifest.relationships : []).map((raw, index) => {
     const relationship = object(raw, "Relationship " + index);
+    assertKnownFields(relationship, ["type", "parentId", "childId", "attachmentId"], "relationships[" + index + "]");
     return Object.freeze({
       type: string(relationship.type, "Relationship " + index + ".type", 48),
       parentId: typeof relationship.parentId === "string" ? relationship.parentId : null,
@@ -90,6 +147,7 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
   });
   const resources = (Array.isArray(manifest.resources) ? manifest.resources : []).map((raw, index) => {
     const resource = object(raw, "Resource " + index);
+    assertKnownFields(resource, ["id", "path", "type", "required", "format", "role"], "resources[" + index + "]");
     const id = string(resource.id, "Resource " + index + ".id", 64);
     const path = safePath(resource.path, "Resource " + index + ".path");
     if (resource.required !== false && !availableFiles.some((file) => file === path)) throw new TypeError("Resource " + id + " is missing: " + path);
@@ -102,9 +160,17 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     });
   });
   const compatibility = object(manifest.compatibility || { engine: "phaser", engineVersion: null, minimumSchemaVersion: "1.0" }, "Compatibility");
+  assertKnownFields(compatibility, ["engine", "engineVersion", "minimumSchemaVersion"], "compatibility");
   if (compatibility.engine !== "phaser") throw new TypeError("Incompatible engine requirements.");
   const phaser = isCompatiblePhaserVersion(compatibility.engineVersion);
   if (!phaser.compatible) throw new TypeError(phaser.reason || "Incompatible engine requirements.");
+  const dependencies = (Array.isArray(manifest.dependencies) ? manifest.dependencies : []).map((item, index) => {
+    const dependency = object(item, "Dependency " + index);
+    assertKnownFields(dependency, ["packageId", "id", "packageVersion", "schemaVersion"], "dependencies[" + index + "]");
+    return JSON.parse(JSON.stringify(dependency));
+  }).slice(0, 64);
+  const preview = manifest.preview == null ? null : object(manifest.preview, "Preview");
+  if (preview) assertKnownFields(preview, ["approximate", "cleanup"], "preview");
   return Object.freeze({
     packageFormat: "fvm-universal-package",
     packageVersion: 1,
@@ -115,8 +181,8 @@ export function validateUniversalPackageManifest(input, availableFiles = []) {
     capabilities,
     relationships,
     resources,
-    dependencies: Array.isArray(manifest.dependencies) ? manifest.dependencies.map((item) => JSON.parse(JSON.stringify(item))).slice(0, 64) : [],
+    dependencies,
     compatibility: JSON.parse(JSON.stringify(compatibility)),
-    preview: manifest.preview && typeof manifest.preview === "object" ? JSON.parse(JSON.stringify(manifest.preview)) : null
+    preview: preview ? JSON.parse(JSON.stringify(preview)) : null
   });
 }
