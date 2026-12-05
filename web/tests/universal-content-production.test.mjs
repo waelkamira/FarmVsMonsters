@@ -616,7 +616,7 @@ test("real API import, Studio save, disk reload and runtime integration includin
     const registryAfterConflict = JSON.parse(await readFile(registryDiskPath, "utf8"));
     const recordAfterConflict = registryAfterConflict.assets.find((asset) => asset.id === "api-mechanical-tower");
     recordAfterConflict.combat = { mode: "melee", damage: 99 };
-    await writeFile(registryDiskPath, JSON.stringify(registryAfterConflict, null, 2) + "\\n");
+    await writeFile(registryDiskPath, JSON.stringify(registryAfterConflict, null, 2) + "\n");
 
     const staleForm = new FormData();
     staleForm.set("packageZip", new Blob([conflictZip], { type: "application/zip" }), "updated-package.zip");
