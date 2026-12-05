@@ -36,7 +36,7 @@ test("Cutout animation approval requires a preview confirmation, checks revision
     cutoutRigProfile: {
       version: 1,
       sourceImage: reviewDefinition.sourceImage,
-      rig: validated.rig,
+      rig,
       availableAnimations: validated.availableAnimations,
       reviewedAnimations: validated.reviewedAnimations,
       needsReview: validated.needsReview,
