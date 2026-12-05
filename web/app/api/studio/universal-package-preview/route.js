@@ -9,6 +9,7 @@ import path from "node:path";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const COOKIE = "fvm_studio_session";
+const MAX_STANDALONE_RESPONSE_BYTES = 4 * 1024 * 1024;
 const registryPath = () => path.join(process.cwd(), "game/data/studioAssetRegistry.json");
 const authorized = (request) => verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "", request.cookies.get(COOKIE)?.value || "");
 const MIME_TYPES = Object.freeze({
@@ -127,7 +128,7 @@ export async function POST(request) {
       };
     }) : undefined;
 
-    return json({
+    const responseBody = {
       success: true,
       previewOnly: true,
       temporaryRegistry,
@@ -142,7 +143,11 @@ export async function POST(request) {
       validation: workflow.validation,
       capabilities,
       message: "Preview ready in temporary memory only. Nothing was imported, published, or written to registry/public assets."
-    });
+    };
+    if (includeRuntime && Buffer.byteLength(JSON.stringify(responseBody)) > MAX_STANDALONE_RESPONSE_BYTES) {
+      return json({ error: "Standalone preview response exceeds the 4 MB serverless response budget.", code: "PREVIEW_RUNTIME_RESPONSE_TOO_LARGE" }, 413);
+    }
+    return json(responseBody);
   } catch (error) {
     const message = error?.message || "Universal package preview failed.";
     const security = /unsafe|traversal|nul|absolute|script|javascript|executable/i.test(message);
