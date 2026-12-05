@@ -50,6 +50,28 @@ function createScene(game = {}, sharedTextures = null, options = {}) {
   return scene;
 }
 
+test("validates an entire manifest group before queueing any asset", async () => {
+  const cases = [
+    { entries: [{ key: "valid", url: "/assets/valid.png" }, { key: "", url: "/assets/empty.png" }], pattern: /key must be a non-empty string/ },
+    { entries: [{ key: "missing-url", url: " " }], pattern: /url must be a non-empty string/ },
+    { entries: [{ key: "unknown", url: "/assets/unknown.bin", type: "video" }], pattern: /unsupported type/ },
+    { entries: [{ key: "bad-sheet", url: "/assets/sheet.png", type: "spritesheet", frameConfig: { frameWidth: 0, frameHeight: 32 } }], pattern: /frameWidth and frameHeight/ },
+    { entries: [{ key: "duplicate", url: "/assets/a.png" }, { key: "duplicate", url: "/assets/b.png" }], pattern: /Duplicate asset key/ }
+  ];
+
+  for (const [index, scenario] of cases.entries()) {
+    const scene = createScene();
+    const manager = new PhaserAssetManager(scene, {
+      manifest: { groups: { invalid: scenario.entries } }
+    });
+    await assert.rejects(manager.loadGroup("invalid"), scenario.pattern, `case ${index + 1}`);
+    assert.equal(scene.load.startCount, 0, `case ${index + 1} must fail before loading`);
+    assert.deepEqual(manager.getStats().activeGroups, []);
+    assert.equal(manager.getStats().referencedAssets, 0);
+    manager.destroy();
+  }
+});
+
 test("loads a manifest group once and skips already cached textures", async () => {
   const scene = createScene();
   const manager = new PhaserAssetManager(scene, {
