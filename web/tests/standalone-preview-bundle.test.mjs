@@ -40,5 +40,7 @@ test("standalone preview accepts only bounded validated resource payloads and ma
   assert.match(route, /includeRuntime/);
   assert.match(route, /runtimeResources/);
   assert.match(route, /runtimeBytes > 3 \* 1024 \* 1024/);
+  assert.match(route, /MAX_STANDALONE_RESPONSE_BYTES = 4 \* 1024 \* 1024/);
+  assert.match(route, /Buffer\.byteLength\(JSON\.stringify\(responseBody\)\)/);
   assert.match(route, /previewOnly: true/);
 });
