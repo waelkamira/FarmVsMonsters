@@ -1031,3 +1031,9 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The completion handler starts music only if the context is running, the scene has not shut down, and music remains enabled; failed resumes are swallowed as before and the in-flight lock is always released.
 - Added a regression assertion for deduplication, synchronous invocation, shutdown protection, and lock cleanup.
 - Verification status: source-level regression test added; full npm tests, ESLint, production build, and browser playback require the next GitHub Actions run. No claim of browser audio playback validation is made.
+
+## 2026-12-05 — Runtime asset manifest validation
+- Added a preflight validation pass to PhaserAssetManager.loadGroup() so malformed manifest entries are rejected before any Phaser loader queue is mutated.
+- Validate non-empty keys and URLs, supported asset types, positive spritesheet frame dimensions, and duplicate resource keys within a group.
+- Added regression coverage proving each invalid group fails before loader.start(), leaves no active group/reference behind, and cannot partially load valid siblings.
+- Full GitHub Actions validation is pending for this commit; browser asset loading remains a separate integration check.
