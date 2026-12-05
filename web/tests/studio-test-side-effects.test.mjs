@@ -34,3 +34,20 @@ test("the generic Studio test arena uses only the authenticated read-only game r
   assert.doesNotMatch(arena, /fetch\(/);
   assert.doesNotMatch(arena, /localStorage/);
 });
+
+test("stage playtests carry the selected roster in the URL instead of browser storage", async () => {
+  const selector = await read("../app/stage/1/select/page.js");
+  const battle = await read("../game/scenes/BattleScene.js");
+  assert.match(selector, /const saved = isStudioPlaytest \? null : JSON\.parse/);
+  assert.match(selector, /if \(studioPlaytest\) \{\s*const selectedIds = selectedPlants\.map/);
+  assert.match(selector, /studioStageSelection=/);
+  assert.match(battle, /get\("studioStageSelection"\)/);
+});
+
+test("global locale and pause-menu audio preferences remain session-only in Studio playtests", async () => {
+  const locale = await read("../app/LocaleProvider.jsx");
+  const pause = await read("../game/scenes/PauseScene.js");
+  assert.match(locale, /if \(!studioPlaytest\) window\.localStorage\.setItem/);
+  assert.match(pause, /this\.isStudioPlaytest = new URLSearchParams\(window\.location\.search\)\.get\("studioPlaytest"\) === "1"/);
+  assert.match(pause, /if \(this\.isStudioPlaytest\) this\.temporaryAudioOverrides\[channel\.key\] = next;\s*else window\.localStorage\.setItem/);
+});
