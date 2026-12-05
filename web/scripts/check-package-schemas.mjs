@@ -117,6 +117,7 @@ const universalSchema = await readJson("schemas/universal-package.schema.json");
 const stageSchema = await readJson("schemas/universal-stage-package.schema.json");
 inspectSchema(universalSchema, universalSchema);
 inspectSchema(stageSchema, stageSchema);
+assert.equal(stageSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
 assertSchemaVocabulary(universalSchema);
 assertStageVocabulary(stageSchema);
 
