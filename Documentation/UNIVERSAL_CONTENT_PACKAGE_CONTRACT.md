@@ -142,7 +142,7 @@ When a package is reimported, Studio performs a three-way merge using the previo
 - Independent changes to separate object properties are merged recursively.
 - Arrays are treated as atomic values. If both sides changed the same array, the import is blocked rather than guessing how to combine it.
 
-Studio-owned fields such as combat settings, animation profiles, FX profiles, and effect anchors are retained. The producer owns package identity and package-derived visual/resource fields. Universal component data is shared because Studio authoring can edit it.
+Studio-owned fields such as combat settings, animation profiles, FX profiles, and effect anchors are retained. Asset type and external identity are producer-owned; display name, preview/resource paths, frame layout, and the universal package manifest are shared because both the producer and Studio can edit them. Universal component data is shared because Studio authoring can edit it.
 
 A same-field conflict returns HTTP 409 with code `STUDIO_WRITE_CONFLICT` and structured `conflicts[].field` paths. The importer performs no resource writes and does not save a new registry record when conflicts remain. Existing records without `fieldMeta` are handled conservatively: changed values that cannot be compared to a known producer baseline are conflicts, not permission to overwrite Studio data. Conflict-resolution UI is a later task; until then the safe behavior is to keep the current record unchanged.
 
