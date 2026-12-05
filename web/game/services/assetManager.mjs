@@ -4,6 +4,38 @@ function resourceIdFor(entry) {
   return (entry.type === "audio" ? "audio:" : "texture:") + entry.key;
 }
 
+function validateAssetGroup(groupName, entries) {
+  if (!Array.isArray(entries)) throw new Error(`Invalid asset group "${groupName}": expected an array`);
+  const seen = new Set();
+  for (const [index, entry] of entries.entries()) {
+    const label = `asset ${index + 1} in group "${groupName}"`;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error(`Invalid ${label}: expected an object`);
+    }
+    if (typeof entry.key !== "string" || !entry.key.trim()) {
+      throw new Error(`Invalid ${label}: key must be a non-empty string`);
+    }
+    if (typeof entry.url !== "string" || !entry.url.trim()) {
+      throw new Error(`Invalid ${label} "${entry.key}": url must be a non-empty string`);
+    }
+    const type = entry.type || "image";
+    if (!["image", "svg", "audio", "spritesheet"].includes(type)) {
+      throw new Error(`Invalid ${label} "${entry.key}": unsupported type "${type}"`);
+    }
+    if (type === "spritesheet") {
+      const width = entry.frameConfig?.frameWidth;
+      const height = entry.frameConfig?.frameHeight;
+      if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+        throw new Error(`Invalid spritesheet "${entry.key}": frameWidth and frameHeight must be positive numbers`);
+      }
+    }
+    const resourceId = resourceIdFor({ ...entry, type });
+    if (seen.has(resourceId)) throw new Error(`Duplicate asset key "${entry.key}" in group "${groupName}"`);
+    seen.add(resourceId);
+  }
+  return entries;
+}
+
 function getSharedResourceState(scene) {
   const owner = scene.game || scene.textures;
   let state = sharedResourcesByGame.get(owner);
@@ -189,7 +221,7 @@ export class PhaserAssetManager {
     if (this.destroyed) return Promise.reject(new Error("Asset manager has been destroyed"));
     return this.enqueueLoad(async () => {
       if (this.destroyed) throw new Error("Asset manager has been destroyed");
-      const entries = this.getGroup(groupName);
+      const entries = validateAssetGroup(groupName, this.getGroup(groupName));
       const alreadyLoaded = this.groups.get(groupName);
       if (alreadyLoaded) {
         alreadyLoaded.references += 1;
