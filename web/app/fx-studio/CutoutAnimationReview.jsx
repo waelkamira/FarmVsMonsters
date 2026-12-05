@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const STATE_LABELS = {
   idle: "Idle",
@@ -19,9 +19,8 @@ function createSessionId() {
 
 export default function CutoutAnimationReview({ asset, onSaved, readOnly = false }) {
   const iframeRef = useRef(null);
-  const [sessionId, setSessionId] = useState("");
+  const [sessionId, setSessionId] = useState(() => createSessionId());
   const [frameKey, setFrameKey] = useState(0);
-  const [listenerReady, setListenerReady] = useState(false);
   const [monsterReady, setMonsterReady] = useState(false);
   const [previewed, setPreviewed] = useState({});
   const [confirmed, setConfirmed] = useState({});
@@ -34,45 +33,18 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   const available = Array.isArray(profile?.availableAnimations) ? profile.availableAnimations : [];
   const previewablePending = pending.filter((animationId) => available.includes(animationId));
   const audit = Array.isArray(profile?.animationReviewAudit) ? profile.animationReviewAudit : [];
-  const reviewContentKey = JSON.stringify({ rig: profile?.rig, available });
-  const iframeUrl = useMemo(() => {
-    if (!listenerReady || !sessionId || !asset?.id || previewablePending.length === 0) return "";
-    const params = new URLSearchParams({
+  const iframeUrl = sessionId && asset?.id && previewablePending.length > 0
+    ? `/game?${new URLSearchParams({
       studioPlaytest: "1",
       monsterId: asset.id,
       testSession: sessionId,
       testFrame: String(frameKey),
       cutoutReview: "1"
-    });
-    return `/game?${params.toString()}`;
-  }, [asset?.id, frameKey, listenerReady, previewablePending.length, sessionId]);
+    }).toString()}`
+    : "";
 
   useEffect(() => {
-    setSessionId(createSessionId());
-  }, [asset?.id]);
-
-  useEffect(() => {
-    setMonsterReady(false);
-    setPreviewed({});
-    setConfirmed({});
-    setSelectedAnimation("");
-    setMessage("");
-  }, [frameKey, sessionId]);
-
-  useEffect(() => {
-    setPreviewed({});
-    setConfirmed({});
-  }, [reviewContentKey]);
-
-  useEffect(() => {
-    setMonsterReady(false);
-  }, [asset?.revision]);
-
-  useEffect(() => {
-    if (!sessionId) {
-      setListenerReady(false);
-      return undefined;
-    }
+    if (!sessionId) return undefined;
     function handleMessage(event) {
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data;
@@ -82,21 +54,21 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
       } else if (data.type === "farm-monster-cutout-animation-previewed" && typeof data.animationId === "string") {
         setPreviewed((current) => ({ ...current, [data.animationId]: true }));
         setSelectedAnimation(data.animationId);
-        setMessage(`Preview started for ${data.animationId}.`);
+        setMessage(`Preview completed for ${data.animationId}.`);
       }
     }
     window.addEventListener("message", handleMessage);
-    setListenerReady(true);
-    return () => {
-      window.removeEventListener("message", handleMessage);
-      setListenerReady(false);
-    };
+    return () => window.removeEventListener("message", handleMessage);
   }, [asset?.id, sessionId]);
 
   if (!profile || pending.length === 0 && audit.length === 0) return null;
 
   function restartPreview() {
-    setListenerReady(false);
+    setMonsterReady(false);
+    setPreviewed({});
+    setConfirmed({});
+    setSelectedAnimation("");
+    setMessage("");
     setSessionId(createSessionId());
     setFrameKey((value) => value + 1);
   }
