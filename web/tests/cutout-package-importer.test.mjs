@@ -11,7 +11,7 @@ import {
   resolveCutoutAnimationState,
   validateCutoutCharacterPackage
 } from "../game/studio/cutoutPackageImporter.mjs";
-import { calculateCutoutUniformScale } from "../game/studio/cutoutRigScale.mjs";
+import { calculateCutoutUniformScale, calculateUniformFitScale } from "../game/studio/cutoutRigScale.mjs";
 
 const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
 const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
@@ -186,9 +186,29 @@ test("Cutout uniform fit scale is identical for X and Y across different aspect 
   assert.equal(tall > 0, true);
 });
 
-test("BattleScene applies the Cutout uniform scale helper and preserves fallback behavior", () => {
+test("generic uniform fit scale preserves aspect ratio under both width and height caps", () => {
+  const wide = calculateUniformFitScale(600, 300, { fitWidth: 100, fitHeight: 100 });
+  const tall = calculateUniformFitScale(300, 600, { fitWidth: 100, fitHeight: 100 });
+  assert.equal(wide, 100 / 600);
+  assert.equal(600 * wide, 100);
+  assert.equal(300 * wide, 50);
+  assert.equal(tall, 100 / 600);
+  assert.equal(300 * tall, 50);
+  assert.equal(600 * tall, 100);
+  assert.throws(() => calculateUniformFitScale(0, 100, { fitWidth: 100, fitHeight: 100 }), /positive finite dimensions/);
+});
+
+test("BattleScene uses uniform fitting for Cutout, legacy rigProfile, PVZ, and image fallback paths", () => {
   assert.match(battleRuntime, /calculateCutoutUniformScale\(outputWidth, outputHeight\)/);
-  assert.match(battleRuntime, /\.setScale\(cutoutScale\)/);
+  assert.match(battleRuntime, /calculateCutoutUniformScale\(canvas\.width, canvas\.height\)/);
+  assert.match(battleRuntime, /calculateUniformFitScale\(canvas\.width, canvas\.height, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
+  assert.match(battleRuntime, /calculateUniformFitScale\(outputWidth, outputHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
+  assert.match(battleRuntime, /calculateUniformFitScale\(frame\.realWidth, frame\.realHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
+  assert.match(battleRuntime, /rig\.root\.setScale\(uniformScale\)/);
+  assert.match(battleRuntime, /studioRig\.root\.setScale\(\(studioMonster\.flipX \? -1 : 1\) \* rigScale, rigScale\)/);
+  assert.match(battleRuntime, /\.setDisplaySize\(width, displayHeight\)/);
+  assert.doesNotMatch(battleRuntime, /0\.918 \* 360 \/ canvas\.width/);
+  assert.doesNotMatch(battleRuntime, /width \/ canvas\.width, height \/ canvas\.height/);
   assert.match(battleRuntime, /Studio cutout rig unavailable; preserving image fallback/);
 });
 
