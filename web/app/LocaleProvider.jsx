@@ -96,7 +96,8 @@ export function LocaleProvider({ children }) {
   );
   useEffect(() => { document.documentElement.lang = locale; document.documentElement.dir = locale === "ar" ? "rtl" : "ltr"; }, [locale]);
   const setLocale = (next) => {
-    window.localStorage.setItem("farmVsMonsters.language", next);
+    const studioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    if (!studioPlaytest) window.localStorage.setItem("farmVsMonsters.language", next);
     window.dispatchEvent(new CustomEvent("farm-language-change", { detail: next }));
   };
   const value = useMemo(() => ({ locale, setLocale, t: (v) => translate(v, locale) }), [locale]);
