@@ -15,6 +15,7 @@ export async function executeUniversalImportWorkflow({
   unknownFiles = [],
   existingAsset = null,
   replaceExisting = false,
+  conflictResolutions = {},
   existingAssets = [],
   registry = null,
   projectRoot,
@@ -65,11 +66,11 @@ export async function executeUniversalImportWorkflow({
       unknownFiles
     }
   };
-  const merged = mergeRecord(existingAsset, incomingRecord);
+  const merged = mergeRecord(existingAsset, incomingRecord, conflictResolutions);
   if (!merged.ok) {
     return {
       ok: false,
-      code: "STUDIO_WRITE_CONFLICT",
+      code: merged.code || "STUDIO_WRITE_CONFLICT",
       validation,
       conflicts: merged.conflicts,
       error: "Package changes conflict with Studio-authored fields. No record or resource was saved."
