@@ -10,6 +10,7 @@ const entryPoint = path.join(webRoot, "game", "preview", "standalonePreviewEntry
 
 const result = await build({
   entryPoints: [entryPoint],
+  outfile: path.join(webRoot, ".standalone-preview-runtime.js"),
   bundle: true,
   write: false,
   format: "iife",
@@ -23,7 +24,7 @@ const result = await build({
   sourcemap: false,
   logLevel: "info"
 });
-const bundle = result.outputFiles.find((file) => file.path.endsWith(".js"))?.text;
+const bundle = result.outputFiles[0]?.text;
 if (!bundle) throw new Error("esbuild did not emit the standalone preview runtime.");
 
 const html = `<!doctype html>
