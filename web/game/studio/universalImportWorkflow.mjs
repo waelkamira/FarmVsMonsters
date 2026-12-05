@@ -22,7 +22,8 @@ export async function executeUniversalImportWorkflow({
   registryPath,
   writeRegistry = null,
   writeResource = null,
-  latePersistenceFailure = null
+  latePersistenceFailure = null,
+  previewOnly = false
 }) {
   const fileNames = ["manifest.json", ...[...files.keys()].filter((name) => name !== "manifest.json")];
   const validation = validateUniversalPackage(manifest, fileNames, unknownFiles);
@@ -95,6 +96,18 @@ export async function executeUniversalImportWorkflow({
       : [...(registry.assets || []), record],
     deletedAssetIds: Array.isArray(registry?.deletedAssetIds) ? registry.deletedAssetIds : []
   };
+
+  if (previewOnly) {
+    return {
+      ok: true,
+      code: "UNIVERSAL_PREVIEW_READY",
+      validation,
+      record,
+      registry: nextRegistry,
+      writes,
+      previewOnly: true
+    };
+  }
 
   const mutationPaths = [];
   const snapshots = new Map();
