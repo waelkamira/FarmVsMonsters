@@ -87,6 +87,29 @@ New executable behavior requires a trusted implementation and schema version. Pa
 
 Existing `1.0` plant packages and M003 cutout monster packages remain accepted through the existing importers. Legacy imports are represented in the universal package field for consistent Studio discovery and do not change the old package formats.
 
+## Strict field validation and error codes
+
+Version 1.0 universal package objects are closed contracts. Fields not listed by the corresponding manifest, metadata, asset, component, capability, relationship, resource, dependency, compatibility, preview, or component schema are rejected; they are not silently discarded. Capability configuration is also closed by capability type.
+
+Unknown values and unknown fields have distinct stable codes:
+
+- `UNKNOWN_FIELD`: a field is not declared at its object path.
+- `UNKNOWN_CAPABILITY`: a capability type is not in the trusted capability vocabulary.
+- A known capability that has no verified runtime adapter remains a known-but-unsupported capability and is reported in `unsupported_capabilities`; it is not classified as an unknown capability.
+
+Machine-readable validation reports retain the existing category arrays and add an `errors` array. Each entry has this shape:
+
+```json
+{
+  "code": "UNKNOWN_FIELD",
+  "path": "assets[0].unexpectedField",
+  "category": "correctable_errors",
+  "message": "Unknown field at assets[0].unexpectedField."
+}
+```
+
+The universal stage package envelope and stage configuration use the same `UNKNOWN_FIELD` code and include the offending path. To add a new field or capability, update the versioned schema and trusted implementation vocabulary through a reviewed code change before producers emit it.
+
 ## Runtime capability status
 
 The following capability types are wired to existing trusted BattleScene adapters:

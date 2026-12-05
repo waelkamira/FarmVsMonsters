@@ -228,24 +228,28 @@ export async function POST(request) {
         asset: { ...saved, previewUrl: assetPath },
         unknownFiles: extracted.unknownFiles,
         capabilities: capabilityResolution,
-        validation: validationReport || { valid: true, validContract: true, correctable_errors: [], missing_resources: [], unsupported_formats: [], unsupported_capabilities: [], incompatible_versions: [], security_violations: [] },
+        validation: validationReport || { valid: true, validContract: true, correctable_errors: [], missing_resources: [], unsupported_formats: [], unsupported_capabilities: [], incompatible_versions: [], security_violations: [], errors: [] },
         resourcePaths: record.universalPackage?.resourcePaths || {},
         message: "Universal package imported as a draft. No assets were published."
       }, { status: existing ? 200 : 201 });
     } catch (error) {
-      const security = /unsafe|traversal|nul|absolute|script|javascript|executable/i.test(error.message || "");
+      const message = error.message || "Universal package validation failed.";
+      const security = /unsafe|traversal|nul|absolute|script|javascript|executable/i.test(message);
+      const category = security ? "security_violations" : error.code === "UNKNOWN_CAPABILITY" ? "unsupported_capabilities" : "correctable_errors";
+      const code = security ? "UNIVERSAL_SECURITY_VIOLATION" : error.code || "INVALID_UNIVERSAL_PACKAGE";
       return NextResponse.json({
-        error: error.message || "Universal package validation failed.",
-        code: security ? "UNIVERSAL_SECURITY_VIOLATION" : error.code || "INVALID_UNIVERSAL_PACKAGE",
+        error: message,
+        code,
         validation: {
           valid: false,
           validContract: false,
-          correctable_errors: security ? [] : [error.message || "Invalid package."],
+          correctable_errors: category === "correctable_errors" ? [message] : [],
           missing_resources: [],
           unsupported_formats: [],
-          unsupported_capabilities: [],
+          unsupported_capabilities: category === "unsupported_capabilities" ? [message] : [],
           incompatible_versions: [],
-          security_violations: security ? [error.message || "Security violation."] : []
+          security_violations: security ? [message] : [],
+          errors: [{ code, path: error.path || null, category, message }]
         }
       }, { status: 422 });
     }

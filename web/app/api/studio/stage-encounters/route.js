@@ -169,7 +169,13 @@ export async function PATCH(req){
  if(body.operation==="import-stage-package"){
   let validated;
   try{validated=validateUniversalStagePackage(body.package);}catch(error){
-   return NextResponse.json({error:error.message||"Invalid universal stage package.",code:"INVALID_STAGE_PACKAGE"},{status:422});
+   const message=error.message||"Invalid universal stage package.";
+   const code=error.code||"INVALID_STAGE_PACKAGE";
+   return NextResponse.json({
+    error:message,
+    code,
+    validation:{valid:false,errors:[{code,path:error.path||null,category:"correctable_errors",message}]}
+   },{status:422});
   }
   body={...body,config:validated.stage};
  }

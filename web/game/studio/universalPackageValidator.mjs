@@ -14,6 +14,7 @@ const emptyReport = () => ({
   unsupported_capabilities: [],
   incompatible_versions: [],
   security_violations: [],
+  errors: [],
   resolved: null
 });
 
@@ -22,6 +23,35 @@ function isObject(value) { return Boolean(value) && typeof value === "object" &&
 function finiteIn(value, min, max) {
   const number = Number(value);
   return Number.isFinite(number) && number >= min && number <= max;
+}
+
+function inferUnknownFieldPath(message) {
+  const nested = message.match(/^Component (.+) has unknown nested field: ([^.]+)\.?$/);
+  if (nested) {
+    const [componentId, ...segments] = nested[1].split(".");
+    return "components[" + componentId + "].config." + [...segments, nested[2]].join(".");
+  }
+  const manifest = message.match(/^Unknown manifest field: (.+)$/);
+  if (manifest) return "manifest." + manifest[1];
+  return null;
+}
+
+function populateStructuredErrors(report) {
+  const categories = [
+    ["correctable_errors", "INVALID_PACKAGE"],
+    ["missing_resources", "MISSING_RESOURCE"],
+    ["unsupported_formats", "UNSUPPORTED_FORMAT"],
+    ["unsupported_capabilities", "UNSUPPORTED_CAPABILITY"],
+    ["incompatible_versions", "INCOMPATIBLE_VERSION"],
+    ["security_violations", "SECURITY_VIOLATION"]
+  ];
+  for (const [category, fallbackCode] of categories) {
+    for (const message of report[category]) {
+      if (report.errors.some((entry) => entry.message === message)) continue;
+      const code = /unknown (?:manifest |nested |config )?field/i.test(message) ? "UNKNOWN_FIELD" : fallbackCode;
+      report.errors.push({ code, path: code === "UNKNOWN_FIELD" ? inferUnknownFieldPath(message) : null, category, message });
+    }
+  }
 }
 
 export function validateField(type, value, label, errors = []) {
@@ -64,12 +94,22 @@ export function validateField(type, value, label, errors = []) {
       else for (const [stateId, state] of Object.entries(value)) {
         if (!ID_PATTERN.test(stateId)) errors.push(label + " has invalid state ID: " + stateId);
         if (!isObject(state)) errors.push(label + "." + stateId + " must be an object.");
+        else for (const key of Object.keys(state)) {
+          if (!["resourceId", "rigId", "frameCount", "startFrame", "endFrame", "fps", "durationMs", "loop"].includes(key)) {
+            errors.push(label + "." + stateId + " has unknown nested field: " + key);
+          }
+        }
       }
       break;
     case "rigParts":
       if (!Array.isArray(value) || value.length > 64) { errors.push(label + " must be an array of at most 64 rig part objects."); break; }
       value.forEach((item, index) => {
         if (!isObject(item)) { errors.push(label + "[" + index + "] must be an object."); return; }
+        for (const key of Object.keys(item)) {
+          if (!["id", "parentId", "type", "point", "pivot", "width", "height", "resourceId"].includes(key)) {
+            errors.push(label + "[" + index + "] has unknown nested field: " + key);
+          }
+        }
         if (typeof item.id !== "string" || !ID_PATTERN.test(item.id)) errors.push(label + "[" + index + "].id must be a lowercase ID.");
         if (item.parentId != null && (typeof item.parentId !== "string" || !ID_PATTERN.test(item.parentId))) errors.push(label + "[" + index + "].parentId must be a lowercase ID.");
         if (item.point != null) validateField({ type:"attachmentPoint", required:true }, item.point, label + "[" + index + "].point", errors);
@@ -78,6 +118,11 @@ export function validateField(type, value, label, errors = []) {
     case "optionalSpriteSheet":
       if (!isObject(value)) errors.push(label + " must be a sprite sheet object.");
       else {
+        for (const key of Object.keys(value)) {
+          if (!["rows", "columns", "frameCount", "frameWidth", "frameHeight", "loop", "fps"].includes(key)) {
+            errors.push(label + " has unknown nested field: " + key);
+          }
+        }
         if (value.rows != null && (!Number.isInteger(value.rows) || value.rows < 1 || value.rows > 100)) errors.push(label + ".rows must be an integer from 1 to 100.");
         if (value.columns != null && (!Number.isInteger(value.columns) || value.columns < 1 || value.columns > 100)) errors.push(label + ".columns must be an integer from 1 to 100.");
       }
@@ -119,7 +164,14 @@ function validateComponentConfig(component, report, manifest) {
   }
   for (const key of Object.keys(component.config)) {
     if (!Object.prototype.hasOwnProperty.call(schema.fields, key)) {
-      report.correctable_errors.push("Component " + component.id + " has unknown config field: " + key);
+      const message = "Component " + component.id + " has unknown config field: " + key;
+      report.correctable_errors.push(message);
+      report.errors.push({
+        code: "UNKNOWN_FIELD",
+        path: "components[" + component.id + "].config." + key,
+        category: "correctable_errors",
+        message
+      });
     }
 
     if (component.type === "RigComponent") {
@@ -215,7 +267,9 @@ function normalizeDependency(dependency) {
 export function validateUniversalPackage(input, availableFiles = [], unknownFiles = []) {
   const report = emptyReport();
   if (!isObject(input)) {
-    report.correctable_errors.push("Manifest must be a JSON object.");
+    const message = "Manifest must be a JSON object.";
+    report.correctable_errors.push(message);
+    report.errors.push({ code: "INVALID_PACKAGE", path: "manifest", category: "correctable_errors", message });
     return report;
   }
   if (input.packageFormat !== "fvm-universal-package") {
@@ -246,10 +300,31 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     report.validContract = true;
   } catch (error) {
     const message = error.message || String(error);
-    if (/missing/i.test(message)) report.missing_resources.push(message);
-    else if (/version|engine|incompatible/i.test(message)) report.incompatible_versions.push(message);
-    else if (/unsafe|traversal|script|javascript|executable/i.test(message)) report.security_violations.push(message);
-    else report.correctable_errors.push(message);
+    let category = "correctable_errors";
+    if (error.code === "UNKNOWN_CAPABILITY") {
+      category = "unsupported_capabilities";
+      report.unsupported_capabilities.push(message);
+    } else if (error.code === "UNKNOWN_FIELD") {
+      report.correctable_errors.push(message);
+    } else if (/missing/i.test(message)) {
+      category = "missing_resources";
+      report.missing_resources.push(message);
+    } else if (/version|engine|incompatible/i.test(message)) {
+      category = "incompatible_versions";
+      report.incompatible_versions.push(message);
+    } else if (/unsafe|traversal|script|javascript|executable/i.test(message)) {
+      category = "security_violations";
+      report.security_violations.push(message);
+    } else {
+      report.correctable_errors.push(message);
+    }
+    report.errors.push({
+      code: error.code || "INVALID_PACKAGE",
+      path: error.path || null,
+      category,
+      message
+    });
+    populateStructuredErrors(report);
     return report;
   }
 
@@ -343,5 +418,6 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     !report.unsupported_capabilities.length &&
     !report.incompatible_versions.length &&
     !report.security_violations.length;
+  populateStructuredErrors(report);
   return report;
 }

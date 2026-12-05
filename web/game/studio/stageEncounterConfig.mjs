@@ -17,7 +17,12 @@ const numberInRange = (value, min, max) =>
 
 function assertKnownFields(value, allowed, label) {
   for (const field of Object.keys(value)) {
-    if (!allowed.has(field)) throw new TypeError(label + " contains unknown field " + field + ".");
+    if (!allowed.has(field)) {
+      const error = new TypeError(label + " contains unknown field " + field + ".");
+      error.code = "UNKNOWN_FIELD";
+      error.path = label + "." + field;
+      throw error;
+    }
   }
 }
 
