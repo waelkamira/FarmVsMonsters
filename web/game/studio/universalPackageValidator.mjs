@@ -389,7 +389,7 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     !report.incompatible_versions.length &&
     !report.security_violations.length;
   const categories = [
-    ["correctable_errors", "UNKNOWN_FIELD"],
+    ["correctable_errors", "INVALID_PACKAGE"],
     ["missing_resources", "MISSING_RESOURCE"],
     ["unsupported_formats", "UNSUPPORTED_FORMAT"],
     ["unsupported_capabilities", "UNSUPPORTED_CAPABILITY"],
