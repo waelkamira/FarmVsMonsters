@@ -64,6 +64,10 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   }, [reviewContentKey]);
 
   useEffect(() => {
+    setMonsterReady(false);
+  }, [asset?.revision]);
+
+  useEffect(() => {
     if (!sessionId) return undefined;
     function handleMessage(event) {
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
