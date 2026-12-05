@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { auditStudioStoredFiles } from "../game/studio/storedFileAudit.mjs";
+import { collectStudioAssetFilePaths } from "../game/studio/assetReadiness.mjs";
 import { evaluateStageReleaseGate } from "../game/studio/stageReleaseGate.mjs";
 import { createStudioAnimationProfile } from "../game/studio/animationProfiles.mjs";
 import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
@@ -55,18 +56,9 @@ function assets(overrides = {}) {
   ];
 }
 
-async function withProjectFiles(registry, callback) {
+async function withProjectFiles(registry, callback, { missingPaths = [] } = {}) {
   const cwd = await mkdtemp(path.join(os.tmpdir(), "fvm-stage-release-"));
-  const required = [
-    "/assets/backgrounds/farm-battlefield-clean.svg",
-    ...registry.map((asset) => asset.path)
-  ].filter(Boolean);
   try {
-    for (const assetPath of required) {
-      const filePath = path.join(cwd, "public", decodeURIComponent(assetPath.slice(1)));
-      await mkdir(path.dirname(filePath), { recursive: true });
-      await writeFile(filePath, "test asset");
-    }
     const auditAssets = [
       ...registry,
       {
@@ -76,6 +68,14 @@ async function withProjectFiles(registry, callback) {
         path: config.stages["1"].background
       }
     ];
+    const missing = new Set(missingPaths);
+    const required = collectStudioAssetFilePaths(auditAssets);
+    for (const assetPath of required) {
+      if (missing.has(assetPath)) continue;
+      const filePath = path.join(cwd, "public", decodeURIComponent(assetPath.slice(1)));
+      await mkdir(path.dirname(filePath), { recursive: true });
+      await writeFile(filePath, "test asset");
+    }
     const statuses = await auditStudioStoredFiles(auditAssets, { driver: "local", cwd });
     await callback(statuses);
   } finally {
@@ -139,6 +139,45 @@ test("release gate rejects missing files, unresolved asset references, and unrev
     const result = evaluateStageReleaseGate({ config, stageId: "1", assets: unreviewedRegistry, statusByPath });
     assert.equal(result.eligible, false);
     assert.ok(result.errors.some((error) => error.code === "ASSET_MOTION_UNREVIEWED"));
+  });
+});
+
+test("release gate blocks missing atlas JSON, atlas image, atlas metadata, and audio files", async () => {
+  const paths = [
+    "/assets/plants/thorn-atlas.json",
+    "/assets/plants/thorn-atlas.png",
+    "/assets/plants/thorn-atlas.meta",
+    "/assets/audio/thorn-plant.ogg"
+  ];
+  for (const missingPath of paths) {
+    const registry = assets({
+      plant: {
+        atlas: {
+          jsonPath: paths[0],
+          imagePath: paths[1]
+        },
+        atlasMetadataPath: paths[2],
+        audio: { path: paths[3] }
+      }
+    });
+    await withProjectFiles(registry, (statusByPath) => {
+      assert.equal(statusByPath[missingPath], "missing");
+      const result = evaluateStageReleaseGate({ config, stageId: "1", assets: registry, statusByPath });
+      assert.equal(result.eligible, false, missingPath);
+      assert.ok(result.errors.some((error) => error.code === "ASSET_INTEGRITY_FAILED"), missingPath);
+    }, { missingPaths: [missingPath] });
+  }
+});
+
+test("release gate blocks required files with unknown physical status", async () => {
+  const registry = assets({
+    plant: { atlas: { jsonPath: "/assets/plants/thorn-atlas.json" } }
+  });
+  await withProjectFiles(registry, (statusByPath) => {
+    statusByPath["/assets/plants/thorn-atlas.json"] = "unknown";
+    const result = evaluateStageReleaseGate({ config, stageId: "1", assets: registry, statusByPath });
+    assert.equal(result.eligible, false);
+    assert.ok(result.errors.some((error) => error.code === "ASSET_INTEGRITY_FAILED"));
   });
 });
 

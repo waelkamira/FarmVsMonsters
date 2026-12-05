@@ -76,3 +76,10 @@ test("campaign map does not read client or cloud progress to decide playable mis
   assert.doesNotMatch(source, /localStorage|loadUnlockedStage|getPlayerSession|restoreOrInitializeCloudProgress/);
   assert.match(source, /getCampaignMissionAvailability\(world\.id, mission, stageConfig\)/);
 });
+
+test("campaign map topbar uses JSX whitespace between links, not a literal newline escape", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /<\/Link>\\n\s*<Link className="campaign-map-secondary"/);
+  assert.match(source, /<\/Link>\{" "\}\s*<Link className="campaign-map-secondary"/);
+});

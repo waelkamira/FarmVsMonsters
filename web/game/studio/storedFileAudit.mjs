@@ -1,31 +1,6 @@
 import { access } from "node:fs/promises";
 import path from "node:path";
-import { safeAssetPath } from "./assetReadiness.mjs";
-
-function assetPaths(assets) {
-  const paths = (Array.isArray(assets) ? assets : []).flatMap((asset) => [
-    asset?.path,
-    asset?.atlas?.jsonPath,
-    asset?.atlas?.imagePath,
-    asset?.atlasMetadataPath,
-    asset?.audio?.path,
-    asset?.sound?.path,
-    asset?.combat?.projectile?.path,
-    ...Object.values(asset?.stateAnimations || {}).map((state) => state?.path),
-    ...(Array.isArray(asset?.animationStates) ? asset.animationStates.map((state) => state?.path) : []),
-    ...Object.values(asset?.monsterProductionProfile?.behavior?.events || asset?.monsterBehavior?.events || {})
-      .flatMap((event) => (event?.steps || [])
-        .filter((step) => step?.kind === "sound")
-        .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
-    ...(asset?.monsterProductionProfile?.behavior?.attacks || asset?.monsterBehavior?.attacks || [])
-      .map((attack) => attack?.projectile?.path),
-    ...(Array.isArray(asset?.dependencies) ? asset.dependencies.map((dependency) => dependency?.path) : []),
-    ...Object.values(asset?.dependencyRefs || {}).flatMap((references) =>
-      (Array.isArray(references) ? references : references ? [references] : [])
-        .map((dependency) => dependency?.path))
-  ].filter((value) => safeAssetPath(value)));
-  return [...new Set(paths)];
-}
+import { collectStudioAssetFilePaths } from "./assetReadiness.mjs";
 
 export async function auditStudioStoredFiles(assets, {
   driver,
@@ -35,7 +10,7 @@ export async function auditStudioStoredFiles(assets, {
   branch = "studio/assets",
   fetchImpl = fetch
 } = {}) {
-  const paths = assetPaths(assets);
+  const paths = collectStudioAssetFilePaths(assets);
   const statuses = Object.create(null);
 
   if (driver === "github") {
