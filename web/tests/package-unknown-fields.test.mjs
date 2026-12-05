@@ -107,3 +107,12 @@ test("universal stage package reports unknown fields with a stable code and path
     (error) => error.code === "UNKNOWN_FIELD" && error.path === "stagePackage.unexpected"
   );
 });
+
+test("resource paths containing backslash traversal are rejected after separator normalization", () => {
+  const candidate = structuredClone(base);
+  candidate.resources = [{ id: "escaped", path: "resources\\\\..\\\\escape.png", type: "image", required: false, format: "png" }];
+  assert.throws(
+    () => validateUniversalPackageManifest(candidate),
+    /is unsafe/
+  );
+});
