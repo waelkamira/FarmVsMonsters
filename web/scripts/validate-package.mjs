@@ -69,6 +69,7 @@ async function readPackageFolderEntries(inputPath) {
 
   await visit(root);
   if (!files.size) throw new TypeError("Package folder contains no files.");
+  Object.defineProperty(files, "entryCount", { value: entryCount, enumerable: false });
   return files;
 }
 
