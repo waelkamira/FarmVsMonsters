@@ -160,3 +160,9 @@ test("malformed known fields are rejected instead of normalized away", () => {
   malformedName.metadata.name = 42;
   assert.throws(() => validateUniversalPackageManifest(malformedName), /metadata.name must be a string/);
 });
+
+test("oversized descriptions are rejected rather than silently truncated", () => {
+  const candidate = structuredClone(base);
+  candidate.metadata.description = "x".repeat(501);
+  assert.throws(() => validateUniversalPackageManifest(candidate), /description exceeds 500 characters/);
+});
