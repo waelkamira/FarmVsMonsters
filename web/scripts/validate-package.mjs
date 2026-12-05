@@ -91,7 +91,7 @@ function validatePreviewPng(bytes, name = "preview.png") {
   const fail = () => { throw new TypeError(name + " must be a complete, decodable PNG preview."); };
   if (png.length < 45 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) fail();
   let offset = 8, seenHeader = false, seenData = false, dataEnded = false, seenEnd = false;
-  let width = 0, height = 0, bytesPerPixel = 0, colorType = -1, seenPalette = false;
+  let width = 0, height = 0, bytesPerPixel = 0, colorType = -1, seenPalette = false, paletteEntries = 0;
   const compressedParts = [];
   while (offset + 12 <= png.length) {
     const length = png.readUInt32BE(offset);
@@ -114,6 +114,7 @@ function validatePreviewPng(bytes, name = "preview.png") {
     } else if (type === "PLTE") {
       if (seenPalette || seenData || length < 3 || length > 768 || length % 3 !== 0 || [0, 4].includes(colorType)) fail();
       seenPalette = true;
+      paletteEntries = length / 3;
     } else if (type === "IDAT") {
       if (dataEnded || seenEnd || (colorType === 3 && !seenPalette)) fail();
       seenData = true;
@@ -137,7 +138,38 @@ function validatePreviewPng(bytes, name = "preview.png") {
   catch { fail(); }
   if (decoded.length !== expectedLength) fail();
   const rowBytes = width * bytesPerPixel;
-  for (let row = 0; row < height; row++) if (decoded[row * (rowBytes + 1)] > 4) fail();
+  let previousRow = Buffer.alloc(rowBytes);
+  for (let row = 0; row < height; row++) {
+    const rowOffset = row * (rowBytes + 1);
+    const filter = decoded[rowOffset];
+    if (filter > 4) fail();
+    const currentRow = Buffer.alloc(rowBytes);
+    for (let column = 0; column < rowBytes; column++) {
+      const raw = decoded[rowOffset + 1 + column];
+      const left = column >= bytesPerPixel ? currentRow[column - bytesPerPixel] : 0;
+      const up = previousRow[column];
+      const upperLeft = column >= bytesPerPixel ? previousRow[column - bytesPerPixel] : 0;
+      let predictor = 0;
+      if (filter === 1) predictor = left;
+      else if (filter === 2) predictor = up;
+      else if (filter === 3) predictor = Math.floor((left + up) / 2);
+      else if (filter === 4) {
+        const base = left + up - upperLeft;
+        const distanceLeft = Math.abs(base - left);
+        const distanceUp = Math.abs(base - up);
+        const distanceUpperLeft = Math.abs(base - upperLeft);
+        predictor = distanceLeft <= distanceUp && distanceLeft <= distanceUpperLeft
+          ? left
+          : distanceUp <= distanceUpperLeft ? up : upperLeft;
+      }
+      currentRow[column] = (raw + predictor) & 0xff;
+    }
+    if (colorType === 3) {
+      if (!seenPalette || !paletteEntries) fail();
+      for (const index of currentRow) if (index >= paletteEntries) fail();
+    }
+    previousRow = currentRow;
+  }
   return { width, height };
 }
 
