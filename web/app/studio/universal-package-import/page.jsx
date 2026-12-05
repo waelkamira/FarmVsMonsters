@@ -119,7 +119,7 @@ export default function UniversalPackageImportPage() {
           <input type="file" accept=".zip,application/zip" disabled={busy} onChange={(event) => updateFile(event.target.files?.[0] || null)} />
         </label>
         <label style={{ display: "block", marginTop: 12 }}>
-          <input type="checkbox" checked={replace} disabled={busy} onChange={(event) => setReplace(event.target.checked)} />{" "}
+          <input type="checkbox" checked={replace} disabled={busy || conflicts.length > 0} onChange={(event) => setReplace(event.target.checked)} />{" "}
           Replace an existing asset ID as a versioned update
         </label>
         <button type="submit" disabled={busy || !file || conflicts.length > 0}>
