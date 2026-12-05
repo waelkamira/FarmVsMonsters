@@ -195,7 +195,7 @@ export default function UniversalPackageImportPage() {
         <h3>Package components</h3>
         <ul>{previewData.temporaryRegistry.assets[0].universalPackage.manifest.components.map((component) => <li key={component.id}>{component.id} · {component.type}</li>)}</ul>
         <h3>Temporary resource registry</h3>
-        <ul>{previewData.resources.map((resource) => <li key={resource.id}>{resource.id} · {resource.type} · {resource.format} · {resource.size} bytes · memory only</li>)}</ul>
+        <ul>{previewData.resources.map((resource) => <li key={resource.id}>{resource.id} · {resource.type} · {resource.format} · {resource.size} bytes · {resource.previewDataAvailable ? "preview bytes in memory" : "metadata only"}</li>)}</ul>
         <details>
           <summary>Resolved capabilities and validation report</summary>
           <pre style={{ whiteSpace:"pre-wrap", overflowWrap:"anywhere", maxHeight:260, overflow:"auto" }}>{JSON.stringify({ capabilities:previewData.capabilities, validation:previewData.validation }, null, 2)}</pre>
