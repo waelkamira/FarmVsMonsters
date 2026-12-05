@@ -52,6 +52,12 @@ function inspectSchema(node, root, location = "$", visited = new Set()) {
 function assertSchemaVocabulary(schema) {
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.deepEqual(sorted(schema.$defs.asset.properties.type.enum), sorted(UNIVERSAL_ASSET_TYPES));
+  const resourcePathPattern = new RegExp(schema.$defs.resource.properties.path.pattern);
+  assert.ok(resourcePathPattern.test("resources/preview.png"));
+  assert.ok(resourcePathPattern.test("resources\\\\preview.png"));
+  assert.equal(resourcePathPattern.test("resources/../preview.png"), false);
+  assert.equal(resourcePathPattern.test("resources//preview.png"), false);
+  assert.equal(resourcePathPattern.test("C:/preview.png"), false);
   const componentVariants = schema.$defs.component.oneOf;
   const componentTypes = componentVariants.map((variant) => variant.properties.type.const);
   assert.deepEqual(sorted(componentTypes), sorted(UNIVERSAL_COMPONENT_TYPES));
