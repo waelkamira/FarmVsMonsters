@@ -419,6 +419,7 @@ test("late registry write failure restores resources and registry after real res
     id:"synthetic-mechanical-tower",
     type:"monster",
     name:"Existing Mechanical Tower",
+    path:"/assets/monsters/existing.png",
     revision:3,
     status:"draft",
     combat:{mode:"melee",hp:150,damage:30},
