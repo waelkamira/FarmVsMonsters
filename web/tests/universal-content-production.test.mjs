@@ -570,6 +570,16 @@ test("universal package preview builds a temporary in-memory registry without wr
     assert.ok(data.resources.some((resource)=>resource.id==="tower-bolt-image"&&resource.storage==="memory-metadata"));
     assert.ok(Object.values(data.temporaryRegistry.assets[0].universalPackage.resourcePaths).every((value)=>value.startsWith("memory://")));
     assert.equal(data.validation.valid,true);
+
+    const runtimeForm = new FormData();
+    runtimeForm.set("packageZip",new Blob([zip],{type:"application/zip"}),"preview.zip");
+    const runtimeResponse = await previewPOST(new NextRequest("http://localhost/api/studio/universal-package-preview?includeRuntime=1",{method:"POST",headers:{cookie},body:runtimeForm}));
+    const runtimeData = await runtimeResponse.json();
+    assert.equal(runtimeResponse.status,200,JSON.stringify(runtimeData));
+    assert.equal(runtimeData.runtimeResources.length,2);
+    assert.ok(runtimeData.runtimeResources.every((resource)=>resource.dataUrl.startsWith("data:image/png;base64,")));
+    assert.equal(runtimeData.runtimeBytes,16);
+    assert.ok(runtimeData.resources.every((resource)=>resource.storage==="memory-bytes"&&resource.previewDataAvailable));
     assert.deepEqual(await readFile(registryPath),originalRegistry);
     const publicAssets = await readdir(path.join(tempRoot,"public/assets")).catch((error)=>error.code==="ENOENT"?null:Promise.reject(error));
     assert.equal(publicAssets,null);
