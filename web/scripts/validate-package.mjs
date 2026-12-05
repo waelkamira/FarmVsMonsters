@@ -11,6 +11,7 @@ import { validateCutoutCharacterPackage } from "../game/studio/cutoutPackageImpo
 import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
 import { validateUniversalStagePackage } from "../game/studio/universalStagePackage.mjs";
 import { buildUniversalResourceWrites } from "../game/studio/universalResourcePersistence.mjs";
+import { normalizeValidationResult } from "../game/studio/packageDiagnostics.mjs";
 
 const MAX_ENTRIES = 64;
 const ROOTED_PREFIXES = new Set(["assets", "resources", "components"]);
@@ -218,6 +219,7 @@ function validatePlant(extracted, inputPath, isZip, zipBytes) {
   result.assetIds = [asset.id];
   if (packageFiles.hasUntrustedFxSource) result.warnings.push({
     code: "UNTRUSTED_FX_SOURCE",
+    file: "electric-tree-fx.js",
     message: "electric-tree-fx.js is treated as untrusted source and is never executed."
   });
   return result;
@@ -233,6 +235,7 @@ function validateMonster(extracted, inputPath, isZip, zipBytes) {
   result.assetIds = [asset.id];
   if (asset.needsReview?.length) result.warnings.push({
     code: "ANIMATIONS_NEED_REVIEW",
+    file: "monster-def.json",
     message: "These animations are present but not reviewed: " + [...asset.needsReview].sort().join(", ")
   });
   return result;
@@ -311,7 +314,7 @@ if (positional.length !== 1 || args.some((arg) => arg.startsWith("--") && arg !=
 } else {
   const inputPath = positional[0];
   try {
-    const result = await run(inputPath);
+    const result = normalizeValidationResult(await run(inputPath));
     if (jsonMode) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
     else {
       process.stdout.write((result.valid ? "VALID" : "INVALID") + " " + result.packageType + ": " + result.input + "\n");
@@ -321,7 +324,7 @@ if (positional.length !== 1 || args.some((arg) => arg.startsWith("--") && arg !=
     }
     process.exitCode = result.valid ? 0 : 1;
   } catch (error) {
-    const result = {
+    const result = normalizeValidationResult({
       valid: false,
       packageType: null,
       input: path.basename(inputPath),
@@ -329,7 +332,7 @@ if (positional.length !== 1 || args.some((arg) => arg.startsWith("--") && arg !=
       assetIds: [],
       warnings: [],
       errors: [structuredError(error)]
-    };
+    });
     if (jsonMode) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
     else {
       process.stdout.write("INVALID package: " + result.input + "\n");
