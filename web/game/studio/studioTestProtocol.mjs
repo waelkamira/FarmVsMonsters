@@ -12,11 +12,15 @@ export function resolveStudioTestTarget(searchParams) {
   if (!["plant", "monster"].includes(requestedType) || !ID.test(requestedId)) {
     return { enabled: false, type: null, assetId: "", sessionId: "" };
   }
+  const sessionId = searchParams.get("studioTestSession") || searchParams.get("testSession") || "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(sessionId)) {
+    return { enabled: false, type: null, assetId: "", sessionId: "" };
+  }
   return {
     enabled: true,
     type: requestedType,
     assetId: requestedId,
-    sessionId: searchParams.get("studioTestSession") || searchParams.get("testSession") || ""
+    sessionId
   };
 }
 
