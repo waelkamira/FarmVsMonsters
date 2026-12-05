@@ -268,9 +268,32 @@
 .studio-shell button:focus-visible,.studio-shell a:focus-visible{
   outline:3px solid #f0c66e;outline-offset:2px
 }
+.studio-form-fields{border:0;margin:0;padding:0;display:grid;gap:16px;min-width:0}
+.studio-plant-workflow{display:grid;gap:14px;margin-bottom:18px;padding:18px;border:1px solid #80683e;border-radius:14px;background:linear-gradient(145deg,#302718,#1c1a12)}
+.studio-plant-workflow-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.studio-plant-workflow-heading h3{margin:5px 0 6px;color:#f4dc9d;font-size:20px}
+.studio-plant-workflow-heading p{margin:0;color:#c4b78e;font-size:12px;line-height:1.6}
+.studio-plant-workflow-heading>span{flex:none;padding:7px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.studio-plant-workflow-heading>.is-complete{background:#31451f;color:#c9ed9b;border:1px solid #76984c}
+.studio-plant-workflow-heading>.is-incomplete{background:#49351f;color:#f2d18a;border:1px solid #94713e}
+.studio-plant-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.studio-plant-steps a{min-height:42px;display:grid;place-items:center;padding:8px;border:1px solid #655333;border-radius:9px;background:#17170f;color:#dfc993;text-decoration:none;text-align:center;font-size:11px;font-weight:800}
+.studio-plant-steps a:hover{border-color:#d6a653;background:#30271a}
+.studio-plant-validation{padding:12px 14px;border:1px solid #906d3e;border-radius:10px;background:#392d1d;color:#f2d59b}
+.studio-plant-validation ul{margin:8px 0 0;padding-inline-start:20px;display:grid;gap:5px;font-size:12px}
+.studio-plant-status,.studio-plant-success,.studio-plant-error{margin:0;padding:10px 12px;border-radius:9px;font-size:12px;line-height:1.6}
+.studio-plant-status{border:1px solid #6d603f;background:#27241a;color:#dbc997}
+.studio-plant-success{border:1px solid #647d43;background:#27351e;color:#d0ec9d}
+.studio-plant-error{border:1px solid #8c5547;background:#412820;color:#ffc2ad}
+.studio-required{display:inline-block;margin-inline-start:7px;padding:2px 7px;border-radius:999px;background:#5b4423;color:#f2d28e;font-size:10px;font-weight:800}
+.studio-cancel,.studio-retry-library{width:100%;min-height:44px;border:1px solid #80683e;border-radius:9px;background:#252116;color:#eddaac;font-weight:800;cursor:pointer}
+.studio-retry-library{border-color:#77944f;background:#2c3a20;color:#d7edaa}
 @media(max-width:560px){
   .studio-shell input:not([type="file"]),.studio-shell select,.studio-shell textarea{min-height:48px;font-size:16px}
   .studio-shell .studio-grid{grid-template-columns:1fr}
+  .studio-plant-workflow-heading{flex-direction:column}
+  .studio-plant-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-plant-steps a:last-child{grid-column:1/-1}
 }
 
 /* Asset-library Sprite Sheet thumbnails intentionally show frame 1 only. */
