@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateUniversalPackageManifest } from "../game/studio/universalPackageContract.mjs";
+import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
+
+const base = {
+  packageFormat: "fvm-universal-package",
+  packageVersion: 1,
+  schemaVersion: "1.0",
+  metadata: { packageId: "strict-contract-test", name: "Strict Contract Test" },
+  assets: [{ id: "strict-contract-test", type: "plant", name: "Strict Contract Test", componentIds: [] }],
+  components: [],
+  capabilities: [],
+  relationships: [],
+  resources: [],
+  dependencies: [],
+  compatibility: { engine: "phaser", engineVersion: "3.90.0", minimumSchemaVersion: "1.0" },
+  preview: { approximate: true, cleanup: "required" }
+};
+
+test("universal contract rejects unknown fields at every manifest-owned object boundary", () => {
+  for (const [label, mutate, expectedPath] of [
+    ["metadata", (value) => { value.metadata.extra = true; }, "metadata.extra"],
+    ["asset", (value) => { value.assets[0].extra = true; }, "assets[0].extra"],
+    ["component", (value) => { value.components.push({ id: "visual", type: "VisualComponent", config: {}, extra: true }); }, "components[0].extra"],
+    ["relationship", (value) => { value.relationships.push({ type: "linked", parentId: "a", childId: "b", extra: true }); }, "relationships[0].extra"],
+    ["resource", (value) => { value.resources.push({ id: "preview", path: "preview.png", type: "image", extra: true }); }, "resources[0].extra"],
+    ["compatibility", (value) => { value.compatibility.extra = true; }, "compatibility.extra"],
+    ["dependency", (value) => { value.dependencies.push({ packageId: "other", packageVersion: 1, extra: true }); }, "dependencies[0].extra"],
+    ["preview", (value) => { value.preview.extra = true; }, "preview.extra"]
+  ]) {
+    const candidate = structuredClone(base);
+    mutate(candidate);
+    assert.throws(
+      () => validateUniversalPackageManifest(candidate, ["preview.png"]),
+      (error) => error.code === "UNKNOWN_FIELD" && error.path === expectedPath,
+      label + " must reject unknown fields with a stable code and path"
+    );
+  }
+});
+
+test("unknown capability types are distinguished from unsupported known capabilities", () => {
+  const candidate = structuredClone(base);
+  candidate.capabilities = [{ id: "unknown-action", type: "teleport", config: {} }];
+  assert.throws(
+    () => validateUniversalPackageManifest(candidate),
+    (error) => error.code === "UNKNOWN_CAPABILITY" && error.path === "capabilities[0].type" && /Unsupported capability/.test(error.message)
+  );
+  const report = validateUniversalPackage(candidate);
+  assert.equal(report.valid, false);
+  assert.ok(report.unsupported_capabilities.length > 0);
+  assert.ok(report.errors.some((error) => error.code === "UNKNOWN_CAPABILITY" && error.path === "capabilities[0].type"));
+});
+
+test("capability configuration rejects undeclared fields instead of silently ignoring them", () => {
+  const candidate = structuredClone(base);
+  candidate.capabilities = [{ id: "primary-melee", type: "melee-attack", config: { range: 120, surpriseDamage: 900 } }];
+  assert.throws(
+    () => validateUniversalPackageManifest(candidate),
+    (error) => error.code === "UNKNOWN_FIELD" && error.path === "capabilities[0].config.surpriseDamage"
+  );
+});
+
+test("component schema unknown fields are returned as structured UNKNOWN_FIELD errors", () => {
+  const candidate = structuredClone(base);
+  candidate.assets[0].componentIds = ["visual"];
+  candidate.components = [{
+    id: "visual",
+    type: "VisualComponent",
+    config: { resourceId: "preview", fit: "contain", invisiblePower: true }
+  }];
+  const report = validateUniversalPackage(candidate, ["preview.png"]);
+  assert.equal(report.valid, false);
+  assert.ok(report.correctable_errors.some((message) => /unknown config field.*invisiblePower/.test(message)));
+  assert.ok(report.errors.some((error) => error.code === "UNKNOWN_FIELD" && error.category === "correctable_errors"));
+});
