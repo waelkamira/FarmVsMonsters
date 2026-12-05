@@ -102,8 +102,9 @@ test("Cutout animation approval requires a preview confirmation, checks revision
     const approvedData = await approvedResponse.json();
     assert.equal(approvedResponse.status, 200, JSON.stringify(approvedData));
     assert.equal(approvedData.asset.revision, 2);
-    assert.equal(approvedData.asset.status, "draft");
-    assert.equal(approvedData.asset.monsterProductionProfile.lifecycle.stage, "draft");
+    assert.equal(approvedData.asset.status, "testing");
+    assert.equal(approvedData.asset.monsterProductionProfile.lifecycle.stage, "ready-to-test");
+    assert.equal(approvedData.asset.monsterProductionProfile.lifecycle.testRecord, null);
     assert.ok(approvedData.asset.cutoutRigProfile.reviewedAnimations.includes("attack"));
     assert.ok(!approvedData.asset.cutoutRigProfile.needsReview.includes("attack"));
     assert.equal(approvedData.auditEntry.animationId, "attack");
