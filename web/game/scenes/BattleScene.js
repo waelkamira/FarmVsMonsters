@@ -504,9 +504,18 @@ export default class BattleScene extends Scene {
           if (monster.studioCutoutRig) monster.studioCutoutRig.state = "";
           if (monster.studioRig) monster.studioRig._activeClipId = null;
           const statePlayed = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", state, { restart: true });
+          const hasCutoutClip = Boolean(monster.studioCutoutAnimations?.[state]);
+          const hasSkeletalClip = Boolean(monster.studioMonster?.rigProfile?.clips?.some((clip) => clip.id === state));
+          const hasStateSheet = Boolean(monster.studioMonster?.stateAnimations?.[state] ||
+            monster.studioMonster?.animationStates?.some?.((clip) => clip?.id === state));
+          const baseClip = monster.studioMonster?.animationProfile?.[state];
+          const hasBaseClip = Boolean(monster.studioMonster?.spriteSheet && baseClip &&
+            Number(baseClip.endFrame) > Number(baseClip.startFrame));
           const key = ({ idle: "monster-01-idle", attack: "monster-01-bite", hit: "monster-01-hit", death: "monster-01-death", spawn: "monster-01-spawn" })[state];
-          const rigPlayed = this.playMonster01Animation(monster, key, true);
-          const supported = Boolean(statePlayed || rigPlayed || monster.studioMonster?.singleImageProfile?.enabled);
+          const rigPlayed = hasCutoutClip || hasSkeletalClip || hasBaseClip
+            ? this.playMonster01Animation(monster, key, true)
+            : false;
+          const supported = Boolean(statePlayed || rigPlayed || hasStateSheet);
           const trigger = state === "attack" ? "fire" : state === "hit" ? "hit" : state === "death" ? "death" : state === "spawn" ? "spawn" : null;
           if (trigger) this.playEffects(this.effectIdsForMonster(monster), trigger, this.effectPoint(monster.view));
           this.postStudioTestEvent("clip-started", { state, entityType: "monster", supported });
