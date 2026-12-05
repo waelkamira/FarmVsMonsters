@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fvm:universal-stage-package:1.0",
+  "title": "FarmVsMonsters Universal Stage Package 1.0",
+  "description": "Closed stage package envelope and validated stage encounter configuration.",
+  "type": "object",
+  "properties": {
+    "packageFormat": {
+      "const": "fvm-universal-stage-package"
+    },
+    "packageVersion": {
+      "const": 1
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "stage": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "stages": {
+          "type": "object",
+          "minProperties": 1,
+          "required": [
+            "1"
+          ],
+          "properties": {
+            "1": {
+              "type": "object",
+              "properties": {
+                "monsters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "wave": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "spawnIntervalMs": {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 60000
+                      },
+                      "firstSpawnDelayMs": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 120000
+                      },
+                      "hpMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "speedMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 5
+                      },
+                      "damageMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "attackIntervalMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "count",
+                      "wave"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "plants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "visible": {
+                        "type": "boolean"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "unlocked": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "background": {
+                  "type": "string",
+                  "pattern": "^/assets/backgrounds/[a-zA-Z0-9._-]+\\.(?:png|jpe?g|webp|svg)$"
+                },
+                "published": {
+                  "type": "boolean"
+                },
+                "monstersConfigured": {
+                  "type": "boolean"
+                },
+                "plantsConfigured": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "monsters",
+                "plants",
+                "background"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "patternProperties": {
+            "^(?:[2-9]|[1-9][0-9]|100)$": {
+              "type": "object",
+              "properties": {
+                "monsters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "wave": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10
+                      },
+                      "spawnIntervalMs": {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 60000
+                      },
+                      "firstSpawnDelayMs": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 120000
+                      },
+                      "hpMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "speedMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 5
+                      },
+                      "damageMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "attackIntervalMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "count",
+                      "wave"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "plants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "visible": {
+                        "type": "boolean"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "unlocked": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "background": {
+                  "type": "string",
+                  "pattern": "^/assets/backgrounds/[a-zA-Z0-9._-]+\\.(?:png|jpe?g|webp|svg)$"
+                },
+                "published": {
+                  "type": "boolean"
+                },
+                "monstersConfigured": {
+                  "type": "boolean"
+                },
+                "plantsConfigured": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "monsters",
+                "plants",
+                "background"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "stages"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "packageFormat",
+    "packageVersion",
+    "schemaVersion",
+    "metadata",
+    "stage"
+  ],
+  "additionalProperties": false
+}
