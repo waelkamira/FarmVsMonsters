@@ -860,14 +860,6 @@ export default class BattleScene extends Scene {
         this.studioTestPlant = testPlant;
         this.startEntityEffects(testPlant, this.effectIdsForPlantType(type), view, 1);
         this.postStudioTestEvent("spawn", { source: "initial-spawn", entityType: "plant" });
-        if (typeof window !== "undefined" && window.parent !== window) {
-          window.parent.postMessage({
-            type: "farm-studio-test-entity-ready",
-            assetId: this.studioTestId,
-            assetType: "plant",
-            sessionId: this.studioTestSessionId
-          }, window.location.origin);
-        }
       } else {
         this.studioTestId = "";
         this.studioTestType = "";
@@ -914,6 +906,14 @@ export default class BattleScene extends Scene {
       ? "Choose a plant card, then click an empty soil cell. Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
       : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
     this.showWaveAnnouncement(1);
+    if (this.studioTestType === "plant" && this.studioTestPlant && typeof window !== "undefined" && window.parent !== window) {
+      window.parent.postMessage({
+        type: "farm-studio-test-entity-ready",
+        assetId: this.studioTestId,
+        assetType: "plant",
+        sessionId: this.studioTestSessionId
+      }, window.location.origin);
+    }
   }
 
   drawField() {
