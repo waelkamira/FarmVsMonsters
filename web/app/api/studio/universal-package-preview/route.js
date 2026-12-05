@@ -98,7 +98,8 @@ export async function POST(request) {
       required: Boolean(write.resource.required),
       size: write.bytes.length,
       sha256: write.sha256,
-      storage: "memory"
+      storage: write.resource.id === previewResource.id ? "memory-bytes" : "memory-metadata",
+      previewDataAvailable: write.resource.id === previewResource.id
     }));
 
     return json({
