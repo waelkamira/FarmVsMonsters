@@ -25,6 +25,17 @@ function finiteIn(value, min, max) {
   return Number.isFinite(number) && number >= min && number <= max;
 }
 
+function inferUnknownFieldPath(message) {
+  const nested = message.match(/^Component ([^ ]+) has unknown nested field: ([^.]+)\\.$/);
+  if (nested) {
+    const [componentId, ...segments] = nested[1].split(".");
+    return "components[" + componentId + "].config." + [...segments, nested[2]].join(".");
+  }
+  const manifest = message.match(/^Unknown manifest field: (.+)$/);
+  if (manifest) return "manifest." + manifest[1];
+  return null;
+}
+
 export function validateField(type, value, label, errors = []) {
   const descriptor = typeof type === "object" ? type : (
     String(type).startsWith("enum:")
@@ -400,7 +411,7 @@ export function validateUniversalPackage(input, availableFiles = [], unknownFile
     for (const message of report[category]) {
       if (report.errors.some((entry) => entry.message === message)) continue;
       const code = /unknown (?:manifest |nested |config )?field/i.test(message) ? "UNKNOWN_FIELD" : fallbackCode;
-      report.errors.push({ code, path: null, category, message });
+      report.errors.push({ code, path: code === "UNKNOWN_FIELD" ? inferUnknownFieldPath(message) : null, category, message });
     }
   }
   return report;
