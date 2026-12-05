@@ -995,14 +995,6 @@
       "additionalProperties": false
     },
     "movementState": {
-      "resourceId": {},
-      "rigId": {},
-      "frameCount": {},
-      "startFrame": {},
-      "endFrame": {},
-      "fps": {},
-      "durationMs": {},
-      "loop": {},
       "type": "object",
       "properties": {
         "resourceId": {},
