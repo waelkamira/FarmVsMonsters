@@ -21,6 +21,8 @@ test("pending clips are exposed only in the authenticated Studio preview mode", 
   assert.ok(battleScene.includes('command.startsWith("cutout-animation:")'));
   assert.ok(battleScene.includes("monster.studioCutoutReviewAnimationId = animationId"));
   assert.ok(battleScene.includes('type: "farm-monster-cutout-animation-previewed"'));
+  assert.ok(battleScene.includes("this.time.delayedCall(previewCycleMs"));
+  assert.ok(battleScene.includes("monster.studioCutoutReviewAnimationId !== animationId"));
   assert.ok(reviewUI.includes('cutoutReview: "1"'));
   assert.ok(reviewUI.includes("previewConfirmed: true"));
   assert.ok(reviewUI.includes("!previewed[animationId] || !confirmed[animationId] || readOnly"));
