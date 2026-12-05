@@ -29,7 +29,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
-      }
+      },
+      "key": "attack"
     },
     {
       "id": "character.single-image-state.death",
@@ -38,7 +39,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
-      }
+      },
+      "key": "death"
     },
     {
       "id": "character.single-image-state.explosion",
@@ -47,7 +49,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
-      }
+      },
+      "key": "explosion"
     },
     {
       "id": "character.single-image-state.hit",
@@ -56,7 +59,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "SINGLE_IMAGE_ONLY_STATE_IDS"
-      }
+      },
+      "key": "hit"
     },
     {
       "id": "character.status-state.burn",
@@ -65,7 +69,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "CHARACTER_STATUS_STATES"
-      }
+      },
+      "key": "burn"
     },
     {
       "id": "character.status-state.electric-shock",
@@ -74,7 +79,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "CHARACTER_STATUS_STATES"
-      }
+      },
+      "key": "electric-shock"
     },
     {
       "id": "character.status-state.freeze",
@@ -83,7 +89,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "CHARACTER_STATUS_STATES"
-      }
+      },
+      "key": "freeze"
     },
     {
       "id": "character.status-state.poison",
@@ -92,7 +99,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "CHARACTER_STATUS_STATES"
-      }
+      },
+      "key": "poison"
     },
     {
       "id": "character.status-state.stun-stars",
@@ -101,7 +109,8 @@
       "source": {
         "path": "game/studio/characterStateAnimations.mjs",
         "export": "CHARACTER_STATUS_STATES"
-      }
+      },
+      "key": "stun-stars"
     },
     {
       "id": "cutout.curve.bounce",
@@ -110,7 +119,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_CURVE_FUNCTIONS"
-      }
+      },
+      "key": "bounce"
     },
     {
       "id": "cutout.curve.const",
@@ -119,7 +129,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_CURVE_FUNCTIONS"
-      }
+      },
+      "key": "const"
     },
     {
       "id": "cutout.curve.keyframes",
@@ -128,7 +139,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_CURVE_FUNCTIONS"
-      }
+      },
+      "key": "keyframes"
     },
     {
       "id": "cutout.curve.pulse",
@@ -137,7 +149,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_CURVE_FUNCTIONS"
-      }
+      },
+      "key": "pulse"
     },
     {
       "id": "cutout.curve.sin",
@@ -146,7 +159,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_CURVE_FUNCTIONS"
-      }
+      },
+      "key": "sin"
     },
     {
       "id": "cutout.curve.sum",
@@ -155,7 +169,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_CURVE_FUNCTIONS"
-      }
+      },
+      "key": "sum"
     },
     {
       "id": "cutout.rig-part.helical-cone",
@@ -164,7 +179,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_RIG_PART_TYPES"
-      }
+      },
+      "key": "helical-cone"
     },
     {
       "id": "cutout.rig-part.sprite-part",
@@ -173,7 +189,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_RIG_PART_TYPES"
-      }
+      },
+      "key": "sprite-part"
     },
     {
       "id": "cutout.rig-part.wheel",
@@ -182,7 +199,8 @@
       "source": {
         "path": "game/studio/cutoutPackageImporter.mjs",
         "export": "CUTOUT_RIG_PART_TYPES"
-      }
+      },
+      "key": "wheel"
     },
     {
       "id": "effect.definition.blow",
@@ -196,7 +214,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "blow"
     },
     {
       "id": "effect.definition.bubble-pop-death",
@@ -210,7 +229,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "bubble-pop-death"
     },
     {
       "id": "effect.definition.burn",
@@ -224,7 +244,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "burn"
     },
     {
       "id": "effect.definition.butter",
@@ -238,7 +259,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "butter"
     },
     {
       "id": "effect.definition.cannon-swell",
@@ -252,7 +274,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "cannon-swell"
     },
     {
       "id": "effect.definition.charge-glow",
@@ -266,7 +289,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "charge-glow"
     },
     {
       "id": "effect.definition.chew-crumbs",
@@ -280,7 +304,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "chew-crumbs"
     },
     {
       "id": "effect.definition.chill",
@@ -294,7 +319,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "chill"
     },
     {
       "id": "effect.definition.chomp",
@@ -308,7 +334,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "chomp"
     },
     {
       "id": "effect.definition.coin-pop",
@@ -322,7 +349,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "coin-pop"
     },
     {
       "id": "effect.definition.comic-stars",
@@ -336,7 +364,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "comic-stars"
     },
     {
       "id": "effect.definition.dirt-pop",
@@ -350,7 +379,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "dirt-pop"
     },
     {
       "id": "effect.definition.electric",
@@ -364,7 +394,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "electric"
     },
     {
       "id": "effect.definition.electric-shock",
@@ -378,7 +409,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "electric-shock"
     },
     {
       "id": "effect.definition.explode",
@@ -392,7 +424,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "explode"
     },
     {
       "id": "effect.definition.explosion",
@@ -406,7 +439,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "explosion"
     },
     {
       "id": "effect.definition.fire-aura",
@@ -420,7 +454,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "fire-aura"
     },
     {
       "id": "effect.definition.freeze",
@@ -434,7 +469,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "freeze"
     },
     {
       "id": "effect.definition.frost-aura",
@@ -448,7 +484,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "frost-aura"
     },
     {
       "id": "effect.definition.fume",
@@ -462,7 +499,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "fume"
     },
     {
       "id": "effect.definition.glow-pulse",
@@ -476,7 +514,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "glow-pulse"
     },
     {
       "id": "effect.definition.heavy-landing",
@@ -490,7 +529,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "heavy-landing"
     },
     {
       "id": "effect.definition.heavy-smash",
@@ -504,7 +544,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "heavy-smash"
     },
     {
       "id": "effect.definition.hypno",
@@ -518,7 +559,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "hypno"
     },
     {
       "id": "effect.definition.jolt-bounce",
@@ -532,7 +574,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "jolt-bounce"
     },
     {
       "id": "effect.definition.juice-splat",
@@ -546,7 +589,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "juice-splat"
     },
     {
       "id": "effect.definition.knock",
@@ -560,7 +604,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "knock"
     },
     {
       "id": "effect.definition.laser",
@@ -574,7 +619,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "laser"
     },
     {
       "id": "effect.definition.leaf-burst",
@@ -588,7 +634,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "leaf-burst"
     },
     {
       "id": "effect.definition.lightning-strike",
@@ -602,7 +649,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "lightning-strike"
     },
     {
       "id": "effect.definition.magic-sparkle",
@@ -616,7 +664,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "magic-sparkle"
     },
     {
       "id": "effect.definition.magic-summon",
@@ -630,7 +679,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "magic-summon"
     },
     {
       "id": "effect.definition.magnet",
@@ -644,7 +694,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "magnet"
     },
     {
       "id": "effect.definition.mine",
@@ -658,7 +709,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "mine"
     },
     {
       "id": "effect.definition.muzzle-flare",
@@ -672,7 +724,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "muzzle-flare"
     },
     {
       "id": "effect.definition.plasma",
@@ -686,7 +739,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "plasma"
     },
     {
       "id": "effect.definition.poison",
@@ -700,7 +754,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "poison"
     },
     {
       "id": "effect.definition.poof-vanish",
@@ -714,7 +769,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "poof-vanish"
     },
     {
       "id": "effect.definition.rage-steam",
@@ -728,7 +784,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "rage-steam"
     },
     {
       "id": "effect.definition.recoil-pop",
@@ -742,7 +799,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "recoil-pop"
     },
     {
       "id": "effect.definition.sap",
@@ -756,7 +814,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "sap"
     },
     {
       "id": "effect.definition.shrink",
@@ -770,7 +829,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "shrink"
     },
     {
       "id": "effect.definition.slash",
@@ -784,7 +844,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "slash"
     },
     {
       "id": "effect.definition.smoke-puff",
@@ -798,7 +859,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "smoke-puff"
     },
     {
       "id": "effect.definition.speed-dust",
@@ -812,7 +874,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "speed-dust"
     },
     {
       "id": "effect.definition.spikes",
@@ -826,7 +889,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "spikes"
     },
     {
       "id": "effect.definition.splash",
@@ -840,7 +904,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "splash"
     },
     {
       "id": "effect.definition.squash",
@@ -854,7 +919,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "squash"
     },
     {
       "id": "effect.definition.stone-shatter",
@@ -868,7 +934,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "stone-shatter"
     },
     {
       "id": "effect.definition.stun",
@@ -882,7 +949,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "stun"
     },
     {
       "id": "effect.definition.stun-stars",
@@ -896,7 +964,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "stun-stars"
     },
     {
       "id": "effect.definition.tangle",
@@ -910,7 +979,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "tangle"
     },
     {
       "id": "effect.definition.white-flash",
@@ -924,7 +994,8 @@
       "appliesTo": [
         "plant",
         "monster"
-      ]
+      ],
+      "key": "white-flash"
     },
     {
       "id": "effect.shape.bubble",
@@ -933,7 +1004,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "bubble"
     },
     {
       "id": "effect.shape.coin",
@@ -942,7 +1014,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "coin"
     },
     {
       "id": "effect.shape.crumb",
@@ -951,7 +1024,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "crumb"
     },
     {
       "id": "effect.shape.dot",
@@ -960,7 +1034,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "dot"
     },
     {
       "id": "effect.shape.drop",
@@ -969,7 +1044,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "drop"
     },
     {
       "id": "effect.shape.flame",
@@ -978,7 +1054,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "flame"
     },
     {
       "id": "effect.shape.leaf",
@@ -987,7 +1064,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "leaf"
     },
     {
       "id": "effect.shape.puff",
@@ -996,7 +1074,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "puff"
     },
     {
       "id": "effect.shape.shard",
@@ -1005,7 +1084,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "shard"
     },
     {
       "id": "effect.shape.snow",
@@ -1014,7 +1094,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "snow"
     },
     {
       "id": "effect.shape.spark",
@@ -1023,7 +1104,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "spark"
     },
     {
       "id": "effect.shape.star",
@@ -1032,7 +1114,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_SHAPES"
-      }
+      },
+      "key": "star"
     },
     {
       "id": "effect.trigger.aura",
@@ -1041,7 +1124,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_TRIGGERS"
-      }
+      },
+      "key": "aura"
     },
     {
       "id": "effect.trigger.damaged",
@@ -1050,7 +1134,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_TRIGGERS"
-      }
+      },
+      "key": "damaged"
     },
     {
       "id": "effect.trigger.death",
@@ -1059,7 +1144,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_TRIGGERS"
-      }
+      },
+      "key": "death"
     },
     {
       "id": "effect.trigger.fire",
@@ -1068,7 +1154,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_TRIGGERS"
-      }
+      },
+      "key": "fire"
     },
     {
       "id": "effect.trigger.hit",
@@ -1077,7 +1164,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_TRIGGERS"
-      }
+      },
+      "key": "hit"
     },
     {
       "id": "effect.trigger.spawn",
@@ -1086,7 +1174,8 @@
       "source": {
         "path": "game/vfx/effects/effectLibrary.mjs",
         "export": "EFFECT_TRIGGERS"
-      }
+      },
+      "key": "spawn"
     },
     {
       "id": "engine.phaser-compatibility",
@@ -1101,7 +1190,8 @@
         "minimumMinor": 90,
         "minimumPatch": 0,
         "description": "Accept Phaser 3.x releases with minor >= 90. Patch releases are compatible within the declared minor line; later 3.x minor releases remain compatible unless a future contract declares otherwise."
-      }
+      },
+      "key": "phaser-compatibility"
     },
     {
       "id": "monster.event.attack",
@@ -1110,7 +1200,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "attack"
     },
     {
       "id": "monster.event.death",
@@ -1119,7 +1210,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "death"
     },
     {
       "id": "monster.event.explosion",
@@ -1128,7 +1220,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "explosion"
     },
     {
       "id": "monster.event.hurt",
@@ -1137,7 +1230,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "hurt"
     },
     {
       "id": "monster.event.hurt-heavy",
@@ -1146,7 +1240,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "hurt-heavy"
     },
     {
       "id": "monster.event.idle",
@@ -1155,7 +1250,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "idle"
     },
     {
       "id": "monster.event.jump",
@@ -1164,7 +1260,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "jump"
     },
     {
       "id": "monster.event.land",
@@ -1173,7 +1270,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "land"
     },
     {
       "id": "monster.event.projectile-impact",
@@ -1182,7 +1280,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "projectile-impact"
     },
     {
       "id": "monster.event.run",
@@ -1191,7 +1290,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "run"
     },
     {
       "id": "monster.event.spawn",
@@ -1200,7 +1300,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "spawn"
     },
     {
       "id": "monster.event.status-burn",
@@ -1209,7 +1310,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "status-burn"
     },
     {
       "id": "monster.event.status-electric-shock",
@@ -1218,7 +1320,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "status-electric-shock"
     },
     {
       "id": "monster.event.status-freeze",
@@ -1227,7 +1330,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "status-freeze"
     },
     {
       "id": "monster.event.status-poison",
@@ -1236,7 +1340,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "status-poison"
     },
     {
       "id": "monster.event.status-stun-stars",
@@ -1245,7 +1350,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "status-stun-stars"
     },
     {
       "id": "monster.event.walk",
@@ -1254,7 +1360,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_EVENT_IDS"
-      }
+      },
+      "key": "walk"
     },
     {
       "id": "monster.motion-state.attack",
@@ -1263,7 +1370,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "attack"
     },
     {
       "id": "monster.motion-state.burn",
@@ -1272,7 +1380,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "burn"
     },
     {
       "id": "monster.motion-state.death",
@@ -1281,7 +1390,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "death"
     },
     {
       "id": "monster.motion-state.electric-shock",
@@ -1290,7 +1400,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "electric-shock"
     },
     {
       "id": "monster.motion-state.explosion",
@@ -1299,7 +1410,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "explosion"
     },
     {
       "id": "monster.motion-state.freeze",
@@ -1308,7 +1420,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "freeze"
     },
     {
       "id": "monster.motion-state.hit",
@@ -1317,7 +1430,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "hit"
     },
     {
       "id": "monster.motion-state.hurt",
@@ -1326,7 +1440,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "hurt"
     },
     {
       "id": "monster.motion-state.idle",
@@ -1335,7 +1450,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "idle"
     },
     {
       "id": "monster.motion-state.jump",
@@ -1344,7 +1460,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "jump"
     },
     {
       "id": "monster.motion-state.land",
@@ -1353,7 +1470,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "land"
     },
     {
       "id": "monster.motion-state.poison",
@@ -1362,7 +1480,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "poison"
     },
     {
       "id": "monster.motion-state.run",
@@ -1371,7 +1490,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "run"
     },
     {
       "id": "monster.motion-state.spawn",
@@ -1380,7 +1500,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "spawn"
     },
     {
       "id": "monster.motion-state.stun-stars",
@@ -1389,7 +1510,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "stun-stars"
     },
     {
       "id": "monster.motion-state.walk",
@@ -1398,7 +1520,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_MOTION_STATES"
-      }
+      },
+      "key": "walk"
     },
     {
       "id": "monster.step-kind.fx",
@@ -1407,7 +1530,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_STEP_KINDS"
-      }
+      },
+      "key": "fx"
     },
     {
       "id": "monster.step-kind.motion",
@@ -1416,7 +1540,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_STEP_KINDS"
-      }
+      },
+      "key": "motion"
     },
     {
       "id": "monster.step-kind.projectile",
@@ -1425,7 +1550,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_STEP_KINDS"
-      }
+      },
+      "key": "projectile"
     },
     {
       "id": "monster.step-kind.sound",
@@ -1434,7 +1560,8 @@
       "source": {
         "path": "game/studio/monsterEventRuntime.mjs",
         "export": "MONSTER_STEP_KINDS"
-      }
+      },
+      "key": "sound"
     },
     {
       "id": "plant.behavior.blocker",
@@ -1443,7 +1570,8 @@
       "source": {
         "path": "game/studio/plantProfiles.mjs",
         "export": "STUDIO_PLANT_BEHAVIORS"
-      }
+      },
+      "key": "blocker"
     },
     {
       "id": "plant.behavior.contact",
@@ -1452,7 +1580,8 @@
       "source": {
         "path": "game/studio/plantProfiles.mjs",
         "export": "STUDIO_PLANT_BEHAVIORS"
-      }
+      },
+      "key": "contact"
     },
     {
       "id": "plant.behavior.energy",
@@ -1461,7 +1590,8 @@
       "source": {
         "path": "game/studio/plantProfiles.mjs",
         "export": "STUDIO_PLANT_BEHAVIORS"
-      }
+      },
+      "key": "energy"
     },
     {
       "id": "plant.behavior.melee",
@@ -1470,7 +1600,8 @@
       "source": {
         "path": "game/studio/plantProfiles.mjs",
         "export": "STUDIO_PLANT_BEHAVIORS"
-      }
+      },
+      "key": "melee"
     },
     {
       "id": "plant.behavior.projectile",
@@ -1479,7 +1610,8 @@
       "source": {
         "path": "game/studio/plantProfiles.mjs",
         "export": "STUDIO_PLANT_BEHAVIORS"
-      }
+      },
+      "key": "projectile"
     },
     {
       "id": "status-effect.blow",
@@ -1490,7 +1622,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "speed-dust",
-      "stateId": "blow"
+      "stateId": "blow",
+      "key": "blow"
     },
     {
       "id": "status-effect.burn",
@@ -1501,7 +1634,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "burn",
-      "stateId": "burn"
+      "stateId": "burn",
+      "key": "burn"
     },
     {
       "id": "status-effect.butter",
@@ -1512,7 +1646,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "stun-stars",
-      "stateId": "stun-stars"
+      "stateId": "stun-stars",
+      "key": "butter"
     },
     {
       "id": "status-effect.chill",
@@ -1523,7 +1658,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "freeze",
-      "stateId": "freeze"
+      "stateId": "freeze",
+      "key": "chill"
     },
     {
       "id": "status-effect.chomp",
@@ -1534,7 +1670,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "chew-crumbs",
-      "stateId": "chomp"
+      "stateId": "chomp",
+      "key": "chomp"
     },
     {
       "id": "status-effect.electric",
@@ -1545,7 +1682,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "electric-shock",
-      "stateId": "electric-shock"
+      "stateId": "electric-shock",
+      "key": "electric"
     },
     {
       "id": "status-effect.explode",
@@ -1556,7 +1694,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "explosion",
-      "stateId": "explosion"
+      "stateId": "explosion",
+      "key": "explode"
     },
     {
       "id": "status-effect.freeze",
@@ -1567,7 +1706,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "freeze",
-      "stateId": "freeze"
+      "stateId": "freeze",
+      "key": "freeze"
     },
     {
       "id": "status-effect.fume",
@@ -1578,7 +1718,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "smoke-puff",
-      "stateId": "poison"
+      "stateId": "poison",
+      "key": "fume"
     },
     {
       "id": "status-effect.hypno",
@@ -1589,7 +1730,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "magic-sparkle",
-      "stateId": "hypno"
+      "stateId": "hypno",
+      "key": "hypno"
     },
     {
       "id": "status-effect.knock",
@@ -1600,7 +1742,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "recoil-pop",
-      "stateId": "knock"
+      "stateId": "knock",
+      "key": "knock"
     },
     {
       "id": "status-effect.laser",
@@ -1611,7 +1754,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "lightning-strike",
-      "stateId": "laser"
+      "stateId": "laser",
+      "key": "laser"
     },
     {
       "id": "status-effect.magnet",
@@ -1622,7 +1766,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "charge-glow",
-      "stateId": "magnet"
+      "stateId": "magnet",
+      "key": "magnet"
     },
     {
       "id": "status-effect.mine",
@@ -1633,7 +1778,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "dirt-pop",
-      "stateId": "mine"
+      "stateId": "mine",
+      "key": "mine"
     },
     {
       "id": "status-effect.plasma",
@@ -1644,7 +1790,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "charge-glow",
-      "stateId": "plasma"
+      "stateId": "plasma",
+      "key": "plasma"
     },
     {
       "id": "status-effect.poison",
@@ -1655,7 +1802,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "poison",
-      "stateId": "poison"
+      "stateId": "poison",
+      "key": "poison"
     },
     {
       "id": "status-effect.sap",
@@ -1666,7 +1814,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "leaf-burst",
-      "stateId": "sap"
+      "stateId": "sap",
+      "key": "sap"
     },
     {
       "id": "status-effect.shrink",
@@ -1677,7 +1826,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "magic-sparkle",
-      "stateId": "shrink"
+      "stateId": "shrink",
+      "key": "shrink"
     },
     {
       "id": "status-effect.spikes",
@@ -1688,7 +1838,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "slash",
-      "stateId": "spikes"
+      "stateId": "spikes",
+      "key": "spikes"
     },
     {
       "id": "status-effect.splash",
@@ -1699,7 +1850,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "juice-splat",
-      "stateId": "splash"
+      "stateId": "splash",
+      "key": "splash"
     },
     {
       "id": "status-effect.squash",
@@ -1710,7 +1862,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "heavy-smash",
-      "stateId": "squash"
+      "stateId": "squash",
+      "key": "squash"
     },
     {
       "id": "status-effect.stun",
@@ -1721,7 +1874,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "stun-stars",
-      "stateId": "stun-stars"
+      "stateId": "stun-stars",
+      "key": "stun"
     },
     {
       "id": "status-effect.tangle",
@@ -1732,7 +1886,8 @@
         "export": "MONSTER_STATUS_EFFECT_DEFINITIONS"
       },
       "visualEffectId": "leaf-burst",
-      "stateId": "tangle"
+      "stateId": "tangle",
+      "key": "tangle"
     },
     {
       "id": "universal.asset-type.character",
@@ -1741,7 +1896,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "character"
     },
     {
       "id": "universal.asset-type.item",
@@ -1750,7 +1906,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "item"
     },
     {
       "id": "universal.asset-type.machine",
@@ -1759,7 +1916,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "machine"
     },
     {
       "id": "universal.asset-type.monster",
@@ -1768,7 +1926,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "monster"
     },
     {
       "id": "universal.asset-type.mount",
@@ -1777,7 +1936,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "mount"
     },
     {
       "id": "universal.asset-type.plant",
@@ -1786,7 +1946,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "plant"
     },
     {
       "id": "universal.asset-type.projectile",
@@ -1795,7 +1956,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "projectile"
     },
     {
       "id": "universal.asset-type.stage",
@@ -1804,7 +1966,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "stage"
     },
     {
       "id": "universal.asset-type.vehicle",
@@ -1813,7 +1976,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "vehicle"
     },
     {
       "id": "universal.asset-type.weapon",
@@ -1822,7 +1986,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_ASSET_TYPES"
-      }
+      },
+      "key": "weapon"
     },
     {
       "id": "universal.capability-type.area-attack",
@@ -1831,7 +1996,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "area-attack"
     },
     {
       "id": "universal.capability-type.attachment",
@@ -1840,7 +2006,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "attachment"
     },
     {
       "id": "universal.capability-type.health",
@@ -1849,7 +2016,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "health"
     },
     {
       "id": "universal.capability-type.melee-attack",
@@ -1858,7 +2026,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "melee-attack"
     },
     {
       "id": "universal.capability-type.mount",
@@ -1867,7 +2036,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "mount"
     },
     {
       "id": "universal.capability-type.movement",
@@ -1876,7 +2046,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "movement"
     },
     {
       "id": "universal.capability-type.projectile-attack",
@@ -1885,7 +2056,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "projectile-attack"
     },
     {
       "id": "universal.capability-type.status-effect",
@@ -1894,7 +2066,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "status-effect"
     },
     {
       "id": "universal.capability-type.targeting",
@@ -1903,7 +2076,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "targeting"
     },
     {
       "id": "universal.capability-type.vehicle",
@@ -1912,7 +2086,8 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "vehicle"
     },
     {
       "id": "universal.capability-type.weapon",
@@ -1921,160 +2096,178 @@
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_CAPABILITY_TYPES"
-      }
+      },
+      "key": "weapon"
     },
     {
-      "id": "universal.component-type.AnimationComponent",
+      "id": "universal.component-type.animation-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "AnimationComponent"
     },
     {
-      "id": "universal.component-type.AttachmentComponent",
+      "id": "universal.component-type.attachment-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "AttachmentComponent"
     },
     {
-      "id": "universal.component-type.AudioComponent",
+      "id": "universal.component-type.audio-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "AudioComponent"
     },
     {
-      "id": "universal.component-type.CombatComponent",
+      "id": "universal.component-type.combat-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "CombatComponent"
     },
     {
-      "id": "universal.component-type.EffectComponent",
+      "id": "universal.component-type.effect-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "EffectComponent"
     },
     {
-      "id": "universal.component-type.HealthComponent",
+      "id": "universal.component-type.health-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "HealthComponent"
     },
     {
-      "id": "universal.component-type.MeleeComponent",
+      "id": "universal.component-type.melee-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "MeleeComponent"
     },
     {
-      "id": "universal.component-type.MountComponent",
+      "id": "universal.component-type.mount-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "MountComponent"
     },
     {
-      "id": "universal.component-type.MovementComponent",
+      "id": "universal.component-type.movement-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "MovementComponent"
     },
     {
-      "id": "universal.component-type.ProjectileComponent",
+      "id": "universal.component-type.projectile-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "ProjectileComponent"
     },
     {
-      "id": "universal.component-type.RangedAttackComponent",
+      "id": "universal.component-type.ranged-attack-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "RangedAttackComponent"
     },
     {
-      "id": "universal.component-type.RigComponent",
+      "id": "universal.component-type.rig-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "RigComponent"
     },
     {
-      "id": "universal.component-type.StatusEffectComponent",
+      "id": "universal.component-type.status-effect-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "StatusEffectComponent"
     },
     {
-      "id": "universal.component-type.TargetingComponent",
+      "id": "universal.component-type.targeting-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "TargetingComponent"
     },
     {
-      "id": "universal.component-type.VehicleComponent",
+      "id": "universal.component-type.vehicle-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "VehicleComponent"
     },
     {
-      "id": "universal.component-type.VisualComponent",
+      "id": "universal.component-type.visual-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "VisualComponent"
     },
     {
-      "id": "universal.component-type.WeaponComponent",
+      "id": "universal.component-type.weapon-component",
       "domain": "universal.component-type",
       "status": "declared",
       "source": {
         "path": "game/studio/universalPackageContract.mjs",
         "export": "UNIVERSAL_COMPONENT_TYPES"
-      }
+      },
+      "key": "WeaponComponent"
     }
   ]
 }
