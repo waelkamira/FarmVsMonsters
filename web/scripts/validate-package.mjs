@@ -89,7 +89,7 @@ function validatePreviewPng(bytes, name = "preview.png") {
   const fail = () => { throw new TypeError(name + " must be a complete, decodable PNG preview."); };
   if (png.length < 45 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) fail();
   let offset = 8, seenHeader = false, seenData = false, dataEnded = false, seenEnd = false;
-  let width = 0, height = 0, bytesPerPixel = 0;
+  let width = 0, height = 0, bytesPerPixel = 0, colorType = -1, seenPalette = false;
   const compressedParts = [];
   while (offset + 12 <= png.length) {
     const length = png.readUInt32BE(offset);
@@ -104,12 +104,16 @@ function validatePreviewPng(bytes, name = "preview.png") {
       seenHeader = true;
       width = chunkData.readUInt32BE(0);
       height = chunkData.readUInt32BE(4);
-      const bitDepth = chunkData[8], colorType = chunkData[9];
-      if (!width || !height || width > 4096 || height > 4096 || bitDepth !== 8 || ![0, 2, 4, 6].includes(colorType) ||
+      const bitDepth = chunkData[8];
+      colorType = chunkData[9];
+      if (!width || !height || width > 4096 || height > 4096 || bitDepth !== 8 || ![0, 2, 3, 4, 6].includes(colorType) ||
           chunkData[10] !== 0 || chunkData[11] !== 0 || chunkData[12] !== 0) fail();
-      bytesPerPixel = ({ 0: 1, 2: 3, 4: 2, 6: 4 })[colorType];
+      bytesPerPixel = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 })[colorType];
+    } else if (type === "PLTE") {
+      if (seenPalette || seenData || length < 3 || length > 768 || length % 3 !== 0 || [0, 4].includes(colorType)) fail();
+      seenPalette = true;
     } else if (type === "IDAT") {
-      if (dataEnded || seenEnd) fail();
+      if (dataEnded || seenEnd || (colorType === 3 && !seenPalette)) fail();
       seenData = true;
       compressedParts.push(chunkData);
     } else if (type === "IEND") {
@@ -189,6 +193,7 @@ function validatePlant(extracted, inputPath, isZip, zipBytes) {
 function validateMonster(extracted, inputPath, isZip, zipBytes) {
   const result = baseResult(inputPath, "monster");
   const packageFiles = isZip ? extractCutoutPackageZip(zipBytes) : extractCutoutPackageFiles(extracted.files);
+  validatePreviewPng(packageFiles.previewBytes);
   const asset = validateCutoutCharacterPackage(packageFiles);
   result.valid = true;
   result.packageId = asset.id;
