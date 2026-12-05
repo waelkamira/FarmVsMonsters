@@ -480,6 +480,66 @@ export default class BattleScene extends Scene {
       window.parent?.postMessage?.({ type: "farm-monster-test-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
       this.events.once("shutdown", () => window.removeEventListener("message", this.handleMonsterTestCommand));
     }
+    if (this.studioTestId && typeof window !== "undefined") {
+      this.handleStudioTestCommand = (event) => {
+        if (event.source !== window.parent || event.origin !== window.location.origin ||
+            event.data?.type !== "farm-studio-test-command" || event.data?.assetId !== this.studioTestId ||
+            event.data?.sessionId !== this.studioTestSessionId) return;
+        const state = String(event.data.command || "");
+        if (!["idle", "attack", "hit", "death", "spawn"].includes(state)) return;
+        if (this.studioTestType === "monster") {
+          const monster = this.monsters?.find((item) => item.studioMonster?.id === this.studioTestId && item.view?.active);
+          if (!monster) return;
+          monster.alive = true;
+          monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
+          monster.speed = 0;
+          monster.isEating = false;
+          monster.isEatingIce = false;
+          monster.isJumping = false;
+          monster.testArenaSuppressAttacks = true;
+          monster.attackCooldown = 10000;
+          monster.eventMotion = state === "idle" ? null : { state, until: (Number(this.time?.now) || 0) + (state === "death" ? 3000 : 1200) };
+          monster.singleImageStatus = state;
+          monster.singleImageStatusUntil = (Number(this.time?.now) || 0) + (state === "death" ? 3000 : 1200);
+          if (monster.studioCutoutRig) monster.studioCutoutRig.state = "";
+          if (monster.studioRig) monster.studioRig._activeClipId = null;
+          const statePlayed = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", state, { restart: true });
+          const key = ({ idle: "monster-01-idle", attack: "monster-01-bite", hit: "monster-01-hit", death: "monster-01-death", spawn: "monster-01-spawn" })[state];
+          const rigPlayed = this.playMonster01Animation(monster, key, true);
+          const supported = Boolean(statePlayed || rigPlayed || monster.studioMonster?.singleImageProfile?.enabled);
+          const trigger = state === "attack" ? "fire" : state === "hit" ? "hit" : state === "death" ? "death" : state === "spawn" ? "spawn" : null;
+          if (trigger) this.playEffects(this.effectIdsForMonster(monster), trigger, this.effectPoint(monster.view));
+          this.postStudioTestEvent("clip-started", { state, entityType: "monster", supported });
+          if (trigger) this.postStudioTestEvent("fx-triggered", { trigger, entityType: "monster" });
+          return;
+        }
+        if (this.studioTestType === "plant") {
+          const plant = this.studioTestPlant;
+          if (!plant?.view?.active) return;
+          plant.alive = true;
+          plant.view.setVisible(true).setAlpha(1);
+          plant.studioAttacking = state !== "idle";
+          plant.studioThrowing = state === "attack";
+          const supported = this.playStudioPlantTestAnimation(plant, state);
+          const trigger = state === "attack" ? "fire" : state === "hit" ? "hit" : state === "death" ? "death" : state === "spawn" ? "spawn" : null;
+          if (trigger) this.playEffects(this.effectIdsForPlantType(plant.type), trigger === "hit" ? "damaged" : trigger, this.effectPoint(plant.view));
+          if (state === "hit") this.applyPlantHitStop(plant, 420);
+          if (state !== "idle") {
+            this.time.delayedCall(state === "death" ? 2400 : 1000, () => {
+              if (plant.view?.active && state !== "death") {
+                plant.studioAttacking = false;
+                plant.studioThrowing = false;
+              }
+            });
+          }
+          this.postStudioTestEvent("clip-started", { state, entityType: "plant", supported });
+          if (trigger) this.postStudioTestEvent("fx-triggered", { trigger, entityType: "plant" });
+        }
+      };
+      window.addEventListener("message", this.handleStudioTestCommand);
+      window.parent?.postMessage?.({ type: "farm-studio-test-ready", assetId: this.studioTestId, assetType: this.studioTestType, sessionId: this.studioTestSessionId }, window.location.origin);
+      this.events.once("shutdown", () => window.removeEventListener("message", this.handleStudioTestCommand));
+    }
     this.events.once("shutdown", () => {
       this.monsterEvents?.dispose();
       this.monsterEvents = null;
