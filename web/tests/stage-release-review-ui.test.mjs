@@ -29,21 +29,24 @@ test("stage review compares the local draft against studio/assets, not productio
  assert.doesNotMatch(api,/branch:RELEASE_BRANCH/);
 });
 
-test("stage review sync action validates Studio registry references and runs the single source sync workflow",()=>{
+test("stage review release invokes strict asset and file-integrity gates before source synchronization",()=>{
  const api=read("app/api/studio/stage-release/route.js");
  const page=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
  assert.match(api,/studio\/assets/);
  assert.match(api,/studioAssetRegistry\.json/);
+ assert.match(api,/evaluateStageReleaseGate/);
+ assert.match(api,/auditStudioStoredFiles/);
+ assert.match(api,/gate\.eligible/);
+ assert.match(api,/STAGE_RELEASE_BLOCKED/);
  assert.match(api,/scripts\/sync-studio-source-assets\.mjs/);
  assert.match(api,/studio-release\.yml\/dispatches/);
  assert.match(api,/source_sha:source\.sha/);
- assert.match(api,/stage\.published=true/);
- assert.match(api,/atomicWriteFile\(path\.join\(process\.cwd\(\),"game\/data\/stageEncounterConfig\.json"\)/);
- assert.match(api,/stage\.published=true/);
- assert.match(api,/atomicWriteFile\(path\.join\(process\.cwd\(\),"game\/data\/stageEncounterConfig\.json"\)/);
+ assert.match(api,/stages:\{\.\.\.draft\.stages,\[stageId\]:\{\.\.\.stage,published:true\}\}/);
+ assert.match(api,/atomicWriteFile\(stageConfigPath,JSON\.stringify\(updated,null,2\)/);
  assert.match(api,/تمت مزامنة تعديلات Studio وبدأ التحقق التلقائي/);
  assert.match(api,/missingPlants/);
  assert.match(api,/missingMonsters/);
+ assert.doesNotMatch(api,/usable=asset=>asset&&\["testing","published","approved"\]/);
  assert.doesNotMatch(api,/production catalog/);
  assert.doesNotMatch(api,/method:"PUT"/);
  assert.match(page,/نشر المرحلة للاعبين/);
@@ -55,8 +58,6 @@ test("stage review sync action validates Studio registry references and runs the
 test("stage review resolves newly created local assets from the Studio registry",()=>{
  const api=read("app/api/studio/stage-release/route.js");
  assert.match(api,/game\/data\/studioAssetRegistry\.json/);
- assert.match(api,/localPlants/);
- assert.match(api,/localMonsters/);
  assert.match(api,/registry\.assets/);
  assert.match(api,/studio-background-catalog\.json/);
 });

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPAIGN_WORLDS, MISSIONS_PER_WORLD } from "../game/data/campaignWorlds.mjs";
+import stageConfig from "../game/data/stageEncounterConfig.json" with { type: "json" };
+import {
+  CAMPAIGN_STAGE_MAPPINGS,
+  CAMPAIGN_WORLDS,
+  MISSIONS_PER_WORLD,
+  getCampaignMissionAvailability
+} from "../game/data/campaignWorlds.mjs";
 
 test("campaign map defines eleven distinct original worlds", () => {
   assert.equal(CAMPAIGN_WORLDS.length, 11);
@@ -22,7 +28,51 @@ test("each campaign world reserves exactly ten mission slots", () => {
   assert.equal(CAMPAIGN_WORLDS.length * MISSIONS_PER_WORLD, 110);
 });
 
-test("only the first region maps to the currently implemented stage", () => {
-  assert.equal(CAMPAIGN_WORLDS[0].currentStage, 1);
-  assert.equal(CAMPAIGN_WORLDS.slice(1).some((world) => world.currentStage === 1), false);
+test("campaign missions use explicit, unique world-to-stage mappings", () => {
+  assert.deepEqual(CAMPAIGN_STAGE_MAPPINGS, [
+    { worldId: "farm-valley", mission: 1, stageId: "1", implemented: true }
+  ]);
+  assert.equal(new Set(CAMPAIGN_STAGE_MAPPINGS.map((entry) => entry.stageId)).size, CAMPAIGN_STAGE_MAPPINGS.length);
+  assert.equal(CAMPAIGN_STAGE_MAPPINGS.every((entry) =>
+    CAMPAIGN_WORLDS.some((world) => world.id === entry.worldId) &&
+    Number.isInteger(entry.mission) &&
+    entry.mission >= 1 &&
+    entry.mission <= MISSIONS_PER_WORLD
+  ), true);
+});
+
+test("a mapped campaign mission is playable only when implemented, configured, and published", () => {
+  const stage = stageConfig.stages["1"];
+  const configuredDraft = {
+    version: 1,
+    stages: { 1: { ...stage, published: false } }
+  };
+  const publishedStage = {
+    version: 1,
+    stages: { 1: { ...stage, published: true } }
+  };
+  assert.deepEqual(getCampaignMissionAvailability("farm-valley", 1, configuredDraft), {
+    stageId: "1", implemented: true, configured: true, published: false, playable: false
+  });
+  assert.equal(getCampaignMissionAvailability("farm-valley", 1, publishedStage).playable, true);
+  assert.equal(getCampaignMissionAvailability("farm-valley", 2, publishedStage).playable, false);
+});
+
+test("unmapped missions and missing configured stages remain unavailable", () => {
+  assert.equal(getCampaignMissionAvailability("broken-coast", 1, {
+    version: 1,
+    stages: { 2: { published: true, monstersConfigured: true, plantsConfigured: true, monsters: [{}], plants: [{}] } }
+  }).playable, false);
+  assert.equal(getCampaignMissionAvailability("farm-valley", 1, { version: 1, stages: {} }).playable, false);
+  assert.equal(getCampaignMissionAvailability("farm-valley", 1, {
+    version: 1,
+    stages: { 1: { published: true, monstersConfigured: true, plantsConfigured: true, monsters: [], plants: [] } }
+  }).playable, false);
+});
+
+test("campaign map does not read client or cloud progress to decide playable missions", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /localStorage|loadUnlockedStage|getPlayerSession|restoreOrInitializeCloudProgress/);
+  assert.match(source, /getCampaignMissionAvailability\(world\.id, mission, stageConfig\)/);
 });

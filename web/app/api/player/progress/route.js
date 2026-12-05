@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 
 export const runtime = "nodejs";
 
@@ -40,8 +40,16 @@ export async function GET(request) {
   return NextResponse.json({ progress: payload[0] || null });
 }
 
-export async function PUT() {
+function rejectUnverifiedProgressWrite() {
   return NextResponse.json({
-    error: "Cloud progress writes are temporarily paused while server-verified progression is implemented. Local play and local saves are unaffected."
+    error: "Cloud progress writes remain disabled until a server-authoritative game result can be verified. Client victory, reward, and unlock claims are not accepted."
   }, { status: 410 });
+}
+
+export async function PUT() {
+  return rejectUnverifiedProgressWrite();
+}
+
+export async function POST() {
+  return rejectUnverifiedProgressWrite();
 }

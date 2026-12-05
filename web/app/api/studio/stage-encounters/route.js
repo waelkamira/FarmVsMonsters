@@ -19,7 +19,7 @@ const githubHeaders=token=>({Authorization:"Bearer "+token,Accept:"application/v
 const REGISTRY_PATH="web/game/data/studioAssetRegistry.json";
 const PUBLISHED_MONSTER_CATALOG_PATH="web/public/assets/studio-monster-catalog.json";
 const PUBLISHED_PLANT_CATALOG_PATH="web/public/assets/studio-plant-catalog.json";
-const DEFAULT_CONFIG={"version":1,"stages":{"1":{"monsters":[],"plants":[],"published":false,"monstersConfigured":true,"plantsConfigured":true}}};
+const DEFAULT_CONFIG={"version":1,"stages":{"1":{"monsters":[],"plants":[],"background":"/assets/backgrounds/farm-battlefield-clean.svg","published":false,"monstersConfigured":true,"plantsConfigured":true}}};
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");
 const workingBranch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const releaseBranch=()=>process.env.STUDIO_PUBLISH_BRANCH||"main";

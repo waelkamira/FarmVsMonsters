@@ -8,8 +8,7 @@ export const CAMPAIGN_WORLDS = Object.freeze([
     theme: "farm",
     icon: "🌻",
     description: "Rolling fields and familiar farm paths around the farm.",
-    descriptionAr: "حقول خضراء وطرق مألوفة حول المزرعة.",
-    currentStage: 1
+    descriptionAr: "حقول خضراء وطرق مألوفة حول المزرعة."
   },
   {
     id: "broken-coast",
@@ -124,3 +123,34 @@ export const CAMPAIGN_WORLDS = Object.freeze([
 ]);
 
 export const MISSIONS_PER_WORLD = 10;
+
+export const CAMPAIGN_STAGE_MAPPINGS = Object.freeze([
+  Object.freeze({ worldId: "farm-valley", mission: 1, stageId: "1", implemented: true })
+]);
+
+export function getCampaignMissionAvailability(worldId, mission, stageConfig) {
+  const mapping = CAMPAIGN_STAGE_MAPPINGS.find((entry) => entry.worldId === worldId && entry.mission === mission);
+  if (!mapping) {
+    return { stageId: null, implemented: false, configured: false, published: false, playable: false };
+  }
+
+  const stage = stageConfig?.stages?.[mapping.stageId];
+  const configured = Boolean(
+    stage?.monstersConfigured === true &&
+    stage?.plantsConfigured === true &&
+    Array.isArray(stage.monsters) &&
+    stage.monsters.some((entry) => entry?.enabled !== false) &&
+    Array.isArray(stage.plants) &&
+    stage.plants.some((entry) => entry?.visible !== false && entry?.enabled !== false)
+  );
+  const published = stage?.published === true;
+  const implemented = mapping.implemented === true;
+
+  return {
+    stageId: mapping.stageId,
+    implemented,
+    configured,
+    published,
+    playable: implemented && configured && published
+  };
+}

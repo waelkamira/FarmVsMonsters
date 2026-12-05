@@ -273,12 +273,14 @@ test("campaign progression safely falls back to stage one for corrupt or unavail
   assert.equal(unlockNextStage({ getItem: () => null, setItem: () => { throw new Error("quota"); } }, 1), false);
 });
 
-test("stage selection reflects saved unlocks without linking unfinished stages into gameplay", () => {
+test("campaign map links only explicitly mapped implemented, configured, and published stages", () => {
   const stagePage = readFileSync(resolve(here, "../app/stages/page.js"), "utf8");
-  assert.match(stagePage, /loadUnlockedStage\(window\.localStorage\)/);
-  assert.match(stagePage, /unlockedStage >= 2/);
-  assert.match(stagePage, /UNLOCKED · INTRO/);
-  assert.match(stagePage, /href="\/stage\/1"/);
+  const campaign = readFileSync(resolve(here, "../game/data/campaignWorlds.mjs"), "utf8");
+  assert.match(stagePage, /getCampaignMissionAvailability/);
+  assert.match(stagePage, /href=\{`\/stage\/\$\{availability\.stageId\}`\}/);
+  assert.match(campaign, /CAMPAIGN_STAGE_MAPPINGS/);
+  assert.match(campaign, /playable: implemented && configured && published/);
+  assert.doesNotMatch(stagePage, /loadUnlockedStage|localStorage|unlockedStage/);
   assert.match(scene, /won = Boolean\(won\)/);
   assert.doesNotMatch(scene, /unlockNextStage\(window\.localStorage/);
 });

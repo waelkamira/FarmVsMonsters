@@ -219,10 +219,11 @@ test("physical file audit blocks missing files and warns when storage cannot be 
   assert.ok(report.assets.find((asset) => asset.id === "cave-scout").warnings.some((message) => message.includes("تعذر التحقق")));
 });
 
-test("Testing Lab API checks local files and GitHub asset trees without claiming Phaser execution", () => {
-  assert.match(apiSource, /auditStoredFiles/);
-  assert.match(apiSource, /await access\(/);
-  assert.match(apiSource, /git\/trees\//);
+test("Testing Lab API uses the shared stored-file audit without claiming Phaser execution", () => {
+  const helperSource = readFileSync(path.join(root, "game/studio/storedFileAudit.mjs"), "utf8");
+  assert.match(apiSource, /auditStudioStoredFiles/);
+  assert.match(helperSource, /await access\(/);
+  assert.match(helperSource, /git\/trees\//);
   assert.match(apiSource, /applyStudioAssetFileAudit/);
   assert.match(apiSource, /لا يشغّل معركة Phaser/);
 });
@@ -241,7 +242,8 @@ test("shared physical asset paths are counted only once in the integrity summary
 });
 
 test("Testing Lab resolves URL-encoded asset filenames before checking storage", () => {
-  assert.match(apiSource, /decodeURIComponent\(assetPath\)/);
+  const helperSource = readFileSync(path.join(root, "game/studio/storedFileAudit.mjs"), "utf8");
+  assert.match(helperSource, /decodeURIComponent\(assetPath\)/);
 });
 
 test("physical file checks stay aligned to each registry row when IDs are duplicated", () => {

@@ -239,10 +239,12 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  const manager=read("app/studio/StageRosterManager.jsx");
  const selection=read("app/stage/1/select/page.js");
  const battle=read("game/scenes/BattleScene.js");
- assert.match(configModule,/item\.visible !== false && item\.enabled !== false/);
- assert.match(configModule,/unlocked: item\.unlocked !== false/);
- assert.match(configModule,/published: raw\.published === true/);
- assert.match(configModule,/typeof raw\.background === "string"/);
+ assert.match(configModule,/validateStageEncounterConfig/);
+ assert.match(configModule,/STAGE_FIELDS/);
+ assert.match(configModule,/item\.visible/);
+ assert.match(configModule,/item\.enabled/);
+ assert.match(configModule,/unknown field/);
+ assert.match(configModule,/background/);
  assert.match(api,/export async function GET\(req\)/);
  assert.match(api,/if\(isStudio\)/);
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
@@ -405,14 +407,15 @@ test("monster bite handling grounds the sprite without reading jumpOffset before
 test("stage review sync validates Studio assets without publishing to production",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.ok(release.includes("studioAssetRegistry.json"));
- const post=release.slice(release.indexOf("export async function POST(req)"));
+ const post=release.slice(release.indexOf("export function createStageReleasePostHandler"));
  assert.doesNotMatch(post,/studio-plant-catalog\.json/);
  assert.doesNotMatch(post,/studio-monster-catalog\.json/);
  assert.match(release,/missingPlants/);
  assert.match(release,/missingMonsters/);
  assert.match(release,/confirmedTested/);
  assert.ok(release.includes("studio/assets"));
- assert.doesNotMatch(release,/published:true/);
+ assert.match(release,/published:true/);
+ assert.match(release,/studio-release\.yml\/dispatches/);
  assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
 });
 

@@ -12,6 +12,18 @@ import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
 import soundAssets from "../data/sound-assets.json" with { type: "json" };
 import effectSoundAssets from "../data/effect-sound-assets.json" with { type: "json" };
 
+export const STUDIO_ASSET_LIFECYCLE_STATES = Object.freeze(["draft", "testing", "approved", "published", "archived"]);
+
+export function isPlayerReleaseEligibleAsset(asset) {
+  const pendingRequest = Boolean(
+    asset?.releaseRequest?.number &&
+    asset.releaseRequest.state !== "merged"
+  );
+  return asset?.status === "published" &&
+    !pendingRequest &&
+    asset.assetAvailability !== "awaiting-upload";
+}
+
 export function safeAssetPath(value) {
   if (typeof value !== "string" || !value.startsWith("/assets/")) return false;
   if (/[?#\\\x00-\x1f\x7f]/.test(value) || /%(?:2f|5c)/i.test(value)) return false;
