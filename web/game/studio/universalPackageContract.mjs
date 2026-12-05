@@ -14,7 +14,7 @@ export const UNIVERSAL_CAPABILITY_TYPES = Object.freeze([
   "mount", "vehicle", "attachment", "movement", "health", "targeting", "weapon"
 ]);
 
-const CAPABILITY_CONFIG_FIELDS = Object.freeze({
+export const CAPABILITY_CONFIG_FIELDS = Object.freeze({
   "melee-attack": ["range", "cooldownMs", "damageMultiplier", "attachmentId"],
   "projectile-attack": ["projectileAssetId", "projectileResourceId", "speed", "range", "cooldownMs", "damageMultiplier", "attachmentId", "weaponAttachmentId", "sizePercent", "collisionRadius", "trajectoryType", "launchOffsetX", "launchOffsetY"],
   "area-attack": ["cooldownMs", "damageMultiplier", "radius"],
