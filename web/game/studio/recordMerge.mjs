@@ -1,8 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 
-export const PRODUCER_OWNED_RECORD_FIELDS = Object.freeze([
-  "externalId", "type", "name", "filename", "path", "rows", "columns",
-  "frameCount", "spriteSheet", "universalPackage"
+export const PRODUCER_OWNED_RECORD_FIELDS = Object.freeze(["externalId", "type"]);
+
+export const SHARED_RECORD_FIELDS = Object.freeze([
+  "name", "filename", "path", "rows", "columns", "frameCount", "spriteSheet",
+  "universalPackage"
+]);
+
+const MERGED_RECORD_FIELDS = Object.freeze([
+  ...PRODUCER_OWNED_RECORD_FIELDS,
+  ...SHARED_RECORD_FIELDS
 ]);
 
 export const STUDIO_OWNED_RECORD_FIELDS = Object.freeze([
@@ -52,6 +59,7 @@ function createFieldMeta(producerBaseline, previous = null) {
     ...(previous?.owners && typeof previous.owners === "object" ? previous.owners : {}),
     id: "identity",
     ...Object.fromEntries(PRODUCER_OWNED_RECORD_FIELDS.map((field) => [field, "producer"])),
+    ...Object.fromEntries(SHARED_RECORD_FIELDS.map((field) => [field, "shared"])),
     ...Object.fromEntries(STUDIO_OWNED_RECORD_FIELDS.map((field) => [field, "studio"])),
     "universalPackage.manifest.components": "shared"
   };
@@ -75,7 +83,7 @@ export function mergeRecord(existing, incoming) {
   }
 
   const producerBaseline = Object.fromEntries(
-    PRODUCER_OWNED_RECORD_FIELDS
+    MERGED_RECORD_FIELDS
       .filter((field) => Object.hasOwn(incoming, field))
       .map((field) => [field, clone(incoming[field])])
   );
@@ -106,7 +114,7 @@ export function mergeRecord(existing, incoming) {
   const merged = { ...clone(existing) };
   const conflicts = [];
 
-  for (const field of PRODUCER_OWNED_RECORD_FIELDS) {
+  for (const field of MERGED_RECORD_FIELDS) {
     if (!Object.hasOwn(incoming, field)) continue;
     const current = Object.hasOwn(existing, field) ? existing[field] : MISSING;
     const next = incoming[field];
