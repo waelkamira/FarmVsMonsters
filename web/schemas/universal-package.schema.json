@@ -77,11 +77,13 @@
       "properties": {
         "packageId": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+          "maxLength": 64
         },
         "id": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+          "maxLength": 64
         },
         "name": {
           "type": "string",
@@ -112,7 +114,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+          "maxLength": 64
         },
         "type": {
           "enum": [
@@ -133,7 +136,8 @@
           "maxLength": 80
         },
         "previewResourceId": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 64
         },
         "componentIds": {
           "type": "array",
@@ -157,7 +161,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "VisualComponent"
@@ -178,7 +183,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "AnimationComponent"
@@ -199,7 +205,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "RigComponent"
@@ -220,7 +227,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "AttachmentComponent"
@@ -241,7 +249,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "WeaponComponent"
@@ -262,7 +271,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "ProjectileComponent"
@@ -283,7 +293,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "MeleeComponent"
@@ -304,7 +315,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "RangedAttackComponent"
@@ -325,7 +337,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "CombatComponent"
@@ -346,7 +359,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "MovementComponent"
@@ -367,7 +381,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "MountComponent"
@@ -388,7 +403,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "VehicleComponent"
@@ -409,7 +425,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "EffectComponent"
@@ -430,7 +447,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "AudioComponent"
@@ -451,7 +469,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "StatusEffectComponent"
@@ -472,7 +491,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "HealthComponent"
@@ -493,7 +513,8 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "TargetingComponent"
@@ -518,13 +539,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "melee-attack"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/melee-attack"
@@ -541,13 +564,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "projectile-attack"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/projectile-attack"
@@ -564,13 +589,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "area-attack"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/area-attack"
@@ -587,13 +614,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "status-effect"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/status-effect"
@@ -610,13 +639,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "mount"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/mount"
@@ -633,13 +664,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "vehicle"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/vehicle"
@@ -656,13 +689,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "attachment"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/attachment"
@@ -679,13 +714,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "movement"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/movement"
@@ -702,13 +739,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "health"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/health"
@@ -725,13 +764,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "targeting"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/targeting"
@@ -748,13 +789,15 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 64
             },
             "type": {
               "const": "weapon"
             },
             "componentId": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 64
             },
             "config": {
               "$ref": "#/$defs/capabilityConfig/weapon"
@@ -801,7 +844,8 @@
         },
         "path": {
           "type": "string",
-          "pattern": "^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$))(?!.*\\u0000).+$"
+          "pattern": "^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|[\\\\/])(?:\\.|\\.\\.)(?:[\\\\/]|$))(?!.*[\\\\/]{2})(?!.*[\\\\/]$)(?!.*\\u0000).+$",
+          "maxLength": 512
         },
         "type": {
           "enum": [
