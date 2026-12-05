@@ -539,7 +539,8 @@ test("universal package preview builds a temporary in-memory registry without wr
     const previewManifest = {
       ...JSON.parse(JSON.stringify(complexPackage)),
       metadata:{...complexPackage.metadata,packageId:"memory-preview-tower",name:"Memory Preview Tower"},
-      assets:[{...complexPackage.assets[0],id:"memory-preview-tower",name:"Memory Preview Tower",previewResourceId:"tower-preview"}]
+      assets:[{...complexPackage.assets[0],id:"memory-preview-tower",name:"Memory Preview Tower",previewResourceId:"tower-preview"}],
+      relationships:complexPackage.relationships.map((relationship)=>({...relationship,parentId:"memory-preview-tower"}))
     };
     const zip = makeZip([
       ["manifest.json",Buffer.from(JSON.stringify(previewManifest))],
