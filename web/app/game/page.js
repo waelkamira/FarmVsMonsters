@@ -58,7 +58,6 @@ export default function GamePage() {
   const studioTestId = studioTestParams.get("studioTestId") || studioTestParams.get("monsterId") || "";
   const studioTestType = studioTestParams.get("studioTestType") || (studioTestParams.has("monsterId") ? "monster" : "");
   const isStudioTestArena = Boolean(studioTestId && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(studioTestId) && ["plant", "monster"].includes(studioTestType));
-  const isMonsterTestArena = isStudioTestArena && studioTestType === "monster";
   const [studioSession, setStudioSession] = useState({ checked: false, authenticated: false });
   const [stageEncounter, setStageEncounter] = useState(null);
   const [stageEncounterReady, setStageEncounterReady] = useState(false);
