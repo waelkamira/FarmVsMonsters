@@ -8,7 +8,7 @@ import {
   UNIVERSAL_COMPONENT_TYPES,
   CAPABILITY_CONFIG_FIELDS
 } from "../game/studio/universalPackageContract.mjs";
-import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
+import { ANIMATION_STATE_FIELDS, validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
 import { UNIVERSAL_COMPONENT_SCHEMAS } from "../game/studio/universalComponentRegistry.mjs";
 import {
   MONSTER_FIELDS,
@@ -49,6 +49,77 @@ function inspectSchema(node, root, location = "$", visited = new Set()) {
   }
 }
 
+function dereference(root, node) {
+  return node?.$ref ? resolvePointer(root, node.$ref) : node;
+}
+
+function assertDescriptor(schemaRoot, schemaNode, descriptor, location) {
+  const resolved = dereference(schemaRoot, schemaNode);
+  assert.ok(resolved, location + " schema is missing.");
+  switch (descriptor.type) {
+    case "string":
+      assert.equal(resolved.type, "string", location + " must be a string.");
+      if (descriptor.pattern) assert.equal(resolved.pattern, descriptor.pattern, location + " pattern drifted.");
+      if (descriptor.minLength !== undefined) assert.equal(resolved.minLength, descriptor.minLength);
+      if (descriptor.maxLength !== undefined) assert.equal(resolved.maxLength, descriptor.maxLength);
+      break;
+    case "number":
+      assert.equal(resolved.type, "number", location + " must be a number.");
+      if (descriptor.min !== undefined) assert.equal(resolved.minimum, descriptor.min, location + " minimum drifted.");
+      if (descriptor.max !== undefined) assert.equal(resolved.maximum, descriptor.max, location + " maximum drifted.");
+      break;
+    case "boolean":
+      assert.equal(resolved.type, "boolean", location + " must be a boolean.");
+      break;
+    case "enum":
+      assert.deepEqual(sorted(resolved.enum), sorted(descriptor.allowed), location + " enum drifted.");
+      break;
+    case "attachmentPoint":
+      assert.equal(resolved.type, "object");
+      assert.deepEqual(sorted(Object.keys(resolved.properties)), ["x", "y"]);
+      assert.equal(resolved.properties.x.minimum, -4096);
+      assert.equal(resolved.properties.x.maximum, 4096);
+      assert.equal(resolved.properties.y.minimum, -4096);
+      assert.equal(resolved.properties.y.maximum, 4096);
+      break;
+    case "stringList":
+      assert.equal(resolved.type, "array");
+      assert.equal(resolved.items.pattern, "^[a-z0-9]+(?:-[a-z0-9]+)*$");
+      break;
+    case "array":
+      assert.equal(resolved.type, "array");
+      if (descriptor.minItems !== undefined) assert.equal(resolved.minItems, descriptor.minItems);
+      if (descriptor.maxItems !== undefined) assert.equal(resolved.maxItems, descriptor.maxItems);
+      if (descriptor.items) assertDescriptor(schemaRoot, resolved.items, descriptor.items, location + "[]");
+      break;
+    case "object":
+      assert.equal(resolved.type, "object");
+      assert.equal(resolved.additionalProperties, false);
+      assert.deepEqual(sorted(Object.keys(resolved.properties || {})), sorted(Object.keys(descriptor.properties || {})), location + " nested fields drifted.");
+      const required = Object.entries(descriptor.properties || {}).filter(([, field]) => field.required).map(([field]) => field);
+      assert.deepEqual(sorted(resolved.required || []), sorted(required), location + " nested required fields drifted.");
+      for (const [field, nested] of Object.entries(descriptor.properties || {})) {
+        assertDescriptor(schemaRoot, resolved.properties[field], nested, location + "." + field);
+      }
+      break;
+    case "animationStates":
+      assert.equal(resolved.type, "object");
+      assert.equal(resolved.propertyNames.pattern, "^[a-z0-9]+(?:-[a-z0-9]+)*$");
+      assert.deepEqual(sorted(Object.keys(dereference(schemaRoot, resolved.additionalProperties).properties)), sorted(ANIMATION_STATE_FIELDS));
+      break;
+    case "rigParts":
+      assert.equal(resolved.type, "array");
+      assert.equal(resolved.maxItems, 64);
+      assert.deepEqual(sorted(Object.keys(dereference(schemaRoot, resolved.items).properties)), ["height", "id", "parentId", "pivot", "point", "resourceId", "type", "width"]);
+      break;
+    case "optionalSpriteSheet":
+      assert.deepEqual(sorted(Object.keys(resolved.properties)), ["columns", "frameCount", "frameHeight", "frameWidth", "fps", "loop", "rows"]);
+      break;
+    default:
+      throw new Error(location + " uses an unsupported runtime descriptor type: " + descriptor.type);
+  }
+}
+
 function assertSchemaVocabulary(schema) {
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.deepEqual(sorted(schema.$defs.asset.properties.type.enum), sorted(UNIVERSAL_ASSET_TYPES));
@@ -70,18 +141,12 @@ function assertSchemaVocabulary(schema) {
     assert.deepEqual(sorted(Object.keys(config.properties)), sorted(Object.keys(runtimeFields)), type + " config fields drifted.");
     const runtimeRequired = Object.entries(runtimeFields).filter(([, descriptor]) => descriptor.required).map(([field]) => field);
     assert.deepEqual(sorted(config.required || []), sorted(runtimeRequired), type + " required fields drifted.");
+    for (const [field, descriptor] of Object.entries(runtimeFields)) {
+      assertDescriptor(schema, config.properties[field], descriptor, type + "." + field);
+    }
   }
-  const animationStateDescriptor = UNIVERSAL_COMPONENT_SCHEMAS.AnimationComponent.fields.states.additionalProperties;
-  assert.deepEqual(sorted(Object.keys(schema.$defs.animationState.properties)), sorted(Object.keys(animationStateDescriptor.properties)));
-  assert.deepEqual(sorted(schema.$defs.animationState.required), sorted(Object.entries(animationStateDescriptor.properties).filter(([, descriptor]) => descriptor.required).map(([field]) => field)));
-  assert.deepEqual(sorted(Object.keys(schema.$defs.movementState.properties)), sorted(Object.keys(schema.$defs.animationState.properties)));
-  const rigPartDescriptor = UNIVERSAL_COMPONENT_SCHEMAS.RigComponent.fields.parts.items;
-  assert.deepEqual(sorted(Object.keys(schema.$defs.rigPart.properties)), sorted(Object.keys(rigPartDescriptor.properties)));
-  assert.deepEqual(sorted(schema.$defs.rigPart.required), sorted(Object.entries(rigPartDescriptor.properties).filter(([, descriptor]) => descriptor.required).map(([field]) => field)));
-  assert.deepEqual(sorted(schema.$defs.rigPart.properties.type.enum), sorted(rigPartDescriptor.properties.type.allowed));
-  const spriteSheetDescriptor = UNIVERSAL_COMPONENT_SCHEMAS.AnimationComponent.fields.spriteSheet;
-  assert.deepEqual(sorted(Object.keys(schema.$defs.spriteSheet.properties)), sorted(Object.keys(spriteSheetDescriptor.properties)));
-  assert.deepEqual(sorted(schema.$defs.spriteSheet.required), sorted(Object.entries(spriteSheetDescriptor.properties).filter(([, descriptor]) => descriptor.required).map(([field]) => field)));
+  assert.deepEqual(sorted(Object.keys(schema.$defs.animationState.properties)), sorted(ANIMATION_STATE_FIELDS));
+  assert.deepEqual(sorted(Object.keys(schema.$defs.movementState.properties)), sorted(ANIMATION_STATE_FIELDS));
 
   const capabilityVariants = schema.$defs.capability.oneOf;
   const capabilityTypes = capabilityVariants.map((variant) => variant.properties.type.const);
