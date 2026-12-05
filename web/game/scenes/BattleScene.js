@@ -662,6 +662,20 @@ export default class BattleScene extends Scene {
         this.stageMonsterEntries = [{ id: requestedMonster.id, wave: 1, count: 1, enabled: true }];
       } else {
         this.studioMonsterTestId = "";
+        this.studioTestId = "";
+        this.studioTestType = "";
+      }
+    }
+    if (this.studioTestType === "plant") {
+      const requestedPlant = this.studioPlants.find((plant) => plant.id === this.studioTestId && plant.testOnly && this.textures.exists(plant.textureKey));
+      if (requestedPlant) {
+        const runtimeType = requestedPlant.runtimeType || canonicalPlantId(requestedPlant.id);
+        this.studioTestPlantRecord = requestedPlant;
+        this.stagePlantEntries = [{ id: runtimeType, wave: 1, count: 1, enabled: true, unlocked: true }];
+        this.stageMonsterEntries = [];
+      } else {
+        this.studioTestId = "";
+        this.studioTestType = "";
       }
     }
     this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map((entry) => Math.max(1, Number(entry.wave) || 1)));
