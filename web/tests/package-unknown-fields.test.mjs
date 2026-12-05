@@ -73,7 +73,7 @@ test("component schema unknown fields are returned as structured UNKNOWN_FIELD e
   const report = validateUniversalPackage(candidate, ["preview.png"]);
   assert.equal(report.valid, false);
   assert.ok(report.correctable_errors.some((message) => /unknown config field.*invisiblePower/.test(message)));
-  assert.ok(report.errors.some((error) => error.code === "UNKNOWN_FIELD" && error.category === "correctable_errors"));
+  assert.ok(report.errors.some((error) => error.code === "UNKNOWN_FIELD" && error.category === "correctable_errors" && error.path === "components[visual].config.invisiblePower"));
 });
 
 test("universal stage package reports unknown fields with a stable code and path", () => {
