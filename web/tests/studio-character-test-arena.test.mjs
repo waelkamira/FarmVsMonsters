@@ -24,8 +24,8 @@ test("plant test mode previews the five standard events using the actual BattleS
   const battle = await read("../game/scenes/BattleScene.js");
   assert.match(battle, /createStudioTestPlant\(\)/);
   assert.match(battle, /handleStudioPlantTestCommand\(command\)/);
-  assert.match(battle, /playStudioAnimationState\(plant\.view, plant\.studioPlant, "plant", "idle"/);
-  assert.match(battle, /playStudioAnimationState\(plant\.view, plant\.studioPlant, "plant", "attack"/);
+  assert.match(battle, /playStudioTestPlantState\(plant, "idle"\)/);
+  assert.match(battle, /playStudioTestPlantState\(plant, "attack"\)/);
   assert.match(battle, /applyPlantHitStop\(plant\)/);
   assert.match(battle, /destroyPlant\(plant\)/);
   for (const event of ["spawn", "idle", "attack", "hit", "death"]) {
