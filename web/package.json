@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "npm run preview:bundle && next dev",
     "build": "npm run preview:bundle && next build",
     "start": "next start",
     "lint": "eslint .",
