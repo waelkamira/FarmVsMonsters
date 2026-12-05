@@ -50,8 +50,9 @@ async function readPackageFolderEntries(inputPath) {
       const info = await lstat(absoluteEntry);
       if (info.isSymbolicLink()) throw new TypeError("Symbolic links are not allowed in package folders: " + entry.name);
       const relative = path.relative(root, absoluteEntry).split(path.sep).join("/");
+      const normalizedRaw = relative.replace(/\\/g, "/");
       const clean = normalizeEntryPath(relative);
-      if (isMetadataPath(clean)) continue;
+      if (isMetadataPath(normalizedRaw) || isMetadataPath(clean)) continue;
       if (info.isDirectory()) {
         await visit(absoluteEntry);
         continue;
@@ -109,9 +110,9 @@ function parsePackageManifest(files) {
   return extracted;
 }
 
-function validatePlant(extracted, inputPath, isZip) {
+function validatePlant(extracted, inputPath, isZip, zipBytes) {
   const result = baseResult(inputPath, "plant");
-  const packageFiles = isZip ? extractPlantPackageZip(inputPath) : extractPlantPackageFiles(extracted.files);
+  const packageFiles = isZip ? extractPlantPackageZip(zipBytes) : extractPlantPackageFiles(extracted.files);
   const packageId = String(packageFiles.definition?.id || packageFiles.manifest?.assetId || "").trim().toLowerCase();
   const projectileId = packageId + "-orb-projectile";
   const packageProjectile = packageFiles.projectileBytes ? {
@@ -132,9 +133,9 @@ function validatePlant(extracted, inputPath, isZip) {
   return result;
 }
 
-function validateMonster(extracted, inputPath, isZip) {
+function validateMonster(extracted, inputPath, isZip, zipBytes) {
   const result = baseResult(inputPath, "monster");
-  const packageFiles = isZip ? extractCutoutPackageZip(inputPath) : extractCutoutPackageFiles(extracted.files);
+  const packageFiles = isZip ? extractCutoutPackageZip(zipBytes) : extractCutoutPackageFiles(extracted.files);
   const asset = validateCutoutCharacterPackage(packageFiles);
   result.valid = true;
   result.packageId = asset.id;
@@ -191,8 +192,8 @@ async function run(inputPath) {
 
   if (manifest.packageFormat === "fvm-universal-stage-package") return validateStage(extracted, inputPath);
   if (manifest.packageFormat === "fvm-universal-package") return validateUniversal(extracted, inputPath);
-  if (manifest.assetType === "plant") return validatePlant({ ...extracted, files: extracted.files }, absolute, isZip);
-  if (manifest.assetType === "monster") return validateMonster({ ...extracted, files: extracted.files }, absolute, isZip);
+  if (manifest.assetType === "plant") return validatePlant(extracted, inputPath, isZip, zipBytes);
+  if (manifest.assetType === "monster") return validateMonster(extracted, inputPath, isZip, zipBytes);
   throw new TypeError("Unsupported package format or legacy assetType.");
 }
 
