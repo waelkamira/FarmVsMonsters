@@ -20,3 +20,21 @@
 .fx-universal-component-card input{width:100%;box-sizing:border-box;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a;color:#eaf1e7;padding:8px}
 .fx-universal-component-card textarea,.fx-universal-component-card select{width:100%;box-sizing:border-box;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a;color:#eaf1e7;padding:8px}
 .fx-universal-component-card fieldset{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid #ffffff1f;border-radius:8px;padding:8px}
+
+.fx-studio-content-test{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid #8fc18b55;border-radius:16px;background:linear-gradient(145deg,#10251a,#0c1711);color:#e7f2e5}
+.fx-studio-content-test-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fx-studio-content-test-heading h3{margin:4px 0 0;font-size:17px}
+.fx-studio-content-test-heading small{color:#9fc4a2;font-size:10px;letter-spacing:.08em}
+.fx-studio-content-test button{padding:9px 13px;border:1px solid #8fc18b66;border-radius:9px;background:#23472d;color:#eef8e9;font-weight:700;cursor:pointer}
+.fx-studio-content-test button:disabled{opacity:.45;cursor:not-allowed}
+.fx-studio-content-test-frame{overflow:hidden;border:1px solid #8fc18b55;border-radius:12px;background:#09120d;aspect-ratio:16/9;min-height:220px}
+.fx-studio-content-test-frame iframe{display:block;width:100%;height:100%;min-height:220px;border:0}
+.fx-studio-content-test-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fx-studio-content-test-status{margin:0;color:#b8d6b7;font-size:12px}
+.fx-studio-content-test-log{display:grid;gap:8px;padding:10px;border:1px solid #ffffff1b;border-radius:10px;background:#ffffff06}
+.fx-studio-content-test-log>div{display:flex;justify-content:space-between;gap:10px;font-size:12px}
+.fx-studio-content-test-log>div span,.fx-studio-content-test-log>p{color:#9fb6a0}
+.fx-studio-content-test-log ol{display:grid;gap:4px;margin:0;padding-inline-start:22px;max-height:180px;overflow:auto}
+.fx-studio-content-test-log li{display:flex;justify-content:space-between;gap:10px;font-size:11px}
+.fx-studio-content-test-log li span{color:#9fb6a0}
+@media(max-width:600px){.fx-studio-content-test-frame{min-height:180px}.fx-studio-content-test-frame iframe{min-height:180px}}
