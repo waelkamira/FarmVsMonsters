@@ -161,7 +161,20 @@ function command(commandName) {
   const scene = activeGame?.scene?.getScene?.("BattleScene");
   if (!scene?.scene?.isActive?.()) return false;
   if (scene.studioTestType === "plant") return scene.handleStudioPlantTestCommand?.(commandName) === true;
-  if (scene.studioTestType === "monster") return scene.handleMonsterTestCommand?.(commandName) === true;
+  if (scene.studioTestType === "monster" && typeof scene.handleMonsterTestCommand === "function") {
+    scene.handleMonsterTestCommand({
+      source: window.parent,
+      origin: window.location.origin,
+      data: {
+        type: "farm-studio-test-command",
+        entityType: "monster",
+        assetId: scene.studioTestId,
+        sessionId: scene.studioTestSessionId,
+        command: commandName
+      }
+    });
+    return true;
+  }
   return false;
 }
 
