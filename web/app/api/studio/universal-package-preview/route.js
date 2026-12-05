@@ -97,8 +97,8 @@ export async function POST(request) {
     });
     const capabilities = resolveUniversalCapabilities(memoryAsset);
     const runtimeBytes = workflow.writes.reduce((total, write) => total + write.bytes.length, 0);
-    if (includeRuntime && runtimeBytes > 20 * 1024 * 1024) {
-      return json({ error: "Runtime preview resources exceed the 20 MB standalone limit.", code: "PREVIEW_RUNTIME_TOO_LARGE" }, 413);
+    if (includeRuntime && runtimeBytes > 3 * 1024 * 1024) {
+      return json({ error: "Runtime preview resources exceed the 3 MB standalone response limit.", code: "PREVIEW_RUNTIME_TOO_LARGE" }, 413);
     }
     const resources = workflow.writes.map((write) => ({
       id: write.resource.id,
