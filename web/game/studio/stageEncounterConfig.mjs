@@ -2,12 +2,15 @@ const STAGE_ID_PATTERN = /^(?:[1-9]|[1-9][0-9]|100)$/;
 const ASSET_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BACKGROUND_PATH_PATTERN = /^\/assets\/backgrounds\/[a-z0-9._-]+\.(?:png|jpe?g|webp|svg)$/i;
 
-const STAGE_FIELDS = new Set(["monsters", "plants", "background", "published", "monstersConfigured", "plantsConfigured"]);
-const MONSTER_FIELDS = new Set([
+export const STAGE_FIELDS = Object.freeze(["monsters", "plants", "background", "published", "monstersConfigured", "plantsConfigured"]);
+export const MONSTER_FIELDS = Object.freeze([
   "key", "id", "count", "wave", "spawnIntervalMs", "firstSpawnDelayMs", "hpMultiplier",
   "speedMultiplier", "damageMultiplier", "attackIntervalMultiplier", "enabled"
 ]);
-const PLANT_FIELDS = new Set(["id", "count", "visible", "enabled", "unlocked"]);
+export const PLANT_FIELDS = Object.freeze(["id", "count", "visible", "enabled", "unlocked"]);
+const STAGE_FIELD_SET = new Set(STAGE_FIELDS);
+const MONSTER_FIELD_SET = new Set(MONSTER_FIELDS);
+const PLANT_FIELD_SET = new Set(PLANT_FIELDS);
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const integerInRange = (value, min, max) =>
@@ -50,7 +53,7 @@ function validateStageEncounterConfig(value) {
   for (const [stageId, stage] of Object.entries(value.stages)) {
     if (!STAGE_ID_PATTERN.test(stageId)) throw new TypeError("Stage IDs must be integers from 1 through 100.");
     if (!isObject(stage)) throw new TypeError("Stage " + stageId + " must be an object.");
-    assertKnownFields(stage, STAGE_FIELDS, "Stage " + stageId);
+    assertKnownFields(stage, STAGE_FIELD_SET, "Stage " + stageId);
     if (!Array.isArray(stage.monsters) || !Array.isArray(stage.plants)) {
       throw new TypeError("Stage " + stageId + " must contain monster and plant arrays.");
     }
@@ -67,7 +70,7 @@ function validateStageEncounterConfig(value) {
       const item = stage.monsters[index];
       const label = "Stage " + stageId + " monster " + index;
       if (!isObject(item)) throw new TypeError(label + " must be an object.");
-      assertKnownFields(item, MONSTER_FIELDS, label);
+      assertKnownFields(item, MONSTER_FIELD_SET, label);
       if (typeof item.id !== "string" || !ASSET_ID_PATTERN.test(item.id.trim().toLowerCase())) {
         throw new TypeError(label + " has an invalid id.");
       }
@@ -95,7 +98,7 @@ function validateStageEncounterConfig(value) {
       const item = stage.plants[index];
       const label = "Stage " + stageId + " plant " + index;
       if (!isObject(item)) throw new TypeError(label + " must be an object.");
-      assertKnownFields(item, PLANT_FIELDS, label);
+      assertKnownFields(item, PLANT_FIELD_SET, label);
       if (typeof item.id !== "string" || !ASSET_ID_PATTERN.test(item.id.trim().toLowerCase())) {
         throw new TypeError(label + " has an invalid id.");
       }
