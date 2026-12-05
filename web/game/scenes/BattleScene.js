@@ -783,6 +783,37 @@ export default class BattleScene extends Scene {
     this.farmerPlanting = false;
     this.storySequenceActive = false;
     this.gameOver = false;
+    if (this.studioTestType === "plant" && this.studioTestPlantRecord) {
+      const studioPlant = this.studioTestPlantRecord;
+      const type = studioPlant.runtimeType || canonicalPlantId(studioPlant.id);
+      const col = 2, row = 2;
+      const point = this.plantingCellCenter(col, row);
+      const view = this.drawCatalogPlant(type, point.x, point.y, row);
+      if (view?.active) {
+        const hp = Math.max(1, Number(studioPlant.combat?.hp) || 150);
+        const testPlant = {
+          ...studioPlant, type, col, row, x: point.x, y: point.y,
+          cooldown: 0, productionTimer: undefined, productionCount: 0,
+          studioPlant, alive: true, hp, maxHp: hp, view
+        };
+        this.plants.push(testPlant);
+        this.studioTestPlant = testPlant;
+        this.startEntityEffects(testPlant, this.effectIdsForPlantType(type), view, 1);
+        this.postStudioTestEvent("spawn", { source: "initial-spawn", entityType: "plant" });
+        if (typeof window !== "undefined" && window.parent !== window) {
+          window.parent.postMessage({
+            type: "farm-studio-test-entity-ready",
+            assetId: this.studioTestId,
+            assetType: "plant",
+            sessionId: this.studioTestSessionId
+          }, window.location.origin);
+        }
+      } else {
+        this.studioTestId = "";
+        this.studioTestType = "";
+        this.studioTestPlant = null;
+      }
+    }
     const legacySoundSetting = this.registry.get("soundEnabled");
     const defaultSoundSetting = legacySoundSetting === undefined ? true : legacySoundSetting;
     if (this.registry.get("projectileSoundEnabled") === undefined) {
