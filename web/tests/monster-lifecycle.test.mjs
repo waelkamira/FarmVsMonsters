@@ -311,7 +311,10 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /fxProfile: monster\?\.studioMonster\?\.fxProfile \|\| null/);
   assert.match(battle, /isSingleImageMonsterJumpEnabled\(singleImageProfile\)/);
   assert.doesNotMatch(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
-    assert.match(battle, /event\.source\s*!==\s*window\.parent\s*\|\|\s*event\.origin\s*!==\s*window\.location\.origin\s*\|\|\s*event\.data\?\.type\s*!==\s*"farm-monster-test-command"\s*\|\|\s*event\.data\?\.assetId\s*!==\s*this\.studioMonsterTestId/);
+    assert.match(battle, /const genericCommand = event\.data\?\.type === "farm-studio-test-command" && event\.data\?\.entityType === "monster"/);
+    assert.match(battle, /const legacyCommand = event\.data\?\.type === "farm-monster-test-command"/);
+    assert.match(battle, /event\.source !== window\.parent \|\| event\.origin !== window\.location\.origin/);
+    assert.match(battle, /event\.data\?\.assetId !== this\.studioMonsterTestId \|\| event\.data\?\.sessionId !== this\.studioMonsterTestSessionId/);
 });
 
 test("arena readiness is built from server-recorded scenario observations, never client result booleans", async () => {
