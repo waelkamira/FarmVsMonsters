@@ -19,6 +19,7 @@ export default function UniversalPackageImportPage() {
   const [resolutions, setResolutions] = useState({});
   const [conflictFingerprint, setConflictFingerprint] = useState("");
   const [previewData, setPreviewData] = useState(null);
+  const [previewError, setPreviewError] = useState(null);
   const previewRegistryRef = useRef(new Map());
 
   async function previewPackage() {
@@ -32,6 +33,7 @@ export default function UniversalPackageImportPage() {
     setResolutions({});
     setConflictFingerprint("");
     setPreviewData(null);
+    setPreviewError(null);
     previewRegistryRef.current.clear();
     setMessage("Validating package and building a temporary in-memory preview...");
     try {
@@ -43,14 +45,29 @@ export default function UniversalPackageImportPage() {
         body: form
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Universal package preview failed.");
+      if (!response.ok) {
+        setPreviewError({
+          code: data.code || "UNIVERSAL_PREVIEW_FAILED",
+          message: data.error || "Universal package preview failed.",
+          validation: data.validation || null,
+          conflicts: Array.isArray(data.conflicts) ? data.conflicts : []
+        });
+        throw new Error(data.error || "Universal package preview failed.");
+      }
       const asset = data.temporaryRegistry?.assets?.[0];
       if (!asset || !data.preview?.dataUrl) throw new Error("Preview response did not contain a usable temporary asset.");
       const resources = new Map((data.resources || []).map((resource) => [resource.id, resource]));
       previewRegistryRef.current.set(asset.id, { asset, resources });
       setPreviewData(data);
+      setPreviewError(null);
       setMessage(data.message || "Temporary preview ready. Nothing was imported.");
     } catch (error) {
+      setPreviewError((current) => current || {
+        code: "PREVIEW_REQUEST_FAILED",
+        message: error.message || "Universal package preview failed.",
+        validation: null,
+        conflicts: []
+      });
       setMessage(error.message || "Universal package preview failed.");
     } finally {
       setBusy(false);
@@ -73,6 +90,7 @@ export default function UniversalPackageImportPage() {
       : "Validating manifest, resources, components, and capabilities...");
     setResult(null);
     setPreviewData(null);
+    setPreviewError(null);
     previewRegistryRef.current.clear();
 
     try {
@@ -133,6 +151,7 @@ export default function UniversalPackageImportPage() {
     setFile(nextFile);
     setResult(null);
     setPreviewData(null);
+    setPreviewError(null);
     previewRegistryRef.current.clear();
     setConflicts([]);
     setResolutions({});
@@ -176,6 +195,29 @@ export default function UniversalPackageImportPage() {
       </form>
 
       {message && <p role="status" aria-live="polite">{message}</p>}
+
+      {previewError && <section role="alert" aria-labelledby="preview-error-heading" style={{ marginTop:16, border:"1px solid #d97777aa", borderRadius:12, padding:16, background:"#321d1d" }}>
+        <h2 id="preview-error-heading">Preview could not be created</h2>
+        <p>{previewError.message}</p>
+        <p><strong>Error code:</strong> {previewError.code}</p>
+        {previewError.validation?.errors?.length > 0 && <>
+          <h3>Validation errors</h3>
+          <ul>{previewError.validation.errors.map((item, index) => <li key={`${item.code || "error"}-${item.path || "package"}-${index}`}>
+            <strong>{item.code || "VALIDATION_ERROR"}</strong>{item.path ? ` · ${item.path}` : ""} — {item.message || "No additional details."}
+          </li>)}</ul>
+        </>}
+        {["missing_resources","unsupported_formats","unsupported_capabilities","incompatible_versions","security_violations","correctable_errors"].map((category) => {
+          const entries = previewError.validation?.[category];
+          return Array.isArray(entries) && entries.length > 0 ? <div key={category}>
+            <h3>{category.replaceAll("_"," ")}</h3>
+            <ul>{entries.map((entry,index) => <li key={`${category}-${index}`}>{typeof entry === "string" ? entry : JSON.stringify(entry)}</li>)}</ul>
+          </div> : null;
+        })}
+        {previewError.conflicts.length > 0 && <>
+          <h3>Package conflicts</h3>
+          <ul>{previewError.conflicts.map((item,index) => <li key={`${item.field || "conflict"}-${index}`}><strong>{item.field || "Unknown field"}</strong> — {item.reason || "Needs review"}</li>)}</ul>
+        </>}
+      </section>}
 
       {previewData && <section aria-labelledby="temporary-preview-heading" style={{ marginTop:20, border:"1px solid #78c99588", borderRadius:14, padding:16, background:"#10271c" }} data-preview-storage="memory-only">
         <h2 id="temporary-preview-heading">Temporary package preview — not imported</h2>
