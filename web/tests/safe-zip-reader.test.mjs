@@ -103,11 +103,14 @@ test("shared ZIP reader rejects duplicate original and normalized paths", () => 
 test("shared ZIP reader verifies CRC and local/central metadata consistency", () => {
   const valid = makeZip([["data.txt", Buffer.from("verified")]]);
   assert.equal(readSafeZipEntries(valid).get("data.txt").toString(), "verified");
-  const corrupted = Buffer.from(valid);
-  const localNameLength = corrupted.readUInt16LE(26);
-  const dataOffset = 30 + localNameLength;
-  corrupted[dataOffset] ^= 0x01;
-  assert.throws(() => readSafeZipEntries(corrupted), /CRC/);
+  const corruptedCrc = Buffer.from(valid);
+  const centralOffset = corruptedCrc.readUInt32LE(corruptedCrc.length - 6);
+  corruptedCrc.writeUInt32LE(corruptedCrc.readUInt32LE(centralOffset + 16) ^ 0x01, centralOffset + 16);
+  assert.throws(() => readSafeZipEntries(corruptedCrc), /CRC/);
+
+  const mismatchedLocalHeader = Buffer.from(valid);
+  mismatchedLocalHeader[6] ^= 0x01;
+  assert.throws(() => readSafeZipEntries(mismatchedLocalHeader), /metadata do not match/);
 });
 
 test("the committed M003 archive still extracts through the shared reader", async () => {
