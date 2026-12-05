@@ -3,7 +3,7 @@ import { createCutoutRigDefinition } from "./cutoutPackageImporter.mjs";
 
 export function getCutoutAnimationFingerprint(profile, animationId) {
   const definition = createCutoutRigDefinition(profile?.rig, animationId, { locomotion: profile?.locomotion || {} });
-  return createHash("sha256").update(JSON.stringify({ definition, sourceImage: profile?.sourceImage || null })).digest("hex");
+  return createHash("sha256").update(JSON.stringify({ sourceAnimation: profile?.rig?.animations?.[animationId] || null, definition, sourceImage: profile?.sourceImage || null })).digest("hex");
 }
 
 export function mergeCutoutAnimationReviewState(previousProfile, incomingProfile, {
