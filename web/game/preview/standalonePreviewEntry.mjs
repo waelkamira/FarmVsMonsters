@@ -2,8 +2,8 @@ import Phaser from "phaser";
 import BattleScene from "../scenes/BattleScene.js";
 import PauseScene from "../scenes/PauseScene.js";
 
-const MAX_RESOURCE_BYTES = 8 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+const MAX_RESOURCE_BYTES = 3 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
 let activeGame = null;
 let restoreXhrOpen = null;
 let objectUrls = [];
@@ -12,7 +12,7 @@ function dataUrlToBlob(dataUrl) {
   const match = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([a-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
   if (!match) throw new Error("Standalone preview resource is not a supported base64 data URL.");
   const binary = atob(match[2]);
-  if (binary.length > MAX_RESOURCE_BYTES) throw new Error("A standalone preview resource exceeds 8 MB.");
+  if (binary.length > MAX_RESOURCE_BYTES) throw new Error("A standalone preview resource exceeds 3 MB.");
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return new Blob([bytes], { type: match[1] });
@@ -65,7 +65,7 @@ function preparePreview(payload) {
     }
     const blob = dataUrlToBlob(resource.dataUrl);
     totalBytes += blob.size;
-    if (totalBytes > MAX_TOTAL_BYTES) throw new Error("Standalone preview resources exceed the 20 MB total limit.");
+    if (totalBytes > MAX_TOTAL_BYTES) throw new Error("Standalone preview resources exceed the 3 MB total limit.");
     const blobUrl = createObjectUrl(blob);
     const routePath = "/api/studio/assets?preview=standalone&resource=" + encodeURIComponent(resource.id);
     urlMap.set(routePath, blobUrl);
