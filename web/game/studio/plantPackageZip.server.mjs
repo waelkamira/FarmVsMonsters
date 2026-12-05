@@ -71,7 +71,7 @@ export function validatePlantPackagePng(bytes, name, width, height) {
 }
 
 export function extractPlantPackageZip(input) {
-  const output = readSafeZipEntries(input, { maxEntries: 16, rootMode: "single" });
+  const output = readSafeZipEntries(input, { maxEntries: 16, rootMode: "single", allowedFiles: new Set([...REQUIRED, ...OPTIONAL]) });
   if ([...REQUIRED].some((name) => !output.has(name))) throw new TypeError("الحزمة يجب أن تحتوي manifest.json وpreview.png وplant-def.json.");
   for (const name of output.keys()) {
     if (!REQUIRED.has(name) && !OPTIONAL.has(name)) throw new TypeError("ملف غير متوقع داخل الحزمة: " + name);
