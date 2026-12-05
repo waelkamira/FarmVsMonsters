@@ -1849,9 +1849,21 @@ export default class BattleScene extends Scene {
       return played;
     }
     if (command === "attack") {
-      const played = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true });
+      const pvzRig = plant.view.getData?.("studioPvzRig");
+      const pvzAttack = plant.studioPlant.pvzRigProfile?.animations?.attack;
+      const skeletalRig = plant.view.getData?.("studioSkeletalRig");
+      let played = false;
+      if (pvzRig && pvzAttack) {
+        pvzRig.setDefinition(pvzAttack);
+        pvzRig.play(1);
+        played = true;
+      } else if (skeletalRig?.profile?.clips?.some((clip) => clip.id === "attack")) {
+        played = this.playStudioSkeletalRig(skeletalRig, "attack");
+      } else {
+        played = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true });
+      }
       if (played) this.recordStudioTestEvent("attack", "plant", { played });
-      return played;
+      return Boolean(played);
     }
     if (command === "hit") {
       this.applyPlantHitStop(plant);
