@@ -121,7 +121,7 @@ npm run package:validate -- ./path/to/package-folder --json
 
 The command uses the same package extractors and validators as Studio for universal packages, universal stage packages, legacy plant packages, and cutout monster packages. It validates bundled resources and decodes PNG previews, but it does not write to the registry, publish assets, execute uploaded scripts, or mutate the package.
 
-Exit codes are stable: `0` means valid, `1` means the package is invalid or could not be read, and `2` means invalid command usage. With `--json`, stdout contains one deterministic JSON report with `valid`, `packageType`, `input`, `packageId`, `assetIds`, `warnings`, and structured `errors`. Folder inputs reject symbolic links and enforce the same 20 MB total, 8 MB per-file, and 64-entry safety limits as ZIP inputs.
+Exit codes are stable: `0` means valid, `1` means the package is invalid or could not be read, and `2` means invalid command usage. With `--json`, stdout contains one deterministic JSON report with `valid`, `packageType`, `input`, `packageId`, `assetIds`, `warnings`, and structured `errors`. Folder inputs reject symbolic links and enforce a 20 MB total size, an 8 MB per-file size, and the same package-specific entry limits as ZIP inputs (16 plant, 32 cutout monster, 64 universal/stage).
 
 ## Runtime capability status
 
