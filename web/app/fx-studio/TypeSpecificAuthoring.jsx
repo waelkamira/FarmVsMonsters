@@ -8,6 +8,7 @@ import "../studio/assets/[id]/animation-states.css";
 import "../studio/single-image/single-image.css";
 import { MONSTER_STATUS_EFFECT_DEFINITIONS, createMonsterStatusEffectProfile } from "../../game/studio/monsterStatusEffects.mjs";
 import { getMonsterAnimationAvailability } from "../../game/studio/authoringProfiles.mjs";
+import CutoutAnimationReview from "./CutoutAnimationReview.jsx";
 import { getUniversalAuthoringSchema } from "../../game/studio/universalComponentRegistry.mjs";
 import "./unified-authoring.css";
 
@@ -240,7 +241,7 @@ function PlantAuthoring({ asset, assets, onSaved, readOnly }) {
   </>;
 }
 
-function AnimationAvailability({ asset }) {
+function AnimationAvailability({ asset, onSaved, readOnly }) {
   const cutout = asset.cutoutRigProfile;
   const singleImage = asset.singleImageProfile?.mode === "single-image";
   const availability = getMonsterAnimationAvailability(asset);
@@ -257,6 +258,7 @@ function AnimationAvailability({ asset }) {
     </ul> : <ul>{availability.some((state) => state.status !== "missing")
       ? availability.filter((state) => state.status !== "missing").map((state) => <li key={state.id}>{state.id}: {state.status === "available" ? "متاحة" : "تحتاج للمراجعة"}</li>)
       : <li>لا توجد حالات حركة مرفوعة لهذا الأصل.</li>}</ul>}
+    <CutoutAnimationReview asset={asset} onSaved={onSaved} readOnly={readOnly} />
     {asset.rigProfile && <div><p>مقاطع الـSkeletal Rig المؤلفة (منفصلة عن Sprite Sheets وCutout Rig):</p>
       <ul>{(asset.rigProfile.clips || []).length
         ? asset.rigProfile.clips.map((clip) => <li key={clip.id}>{clip.id} · {clip.durationMs}ms · {clip.fps} FPS</li>)
@@ -286,7 +288,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly })
   }, [asset.animationStates, asset.stateAnimations, asset.cutoutRigProfile]);
 
   return <>
-    <AnimationAvailability asset={asset} />
+    <AnimationAvailability asset={asset} onSaved={onSaved} readOnly={readOnly} />
     {!asset.cutoutRigProfile && asset.singleImageProfile?.mode !== "single-image" && <CharacterAnimationStates asset={asset} onSaved={onSaved} readOnly={readOnly || asset.status === "archived"} />}
     <SavedProfileForm asset={asset} profileType="monsterCombat" profile={combat} onSaved={onSaved} readOnly={readOnly}>
       <h3>قيم قتال الوحش</h3>
