@@ -1251,34 +1251,32 @@ export default class BattleScene extends Scene {
           .slice(0, MAX_SEED_PACKETS);
       }
     } else {
-      const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
-            const stageAllowedTypes = this.stagePlantRosterConfigured
-              ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
-              : null;
-            const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
-              stageAllowedTypes
-                ? stageAllowedTypes.has(type)
-                : this.isStudioPlaytest || unlocked.has(type)
-            ));
-            const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
-            const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
-            const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
-            const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
-            if (this.stagePlantRosterConfigured) {
-              // A Studio stage roster is the source of truth for playtest availability,
-              // not campaign unlock progress or the built-in starter loadout.
-              const requestedLoadout = savedPlantTypes || [...availableTypes];
-              selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
-            } else {
-              // Apply the campaign six-packet limit and starter ordering as usual.
-              const testingTypes = (this.studioPlants || [])
-                .filter((plant) => plant.testOnly)
-                .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
-                .filter((type) => availableTypes.has(type));
-              const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
-                .filter((type) => availableTypes.has(type));
-              selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
-            }
+      try {
+        const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
+        const stageAllowedTypes = this.stagePlantRosterConfigured
+          ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
+          : null;
+        const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
+          stageAllowedTypes
+            ? stageAllowedTypes.has(type)
+            : unlocked.has(type)
+        ));
+        const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
+        const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
+        const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
+        const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
+        if (this.stagePlantRosterConfigured) {
+          const requestedLoadout = savedPlantTypes || [...availableTypes];
+          selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
+        } else {
+          const preferredLoadout = savedPlantTypes || [];
+          selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
+        }
+      } catch {
+        selectedTypes = this.stagePlantRosterConfigured
+          ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)).slice(0, MAX_SEED_PACKETS)
+          : [];
+      }
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
