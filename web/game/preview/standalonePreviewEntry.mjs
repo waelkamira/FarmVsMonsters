@@ -4,13 +4,14 @@ import PauseScene from "../scenes/PauseScene.js";
 
 const MAX_RESOURCE_BYTES = 3 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
+const ALLOWED_RUNTIME_MIME_TYPES = new Set(["image/png","image/jpeg","image/webp","image/gif","audio/mpeg","audio/wav","audio/ogg","audio/mp4","application/json"]);
 let activeGame = null;
 let restoreXhrOpen = null;
 let objectUrls = [];
 
 function dataUrlToBlob(dataUrl) {
   const match = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([a-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
-  if (!match) throw new Error("Standalone preview resource is not a supported base64 data URL.");
+  if (!match || !ALLOWED_RUNTIME_MIME_TYPES.has(match[1].toLowerCase())) throw new Error("Standalone preview resource MIME type is not allowed.");
   const binary = atob(match[2]);
   if (binary.length > MAX_RESOURCE_BYTES) throw new Error("A standalone preview resource exceeds 3 MB.");
   const bytes = new Uint8Array(binary.length);
@@ -46,57 +47,63 @@ function replaceResourcePaths(value, replacements) {
 }
 
 function preparePreview(payload) {
-  if (!payload || payload.version !== 1 || !payload.asset || !["plant", "monster"].includes(payload.asset.type)) {
-    throw new Error("Standalone preview requires a version 1 plant or monster asset.");
-  }
-  if (!Array.isArray(payload.runtimeResources) || payload.runtimeResources.length === 0) {
-    throw new Error("Standalone preview requires the package resource bytes.");
-  }
-
-  let totalBytes = 0;
-  const urlMap = new Map();
-  const replacements = new Map();
-  const resourcePaths = {};
-  const resourcesById = new Map();
-
-  for (const resource of payload.runtimeResources) {
-    if (!resource || typeof resource.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(resource.id)) {
-      throw new Error("Standalone preview contains an invalid resource ID.");
+  const firstOwnedUrl = objectUrls.length;
+  try {
+    if (!payload || payload.version !== 1 || !payload.asset || !["plant", "monster"].includes(payload.asset.type)) {
+      throw new Error("Standalone preview requires a version 1 plant or monster asset.");
     }
-    const blob = dataUrlToBlob(resource.dataUrl);
-    totalBytes += blob.size;
-    if (totalBytes > MAX_TOTAL_BYTES) throw new Error("Standalone preview resources exceed the 3 MB total limit.");
-    const blobUrl = createObjectUrl(blob);
-    const routePath = "/api/studio/assets?preview=standalone&resource=" + encodeURIComponent(resource.id);
-    urlMap.set(routePath, blobUrl);
-    replacements.set("memory://" + resource.id, routePath);
-    if (resource.path) replacements.set(resource.path, routePath);
-    resourcePaths[resource.id] = routePath;
-    resourcesById.set(resource.id, { ...resource, routePath });
+    if (!Array.isArray(payload.runtimeResources) || payload.runtimeResources.length === 0) {
+      throw new Error("Standalone preview requires the package resource bytes.");
+    }
+
+    let totalBytes = 0;
+    const urlMap = new Map();
+    const replacements = new Map();
+    const resourcePaths = {};
+    const resourcesById = new Map();
+
+    for (const resource of payload.runtimeResources) {
+      if (!resource || typeof resource.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(resource.id) || resourcesById.has(resource.id)) {
+        throw new Error("Standalone preview contains an invalid or duplicate resource ID.");
+      }
+      const blob = dataUrlToBlob(resource.dataUrl);
+      totalBytes += blob.size;
+      if (totalBytes > MAX_TOTAL_BYTES) throw new Error("Standalone preview resources exceed the 3 MB total limit.");
+      const blobUrl = createObjectUrl(blob);
+      const routePath = "/api/studio/assets?preview=standalone&resource=" + encodeURIComponent(resource.id);
+      urlMap.set(routePath, blobUrl);
+      replacements.set("memory://" + resource.id, routePath);
+      if (resource.path) replacements.set(resource.path, routePath);
+      resourcePaths[resource.id] = routePath;
+      resourcesById.set(resource.id, { ...resource, routePath });
+    }
+
+    const asset = replaceResourcePaths(payload.asset, replacements);
+    if (Array.isArray(payload.asset.universalPackage?.manifest?.resources)) {
+      asset.universalPackage.manifest.resources = payload.asset.universalPackage.manifest.resources;
+    }
+    const primaryId = asset.universalPackage?.manifest?.assets?.[0]?.previewResourceId;
+    const primary = resourcesById.get(primaryId) || [...resourcesById.values()].find((resource) => /^image\\//i.test(resource.dataUrl?.slice(5, resource.dataUrl.indexOf(";")) || ""));
+    if (!primary) throw new Error("Standalone preview package has no primary image resource.");
+    asset.path = primary.routePath;
+    asset.previewUrl = primary.routePath;
+    asset.universalPackage = {
+      ...asset.universalPackage,
+      resourcePaths
+    };
+
+    const plantCatalog = { plants: payload.asset.type === "plant" ? [asset] : [] };
+    const monsterCatalog = { monsters: payload.asset.type === "monster" ? [asset] : [] };
+    const stageConfig = { localPlaytest: true, stages: {} };
+    urlMap.set("/api/studio/assets?catalog=testing", createObjectUrl(new Blob([JSON.stringify(plantCatalog)], { type: "application/json" })));
+    urlMap.set("/api/studio/assets?catalog=testing-monsters", createObjectUrl(new Blob([JSON.stringify(monsterCatalog)], { type: "application/json" })));
+    urlMap.set("/api/studio/stage-encounters", createObjectUrl(new Blob([JSON.stringify(stageConfig)], { type: "application/json" })));
+
+    return { asset, urlMap, totalBytes, resourceCount: resourcesById.size };
+  } catch (error) {
+    for (const url of objectUrls.splice(firstOwnedUrl)) URL.revokeObjectURL(url);
+    throw error;
   }
-
-  const asset = replaceResourcePaths(payload.asset, replacements);
-  if (Array.isArray(payload.asset.universalPackage?.manifest?.resources)) {
-    asset.universalPackage.manifest.resources = payload.asset.universalPackage.manifest.resources;
-  }
-  const primaryId = asset.universalPackage?.manifest?.assets?.[0]?.previewResourceId;
-  const primary = resourcesById.get(primaryId) || [...resourcesById.values()].find((resource) => /^image\//i.test(resource.dataUrl?.slice(5, resource.dataUrl.indexOf(";")) || ""));
-  if (!primary) throw new Error("Standalone preview package has no primary image resource.");
-  asset.path = primary.routePath;
-  asset.previewUrl = primary.routePath;
-  asset.universalPackage = {
-    ...asset.universalPackage,
-    resourcePaths
-  };
-
-  const plantCatalog = { plants: payload.asset.type === "plant" ? [asset] : [] };
-  const monsterCatalog = { monsters: payload.asset.type === "monster" ? [asset] : [] };
-  const stageConfig = { localPlaytest: true, stages: {} };
-  urlMap.set("/api/studio/assets?catalog=testing", createObjectUrl(new Blob([JSON.stringify(plantCatalog)], { type: "application/json" })));
-  urlMap.set("/api/studio/assets?catalog=testing-monsters", createObjectUrl(new Blob([JSON.stringify(monsterCatalog)], { type: "application/json" })));
-  urlMap.set("/api/studio/stage-encounters", createObjectUrl(new Blob([JSON.stringify(stageConfig)], { type: "application/json" })));
-
-  return { asset, urlMap, totalBytes, resourceCount: resourcesById.size };
 }
 
 function setPlaytestLocation(asset, sessionId) {
