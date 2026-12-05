@@ -70,8 +70,9 @@ export function validatePlantPackagePng(bytes, name, width, height) {
   for (let row = 0; row < height; row++) if (decoded[row * (rowBytes + 1)] > 4) fail();
 }
 
-export function extractPlantPackageZip(input) {
-  const output = readSafeZipEntries(input, { maxEntries: 16, rootMode: "single", allowedFiles: new Set([...REQUIRED, ...OPTIONAL]) });
+export function extractPlantPackageFiles(output) {
+  if (!(output instanceof Map)) throw new TypeError("Plant package files must be a Map.");
+  if (output.size > 16 || (output.entryCount ?? output.size) > 16) throw new TypeError("Plant package contains too many entries.");
   if ([...REQUIRED].some((name) => !output.has(name))) throw new TypeError("الحزمة يجب أن تحتوي manifest.json وpreview.png وplant-def.json.");
   for (const name of output.keys()) {
     if (!REQUIRED.has(name) && !OPTIONAL.has(name)) throw new TypeError("ملف غير متوقع داخل الحزمة: " + name);
@@ -101,4 +102,9 @@ export function extractPlantPackageZip(input) {
     projectileGrid: projectileBytes ? { frameCount: 8, rows: 2, columns: 4 } : null,
     hasUntrustedFxSource: output.has("electric-tree-fx.js")
   };
+}
+
+export function extractPlantPackageZip(input) {
+  const output = readSafeZipEntries(input, { maxEntries: 16, rootMode: "single", allowedFiles: new Set([...REQUIRED, ...OPTIONAL]) });
+  return extractPlantPackageFiles(output);
 }

@@ -2,8 +2,9 @@ import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 
 const REQUIRED = new Set(["manifest.json", "preview.png", "monster-def.json", "pvz-rig.json", "pvz-effects.json"]);
 
-export function extractCutoutPackageZip(input) {
-  const output = readSafeZipEntries(input, { maxEntries: 32, rootMode: "single", allowedFiles: REQUIRED });
+export function extractCutoutPackageFiles(output) {
+  if (!(output instanceof Map)) throw new TypeError("Cutout package files must be a Map.");
+  if (output.size > 32 || (output.entryCount ?? output.size) > 32) throw new TypeError("Cutout package contains too many entries.");
   if (output.size !== REQUIRED.size || [...REQUIRED].some((name) => !output.has(name))) {
     throw new TypeError("Package is missing one or more required files.");
   }
@@ -22,4 +23,9 @@ export function extractCutoutPackageZip(input) {
     effects: parse("pvz-effects.json"),
     previewBytes: new Uint8Array(png)
   };
+}
+
+export function extractCutoutPackageZip(input) {
+  const output = readSafeZipEntries(input, { maxEntries: 32, rootMode: "single", allowedFiles: REQUIRED });
+  return extractCutoutPackageFiles(output);
 }

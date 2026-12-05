@@ -110,6 +110,19 @@ Machine-readable validation reports retain the existing category arrays and add 
 
 The universal stage package envelope and stage configuration use the same `UNKNOWN_FIELD` code and include the offending path. To add a new field or capability, update the versioned schema and trusted implementation vocabulary through a reviewed code change before producers emit it.
 
+## Standalone package validation
+
+From the `web/` directory, validate a ZIP archive or an unpacked package directory without starting Next.js:
+
+```bash
+npm run package:validate -- ./path/to/package.zip
+npm run package:validate -- ./path/to/package-folder --json
+```
+
+The command uses the same package extractors and validators as Studio for universal packages, universal stage packages, legacy plant packages, and cutout monster packages. It validates bundled resources and decodes PNG previews, but it does not write to the registry, publish assets, execute uploaded scripts, or mutate the package.
+
+Exit codes are stable: `0` means valid, `1` means the package is invalid or could not be read, and `2` means invalid command usage. With `--json`, stdout contains one deterministic JSON report with `valid`, `packageType`, `input`, `packageId`, `assetIds`, `warnings`, and structured `errors`. Folder inputs reject symbolic links and enforce a 20 MB total size, an 8 MB per-file size, and the same package-specific entry limits as ZIP inputs (16 plant, 32 cutout monster, 64 universal/stage).
+
 ## Runtime capability status
 
 The following capability types are wired to existing trusted BattleScene adapters:

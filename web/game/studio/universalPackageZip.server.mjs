@@ -1,7 +1,8 @@
 import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 
-export function extractUniversalPackageZip(input) {
-  const files = readSafeZipEntries(input, { maxEntries: 64, rootMode: "single" });
+export function extractUniversalPackageFiles(files) {
+  if (!(files instanceof Map)) throw new TypeError("Universal package files must be a Map.");
+  if (files.size > 64 || (files.entryCount ?? files.size) > 64) throw new TypeError("Universal package contains too many entries.");
   if (!files.has("manifest.json")) throw new TypeError("Universal package requires manifest.json.");
   let manifest;
   try { manifest = JSON.parse(Buffer.from(files.get("manifest.json")).toString("utf8")); }
@@ -25,5 +26,11 @@ export function extractUniversalPackageZip(input) {
     const knownPrefix = /^(?:assets\/|resources\/|components\/|data\/|animations\/|rigs\/|effects\/|audio\/)/.test(lower);
     if (!knownPrefix && name !== "preview.png") unknownFiles.push(name);
   }
-  return { manifest, files, fileNames: [...files.keys()], unknownFiles };
+  unknownFiles.sort();
+  return { manifest, files, fileNames: [...files.keys()].sort(), unknownFiles };
+}
+
+export function extractUniversalPackageZip(input) {
+  const files = readSafeZipEntries(input, { maxEntries: 64, rootMode: "single" });
+  return extractUniversalPackageFiles(files);
 }

@@ -12,7 +12,8 @@
     "capabilities:check": "node scripts/generate-capabilities.mjs --check",
     "assets:manifest": "node scripts/build-asset-manifest.mjs",
     "studio:sync": "node scripts/sync-studio-test-assets.mjs",
-    "studio:sync-source": "node scripts/sync-studio-source-assets.mjs"
+    "studio:sync-source": "node scripts/sync-studio-source-assets.mjs",
+    "package:validate": "node scripts/validate-package.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
