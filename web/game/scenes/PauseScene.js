@@ -24,6 +24,8 @@ export default class PauseScene extends Scene {
   }
 
   create() {
+    this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    this.temporaryAudioOverrides = {};
     this.languageChangeHandler = () => this.drawCurrentMenu();
     window.addEventListener("farm-language-change", this.languageChangeHandler);
     this.events.once("shutdown", () => window.removeEventListener("farm-language-change", this.languageChangeHandler));
@@ -87,6 +89,9 @@ export default class PauseScene extends Scene {
   }
 
   readVolume(key, initial) {
+    if (this.isStudioPlaytest && Number.isFinite(this.temporaryAudioOverrides[key])) {
+      return this.temporaryAudioOverrides[key];
+    }
     const raw = window.localStorage.getItem("farmVsMonsters.audio." + key);
     const value = Number(raw);
     return raw !== null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : initial;
@@ -118,7 +123,8 @@ export default class PauseScene extends Scene {
 
   changeVolume(channel, amount) {
     const next = Math.max(0, Math.min(100, this.readVolume(channel.key, channel.initial) + amount));
-    window.localStorage.setItem("farmVsMonsters.audio." + channel.key, String(next));
+    if (this.isStudioPlaytest) this.temporaryAudioOverrides[channel.key] = next;
+    else window.localStorage.setItem("farmVsMonsters.audio." + channel.key, String(next));
     this.drawCurrentMenu();
   }
 
