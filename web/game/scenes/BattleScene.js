@@ -3390,7 +3390,7 @@ export default class BattleScene extends Scene {
         const attackSprite = attackArtwork?.getData?.("studioPlantSpriteSheet") === true ? attackArtwork : null;
         const skeletalRig = plant.view?.getData?.("studioSkeletalRig");
         const hasStateAttack = attackSprite
-          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true })
+          ? this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioAttacking })
           : false;
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
@@ -3491,7 +3491,7 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
-      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true });
+      const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioThrowing });
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
       const spriteSheet = sprite?.getData?.("studioPlantSpriteSheet") === true;
