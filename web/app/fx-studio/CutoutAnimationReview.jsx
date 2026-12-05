@@ -33,6 +33,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
   const available = Array.isArray(profile?.availableAnimations) ? profile.availableAnimations : [];
   const previewablePending = pending.filter((animationId) => available.includes(animationId));
   const audit = Array.isArray(profile?.animationReviewAudit) ? profile.animationReviewAudit : [];
+  const reviewContentKey = JSON.stringify({ rig: profile?.rig, available });
   const iframeUrl = useMemo(() => {
     if (!sessionId || !asset?.id || previewablePending.length === 0) return "";
     const params = new URLSearchParams({
@@ -56,6 +57,11 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
     setSelectedAnimation("");
     setMessage("");
   }, [frameKey, sessionId]);
+
+  useEffect(() => {
+    setPreviewed({});
+    setConfirmed({});
+  }, [reviewContentKey]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -156,7 +162,7 @@ export default function CutoutAnimationReview({ asset, onSaved, readOnly = false
         </div>
       </> : <p>No pending animation currently has rig data available for preview. Add the missing clips before approval.</p>}
       {iframeUrl && <iframe
-        key={`${asset.id}-${frameKey}-${sessionId}`}
+        key={`${asset.id}-${asset.revision || 1}-${frameKey}-${sessionId}`}
         ref={iframeRef}
         title={`Cutout animation review for ${asset.id}`}
         src={iframeUrl}
