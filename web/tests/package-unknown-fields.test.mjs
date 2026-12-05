@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateUniversalPackageManifest } from "../game/studio/universalPackageContract.mjs";
 import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
+import { validateUniversalStagePackage } from "../game/studio/universalStagePackage.mjs";
 
 const base = {
   packageFormat: "fvm-universal-package",
@@ -73,4 +74,36 @@ test("component schema unknown fields are returned as structured UNKNOWN_FIELD e
   assert.equal(report.valid, false);
   assert.ok(report.correctable_errors.some((message) => /unknown config field.*invisiblePower/.test(message)));
   assert.ok(report.errors.some((error) => error.code === "UNKNOWN_FIELD" && error.category === "correctable_errors"));
+});
+
+test("universal stage package reports unknown fields with a stable code and path", () => {
+  const stagePackage = {
+    packageFormat: "fvm-universal-stage-package",
+    packageVersion: 1,
+    schemaVersion: "1.0",
+    metadata: { id: "strict-stage", name: "Strict Stage" },
+    stage: {
+      version: 1,
+      stages: {
+        "1": {
+          monsters: [],
+          plants: [],
+          background: "/assets/backgrounds/farm-battlefield-clean.svg",
+          published: false,
+          monstersConfigured: true,
+          plantsConfigured: true,
+          unexpectedStageFlag: true
+        }
+      }
+    }
+  };
+  assert.throws(
+    () => validateUniversalStagePackage(stagePackage),
+    (error) => error.code === "UNKNOWN_FIELD" && /unexpectedStageFlag/.test(error.path)
+  );
+  const topLevel = { ...stagePackage, unexpected: true };
+  assert.throws(
+    () => validateUniversalStagePackage(topLevel),
+    (error) => error.code === "UNKNOWN_FIELD" && error.path === "stagePackage.unexpected"
+  );
 });
