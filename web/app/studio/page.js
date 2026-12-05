@@ -28,7 +28,7 @@ export default function StudioPage(){
  const [plantWorkflow,dispatchPlantWorkflow]=useReducer(plantCreationReducer,undefined,()=>createPlantCreationState());
  const [libraryStatus,setLibraryStatus]=useState("idle"),[libraryError,setLibraryError]=useState("");
  const [spritePreviewStatus,setSpritePreviewStatus]=useState("idle"),[spritePreviewError,setSpritePreviewError]=useState(""),[projectilePreviewStatus,setProjectilePreviewStatus]=useState("idle"),[projectilePreviewError,setProjectilePreviewError]=useState("");
- const plantSubmissionLock=useRef({current:false});
+ const plantSubmissionLock=useRef(false);
  const cloneIdInputRef=useRef(null);
  const previewUrl=useMemo(()=>file&&file.type.startsWith("image/")?URL.createObjectURL(file):"",[file]);
  const audioPreviewUrl=useMemo(()=>file&&file.type.startsWith("audio/")?URL.createObjectURL(file):"",[file]);
