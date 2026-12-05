@@ -23,6 +23,7 @@ import { getProjectileTrajectoryOffset, getProjectileTrajectoryPoint, getProject
 import { DEFAULT_PROJECTILE_IMPACT_ANCHOR, resolveProjectileImpactPoint } from "../studio/projectileImpactAnchor.mjs";
 import { createStudioMonsterProfile, normalizeStudioMonsterProjectile, resolveStudioMonsterRuntimeProfile, selectWeightedStudioMonster } from "../studio/monsterProfiles.mjs";
 import { canonicalPlantId } from "../studio/plantIdentity.mjs";
+import { createStudioTestEvent, emitStudioTestEvent, resolveStudioTestTarget } from "../studio/studioTestProtocol.mjs";
 import { playFxKitProfileEffect, resolveFxKitAttackRuntime, applyFxKitTimelineToAnimationProfile } from "../fxkit/battleAdapter.mjs";
 import { ATTACK, sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/anim.mjs";
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
@@ -328,12 +329,17 @@ export default class BattleScene extends Scene {
     this.isPaused = false;
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
-    this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
-    this.isStudioCutoutReview = this.isStudioPlaytest && new URLSearchParams(window.location.search).get("cutoutReview") === "1";
-    const requestedMonsterTestId = new URLSearchParams(window.location.search).get("monsterId") || "";
-    this.studioMonsterTestId = this.isStudioPlaytest && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedMonsterTestId) ? requestedMonsterTestId : "";
-    this.studioMonsterTestSessionId = this.studioMonsterTestId ? new URLSearchParams(window.location.search).get("testSession") || "" : "";
+    const studioTestParams = new URLSearchParams(window.location.search);
+    this.isStudioPlaytest = studioTestParams.get("studioPlaytest") === "1";
+    this.studioTestTarget = resolveStudioTestTarget(studioTestParams);
+    this.studioTestType = this.studioTestTarget.type;
+    this.studioTestId = this.studioTestTarget.assetId;
+    this.studioTestSessionId = this.studioTestTarget.sessionId;
+    this.isStudioCutoutReview = this.isStudioPlaytest && this.studioTestType === "monster" && studioTestParams.get("cutoutReview") === "1";
+    this.studioMonsterTestId = this.studioTestType === "monster" ? this.studioTestId : "";
+    this.studioMonsterTestSessionId = this.studioMonsterTestId ? this.studioTestSessionId : "";
     this.studioMonsterTestScenarios = new Set();
+    this.studioTestEventLog = [];
     const stageConfigPayload = this.cache.json.get("stage-encounter-config") || {};
     this.isLocalStagePlaytest = stageConfigPayload.localPlaytest === true;
     this.stageEncounterConfig = stageConfigPayload.stages?.[String(this.stageNumber)] || null;
@@ -379,6 +385,16 @@ export default class BattleScene extends Scene {
     PVZStatusEffects.init(this);
     // Unified monster events: the same module the Studio test arena uses.
     this.monsterEvents = createMonsterBattleEvents({ host: this.createMonsterEventHost() });
+    if (this.studioTestType === "plant" && typeof window !== "undefined") {
+      this.handleStudioPlantTestCommandMessage = (event) => {
+        if (event.source !== window.parent || event.origin !== window.location.origin ||
+            event.data?.type !== "farm-studio-test-command" || event.data?.entityType !== "plant" ||
+            event.data?.assetId !== this.studioTestId || event.data?.sessionId !== this.studioTestSessionId) return;
+        this.handleStudioPlantTestCommand(event.data.command);
+      };
+      window.addEventListener("message", this.handleStudioPlantTestCommandMessage);
+      this.events.once("shutdown", () => window.removeEventListener("message", this.handleStudioPlantTestCommandMessage));
+    }
     if (this.studioMonsterTestId && typeof window !== "undefined") {
       this.handleMonsterTestCommand = (event) => {
         if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "farm-monster-test-command" || event.data?.assetId !== this.studioMonsterTestId || event.data?.sessionId !== this.studioMonsterTestSessionId) return;
@@ -790,6 +806,7 @@ export default class BattleScene extends Scene {
     this.drawField();
     this.createFarmBackground();
     this.drawPlantingGrid();
+    if (this.studioTestType === "plant") this.createStudioTestPlant();
     this.createHud();
     createBattleHudButtons(this, translate);
     this.createCaveman();
@@ -1753,11 +1770,99 @@ export default class BattleScene extends Scene {
     }
   }
 
+  recordStudioTestEvent(eventName, entityType = this.studioTestType, detail = {}) {
+    if (!this.isStudioPlaytest || !this.studioTestId || entityType !== this.studioTestType) return false;
+    const event = createStudioTestEvent({
+      assetId: this.studioTestId,
+      sessionId: this.studioTestSessionId,
+      entityType,
+      event: eventName,
+      detail
+    });
+    if (!event) return false;
+    this.studioTestEventLog.push(event);
+    if (this.studioTestEventLog.length > 100) this.studioTestEventLog.shift();
+    return emitStudioTestEvent(window, event);
+  }
+
+  createStudioTestPlant() {
+    if (!this.isStudioPlaytest || this.studioTestType !== "plant" || !this.studioTestId) return false;
+    const studioPlant = this.studioPlants?.find((entry) => entry.id === this.studioTestId);
+    if (!studioPlant) return false;
+    if (this.studioTestPlant?.view?.active) this.studioTestPlant.view.destroy();
+    const type = studioPlant.runtimeType || canonicalPlantId(studioPlant.id);
+    const col = 2;
+    const row = 2;
+    const point = this.gridCellCenter(col, row);
+    const view = this.drawCatalogPlant(type, point.x, point.y, row);
+    if (!view?.active) return false;
+    const combat = studioPlant.combat || {};
+    const hp = Math.max(1, Number(combat.hp) || 1);
+    const plant = {
+      id: studioPlant.id,
+      type,
+      col,
+      row,
+      x: point.x,
+      y: point.y,
+      hp,
+      maxHp: hp,
+      alive: true,
+      cooldown: 0,
+      studioPlant,
+      studioTestTarget: true,
+      view
+    };
+    this.studioTestPlant = plant;
+    this.plants = (this.plants || []).filter((entry) => !entry.studioTestTarget);
+    this.plants.push(plant);
+    this.updatePlantIdleMotion(plant, 0);
+    this.recordStudioTestEvent("spawn", "plant");
+    if (typeof window !== "undefined" && window.parent !== window) {
+      window.parent.postMessage({
+        type: "farm-studio-test-ready",
+        assetId: this.studioTestId,
+        sessionId: this.studioTestSessionId,
+        entityType: "plant"
+      }, window.location.origin);
+    }
+    return true;
+  }
+
+  handleStudioPlantTestCommand(command) {
+    if (this.studioTestType !== "plant" || !this.studioTestPlant) return false;
+    let plant = this.studioTestPlant;
+    if (command === "spawn") return this.createStudioTestPlant();
+    if (!plant.alive || !plant.view?.active) return false;
+    if (command === "idle") {
+      const played = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle", { restart: true });
+      this.recordStudioTestEvent("idle", "plant", { played });
+      return played;
+    }
+    if (command === "attack") {
+      const played = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: true });
+      if (played) this.recordStudioTestEvent("attack", "plant", { played });
+      return played;
+    }
+    if (command === "hit") {
+      this.applyPlantHitStop(plant);
+      this.recordStudioTestEvent("hit", "plant");
+      return true;
+    }
+    if (command === "death") {
+      this.destroyPlant(plant);
+      this.recordStudioTestEvent("death", "plant");
+      return true;
+    }
+    return false;
+  }
+
   recordStudioMonsterTestScenario(monster, scenario) {
     const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {}, combat: monster?.studioMonster?.combat || null, fxProfile: monster?.studioMonster?.fxProfile || null });
     if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
         !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
     this.studioMonsterTestScenarios.add(scenario);
+    this.recordStudioTestEvent(scenario, "monster");
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
         detail: { assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId, scenario, observedAt: Date.now() }
@@ -4785,6 +4890,7 @@ export default class BattleScene extends Scene {
     const runtimeBehavior = hydrateUniversalMonsterBehavior(studioMonster, studioMonster.monsterProductionProfile?.behavior || studioMonster.monsterBehavior);
     this.monsterEvents?.attach(monsterRecord, runtimeBehavior);
     this.emitMonsterEvent(monsterRecord, "spawn");
+    this.recordStudioTestEvent("spawn", "monster");
     this.recordStudioMonsterTestScenario(monsterRecord, "spawn");
     if (this.isStudioPlaytest && monsterRecord.studioMonster?.id === this.studioMonsterTestId && typeof window !== "undefined" && window.parent !== window) {
       window.parent.postMessage({ type: "farm-monster-test-monster-ready", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId }, window.location.origin);
