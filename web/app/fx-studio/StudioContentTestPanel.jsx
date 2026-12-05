@@ -17,6 +17,7 @@ export default function StudioContentTestPanel({ asset }) {
   const [frameReady, setFrameReady] = useState(false);
   const [entityReady, setEntityReady] = useState(false);
   const [events, setEvents] = useState([]);
+  const [testError, setTestError] = useState("");
   const sessionId = instanceId + "-" + frameKey;
   const validAsset = asset && ["plant", "monster"].includes(asset.type) &&
     ["draft", "testing"].includes(asset.status) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(asset.id || "");
@@ -39,6 +40,8 @@ export default function StudioContentTestPanel({ asset }) {
         setFrameReady(true);
       } else if (data.type === "farm-studio-test-entity-ready") {
         setEntityReady(true);
+      } else if (data.type === "farm-studio-test-error") {
+        setTestError(String(data.message || "تعذر تحميل الشخصية للاختبار."));
       } else if (data.type === "farm-studio-test-event") {
         setEvents((current) => [...current, {
           sequence: data.sequence,
@@ -68,6 +71,7 @@ export default function StudioContentTestPanel({ asset }) {
     setFrameReady(false);
     setEntityReady(false);
     setEvents([]);
+    setTestError("");
     setFrameKey((value) => value + 1);
   }
 
@@ -97,7 +101,7 @@ export default function StudioContentTestPanel({ asset }) {
       ))}
     </div>
     <p className="fx-studio-content-test-status" role="status">
-      {!frameReady ? "جارٍ تشغيل BattleScene…" : !entityReady ? "جارٍ تحميل الشخصية داخل ساحة الاختبار…" : "الشخصية جاهزة. اختر أمراً لمعاينة الحركة."}
+      {testError || (!frameReady ? "جارٍ تشغيل BattleScene…" : !entityReady ? "جارٍ تحميل الشخصية داخل ساحة الاختبار…" : "الشخصية جاهزة. اختر أمراً لمعاينة الحركة.")}
     </p>
     <div className="fx-studio-content-test-log">
       <div><b>سجل أحداث الاختبار</b><span>{events.length} / 40</span></div>
