@@ -179,7 +179,7 @@ export default function UniversalPackageImportPage() {
 
       {previewData && <section aria-labelledby="temporary-preview-heading" style={{ marginTop:20, border:"1px solid #78c99588", borderRadius:14, padding:16, background:"#10271c" }} data-preview-storage="memory-only">
         <h2 id="temporary-preview-heading">Temporary package preview — not imported</h2>
-        <p>This asset exists only in this page's in-memory preview registry. No registry entry or public asset file was created.</p>
+        <p>This is the incoming package view; Studio-owned field merges are not applied here. The asset exists only in this page's in-memory preview registry. No registry entry or public asset file was created.</p>
         <div style={{ display:"grid", gridTemplateColumns:"minmax(180px, 280px) minmax(0, 1fr)", gap:18, alignItems:"start" }}>
           <Image src={previewData.preview.dataUrl} alt={previewData.temporaryRegistry.assets[0].name || previewData.temporaryRegistry.assets[0].id} width={280} height={280} unoptimized style={{ width:"100%", height:"auto", objectFit:"contain", borderRadius:10, background:"#0a1710" }} />
           <div>
@@ -192,6 +192,8 @@ export default function UniversalPackageImportPage() {
             <p><strong>Validation:</strong> {previewData.validation.valid ? "Valid" : "Invalid"}</p>
           </div>
         </div>
+        <h3>Package components</h3>
+        <ul>{previewData.temporaryRegistry.assets[0].universalPackage.manifest.components.map((component) => <li key={component.id}>{component.id} · {component.type}</li>)}</ul>
         <h3>Temporary resource registry</h3>
         <ul>{previewData.resources.map((resource) => <li key={resource.id}>{resource.id} · {resource.type} · {resource.format} · {resource.size} bytes · memory only</li>)}</ul>
         <details>
