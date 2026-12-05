@@ -173,3 +173,13 @@ test("oversized descriptions are rejected rather than silently truncated", () =>
   candidate.metadata.description = "x".repeat(501);
   assert.throws(() => validateUniversalPackageManifest(candidate), /description exceeds 500 characters/);
 });
+
+test("capability attachment config enforces its declared array and coordinate types", () => {
+  const wrongArray = structuredClone(base);
+  wrongArray.capabilities = [{ id: "attach", type: "attachment", config: { attachments: "not-an-array" } }];
+  assert.throws(() => validateUniversalPackageManifest(wrongArray), /attachments must be an array/);
+
+  const wrongCoordinate = structuredClone(base);
+  wrongCoordinate.capabilities = [{ id: "attach", type: "attachment", config: { attachments: [{ x: "left" }] } }];
+  assert.throws(() => validateUniversalPackageManifest(wrongCoordinate), /attachments\[0\]\.x must be a finite number/);
+});
