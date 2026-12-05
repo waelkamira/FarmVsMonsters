@@ -33,7 +33,9 @@ function makeTransparentPng(width, height) {
   header.writeUInt32BE(height, 4);
   header[8] = 8;
   header[9] = 6;
-  const raw = Buffer.alloc((width * 4 + 1) * height);
+  const rowBytes = width * 4 + 1;
+  const raw = Buffer.alloc(rowBytes * height);
+  for (let row = 0; row < height; row++) raw[row * rowBytes] = row % 5;
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk("IHDR", header),
