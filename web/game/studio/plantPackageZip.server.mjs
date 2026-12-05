@@ -1,6 +1,7 @@
 import { inflateSync } from "node:zlib";
 import { readSafeZipEntries } from "./safeZipReader.server.mjs";
 
+const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 const REQUIRED = new Set(["manifest.json", "preview.png", "plant-def.json"]);
 const OPTIONAL = new Set(["pvz-rig.json", "pvz-effects.json", "P001-orb-projectile.png", "electric-tree-fx.js", "parts-overview.png", "REPORT.md"]);
 
