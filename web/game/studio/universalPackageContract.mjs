@@ -67,8 +67,8 @@ const string = (value, label, max = 128) => {
   return value.trim();
 };
 const safePath = (value, label) => {
-  const path = string(value, label, 512).replace(/\\\\/g, "/");
-  if (path.startsWith("/") || path.split("/").includes("..") || path.includes("\\0")) throw new TypeError(label + " is unsafe.");
+  const path = string(value, label, 512).replace(/\\/g, "/");
+  if (path.startsWith("/") || path.split("/").includes("..") || path.includes("\0")) throw new TypeError(label + " is unsafe.");
   return path;
 };
 
