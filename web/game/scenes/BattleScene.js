@@ -721,6 +721,9 @@ export default class BattleScene extends Scene {
       if (requestedMonster?.testOnly && this.textures.exists(requestedMonster.textureKey)) {
         this.stageMonsterEntries = [{ id: requestedMonster.id, wave: 1, count: 1, enabled: true }];
       } else {
+        if (typeof window !== "undefined" && window.parent !== window) {
+          window.parent.postMessage({ type: "farm-studio-test-error", assetId: this.studioTestId, assetType: "monster", sessionId: this.studioTestSessionId, message: "The requested monster is not available in the test catalog." }, window.location.origin);
+        }
         this.studioMonsterTestId = "";
         this.studioTestId = "";
         this.studioTestType = "";
@@ -734,6 +737,9 @@ export default class BattleScene extends Scene {
         this.stagePlantEntries = [{ id: runtimeType, wave: 1, count: 1, enabled: true, unlocked: true }];
         this.stageMonsterEntries = [];
       } else {
+        if (typeof window !== "undefined" && window.parent !== window) {
+          window.parent.postMessage({ type: "farm-studio-test-error", assetId: this.studioTestId, assetType: "plant", sessionId: this.studioTestSessionId, message: "The requested plant is not available in the test catalog." }, window.location.origin);
+        }
         this.studioTestId = "";
         this.studioTestType = "";
       }
