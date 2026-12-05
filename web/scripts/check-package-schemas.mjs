@@ -54,7 +54,7 @@ function assertSchemaVocabulary(schema) {
   assert.deepEqual(sorted(schema.$defs.asset.properties.type.enum), sorted(UNIVERSAL_ASSET_TYPES));
   const resourcePathPattern = new RegExp(schema.$defs.resource.properties.path.pattern);
   assert.ok(resourcePathPattern.test("resources/preview.png"));
-  assert.ok(resourcePathPattern.test("resources\\\\preview.png"));
+  assert.ok(resourcePathPattern.test("resources\\preview.png"));
   assert.equal(resourcePathPattern.test("resources/../preview.png"), false);
   assert.equal(resourcePathPattern.test("resources//preview.png"), false);
   assert.equal(resourcePathPattern.test("C:/preview.png"), false);
