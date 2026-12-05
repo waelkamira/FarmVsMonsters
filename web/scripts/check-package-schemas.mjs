@@ -71,6 +71,17 @@ function assertSchemaVocabulary(schema) {
     const runtimeRequired = Object.entries(runtimeFields).filter(([, descriptor]) => descriptor.required).map(([field]) => field);
     assert.deepEqual(sorted(config.required || []), sorted(runtimeRequired), type + " required fields drifted.");
   }
+  const animationStateDescriptor = UNIVERSAL_COMPONENT_SCHEMAS.AnimationComponent.fields.states.additionalProperties;
+  assert.deepEqual(sorted(Object.keys(schema.$defs.animationState.properties)), sorted(Object.keys(animationStateDescriptor.properties)));
+  assert.deepEqual(sorted(schema.$defs.animationState.required), sorted(Object.entries(animationStateDescriptor.properties).filter(([, descriptor]) => descriptor.required).map(([field]) => field)));
+  assert.deepEqual(sorted(Object.keys(schema.$defs.movementState.properties)), sorted(Object.keys(schema.$defs.animationState.properties)));
+  const rigPartDescriptor = UNIVERSAL_COMPONENT_SCHEMAS.RigComponent.fields.parts.items;
+  assert.deepEqual(sorted(Object.keys(schema.$defs.rigPart.properties)), sorted(Object.keys(rigPartDescriptor.properties)));
+  assert.deepEqual(sorted(schema.$defs.rigPart.required), sorted(Object.entries(rigPartDescriptor.properties).filter(([, descriptor]) => descriptor.required).map(([field]) => field)));
+  assert.deepEqual(sorted(schema.$defs.rigPart.properties.type.enum), sorted(rigPartDescriptor.properties.type.allowed));
+  const spriteSheetDescriptor = UNIVERSAL_COMPONENT_SCHEMAS.AnimationComponent.fields.spriteSheet;
+  assert.deepEqual(sorted(Object.keys(schema.$defs.spriteSheet.properties)), sorted(Object.keys(spriteSheetDescriptor.properties)));
+  assert.deepEqual(sorted(schema.$defs.spriteSheet.required), sorted(Object.entries(spriteSheetDescriptor.properties).filter(([, descriptor]) => descriptor.required).map(([field]) => field)));
 
   const capabilityVariants = schema.$defs.capability.oneOf;
   const capabilityTypes = capabilityVariants.map((variant) => variant.properties.type.const);
