@@ -146,3 +146,17 @@ test("nested component schema fields carry a precise path in structured errors",
     error.path === "components[mover].config.states.idle.unexpected"
   ));
 });
+
+test("malformed known fields are rejected instead of normalized away", () => {
+  const malformedComponents = structuredClone(base);
+  malformedComponents.components = { visual: { id: "visual" } };
+  assert.throws(() => validateUniversalPackageManifest(malformedComponents), /manifest.components must be an array/);
+
+  const malformedIds = structuredClone(base);
+  malformedIds.assets[0].componentIds = { visual: true };
+  assert.throws(() => validateUniversalPackageManifest(malformedIds), /componentIds must be an array/);
+
+  const malformedName = structuredClone(base);
+  malformedName.metadata.name = 42;
+  assert.throws(() => validateUniversalPackageManifest(malformedName), /metadata.name must be a string/);
+});
