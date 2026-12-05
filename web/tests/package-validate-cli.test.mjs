@@ -127,6 +127,32 @@ test("package:validate accepts a universal package directory and validates its p
   });
 });
 
+test("package:validate rejects a PNG preview with a corrupted chunk CRC", async () => {
+  await withTempFolder(async (root) => {
+    const folder = path.join(root, "bad-preview");
+    await mkdir(folder);
+    const manifest = {
+      packageFormat: "fvm-universal-package",
+      packageVersion: 1,
+      schemaVersion: "1.0",
+      metadata: { packageId: "bad-preview", name: "Bad Preview" },
+      assets: [{ id: "bad-preview", type: "plant", name: "Bad Preview", previewResourceId: "preview", componentIds: ["visual"] }],
+      components: [{ id: "visual", type: "VisualComponent", config: { resourceId: "preview", fit: "contain" } }],
+      resources: [{ id: "preview", path: "preview.png", type: "image", required: true, format: "png", role: "preview" }],
+      compatibility: { engine: "phaser", engineVersion: "3.90.0", minimumSchemaVersion: "1.0" }
+    };
+    const corrupted = makeTransparentPng(16, 16);
+    corrupted[corrupted.length - 1] ^= 0xff;
+    await writeFile(path.join(folder, "manifest.json"), JSON.stringify(manifest));
+    await writeFile(path.join(folder, "preview.png"), corrupted);
+    const result = runCli(folder);
+    assert.equal(result.status, 1, result.stderr || result.stdout);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.valid, false);
+    assert.ok(report.errors.some((error) => error.code === "INVALID_RESOURCE" && /PNG preview/.test(error.message)));
+  });
+});
+
 test("package:validate returns stable UNKNOWN_FIELD JSON and a nonzero exit code", async () => {
   await withTempFolder(async (root) => {
     const folder = path.join(root, "invalid-universal");
