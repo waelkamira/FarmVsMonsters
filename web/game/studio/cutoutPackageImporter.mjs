@@ -1,3 +1,4 @@
+import { isCompatiblePhaserVersion } from "./phaserSemverCompatibility.mjs";
 import { createMonsterStatusEffectProfile } from "./monsterStatusEffects.mjs";
 
 const TAU = Math.PI * 2;
@@ -184,7 +185,8 @@ export function validateCutoutCharacterPackage(files) {
   const definition = object(files.definition, "monster-def.json");
   const rig = object(files.rig, "pvz-rig.json");
   const effects = object(files.effects, "pvz-effects.json");
-  if (manifest.packageVersion !== 1 || manifest.schemaVersion !== 1 || manifest.engine !== "phaser" || manifest.engineVersion !== "3.90.0") throw new TypeError("Unsupported package or Phaser version.");
+  const phaserCompatibility = isCompatiblePhaserVersion(manifest.engineVersion);
+  if (manifest.packageVersion !== 1 || manifest.schemaVersion !== 1 || manifest.engine !== "phaser" || !phaserCompatibility.compatible) throw new TypeError("Unsupported package or Phaser version: " + (phaserCompatibility.reason || "invalid package metadata") + ".");
   if (manifest.assetType !== "monster" || definition.assetType !== "monster") throw new TypeError("This importer currently accepts monster packages only.");
   const externalId = String(manifest.assetId || definition.externalId || "");
   if (!/^[A-Z][A-Z0-9]{2,15}$/.test(externalId) || definition.externalId !== externalId) throw new TypeError("Invalid or mismatched external asset ID.");
