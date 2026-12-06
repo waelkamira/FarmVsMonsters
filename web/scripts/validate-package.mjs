@@ -5,14 +5,13 @@ import path from "node:path";
 import { extractPlantPackageFiles, extractPlantPackageZip } from "../game/studio/plantPackageZip.server.mjs";
 import { extractCutoutPackageFiles, extractCutoutPackageZip } from "../game/studio/cutoutPackageZip.server.mjs";
 import { extractUniversalPackageFiles, extractUniversalPackageZip } from "../game/studio/universalPackageZip.server.mjs";
+import { MAX_PACKAGE_ARCHIVE_BYTES, MAX_PACKAGE_FILE_BYTES } from "../game/studio/safeZipReader.server.mjs";
 import { validatePlantPackage } from "../game/studio/plantPackageImporter.mjs";
 import { validateCutoutCharacterPackage } from "../game/studio/cutoutPackageImporter.mjs";
 import { validateUniversalPackage } from "../game/studio/universalPackageValidator.mjs";
 import { validateUniversalStagePackage } from "../game/studio/universalStagePackage.mjs";
 import { buildUniversalResourceWrites } from "../game/studio/universalResourcePersistence.mjs";
 
-const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
-const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 const MAX_ENTRIES = 64;
 const ROOTED_PREFIXES = new Set(["assets", "resources", "components"]);
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -59,9 +58,9 @@ async function readPackageFolderEntries(inputPath) {
         continue;
       }
       if (!info.isFile()) throw new TypeError("Unsupported filesystem entry in package folder: " + clean);
-      if (info.size <= 0 || info.size > MAX_ENTRY_BYTES) throw new TypeError("Package file size is invalid or exceeds 8 MB: " + clean);
+      if (info.size <= 0 || info.size > MAX_PACKAGE_FILE_BYTES) throw new TypeError("Package file size is invalid or exceeds 8 MB: " + clean);
       totalBytes += info.size;
-      if (totalBytes > MAX_TOTAL_BYTES) throw new TypeError("Package folder exceeds the 20 MB total size limit.");
+      if (totalBytes > MAX_PACKAGE_ARCHIVE_BYTES) throw new TypeError("Package folder exceeds the 20 MB total size limit.");
       if (metadata) continue;
       if (files.has(clean)) throw new TypeError("Duplicate normalized package folder path: " + clean);
       files.set(clean, await readFile(absoluteEntry));
@@ -97,7 +96,7 @@ function validatePreviewPng(bytes, name = "preview.png") {
     const length = png.readUInt32BE(offset);
     const type = png.toString("ascii", offset + 4, offset + 8);
     const dataStart = offset + 8, crcOffset = dataStart + length, nextOffset = crcOffset + 4;
-    if (length > MAX_ENTRY_BYTES || nextOffset > png.length || !/^[A-Za-z]{4}$/.test(type)) fail();
+    if (length > MAX_PACKAGE_FILE_BYTES || nextOffset > png.length || !/^[A-Za-z]{4}$/.test(type)) fail();
     const chunkData = png.subarray(dataStart, crcOffset);
     if (pngCrc32(png.subarray(offset + 4, crcOffset)) !== png.readUInt32BE(crcOffset)) fail();
     if (!seenHeader && type !== "IHDR") fail();
@@ -286,7 +285,7 @@ async function run(inputPath) {
   const info = await lstat(absolute);
   const isZip = info.isFile();
   if (!isZip && !info.isDirectory()) throw new TypeError("Package input must be a ZIP file or directory.");
-  if (isZip && (info.size <= 0 || info.size > MAX_TOTAL_BYTES)) throw new TypeError("ZIP file size is invalid or exceeds 20 MB.");
+  if (isZip && (info.size <= 0 || info.size > MAX_PACKAGE_ARCHIVE_BYTES)) throw new TypeError("ZIP file size is invalid or exceeds 20 MB.");
   const zipBytes = isZip ? await readFile(absolute) : null;
   const files = isZip ? null : await readPackageFolderEntries(absolute);
   const extracted = isZip ? extractUniversalPackageZip(zipBytes) : parsePackageManifest(files);

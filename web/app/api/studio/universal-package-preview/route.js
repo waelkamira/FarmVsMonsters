@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server.js";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { extractUniversalPackageZip } from "../../../../game/studio/universalPackageZip.server.mjs";
+import { MAX_PACKAGE_ARCHIVE_BYTES } from "../../../../game/studio/safeZipReader.server.mjs";
 import { executeUniversalImportWorkflow } from "../../../../game/studio/universalImportWorkflow.mjs";
 import { resolveUniversalCapabilities } from "../../../../game/studio/capabilityRuntime.mjs";
 import { readLocalRegistrySnapshot } from "../../../../game/studio/localRegistryStore.mjs";
@@ -33,7 +34,7 @@ export async function POST(request) {
   if (!upload || typeof upload.arrayBuffer !== "function" || !upload.size) {
     return json({ error: "اختر ملف ZIP للحزمة." }, 400);
   }
-  if (upload.size > 20 * 1024 * 1024) return json({ error: "حجم ZIP يتجاوز الحد المسموح (20 MB)." }, 413);
+  if (upload.size > MAX_PACKAGE_ARCHIVE_BYTES) return json({ error: "حجم ZIP يتجاوز الحد المسموح (20 MB)." }, 413);
 
   try {
     const extracted = extractUniversalPackageZip(Buffer.from(await upload.arrayBuffer()));

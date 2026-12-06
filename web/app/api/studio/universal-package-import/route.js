@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { extractUniversalPackageZip } from "../../../../game/studio/universalPackageZip.server.mjs";
+import { MAX_PACKAGE_ARCHIVE_BYTES } from "../../../../game/studio/safeZipReader.server.mjs";
 import { resolveUniversalCapabilities } from "../../../../game/studio/capabilityRuntime.mjs";
 import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../game/studio/localRegistryStore.mjs";
 import { withLocalStudioStateLock } from "../../../../game/studio/localJsonStore.mjs";
@@ -79,7 +80,7 @@ export async function POST(request) {
   try { form = await request.formData(); } catch { return NextResponse.json({ error: "تعذر قراءة ملف الحزمة." }, { status: 400 }); }
   const upload = form.get("packageZip");
   if (!upload || typeof upload.arrayBuffer !== "function" || !upload.size) return NextResponse.json({ error: "اختر ملف ZIP للحزمة." }, { status: 400 });
-  if (upload.size > 20 * 1024 * 1024) return NextResponse.json({ error: "حجم ZIP يتجاوز الحد المسموح (20 MB)." }, { status: 413 });
+  if (upload.size > MAX_PACKAGE_ARCHIVE_BYTES) return NextResponse.json({ error: "حجم ZIP يتجاوز الحد المسموح (20 MB)." }, { status: 413 });
 
   return withLocalStudioStateLock(async () => {
     try {

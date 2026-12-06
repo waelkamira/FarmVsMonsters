@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
-import { readSafeZipEntries } from "../game/studio/safeZipReader.server.mjs";
+import { MAX_PACKAGE_ARCHIVE_BYTES, MAX_PACKAGE_FILE_BYTES, readSafeZipEntries } from "../game/studio/safeZipReader.server.mjs";
 import { extractCutoutPackageZip } from "../game/studio/cutoutPackageZip.server.mjs";
+import { extractPlantPackageZip } from "../game/studio/plantPackageZip.server.mjs";
 
 function crc32(bytes) {
   let crc = 0xffffffff;
@@ -121,6 +122,26 @@ test("the committed M003 archive still extracts through the shared reader", asyn
   assert.equal(result.rig.parts.filter((part) => part.type === "wheel").length, 2);
 });
 
+test("the P001 fixture extracts with harmless macOS and Windows metadata entries", async () => {
+  const packageFiles = [
+    "manifest.json", "preview.png", "plant-def.json", "pvz-rig.json", "pvz-effects.json",
+    "P001-orb-projectile.png", "electric-tree-fx.js", "parts-overview.png", "REPORT.md"
+  ];
+  const entries = await Promise.all(packageFiles.map(async (name) => [
+    "P001/" + name,
+    await readFile(new URL("../../files from claude/P001/" + name, import.meta.url))
+  ]));
+  entries.push(
+    ["P001/__MACOSX/._manifest.json", Buffer.from("metadata")],
+    ["P001/.DS_Store", Buffer.from("metadata")],
+    ["P001/Thumbs.db", Buffer.from("metadata")]
+  );
+  const result = extractPlantPackageZip(makeZip(entries));
+  assert.equal(result.manifest.assetId, "P001");
+  assert.equal(result.definition.externalId, "P001");
+  assert.equal(result.projectileBytes.length > 0, true);
+});
+
 test("shared ZIP reader enforces package-specific allowlists after path normalization", () => {
   const zip = makeZip([
     ["plant/manifest.json", Buffer.from("{}")],
@@ -130,4 +151,26 @@ test("shared ZIP reader enforces package-specific allowlists after path normaliz
     rootMode: "single",
     allowedFiles: new Set(["manifest.json", "preview.png"])
   }), /Unexpected ZIP package file/);
+});
+
+test("shared ZIP reader enforces the common archive and uncompressed-file limits", () => {
+  assert.throws(
+    () => readSafeZipEntries(Buffer.alloc(MAX_PACKAGE_ARCHIVE_BYTES + 1)),
+    /exceeds 20 MB/
+  );
+  assert.doesNotThrow(() => readSafeZipEntries(makeZip([["large.bin", Buffer.alloc(MAX_PACKAGE_FILE_BYTES, 0x41), 0]])));
+  assert.throws(
+    () => readSafeZipEntries(makeZip([["large.bin", Buffer.alloc(MAX_PACKAGE_FILE_BYTES + 1, 0x41), 0]])),
+    /exceeds the 8 MB limit/
+  );
+});
+
+test("shared ZIP reader enforces a common total uncompressed-size limit", () => {
+  const zip = makeZip([
+    ["one.bin", Buffer.alloc(8 * 1024 * 1024, 0x41)],
+    ["two.bin", Buffer.alloc(8 * 1024 * 1024, 0x42)],
+    ["three.bin", Buffer.alloc(5 * 1024 * 1024, 0x43)]
+  ]);
+  assert.ok(zip.length < MAX_PACKAGE_ARCHIVE_BYTES);
+  assert.throws(() => readSafeZipEntries(zip), /20 MB total uncompressed limit/);
 });

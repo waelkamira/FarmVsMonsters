@@ -7,7 +7,7 @@ This is the official versioned package contract for generated FarmVsMonsters con
 ## Security
 
 - Package files are untrusted data.
-- ZIP paths are traversal checked and entry sizes are bounded.
+- ZIP paths are traversal checked, compressed archives and total uncompressed package contents are limited to 20 MB, and each uncompressed file is limited to 8 MB across plant, cutout, and universal packages.
 - JSON schemas are validated before an asset record or file is written.
 - PNG resources are signature checked.
 - JavaScript, dynamic modules, callbacks, eval code, and package scripts are never loaded or executed.
