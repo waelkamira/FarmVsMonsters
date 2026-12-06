@@ -13,11 +13,13 @@ Documentation only. No code was changed.
 | Command | Result |
 |---|---|
 | `npm ci` | exit 0 |
-| `node --test tests/*.test.mjs` | exit 1; 1180 tests, 1178 pass, 2 fail, 0 skipped |
+| `npm test -- --test-reporter=dot` | exit 1; 1180 tests, 1178 pass, 2 fail, 0 skipped |
 | `npm run capabilities:check` | exit 1 ("capabilities.json is stale") |
 | `npm run package:schema:check` | exit 0 |
-| `npx eslint .` | exit 0; 0 errors, 45 warnings |
+| `npm run lint` | exit 0; 0 errors, 45 warnings |
 | `npm run build` | exit 0 |
+
+The test, lint, build, schema, and capability commands above were rerun on this exact commit for this review. Lint and build completed successfully; the production build emitted existing Turbopack filesystem-tracing warnings.
 
 The prior audit's "12 failing tests" were historical. With dependencies installed on exact `main`, the remaining failures are:
 1. `capabilities-registry.test.mjs`: the generated registry differs from `game/studio/capabilities.json`.
