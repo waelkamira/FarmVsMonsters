@@ -103,9 +103,9 @@ export function adaptUniversalPlantVisualForStandalone(asset) {
     const startFrame = declaredState.startFrame ?? 0;
     const endFrame = declaredState.endFrame ?? startFrame + declaredState.frameCount - 1;
     const fps = declaredState.fps ?? suppliedSheet?.fps ?? (stateId === "idle" ? 6 : 12);
-    if (!integerInRange(startFrame, 0, frameCount - 1) ||
-        !integerInRange(endFrame, startFrame, frameCount - 1) ||
-        endFrame - startFrame + 1 !== declaredState.frameCount ||
+    if (declaredState.frameCount > frameCount ||
+        !integerInRange(startFrame, 0, declaredState.frameCount - 1) ||
+        !integerInRange(endFrame, startFrame, declaredState.frameCount - 1) ||
         !Number.isFinite(fps) || fps < 1 || fps > 30 ||
         (declaredState.loop != null && typeof declaredState.loop !== "boolean")) {
       return failure(
