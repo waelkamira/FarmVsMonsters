@@ -1,7 +1,7 @@
 import { inflateRawSync } from "node:zlib";
 
-const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
-const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
+export const MAX_PACKAGE_ARCHIVE_BYTES = 20 * 1024 * 1024;
+export const MAX_PACKAGE_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_COMMENT_BYTES = 0xffff;
 const ROOTED_PREFIXES = new Set(["assets", "resources", "components"]);
 
@@ -46,7 +46,7 @@ function normalizePath(name, rootMode) {
  */
 export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none", allowedFiles = null } = {}) {
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input || []);
-  if (bytes.length < 22 || bytes.length > MAX_ARCHIVE_BYTES) throw new TypeError("ZIP archive size is invalid or exceeds 20 MB.");
+  if (bytes.length < 22 || bytes.length > MAX_PACKAGE_ARCHIVE_BYTES) throw new TypeError("ZIP archive size is invalid or exceeds 20 MB.");
 
   let eocd = -1;
   const searchStart = Math.max(0, bytes.length - (22 + MAX_COMMENT_BYTES));
@@ -68,6 +68,7 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none", 
 
   const files = new Map();
   const originalNames = new Set();
+  let totalUncompressedBytes = 0;
   let cursor = centralOffset;
   for (let index = 0; index < entryCount; index++) {
     if (u32(bytes, cursor) !== 0x02014b50) throw new TypeError("Invalid ZIP central-directory entry.");
@@ -94,7 +95,9 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none", 
     const clean = normalizePath(directory ? slashName.slice(0, -1) : slashName, rootMode);
     if (directory) continue;
     if ((flags & 1) !== 0 || (flags & 0x40) !== 0 || ![0, 8].includes(method)) throw new TypeError("Encrypted or unsupported ZIP entry.");
-    if (!uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) throw new TypeError("ZIP entry exceeds the 8 MB limit.");
+    if (!uncompressedSize || uncompressedSize > MAX_PACKAGE_FILE_BYTES || compressedSize > MAX_PACKAGE_FILE_BYTES) throw new TypeError("ZIP entry exceeds the 8 MB limit.");
+    totalUncompressedBytes += uncompressedSize;
+    if (totalUncompressedBytes > MAX_PACKAGE_ARCHIVE_BYTES) throw new TypeError("ZIP entries exceed the 20 MB total uncompressed limit.");
     if (!isMetadataPath(slashName) && allowedFiles && !allowedFiles.has(clean)) throw new TypeError("Unexpected ZIP package file: " + clean);
     if (!isMetadataPath(slashName) && files.has(clean)) throw new TypeError("Duplicate normalized ZIP entry path: " + clean);
     if (localOffset + 30 > centralOffset || u32(bytes, localOffset) !== 0x04034b50) throw new TypeError("Invalid ZIP local file header.");
@@ -111,7 +114,7 @@ export function readSafeZipEntries(input, { maxEntries = 64, rootMode = "none", 
     const compressed = bytes.subarray(dataStart, dataEnd);
     let data;
     try {
-      data = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: MAX_ENTRY_BYTES });
+      data = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: MAX_PACKAGE_FILE_BYTES });
     } catch {
       throw new TypeError("ZIP entry could not be safely decompressed.");
     }

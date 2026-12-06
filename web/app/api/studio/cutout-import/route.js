@@ -13,6 +13,7 @@ import { withLocalStudioStateLock } from "../../../../game/studio/localJsonStore
 import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
 import { withFileRollback } from "../../../../game/studio/fileTransaction.mjs";
 import { extractCutoutPackageZip } from "../../../../game/studio/cutoutPackageZip.server.mjs";
+import { MAX_PACKAGE_ARCHIVE_BYTES } from "../../../../game/studio/safeZipReader.server.mjs";
 import { validateCutoutCharacterPackage } from "../../../../game/studio/cutoutPackageImporter.mjs";
 import { mergeCutoutAnimationReviewState } from "../../../../game/studio/cutoutAnimationReview.mjs";
 
@@ -32,7 +33,7 @@ export async function POST(request) {
   try { form = await request.formData(); } catch { return NextResponse.json({ error: "تعذر قراءة ملف الحزمة." }, { status: 400 }); }
   const upload = form.get("packageZip");
   if (!upload || typeof upload.arrayBuffer !== "function" || !upload.size) return NextResponse.json({ error: "اختر ملف M003.zip أو حزمة وحش صحيحة." }, { status: 400 });
-  if (upload.size > 20 * 1024 * 1024) return NextResponse.json({ error: "حجم ZIP يتجاوز الحد المسموح (20 MB)." }, { status: 413 });
+  if (upload.size > MAX_PACKAGE_ARCHIVE_BYTES) return NextResponse.json({ error: "حجم ZIP يتجاوز الحد المسموح (20 MB)." }, { status: 413 });
 
   let extracted, validated;
   try {
