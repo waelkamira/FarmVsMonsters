@@ -11,6 +11,7 @@ function createScene(game = {}, sharedTextures = null, options = {}) {
   loader.isLoading = () => false;
   loader.image = (key, url) => loader.queue.push({ key, url, type: "image" });
   loader.audio = (key, url) => loader.queue.push({ key, url, type: "audio" });
+  loader.svg = (key, url) => loader.queue.push({ key, url, type: "svg" });
   loader.spritesheet = (key, url, frameConfig) => loader.queue.push({ key, url, type: "spritesheet", frameConfig });
   const textures = sharedTextures || {
     keys: new Set(),
@@ -70,6 +71,38 @@ test("validates an entire manifest group before queueing any asset", async () =>
     assert.equal(manager.getStats().referencedAssets, 0);
     manager.destroy();
   }
+});
+
+test("loads SVG entries through Phaser's SVG loader instead of the image loader", async () => {
+  const scene = createScene();
+  let svgCalls = 0;
+  let imageCalls = 0;
+  const originalSvg = scene.load.svg;
+  const originalImage = scene.load.image;
+  scene.load.svg = (key, url) => { svgCalls += 1; originalSvg(key, url); };
+  scene.load.image = (key, url) => { imageCalls += 1; originalImage(key, url); };
+  const manager = new PhaserAssetManager(scene, {
+    manifest: { groups: { icons: [{ key: "leaf-icon", url: "/assets/leaf.svg", type: "svg" }] } }
+  });
+
+  await manager.loadGroup("icons");
+  assert.equal(svgCalls, 1);
+  assert.equal(imageCalls, 0);
+  assert.equal(scene.textures.exists("leaf-icon"), true);
+  manager.destroy();
+});
+
+test("rejects SVG groups before loading when the Phaser SVG loader is unavailable", async () => {
+  const scene = createScene();
+  delete scene.load.svg;
+  const manager = new PhaserAssetManager(scene, {
+    manifest: { groups: { icons: [{ key: "leaf-icon", url: "/assets/leaf.svg", type: "svg" }] } }
+  });
+
+  await assert.rejects(manager.loadGroup("icons"), /does not support "svg" assets/);
+  assert.equal(scene.load.startCount, 0);
+  assert.deepEqual(manager.getStats().activeGroups, []);
+  manager.destroy();
 });
 
 test("loads a manifest group once and skips already cached textures", async () => {
