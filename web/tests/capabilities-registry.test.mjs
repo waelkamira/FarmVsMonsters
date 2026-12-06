@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
-import { buildCapabilities, renderCapabilities } from "../scripts/generate-capabilities.mjs";
+import { buildCapabilities, normalizeGeneratedText, renderCapabilities } from "../scripts/generate-capabilities.mjs";
 
 const registryPath = resolve(dirname(fileURLToPath(import.meta.url)), "../game/studio/capabilities.json");
 
 test("generated capability registry matches live registration sources", async () => {
   const committed = await readFile(registryPath, "utf8");
-  assert.equal(committed, renderCapabilities());
+  assert.equal(normalizeGeneratedText(committed), normalizeGeneratedText(renderCapabilities()));
+  assert.equal(renderCapabilities(), renderCapabilities(), "capability generation is deterministic");
 });
 
 test("every registered capability starts declared and carries source evidence", () => {

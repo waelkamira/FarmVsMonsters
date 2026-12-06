@@ -30,6 +30,7 @@ import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
 import { hydrateUniversalMonsterBehavior, hydrateUniversalPlantCombat } from "../studio/capabilityRuntime.mjs";
+import { adaptUniversalPlantVisualForStandalone } from "../studio/universalPlantPreviewAdapter.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
@@ -97,6 +98,8 @@ export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
   preload() {
+    this.studioTestPreviewDiagnostics = new Map();
+    this.studioPreloadTestTarget = resolveStudioTestTarget(new URLSearchParams(window.location.search));
     // Observe the existing preload queue without changing asset keys, URLs,
     // spritesheet frame boundaries, or load order. Optional groups can migrate
     // to loadGroup() incrementally after their dependencies are documented.
@@ -191,7 +194,23 @@ export default class BattleScene extends Scene {
           this.load.atlas("fxkit-sample-atlas", "/api/fx-kit/sample-atlas", "/fx-kit/data/atlas.json");
         }
         for (const rawEntry of entries) {
-          const hydratedEntry = rawEntry?.universalPackage ? { ...rawEntry, combat: hydrateUniversalPlantCombat(rawEntry, rawEntry.combat) } : rawEntry;
+          const isRequestedUniversalPlant = catalogKey === "studio-test-catalog" &&
+            this.studioPreloadTestTarget?.enabled &&
+            this.studioPreloadTestTarget.type === "plant" &&
+            rawEntry?.id === this.studioPreloadTestTarget.assetId &&
+            rawEntry?.universalPackage;
+          let entry = rawEntry;
+          if (isRequestedUniversalPlant) {
+            const adapted = adaptUniversalPlantVisualForStandalone(rawEntry);
+            if (!adapted.ok) {
+              this.recordStudioTestPreviewDiagnostic(rawEntry.id, adapted.diagnostic);
+              continue;
+            }
+            entry = adapted.asset;
+          }
+          const hydratedEntry = entry?.universalPackage
+            ? { ...entry, combat: hydrateUniversalPlantCombat(entry, entry.combat) }
+            : entry;
           if (!hydratedEntry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hydratedEntry.id || "") ||
               typeof hydratedEntry.path !== "string" || !(hydratedEntry.path.startsWith("/assets/") || hydratedEntry.path.startsWith("/api/studio/assets?preview="))) continue;
           const plantTextureKey = "studio-plant-" + variant + "-" + hydratedEntry.id;
@@ -317,6 +336,19 @@ export default class BattleScene extends Scene {
     this.load.on("loaderror", (file) => {
       if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
       if (file.key.startsWith("farmer-")) this.farmerAssetFailed = true;
+      const requestedPlantId = this.studioPreloadTestTarget?.type === "plant"
+        ? this.studioPreloadTestTarget.assetId
+        : "";
+      if (requestedPlantId && (
+        file.key === "studio-plant-testing-" + requestedPlantId ||
+        file.key.startsWith("studio-plant-state-testing-" + requestedPlantId + "-")
+      )) {
+        this.recordStudioTestPreviewDiagnostic(requestedPlantId, {
+          code: "STUDIO_TEST_RESOURCE_LOAD_FAILED",
+          message: "A temporary plant preview resource failed to load.",
+          detail: { textureKey: file.key, path: file.url || file.src || null, error: file.error?.message || null }
+        });
+      }
       
       if (file.key.startsWith("sfx-")) {
         this.failedSoundAssets = this.failedSoundAssets || [];
@@ -515,33 +547,76 @@ export default class BattleScene extends Scene {
       ? testCatalog.assets.filter(asset => asset?.type === "plant" && (asset.status === "testing" || asset.status === "draft"))
       : [];
     const studioPlantMap = new Map();
+    const visualOnlyTestPlantMap = new Map();
+    const requestedTestPlant = (entry, testOnly) => Boolean(
+      testOnly &&
+      this.isStudioPlaytest &&
+      this.studioTestType === "plant" &&
+      entry?.id === this.studioTestId
+    );
+    const createStudioPlantEntry = (entry, testOnly) => {
+      const variant = testOnly ? "testing" : "published";
+      const stateIds = [...new Set([
+        ...Object.keys(entry.stateAnimations || {}),
+        ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state?.id).filter(Boolean) : [])
+      ])];
+      const frameCount = Math.max(1, Number(entry.frameCount) || ((Number(entry.rows) || 1) * (Number(entry.columns) || 1)));
+      return {
+        ...entry,
+        runtimeType: canonicalPlantId(entry.id),
+        frameCount,
+        spriteSheet: Boolean(entry.spriteSheet && frameCount > 1),
+        testOnly,
+        textureKey: "studio-plant-" + variant + "-" + entry.id,
+        projectileTextureKey: "studio-projectile-" + variant + "-" + entry.id,
+        fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
+        stateAnimationTextureKeys: Object.fromEntries(stateIds.map((stateId) => [
+          stateId,
+          "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId
+        ]))
+      };
+    };
     const addStudioPlants = (entries, testOnly) => {
       for (const rawEntry of entries) {
-        const entry = rawEntry?.universalPackage ? { ...rawEntry, combat: hydrateUniversalPlantCombat(rawEntry, rawEntry.combat) } : rawEntry;
+        const isRequestedTestPlant = requestedTestPlant(rawEntry, testOnly);
+        let entry = rawEntry;
+        if (isRequestedTestPlant && rawEntry?.universalPackage) {
+          const manifest = rawEntry.universalPackage.manifest;
+          if (!rawEntry.combat?.mode && Array.isArray(manifest?.capabilities) && manifest.capabilities.length === 0) {
+            this.studioVisualOnlyTest = true;
+          }
+          const adapted = adaptUniversalPlantVisualForStandalone(rawEntry);
+          if (!adapted.ok) {
+            this.recordStudioTestPreviewDiagnostic(rawEntry.id, adapted.diagnostic);
+            continue;
+          }
+          entry = adapted.asset;
+        }
+        const combat = entry?.universalPackage
+          ? hydrateUniversalPlantCombat(entry, entry.combat)
+          : entry?.combat;
         if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
             typeof entry.path !== "string" || !(entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview=")) ||
-            !entry.combat?.mode) continue;
-        const variant = testOnly ? "testing" : "published";
-        const plantFrameCount = Math.max(1, Number(entry.frameCount) || ((Number(entry.rows) || 1) * (Number(entry.columns) || 1)));
+            !combat?.mode) {
+          if (isRequestedTestPlant && entry?.universalVisualOnly && typeof entry.path === "string" &&
+              (entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview="))) {
+            visualOnlyTestPlantMap.set(entry.id, createStudioPlantEntry(entry, true));
+          }
+          continue;
+        }
         const runtimeType = canonicalPlantId(entry.id);
         studioPlantMap.set(runtimeType, {
-          ...entry,
-          combat: hydrateUniversalPlantCombat(entry, entry.combat),
-          runtimeType,
-          frameCount: plantFrameCount,
-          spriteSheet: Boolean(entry.spriteSheet && plantFrameCount > 1),
-          testOnly,
-          textureKey: "studio-plant-" + variant + "-" + entry.id,
-          projectileTextureKey: "studio-projectile-" + variant + "-" + entry.id,
-          fxLoadoutProjectileTextureKey: "studio-fx-loadout-projectile-" + variant + "-" + entry.id,
-          stateAnimationTextureKeys: Object.fromEntries([...Object.keys(entry.stateAnimations || {}), ...(Array.isArray(entry.animationStates) ? entry.animationStates.map((state) => state.id).filter(Boolean) : [])].map((stateId) => [stateId, "studio-plant-state-" + variant + "-" + entry.id + "-" + stateId]))
+          ...createStudioPlantEntry(entry, testOnly),
+          combat
         });
       }
     };
     addStudioPlants(publishedStudioPlants, false);
     addStudioPlants(testStudioPlants, true);
     this.studioPlants = [...studioPlantMap.values()];
-    for (const plant of this.studioPlants) {
+    this.studioVisualOnlyPlants = [...visualOnlyTestPlantMap.values()];
+    const studioPlantRenderAssets = [...this.studioPlants, ...this.studioVisualOnlyPlants];
+    for (const plant of studioPlantRenderAssets) {
       const variant = plant.testOnly ? "testing" : "published";
       plant.rigPartTextures = Object.fromEntries((plant.rigParts || []).map((part) => {
         const textureKey = "studio-rig-part-" + variant + "-" + part.id;
@@ -555,10 +630,54 @@ export default class BattleScene extends Scene {
         const frameCount = Math.max(1, Number(state.frameCount) || Number(state.rows || 1) * Number(state.columns || 1));
         const rows = Math.max(1, Number(state.rows) || 1);
         const columns = Math.max(1, Number(state.columns) || 1);
-        if (!textureKey || !this.textures.exists(textureKey) || rows * columns !== frameCount || !this.registerStudioGridSheet(textureKey, rows, columns)) continue;
+        const isRequestedUniversalPreview = asset.universalVisualOnly && asset.id === this.studioTestId;
+        let stateSheetRegistered = false;
+        try {
+          stateSheetRegistered = Boolean(textureKey && this.textures.exists(textureKey) &&
+            rows * columns === frameCount && this.registerStudioGridSheet(textureKey, rows, columns));
+        } catch (error) {
+          if (!isRequestedUniversalPreview) throw error;
+          this.recordStudioTestPreviewDiagnostic(asset.id, {
+            code: "STUDIO_TEST_ANIMATION_TEXTURE_REGISTRATION_FAILED",
+            message: "A declared package animation resource or sprite sheet could not be registered.",
+            detail: { state: stateId, textureKey: textureKey || null, rows, columns, frameCount, error: error.message }
+          });
+        }
+        if (!stateSheetRegistered) {
+          if (isRequestedUniversalPreview) {
+            this.recordStudioTestPreviewDiagnostic(asset.id, {
+              code: "STUDIO_TEST_ANIMATION_TEXTURE_REGISTRATION_FAILED",
+              message: "A declared package animation resource or sprite sheet could not be registered.",
+              detail: { state: stateId, textureKey: textureKey || null, rows, columns, frameCount }
+            });
+          }
+          continue;
+        }
         const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + stateId;
         if (!this.anims.exists(animationKey) && frameCount > 1) {
-          this.anims.create({ key: animationKey, frames: this.anims.generateFrameNumbers(textureKey, { start: 0, end: frameCount - 1 }), frameRate: Math.max(1, Math.min(30, Number(state.fps) || 10)), repeat: stateId === "death" || state.loop === false ? 0 : -1 });
+          try {
+            this.anims.create({
+              key: animationKey,
+              frames: this.anims.generateFrameNumbers(textureKey, {
+                start: asset.universalVisualOnly ? Number(state.startFrame) || 0 : 0,
+                end: asset.universalVisualOnly && Number.isInteger(state.endFrame) ? state.endFrame : frameCount - 1
+              }),
+              frameRate: Math.max(1, Math.min(30, Number(state.fps) || 10)),
+              repeat: asset.universalVisualOnly
+                ? (state.loop == null ? (stateId === "death" ? 0 : -1) : state.loop ? -1 : 0)
+                : stateId === "death" || state.loop === false ? 0 : -1
+            });
+          } catch (error) {
+            if (isRequestedUniversalPreview) {
+              this.recordStudioTestPreviewDiagnostic(asset.id, {
+                code: "STUDIO_TEST_ANIMATION_REGISTRATION_FAILED",
+                message: "A declared package animation could not be registered with Phaser.",
+                detail: { state: stateId, animationKey, error: error.message }
+              });
+            } else {
+              throw error;
+            }
+          }
         }
       }
     };
@@ -567,33 +686,82 @@ export default class BattleScene extends Scene {
       const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
       return Boolean(studioPlant && this.textures.exists(studioPlant.textureKey));
     });
-    for (const plant of this.studioPlants) {
+    for (const plant of studioPlantRenderAssets) {
       const textureKey = plant.textureKey;
       const frameCount = Math.max(1, Number(plant.frameCount) || ((Number(plant.rows) || 1) * (Number(plant.columns) || 1)));
       plant.spriteSheet = Boolean(plant.spriteSheet && frameCount > 1);
       try {
-        plant.animationProfile = createStudioAnimationProfile(plant.animationProfile, frameCount);
-      } catch {
-        // Older or malformed catalog entries retain a safe first-frame idle and full-sheet attack.
-        plant.animationProfile = createStudioAnimationProfile(null, Math.min(100, frameCount));
+        if (plant.universalVisualOnly) {
+          plant.animationProfile = createStudioAnimationProfile(plant.animationProfile, frameCount, {
+            preserveDeclaredLoop:true,
+            allowFractionalFps:true,
+            disableDefaultAttackDurations:true
+          });
+        } else {
+          plant.animationProfile = createStudioAnimationProfile(plant.animationProfile, frameCount);
+        }
+      } catch (error) {
+        if (plant.universalVisualOnly) {
+          this.recordStudioTestPreviewDiagnostic(plant.id, {
+            code: "STUDIO_TEST_ANIMATION_PROFILE_INVALID",
+            message: "The package animation profile could not be registered.",
+            detail: { assetId: plant.id, error: error.message }
+          });
+          plant.animationProfile = {};
+        } else {
+          // Older or malformed catalog entries retain a safe first-frame idle and full-sheet attack.
+          plant.animationProfile = createStudioAnimationProfile(null, Math.min(100, frameCount));
+        }
       }
-      plant.animationProfile = applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline);
-      if (plant.spriteSheet && frameCount > 0 && this.registerStudioGridSheet(textureKey, plant.rows, plant.columns)) {
+      if (!plant.universalVisualOnly) {
+        plant.animationProfile = applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline);
+      }
+      let hasGridSheet = false;
+      let gridSheetError = null;
+      try {
+        hasGridSheet = Boolean(plant.spriteSheet && frameCount > 0 &&
+          this.registerStudioGridSheet(textureKey, plant.rows, plant.columns));
+      } catch (error) {
+        if (!plant.universalVisualOnly) throw error;
+        gridSheetError = error.message;
+      }
+      if (plant.spriteSheet && frameCount > 0 && !hasGridSheet && plant.universalVisualOnly) {
+        this.recordStudioTestPreviewDiagnostic(plant.id, {
+          code: "STUDIO_TEST_TEXTURE_REGISTRATION_FAILED",
+          message: "The package sprite sheet could not be registered with Phaser.",
+          detail: { textureKey, rows: plant.rows, columns: plant.columns, frameCount, error: gridSheetError }
+        });
+      }
+      if (hasGridSheet) {
         const clips = [
           ["idle", plant.animationProfile.idle],
           ["attack", plant.animationProfile.attack]
         ];
         for (const [clipName, clip] of clips) {
+          if (plant.universalVisualOnly && !plant.universalAnimationProfileStates?.includes(clipName)) continue;
+          if (!clip) continue;
           if (clip.endFrame <= clip.startFrame) continue;
           const animationKey = "studio-" + plant.id + "-" + clipName;
           if (!this.anims.exists(animationKey)) {
-            this.anims.create({
-              key: animationKey,
-              frames: this.anims.generateFrameNumbers(textureKey, { start: clip.startFrame, end: clip.endFrame })
-                .map((frame, index) => ({ ...frame, ...(clip.frameDurationsMs ? { duration: clip.frameDurationsMs[index] } : {}) })),
-              frameRate: clip.fps,
-              repeat: clip.loop ? -1 : 0
-            });
+            try {
+              this.anims.create({
+                key: animationKey,
+                frames: this.anims.generateFrameNumbers(textureKey, { start: clip.startFrame, end: clip.endFrame })
+                  .map((frame, index) => ({ ...frame, ...(clip.frameDurationsMs ? { duration: clip.frameDurationsMs[index] } : {}) })),
+                frameRate: clip.fps,
+                repeat: clip.loop ? -1 : 0
+              });
+            } catch (error) {
+              if (plant.universalVisualOnly) {
+                this.recordStudioTestPreviewDiagnostic(plant.id, {
+                  code: "STUDIO_TEST_ANIMATION_REGISTRATION_FAILED",
+                  message: "A declared package animation could not be registered with Phaser.",
+                  detail: { assetId: plant.id, state: clipName, animationKey, error: error.message }
+                });
+              } else {
+                throw error;
+              }
+            }
           }
         }
       }
@@ -819,6 +987,7 @@ export default class BattleScene extends Scene {
     this.createHud();
     createBattleHudButtons(this, translate);
     this.createCaveman();
+    if (this.studioVisualOnlyTest) this.caveman?.setVisible(false);
     this.bindInput();
     this.events.once("shutdown", () => {
       this.audioSceneShuttingDown = true;
@@ -1800,6 +1969,48 @@ export default class BattleScene extends Scene {
     }
   }
 
+  recordStudioTestPreviewDiagnostic(assetId, diagnostic) {
+    if (!assetId || !diagnostic || typeof diagnostic !== "object") return false;
+    if (!(this.studioTestPreviewDiagnostics instanceof Map)) this.studioTestPreviewDiagnostics = new Map();
+    const diagnostics = this.studioTestPreviewDiagnostics.get(assetId) || [];
+    if (!diagnostics.some((item) => item.code === diagnostic.code && item.message === diagnostic.message)) {
+      diagnostics.push({ ...diagnostic, detail: diagnostic.detail && typeof diagnostic.detail === "object" ? diagnostic.detail : {} });
+    }
+    this.studioTestPreviewDiagnostics.set(assetId, diagnostics);
+    return true;
+  }
+
+  emitStudioTestSignal(type, fields = {}) {
+    if (typeof window === "undefined" || !type) return false;
+    const message = {
+      type,
+      assetId: this.studioTestId,
+      sessionId: this.studioTestSessionId,
+      entityType: this.studioTestType,
+      ...fields
+    };
+    window.dispatchEvent(new CustomEvent(type, { detail: message }));
+    if (window.parent !== window) window.parent.postMessage(message, window.location.origin);
+    return true;
+  }
+
+  reportStudioTestFailure(diagnostic) {
+    return this.emitStudioTestSignal("farm-studio-test-error", {
+      code: diagnostic?.code || "STUDIO_TEST_START_FAILED",
+      message: diagnostic?.message || "The requested Studio test asset could not be created.",
+      detail: diagnostic?.detail || {}
+    });
+  }
+
+  reportUnsupportedStudioPlantState(state) {
+    return this.emitStudioTestSignal("farm-studio-test-diagnostic", {
+      severity: "warning",
+      code: "STUDIO_TEST_UNSUPPORTED_STATE",
+      message: "The package does not define the requested animation state.",
+      detail: { state }
+    });
+  }
+
   recordStudioTestEvent(eventName, entityType = this.studioTestType, detail = {}) {
     if (!this.isStudioPlaytest || !this.studioTestId || entityType !== this.studioTestType) return false;
     const event = createStudioTestEvent({
@@ -1817,26 +2028,111 @@ export default class BattleScene extends Scene {
 
   createStudioTestPlant() {
     if (!this.isStudioPlaytest || this.studioTestType !== "plant" || !this.studioTestId) return false;
-    const studioPlant = this.studioPlants?.find((entry) => entry.id === this.studioTestId);
-    if (!studioPlant) return false;
+    const studioPlant = this.studioPlants?.find((entry) => entry.id === this.studioTestId) ||
+      this.studioVisualOnlyPlants?.find((entry) => entry.id === this.studioTestId);
+    if (!studioPlant) {
+      const diagnostics = this.studioTestPreviewDiagnostics?.get(this.studioTestId) || [];
+      if (diagnostics.length) diagnostics.forEach((diagnostic) => this.reportStudioTestFailure(diagnostic));
+      else this.reportStudioTestFailure({
+        code: "STUDIO_TEST_ASSET_NOT_LOADED",
+        message: "The requested plant was not present in the standalone test catalog.",
+        detail: { assetId: this.studioTestId }
+      });
+      return false;
+    }
+    const diagnostics = this.studioTestPreviewDiagnostics?.get(this.studioTestId) || [];
+    if (diagnostics.length) {
+      diagnostics.forEach((diagnostic) => this.reportStudioTestFailure(diagnostic));
+      return false;
+    }
+    const visualOnly = Boolean(studioPlant.universalVisualOnly);
+    if (visualOnly) this.studioVisualOnlyTest = true;
+    if (!this.textures.exists(studioPlant.textureKey)) {
+      this.reportStudioTestFailure({
+        code: "STUDIO_TEST_RESOURCE_LOAD_FAILED",
+        message: "The requested plant texture is not available in Phaser.",
+        detail: { textureKey: studioPlant.textureKey, path: studioPlant.path }
+      });
+      return false;
+    }
+    if (visualOnly && studioPlant.spriteSheet) {
+      try {
+        if (!this.registerStudioGridSheet(studioPlant.textureKey, studioPlant.rows, studioPlant.columns)) {
+          this.reportStudioTestFailure({
+            code: "STUDIO_TEST_TEXTURE_REGISTRATION_FAILED",
+            message: "The package sprite sheet could not be registered with Phaser.",
+            detail: { textureKey: studioPlant.textureKey, rows: studioPlant.rows, columns: studioPlant.columns, frameCount: studioPlant.frameCount }
+          });
+          return false;
+        }
+      } catch (error) {
+        this.reportStudioTestFailure({
+          code: "STUDIO_TEST_TEXTURE_REGISTRATION_FAILED",
+          message: "The package sprite sheet could not be registered with Phaser.",
+          detail: { textureKey: studioPlant.textureKey, rows: studioPlant.rows, columns: studioPlant.columns, frameCount: studioPlant.frameCount, error: error.message }
+        });
+        return false;
+      }
+    }
+    for (const state of studioPlant.universalAnimationProfileStates || []) {
+      const clip = studioPlant.animationProfile?.[state];
+      if (clip?.endFrame > clip?.startFrame && !this.anims.exists("studio-" + studioPlant.id + "-" + state)) {
+        this.reportStudioTestFailure({
+          code: "STUDIO_TEST_ANIMATION_REGISTRATION_FAILED",
+          message: "A declared package animation is unavailable in Phaser.",
+          detail: { state, animationKey: "studio-" + studioPlant.id + "-" + state }
+        });
+        return false;
+      }
+    }
     if (this.studioTestPlant?.view?.active) this.studioTestPlant.view.destroy();
     const type = studioPlant.runtimeType || canonicalPlantId(studioPlant.id);
     const col = 2;
     const row = 2;
     const point = this.gridCellCenter(col, row);
-    const view = this.drawCatalogPlant(type, point.x, point.y, row);
-    if (!view?.active) return false;
-    const combat = studioPlant.combat || {};
-    const hp = Math.max(1, Number(combat.hp) || 1);
-    const plant = {
+    let view;
+    try {
+      view = visualOnly
+        ? this.drawStudioCatalogPlant(studioPlant, point.x, point.y, row)
+        : this.drawCatalogPlant(type, point.x, point.y, row);
+    } catch (error) {
+      this.reportStudioTestFailure({
+        code: "STUDIO_TEST_CHARACTER_CREATION_FAILED",
+        message: "BattleScene could not create the requested plant artwork.",
+        detail: { assetId: this.studioTestId, textureKey: studioPlant.textureKey, error: error.message }
+      });
+      return false;
+    }
+    const hasRequestedArtwork = view?.list?.some((child) => child?.getData?.("studioPlantArtwork")) === true;
+    if (!view?.active || (visualOnly && !hasRequestedArtwork)) {
+      view?.destroy?.();
+      this.reportStudioTestFailure({
+        code: "STUDIO_TEST_CHARACTER_CREATION_FAILED",
+        message: "BattleScene could not create visible artwork for the requested plant.",
+        detail: { assetId: this.studioTestId, textureKey: studioPlant.textureKey }
+      });
+      return false;
+    }
+    const plant = visualOnly ? {
       id: studioPlant.id,
       type,
       col,
       row,
       x: point.x,
       y: point.y,
-      hp,
-      maxHp: hp,
+      studioPlant,
+      studioTestTarget: true,
+      visualOnly: true,
+      view
+    } : {
+      id: studioPlant.id,
+      type,
+      col,
+      row,
+      x: point.x,
+      y: point.y,
+      hp: Math.max(1, Number(studioPlant.combat?.hp) || 1),
+      maxHp: Math.max(1, Number(studioPlant.combat?.hp) || 1),
       alive: true,
       cooldown: 0,
       studioPlant,
@@ -1845,24 +2141,46 @@ export default class BattleScene extends Scene {
     };
     this.studioTestPlant = plant;
     this.plants = (this.plants || []).filter((entry) => !entry.studioTestTarget);
-    this.plants.push(plant);
-    this.updatePlantIdleMotion(plant, 0);
-    this.recordStudioTestEvent("spawn", "plant");
-    if (typeof window !== "undefined" && window.parent !== window) {
-      window.parent.postMessage({
-        type: "farm-studio-test-ready",
-        assetId: this.studioTestId,
-        sessionId: this.studioTestSessionId,
-        entityType: "plant"
-      }, window.location.origin);
+    if (!visualOnly) {
+      this.plants.push(plant);
+      this.updatePlantIdleMotion(plant, 0);
     }
+    this.recordStudioTestEvent("spawn", "plant");
+    this.emitStudioTestSignal("farm-studio-test-ready");
     return true;
   }
 
   playStudioTestPlantState(plant, state) {
     if (!plant?.view?.active || !plant?.studioPlant) return false;
+    const studioPlant = plant.studioPlant;
+    if (studioPlant.universalVisualOnly && !(studioPlant.universalAnimationStateIds || []).includes(state)) return false;
+    if (studioPlant.universalVisualOnly && (studioPlant.universalAnimationProfileStates || []).includes(state)) {
+      const animationKey = "studio-" + studioPlant.id + "-" + state;
+      const sprite = plant.view.list?.find((child) => child?.active && child.getData?.("studioPlantArtwork"));
+      if (!sprite?.active) return false;
+      const clip = studioPlant.animationProfile?.[state];
+      try {
+        if (this.anims.exists(animationKey)) {
+          sprite.play(animationKey);
+          sprite.setData?.("studioAnimationState", state);
+          return true;
+        }
+        if (clip && clip.startFrame === clip.endFrame) {
+          sprite.setTexture(studioPlant.textureKey, studioPlant.spriteSheet ? String(clip.startFrame) : undefined);
+          sprite.setData?.("studioAnimationState", state);
+          return true;
+        }
+      } catch (error) {
+        this.recordStudioTestPreviewDiagnostic(plant.id, {
+          code: "STUDIO_TEST_ANIMATION_PLAYBACK_FAILED",
+          message: "BattleScene could not play the declared package animation.",
+          detail: { state, assetId: plant.id, animationKey, error: error.message }
+        });
+      }
+      return false;
+    }
     const pvzRig = plant.view.getData?.("studioPvzRig");
-    const pvzAnimation = plant.studioPlant.pvzRigProfile?.animations?.[state];
+    const pvzAnimation = studioPlant.pvzRigProfile?.animations?.[state];
     if (pvzRig && pvzAnimation) {
       pvzRig.setDefinition(pvzAnimation);
       pvzRig.play(1);
@@ -1877,9 +2195,37 @@ export default class BattleScene extends Scene {
   }
 
   handleStudioPlantTestCommand(command) {
-    if (this.studioTestType !== "plant" || !this.studioTestPlant) return false;
-    let plant = this.studioTestPlant;
+    if (this.studioTestType !== "plant") return false;
     if (command === "spawn") return this.createStudioTestPlant();
+    const plant = this.studioTestPlant;
+    if (!plant) {
+      this.reportStudioTestFailure({
+        code: "STUDIO_TEST_ASSET_NOT_READY",
+        message: "The requested plant has not been created yet.",
+        detail: { assetId: this.studioTestId }
+      });
+      return false;
+    }
+    if (plant.visualOnly) {
+      if (!["idle", "attack", "hit", "death"].includes(command) ||
+          !(plant.studioPlant.universalAnimationStateIds || []).includes(command)) {
+        this.reportUnsupportedStudioPlantState(command);
+        return false;
+      }
+      const played = this.playStudioTestPlantState(plant, command);
+      if (!played) {
+        const diagnostic = this.studioTestPreviewDiagnostics?.get(plant.id)
+          ?.find((item) => item.code === "STUDIO_TEST_ANIMATION_PLAYBACK_FAILED" && item.detail?.state === command);
+        this.reportStudioTestFailure(diagnostic || {
+          code: "STUDIO_TEST_ANIMATION_PLAYBACK_FAILED",
+          message: "BattleScene could not play the declared package animation.",
+          detail: { state: command, assetId: plant.id }
+        });
+        return false;
+      }
+      this.recordStudioTestEvent(command, "plant", { played: true });
+      return true;
+    }
     if (!plant.alive || !plant.view?.active) return false;
     if (command === "idle") {
       const played = this.playStudioTestPlantState(plant, "idle");
@@ -3394,19 +3740,25 @@ export default class BattleScene extends Scene {
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
         artwork.setData("studioPlantSpriteSheet", sheet);
+        container.add(artwork);
         if (sheet) {
-          const idleAnimationKey = "studio-plant-" + studioPlant.id + "-state-idle";
-          if (!this.playStudioAnimationState(container, studioPlant, "plant", "idle")) {
+          if (studioPlant.universalVisualOnly) {
+            if ((studioPlant.universalAnimationProfileStates || []).includes("idle")) {
+              const profileIdleKey = "studio-" + studioPlant.id + "-idle";
+              if (this.anims.exists(profileIdleKey)) artwork.play(profileIdleKey);
+            } else if ((studioPlant.universalAnimationStateIds || []).includes("idle")) {
+              this.playStudioAnimationState(container, studioPlant, "plant", "idle");
+            }
+          } else if (!this.playStudioAnimationState(container, studioPlant, "plant", "idle")) {
             const fallbackIdleKey = "studio-" + studioPlant.id + "-idle";
             if (this.anims.exists(fallbackIdleKey)) artwork.play(fallbackIdleKey);
           }
         }
-        container.add(artwork);
       }
     }
     container.setScale(studioPlant.flipX ? -1 : 1, 1);
     container.setData("studioPlantId", studioPlant.id);
-    container.setData("studioBehavior", studioPlant.combat.mode);
+    container.setData("studioBehavior", studioPlant.combat?.mode || null);
     this.tweens.add({ targets: container, scaleY: 1.025, duration: 1450, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     return container;
   }
@@ -5001,7 +5353,11 @@ export default class BattleScene extends Scene {
   playStudioAnimationState(view, asset, kind, requestedState, options = {}) {
     if (!view?.active || !asset?.stateAnimationTextureKeys) return false;
     const sprite = view.list?.find((child) =>
-      child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
+      child?.active && (
+        child.getData?.("studioPlantSprite") ||
+        child.getData?.("studioMonsterSprite") ||
+        (asset.universalVisualOnly && child.getData?.("studioPlantArtwork"))
+      )
     );
     if (!sprite?.active) return false;
 
@@ -5070,9 +5426,10 @@ export default class BattleScene extends Scene {
     } else {
       // A one-frame state is a valid authored pose, not a missing animation.
       // Switch to its texture directly when Phaser has no timeline to play.
-      if (sprite.texture?.key !== textureKey || sprite.frame?.name !== "0") {
+      const startFrame = String(asset.universalVisualOnly ? state.startFrame ?? 0 : 0);
+      if (sprite.texture?.key !== textureKey || sprite.frame?.name !== startFrame) {
         sprite.anims?.stop();
-        sprite.setTexture(textureKey, "0");
+        sprite.setTexture(textureKey, startFrame);
       }
     }
     sprite.setData("studioAnimationState", resolvedState);
