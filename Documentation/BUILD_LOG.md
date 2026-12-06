@@ -1037,3 +1037,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Validate non-empty keys and URLs, supported asset types, positive spritesheet frame dimensions, and duplicate resource keys within a group.
 - Added regression coverage proving each invalid group fails before loader.start(), leaves no active group/reference behind, and cannot partially load valid siblings.
 - Full GitHub Actions validation is pending for this commit; browser asset loading remains a separate integration check.
+
+## 2026-12-06 — Phaser SVG loader routing
+
+- Corrected the asset manager's SVG handling: SVG manifest entries now use Phaser's dedicated `loader.svg()` path instead of being silently queued as raster images.
+- Added a loader-capability preflight for image, SVG, audio, and spritesheet entries so unsupported loader methods fail before any asset batch starts.
+- Added regression tests for SVG dispatch and the unsupported-loader guard; existing image, audio, spritesheet, reference-counting, rollback, and concurrency behavior remains unchanged.
+- Validation is pending the branch's GitHub Actions run. No browser rendering claim is made.
