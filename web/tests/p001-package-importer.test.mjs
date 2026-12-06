@@ -137,3 +137,23 @@ test("P001 package rejects unsupported executable rig tracks", () => {
   const unsafe = { ...rig, animations: { ...rig.animations, idle: { ...rig.animations.idle, tracks: [{ target: "orb", property: "turnsPerCycle", curve: { fn: "eval", value: "x" } }] } } };
   assert.throws(() => validatePlantPackage({ manifest, definition, previewBytes, rig: unsafe, effects }, [existing], projectile), /Unsupported curve function/);
 });
+
+test("plant package rejects unknown nested fields with source-file and full-path context", () => {
+  assert.throws(
+    () => validatePlantPackage({
+      manifest: { ...manifest, unexpected: true }, definition, previewBytes, rig, effects
+    }, [existing], projectile),
+    (error) => error.code === "UNKNOWN_FIELD" &&
+      error.file === "manifest.json" &&
+      error.path === "manifest.unexpected"
+  );
+  assert.throws(
+    () => validatePlantPackage({
+      manifest, definition: { ...definition, sourceImage: { ...definition.sourceImage, unexpected: true } },
+      previewBytes, rig, effects
+    }, [existing], projectile),
+    (error) => error.code === "UNKNOWN_FIELD" &&
+      error.file === "plant-def.json" &&
+      error.path === "plant-def.sourceImage.unexpected"
+  );
+});

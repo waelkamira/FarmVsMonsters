@@ -1,5 +1,6 @@
 import { isCompatiblePhaserVersion } from "./phaserSemverCompatibility.mjs";
 import { createMonsterStatusEffectProfile } from "./monsterStatusEffects.mjs";
+import { assertCutoutPackageFields, assertDeclaredCapability } from "./legacyPackageFields.mjs";
 
 const TAU = Math.PI * 2;
 const MAX_PARTS = 64;
@@ -34,7 +35,7 @@ export function evaluateCutoutCurve(descriptor, depth = 0, loop = true) {
   if (typeof descriptor === "number") return finite(descriptor, "curve");
   const d = object(descriptor, "curve");
   const fn = d.fn;
-  if (!CUTOUT_CURVE_FUNCTIONS.includes(fn)) throw new TypeError("Unsupported curve function: " + String(fn));
+  assertDeclaredCapability("cutout.curve", fn, "rig.animations.curve.fn", "pvz-rig.json");
   const a = finite(d.a ?? 1, "curve.a", -10000, 10000);
   const f = finite(d.f ?? 1, "curve.f", -1000, 1000);
   const p = finite(d.p ?? 0, "curve.p", -10000, 10000);
@@ -58,7 +59,7 @@ export function evaluateCutoutCurve(descriptor, depth = 0, loop = true) {
       if (points[0].t !== 0 || points[points.length - 1].t !== 1) throw new TypeError("keyframes must start at 0 and end at 1.");
       for (let i = 1; i < points.length; i++) if (points[i].t <= points[i - 1].t) throw new TypeError("keyframe times must be unique.");
       const easing = d.easing || "linear";
-      if (!CUTOUT_EASING_FUNCTIONS.includes(easing)) throw new TypeError("Unsupported keyframe easing.");
+      assertDeclaredCapability("cutout.easing", easing, "rig.animations.curve.easing", "pvz-rig.json");
       const ease = EASE[easing];
       if (!ease) throw new TypeError("Unsupported keyframe easing.");
       return (c) => {
@@ -180,6 +181,7 @@ export function createCutoutRigDefinition(rig, animationId = "walk", monsterDef 
 }
 
 export function validateCutoutCharacterPackage(files) {
+  assertCutoutPackageFields(files);
   object(files, "package files");
   const manifest = object(files.manifest, "manifest.json");
   const definition = object(files.definition, "monster-def.json");
