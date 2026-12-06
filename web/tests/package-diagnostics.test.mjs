@@ -145,13 +145,18 @@ test("package:validate reports spec-shaped thrown errors without inventing a fil
   await withTempFolder(async (root) => {
     const folder = path.join(root, "symlink-package");
     await mkdir(folder);
-    const outside = path.join(root, "outside.json");
-    await writeFile(outside, "{}");
+    const outside = path.join(root, "outside");
+    await mkdir(outside);
+    await writeFile(path.join(outside, "manifest.json"), "{}");
     try {
-      await symlink(outside, path.join(folder, "manifest.json"));
+      if (process.platform === "win32") {
+        await symlink(outside, path.join(folder, "manifest.json"), "junction");
+      } else {
+        await symlink(path.join(outside, "manifest.json"), path.join(folder, "manifest.json"));
+      }
     } catch (error) {
       if (["EPERM", "EACCES", "ENOSYS"].includes(error.code)) {
-        t.skip("This Windows environment does not permit creating a file symbolic link.");
+        t.skip("This Windows environment does not permit creating a junction or symbolic link.");
         return;
       }
       throw error;
