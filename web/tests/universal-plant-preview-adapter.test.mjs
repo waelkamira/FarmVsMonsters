@@ -20,8 +20,8 @@ function makePlant({ visualResource = "visual-sheet", animation = true } = {}) {
         spriteSheet:{ rows:2, columns:4, frameCount:8 },
         states:{
           idle:{ frameCount:4, startFrame:0, endFrame:3, fps:8, loop:false },
-          attack:{ frameCount:4, startFrame:4, endFrame:7, fps:14, loop:true },
-          death:{ resourceId:"attack-sheet", frameCount:2, startFrame:2, endFrame:3, fps:9, loop:false }
+          attack:{ frameCount:8, startFrame:4, endFrame:7, fps:14, loop:true },
+          death:{ resourceId:"attack-sheet", frameCount:4, startFrame:2, endFrame:3, fps:9, loop:false }
         }
       }
     });
@@ -63,6 +63,34 @@ test("standalone adapter maps a visual-only plant and preserves declared sheet a
   assert.equal(Object.hasOwn(adapted.asset, "combat"), false);
 });
 
+test("P003 3x4 sheet preserves absolute idle and attack frame ranges", () => {
+  const plant = makePlant();
+  const animation = plant.universalPackage.manifest.components[1].config;
+  animation.spriteSheet = { rows:3, columns:4, frameCount:12 };
+  animation.states = {
+    idle:{ frameCount:12, startFrame:0, endFrame:3, fps:6, loop:true },
+    attack:{ frameCount:12, startFrame:4, endFrame:11, fps:12, loop:false }
+  };
+
+  const adapted = adaptUniversalPlantVisualForStandalone(plant);
+
+  assert.equal(adapted.ok, true);
+  assert.deepEqual(adapted.asset.animationProfile, {
+    idle:{ startFrame:0, endFrame:3, fps:6, loop:true },
+    attack:{ startFrame:4, endFrame:11, fps:12, loop:false }
+  });
+  assert.equal(adapted.asset.frameCount, 12);
+});
+
+test("animation endFrame equal to the declared frameCount is rejected", () => {
+  const plant = makePlant();
+  plant.universalPackage.manifest.components[1].config.states.attack.endFrame = 8;
+  const adapted = adaptUniversalPlantVisualForStandalone(plant);
+
+  assert.equal(adapted.ok, false);
+  assert.equal(adapted.diagnostic.code, "UNIVERSAL_ANIMATION_STATE_RANGE_INVALID");
+});
+
 test("static visual-only plants adapt without inventing combat or animation states", () => {
   const adapted = adaptUniversalPlantVisualForStandalone(makePlant({ animation:false }));
 
@@ -98,7 +126,7 @@ test("missing resources and invalid animation ranges return actionable diagnosti
   assert.equal(invalidRange.diagnostic.code, "UNIVERSAL_ANIMATION_STATE_RANGE_INVALID");
 
   const inconsistentCountPlant = makePlant();
-  inconsistentCountPlant.universalPackage.manifest.components[1].config.states.attack.frameCount = 3;
+  inconsistentCountPlant.universalPackage.manifest.components[1].config.states.attack.frameCount = 7;
   const inconsistentCount = adaptUniversalPlantVisualForStandalone(inconsistentCountPlant);
   assert.equal(inconsistentCount.ok, false);
   assert.equal(inconsistentCount.diagnostic.code, "UNIVERSAL_ANIMATION_STATE_RANGE_INVALID");
