@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "assetType": "plant",
+  "id": "sunflower",
+  "name": "Sunflower",
+  "rows": 3,
+  "columns": 3,
+  "frameCount": 9,
+  "combat": {
+    "behavior": "energy",
+    "energyCost": 50,
+    "hp": 150,
+    "cooldownMs": 1800,
+    "energyAmount": 15,
+    "energyIntervalMs": 12000
+  }
+}

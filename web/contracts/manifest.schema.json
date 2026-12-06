@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fvm:contracts:manifest:v1",
+  "title": "FarmVsMonsters legacy content package manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["packageVersion", "schemaVersion", "assetType", "assetId", "files"],
+  "properties": {
+    "packageVersion": { "const": 1 },
+    "schemaVersion": { "const": 1 },
+    "engine": { "const": "phaser" },
+    "engineVersion": {
+      "type": "string",
+      "pattern": "^(\\^|~)?[0-9]+\\.[0-9]+\\.[0-9]+([+-][0-9A-Za-z.-]+)?$"
+    },
+    "assetType": { "enum": ["plant", "monster"] },
+    "assetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "files": { "$ref": "#/$defs/fileMap" },
+    "sprites": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/sprite" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "assetType": { "const": "plant" } }, "required": ["assetType"] },
+      "then": {
+        "properties": {
+          "files": {
+            "type": "object",
+            "properties": { "definition": { "const": "plant-def.json" } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "assetType": { "const": "monster" } }, "required": ["assetType"] },
+      "then": {
+        "properties": {
+          "files": {
+            "type": "object",
+            "properties": { "definition": { "const": "monster-def.json" } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "fileMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preview", "definition"],
+      "properties": {
+        "preview": { "const": "preview.png" },
+        "definition": { "enum": ["plant-def.json", "monster-def.json"] },
+        "effects": { "const": "pvz-effects.json" },
+        "rig": { "const": "pvz-rig.json" },
+        "projectile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        }
+      }
+    },
+    "sprite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "key", "url", "type", "width", "height"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "frameWidth": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "frameHeight": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "frameCount": { "type": "integer", "minimum": 1, "maximum": 4096 }
+      }
+    }
+  }
+}

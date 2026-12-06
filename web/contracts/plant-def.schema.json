@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fvm:contracts:plant-def:v1",
+  "title": "FarmVsMonsters legacy plant definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["assetType", "name"],
+  "anyOf": [
+    { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] },
+    { "type": "object", "properties": { "externalId": { "type": "string" } }, "required": ["externalId"] }
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "assetType": { "const": "plant" },
+    "externalId": { "type": "string", "pattern": "^[A-Z][A-Z0-9]{2,15}$" },
+    "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "sourceImage": { "$ref": "#/$defs/sourceImage" },
+    "rig": { "const": "pvz-rig.json" },
+    "effects": { "const": "pvz-effects.json" },
+    "spriteSheets": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/spriteSheet" }
+    },
+    "locomotion": { "$ref": "#/$defs/locomotion" },
+    "animations": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": { "enum": ["rig", "needs-review"] }
+    },
+    "rows": { "type": "integer", "minimum": 1, "maximum": 64 },
+    "columns": { "type": "integer", "minimum": 1, "maximum": 64 },
+    "frameCount": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "combat": { "$ref": "#/$defs/combat" },
+    "animationProfile": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": { "$ref": "#/$defs/animationClip" }
+    }
+  },
+  "$defs": {
+    "sourceImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "width", "height", "canvasWidth", "canvasHeight"],
+      "properties": {
+        "file": { "const": "preview.png" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "canvasWidth": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "canvasHeight": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "fit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "offsetX": { "type": "number", "minimum": 0, "maximum": 4096 },
+        "offsetY": { "type": "number", "minimum": 0, "maximum": 4096 }
+      }
+    },
+    "spriteSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "file", "rows", "columns", "frameWidth", "frameHeight", "frameCount"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "file": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+        "rows": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "columns": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "frameWidth": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "frameHeight": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "frameCount": { "type": "integer", "minimum": 1, "maximum": 4096 }
+      }
+    },
+    "locomotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stridePx": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "strideSpace": { "enum": ["original-image-pixels", "canvas-pixels"] }
+      }
+    },
+    "animationClip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startFrame": { "type": "integer", "minimum": 0, "maximum": 4095 },
+        "endFrame": { "type": "integer", "minimum": 0, "maximum": 4095 },
+        "fps": { "type": "number", "exclusiveMinimum": 0, "maximum": 240 },
+        "loop": { "type": "boolean" },
+        "frameDurationsMs": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 120000 }
+        }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "maxLength": 64 },
+        "behavior": { "enum": ["melee", "blocker", "contact", "energy", "projectile"] },
+        "projectileAssetId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "projectile": { "$ref": "#/$defs/projectile" },
+        "statusEffectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "energyCost": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "hp": { "type": "number", "minimum": 0, "maximum": 100000000 },
+        "cooldownMs": { "type": "number", "minimum": 0, "maximum": 120000 },
+        "damage": { "type": "number", "minimum": 0, "maximum": 100000000 },
+        "range": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "projectileSpeed": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "projectileHeight": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileEffectColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "projectileRotation": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileRotationMode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "projectileRotationOffset": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileRotationSmoothing": { "type": "number", "minimum": 0, "maximum": 1 },
+        "projectileRotationKeyframes": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["progress", "angle"],
+            "properties": {
+              "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+              "angle": { "type": "number", "minimum": -100000, "maximum": 100000 }
+            }
+          }
+        },
+        "projectileTrajectoryType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "projectilePathPoints": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+              "t": { "type": "number", "minimum": 0, "maximum": 1 },
+              "x": { "type": "number", "minimum": -100000, "maximum": 100000 },
+              "y": { "type": "number", "minimum": -100000, "maximum": 100000 },
+              "id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }
+          }
+        },
+        "projectileCurveX": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileCurveY": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileLaunchOffsetX": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileLaunchOffsetY": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileTargetOffsetX": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileTargetOffsetY": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "projectileCollisionRadius": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "projectileSizePercent": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "energyAmount": { "type": "number", "minimum": 0, "maximum": 100000000 },
+        "energyIntervalMs": { "type": "number", "minimum": 0, "maximum": 120000 },
+        "sizePercent": { "type": "number", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "projectile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "filename": { "type": "string", "maxLength": 128 },
+        "managed": { "type": "boolean" },
+        "frameCount": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "rows": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "columns": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    }
+  }
+}
