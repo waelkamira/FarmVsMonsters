@@ -232,6 +232,15 @@ export class PhaserAssetManager {
         if (entry.type === "spritesheet" && !entry.frameConfig) {
           throw new Error(`Spritesheet "${entry.key}" has no frameConfig`);
         }
+        const loaderMethod = {
+          audio: "audio",
+          spritesheet: "spritesheet",
+          svg: "svg",
+          image: "image"
+        }[entry.type || "image"];
+        if (typeof loader[loaderMethod] !== "function") {
+          throw new Error(`Phaser loader does not support "${entry.type || "image"}" assets in group "${groupName}"`);
+        }
       }
       const initiallyPending = entries.filter((entry) => !this.hasAsset(entry.key, entry.type));
       const loader = this.scene.load;
@@ -290,8 +299,10 @@ export class PhaserAssetManager {
         if (!entry.frameConfig) throw new Error(`Spritesheet "${entry.key}" has no frameConfig`);
         loader.spritesheet(entry.key, url, entry.frameConfig);
         break;
-      case "image":
       case "svg":
+        loader.svg(entry.key, url);
+        break;
+      case "image":
       default:
         loader.image(entry.key, url);
         break;
