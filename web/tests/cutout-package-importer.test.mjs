@@ -381,6 +381,34 @@ test("invalid package identity and unsupported track targets are rejected", () =
   assert.throws(() => createCutoutRigDefinition(broken, "walk", definition), /missing part/);
 });
 
+test("cutout packages reject unknown rig fields and unsupported curves with diagnostic context", () => {
+  const unexpectedRig = structuredClone(rig);
+  unexpectedRig.animations.walk.tracks[0].mystery = true;
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition, rig: unexpectedRig, effects }),
+    (error) => error.code === "UNKNOWN_FIELD" &&
+      error.file === "pvz-rig.json" &&
+      error.path === "rig.animations.walk.tracks[0].mystery"
+  );
+
+  const unsupportedCurve = structuredClone(rig);
+  unsupportedCurve.animations.walk.tracks[0].curve.fn = "cubic-bezier";
+  assert.throws(
+    () => validateCutoutCharacterPackage({ manifest, definition, rig: unsupportedCurve, effects }),
+    (error) => error.code === "UNKNOWN_CAPABILITY" &&
+      error.capability === "curve function: cubic-bezier"
+  );
+
+  assert.throws(
+    () => validateCutoutCharacterPackage({
+      manifest, definition, rig, effects: { version: 1, effects: { madeup: {} } }
+    }),
+    (error) => error.code === "UNKNOWN_CAPABILITY" &&
+      error.file === "pvz-effects.json" &&
+      error.path === "effects.effects.madeup"
+  );
+});
+
 test("catalog records retain the imported cutout package and runtime renderer is exported", () => {
   const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
   const asset = {
