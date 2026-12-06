@@ -98,6 +98,27 @@ test("package:validate reports spec-shaped plant package errors", async () => {
   });
 });
 
+test("package:validate preserves strict plant unknown-field file and path diagnostics", async () => {
+  await withTempFolder(async (root) => {
+    const folder = path.join(root, "unknown-plant-field");
+    const fixture = fileURLToPath(new URL("../../files from claude/P001", import.meta.url));
+    await cp(fixture, folder, { recursive: true });
+    const definitionPath = path.join(folder, "plant-def.json");
+    const definition = JSON.parse(await readFile(definitionPath, "utf8"));
+    definition.rogue = true;
+    await writeFile(definitionPath, JSON.stringify(definition));
+
+    const result = runCli(folder);
+    assert.equal(result.status, 1, result.stderr || result.stdout);
+    const report = JSON.parse(result.stdout);
+    const error = report.errors.find((entry) => entry.code === "UNKNOWN_FIELD");
+    assert.ok(error);
+    assertSpecShape(error, "error");
+    assert.equal(error.file, "plant-def.json");
+    assert.equal(error.path, "plant-def.rogue");
+  });
+});
+
 test("package:validate reports spec-shaped errors with the manifest file for unknown universal fields", async () => {
   await withTempFolder(async (root) => {
     const folder = path.join(root, "unknown-field");

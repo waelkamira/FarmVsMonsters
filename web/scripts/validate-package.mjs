@@ -181,7 +181,14 @@ function structuredError(error, fallbackCode = "INVALID_PACKAGE") {
     : /unsafe|traversal|symbolic link|executable/i.test(message)
       ? "security_violations"
       : "correctable_errors";
-  return { code, path: error?.path || null, category, message };
+  return {
+    code,
+    file: typeof error?.file === "string" ? error.file : null,
+    path: error?.path || null,
+    category,
+    message,
+    ...(typeof error?.capability === "string" ? { capability: error.capability } : {})
+  };
 }
 
 function baseResult(inputPath, packageType) {
