@@ -19,6 +19,19 @@ test("retains custom frame ranges and frame rates", () => {
   assert.equal(profile.attack.loop, false);
   assert.deepEqual(profile.attack.frameDurationsMs, [180, 180, 70, 70, 70, 70]);
 });
+test("preserves explicitly declared loop values for idle and attack clips", () => {
+  const profile = createStudioAnimationProfile({
+    idle: { startFrame: 0, endFrame: 2, fps: 8, loop: false },
+    attack: { startFrame: 3, endFrame: 5, fps: 14, loop: true }
+  }, 6, {
+    preserveDeclaredLoop:true,
+    allowFractionalFps:true,
+    disableDefaultAttackDurations:true
+  });
+  assert.equal(profile.idle.loop, false);
+  assert.equal(profile.attack.loop, true);
+  assert.equal(profile.attack.frameDurationsMs, undefined);
+});
 test("rejects frame indices outside the actual sprite sheet", () => {
   assert.equal(validateStudioAnimationProfile({ attack: { startFrame: 0, endFrame: 9 } }, 9).valid, false);
   assert.equal(validateStudioAnimationProfile({ idle: { startFrame: -1, endFrame: 0 } }, 9).valid, false);

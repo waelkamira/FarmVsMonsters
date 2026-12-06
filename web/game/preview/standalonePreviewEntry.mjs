@@ -158,7 +158,7 @@ function load(payload) {
   setPlaytestLocation(prepared.asset, sessionId);
   startGame();
   const status = document.getElementById("preview-status");
-  if (status) status.textContent = "BattleScene preview running · " + prepared.asset.name + " · " + prepared.resourceCount + " resources";
+  if (status) status.textContent = "BattleScene starting · " + prepared.asset.name + " · " + prepared.resourceCount + " resources";
   return { success: true, assetId: prepared.asset.id, resourceCount: prepared.resourceCount };
 }
 
@@ -185,6 +185,25 @@ function command(commandName) {
 
 window.FVMStandalonePreview = Object.freeze({ load, destroy, command });
 
+function updateStartupStatus(event) {
+  const data = event.detail;
+  const active = window.__FVM_STANDALONE_PREVIEW__;
+  if (!data || !active || data.assetId !== active.assetId || data.sessionId !== active.sessionId) return;
+  const status = document.getElementById("preview-status");
+  if (!status) return;
+  if (data.type === "farm-studio-test-ready") {
+    status.textContent = "BattleScene ready · " + active.assetId;
+  } else if (data.type === "farm-studio-test-error") {
+    status.textContent = "BattleScene failed · " + (data.code || "STUDIO_TEST_START_FAILED") + " · " + (data.message || "Requested character could not be created.");
+  } else if (data.type === "farm-studio-test-diagnostic") {
+    status.textContent = "BattleScene notice · " + (data.message || "A requested animation is unsupported.");
+  }
+}
+
+for (const type of ["farm-studio-test-ready", "farm-studio-test-error", "farm-studio-test-diagnostic"]) {
+  window.addEventListener(type, updateStartupStatus);
+}
+
 const expectedSession = new URLSearchParams(window.location.search).get("previewSession") || "";
 window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== window.location.origin) return;
@@ -195,7 +214,18 @@ window.addEventListener("message", (event) => {
     load({ ...data.payload, sessionId: data.sessionId });
   } catch (error) {
     const status = document.getElementById("preview-status");
-    if (status) status.textContent = error?.message || "Standalone preview could not be started.";
+    const message = {
+      type: "farm-studio-test-error",
+      assetId: data.payload.asset?.id || "",
+      sessionId: data.sessionId,
+      entityType: data.payload.asset?.type || "plant",
+      code: "STANDALONE_PREVIEW_LOAD_FAILED",
+      message: error?.message || "Standalone preview could not be started.",
+      detail: {}
+    };
+    if (status) status.textContent = "BattleScene failed · " + message.code + " · " + message.message;
+    window.dispatchEvent(new CustomEvent(message.type, { detail: message }));
+    window.parent.postMessage(message, window.location.origin);
   }
 });
 

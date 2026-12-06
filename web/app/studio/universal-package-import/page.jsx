@@ -24,19 +24,25 @@ export default function UniversalPackageImportPage() {
   const [standaloneBusy, setStandaloneBusy] = useState(false);
   const [standaloneError, setStandaloneError] = useState("");
   const [standaloneSessionId, setStandaloneSessionId] = useState("");
+  const [standaloneStartup, setStandaloneStartup] = useState(null);
+  const [standaloneDiagnostics, setStandaloneDiagnostics] = useState([]);
   const [standaloneEvents, setStandaloneEvents] = useState([]);
   const previewRegistryRef = useRef(new Map());
   const standaloneFrameRef = useRef(null);
   const standalonePayloadRef = useRef(null);
   const standaloneRequestGenerationRef = useRef(0);
+  const standaloneTargetRef = useRef(null);
 
   function invalidateStandalonePreviewRequest() {
     standaloneRequestGenerationRef.current += 1;
     setStandaloneBusy(false);
     setStandalonePreview(null);
     setStandaloneError("");
+    setStandaloneStartup(null);
+    setStandaloneDiagnostics([]);
     setStandaloneEvents([]);
     standalonePayloadRef.current = null;
+    standaloneTargetRef.current = null;
   }
 
   async function previewPackage() {
@@ -102,8 +108,11 @@ export default function UniversalPackageImportPage() {
     setStandaloneBusy(true);
     setStandaloneError("");
     setStandalonePreview(null);
+    setStandaloneStartup({ status:"preparing", message:"Preparing the temporary BattleScene runtime..." });
+    setStandaloneDiagnostics([]);
     setStandaloneEvents([]);
     standalonePayloadRef.current = null;
+    standaloneTargetRef.current = null;
     try {
       const form = new FormData();
       form.append("packageZip", file);
@@ -123,6 +132,8 @@ export default function UniversalPackageImportPage() {
       const sessionId = "studio-" + asset.id + "-" + Date.now();
       const payload = { version:1, asset, runtimeResources:data.runtimeResources, sessionId };
       standalonePayloadRef.current = payload;
+      standaloneTargetRef.current = { assetId:asset.id, sessionId };
+      setStandaloneStartup({ status:"starting", message:"Waiting for BattleScene to create the requested character..." });
       setStandaloneSessionId(sessionId);
       setStandalonePreview({ asset, resourceCount:data.runtimeResources.length });
     } catch (error) {
@@ -139,6 +150,7 @@ export default function UniversalPackageImportPage() {
     const payload = standalonePayloadRef.current;
     if (!target || !payload || !standaloneSessionId) return;
     target.postMessage({ type:"fvm-standalone-preview-load", sessionId:standaloneSessionId, payload }, window.location.origin);
+    setStandaloneStartup({ status:"starting", message:"Waiting for BattleScene to create the requested character..." });
   }
 
   function sendStandaloneCommand(command) {
@@ -149,16 +161,38 @@ export default function UniversalPackageImportPage() {
   }
 
   useEffect(() => {
-    if (!standalonePreview) return undefined;
     function onStandaloneEvent(event) {
       if (event.origin !== window.location.origin || event.source !== standaloneFrameRef.current?.contentWindow) return;
       const data = event.data;
-      if (data?.type !== "farm-studio-test-event" || data.assetId !== standalonePreview.asset.id || data.sessionId !== standaloneSessionId) return;
-      setStandaloneEvents((current) => [...current, data].slice(-30));
+      const target = standaloneTargetRef.current;
+      if (!target || data?.assetId !== target.assetId || data?.sessionId !== target.sessionId) return;
+      if (data.type === "farm-studio-test-ready") {
+        setStandaloneStartup({ status:"ready", message:"BattleScene created the requested character." });
+      } else if (data.type === "farm-studio-test-error") {
+        setStandaloneStartup({ status:"error", message:data.message || "BattleScene could not start the requested character.", code:data.code || "STUDIO_TEST_START_FAILED", detail:data.detail || {} });
+      } else if (data.type === "farm-studio-test-diagnostic") {
+        setStandaloneDiagnostics((current) => [...current, data].slice(-20));
+      } else if (data.type === "farm-studio-test-event") {
+        setStandaloneEvents((current) => [...current, data].slice(-30));
+      }
     }
     window.addEventListener("message", onStandaloneEvent);
     return () => window.removeEventListener("message", onStandaloneEvent);
-  }, [standalonePreview, standaloneSessionId]);
+  }, []);
+
+  useEffect(() => {
+    if (standaloneStartup?.status !== "starting" || !standaloneSessionId) return;
+    const sessionId = standaloneSessionId;
+    const timer = window.setTimeout(() => {
+      if (standaloneTargetRef.current?.sessionId !== sessionId) return;
+      setStandaloneStartup((current) => current?.status === "starting" ? {
+        status:"error",
+        message:"BattleScene did not report whether the requested character started.",
+        code:"STUDIO_TEST_START_TIMEOUT"
+      } : current);
+    }, 30000);
+    return () => window.clearTimeout(timer);
+  }, [standaloneStartup?.status, standaloneSessionId]);
 
   async function sendImport(applyResolutions = false) {
     if (!file) {
@@ -344,6 +378,20 @@ export default function UniversalPackageImportPage() {
           <button type="button" disabled={busy || standaloneBusy} onClick={openStandalonePreview}>{standaloneBusy ? "Preparing BattleScene…" : "Open standalone BattleScene preview"}</button>
           {standaloneError && <p role="alert">{standaloneError}</p>}
           {standalonePreview && <div style={{ marginTop:12 }}>
+            {standaloneStartup && <div role={standaloneStartup.status === "error" ? "alert" : "status"} aria-live="polite">
+              <p><strong>BattleScene:</strong> {standaloneStartup.message}</p>
+              {standaloneStartup.code && <p><strong>Diagnostic:</strong> {standaloneStartup.code}</p>}
+              {standaloneStartup.detail && Object.keys(standaloneStartup.detail).length > 0 && <details>
+                <summary>Startup details</summary>
+                <pre style={{ whiteSpace:"pre-wrap", overflowWrap:"anywhere" }}>{JSON.stringify(standaloneStartup.detail, null, 2)}</pre>
+              </details>}
+            </div>}
+            {standaloneDiagnostics.length > 0 && <ul aria-label="BattleScene diagnostics">
+              {standaloneDiagnostics.map((diagnostic,index) => <li key={`${diagnostic.code || "diagnostic"}-${index}`}>
+                <strong>{diagnostic.code || "STUDIO_TEST_DIAGNOSTIC"}</strong> — {diagnostic.message}
+                {diagnostic.detail && Object.keys(diagnostic.detail).length > 0 && <pre style={{ whiteSpace:"pre-wrap", overflowWrap:"anywhere" }}>{JSON.stringify(diagnostic.detail, null, 2)}</pre>}
+              </li>)}
+            </ul>}
             <iframe
               ref={standaloneFrameRef}
               title="Standalone FarmVsMonsters BattleScene preview"
@@ -353,7 +401,7 @@ export default function UniversalPackageImportPage() {
               style={{ display:"block", width:"100%", height:520, border:"1px solid #ffffff30", borderRadius:12, background:"#09170f" }}
             />
             <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:10 }}>
-              {(standalonePreview.asset.type === "monster" ? ["idle","walk","run","attack","hit","death","spawn"] : ["idle","attack","hit","death"]).map((command) => <button key={command} type="button" onClick={() => sendStandaloneCommand(command)}>{command}</button>)}
+              {(standalonePreview.asset.type === "monster" ? ["idle","walk","run","attack","hit","death","spawn"] : ["idle","attack","hit","death","spawn"]).map((command) => <button key={command} type="button" disabled={standaloneStartup?.status !== "ready" && !(standaloneStartup?.status === "error" && command === "spawn")} onClick={() => sendStandaloneCommand(command)}>{command}</button>)}
             </div>
             <details style={{ marginTop:10 }}><summary>Observed BattleScene events ({standaloneEvents.length})</summary>
               <ol>{standaloneEvents.map((event,index) => <li key={event.event + "-" + index}>{event.event} · {JSON.stringify(event.detail || {})}</li>)}</ol>
