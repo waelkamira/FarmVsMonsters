@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "assetType": "monster",
+  "externalId": "M003",
+  "name": "Drill Monster",
+  "locomotion": {
+    "stridePx": 34,
+    "strideSpace": "original-image-pixels"
+  },
+  "animations": {
+    "walk": "rig",
+    "attack": "needs-review"
+  }
+}

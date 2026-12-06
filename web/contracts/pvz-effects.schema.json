@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fvm:contracts:pvz-effects:v1",
+  "title": "FarmVsMonsters declarative cutout effects",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "effects"],
+  "properties": {
+    "version": { "const": 1 },
+    "effects": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "enum": [
+          "blow", "bubble-pop-death", "burn", "butter", "cannon-swell", "charge-glow",
+          "chew-crumbs", "chill", "chomp", "coin-pop", "comic-stars", "dirt-pop",
+          "electric", "electric-shock", "explode", "explosion", "fire-aura", "freeze",
+          "frost-aura", "fume", "glow-pulse", "heavy-landing", "heavy-smash", "hypno",
+          "jolt-bounce", "juice-splat", "knock", "laser", "leaf-burst", "lightning-strike",
+          "magic-sparkle", "magic-summon", "magnet", "mine", "muzzle-flare", "plasma",
+          "poison", "poof-vanish", "rage-steam", "recoil-pop", "sap", "shrink", "slash",
+          "smoke-puff", "speed-dust", "spikes", "splash", "squash", "stone-shatter", "stun",
+          "stun-stars", "tangle", "white-flash"
+        ]
+      },
+      "additionalProperties": { "$ref": "#/$defs/effect" }
+    }
+  },
+  "$defs": {
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trigger": { "enum": ["aura", "damaged", "death", "fire", "hit", "spawn"] },
+        "effectId": {
+          "enum": [
+            "blow", "bubble-pop-death", "burn", "butter", "cannon-swell", "charge-glow",
+            "chew-crumbs", "chill", "chomp", "coin-pop", "comic-stars", "dirt-pop",
+            "electric", "electric-shock", "explode", "explosion", "fire-aura", "freeze",
+            "frost-aura", "fume", "glow-pulse", "heavy-landing", "heavy-smash", "hypno",
+            "jolt-bounce", "juice-splat", "knock", "laser", "leaf-burst", "lightning-strike",
+            "magic-sparkle", "magic-summon", "magnet", "mine", "muzzle-flare", "plasma",
+            "poison", "poof-vanish", "rage-steam", "recoil-pop", "sap", "shrink", "slash",
+            "smoke-puff", "speed-dust", "spikes", "splash", "squash", "stone-shatter", "stun",
+            "stun-stars", "tangle", "white-flash"
+          ]
+        },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 100 },
+        "durationMs": { "type": "number", "minimum": 0, "maximum": 120000 },
+        "offsetX": { "type": "number", "minimum": -4096, "maximum": 4096 },
+        "offsetY": { "type": "number", "minimum": -4096, "maximum": 4096 },
+        "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    }
+  }
+}

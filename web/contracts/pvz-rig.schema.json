@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fvm:contracts:pvz-rig:v1",
+  "title": "FarmVsMonsters procedural cutout rig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "rigType", "source", "root", "parts", "animations"],
+  "properties": {
+    "version": { "const": 1 },
+    "rigType": { "const": "cutout-procedural" },
+    "source": { "$ref": "#/$defs/source" },
+    "pad": { "type": "number", "minimum": 0, "maximum": 256 },
+    "root": { "$ref": "#/$defs/root" },
+    "anchors": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": { "pattern": "^[a-z0-9-]{1,48}$" },
+      "additionalProperties": { "$ref": "#/$defs/point" }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/part" }
+    },
+    "animations": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": { "$ref": "#/$defs/animation" }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": -4096, "maximum": 4096 },
+        "y": { "type": "number", "minimum": -4096, "maximum": 4096 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "coordinateSpace", "facing"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "coordinateSpace": { "const": "original-image-pixels" },
+        "facing": { "enum": ["left", "right"] }
+      }
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pivot"],
+      "properties": {
+        "pivot": { "$ref": "#/$defs/point" }
+      }
+    },
+    "part": {
+      "oneOf": [
+        { "$ref": "#/$defs/spritePart" },
+        { "$ref": "#/$defs/wheelPart" },
+        { "$ref": "#/$defs/helicalConePart" }
+      ]
+    },
+    "spritePart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "pivot", "mask"],
+      "properties": {
+        "id": { "$ref": "#/$defs/partId" },
+        "type": { "const": "sprite-part" },
+        "parent": { "$ref": "#/$defs/partParent" },
+        "pivot": { "$ref": "#/$defs/point" },
+        "cutFromBody": { "type": "boolean" },
+        "mask": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["polygon"],
+          "properties": {
+            "polygon": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 256,
+              "items": { "$ref": "#/$defs/coordinatePair" }
+            }
+          }
+        }
+      }
+    },
+    "wheelPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "center", "geometry"],
+      "properties": {
+        "id": { "$ref": "#/$defs/partId" },
+        "type": { "const": "wheel" },
+        "parent": { "$ref": "#/$defs/partParent" },
+        "center": { "$ref": "#/$defs/point" },
+        "geometry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radiusX", "radiusY"],
+          "properties": {
+            "radiusX": { "type": "number", "exclusiveMinimum": 0, "maximum": 4096 },
+            "radiusY": { "type": "number", "exclusiveMinimum": 0, "maximum": 4096 },
+            "tilt": { "type": "number", "minimum": -360, "maximum": 360 },
+            "rotationDirection": { "type": "number", "minimum": -1, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "helicalConePart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "pivot", "axis", "geometry"],
+      "properties": {
+        "id": { "$ref": "#/$defs/partId" },
+        "type": { "const": "helical-cone" },
+        "parent": { "$ref": "#/$defs/partParent" },
+        "pivot": { "$ref": "#/$defs/point" },
+        "axis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "$ref": "#/$defs/point" },
+            "end": { "$ref": "#/$defs/point" }
+          }
+        },
+        "geometry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["knots", "profile", "window"],
+          "properties": {
+            "knots": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 128,
+              "items": { "type": "number", "minimum": -4096, "maximum": 4096 }
+            },
+            "profile": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 128,
+              "items": { "$ref": "#/$defs/coordinatePair" }
+            },
+            "window": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 256,
+              "items": { "$ref": "#/$defs/coordinatePair" }
+            },
+            "rotationDirection": { "type": "number", "minimum": -1, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "partId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,47}$" },
+    "partParent": { "type": "string", "pattern": "^(root|[a-z0-9][a-z0-9-]{0,47})$" },
+    "coordinatePair": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "minimum": -4096, "maximum": 4096 }
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["loop", "durationMs", "tracks"],
+      "properties": {
+        "loop": { "type": "boolean" },
+        "durationMs": { "type": "number", "exclusiveMinimum": 0, "maximum": 120000 },
+        "tracks": {
+          "type": "array",
+          "maxItems": 512,
+          "items": { "$ref": "#/$defs/track" }
+        }
+      }
+    },
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "property", "curve"],
+      "properties": {
+        "target": { "type": "string", "pattern": "^(root|[a-z0-9][a-z0-9-]{0,47})$" },
+        "property": { "enum": ["x", "y", "rot", "sx", "sy", "turnsPerCycle"] },
+        "curve": { "$ref": "#/$defs/curve" }
+      }
+    },
+    "curve": {
+      "type": ["number", "object"],
+      "properties": {
+        "fn": { "enum": ["const", "sin", "bounce", "pulse", "sum", "keyframes"] },
+        "value": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "a": { "type": "number", "minimum": -10000, "maximum": 10000 },
+        "f": { "type": "number", "minimum": -1000, "maximum": 1000 },
+        "p": { "type": "number", "minimum": -10000, "maximum": 10000 },
+        "o": { "type": "number", "minimum": -10000, "maximum": 10000 },
+        "easing": { "enum": ["linear", "in", "out", "inout", "stepped"] },
+        "terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/curve" }
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["t", "v"],
+            "properties": {
+              "t": { "type": "number", "minimum": 0, "maximum": 1 },
+              "v": { "type": "number", "minimum": -100000, "maximum": 100000 }
+            }
+          }
+        }
+      },
+      "required": ["fn"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "fn": { "const": "const" } }, "required": ["fn"] },
+          "then": {
+            "properties": { "value": { "type": "number" } },
+            "required": ["value"]
+          }
+        },
+        {
+          "if": { "properties": { "fn": { "const": "sum" } }, "required": ["fn"] },
+          "then": {
+            "properties": { "terms": { "$ref": "#/$defs/curve/properties/terms" } },
+            "required": ["terms"]
+          }
+        },
+        {
+          "if": { "properties": { "fn": { "const": "keyframes" } }, "required": ["fn"] },
+          "then": {
+            "properties": { "points": { "$ref": "#/$defs/curve/properties/points" } },
+            "required": ["points"]
+          }
+        }
+      ]
+    }
+  }
+}

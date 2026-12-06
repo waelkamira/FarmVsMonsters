@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "effects": {
+    "unregistered-effect": {
+      "trigger": "hit"
+    }
+  }
+}
