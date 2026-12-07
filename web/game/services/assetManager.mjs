@@ -228,6 +228,7 @@ export class PhaserAssetManager {
         return { group: groupName, loaded: 0, skipped: entries.length };
       }
 
+      const loader = this.scene.load;
       for (const entry of entries) {
         if (entry.type === "spritesheet" && !entry.frameConfig) {
           throw new Error(`Spritesheet "${entry.key}" has no frameConfig`);
@@ -243,7 +244,6 @@ export class PhaserAssetManager {
         }
       }
       const initiallyPending = entries.filter((entry) => !this.hasAsset(entry.key, entry.type));
-      const loader = this.scene.load;
       let loadedByManager = [];
 
       if (initiallyPending.length > 0) {
