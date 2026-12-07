@@ -1044,3 +1044,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Added a loader-capability preflight for image, SVG, audio, and spritesheet entries so unsupported loader methods fail before any asset batch starts.
 - Added regression tests for SVG dispatch and the unsupported-loader guard; existing image, audio, spritesheet, reference-counting, rollback, and concurrency behavior remains unchanged.
 - Validation is pending the branch's GitHub Actions run. No browser rendering claim is made.
+
+
+## 2026-12-07 — SVG loader preflight regression repair
+
+- Inspected GitHub Actions run 47605730348 for commit 28c67ef9: dependency installation passed, but the Phase 1 gameplay test step failed; lint and production build were skipped. The previous log entry incorrectly left this run as pending.
+- Root cause in `PhaserAssetManager.loadGroup()`: the loader capability preflight referenced `loader` before its later `const loader = this.scene.load` declaration, triggering a temporal-dead-zone ReferenceError before any valid asset group could load.
+- Moved the loader binding ahead of the capability preflight. Existing asset-manager tests exercise valid loading and unsupported-loader rejection; no gameplay semantics or asset manifests changed.
+- Fix committed as `780957b66ccdd503f73a08fd42b2435ddcdd8853`. Fresh GitHub Actions validation is required; no passing test/build result is claimed yet.
