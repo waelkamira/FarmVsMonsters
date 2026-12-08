@@ -1052,3 +1052,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Root cause in `PhaserAssetManager.loadGroup()`: the loader capability preflight referenced `loader` before its later `const loader = this.scene.load` declaration, triggering a temporal-dead-zone ReferenceError before any valid asset group could load.
 - Moved the loader binding ahead of the capability preflight. Existing asset-manager tests exercise valid loading and unsupported-loader rejection; no gameplay semantics or asset manifests changed.
 - Fix committed as `780957b66ccdd503f73a08fd42b2435ddcdd8853`. Fresh GitHub Actions validation is required; no passing test/build result is claimed yet.
+
+
+## 2026-12-08 — Asset preflight regression test alignment
+
+- Inspected failed Web quality gate run 47746550395 for commit 780957b66ccdd503f73a08fd42b2435ddcdd8853. Dependency installation passed; the gameplay suite ran 181 tests with 180 passing and one failing. Lint and production build were skipped because the test step failed.
+- The only failure was the existing "requires frame metadata for spritesheets" assertion expecting the old message `has no frameConfig`. The new preflight correctly rejects missing frame dimensions with the more precise message `frameWidth and frameHeight must be positive numbers`.
+- Updated the assertion to match the current validation contract. No production behavior was changed in this repair.
+- Test update committed as `d535c4ebd23858c4a35df0e13e78a55d2a43de93`. Fresh CI validation is pending; no passing result is claimed yet.
