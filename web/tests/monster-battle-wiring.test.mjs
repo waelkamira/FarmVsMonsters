@@ -186,6 +186,9 @@ test("Atlas combat status and hit marker are displayed from live BattleScene mes
   assert.ok(arena.includes('data.type==="farm-monster-combat-hit")setCombatHit(data)'));
   assert.ok(arena.includes("monster-atlas-hit-notice"));
   assert.ok(styles.includes(".monster-atlas-hit-notice"));
+  assert.ok(arena.includes("asset?.monsterProfile?.widthScale"));
+  assert.ok(arena.includes("asset?.monsterProfile?.heightScale"));
+  assert.ok(arena.includes('asset?.flipX?"معكوس":"أصلي"'));
   assert.ok(scene.includes("attackFrameDurationsMs"));
   assert.ok(scene.includes("currentAtlasFrameIndex"));
   assert.ok(scene.includes("hitTimeMs,"));

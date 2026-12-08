@@ -11,11 +11,15 @@ import {
   getStudioAtlasPreviewFrame,
   getUnusedStudioAtlasFrames,
   moveStudioAtlasTimelinePosition,
-  rebuildStudioAtlasAnimations
+  normalizeStudioAtlasPreviewScale,
+  rebuildStudioAtlasAnimations,
+  setStudioAtlasAnimationBoundary,
+  snapStudioAtlasTimelinePosition
 } from "../game/studio/atlasPreview.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../game/studio/monsterProfiles.mjs";
 
 const editor = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
 test("atlas monster preview chooses the first idle animation frame and falls back to the first atlas frame", () => {
@@ -109,6 +113,80 @@ test("atlas timeline steps one position in either direction and wraps within the
   assert.equal(moveStudioAtlasTimelinePosition(1, -1, 1, 3), 3);
 });
 
+test("timeline drag snapping and boundary buttons rebuild the same duplicate-preserving sequence", () => {
+  const animations = {
+    walk: { frames: [{ frame: "0" }, { frame: "1", durationMs: 80 }, { frame: "1" }], fps: 12, loop: true },
+    attack: { frames: [{ frame: "2" }, { frame: "3" }], fps: 12, loop: false }
+  };
+  const timeline = buildStudioAtlasAnimationTimeline(animations);
+  const initialRanges = buildStudioAtlasAnimationRanges(animations);
+  const buttonRanges = setStudioAtlasAnimationBoundary(initialRanges, "walk", "start", 1, timeline.length);
+  const buttonEditedRanges = setStudioAtlasAnimationBoundary(buttonRanges, "walk", "end", 3, timeline.length);
+  const pointerStart = snapStudioAtlasTimelinePosition(100 + 1.5 * 88, 100, timeline.length * 88, timeline.length);
+  const pointerEnd = snapStudioAtlasTimelinePosition(100 + 3.5 * 88, 100, timeline.length * 88, timeline.length);
+  const dragRanges = setStudioAtlasAnimationBoundary(initialRanges, "walk", "start", pointerStart, timeline.length);
+  const dragEditedRanges = setStudioAtlasAnimationBoundary(dragRanges, "walk", "end", pointerEnd, timeline.length);
+
+  assert.equal(pointerStart, 1);
+  assert.equal(pointerEnd, 3);
+  assert.deepEqual(dragEditedRanges, buttonEditedRanges);
+  const rebuilt = rebuildStudioAtlasAnimations(animations, dragEditedRanges, timeline);
+  assert.deepEqual(rebuilt.walk.frames.map(({ frame }) => frame), ["1", "1", "2"]);
+  assert.equal(rebuilt.walk.frames[0].durationMs, 80);
+
+  const overlappingRanges = setStudioAtlasAnimationBoundary(
+    setStudioAtlasAnimationBoundary(
+      setStudioAtlasAnimationBoundary(initialRanges, "walk", "start", 1, timeline.length),
+      "walk",
+      "end",
+      3,
+      timeline.length
+    ),
+    "attack",
+    "start",
+    2,
+    timeline.length
+  );
+  const overlapWithEnd = setStudioAtlasAnimationBoundary(
+    overlappingRanges,
+    "attack",
+    "end",
+    3,
+    timeline.length
+  );
+  const overlapRebuilt = rebuildStudioAtlasAnimations(animations, overlapWithEnd, timeline);
+  assert.deepEqual(overlapRebuilt.attack.frames.map(({ frame }) => frame), ["1", "2"]);
+  assert.deepEqual(
+    getUnusedStudioAtlasFrames(
+      ["0", "1", "2", "3"].map((name, index) => ({ name, index })),
+      overlapRebuilt
+    ).map(({ name }) => name),
+    ["0", "3"]
+  );
+});
+
+test("atlas preview scale is bounded to 50–200 percent", () => {
+  assert.equal(normalizeStudioAtlasPreviewScale(0.1), 0.5);
+  assert.equal(normalizeStudioAtlasPreviewScale(2.4), 2);
+  assert.equal(normalizeStudioAtlasPreviewScale(1.237), 1.24);
+  assert.throws(() => normalizeStudioAtlasPreviewScale(Number.NaN), /finite/);
+});
+
+test("atlas editor exposes thumbnail positions, draggable boundaries, keyboard actions, and appearance controls", () => {
+  assert.match(atlasEditor, /fx-atlas-timeline-position/);
+  assert.match(atlasEditor, /onPointerDown=\{\(event\) => beginBoundaryDrag/);
+  assert.match(atlasEditor, /ابدأ هنا/);
+  assert.match(atlasEditor, /انتهِ هنا/);
+  assert.match(atlasEditor, /hitFrame هنا/);
+  assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
+  assert.match(atlasEditor, /event\.key === "\["/);
+  assert.match(atlasEditor, /target\.closest\("button,a"\)/);
+  assert.match(atlasEditor, /إعدادات متقدمة · FPS والتكرار/);
+  assert.match(atlasEditor, /min="50" max="200"/);
+  assert.match(atlasEditor, /set-facing-direction/);
+  assert.match(atlasEditor, /set-authoring-profile/);
+});
+
 test("atlas editor reports empty clips, hit positions outside attack, and large animation transitions", () => {
   const atlasFrames = [
     { name: "0", index: 0, width: 10, height: 12, offsetX: 0, offsetY: 0 },
@@ -169,10 +247,13 @@ test("atlas animation canvas aligns different cropped frames in a shared logical
 });
 
 test("monster size control is passed to the preview and applied by the runtime profile", () => {
+  assert.match(atlasEditor, /const logicalTop = canvasHeight - height/);
   assert.match(editor, /updateMonsterScale\(value\).*widthScale:value,heightScale:value/);
   assert.match(editor, /sizeScale=\{monsterProfile\.widthScale\}/);
   assert.match(battleScene, /const finalScaleX = monsterScale \* profile\.widthScale/);
   assert.match(battleScene, /const finalScaleY = monsterScale \* profile\.heightScale/);
+  assert.ok(battleScene.includes("const view = this.add.container(spawn.x, spawn.y)"));
+  assert.ok(battleScene.includes(".setOrigin(0.5, 1).setFlipX(true)"));
   const scaled = resolveStudioMonsterRuntimeProfile(
     { hp: 100, maxHp: 100, speed: 10, plantDamage: 5, attackIntervalMs: 1000, widthScale: 1, heightScale: 1 },
     createStudioMonsterProfile({ widthScale: 1.5, heightScale: 1.5 })

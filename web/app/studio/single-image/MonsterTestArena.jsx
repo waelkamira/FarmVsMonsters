@@ -85,6 +85,10 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   {stage==="draft"||stage==="preparing"?<div className="monster-test-gate"><p>يجب تجهيز سجل الوحش أولاً. لن يتم نشره للاعبين عند هذه الخطوة.</p><button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("prepare-test")}>{busy==="prepare-test"?"جارٍ التجهيز…":"تجهيز الوحش للاختبار"}</button></div>:null}
   {prepared&&!sessionId&&<div className="monster-test-gate"><p>ابدأ جلسة اختبار جديدة مرتبطة بإعدادات الوحش الحالية قبل تنفيذ السيناريوهات.</p><button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("begin-test-session")}>{busy==="begin-test-session"?"جارٍ بدء جلسة الاختبار…":"بدء جلسة اختبار جديدة"}</button></div>}
   {prepared&&sessionId&&<>
+   <p className="single-note" aria-live="polite">
+    مقياس العرض: {Math.round((Number(asset?.monsterProfile?.widthScale)||1)*100)}% عرض × {Math.round((Number(asset?.monsterProfile?.heightScale)||1)*100)}% ارتفاع ·
+    الاتجاه: {asset?.flipX?"معكوس":"أصلي"}
+   </p>
    <div className="monster-test-frame-wrap"><iframe id="monster-production-test-frame" key={frameKey} title="ساحة اختبار الوحش داخل BattleScene" src={iframeUrl} allow="autoplay" /></div>
    {combatDebug&&<div className="monster-atlas-combat-debug" aria-live="polite">
     <b>تشخيص قتال Atlas</b>

@@ -6,6 +6,7 @@ import { buildStudioAtlasAnimationRanges, buildStudioAtlasAnimationTimeline, reb
 import { createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 import { createMonsterProductionConfig, computeMonsterConfigHash } from "../game/studio/monsterLifecycle.mjs";
+import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
 
 const route = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 
@@ -110,6 +111,40 @@ test("manual Atlas edits create a revision and restore with their ownership mark
   assert.equal(restored.atlasUserEdits, undefined);
 });
 
+test("Atlas scale and direction persist across reopen and restore without changing animation boundaries or hitFrame", () => {
+  const parsed = atlas();
+  const original = {
+    ...savedMonster(parsed),
+    monsterProfile: createStudioMonsterProfile(),
+    flipX: false
+  };
+  const originalRanges = buildStudioAtlasAnimationRanges(original.atlasAnimations);
+  const edited = createStudioAssetRevision(original, {
+    ...original,
+    monsterProfile: createStudioMonsterProfile({
+      ...original.monsterProfile,
+      widthScale: 1.5,
+      heightScale: 1.5
+    }),
+    flipX: true
+  });
+  const reopened = JSON.parse(JSON.stringify(edited));
+
+  assert.equal(reopened.monsterProfile.widthScale, 1.5);
+  assert.equal(reopened.monsterProfile.heightScale, 1.5);
+  assert.equal(reopened.flipX, true);
+  assert.deepEqual(reopened.atlasAnimations, original.atlasAnimations);
+  assert.deepEqual(buildStudioAtlasAnimationRanges(reopened.atlasAnimations), originalRanges);
+  assert.equal(reopened.atlasCombat.hitFrame, original.atlasCombat.hitFrame);
+
+  const restored = restoreStudioAssetRevision(reopened, 1);
+  assert.equal(restored.monsterProfile.widthScale, 1);
+  assert.equal(restored.flipX, false);
+  assert.deepEqual(restored.atlasAnimations, original.atlasAnimations);
+  assert.deepEqual(buildStudioAtlasAnimationRanges(restored.atlasAnimations), originalRanges);
+  assert.equal(restored.atlasCombat.hitFrame, original.atlasCombat.hitFrame);
+});
+
 test("re-import asks before replacing manually edited animation or combat data", () => {
   const original = atlas();
   const replacement = atlas({ attack: [2, 1, 0] });
@@ -207,7 +242,10 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
 test("Atlas animation editor saves the rebuilt data through the revision-checked PATCH operation", () => {
   const editor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
   assert.match(editor, /operation:\s*"set-atlas-data"/);
-  assert.match(editor, /expectedRevision:\s*asset\.revision\s*\|\|\s*1/);
+  assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
   assert.match(editor, /atlasAnimations:\s*rebuiltAnimations/);
   assert.match(editor, /atlasCombat:\s*combat/);
+  assert.match(editor, /operation:\s*"set-authoring-profile"/);
+  assert.match(editor, /operation:\s*"set-facing-direction"/);
+  assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
 });

@@ -59,6 +59,36 @@ export function buildStudioAtlasAnimationRanges(atlasAnimations) {
   return ranges;
 }
 
+export function normalizeStudioAtlasPreviewScale(value) {
+  const scale = Number(value);
+  if (!Number.isFinite(scale)) throw new RangeError("Atlas preview scale must be finite.");
+  return Math.round(Math.max(0.5, Math.min(2, scale)) * 100) / 100;
+}
+
+export function snapStudioAtlasTimelinePosition(clientX, rectLeft, rectWidth, positionCount) {
+  if (![clientX, rectLeft, rectWidth, positionCount].every(Number.isFinite) ||
+      rectWidth <= 0 || !Number.isInteger(positionCount) || positionCount < 1) {
+    throw new RangeError("Atlas timeline pointer bounds are invalid.");
+  }
+  const ratio = (clientX - rectLeft) / rectWidth;
+  return Math.max(0, Math.min(positionCount - 1, Math.floor(ratio * positionCount)));
+}
+
+export function setStudioAtlasAnimationBoundary(ranges, animationName, field, position, positionCount) {
+  if (field !== "start" && field !== "end") throw new TypeError("Atlas animation boundary must be start or end.");
+  if (!Number.isInteger(position) || !Number.isInteger(positionCount) || positionCount < 1) {
+    throw new RangeError("Atlas animation boundary position is invalid.");
+  }
+  const boundedPosition = Math.max(0, Math.min(positionCount - 1, position));
+  return {
+    ...ranges,
+    [animationName]: {
+      ...(ranges?.[animationName] || { start: 0, end: -1 }),
+      [field]: boundedPosition
+    }
+  };
+}
+
 export function getStudioAtlasPositionTimeMs(animation, position, fps = 10) {
   if (!Number.isInteger(position) || position < 0 || !Array.isArray(animation?.frames) ||
       position >= animation.frames.length || !Number.isFinite(Number(fps)) || Number(fps) <= 0) return null;
