@@ -132,6 +132,7 @@ function collectFileUses(assets) {
     for (const snapshot of snapshots) {
       add(asset, "primary", snapshot.path);
       add(asset, "atlas-metadata", snapshot.atlasMetadataPath);
+      add(asset, "atlas-animation-metadata", snapshot.atlasAnimationMetadataPath);
       add(asset, "atlas-json", snapshot.atlas?.jsonPath);
       add(asset, "atlas-image", snapshot.atlas?.imagePath);
       add(asset, "audio", snapshot.audio?.path);

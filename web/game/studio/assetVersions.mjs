@@ -28,6 +28,19 @@ export function snapshotStudioAsset(asset, versionNumber) {
     name: asset.name,
     filename: asset.filename,
     path: asset.path,
+    ...(asset.atlasFormat || asset.atlasFrames || asset.atlasFrameConfig || asset.atlasAnimations || asset.atlasCombat ||
+      asset.atlasUserEdits || asset.atlasMetadataPath || asset.atlasAnimationMetadataPath || asset.atlasClips || asset.atlasWarnings ? {
+      ...(asset.atlasFormat ? { atlasFormat: copyJson(asset.atlasFormat) } : {}),
+      ...(asset.atlasFrames ? { atlasFrames: copyJson(asset.atlasFrames) } : {}),
+      ...(asset.atlasFrameConfig ? { atlasFrameConfig: copyJson(asset.atlasFrameConfig) } : {}),
+      ...(asset.atlasAnimations ? { atlasAnimations: copyJson(asset.atlasAnimations) } : {}),
+      ...(asset.atlasCombat ? { atlasCombat: copyJson(asset.atlasCombat) } : {}),
+      ...(asset.atlasUserEdits ? { atlasUserEdits: copyJson(asset.atlasUserEdits) } : {}),
+      ...(asset.atlasWarnings ? { atlasWarnings: copyJson(asset.atlasWarnings) } : {}),
+      ...(asset.atlasMetadataPath ? { atlasMetadataPath: asset.atlasMetadataPath } : {}),
+      ...(asset.atlasAnimationMetadataPath ? { atlasAnimationMetadataPath: asset.atlasAnimationMetadataPath } : {}),
+      ...(asset.atlasClips ? { atlasClips: copyJson(asset.atlasClips) } : {})
+    } : {}),
     rows: asset.rows,
     columns: asset.columns,
     spriteSheet: asset.spriteSheet,
@@ -64,7 +77,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
   const currentRevision = Number.isInteger(asset.revision) && asset.revision > 0 ? asset.revision : 1;
   const versions = Array.isArray(asset.versions) ? asset.versions : [];
   const currentSnapshot = snapshotStudioAsset(asset, currentRevision);
-  return {
+  const restored = {
     ...asset,
     ...resetMonsterProductionForDraft(asset),
     name: target.name,
@@ -96,6 +109,16 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     restoredFromVersion: target.versionNumber,
     updatedAt: timestamp
   };
+  const atlasFields = ["atlasFormat", "atlasFrames", "atlasFrameConfig", "atlasAnimations", "atlasCombat", "atlasUserEdits", "atlasMetadataPath", "atlasAnimationMetadataPath", "atlasClips", "atlasWarnings"];
+  if (atlasFields.some((field) => Object.hasOwn(target, field))) {
+    for (const field of atlasFields) {
+      if (Object.hasOwn(target, field)) restored[field] = copyJson(target[field]);
+      else delete restored[field];
+    }
+  } else {
+    for (const field of atlasFields) delete restored[field];
+  }
+  return restored;
 }
 
 export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().toISOString()) {
@@ -107,6 +130,8 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
   return {
     ...asset,
     ...resetMonsterProductionForDraft(asset),
+    atlasCombat: copyJson(asset.atlasCombat),
+    atlasUserEdits: copyJson(asset.atlasUserEdits),
     combat: copyCombat(asset.combat),
     animationProfile: copyJson(asset.animationProfile),
     stateAnimations: copyJson(asset.stateAnimations),

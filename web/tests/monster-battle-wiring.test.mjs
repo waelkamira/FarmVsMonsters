@@ -20,8 +20,10 @@ test("monsters attach their behavior at spawn and events tick with the paused-aw
   assert.ok(updateBody.includes("this.isPaused"), "events must tick after the pause guard");
 });
 
-test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
-  assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
+test("legacy monsters keep event-driven hurt/death sounds while Atlas hurt reactions respect immunity", () => {
+  assert.ok(scene.includes('if (!atlasCombat && !this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
+  assert.ok(scene.includes("const atlasHurtReacted = atlasCombat && monster.hp > 0"));
+  assert.ok(scene.includes("if (!atlasCombat || atlasHurtReacted) this.flashMonsterOnHit(monster, plantType);"));
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
   assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
   // the hurt emit must live inside real damage handling, never in a preview path
@@ -170,6 +172,18 @@ test("real BattleScene test arena positions authored projectile attacks using th
   assert.ok(scene.includes("Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range)"));
 });
 
+test("Atlas combat status and hit marker are displayed from live BattleScene messages", () => {
+  const arena = readFileSync(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../app/studio/single-image/single-image.css", import.meta.url), "utf8");
+  assert.ok(scene.includes('type: "farm-monster-combat-debug"'));
+  assert.ok(arena.includes('data.type==="farm-monster-combat-debug")setCombatDebug(data)'));
+  for (const field of ["state", "lockedTarget", "cooldownRemainingMs", "hitFrame", "hitTimeMs", "walkSpeed", "walkCycleDurationMs"]) {
+    assert.ok(arena.includes("combatDebug." + field));
+  }
+  assert.ok(arena.includes("monster-atlas-hit-track"));
+  assert.ok(styles.includes(".monster-atlas-hit-track"));
+});
+
 test("Single Image facing control persists direction and BattleScene applies it to the monster sprite",()=>{
   const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");
   assert.ok(page.includes('onFlip={toggleFacingDirection}'));
@@ -181,7 +195,9 @@ test("Single Image facing control persists direction and BattleScene applies it 
   assert.ok(page.includes("flipXRef.current?-1:1"));
   assert.ok(scene.includes("monster01Sprite.setFlipX(Boolean(studioMonster.flipX))"));
   assert.ok(assetsRoute.split('flipX:form.get("flipX")==="true"').length-1>=2,"direction must be included in production lifecycle and saved asset records");
-  assert.ok(assetsRoute.includes('flipX:Boolean(updated.flipX)'));
+  assert.ok(assetsRoute.includes("const config=monsterProductionConfig(updated)"));
+  const lifecycle = readFileSync(new URL("../game/studio/monsterLifecycle.mjs", import.meta.url), "utf8");
+  assert.match(lifecycle, /flipX:\s*Boolean\(asset\?\.flipX\)/);
 });
 test("test arena unlocks scenario controls only after its target monster has spawned", () => {
   assert.ok(scene.includes('type: "farm-monster-test-monster-ready"'));

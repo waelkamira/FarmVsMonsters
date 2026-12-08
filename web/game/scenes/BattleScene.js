@@ -9,6 +9,7 @@ import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
+import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale } from "../studio/cutoutRigScale.mjs";
@@ -27,6 +28,14 @@ import { ATTACK, sampleKeys, scalePose, moveOffsets, HIT_KEYS } from "../fxkit/a
 import { createFullSpriteMotionController } from "../studio/fullSpriteMotion.mjs";
 import { normalizeMonsterBehavior } from "../studio/monsterEventRuntime.mjs";
 import { createMonsterBattleEvents } from "../studio/monsterBattleEvents.mjs";
+import {
+  advanceAtlasCombat,
+  createAtlasCombatState,
+  getAtlasCombatDebugState,
+  markAtlasCombatDeath,
+  registerAtlasCombatHurt,
+  selectAtlasCombatTarget
+} from "../studio/atlasCombatRuntime.mjs";
 import { hydrateUniversalMonsterBehavior, hydrateUniversalPlantCombat } from "../studio/capabilityRuntime.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
 import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
@@ -155,6 +164,27 @@ export default class BattleScene extends Scene {
     const clearStudioAnimation = (key) => {
       if (this.anims.exists(key)) this.anims.remove(key);
     };
+    const queueStudioCharacterTexture = (entry, textureKey) => {
+      clearStudioTexture(textureKey);
+      const sourcePath = entry.path;
+      const metadataPath = entry.atlasMetadataPath;
+      if (entry.atlasFormat === "custom-trimmed-atlas-json") {
+        this.load.image(textureKey, sourcePath);
+      } else if (entry.atlasFormat === "sprite-sheet-json" && Array.isArray(entry.atlasFrames) && entry.atlasFrames[0]) {
+        const frame = entry.atlasFrames[0];
+        this.load.spritesheet(textureKey, sourcePath, {
+          frameWidth: Number(entry.atlasFrameConfig?.frameWidth) || frame.width,
+          frameHeight: Number(entry.atlasFrameConfig?.frameHeight) || frame.height,
+          margin: Number(entry.atlasFrameConfig?.margin) || 0,
+          spacing: Number(entry.atlasFrameConfig?.spacing) || 0
+        });
+      } else if (entry.atlasFormat && typeof metadataPath === "string" &&
+          metadataPath.startsWith("/assets/") && !metadataPath.includes("..")) {
+        this.load.atlas(textureKey, sourcePath, metadataPath);
+      } else {
+        this.load.image(textureKey, sourcePath);
+      }
+    };
     const queueRigPartTextures = (entry, variant) => {
       for (const part of entry.rigParts || []) {
         if (!part || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(part.id || "") || typeof part.path !== "string" ||
@@ -196,7 +226,10 @@ export default class BattleScene extends Scene {
           clearStudioTexture(plantTextureKey);
           clearStudioAnimation("studio-" + hydratedEntry.id + "-idle");
           clearStudioAnimation("studio-" + hydratedEntry.id + "-attack");
-          this.load.image(plantTextureKey, hydratedEntry.path);
+          for (const animationName of Object.keys(hydratedEntry.atlasAnimations || {})) {
+            clearStudioAnimation("studio-" + hydratedEntry.id + "-" + animationName);
+          }
+          queueStudioCharacterTexture(hydratedEntry, plantTextureKey);
           queueRigPartTextures(hydratedEntry, variant);
           queueCharacterStateTextures(hydratedEntry, variant, "plant");
           if (hydratedEntry.combat?.mode === "projectile" && hydratedEntry.combat.projectile?.path && (hydratedEntry.combat.projectile.path.startsWith("/assets/") || hydratedEntry.combat.projectile.path.startsWith("/api/studio/assets?preview="))) {
@@ -235,12 +268,18 @@ export default class BattleScene extends Scene {
         for (const entry of entries) {
           if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
               typeof entry.path !== "string" || !(entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview="))) continue;
+          if (entry.atlasFormat === "custom-trimmed-atlas-json" && !entry.atlasCombat) {
+            console.warn("Studio Atlas has no combat block; using legacy monster behavior:", entry.id, entry.atlasMetadataPath);
+          }
           const monsterTextureKey = "studio-monster-" + variant + "-" + entry.id;
           clearStudioTexture(monsterTextureKey);
           clearStudioAnimation("studio-monster-" + entry.id + "-idle");
           clearStudioAnimation("studio-monster-" + entry.id + "-move");
           clearStudioAnimation("studio-monster-" + entry.id + "-attack");
-          this.load.image(monsterTextureKey, entry.path);
+          for (const animationName of Object.keys(entry.atlasAnimations || {})) {
+            clearStudioAnimation("studio-monster-" + entry.id + "-" + animationName);
+          }
+          queueStudioCharacterTexture(entry, monsterTextureKey);
           const behaviorEvents = entry.monsterProductionProfile?.behavior?.events || entry.monsterBehavior?.events || {};
           for (const event of Object.values(behaviorEvents)) for (const step of event?.steps || []) {
             if (step?.kind !== "sound") continue;
@@ -426,13 +465,21 @@ export default class BattleScene extends Scene {
           target.view.setPosition(targetPoint.x, targetPoint.y);
           const configuredAttack = (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.kind === "projectile" && attack.enabled !== false) || (monster.studioMonster?.monsterBehavior?.attacks || []).find((attack) => attack.id === "primary" && attack.enabled !== false);
           const rangedAttack = (monster.studioMonster?.combat?.mode === "projectile" && monster.studioMonster?.combat?.projectile?.path) || (configuredAttack?.kind === "projectile" && (configuredAttack.projectile?.key || monster.studioMonster?.combat?.projectile?.path));
-          const attackRange = Math.max(24, Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
+          const atlasCombat = monster.studioMonster?.atlasCombat;
+          const attackRange = Number(atlasCombat?.range) ||
+            Math.max(24, Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
           const biteReach = Math.max(24, Number(monster.combatProfile?.biteReach) || 92);
-          monster.localX = target.localX + (rangedAttack ? attackRange - 12 : biteReach + 8);
+          monster.localX = atlasCombat
+            ? target.localX + (atlasCombat.facing === "left" ? atlasCombat.range : -atlasCombat.range)
+            : target.localX + (rangedAttack ? attackRange - 12 : biteReach + 8);
           const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
           monster.x = monsterPoint.x; monster.y = monsterPoint.y;
           monster.view.setPosition(monsterPoint.x, monsterPoint.y);
           monster.isEating = false; monster.attackCooldown = 0; monster.speed = baseSpeed;
+          if (atlasCombat) {
+            monster.atlasCombatState = createAtlasCombatState();
+            monster.atlasCombatDebugElapsedMs = 0;
+          }
         }
         else if (command === "land") { monster.eventMotion = null; monster.isJumping = false; this.emitMonsterEvent(monster, "land"); this.recordStudioMonsterTestScenario(monster, "land"); }
         else if (command === "hurt") { resetMovementTestPosition(); this.applyMonsterDamage(monster, Math.max(1, Math.round(monster.maxHp * 0.08))); }
@@ -509,6 +556,37 @@ export default class BattleScene extends Scene {
         }
       }
     };
+    const registerStudioAtlasAnimations = (asset, kind) => {
+      if (!asset.atlasFormat) return false;
+      const keyPrefix = kind === "monster" ? "studio-monster-" + asset.id : "studio-" + asset.id;
+      const texture = this.textures.exists(asset.textureKey) ? this.textures.get(asset.textureKey) : null;
+      if (!texture) {
+        console.warn("Studio Atlas texture is unavailable:", asset.id);
+        return false;
+      }
+      if (asset.atlasFormat === "custom-trimmed-atlas-json" &&
+          !registerStudioTrimmedAtlasFrames(texture, asset.atlasFrames)) {
+        console.warn("Studio trimmed Atlas could not register its frames:", asset.id);
+        return false;
+      }
+      const missingAtlasFrame = (asset.atlasFrames || []).find((frame) => !texture.has(String(frame.name)));
+      if (missingAtlasFrame) {
+        console.warn("Studio Atlas is missing an authored frame:", asset.id, missingAtlasFrame.name);
+        return false;
+      }
+      const definitions = getStudioAtlasAnimationDefinitions(asset, asset.textureKey, keyPrefix);
+      let registered = 0;
+      for (const definition of definitions) {
+        const missing = definition.frames.find((frame) => !texture.has(String(frame.frame)));
+        if (missing) {
+          console.warn("Studio Atlas animation references a missing Phaser frame:", asset.id, definition.key, missing.frame);
+          continue;
+        }
+        if (!this.anims.exists(definition.key)) this.anims.create(definition);
+        if (this.anims.exists(definition.key)) registered += 1;
+      }
+      return definitions.length > 0 && registered === definitions.length;
+    };
     this.studioPlantsByType = Object.fromEntries(this.studioPlants.map((plant) => [plant.runtimeType || canonicalPlantId(plant.id), plant]));
     this.stagePlantEntries = this.stagePlantEntries.filter((entry) => {
       const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
@@ -525,7 +603,9 @@ export default class BattleScene extends Scene {
         plant.animationProfile = createStudioAnimationProfile(null, Math.min(100, frameCount));
       }
       plant.animationProfile = applyFxKitTimelineToAnimationProfile(plant.animationProfile, plant.fxProfile?.profile?.timeline);
-      if (plant.spriteSheet && frameCount > 0 && this.registerStudioGridSheet(textureKey, plant.rows, plant.columns)) {
+      if (plant.atlasFormat) {
+        plant.runtimeReady = registerStudioAtlasAnimations(plant, "plant");
+      } else if (plant.spriteSheet && frameCount > 0 && this.registerStudioGridSheet(textureKey, plant.rows, plant.columns)) {
         const clips = [
           ["idle", plant.animationProfile.idle],
           ["attack", plant.animationProfile.attack]
@@ -546,6 +626,10 @@ export default class BattleScene extends Scene {
       }
       registerCharacterStateAnimations(plant, "plant");
     }
+    this.stagePlantEntries = this.stagePlantEntries.filter((entry) => {
+      const plant = this.studioPlantsByType[canonicalPlantId(entry.id)];
+      return Boolean(plant && (!plant.atlasFormat || plant.runtimeReady));
+    });
     // Register each attached projectile Sprite Sheet only after Phaser has loaded
     // its image, using the independent grid saved with that projectile.
     for (const plant of this.studioPlants) {
@@ -630,15 +714,14 @@ export default class BattleScene extends Scene {
         this.studioMonsterTestId = "";
       }
     }
-    this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map((entry) => Math.max(1, Number(entry.wave) || 1)));
-    this.totalConfiguredMonsters = Array.from({ length: this.stageWaveCount }, (_, index) =>
-      this.stageMonsterEntries.filter((entry) => Number(entry.wave || 1) === index + 1)
-        .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
-    ).reduce((sum, count) => sum + count, 0);
     for (const monster of this.studioMonsters) {
       // State sheets are independent of the character's legacy base sheet:
       // register them even when the base artwork is a single static image.
       registerCharacterStateAnimations(monster, "monster");
+      if (monster.atlasFormat) {
+        monster.runtimeReady = registerStudioAtlasAnimations(monster, "monster");
+        continue;
+      }
       if (!monster.spriteSheet || monster.frameCount <= 1 || !this.registerStudioGridSheet(monster.textureKey, monster.rows, monster.columns)) continue;
       monster.runtimeReady = true;
       for (const [clipName, clip] of [["idle", monster.animationProfile.idle], ["move", monster.animationProfile.move], ["attack", monster.animationProfile.attack]]) {
@@ -663,6 +746,18 @@ export default class BattleScene extends Scene {
         }
       }
     }
+    this.stageMonsterEntries = this.stageMonsterEntries.filter((entry) => {
+      const monster = this.studioMonstersById[entry.id];
+      return Boolean(monster && (!monster.atlasFormat || monster.runtimeReady));
+    });
+    if (this.studioMonsterTestId && !this.studioMonstersById[this.studioMonsterTestId]?.runtimeReady) {
+      this.studioMonsterTestId = "";
+    }
+    this.stageWaveCount = Math.max(1, ...this.stageMonsterEntries.map((entry) => Math.max(1, Number(entry.wave) || 1)));
+    this.totalConfiguredMonsters = Array.from({ length: this.stageWaveCount }, (_, index) =>
+      this.stageMonsterEntries.filter((entry) => Number(entry.wave || 1) === index + 1)
+        .reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0)
+    ).reduce((sum, count) => sum + count, 0);
     // Client-local deterministic seed for reproducible development sessions only.
     // The authoritative server must issue and retain its own seed per game session.
     const seedBuffer = new Uint32Array(1);
@@ -3167,9 +3262,9 @@ export default class BattleScene extends Scene {
       }
       if (!rigRendered && this.textures.exists(textureKey)) {
         const sheet = Boolean(studioPlant.spriteSheet);
-        const frame = this.textures.getFrame(textureKey, sheet ? "0" : undefined);
+        const frame = this.textures.getFrame(textureKey, sheet ? getStudioAtlasFrameName(studioPlant) : undefined);
         const width = Math.min(height * (frame.realWidth / frame.realHeight), 100 * perspective * sizeFactor);
-        const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
+        const idleFrame = getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0));
         // Anchor every plant artwork at its planting point so attack recoil,
         // squash/stretch, and rotation never make the roots slide off the cell.
         const artwork = sheet
@@ -3334,7 +3429,7 @@ export default class BattleScene extends Scene {
           artwork.play(idleKey);
         }
       } else if (isSpriteSheet) {
-        const idleFrame = String(studioPlant.animationProfile?.idle?.startFrame ?? 0);
+        const idleFrame = getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0));
         if (artwork.frame?.name !== idleFrame) artwork.setFrame(idleFrame);
       }
       // A single-image plant is still a valid animated actor: FX Studio idle
@@ -3418,7 +3513,7 @@ export default class BattleScene extends Scene {
           plant.studioAttacking = true;
           if (!hasStateAttack) attackSprite.play(animationKey);
           attackSprite.once("animationcomplete", () => {
-            if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); } }
+            if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(getStudioAtlasFrameName(plant.studioPlant, Number(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0))); } }
             plant.studioAttacking = false;
             applyStudioHit();
           });
@@ -3562,7 +3657,7 @@ export default class BattleScene extends Scene {
         }
         sprite.once("animationcomplete", () => {
           if (sprite.anims) sprite.anims.timeScale = 1;
-          if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else sprite.setFrame(String(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0)); }
+          if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else sprite.setFrame(getStudioAtlasFrameName(plant.studioPlant, Number(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0))); }
           plant.studioThrowing = false;
           fireTimer?.remove(false);
           fireProjectile();
@@ -3762,6 +3857,7 @@ export default class BattleScene extends Scene {
           this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
         const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
+        if (instantDamage > 0 && monster.hp > 0) this.registerAtlasMonsterHurt(monster);
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
       if (binding.knockbackDistance > 0 && Number.isFinite(monster.localX)) {
@@ -3898,6 +3994,7 @@ export default class BattleScene extends Scene {
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
+      if (monster.hp > 0 && appliedDamage > 0) this.registerAtlasMonsterHurt(monster);
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
     return monster.statusEffectModifiers;
@@ -4432,7 +4529,8 @@ export default class BattleScene extends Scene {
     if (!sprite?.active || !monster?.studioMonster) return;
     const action = ["monster-01-bite", "monster-01-hit", "monster-01-death"].includes(key) ? "attack"
       : ["monster-01-walk", "monster-01-run"].includes(key) ? "move" : "idle";
-    const animationKey = "studio-monster-" + monster.studioMonster.id + "-" + action;
+    const atlasAnimationName = resolveStudioAtlasAnimationName(monster.studioMonster, action);
+    const animationKey = "studio-monster-" + monster.studioMonster.id + "-" + (atlasAnimationName || action);
     if (action === "attack" && !force && monster.hitAnimUntil > this.time.now) return;
     if (this.anims.exists(animationKey)) {
       const currentKey = sprite.anims.currentAnim?.key;
@@ -4469,7 +4567,7 @@ export default class BattleScene extends Scene {
     } else if (action === "move" && this.anims.exists("studio-monster-" + monster.studioMonster.id + "-idle")) {
       sprite.play("studio-monster-" + monster.studioMonster.id + "-idle");
     } else if (action === "idle" && monster.studioMonster.spriteSheet && monster.studioMonster.frameCount > 1) {
-      sprite.setFrame(String(monster.studioMonster.animationProfile?.idle?.startFrame ?? 0));
+      sprite.setFrame(getStudioAtlasFrameName(monster.studioMonster, Number(monster.studioMonster.animationProfile?.idle?.startFrame ?? 0)));
     }
   }
 
@@ -4635,7 +4733,7 @@ export default class BattleScene extends Scene {
         studioRig = null;
       }
     }
-    const customMonsterIdleFrame = String(studioMonster.animationProfile?.idle?.startFrame ?? 0);
+    const customMonsterIdleFrame = getStudioAtlasFrameName(studioMonster, Number(studioMonster.animationProfile?.idle?.startFrame ?? 0));
     const monster01Sprite = studioCutoutRig ? studioCutoutRig.sprite : studioRig ? null
       : (studioMonster.spriteSheet && studioMonster.frameCount > 1
         ? this.add.sprite(0, 0, customMonsterTexture, customMonsterIdleFrame)
@@ -4685,6 +4783,8 @@ export default class BattleScene extends Scene {
       burstRemaining: 0,
       combatProfile: profile,
       studioMonster,
+      atlasCombatState: studioMonster.atlasCombat ? createAtlasCombatState() : null,
+      atlasCombatDebugElapsedMs: 0,
       studioRig,
       studioCutoutRig,
       studioCutoutAnimations,
@@ -4787,7 +4887,10 @@ export default class BattleScene extends Scene {
     const availableStates = [...states.keys()].filter((id) =>
       Boolean(asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]))
     );
-    if (!availableStates.length) return false;
+    const atlasStates = ["idle", "move", "walk", "run", "attack", "hit", "hurt", "death", "spawn", "victory", ...Object.keys(asset.atlasAnimations || {})]
+      .filter((state) => resolveStudioAtlasAnimationName(asset, state));
+    const resolvedStates = [...new Set([...availableStates, ...atlasStates])];
+    if (!resolvedStates.length) return false;
 
     const currentState = sprite.getData?.("studioAnimationState") || "";
     const currentAnimation = sprite.anims?.currentAnim;
@@ -4810,7 +4913,7 @@ export default class BattleScene extends Scene {
 
     const resolvedState = resolveCharacterAnimationState({
       requestedState,
-      availableStates,
+      availableStates: resolvedStates,
       currentState,
       currentPlaying,
       currentLoop,
@@ -4825,7 +4928,15 @@ export default class BattleScene extends Scene {
     const textureKey = asset.stateAnimationTextureKeys[resolvedState];
     const state = states.get(resolvedState) || {};
     const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + resolvedState;
-    if (!textureKey || !this.textures.exists(textureKey)) return false;
+    if (!textureKey || !this.textures.exists(textureKey)) {
+      const atlasAnimationName = resolveStudioAtlasAnimationName(asset, resolvedState);
+      const atlasKeyPrefix = kind === "monster" ? "studio-monster-" + asset.id : "studio-" + asset.id;
+      const atlasAnimationKey = atlasAnimationName ? atlasKeyPrefix + "-" + atlasAnimationName : "";
+      if (!atlasAnimationKey || !this.anims.exists(atlasAnimationKey)) return false;
+      if (sprite.anims?.currentAnim?.key !== atlasAnimationKey || !sprite.anims?.isPlaying) sprite.play(atlasAnimationKey);
+      sprite.setData("studioAnimationState", resolvedState);
+      return true;
+    }
 
     if (this.anims.exists(animationKey)) {
       const completedHitHold = resolvedState === "hit" && requestedState !== "hit" && now < hitUntil && currentAnimationKey === animationKey && !currentPlaying;
@@ -4961,6 +5072,136 @@ export default class BattleScene extends Scene {
     sprite.setPosition(state.base.x + offset.x * height, state.base.y + offset.y * height);
     sprite.setRotation(state.base.rotation + offset.r * Math.PI / 180);
     sprite.setScale(state.base.scaleX * offset.sx, state.base.scaleY * offset.sy);
+  }
+
+  playAtlasCombatAnimation(monster, state) {
+    const asset = monster?.studioMonster;
+    const choices = {
+      WALK: ["walk", "move", "run", "idle"],
+      ATTACK: ["attack"],
+      RECOVER: ["idle", "walk", "move"],
+      HURT: ["hurt", "hit"],
+      DEATH: ["death"]
+    }[state] || [];
+    for (const name of choices) {
+      if (!asset?.atlasAnimations?.[name]) continue;
+      if (this.playStudioAnimationState(monster.view, asset, "monster", name)) return true;
+    }
+    return false;
+  }
+
+  registerAtlasMonsterHurt(monster) {
+    const config = monster?.studioMonster?.atlasCombat;
+    if (!config) return false;
+    const state = monster.atlasCombatState || (monster.atlasCombatState = createAtlasCombatState());
+    const reaction = registerAtlasCombatHurt(state, {
+      nowMs: Number(this.combatClockMs) || 0,
+      hurtImmunityMs: config.hurtImmunityMs
+    });
+    if (!reaction.reacted) return false;
+    monster.isEating = false;
+    this.recordStudioMonsterTestScenario(monster, "hurt");
+    this.playAtlasCombatAnimation(monster, state.state);
+    state.lastAnimationState = state.state;
+    return true;
+  }
+
+  updateAtlasCombatMonster(monster, deltaMs, statusModifiers) {
+    const config = monster.studioMonster.atlasCombat;
+    const state = monster.atlasCombatState || (monster.atlasCombatState = createAtlasCombatState());
+    const attackFrameCount = monster.studioMonster.atlasAnimations?.attack?.frames?.length || config.attackSequenceLength;
+    const hurtFrameCount = monster.studioMonster.atlasAnimations?.hurt?.frames?.length ||
+      monster.studioMonster.atlasAnimations?.hit?.frames?.length || 1;
+    const direction = config.facing === "right" ? 1 : -1;
+    const livingPlants = this.plants.map((plant) => ({
+      plant,
+      localX: plant.alive && plant.row === monster.row && plant.view?.active
+        ? this.worldToLane(plant).localX
+        : null
+    }));
+    const target = state.state === "ATTACK"
+      ? state.lockedTarget
+      : selectAtlasCombatTarget({
+        plants: livingPlants,
+        row: monster.row,
+        monsterLocalX: monster.localX,
+        facing: config.facing
+      });
+    const targetPoint = target?.view?.active ? this.worldToLane(target) : null;
+    const distance = targetPoint ? (targetPoint.localX - monster.localX) * direction : Infinity;
+    const previousState = state.state;
+    const result = advanceAtlasCombat(state, {
+      config,
+      deltaMs: Math.max(0, deltaMs),
+      target,
+      distance,
+      attackFrameCount,
+      hurtFrameCount,
+      canMove: statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned,
+      canAttack: !monster.testArenaSuppressAttacks && statusModifiers.attackMultiplier > 0,
+      targetIsAlive: (candidate) => this.plants.includes(candidate) &&
+        candidate.alive && candidate.row === monster.row && candidate.view?.active
+    });
+
+    if (previousState !== state.state || state.lastAnimationState !== state.state) {
+      this.playAtlasCombatAnimation(monster, state.state);
+      state.lastAnimationState = state.state;
+    }
+    monster.isEating = false;
+    if (result.movement) {
+      monster.localX = PhaserMath.Clamp(monster.localX + result.movement, -GRID_WIDTH / 2, SPAWN_LOCAL_X);
+      this.recordStudioMonsterTestScenario(monster, "walk");
+      const position = this.monsterLanePoint(monster.localX, monster.row);
+      monster.x = position.x;
+      monster.y = position.y;
+      monster.view.setPosition(position.x, position.y + (statusModifiers.verticalOffset || 0));
+    }
+
+    for (const event of result.events) {
+      if (event.type === "attack-start") {
+        this.recordStudioMonsterTestScenario(monster, "attack");
+        continue;
+      }
+      if (event.type !== "hit") continue;
+      const plant = event.target;
+      if (!this.plants.includes(plant) || !plant?.alive || plant.row !== monster.row || !plant.view?.active) continue;
+      plant.hp = applyHitPointsDamage(plant.hp, config.damage).hp;
+      this.recordCombatEvent("monster_bite", {
+        monsterId: monster.combatId,
+        plantCol: plant.col,
+        plantRow: plant.row,
+        damage: config.damage
+      });
+      this.flashEatenPlant(plant);
+      if (plant.hp <= 0) this.destroyPlant(plant);
+    }
+
+    if (config.facing === "left" && !target && monster.localX <= HOME_LOCAL_X + 34) {
+      this.endGame(false);
+      return;
+    }
+
+    if (this.isStudioPlaytest && this.studioMonsterTestId === monster.studioMonster.id &&
+        typeof window !== "undefined" && window.parent !== window) {
+      monster.atlasCombatDebugElapsedMs = (monster.atlasCombatDebugElapsedMs || 0) + deltaMs;
+      if (monster.atlasCombatDebugElapsedMs >= 100) {
+        monster.atlasCombatDebugElapsedMs = 0;
+        const debug = getAtlasCombatDebugState(state, config, attackFrameCount);
+        window.parent.postMessage({
+          type: "farm-monster-combat-debug",
+          assetId: this.studioMonsterTestId,
+          sessionId: this.studioMonsterTestSessionId,
+          ...debug,
+          lockedTarget: state.lockedTarget
+            ? state.lockedTarget.combatId || state.lockedTarget.id ||
+              [state.lockedTarget.type, state.lockedTarget.row, state.lockedTarget.col].filter((value) => value != null).join(":")
+            : null,
+          walkSpeed: config.walkSpeed,
+          walkCycleDurationMs: (monster.studioMonster.atlasAnimations?.walk?.frames?.length || 0) /
+            config.fps * 1000
+        }, window.location.origin);
+      }
+    }
   }
 
   updateMonsters(dt, delta) {
@@ -5116,6 +5357,10 @@ export default class BattleScene extends Scene {
           this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "idle");
           if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-idle");
         }
+        continue;
+      }
+      if (monster.studioMonster?.atlasCombat) {
+        this.updateAtlasCombatMonster(monster, delta, statusModifiers);
         continue;
       }
       // Every living plant blocks monsters in its own lane. A monster must
@@ -6007,8 +6252,10 @@ export default class BattleScene extends Scene {
     // الهراوة تستدعي هذه الدالة بلا نوع نبتة؛ لا تُفعَّل تأثيرات نبتة في تلك الحالة.
     const effectPoint = this.effectPoint(monster.view);
     if (effectPoint) {
-      if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
-      this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
+      if (!monster.studioMonster?.atlasCombat) {
+        if(monster.studioMonster?.singleImageProfile?.enabled)monster.hitAnimUntil=Math.max(Number(monster.hitAnimUntil)||0,(Number(this.time?.now)||0)+260);
+        this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "hit");
+      }
       if (attackedByPlant) {
         const incoming=[...new Set([...this.effectIdsForPlantType(plantType), ...(Array.isArray(additionalEffectIds)?additionalEffectIds:[])])];
         const statusEffectIds = incoming.filter((effectId) =>
@@ -6025,10 +6272,19 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
-    if (!this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();
-    if (amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) this.emitMonsterEvent(monster, "hurt-heavy");
-    if (monster.monster01Sprite) this.playMonster01Voice("yelp", 0.82);
-    this.flashMonsterOnHit(monster, plantType);
+    const atlasCombat = Boolean(monster.studioMonster?.atlasCombat);
+    const atlasHurtReacted = atlasCombat && monster.hp > 0
+      ? this.registerAtlasMonsterHurt(monster)
+      : false;
+    if (!atlasCombat || atlasHurtReacted) {
+      if (!atlasCombat && !this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();
+      else if (atlasCombat) this.playMonsterHitSound();
+      if (!atlasCombat && amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) {
+        this.emitMonsterEvent(monster, "hurt-heavy");
+      }
+    }
+    if (monster.monster01Sprite && (!atlasCombat || atlasHurtReacted)) this.playMonster01Voice("yelp", 0.82);
+    if (!atlasCombat || atlasHurtReacted) this.flashMonsterOnHit(monster, plantType);
     if ((false || false) && monster.hp <= monster.maxHp * 0.3) {
       this.vfxManager?.play("dizzy-stars", monster.x, monster.y - 58, {
         tint: 0xffdf62, count: 3, durationMs: 680, endScale: 1.2, rotationDegrees: 260, shape: "star"
@@ -6043,6 +6299,11 @@ export default class BattleScene extends Scene {
   damageMonsterIfNeeded(monster) {
     if (monster.hp > 0 || !monster.alive) return;
     monster.alive = false;
+    if (monster.studioMonster?.atlasCombat) {
+      const state = monster.atlasCombatState || (monster.atlasCombatState = createAtlasCombatState());
+      markAtlasCombatDeath(state);
+      state.lastAnimationState = state.state;
+    }
     monster.pvzStatusFx?.destroy?.();
     monster.pvzStatusFx = null;
     monster.activeStatusEffects = {};

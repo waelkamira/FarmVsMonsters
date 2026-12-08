@@ -16,6 +16,9 @@ const unitsData = readFileSync(new URL("../public/fx-kit/data/units.json", impor
 const atlasData = readFileSync(new URL("../public/fx-kit/data/atlas.json", import.meta.url), "utf8");
 const profilesData = readFileSync(new URL("../public/fx-kit/data/fx_profiles.json", import.meta.url), "utf8");
 const sourceProfilesData = readFileSync(new URL("../game/fxkit/data/fx_profiles.json", import.meta.url), "utf8");
+const atlasPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+const fxCss = readFileSync(new URL("../app/fx-studio/fx-studio.css", import.meta.url), "utf8");
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
   assert.ok(studio.includes('href="/fx-studio"'));
@@ -23,7 +26,7 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(standalonePage.includes("FxStudioWorkspace"));
   assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
-  assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
+  assert.ok(frame.includes("const totalFrames = atlasFrames ? atlasFrames.length : asset.spriteSheet"));
   assert.ok(frame.includes('operation: "set-facing-direction"'));
   assert.ok(frame.includes('facing: asset.flipX ? "left" : "right"'));
   assert.ok(editor.includes("FVM_FX_FACING_CHANGE"));
@@ -42,6 +45,19 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(frame.includes("حفظ الآن"), "manual save button must be visible beside the autosave status");
   assert.ok(frame.includes("queue.flush()"), "manual save must flush pending profile changes immediately");
   assert.ok(workspace.includes("set-fx-profile") || frame.includes("set-fx-profile"));
+});
+
+test("Atlas previews contain their layout and keep the frame rail independent", () => {
+  assert.ok(atlasPreview.includes('canvas.width = 420'));
+  assert.ok(atlasPreview.includes('canvas.height = 300'));
+  assert.ok(atlasPreview.includes('className="fx-atlas-source-image"'));
+  assert.ok(atlasCss.includes('.fx-atlas-preview{'));
+  assert.match(atlasCss, /\.fx-atlas-source\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*minmax\(240px,1fr\)/);
+  assert.ok(atlasCss.includes(".fx-atlas-frame-list{") && atlasCss.includes("overflow-x:auto") && atlasCss.includes("max-width:100%"));
+  assert.match(atlasCss, /\.fx-atlas-source-image\{[^}]*object-fit:contain/);
+  assert.match(atlasCss, /\.fx-atlas-stage\{[^}]*width:100%[^}]*height:300px[^}]*overflow:hidden/);
+  assert.match(fxCss, /\.fx-standalone\{[^}]*max-width:100%[^}]*overflow-x:hidden/);
+  assert.ok(atlasCss.includes("@media(max-width:1100px)") && atlasCss.includes("@media(max-width:850px)"));
 });
 
 test("the original authoring surface keeps all primary controls and profile features", () => {
@@ -76,4 +92,6 @@ test("FX profiles are persisted to the authenticated Studio asset draft", () => 
   assert.ok(api.includes('operation==="set-fx-profile"'));
   assert.ok(api.includes("fxProfile:{version:1,profile:requested"));
   assert.ok(api.includes("fxProfile:asset?.fxProfile"));
+  assert.ok(api.includes('"rig","timeline","projectileAttachment"'), "the FX editor's rig and timeline blocks must be accepted during automatic Atlas preview saves");
+  assert.ok(editor.includes("profile.timeline.frameDurations"), "the editor timeline must remain represented in authored FX profiles");
 });

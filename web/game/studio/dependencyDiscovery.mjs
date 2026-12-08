@@ -235,7 +235,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
   const registeredAliases = aliasesFor(assets, entityId);
   const identityValues = [String(entityId), ...registeredAliases];
   const paths = entity ? [entity, ...(Array.isArray(entity.versions) ? entity.versions : [])].flatMap((snapshot) => [
-    snapshot.path, snapshot.atlasMetadataPath, snapshot.atlas?.jsonPath, snapshot.atlas?.imagePath,
+    snapshot.path, snapshot.atlasMetadataPath, snapshot.atlasAnimationMetadataPath, snapshot.atlas?.jsonPath, snapshot.atlas?.imagePath,
     snapshot.audio?.path, snapshot.combat?.projectile?.path,
     ...Object.values(snapshot.stateAnimations || {}).map((animation) => animation?.path),
     ...(Array.isArray(snapshot.animationStates) ? snapshot.animationStates.map((animation) => animation?.path) : []),

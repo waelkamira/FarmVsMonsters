@@ -6,6 +6,8 @@ import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
 import EffectPicker from "../studio/EffectPicker.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import TypeSpecificAuthoring from "./TypeSpecificAuthoring.jsx";
+import AtlasImportPanel from "./AtlasImportPanel.jsx";
+import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
 
@@ -257,6 +259,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
 
     <div className="fx-workspace-grid">
       <aside className="fx-side-column">
+        <AtlasImportPanel assets={registryAssets} busy={busy} onImported={async (assetId) => { await refresh(assetId); setSelectedId(assetId); }} />
         <section className="fx-panel" id="fx-step-1">
           <div className="fx-panel-heading"><div><small>الخطوة 01</small><h2>اختيار أو رفع الشخصية</h2></div><span>مسودة</span></div>
           <form className="fx-upload-form" onSubmit={upload}>
@@ -295,6 +298,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             {selected.cutoutRigProfile ? <span className="fx-single-image-badge">Cutout Rig · حركات مراجعة منفصلة</span> : selected.singleImageProfile?.mode==="single-image" ? <span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span> : <Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>}
           </div>
           <section id="fx-step-2" className="fx-motion-step"><div className="fx-editor-instructions"><b>الخطوة 02 · الحركة والمعاينة</b><p>ابدأ باختيار الإطارات وترتيب دورة المشي، ثم اضبط السرعة والاتجاه والغبار والدخان ونقاط الهجوم. اختبر الوقوف والمشي والهجوم والإصابة والموت قبل الانتقال للخطوة التالية.</p></div>
+          {selected.atlasFrames?.length > 0 && <AtlasAnimationPreview key={selected.id} asset={selected} />}
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
           </section>
           <section id="fx-step-3" className="fx-projectile-step"><div className="fx-editor-instructions"><b>الخطوة 03 · القذيفة</b><p>اربط صورة القذيفة بالشخصية واضبط نقطة خروجها وحجمها واتجاهها، ثم احفظ إعداداتها.</p></div><FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/></section>
