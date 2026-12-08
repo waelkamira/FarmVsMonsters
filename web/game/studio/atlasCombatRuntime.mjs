@@ -115,13 +115,43 @@ export function markAtlasCombatDeath(state) {
   state.hitFired = false;
 }
 
+function validFrameDurations(frameCount, durations) {
+  if (Array.isArray(durations) && durations.length === frameCount &&
+      durations.every((duration) => Number.isFinite(duration) && duration > 0)) {
+    return durations;
+  }
+  return null;
+}
+
+function frameTimeAtPosition(position, fps, durations) {
+  if (durations) return durations.slice(0, position).reduce((total, duration) => total + duration, 0);
+  return position / fps * 1000;
+}
+
+function animationDuration(frameCount, fps, durations) {
+  if (durations) return durations.reduce((total, duration) => total + duration, 0);
+  return frameCount / fps * 1000;
+}
+
+function framePositionAtTime(elapsedMs, fps, frameCount, durations) {
+  let elapsed = Math.max(0, elapsedMs);
+  for (let position = 0; position < frameCount; position += 1) {
+    const duration = durations?.[position] ?? 1000 / fps;
+    if (elapsed < duration) return position;
+    elapsed -= duration;
+  }
+  return Math.max(0, frameCount - 1);
+}
+
 export function advanceAtlasCombat(state, {
   config,
   deltaMs,
   target = null,
   distance = Infinity,
   attackFrameCount,
+  attackFrameDurationsMs,
   hurtFrameCount = 1,
+  hurtFrameDurationsMs,
   canMove = true,
   canAttack = true,
   targetIsAlive = (candidate) => Boolean(candidate?.alive)
@@ -131,6 +161,11 @@ export function advanceAtlasCombat(state, {
   }
   const events = [];
   let movement = 0;
+  const sequenceLength = Number.isInteger(attackFrameCount) && attackFrameCount > 0
+    ? attackFrameCount
+    : config.attackSequenceLength;
+  const attackDurations = validFrameDurations(sequenceLength, attackFrameDurationsMs);
+  const validHurtDurations = validFrameDurations(hurtFrameCount, hurtFrameDurationsMs);
   if (state.state === "DEATH") return { state: state.state, events, movement };
 
   if (state.state === "WALK") {
@@ -156,17 +191,14 @@ export function advanceAtlasCombat(state, {
     }
   } else if (state.state === "ATTACK") {
     state.stateElapsedMs += deltaMs;
-    const hitAtMs = config.hitFrame / config.fps * 1000;
+    const hitAtMs = frameTimeAtPosition(config.hitFrame, config.fps, attackDurations);
     if (!state.hitFired && state.stateElapsedMs >= hitAtMs) {
       state.hitFired = true;
       if (targetIsAlive(state.lockedTarget)) {
         events.push({ type: "hit", attackId: state.attackId, target: state.lockedTarget });
       }
     }
-    const sequenceLength = Number.isInteger(attackFrameCount) && attackFrameCount > 0
-      ? attackFrameCount
-      : config.attackSequenceLength;
-    const attackDurationMs = sequenceLength / config.fps * 1000;
+    const attackDurationMs = animationDuration(sequenceLength, config.fps, attackDurations);
     if (Number.isFinite(attackDurationMs) && state.stateElapsedMs >= attackDurationMs) {
       state.state = "RECOVER";
       state.stateElapsedMs = 0;
@@ -185,7 +217,12 @@ export function advanceAtlasCombat(state, {
     }
   } else if (state.state === "HURT") {
     state.stateElapsedMs += deltaMs;
-    const hurtDurationMs = Math.max(1, hurtFrameCount) / config.fps * 1000;
+    const safeHurtFrameCount = Math.max(1, hurtFrameCount);
+    const hurtDurationMs = animationDuration(
+      safeHurtFrameCount,
+      config.fps,
+      validHurtDurations
+    );
     if (state.stateElapsedMs >= hurtDurationMs) {
       state.state = "WALK";
       state.stateElapsedMs = 0;
@@ -196,18 +233,19 @@ export function advanceAtlasCombat(state, {
   return { state: state.state, events, movement };
 }
 
-export function getAtlasCombatDebugState(state, config, animationFrameCount) {
+export function getAtlasCombatDebugState(state, config, animationFrameCount, attackFrameDurationsMs) {
   if (!state || !config) return null;
   const frameCount = Math.max(1, Number(animationFrameCount) || config.attackSequenceLength || 1);
+  const durations = validFrameDurations(frameCount, attackFrameDurationsMs);
   const framePosition = state.state === "ATTACK"
-    ? Math.min(frameCount - 1, Math.floor(state.stateElapsedMs * config.fps / 1000))
+    ? framePositionAtTime(state.stateElapsedMs, config.fps, frameCount, durations)
     : null;
   return {
     state: state.state,
     lockedTarget: state.lockedTarget?.combatId || state.lockedTarget?.id || null,
     cooldownRemainingMs: Math.round(state.cooldownRemainingMs),
     hitFrame: config.hitFrame,
-    hitTimeMs: config.hitFrame / config.fps * 1000,
+    hitTimeMs: frameTimeAtPosition(config.hitFrame, config.fps, durations),
     currentFramePosition: framePosition,
     attackFrameCount: frameCount,
     attackId: state.attackId

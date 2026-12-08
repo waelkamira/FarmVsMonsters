@@ -100,6 +100,19 @@ const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
 
+function getAtlasFrameDurationsMs(animation, fallbackFps) {
+  if (!Array.isArray(animation?.frames)) return [];
+  const fps = Number(animation.fps) || Number(fallbackFps) || 10;
+  return animation.frames.map((reference, position) => {
+    const inlineDuration = reference && typeof reference === "object"
+      ? Number(reference.durationMs ?? reference.duration)
+      : NaN;
+    const arrayDuration = Number(animation.frameDurationsMs?.[position]);
+    const duration = Number.isFinite(inlineDuration) && inlineDuration > 0 ? inlineDuration : arrayDuration;
+    return Number.isFinite(duration) && duration > 0 ? duration : 1000 / fps;
+  });
+}
+
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
@@ -5109,9 +5122,12 @@ export default class BattleScene extends Scene {
   updateAtlasCombatMonster(monster, deltaMs, statusModifiers) {
     const config = monster.studioMonster.atlasCombat;
     const state = monster.atlasCombatState || (monster.atlasCombatState = createAtlasCombatState());
-    const attackFrameCount = monster.studioMonster.atlasAnimations?.attack?.frames?.length || config.attackSequenceLength;
-    const hurtFrameCount = monster.studioMonster.atlasAnimations?.hurt?.frames?.length ||
-      monster.studioMonster.atlasAnimations?.hit?.frames?.length || 1;
+    const attackAnimation = monster.studioMonster.atlasAnimations?.attack;
+    const attackFrameCount = attackAnimation?.frames?.length || config.attackSequenceLength;
+    const attackFrameDurationsMs = getAtlasFrameDurationsMs(attackAnimation, config.fps);
+    const hurtAnimation = monster.studioMonster.atlasAnimations?.hurt || monster.studioMonster.atlasAnimations?.hit;
+    const hurtFrameCount = hurtAnimation?.frames?.length || 1;
+    const hurtFrameDurationsMs = getAtlasFrameDurationsMs(hurtAnimation, config.fps);
     const direction = config.facing === "right" ? 1 : -1;
     const livingPlants = this.plants.map((plant) => ({
       plant,
@@ -5136,7 +5152,9 @@ export default class BattleScene extends Scene {
       target,
       distance,
       attackFrameCount,
+      attackFrameDurationsMs,
       hurtFrameCount,
+      hurtFrameDurationsMs,
       canMove: statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned,
       canAttack: !monster.testArenaSuppressAttacks && statusModifiers.attackMultiplier > 0,
       targetIsAlive: (candidate) => this.plants.includes(candidate) &&
@@ -5166,6 +5184,31 @@ export default class BattleScene extends Scene {
       const plant = event.target;
       if (!this.plants.includes(plant) || !plant?.alive || plant.row !== monster.row || !plant.view?.active) continue;
       plant.hp = applyHitPointsDamage(plant.hp, config.damage).hp;
+      if (this.isStudioPlaytest && this.studioMonsterTestId === monster.studioMonster.id &&
+          typeof window !== "undefined" && window.parent !== window) {
+        const attackReference = attackAnimation?.frames?.[config.hitFrame];
+        const hitAtlasFrameName = typeof attackReference === "object" && attackReference !== null
+          ? String(attackReference.frame ?? attackReference.name ?? "")
+          : attackReference == null ? "" : String(attackReference);
+        const hitAtlasFrameIndex = (monster.studioMonster.atlasFrames || []).findIndex((frame, index) =>
+          String(frame.name ?? frame.index ?? index) === hitAtlasFrameName ||
+          String(frame.index ?? index) === hitAtlasFrameName
+        );
+        const hitTimeMs = getAtlasCombatDebugState(state, config, attackFrameCount, attackFrameDurationsMs).hitTimeMs;
+        window.parent.postMessage({
+          type: "farm-monster-combat-hit",
+          assetId: this.studioMonsterTestId,
+          sessionId: this.studioMonsterTestSessionId,
+          attackId: event.attackId,
+          damage: config.damage,
+          hitFrame: config.hitFrame,
+          hitTimeMs,
+          atlasFrameIndex: hitAtlasFrameIndex >= 0 ? hitAtlasFrameIndex : null,
+          atlasFrameName: hitAtlasFrameName || null,
+          target: plant.combatId || plant.id || null,
+          targetHealth: plant.hp
+        }, window.location.origin);
+      }
       this.recordCombatEvent("monster_bite", {
         monsterId: monster.combatId,
         plantCol: plant.col,
@@ -5186,19 +5229,35 @@ export default class BattleScene extends Scene {
       monster.atlasCombatDebugElapsedMs = (monster.atlasCombatDebugElapsedMs || 0) + deltaMs;
       if (monster.atlasCombatDebugElapsedMs >= 100) {
         monster.atlasCombatDebugElapsedMs = 0;
-        const debug = getAtlasCombatDebugState(state, config, attackFrameCount);
+        const debug = getAtlasCombatDebugState(state, config, attackFrameCount, attackFrameDurationsMs);
+        const atlasSprite = monster.view?.list?.find((child) =>
+          child?.active && child.getData?.("studioMonsterSprite")
+        );
+        const displayedFrame = atlasSprite?.anims?.currentFrame;
+        const displayedFrameName = displayedFrame?.frame?.name ?? atlasSprite?.frame?.name ?? null;
+        const displayedAtlasFrameIndex = (monster.studioMonster.atlasFrames || []).findIndex((frame, index) =>
+          String(frame.name ?? frame.index ?? index) === String(displayedFrameName) ||
+          String(frame.index ?? index) === String(displayedFrameName)
+        );
         window.parent.postMessage({
           type: "farm-monster-combat-debug",
           assetId: this.studioMonsterTestId,
           sessionId: this.studioMonsterTestSessionId,
           ...debug,
+          currentFramePosition: Number.isInteger(displayedFrame?.index)
+            ? displayedFrame.index : debug.currentFramePosition,
+          currentAtlasFrameIndex: displayedAtlasFrameIndex >= 0 ? displayedAtlasFrameIndex : null,
+          currentAtlasFrameName: displayedFrameName == null ? null : String(displayedFrameName),
+          currentAnimationKey: atlasSprite?.anims?.currentAnim?.key || null,
           lockedTarget: state.lockedTarget
             ? state.lockedTarget.combatId || state.lockedTarget.id ||
               [state.lockedTarget.type, state.lockedTarget.row, state.lockedTarget.col].filter((value) => value != null).join(":")
             : null,
           walkSpeed: config.walkSpeed,
-          walkCycleDurationMs: (monster.studioMonster.atlasAnimations?.walk?.frames?.length || 0) /
-            config.fps * 1000
+          walkCycleDurationMs: getAtlasFrameDurationsMs(
+            monster.studioMonster.atlasAnimations?.walk || monster.studioMonster.atlasAnimations?.move,
+            config.fps
+          ).reduce((total, duration) => total + duration, 0)
         }, window.location.origin);
       }
     }

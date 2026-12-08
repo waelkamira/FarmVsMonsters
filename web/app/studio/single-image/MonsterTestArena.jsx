@@ -12,6 +12,8 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
  const [frameKey,setFrameKey]=useState(0);
  const [iframeReady,setIframeReady]=useState(false);
  const [monsterReady,setMonsterReady]=useState(false);
+ const [combatDebug,setCombatDebug]=useState(null);
+ const [combatHit,setCombatHit]=useState(null);
  const [observed,setObserved]=useState({});
  const [busy,setBusy]=useState("");
  const [message,setMessage]=useState("");
@@ -33,6 +35,8 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
    if(data.assetId!==asset.id||data.sessionId!==sessionId)return;
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
    if(data.type==="farm-monster-test-monster-ready")setMonsterReady(true);
+   if(data.type==="farm-monster-combat-debug")setCombatDebug(data);
+   if(data.type==="farm-monster-combat-hit")setCombatHit(data);
    if(data.type==="farm-monster-test-scenario"){
     const scenario=String(data.scenario||"");
     if(!required.includes(scenario))return;
@@ -72,7 +76,7 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   frame?.contentWindow?.postMessage({type:"farm-monster-test-command",assetId:asset.id,sessionId,command:actualCommand},window.location.origin);
  }
  function restart(){
-  setObserved({});setMonsterReady(false);setIframeReady(false);setFrameKey(value=>value+1);
+  setObserved({});setCombatDebug(null);setCombatHit(null);setMonsterReady(false);setIframeReady(false);setFrameKey(value=>value+1);
  }
  const canRecord=required.every(id=>observed[id]===true);
  return <section className="single-card monster-test-arena">
@@ -82,6 +86,26 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
   {prepared&&!sessionId&&<div className="monster-test-gate"><p>ابدأ جلسة اختبار جديدة مرتبطة بإعدادات الوحش الحالية قبل تنفيذ السيناريوهات.</p><button type="button" disabled={readOnly||Boolean(busy)} onClick={()=>action("begin-test-session")}>{busy==="begin-test-session"?"جارٍ بدء جلسة الاختبار…":"بدء جلسة اختبار جديدة"}</button></div>}
   {prepared&&sessionId&&<>
    <div className="monster-test-frame-wrap"><iframe id="monster-production-test-frame" key={frameKey} title="ساحة اختبار الوحش داخل BattleScene" src={iframeUrl} allow="autoplay" /></div>
+   {combatDebug&&<div className="monster-atlas-combat-debug" aria-live="polite">
+    <b>تشخيص قتال Atlas</b>
+    <span>الحالة: {combatDebug.state}</span>
+    <span>الهدف المقفول: {combatDebug.lockedTarget||"—"}</span>
+    <span>التبريد: {combatDebug.cooldownRemainingMs}ms</span>
+    <span>سرعة المشي: {combatDebug.walkSpeed}px/s · دورة المشي: {(combatDebug.walkCycleDurationMs/1000).toFixed(2)}s</span>
+    <span>الضربة عند الموضع {combatDebug.hitFrame} · {(combatDebug.hitTimeMs/1000).toFixed(2)}s</span>
+    <div className="monster-atlas-hit-track" aria-label={"موضع الضربة في تسلسل الهجوم، الإطار " + combatDebug.hitFrame}>
+     <i style={{left:(combatDebug.hitFrame/Math.max(1,combatDebug.attackFrameCount-1)*100)+"%"}}/>
+     <b style={{left:(combatDebug.hitFrame/Math.max(1,combatDebug.attackFrameCount-1)*100)+"%"}}>HIT</b>
+    </div>
+    <small>موضع الحركة الحالي: {combatDebug.currentFramePosition==null?"—":combatDebug.currentFramePosition}</small>
+    <small>إطار Atlas الحالي: {combatDebug.currentAtlasFrameIndex==null?"—":combatDebug.currentAtlasFrameIndex}{combatDebug.currentAtlasFrameName?" · "+combatDebug.currentAtlasFrameName:""}</small>
+   </div>}
+   {combatHit&&<div className="monster-atlas-hit-notice" role="status" aria-live="assertive">
+    طُبّق الضرر الآن: {combatHit.damage} عند موضع attack {combatHit.hitFrame} ·
+    إطار Atlas {combatHit.atlasFrameIndex==null?"—":combatHit.atlasFrameIndex}
+    {combatHit.atlasFrameName?" · "+combatHit.atlasFrameName:""} ·
+    {(combatHit.hitTimeMs/1000).toFixed(3)} ثانية
+   </div>}
    <div className="monster-test-controls">
     <div className="monster-test-toolbar"><b>اختبار السيناريوهات الفعلية</b><button type="button" onClick={restart}>إعادة تشغيل الساحة</button></div>
     <div className="monster-test-actions">{required.map((id,index)=><button type="button" key={id} onClick={()=>send(id)} disabled={readOnly||!monsterReady||Boolean(busy)||AUTO_SCENARIOS.has(id)||required.slice(0,index).some(previous=>observed[previous]!==true)} data-passed={observed[id]===true}>{observed[id]?"✓ ":""}{LABELS[id]||id}{AUTO_SCENARIOS.has(id)?" · تلقائي":""}</button>)}</div>

@@ -177,11 +177,18 @@ test("Atlas combat status and hit marker are displayed from live BattleScene mes
   const styles = readFileSync(new URL("../app/studio/single-image/single-image.css", import.meta.url), "utf8");
   assert.ok(scene.includes('type: "farm-monster-combat-debug"'));
   assert.ok(arena.includes('data.type==="farm-monster-combat-debug")setCombatDebug(data)'));
-  for (const field of ["state", "lockedTarget", "cooldownRemainingMs", "hitFrame", "hitTimeMs", "walkSpeed", "walkCycleDurationMs"]) {
+  for (const field of ["state", "lockedTarget", "cooldownRemainingMs", "hitFrame", "hitTimeMs", "walkSpeed", "walkCycleDurationMs", "currentFramePosition", "currentAtlasFrameIndex"]) {
     assert.ok(arena.includes("combatDebug." + field));
   }
   assert.ok(arena.includes("monster-atlas-hit-track"));
   assert.ok(styles.includes(".monster-atlas-hit-track"));
+  assert.ok(scene.includes('type: "farm-monster-combat-hit"'));
+  assert.ok(arena.includes('data.type==="farm-monster-combat-hit")setCombatHit(data)'));
+  assert.ok(arena.includes("monster-atlas-hit-notice"));
+  assert.ok(styles.includes(".monster-atlas-hit-notice"));
+  assert.ok(scene.includes("attackFrameDurationsMs"));
+  assert.ok(scene.includes("currentAtlasFrameIndex"));
+  assert.ok(scene.includes("hitTimeMs,"));
 });
 
 test("Single Image facing control persists direction and BattleScene applies it to the monster sprite",()=>{

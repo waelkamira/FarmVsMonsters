@@ -1,7 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { drawStudioAtlasPreviewFrame, getStudioAtlasPreviewAnimation, getStudioAtlasPreviewFrame } from "../game/studio/atlasPreview.mjs";
+import {
+  buildStudioAtlasAnimationRanges,
+  buildStudioAtlasAnimationTimeline,
+  drawStudioAtlasPreviewFrame,
+  getStudioAtlasAnimationWarnings,
+  getStudioAtlasPositionTimeMs,
+  getStudioAtlasPreviewAnimation,
+  getStudioAtlasPreviewFrame,
+  getUnusedStudioAtlasFrames,
+  moveStudioAtlasTimelinePosition,
+  rebuildStudioAtlasAnimations
+} from "../game/studio/atlasPreview.mjs";
 import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../game/studio/monsterProfiles.mjs";
 
 const editor = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
@@ -65,6 +76,69 @@ test("atlas animation preview preserves arbitrary names, ordered duplicate refer
   assert.deepEqual(animation.frames.map(({ durationMs }) => durationMs), [80, 40, 120]);
   assert.equal(animation.fps, 12);
   assert.equal(animation.loop, false);
+});
+
+test("atlas animation timeline rebuild retains duplicate references and individual timing", () => {
+  const animations = {
+    walk: { frames: [{ frame: "0" }, { frame: "1" }], fps: 12, loop: true },
+    attack: {
+      frames: [{ frame: "2" }, { frame: "2" }, { frame: "1" }],
+      frameDurationsMs: [80, 120, 60],
+      fps: 12,
+      loop: false
+    }
+  };
+  const timeline = buildStudioAtlasAnimationTimeline(animations);
+  const ranges = buildStudioAtlasAnimationRanges(animations);
+  ranges.attack = { start: 2, end: 4 };
+
+  const rebuilt = rebuildStudioAtlasAnimations(animations, ranges, timeline);
+
+  assert.deepEqual(rebuilt.attack.frames, [{ frame: "2" }, { frame: "2" }, { frame: "1" }]);
+  assert.deepEqual(rebuilt.attack.frameDurationsMs, [80, 120, 60]);
+  assert.equal(rebuilt.attack.loop, false);
+  assert.equal(rebuilt.attack.fps, 12);
+  assert.equal(getStudioAtlasPositionTimeMs(rebuilt.attack, 2, 12), 200);
+  assert.equal(getStudioAtlasPositionTimeMs({ frames: [{ frame: "0" }, { frame: "1" }] }, 1, 12), 1000 / 12);
+});
+
+test("atlas timeline steps one position in either direction and wraps within the selected clip", () => {
+  assert.equal(moveStudioAtlasTimelinePosition(2, 1, 1, 3), 3);
+  assert.equal(moveStudioAtlasTimelinePosition(2, -1, 1, 3), 1);
+  assert.equal(moveStudioAtlasTimelinePosition(3, 1, 1, 3), 1);
+  assert.equal(moveStudioAtlasTimelinePosition(1, -1, 1, 3), 3);
+});
+
+test("atlas editor reports empty clips, hit positions outside attack, and large animation transitions", () => {
+  const atlasFrames = [
+    { name: "0", index: 0, width: 10, height: 12, offsetX: 0, offsetY: 0 },
+    { name: "1", index: 1, width: 30, height: 12, offsetX: 12, offsetY: 0 },
+    { name: "2", index: 2, width: 12, height: 12, offsetX: 0, offsetY: 0 }
+  ];
+  const atlasAnimations = {
+    walk: { frames: [{ frame: "0" }] },
+    attack: { frames: [{ frame: "2" }, { frame: "1" }] },
+    hurt: { frames: [{ frame: "0" }, { frame: "1" }] },
+    empty: { frames: [{ frame: "0" }] }
+  };
+  const ranges = buildStudioAtlasAnimationRanges(atlasAnimations);
+  const timeline = buildStudioAtlasAnimationTimeline(atlasAnimations);
+  ranges.empty = { start: 4, end: 3 };
+  const warnings = getStudioAtlasAnimationWarnings({
+    atlasFrames,
+    atlasAnimations,
+    atlasCombat: { hitFrame: 2 },
+    ranges,
+    timeline
+  });
+
+  assert.ok(warnings.some((warning) => warning.code === "empty-animation" && warning.animationName === "empty"));
+  assert.ok(warnings.some((warning) => warning.code === "hit-frame-out-of-range" && warning.frameCount === 2));
+  assert.ok(warnings.some((warning) => warning.code === "transition-to-walk-difference" && warning.animationName === "attack"));
+  assert.deepEqual(
+    getUnusedStudioAtlasFrames(atlasFrames, { walk: { frames: [{ frame: "0" }] } }).map((frame) => frame.name),
+    ["1", "2"]
+  );
 });
 
 test("atlas preview uses the available walk clip as idle when no idle clip exists", () => {

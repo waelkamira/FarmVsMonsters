@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseAtlasImport, validateAtlasStudioData, getAtlasReimportConflicts, resolveAtlasReimportEdits } from "../game/studio/atlasImporter.mjs";
+import { buildStudioAtlasAnimationRanges, buildStudioAtlasAnimationTimeline, rebuildStudioAtlasAnimations } from "../game/studio/atlasPreview.mjs";
 import { createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 import { createMonsterProductionConfig, computeMonsterConfigHash } from "../game/studio/monsterLifecycle.mjs";
@@ -52,9 +53,13 @@ function savedMonster(parsed) {
 
 test("validated Atlas edits persist through a registry round trip and publish for Runtime", () => {
   const parsed = atlas();
+  const timeline = buildStudioAtlasAnimationTimeline(parsed.animations);
+  const ranges = buildStudioAtlasAnimationRanges(parsed.animations);
+  ranges.attack = { start: 1, end: 4 };
+  const editedAnimations = rebuildStudioAtlasAnimations(parsed.animations, ranges, timeline);
   const edits = validateAtlasStudioData({
     atlasFrames: parsed.frames,
-    atlasAnimations: parsed.animations,
+    atlasAnimations: editedAnimations,
     atlasFrameConfig: parsed.frameConfig,
     atlasCombat: { ...parsed.atlasCombat, walkSpeed: 72, hitFrame: 2 }
   });
@@ -73,6 +78,7 @@ test("validated Atlas edits persist through a registry round trip and publish fo
   assert.equal(reopened.atlasCombat.hitFrame, 2);
   assert.equal(runtimeRecord.atlasCombat.walkSpeed, 72);
   assert.deepEqual(reopened.atlasAnimations, edits.atlasAnimations);
+  assert.deepEqual(reopened.atlasAnimations.attack.frames.map((reference) => reference.frame), ["1", "1", "2", "1"]);
 });
 
 test("invalid saved Atlas edits reject without mutating the existing record", () => {
@@ -190,9 +196,18 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
   assert.match(route, /operation==="set-atlas-data"/);
   assert.match(route, /validateAtlasStudioData\(/);
   assert.match(route, /createStudioAssetRevision\(asset,record\)/);
+  assert.match(route, /Number\(body\.expectedRevision\)!==Number\(asset\.revision\|\|1\)/);
   assert.match(route, /saveLocalRegistry\(registry,snapshot\.sha\)/);
   assert.match(route, /withLocalRegistryLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
   assert.match(route, /ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED/);
   assert.match(route, /atlasEditResolution/);
   assert.match(route, /resolveAtlasReimportEdits\(existing,parsed,atlasEditResolution\)/);
+});
+
+test("Atlas animation editor saves the rebuilt data through the revision-checked PATCH operation", () => {
+  const editor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+  assert.match(editor, /operation:\s*"set-atlas-data"/);
+  assert.match(editor, /expectedRevision:\s*asset\.revision\s*\|\|\s*1/);
+  assert.match(editor, /atlasAnimations:\s*rebuiltAnimations/);
+  assert.match(editor, /atlasCombat:\s*combat/);
 });

@@ -267,7 +267,10 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   const lifecycleSource = await readFile(lifecyclePath, "utf8");
   assert.match(lifecycleSource, /export function createMonsterProductionConfig\(asset = \{\}\)/);
   assert.match(lifecycleSource, /flipX:\s*Boolean\(asset\?\.flipX\)/);
-  for (const field of ["effects", "effectAnchors", "projectileImpactAnchor", "flipX"]) assert.ok(lifecycleSource.includes(field + ":"));
+  assert.match(lifecycleSource, /effects:\s*asset\?\.effects\s*\|\|\s*\[\]/);
+  assert.match(lifecycleSource, /effectAnchors:\s*asset\?\.effectAnchors\s*\|\|\s*null/);
+  assert.match(lifecycleSource, /projectileImpactAnchor:\s*asset\?\.projectileImpactAnchor\s*\|\|\s*null/);
+  assert.ok(lifecycleSource.includes("flipX:"));
   const readinessPath = fileURLToPath(new URL("../game/studio/assetReadiness.mjs", import.meta.url));
   const readinessSource = await readFile(readinessPath, "utf8");
   assert.match(readinessSource, /createMonsterProductionConfig\(\{ \.\.\.asset, monsterBehavior: behavior \}\)/);

@@ -72,7 +72,7 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /monster\.runtimeReady = registerStudioAtlasAnimations\(monster, "monster"\)/);
   assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
-  assert.match(workspace, /<AtlasAnimationPreview key=\{selected\.id\} asset=\{selected\} \/>/);
+  assert.match(workspace, /<AtlasAnimationPreview key=\{selected\.id \+ "-" \+ \(selected\.revision \|\| 1\)\} asset=\{selected\} onSaved=\{\(\) => refresh\(selected\.id\)\} \/>/);
 });
 
 test("both original Atlas source files participate in dependencies, revisions, and deletion plans", () => {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   advanceAtlasCombat,
   createAtlasCombatState,
+  getAtlasCombatDebugState,
   markAtlasCombatDeath,
   registerAtlasCombatHurt,
   selectAtlasCombatTarget
@@ -48,6 +49,50 @@ test("fires once when a low-FPS delta skips over the hit position", () => {
     config, deltaMs: 500, target, distance: 100, attackFrameCount: frameCount
   });
   assert.equal(result.events.filter((event) => event.type === "hit").length, 1);
+});
+
+test("custom frame durations align the hit marker, damage event, and attack completion", () => {
+  const state = createAtlasCombatState();
+  const target = beginAttack(state);
+  const durations = [40, 180, 90, 120];
+  const beforeHit = advanceAtlasCombat(state, {
+    config, deltaMs: 219, target, distance: 100,
+    attackFrameCount: frameCount, attackFrameDurationsMs: durations
+  });
+  assert.equal(beforeHit.events.some((event) => event.type === "hit"), false);
+  assert.equal(getAtlasCombatDebugState(state, config, frameCount, durations).currentFramePosition, 1);
+  assert.equal(getAtlasCombatDebugState(state, config, frameCount, durations).hitTimeMs, 220);
+
+  const atHit = advanceAtlasCombat(state, {
+    config, deltaMs: 1, target, distance: 100,
+    attackFrameCount: frameCount, attackFrameDurationsMs: durations
+  });
+  assert.equal(atHit.events.filter((event) => event.type === "hit").length, 1);
+  assert.equal(getAtlasCombatDebugState(state, config, frameCount, durations).currentFramePosition, 2);
+
+  const beforeComplete = advanceAtlasCombat(state, {
+    config, deltaMs: 209, target, distance: 100,
+    attackFrameCount: frameCount, attackFrameDurationsMs: durations
+  });
+  assert.equal(beforeComplete.state, "ATTACK");
+  const complete = advanceAtlasCombat(state, {
+    config, deltaMs: 1, target, distance: 100,
+    attackFrameCount: frameCount, attackFrameDurationsMs: durations
+  });
+  assert.equal(complete.state, "RECOVER");
+});
+
+test("custom hurt frame durations determine when the runtime returns to walk", () => {
+  const state = createAtlasCombatState();
+  assert.equal(registerAtlasCombatHurt(state, {
+    nowMs: 1000, hurtImmunityMs: config.hurtImmunityMs
+  }).reacted, true);
+  assert.equal(advanceAtlasCombat(state, {
+    config, deltaMs: 219, hurtFrameCount: 2, hurtFrameDurationsMs: [40, 180]
+  }).state, "HURT");
+  assert.equal(advanceAtlasCombat(state, {
+    config, deltaMs: 1, hurtFrameCount: 2, hurtFrameDurationsMs: [40, 180]
+  }).state, "WALK");
 });
 
 test("keeps an attack and its original target instead of restarting or retargeting", () => {
