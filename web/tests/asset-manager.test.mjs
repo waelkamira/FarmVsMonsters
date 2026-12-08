@@ -155,7 +155,7 @@ test("requires frame metadata for spritesheets", async () => {
     manifest: { groups: { animations: [{ key: "run", url: "/assets/run.png", type: "spritesheet" }] } }
   });
 
-  await assert.rejects(manager.loadGroup("animations"), /has no frameConfig/);
+  await assert.rejects(manager.loadGroup("animations"), /frameWidth and frameHeight must be positive numbers/);
   manager.destroy();
 });
 
