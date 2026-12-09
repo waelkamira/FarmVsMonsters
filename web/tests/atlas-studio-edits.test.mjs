@@ -245,7 +245,7 @@ test("Atlas animation editor saves the rebuilt data through the revision-checked
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
   assert.match(editor, /atlasAnimations:\s*rebuiltAnimations/);
   assert.match(editor, /atlasCombat:\s*combat/);
-  assert.match(editor, /operation:\s*"set-authoring-profile"/);
+  assert.doesNotMatch(editor, /operation:\s*"set-authoring-profile"/);
   assert.match(editor, /operation:\s*"set-facing-direction"/);
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
 });
