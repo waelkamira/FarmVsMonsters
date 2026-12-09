@@ -39,23 +39,46 @@ function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeSc
   if (x + frameWidth > imageWidth || y + frameHeight > imageHeight) {
     throw new RangeError(`Atlas frame exceeds image bounds (${imageWidth}×${imageHeight}).`);
   }
+  const rotated = frame.rotated === true;
+  // TexturePacker stores rotated frames with their packed width/height swapped.
+  // Restore their original orientation before placing them in the logical frame box.
+  const sourceWidth = rotated ? frameHeight : frameWidth;
+  const sourceHeight = rotated ? frameWidth : frameHeight;
   const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight) * sizeScale;
   const width = logicalWidth * scale;
   const height = logicalHeight * scale;
   const offsetX = Number(frame.offsetX ?? source.x ?? 0) || 0;
   const offsetY = Number(frame.offsetY ?? source.y ?? 0) || 0;
+  if (offsetX < 0 || offsetY < 0 || offsetX + sourceWidth > logicalWidth || offsetY + sourceHeight > logicalHeight) {
+    throw new RangeError("Atlas frame trim offsets exceed its logical source dimensions.");
+  }
   const logicalLeft = (canvasWidth - width) / 2;
   const logicalTop = canvasHeight - height;
+  const targetX = logicalLeft + offsetX * scale;
+  const targetY = logicalTop + offsetY * scale;
   context.clearRect(0, 0, canvasWidth, canvasHeight);
   context.imageSmoothingEnabled = false;
-  context.drawImage(
-    image,
-    x, y, frameWidth, frameHeight,
-    logicalLeft + (flipX ? logicalWidth - offsetX - frameWidth : offsetX) * scale,
-    logicalTop + offsetY * scale,
-    frameWidth * scale,
-    frameHeight * scale
-  );
+  context.save();
+  if (flipX) {
+    context.translate(canvasWidth, 0);
+    context.scale(-1, 1);
+  }
+  if (rotated) {
+    context.translate(targetX, targetY + sourceHeight * scale);
+    context.rotate(-Math.PI / 2);
+    context.drawImage(
+      image,
+      x, y, frameWidth, frameHeight,
+      0, 0, sourceHeight * scale, sourceWidth * scale
+    );
+  } else {
+    context.drawImage(
+      image,
+      x, y, frameWidth, frameHeight,
+      targetX, targetY, sourceWidth * scale, sourceHeight * scale
+    );
+  }
+  context.restore();
 }
 
 function frameReferenceName(reference) {
