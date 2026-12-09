@@ -648,45 +648,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
       </div>
     </div>
 
-    <section className="fx-atlas-animation-editor" aria-label="حدود الحركات">
-      <div className="fx-atlas-editor-heading"><h4>الحركات وحدودها</h4><small>المواضع والفهارس تبدأ من 0؛ يمكن أن تتداخل حدود الحركات أو تترك فجوات.</small></div>
-      {names.map((name, index) => {
-        const range = ranges[name] || { start: 0, end: -1 };
-        const length = Math.max(0, range.end - range.start + 1);
-        const color = TRACK_COLORS[index % TRACK_COLORS.length];
-        return <article className={"fx-atlas-animation-track" + (name === animationName ? " is-selected" : "")} key={name} style={{ "--track-color": color }}>
-          <div className="fx-atlas-track-title">
-            <button type="button" onClick={() => { setAnimationName(name); setRenameValue(name); if (length) setFramePosition(range.start); setPlaying(false); }}>{name}</button>
-            <span>{length} موضعاً · {length ? `من ${range.start} إلى ${range.end}` : "فارغة"}</span>
-            <button type="button" className="fx-atlas-danger-button" onClick={deleteAnimation} disabled={name !== animationName}>حذف الحركة</button>
-          </div>
-        </article>;
-      })}
-      <div className="fx-atlas-animation-actions">
-        <label>اسم الحركة الجديدة<input value={newAnimationName} onChange={(event) => setNewAnimationName(event.target.value)} maxLength={80} /></label>
-        <button type="button" onClick={addAnimation}>إضافة حركة من الموضع الحالي</button>
-      </div>
-      {animationName && <div className="fx-atlas-animation-actions">
-        <label>إعادة تسمية الحركة<input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} maxLength={80} /></label>
-        <button type="button" onClick={renameAnimation}>إعادة تسمية</button>
-      </div>}
-      <details className="fx-atlas-advanced-settings">
-        <summary>إعدادات متقدمة · FPS والتكرار</summary>
-        <div className="fx-atlas-track-settings">
-          {names.map((name) => <fieldset key={name} className="fx-atlas-advanced-animation" style={{ "--track-color": TRACK_COLORS[names.indexOf(name) % TRACK_COLORS.length] }}>
-            <legend>{name}</legend>
-            <label>FPS<input type="number" min="0.01" max="60" step="0.1" value={animations[name]?.fps ?? asset.atlasFrameConfig?.fps ?? 10} onChange={(event) => {
-              const value = event.target.value === "" ? "" : Number(event.target.value);
-              setAnimations((current) => ({ ...current, [name]: { ...current[name], fps: value } }));
-            }} /></label>
-            <label><input type="checkbox" checked={animations[name]?.loop === true} onChange={(event) => {
-              setAnimations((current) => ({ ...current, [name]: { ...current[name], loop: event.target.checked } }));
-            }} />تكرار بعد الانتهاء</label>
-          </fieldset>)}
-        </div>
-      </details>
-    </section>
-
     <section className="fx-atlas-timeline-editor" aria-label="شريط تقطيع الحالات">
       <div className="fx-atlas-timeline-heading">
         <div><h4>الشريط الزمني وتقسيم الحالات</h4><small>اسحب المؤشر فوق الإطارات لاختيار موضع القطع؛ حدود كل مقطع تحدد بداية ونهاية الحالة تلقائياً.</small></div>
@@ -760,6 +721,45 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
         })}
       </div>
       {timeline.length === 0 && <p>لا توجد إطارات في الشريط؛ أضف حركة ومرجع إطار Atlas أولاً.</p>}
+    </section>
+
+    <section className="fx-atlas-animation-editor" aria-label="حدود الحركات">
+      <div className="fx-atlas-editor-heading"><h4>الحركات وحدودها</h4><small>المواضع والفهارس تبدأ من 0؛ يمكن أن تتداخل حدود الحركات أو تترك فجوات.</small></div>
+      {names.map((name, index) => {
+        const range = ranges[name] || { start: 0, end: -1 };
+        const length = Math.max(0, range.end - range.start + 1);
+        const color = TRACK_COLORS[index % TRACK_COLORS.length];
+        return <article className={"fx-atlas-animation-track" + (name === animationName ? " is-selected" : "")} key={name} style={{ "--track-color": color }}>
+          <div className="fx-atlas-track-title">
+            <button type="button" onClick={() => { setAnimationName(name); setRenameValue(name); if (length) setFramePosition(range.start); setPlaying(false); }}>{name}</button>
+            <span>{length} موضعاً · {length ? `من ${range.start} إلى ${range.end}` : "فارغة"}</span>
+            <button type="button" className="fx-atlas-danger-button" onClick={deleteAnimation} disabled={name !== animationName}>حذف الحركة</button>
+          </div>
+        </article>;
+      })}
+      <div className="fx-atlas-animation-actions">
+        <label>اسم الحركة الجديدة<input value={newAnimationName} onChange={(event) => setNewAnimationName(event.target.value)} maxLength={80} /></label>
+        <button type="button" onClick={addAnimation}>إضافة حركة من الموضع الحالي</button>
+      </div>
+      {animationName && <div className="fx-atlas-animation-actions">
+        <label>إعادة تسمية الحركة<input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} maxLength={80} /></label>
+        <button type="button" onClick={renameAnimation}>إعادة تسمية</button>
+      </div>}
+      <details className="fx-atlas-advanced-settings">
+        <summary>إعدادات متقدمة · FPS والتكرار</summary>
+        <div className="fx-atlas-track-settings">
+          {names.map((name) => <fieldset key={name} className="fx-atlas-advanced-animation" style={{ "--track-color": TRACK_COLORS[names.indexOf(name) % TRACK_COLORS.length] }}>
+            <legend>{name}</legend>
+            <label>FPS<input type="number" min="0.01" max="60" step="0.1" value={animations[name]?.fps ?? asset.atlasFrameConfig?.fps ?? 10} onChange={(event) => {
+              const value = event.target.value === "" ? "" : Number(event.target.value);
+              setAnimations((current) => ({ ...current, [name]: { ...current[name], fps: value } }));
+            }} /></label>
+            <label><input type="checkbox" checked={animations[name]?.loop === true} onChange={(event) => {
+              setAnimations((current) => ({ ...current, [name]: { ...current[name], loop: event.target.checked } }));
+            }} />تكرار بعد الانتهاء</label>
+          </fieldset>)}
+        </div>
+      </details>
     </section>
 
     <section className="fx-atlas-unused-frames" aria-label="إطارات Atlas غير المستخدمة">
