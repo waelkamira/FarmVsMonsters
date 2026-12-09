@@ -527,6 +527,7 @@ export async function POST(req,{expectedType=null}={}){
   if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  const preservesAtlas=Boolean(existing?.atlasFormat&&Array.isArray(existing.atlasFrames)&&existing.atlasFrames.length);
+ if(preservesAtlas&&hasFile)return NextResponse.json({error:"استبدال صورة Atlas يجب أن يتم من مسار إعادة استيراد Atlas حتى لا تنفصل بيانات الإطارات عن الصورة."},{status:409});
  if(form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata")){
   try{return await saveAtlasImport(form,old,registrySha,id,type,existing);}
   catch(error){return NextResponse.json({error:error.message||"Atlas import failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
