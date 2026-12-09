@@ -133,19 +133,6 @@ function collectAnimations(sources, frames, frameTags = [], defaultFps = 10) {
   return animations;
 }
 
-function validateDeclaredSize(document, dimensions) {
-  const declared = document?.meta?.size || document?.meta?.textures?.[0]?.size || document?.size;
-  if (!isRecord(declared)) return;
-  const width = Number(declared.w ?? declared.width);
-  const height = Number(declared.h ?? declared.height);
-  if (!Number.isFinite(width) || !Number.isFinite(height)) return;
-  if (width !== dimensions.width || height !== dimensions.height) {
-    throw atlasError("DIMENSION_MISMATCH", "Atlas metadata dimensions " + width + "×" + height +
-      " do not match the image dimensions " + dimensions.width + "×" + dimensions.height + ".",
-    { declaredDimensions: { width, height }, actualDimensions: dimensions, outOfBoundsFrames: [] });
-  }
-}
-
 function detectAtlas(document) {
   if (!isRecord(document)) throw atlasError("INVALID_STRUCTURE", "Atlas metadata must be a JSON object.");
   const trimmedKeys = ["file", "fps", "frame_width", "frame_height", "atlas_width", "atlas_height", "states"];
