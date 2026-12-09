@@ -387,11 +387,17 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     throw atlasError("INVALID_STRUCTURE", "Custom trimmed Atlas states must be a non-empty object.");
   }
 
-  const scaleX = dimensions.width / atlasWidth;
-  const scaleY = dimensions.height / atlasHeight;
+  const declaredDimensionsDiffer = atlasWidth !== dimensions.width || atlasHeight !== dimensions.height;
+  const requiresProportionalScaling = declaredDimensionsDiffer && metadata.frames.some((frame) =>
+    isRecord(frame) && (frame.x + frame.w > dimensions.width || frame.y + frame.h > dimensions.height)
+  );
+  const scaleX = requiresProportionalScaling ? dimensions.width / atlasWidth : 1;
+  const scaleY = requiresProportionalScaling ? dimensions.height / atlasHeight : 1;
   const scaledLogicalWidth = Math.max(1, Math.round(logicalWidth * scaleX));
   const scaledLogicalHeight = Math.max(1, Math.round(logicalHeight * scaleY));
   const scaleCoordinate = (value, scale) => Math.round(value * scale);
+  const scaleExtent = (origin, extent, scale) =>
+    Math.max(1, scaleCoordinate(origin + extent, scale) - scaleCoordinate(origin, scale));
   const outside = [];
   const invalidLogical = [];
   const frames = metadata.frames.map((frame, index) => {
@@ -402,10 +408,10 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     }
     const x = scaleCoordinate(frame.x, scaleX);
     const y = scaleCoordinate(frame.y, scaleY);
-    const width = Math.max(1, scaleCoordinate(frame.w, scaleX));
-    const height = Math.max(1, scaleCoordinate(frame.h, scaleY));
-    const offsetX = scaleCoordinate(frame.ox, scaleX);
-    const offsetY = scaleCoordinate(frame.oy, scaleY);
+    const width = scaleExtent(frame.x, frame.w, scaleX);
+    const height = scaleExtent(frame.y, frame.h, scaleY);
+    const offsetX = Math.floor(frame.ox * scaleX);
+    const offsetY = Math.floor(frame.oy * scaleY);
     if (x < 0 || y < 0 || width < 1 || height < 1) {
       throw atlasError("INVALID_FRAME_BOUNDARIES", "Frame " + index + " has invalid atlas coordinates x=" + x + ", y=" + y + ", w=" + width + ", h=" + height + ".");
     }
@@ -510,8 +516,10 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     ...(validatedAtlasData.atlasCombat ? { atlasCombat: validatedAtlasData.atlasCombat } : {}),
     warnings: [
       ...unknownFieldWarnings(metadata),
-      ...(atlasWidth !== dimensions.width || atlasHeight !== dimensions.height
-        ? ["Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; frame rectangles, trim offsets, and logical frame sizes were proportionally scaled to the actual image."]
+      ...(declaredDimensionsDiffer
+        ? [requiresProportionalScaling
+          ? "Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; out-of-bounds frame geometry was proportionally scaled to the actual image."
+          : "Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; authored frame coordinates already fit and were preserved."]
         : [])
     ],
     sourceMetadata: {
