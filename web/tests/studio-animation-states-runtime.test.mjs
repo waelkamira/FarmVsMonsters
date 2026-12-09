@@ -17,7 +17,7 @@ test("battle runtime loads, registers, and plays Studio movement-state sheets", 
   assert.match(battle, /playStudioAnimationState\(monster\.view, monster\.studioMonster, "monster", "death"\)/);
   assert.match(battle, /hasOneShotStudioDeath/);
   assert.match(battle, /deathSprite\.once\("animationcomplete", finishDeath\)/);
-  assert.match(battle, /delayedCall\(2200, finishDeath\)/);
+  assert.match(battle, /delayedCall\(Math\.max\(2200, atlasDeathDurationMs \+ 500\), finishDeath\)/);
 });
 
 test("movement state sprite files participate in asset cleanup and deployment", () => {

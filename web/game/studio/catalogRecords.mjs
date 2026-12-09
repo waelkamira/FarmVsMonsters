@@ -68,6 +68,18 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     columns: asset.columns,
     spriteSheet: asset.spriteSheet,
     animationProfile: asset.animationProfile || null,
+    ...(asset.atlasFormat || asset.atlasFrames || asset.atlasMetadataPath || asset.atlasClips || asset.atlasWarnings || asset.atlasCombat || asset.atlasUserEdits ? {
+      ...(asset.atlasFormat ? { atlasFormat: asset.atlasFormat } : {}),
+      ...(asset.atlasFrames ? { atlasFrames: asset.atlasFrames } : {}),
+      ...(asset.atlasFrameConfig ? { atlasFrameConfig: asset.atlasFrameConfig } : {}),
+      ...(asset.atlasAnimations ? { atlasAnimations: asset.atlasAnimations } : {}),
+      ...(asset.atlasCombat ? { atlasCombat: asset.atlasCombat } : {}),
+      ...(asset.atlasUserEdits ? { atlasUserEdits: asset.atlasUserEdits } : {}),
+      ...(asset.atlasWarnings ? { atlasWarnings: asset.atlasWarnings } : {}),
+      ...(asset.atlasMetadataPath ? { atlasMetadataPath: asset.atlasMetadataPath } : {}),
+      ...(asset.atlasAnimationMetadataPath ? { atlasAnimationMetadataPath: asset.atlasAnimationMetadataPath } : {}),
+      ...(asset.atlasClips ? { atlasClips: asset.atlasClips } : {})
+    } : {}),
     rigProfile: asset.rigProfile || null,
     cutoutRigProfile: asset.cutoutRigProfile || null,
     fxProfile: asset.fxProfile ? { ...asset.fxProfile, profile: { ...(asset.fxProfile.profile || {}), ...(asset.fxProfile.profile?.projectileAttachment ? { projectileAttachment: projectileAttachmentFor(asset, relatedAssets) } : {}) } } : null,

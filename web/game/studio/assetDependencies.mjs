@@ -146,6 +146,7 @@ function collectFileUses(assets) {
         }
       }
       for (const [state, animation] of Object.entries(snapshot.stateAnimations || {})) add(asset, "animation:" + state, animation?.path);
+      add(asset, "atlas-animation-metadata", snapshot.atlasAnimationMetadataPath);
       for (const animation of Array.isArray(snapshot.animationStates) ? snapshot.animationStates : []) add(asset, "animation:" + animation.id, animation?.path);
       for (const dependency of asList(snapshot.dependencies)) add(asset, dependency?.relation || "dependency", dependency?.path);
       for (const dependencyList of Object.values(snapshot.dependencyRefs || {})) {

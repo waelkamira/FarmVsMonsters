@@ -248,7 +248,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   return <main className="fx-standalone" dir="rtl">
     <header className="fx-standalone-head">
       <div><small>FARM VS MONSTERS · CHARACTER ANIMATION & VFX</small><h1>FX Studio</h1><p>ارفع الشخصية، اضبط الإطارات والمؤثرات واختبرها. طلب الاعتماد يُحفظ محلياً، والنشر الفعلي لكل التعديلات يتم لاحقاً من مركز الإصدار.</p></div>
-      <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
+      <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><Link href="/studio/atlas-import">استيراد Atlas ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
     </header>
 
     <nav className="fx-workflow-strip" aria-label="خطوات العمل">
