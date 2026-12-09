@@ -182,7 +182,7 @@ test("imports custom trimmed Atlas records and preserves logical size, offsets, 
   );
   assert.deepEqual(parsed.animations.walk.frames.map((frame) => frame.frame), ["0", "1", "0"]);
   assert.equal(parsed.animations.walk.fps, 12);
-  assert.equal(Object.hasOwn(parsed.animations.walk, "loop"), false);
+  assert.equal(parsed.animations.walk.loop, true);
   assert.equal(Object.hasOwn(parsed.animations.walk, "frameDurationsMs"), false);
 });
 
