@@ -218,3 +218,12 @@ test("Single Image facing direction control is prominently visible above the pre
   assert.ok(!page.includes("sim-flip-toggle"));
   assert.ok(css.includes(".single-facing-action{"));
 });
+
+test("Atlas assets register authored animations, use frame-accurate combat timing, and finish long death clips", () => {
+  assert.ok(scene.includes("registerStudioAtlasAnimations"));
+  assert.ok(scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(scene.includes("attackFrameDurationsMs"));
+  assert.ok(scene.includes("hurtFrameDurationsMs"));
+  assert.ok(scene.includes("atlasDeathDurationMs + 500"));
+  assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
+});
