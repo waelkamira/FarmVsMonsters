@@ -160,7 +160,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace" }) {
   const source = asset.previewUrl || asset.path;
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
@@ -653,7 +653,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
-        <div className="fx-atlas-stage">
+        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <img src={image.src} alt={asset.name || "صورة Atlas"} />}
         </div>
       </div>
