@@ -108,19 +108,19 @@ function frameReference(frame, frames) {
   return { frame: String(frame.name ?? frame.index ?? index) };
 }
 
-function FrameCanvas({ image, frame, selected, onSelect, actionLabel }) {
+function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1 }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image || !frame) return;
     const logicalWidth = Number(frame.logicalWidth) || frame.width;
     const logicalHeight = Number(frame.logicalHeight) || frame.height;
-    const scale = Math.min(110 / logicalWidth, 92 / logicalHeight, 1);
+    const scale = Math.min((110 * zoom) / logicalWidth, (92 * zoom) / logicalHeight);
     canvas.width = Math.max(1, Math.round(logicalWidth * scale));
     canvas.height = Math.max(1, Math.round(logicalHeight * scale));
     drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height);
-  }, [image, frame]);
-  return <button type="button" className={"fx-atlas-frame" + (selected ? " is-active" : "")} onClick={onSelect} title={frame.name}>
+  }, [image, frame, zoom]);
+  return <button type="button" className={"fx-atlas-frame" + (selected ? " is-active" : "")} style={{ "--atlas-frame-zoom": zoom }} onClick={onSelect} title={frame.name}>
     <canvas ref={canvasRef} aria-hidden="true" />
     <span>إطار Atlas {frame.index} · {frame.name}</span>
     <small>{frame.width}×{frame.height}{frame.trimmed ? " · إزاحة " + frame.offsetX + "," + frame.offsetY : ""}</small>
@@ -180,6 +180,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [framePosition, setFramePosition] = useState(() => initialFramePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
   const [previewZoom, setPreviewZoom] = useState(1);
+  const [framesZoom, setFramesZoom] = useState(1);
   const [previewSettings, setPreviewSettings] = useState(() => ({
     revisionKey: `${asset.id}:${asset.revision || 1}`,
     flipX: Boolean(asset.flipX)
@@ -683,16 +684,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         </div>
       </div>
       <div className="fx-atlas-controls-column">
-        {(asset.type === "monster" || asset.type === "plant") && <div className="fx-atlas-appearance-controls">
-          <label>تكبير المعاينة فقط · {Math.round(previewZoom * 100)}%
-            <input type="range" min="50" max="200" step="1"
-              value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
+        <div className="fx-atlas-appearance-controls">
+          <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
+            <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
               onChange={(event) => setPreviewScale(Number(event.target.value) / 100)} />
           </label>
-          <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>
+          {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>
             {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
-          </button>
-        </div>}
+          </button>}
+        </div>
         {missingFrames.length > 0 && <p className="fx-help fx-warning" role="alert">مراجع إطارات Atlas مفقودة: {[...new Set(missingFrames.map((row) => row.frameName))].join("، ")}</p>}
         {outOfBoundsFrames.length > 0 && <p className="fx-help fx-warning" role="alert">إطارات Atlas خارج حدود الصورة الأصلية: {outOfBoundsFrames.map((frame) => frame.name).join("، ")}</p>}
         <p>الصيغة: {asset.atlasFormat} · أبعاد الصورة: {image ? image.width + "×" + image.height : "قيد التحميل"}</p>
@@ -851,7 +851,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     <section className="fx-atlas-unused-frames" aria-label="إطارات Atlas غير المستخدمة">
       <h4>إطارات Atlas غير المستخدمة ({unusedFrames.length})</h4>
       <div className="fx-atlas-frame-list">
-        {unusedFrames.map((frame) => <FrameCanvas key={frame.name} image={image} frame={frame} selected={false} onSelect={() => addUnusedFrame(frame)} actionLabel="إضافة إلى الحركة المحددة" />)}
+        {unusedFrames.map((frame) => <FrameCanvas key={frame.name} image={image} frame={frame} zoom={framesZoom} selected={false} onSelect={() => addUnusedFrame(frame)} actionLabel="إضافة إلى الحركة المحددة" />)}
       </div>
     </section>
 
@@ -898,8 +898,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     </div>
     {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{message}</p>}
 
+    <div className="fx-atlas-all-frames-heading">
+      <b>جميع إطارات Atlas ({frames.length})</b>
+      <label>زووم جميع الإطارات · {Math.round(framesZoom * 100)}%
+        <input aria-label="زووم جميع إطارات Atlas" type="range" min="50" max="400" step="10"
+          value={Math.round(framesZoom * 100)} onChange={(event) => setFramesZoom(Number(event.target.value) / 100)} />
+      </label>
+    </div>
     <div className="fx-atlas-frame-list" aria-label="جميع إطارات Atlas المستخرجة">
-      {frames.map((frame) => <FrameCanvas key={frame.name} image={image} frame={frame} selected={currentFrame?.name === frame.name} onSelect={() => {
+      {frames.map((frame) => <FrameCanvas key={frame.name} image={image} frame={frame} zoom={framesZoom} selected={currentFrame?.name === frame.name} onSelect={() => {
         const frameName = String(frame.name ?? frame.index ?? frames.indexOf(frame));
         const position = timeline.findIndex((row) => frameReferenceName(row.reference) === frameName);
         if (position >= 0) choosePosition(position);

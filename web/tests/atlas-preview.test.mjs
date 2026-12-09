@@ -183,7 +183,7 @@ test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyb
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
   assert.match(atlasEditor, /event\.key === "\["/);
   assert.match(atlasEditor, /إعدادات متقدمة · FPS والتكرار/);
-  assert.match(atlasEditor, /تكبير المعاينة فقط/);
+  assert.match(atlasEditor, /زووم شاشة المعاينة/);
   assert.match(atlasEditor, /previewZoom/);
   assert.match(atlasEditor, /set-facing-direction/);
   assert.doesNotMatch(atlasEditor, /set-authoring-profile/);
@@ -335,4 +335,17 @@ test("Import Atlas preview sizing is scoped to the import workflow, not the FX w
   assert.match(atlasImportPanel, /previewMode="import"/);
   assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-stage\{height:clamp\(420px,70vh,760px\)/);
+});
+
+
+test("Atlas preview and all extracted frames expose independent zoom sliders", () => {
+  assert.match(atlasEditor, /زووم شاشة المعاينة/);
+  assert.match(atlasEditor, /setPreviewScale\(Number\(event\.target\.value\) \/ 100\)/);
+  assert.match(atlasEditor, /زووم جميع الإطارات/);
+  assert.match(atlasEditor, /setFramesZoom\(Number\(event\.target\.value\) \/ 100\)/);
+  assert.match(atlasEditor, /zoom=\{framesZoom\}/);
+  assert.match(atlasEditor, /110 \* zoom/);
+  assert.match(atlasEditor, /92 \* zoom/);
+  assert.match(atlasCss, /--atlas-frame-zoom/);
+  assert.match(atlasEditor, /سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير\./);
 });
