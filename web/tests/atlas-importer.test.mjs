@@ -187,16 +187,19 @@ test("imports custom trimmed Atlas records and preserves logical size, offsets, 
 
 test("custom trimmed Atlas accepts arbitrary canvas dimensions when every crop fits the actual image", () => {
   const parsed = parseAtlasImport({
-    imageDimensions: { width: 20, height: 14 },
-    metadata: trimmedAtlas({ atlas_width: 1000, atlas_height: 900 })
+    imageDimensions: { width: 12, height: 6 },
+    metadata: trimmedAtlas()
   });
   assert.equal(parsed.format, "custom-trimmed-atlas-json");
-  assert.deepEqual(parsed.dimensions, { width: 20, height: 14 });
-  assert.equal(parsed.frameConfig.atlasWidth, 20);
-  assert.equal(parsed.frameConfig.atlasHeight, 14);
-  assert.ok(parsed.warnings.some((warning) => /Declared Atlas canvas 1000×900 differs from the selected image 20×14/.test(warning)));
-  assert.deepEqual(parsed.frames.map(({ x, y, width, height }) => [x, y, width, height]), [
-    [0, 0, 6, 8], [6, 0, 10, 9]
+  assert.deepEqual(parsed.dimensions, { width: 12, height: 6 });
+  assert.equal(parsed.frameConfig.atlasWidth, 12);
+  assert.equal(parsed.frameConfig.atlasHeight, 6);
+  assert.equal(parsed.frameConfig.frameWidth, 6);
+  assert.equal(parsed.frameConfig.frameHeight, 5);
+  assert.ok(parsed.warnings.some((warning) => /Declared Atlas canvas 24×12 differs from the selected image 12×6/.test(warning)));
+  assert.deepEqual(parsed.frames.map(({ x, y, width, height, offsetX, offsetY }) =>
+    [x, y, width, height, offsetX, offsetY]), [
+    [0, 0, 3, 4, 1, 1], [3, 0, 5, 5, 0, 1]
   ]);
 });
 
