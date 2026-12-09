@@ -6,6 +6,7 @@ import {
   buildStudioAtlasAnimationTimeline,
   getStudioAtlasAnimationWarnings,
   getStudioAtlasPositionTimeMs,
+  getStudioAtlasPreviewFrame,
   getUnusedStudioAtlasFrames,
   moveStudioAtlasTimelinePosition,
   normalizeStudioAtlasPreviewScale,
@@ -137,15 +138,21 @@ function initialCombat(asset) {
 export default function AtlasAnimationPreview({ asset, onSaved }) {
   const source = asset.previewUrl || asset.path;
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
+  const initialAnimations = asset.atlasAnimations || {};
+  const initialTimeline = buildStudioAtlasAnimationTimeline(initialAnimations);
+  const initialRanges = buildStudioAtlasAnimationRanges(initialAnimations);
+  const preferredFrame = getStudioAtlasPreviewFrame(asset);
+  const preferredPosition = preferredFrame
+    ? initialTimeline.findIndex((row) => findAtlasFrame(row.reference, frames) === preferredFrame)
+    : -1;
+  const initialFramePosition = preferredPosition >= 0 ? preferredPosition : 0;
+  const initialAnimationName = initialTimeline[initialFramePosition]?.animationName || Object.keys(initialAnimations)[0] || "";
   const [image, setImage] = useState(null);
-  const [animations, setAnimations] = useState(() => JSON.parse(JSON.stringify(asset.atlasAnimations || {})));
-  const [timeline, setTimeline] = useState(() => buildStudioAtlasAnimationTimeline(asset.atlasAnimations || {}));
-  const [ranges, setRanges] = useState(() => buildStudioAtlasAnimationRanges(asset.atlasAnimations || {}));
-  const [animationName, setAnimationName] = useState(() => Object.keys(asset.atlasAnimations || {})[0] || "");
-  const [framePosition, setFramePosition] = useState(() => {
-    const first = Object.values(buildStudioAtlasAnimationRanges(asset.atlasAnimations || {}))[0];
-    return first && first.end >= first.start ? first.start : 0;
-  });
+  const [animations, setAnimations] = useState(() => JSON.parse(JSON.stringify(initialAnimations)));
+  const [timeline, setTimeline] = useState(() => initialTimeline);
+  const [ranges, setRanges] = useState(() => initialRanges);
+  const [animationName, setAnimationName] = useState(() => initialAnimationName);
+  const [framePosition, setFramePosition] = useState(() => initialFramePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
   const [previewZoom, setPreviewZoom] = useState(1);
   const [previewSettings, setPreviewSettings] = useState(() => ({
@@ -217,7 +224,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
 
   useEffect(() => {
     let active = true;
-    const candidates = [...new Set([asset.path, asset.previewUrl].filter((value) => typeof value === "string" && value.trim()))];
+    const candidates = [...new Set([asset.previewUrl, asset.path].filter((value) => typeof value === "string" && value.trim()))];
     const loadedImages = [];
     let attempt = 0;
     const loadNext = () => {
