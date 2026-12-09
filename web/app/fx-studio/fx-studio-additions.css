@@ -147,7 +147,7 @@
 }
 @media(max-width:700px){
   .fx-atlas-stage{height:260px;min-height:220px}
-  .fx-atlas-timeline-cell{flex-basis:60px;width:60px}
+  .fx-atlas-timeline-cell{flex-basis:72px;width:72px}
   .fx-atlas-single-timeline{height:60px}
   .fx-atlas-split-name{width:100%;justify-content:space-between}
   .fx-atlas-split-name input{flex:1}
