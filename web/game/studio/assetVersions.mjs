@@ -96,6 +96,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     monsterProfile: copyJson(target.monsterProfile),
     monsterStatusEffects: copyJson(target.monsterStatusEffects),
     effects: copyJson(target.effects),
+    flipX: Object.hasOwn(target, "flipX") ? Boolean(target.flipX) : Boolean(asset.flipX),
     effectAnchors: copyJson(target.effectAnchors !== undefined ? target.effectAnchors : asset.effectAnchors),
     projectileImpactAnchor: copyJson(target.projectileImpactAnchor !== undefined ? target.projectileImpactAnchor : asset.projectileImpactAnchor),
     dependencies: copyJson(target.dependencies),
