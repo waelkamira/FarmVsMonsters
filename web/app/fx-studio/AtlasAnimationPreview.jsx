@@ -19,10 +19,25 @@ const TRACK_COLORS = ["#64d8b4", "#ffb86b", "#c6a0f6", "#7db8ff", "#ff8e9e", "#d
 const TIMELINE_CELL_WIDTH = 72;
 
 function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
+  if (!context || !image || !frame) throw new TypeError("Atlas preview is missing its drawing context, image, or frame.");
   const source = frame.spriteSourceSize || {};
   const logical = frame.sourceSize || {};
-  const logicalWidth = Number(frame.logicalWidth ?? logical.w ?? logical.width) || frame.width;
-  const logicalHeight = Number(frame.logicalHeight ?? logical.h ?? logical.height) || frame.height;
+  const rect = frame.frame && typeof frame.frame === "object" ? frame.frame : frame;
+  const x = Number(rect.x ?? frame.x);
+  const y = Number(rect.y ?? frame.y);
+  const frameWidth = Number(rect.w ?? rect.width ?? frame.w ?? frame.width);
+  const frameHeight = Number(rect.h ?? rect.height ?? frame.h ?? frame.height);
+  const logicalWidth = Number(frame.logicalWidth ?? logical.w ?? logical.width) || frameWidth;
+  const logicalHeight = Number(frame.logicalHeight ?? logical.h ?? logical.height) || frameHeight;
+  if (![x, y, frameWidth, frameHeight, logicalWidth, logicalHeight].every(Number.isFinite) ||
+      x < 0 || y < 0 || frameWidth < 1 || frameHeight < 1 || logicalWidth < 1 || logicalHeight < 1) {
+    throw new TypeError("Atlas frame coordinates or dimensions are invalid.");
+  }
+  const imageWidth = Number(image.naturalWidth || image.width);
+  const imageHeight = Number(image.naturalHeight || image.height);
+  if (x + frameWidth > imageWidth || y + frameHeight > imageHeight) {
+    throw new RangeError(`Atlas frame exceeds image bounds (${imageWidth}×${imageHeight}).`);
+  }
   const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight) * sizeScale;
   const width = logicalWidth * scale;
   const height = logicalHeight * scale;
@@ -31,13 +46,14 @@ function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeSc
   const logicalLeft = (canvasWidth - width) / 2;
   const logicalTop = canvasHeight - height;
   context.clearRect(0, 0, canvasWidth, canvasHeight);
+  context.imageSmoothingEnabled = false;
   context.drawImage(
     image,
-    frame.x, frame.y, frame.width, frame.height,
-    logicalLeft + (flipX ? logicalWidth - offsetX - frame.width : offsetX) * scale,
+    x, y, frameWidth, frameHeight,
+    logicalLeft + (flipX ? logicalWidth - offsetX - frameWidth : offsetX) * scale,
     logicalTop + offsetY * scale,
-    frame.width * scale,
-    frame.height * scale
+    frameWidth * scale,
+    frameHeight * scale
   );
 }
 
@@ -201,20 +217,45 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
 
   useEffect(() => {
     let active = true;
-    const atlasImage = new Image();
-    if (source) {
-      atlasImage.onload = () => { if (active) { setImage(atlasImage); setImageError(""); } };
-      atlasImage.onerror = () => { if (active) { setImage(null); setImageError("تعذر تحميل صورة Atlas الأصلية؛ تحقق من مسار الملف وإمكانية الوصول إليه."); } };
-      atlasImage.src = String(source);
-    }
-    return () => { active = false; atlasImage.onload = null; atlasImage.onerror = null; };
-  }, [source, asset.atlasFormat]);
+    const candidates = [...new Set([asset.path, asset.previewUrl].filter((value) => typeof value === "string" && value.trim()))];
+    const loadedImages = [];
+    let attempt = 0;
+    const loadNext = () => {
+      if (!active) return;
+      if (attempt >= candidates.length) {
+        setImageError("تعذر تحميل صورة Atlas من مسار المعاينة أو المسار الأصلي. تحقق من صلاحية الملف ومسار /assets.");
+        return;
+      }
+      const atlasImage = new Image();
+      loadedImages.push(atlasImage);
+      const candidate = candidates[attempt++];
+      atlasImage.onload = () => {
+        if (!active) return;
+        if (!(atlasImage.naturalWidth > 0 && atlasImage.naturalHeight > 0)) {
+          loadNext();
+          return;
+        }
+        setImage(atlasImage);
+        setImageError("");
+      };
+      atlasImage.onerror = loadNext;
+      atlasImage.src = candidate;
+    };
+    loadNext();
+    return () => {
+      active = false;
+      for (const atlasImage of loadedImages) {
+        atlasImage.onload = null;
+        atlasImage.onerror = null;
+      }
+    };
+  }, [asset.previewUrl, asset.path, asset.atlasFormat]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image || !currentFrame) return;
-    canvas.width = 420;
-    canvas.height = 300;
+    canvas.width = 1200;
+    canvas.height = 675;
     const context = canvas.getContext("2d");
     if (!context) return;
     try {
@@ -564,7 +605,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     }
   }
 
-  if (!frames.length) return null;
   const selectedAtlasFrameIndex = currentFrame ? atlasFrameIndex(currentFrame, frames) : -1;
   const currentAttackPosition = ranges.attack && framePosition >= ranges.attack.start && framePosition <= ranges.attack.end
     ? framePosition - ranges.attack.start : null;
@@ -582,7 +622,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className="fx-atlas-stage">
-          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">لا توجد إطارات صالحة لعرضها في المعاينة.</p>}
+          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <img src={image.src} alt={asset.name || "صورة Atlas"} />}
         </div>
       </div>
       <div className="fx-atlas-controls-column">
