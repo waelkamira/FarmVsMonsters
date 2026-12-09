@@ -183,7 +183,7 @@ test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyb
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
   assert.match(atlasEditor, /event\.key === "\["/);
   assert.match(atlasEditor, /إعدادات متقدمة · FPS والتكرار/);
-  assert.match(atlasEditor, /تكبير المعاينة فقط/);
+  assert.match(atlasEditor, /زووم شاشة المعاينة/);
   assert.match(atlasEditor, /previewZoom/);
   assert.match(atlasEditor, /set-facing-direction/);
   assert.doesNotMatch(atlasEditor, /set-authoring-profile/);
