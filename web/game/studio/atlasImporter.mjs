@@ -387,6 +387,11 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     throw atlasError("INVALID_STRUCTURE", "Custom trimmed Atlas states must be a non-empty object.");
   }
 
+  const scaleX = dimensions.width / atlasWidth;
+  const scaleY = dimensions.height / atlasHeight;
+  const scaledLogicalWidth = Math.max(1, Math.round(logicalWidth * scaleX));
+  const scaledLogicalHeight = Math.max(1, Math.round(logicalHeight * scaleY));
+  const scaleCoordinate = (value, scale) => Math.round(value * scale);
   const outside = [];
   const invalidLogical = [];
   const frames = metadata.frames.map((frame, index) => {
@@ -395,12 +400,17 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
         !["ox", "oy"].every((key) => typeof frame[key] === "number" && Number.isFinite(frame[key]))) {
       throw atlasError("INVALID_STRUCTURE", "Frame " + index + " must define integer x/y/w/h and finite numeric ox/oy.");
     }
-    const { x, y, w: width, h: height, ox: offsetX, oy: offsetY } = frame;
+    const x = scaleCoordinate(frame.x, scaleX);
+    const y = scaleCoordinate(frame.y, scaleY);
+    const width = Math.max(1, scaleCoordinate(frame.w, scaleX));
+    const height = Math.max(1, scaleCoordinate(frame.h, scaleY));
+    const offsetX = scaleCoordinate(frame.ox, scaleX);
+    const offsetY = scaleCoordinate(frame.oy, scaleY);
     if (x < 0 || y < 0 || width < 1 || height < 1) {
       throw atlasError("INVALID_FRAME_BOUNDARIES", "Frame " + index + " has invalid atlas coordinates x=" + x + ", y=" + y + ", w=" + width + ", h=" + height + ".");
     }
-    if (offsetX < 0 || offsetY < 0 || offsetX + width > logicalWidth || offsetY + height > logicalHeight) {
-      invalidLogical.push({ index, x: offsetX, y: offsetY, width, height, logicalWidth, logicalHeight });
+    if (offsetX < 0 || offsetY < 0 || offsetX + width > scaledLogicalWidth || offsetY + height > scaledLogicalHeight) {
+      invalidLogical.push({ index, x: offsetX, y: offsetY, width, height, logicalWidth: scaledLogicalWidth, logicalHeight: scaledLogicalHeight });
     }
     if (x + width > dimensions.width || y + height > dimensions.height) {
       outside.push({ index, x, y, width, height });
@@ -414,9 +424,9 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
       height,
       offsetX,
       offsetY,
-      logicalWidth,
-      logicalHeight,
-      sourceSize: { w: logicalWidth, h: logicalHeight },
+      logicalWidth: scaledLogicalWidth,
+      logicalHeight: scaledLogicalHeight,
+      sourceSize: { w: scaledLogicalWidth, h: scaledLogicalHeight },
       spriteSourceSize: { x: offsetX, y: offsetY, w: width, h: height },
       trimmed: true
     };
@@ -489,8 +499,8 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     dimensions,
     frames,
     frameConfig: {
-      frameWidth: logicalWidth,
-      frameHeight: logicalHeight,
+      frameWidth: scaledLogicalWidth,
+      frameHeight: scaledLogicalHeight,
       atlasWidth: dimensions.width,
       atlasHeight: dimensions.height,
       fps,
@@ -501,7 +511,7 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     warnings: [
       ...unknownFieldWarnings(metadata),
       ...(atlasWidth !== dimensions.width || atlasHeight !== dimensions.height
-        ? ["Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; frame coordinates were checked against the actual image and were not scaled."]
+        ? ["Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; frame rectangles, trim offsets, and logical frame sizes were proportionally scaled to the actual image."]
         : [])
     ],
     sourceMetadata: {
