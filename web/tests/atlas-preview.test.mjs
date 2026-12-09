@@ -280,3 +280,20 @@ test("atlas animation canvas aligns different cropped frames in a shared logical
 });
 
 
+
+
+const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
+const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
+const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
+
+test("selected Atlas characters use the real animation preview and preserve original packed frame coordinates in FX Studio", () => {
+  assert.match(fxWorkspace, /import AtlasAnimationPreview from "\.\/AtlasAnimationPreview\.jsx"/);
+  assert.match(fxWorkspace, /selected\.atlasFormat && Array\.isArray\(selected\.atlasFrames\) && selected\.atlasFrames\.length > 0 && <AtlasAnimationPreview/);
+  assert.match(atlasEditor, /getStudioAtlasPreviewFrame\(asset\)/);
+  assert.match(atlasEditor, /\[asset\.previewUrl, asset\.path\]/);
+  assert.match(fxFrame, /const atlasFrames = Array\.isArray\(asset\.atlasFrames\) \? asset\.atlasFrames : \[\]/);
+  assert.match(fxFrame, /frame: \{ x, y, w: packedWidth, h: packedHeight \}/);
+  assert.match(fxFrame, /sourceSize: \{ w: logicalWidth, h: logicalHeight \}/);
+  assert.match(fxKit, /const sourceSize = atlasFrame\?\.sourceSize \|\| \{\}/);
+  assert.match(fxKit, /cfg\.width = logicalWidth; cfg\.height = logicalHeight/);
+});

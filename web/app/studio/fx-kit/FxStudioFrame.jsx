@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createSaveQueue, createSerialExecutor } from "./saveQueue.mjs";
+import { getStudioAtlasPreviewFrame } from "../../../game/studio/atlasPreview.mjs";
 
 async function patchAsset(body, options = {}) {
   const response = await fetch("/api/studio/assets", {
@@ -100,27 +101,75 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (!imageResponse.ok) throw new Error("تعذر تحميل صورة الأصل.");
         const blob = await imageResponse.blob();
         const bitmap = await createImageBitmap(blob);
+        const atlasFrames = Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [];
+        const usesAtlasFrames = Boolean(asset.atlasFormat && atlasFrames.length);
         const columns = asset.spriteSheet ? Math.max(1, Number(asset.columns) || 1) : 1;
         const rows = asset.spriteSheet ? Math.max(1, Number(asset.rows) || 1) : 1;
-        const width = Math.floor(bitmap.width / columns);
-        const height = Math.floor(bitmap.height / rows);
-        if (!width || !height) throw new Error("أبعاد شبكة الإطارات غير صالحة.");
-        const totalFrames = asset.spriteSheet
-          ? Math.min(columns * rows, Math.max(1, Number(asset.frameCount) || columns * rows))
-          : 1;
+        const gridWidth = Math.floor(bitmap.width / columns);
+        const gridHeight = Math.floor(bitmap.height / rows);
+        if (!usesAtlasFrames && (!gridWidth || !gridHeight)) throw new Error("أبعاد شبكة الإطارات غير صالحة.");
+        const totalFrames = usesAtlasFrames
+          ? atlasFrames.length
+          : asset.spriteSheet
+            ? Math.min(columns * rows, Math.max(1, Number(asset.frameCount) || columns * rows))
+            : 1;
         const frames = {};
         const frameOptions = [];
+        const preferredAtlasFrame = usesAtlasFrames ? getStudioAtlasPreviewFrame(asset) : null;
+        const initialAtlasFrameIndex = usesAtlasFrames ? Math.max(0, atlasFrames.indexOf(preferredAtlasFrame)) : 0;
+        let width = gridWidth;
+        let height = gridHeight;
         for (let index = 0; index < totalFrames; index += 1) {
           const frameId = asset.id + "__frame_" + index;
-          const x = (index % columns) * width;
-          const y = Math.floor(index / columns) * height;
-          frames[frameId] = {
-            frame: { x, y, w: width, h: height },
-            rotated: false, trimmed: false,
-            spriteSourceSize: { x: 0, y: 0, w: width, h: height },
-            sourceSize: { w: width, h: height }
-          };
-          frameOptions.push({ id: frameId, index, label: "الإطار " + (index + 1) + " / " + totalFrames });
+          if (usesAtlasFrames) {
+            const sourceFrame = atlasFrames[index];
+            const x = Number(sourceFrame.x);
+            const y = Number(sourceFrame.y);
+            const packedWidth = Number(sourceFrame.width ?? sourceFrame.w);
+            const packedHeight = Number(sourceFrame.height ?? sourceFrame.h);
+            const sourceSize = sourceFrame.sourceSize || {};
+            const spriteSourceSize = sourceFrame.spriteSourceSize || {};
+            const offsetX = Number(sourceFrame.offsetX ?? spriteSourceSize.x ?? 0);
+            const offsetY = Number(sourceFrame.offsetY ?? spriteSourceSize.y ?? 0);
+            const logicalWidth = Number(sourceFrame.logicalWidth ?? sourceSize.w ?? sourceSize.width) || packedWidth;
+            const logicalHeight = Number(sourceFrame.logicalHeight ?? sourceSize.h ?? sourceSize.height) || packedHeight;
+            if (![x, y, packedWidth, packedHeight, logicalWidth, logicalHeight, offsetX, offsetY].every(Number.isFinite) ||
+                x < 0 || y < 0 || packedWidth < 1 || packedHeight < 1 ||
+                x + packedWidth > bitmap.width || y + packedHeight > bitmap.height) {
+              throw new Error("بيانات إطار Atlas رقم " + (index + 1) + " لا تطابق أبعاد الصورة الأصلية.");
+            }
+            frames[frameId] = {
+              frame: { x, y, w: packedWidth, h: packedHeight },
+              rotated: Boolean(sourceFrame.rotated),
+              trimmed: Boolean(sourceFrame.trimmed ?? (offsetX !== 0 || offsetY !== 0 || logicalWidth !== packedWidth || logicalHeight !== packedHeight)),
+              spriteSourceSize: {
+                x: offsetX, y: offsetY,
+                w: Number(spriteSourceSize.w ?? spriteSourceSize.width) || packedWidth,
+                h: Number(spriteSourceSize.h ?? spriteSourceSize.height) || packedHeight
+              },
+              sourceSize: { w: logicalWidth, h: logicalHeight }
+            };
+            frameOptions.push({
+              id: frameId, index,
+              label: String(sourceFrame.name ?? ("الإطار " + (index + 1)))
+            });
+          } else {
+            const x = (index % columns) * gridWidth;
+            const y = Math.floor(index / columns) * gridHeight;
+            frames[frameId] = {
+              frame: { x, y, w: gridWidth, h: gridHeight },
+              rotated: false, trimmed: false,
+              spriteSourceSize: { x: 0, y: 0, w: gridWidth, h: gridHeight },
+              sourceSize: { w: gridWidth, h: gridHeight }
+            };
+            frameOptions.push({ id: frameId, index, label: "الإطار " + (index + 1) + " / " + totalFrames });
+          }
+        }
+        if (usesAtlasFrames) {
+          const firstFrame = atlasFrames[initialAtlasFrameIndex] || atlasFrames[0];
+          const firstSource = firstFrame.sourceSize || {};
+          width = Number(firstFrame.logicalWidth ?? firstSource.w ?? firstSource.width) || Number(firstFrame.width);
+          height = Number(firstFrame.logicalHeight ?? firstSource.h ?? firstSource.height) || Number(firstFrame.height);
         }
         const attachment = asset.fxProfile?.profile?.projectileAttachment || null;
         let projectileBitmap = null;
@@ -159,7 +208,7 @@ export default function FxStudioFrame({ assetId = "" }) {
           projectileBitmap.close?.();
         }
         const atlasDataUrl = atlasCanvas.toDataURL("image/png");
-        const firstFrame = frameOptions[0].id;
+        const firstFrame = frameOptions[initialAtlasFrameIndex]?.id || frameOptions[0].id;
         const anchor = attachment?.anchor || { x: 0.75, y: 0.4 };
         const units = {
           [asset.id]: {
