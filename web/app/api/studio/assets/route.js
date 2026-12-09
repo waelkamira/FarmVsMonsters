@@ -41,6 +41,7 @@ import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 import {updateStudioAuthoringProfile} from "../../../../game/studio/authoringProfiles.mjs";
+import {parseAtlasImport,readImageDimensions,getAtlasReimportConflicts,resolveAtlasReimportEdits} from "../../../../game/studio/atlasImporter.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -60,6 +61,96 @@ function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacit
 function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath};}
 function serializeAssetFxProfile(assets,asset){return serializeFxProfileForCatalog(asset?.fxProfile,serializeFxProjectileAttachment(assets,asset));}
 function serializeRigParts(assets,asset){const github=getStudioStorageDriver()==="github";return getRigPartAssets(assets,asset).filter(part=>part&&["item","plant","monster","effect"].includes(part.type)&&part.status!=="archived"&&safeAssetPath(part.path)).map(part=>({id:part.id,name:part.name,type:part.type,path:github?"/api/studio/assets?preview="+encodeURIComponent(part.path):part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)}));}
+async function saveAtlasImport(form,registry,registrySha,id,type,existing){
+ const config=STUDIO_ASSET_TYPES[type],image=form.get("atlasImage"),metadataFile=form.get("atlasMetadata"),animationFile=form.get("atlasAnimationMetadata");
+ const name=String(form.get("name")||id).trim().slice(0,80)||id;
+ if(!["plant","monster"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants and monsters."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
+ const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
+ if(existing&&!replaceExisting)return NextResponse.json({error:"An asset with this ID already exists. Confirm re-import to preserve its Studio edits in a new revision."},{status:409});
+ if(existing&&existing.type!==type)return NextResponse.json({error:"The existing asset type cannot be changed during Atlas re-import."},{status:409});
+ if(!existing&&registry.assets.some(asset=>asset.id===id))return NextResponse.json({error:"An asset with this ID already exists."},{status:409});
+ if(replaceExisting&&!existing)return NextResponse.json({error:"The asset selected for Atlas re-import does not exist."},{status:404});
+ if((registry.deletedAssetIds||[]).some(entry=>(typeof entry==="string"?entry:entry?.id)===id))return NextResponse.json({error:"This ID has a deletion record. Restore it from Studio before importing again."},{status:409});
+ if(!image||typeof image.arrayBuffer!=="function"||image.size<1||!metadataFile||typeof metadataFile.arrayBuffer!=="function"||metadataFile.size<1)return NextResponse.json({error:"Choose both an Atlas image and its JSON metadata."},{status:400});
+ if(image.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(image.type))return NextResponse.json({error:"Atlas images must be PNG or WebP up to 8 MB."},{status:415});
+ const isJsonFile=(file)=>file&&file.size<=STUDIO_MAX_UPLOAD_BYTES&&/\.json$/i.test(String(file.name||""))&&(!file.type||["application/json","text/json"].includes(file.type));
+ if(!isJsonFile(metadataFile))return NextResponse.json({error:"Atlas metadata must be a .json file up to 8 MB."},{status:415});
+ if(animationFile&&animationFile.size>0&&!isJsonFile(animationFile))return NextResponse.json({error:"Separate animation metadata must be a .json file up to 8 MB."},{status:415});
+ const imageBytes=Buffer.from(await image.arrayBuffer()),signature=validateStudioAssetBytes(image.type,imageBytes);
+ if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});
+ const metadataBytes=Buffer.from(await metadataFile.arrayBuffer()),animationBytes=animationFile&&animationFile.size>0?Buffer.from(await animationFile.arrayBuffer()):null;
+ let metadata,externalAnimations;
+ try{
+  metadata=JSON.parse(metadataBytes.toString("utf8"));
+  externalAnimations=animationBytes?JSON.parse(animationBytes.toString("utf8")):null;
+ }catch(error){return NextResponse.json({error:"Atlas metadata is invalid JSON: "+error.message,code:"INVALID_JSON"},{status:400});}
+ const dimensions=readImageDimensions(image.type,imageBytes);
+ let parsed;
+ try{parsed=parseAtlasImport({imageDimensions:dimensions,metadata,animations:externalAnimations,sourceName:metadataFile.name});}
+ catch(error){return NextResponse.json({error:error.message||"Atlas metadata is not supported.",code:error.code||"INVALID_STRUCTURE",
+  ...(error.format?{format:error.format}:{}),
+  ...(error.declaredDimensions?{declaredDimensions:error.declaredDimensions}:{}),
+  ...(error.actualDimensions?{actualDimensions:error.actualDimensions}:{}),
+  ...(error.outOfBoundsFrames?{outOfBoundsFrames:error.outOfBoundsFrames}:{}),
+  ...(error.invalidLogicalFrames?{invalidLogicalFrames:error.invalidLogicalFrames}:{}),
+  ...(error.frameCount!=null?{frameCount:error.frameCount}:{}),
+  ...(error.stateCount!=null?{stateCount:error.stateCount}:{}),
+  ...(error.states?{states:error.states}:{}),
+  ...(error.fps!=null?{fps:error.fps}:{})
+ },{status:400});}
+ const atlasEditResolution=String(form.get("atlasEditResolution")||"")||null;
+ const atlasConflicts=existing?getAtlasReimportConflicts(existing,parsed):[];
+ if(atlasConflicts.length&&!atlasEditResolution){
+  return NextResponse.json({
+   error:"تتطلب إعادة استيراد Atlas قراراً بشأن إعدادات Studio الحالية.",
+   code:"ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED",
+   conflicts:atlasConflicts,
+   choices:[
+    {value:"keep",label:"الإبقاء على تعديلات Studio"},
+    {value:"apply",label:"تطبيق بيانات JSON الجديدة"}
+   ]
+  },{status:409});
+ }
+ let resolvedAtlasEdits;
+ try{resolvedAtlasEdits=resolveAtlasReimportEdits(existing,parsed,atlasEditResolution);}
+ catch(error){return NextResponse.json({error:error.message||"تعذر دمج تعديلات Atlas.",code:error.code||"INVALID_ATLAS_EDIT_RESOLUTION"},{status:error.code==="ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED"?409:400});}
+ const extension=ext(image.type),imageRelative=createImmutableAssetPath(config.folder,id,extension,imageBytes);
+ const metadataRelative=createImmutableAssetPath(config.folder+"/atlas",id,".json",metadataBytes);
+ const animationRelative=animationBytes?createImmutableAssetPath(config.folder+"/atlas",id+"-animations",".json",animationBytes):null;
+ const imagePath="/assets/"+imageRelative,atlasMetadataPath="/assets/"+metadataRelative;
+ const now=new Date().toISOString(),frameCount=parsed.frames.length;
+ const recordData={
+  ...(existing||{}),
+  id,type,name,filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
+  atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
+  atlasAnimations:resolvedAtlasEdits.atlasAnimations,
+  atlasCombat:resolvedAtlasEdits.atlasCombat||undefined,
+  atlasUserEdits:resolvedAtlasEdits.atlasUserEdits,
+  atlasWarnings:[...(parsed.warnings||[]),...(type==="monster"&&!parsed.atlasCombat?["No combat block was provided; BattleScene will use legacy monster behavior."]:[])],atlasMetadataPath,
+  atlasAnimationMetadataPath:animationRelative?"/assets/"+animationRelative:undefined,
+  animationProfile:existing?.animationProfile||createStudioAnimationProfile({},frameCount),
+  combat:existing?.combat||createStudioPlantCombatProfile({behavior:"melee"}),
+  ...(type==="monster"?{monsterProfile:existing?.monsterProfile||createStudioMonsterProfile({})}:{}),
+  ...(type==="monster"&&existing?.monsterProductionProfile?{
+   monsterProductionProfile:{...existing.monsterProductionProfile,lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null}
+  }:{}),
+  status:"draft",createdAt:existing?.createdAt||now,updatedAt:now,releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,
+  flipX:Boolean(existing?.flipX),effects:existing?.effects||[]
+ };
+ const record=createStudioAssetRevision(existing,recordData);
+ const next={...registry,version:registry.version||1,assets:existing?registry.assets.map(asset=>asset.id===id?record:asset):[...registry.assets,record]};
+ const transactionPaths=[path.join(process.cwd(),"public/assets",imageRelative),path.join(process.cwd(),"public/assets",metadataRelative),...(animationRelative?[path.join(process.cwd(),"public/assets",animationRelative)]:[])];
+ await withFileRollback(transactionPaths,async()=>{
+  for(const [relative,bytes] of [[imageRelative,imageBytes],[metadataRelative,metadataBytes],...(animationRelative?[[animationRelative,animationBytes]]:[])]){
+   const target=path.join(process.cwd(),"public/assets",relative);
+   await mkdir(path.dirname(target),{recursive:true});
+   await atomicWriteFile(target,bytes);
+  }
+  await saveLocalRegistry(next,registrySha);
+ });
+ return NextResponse.json({success:true,asset:record,storage:"local",operation:existing?"replaced":"created"});
+}
 function githubHeaders(token){return {Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};}
 function githubUrl(filePath){return "https://api.github.com/repos/"+(process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters")+"/contents/"+filePath;}
 async function githubGetDocument(filePath,token,branch){const response=await fetch(githubUrl(filePath)+"?ref="+encodeURIComponent(branch),{headers:githubHeaders(token)});if(response.status===404)return null;if(!response.ok)throw Error("GitHub read failed ("+response.status+").");const data=await response.json();return {content:Buffer.from(data.content||"","base64").toString("utf8"),sha:data.sha};}
@@ -434,6 +525,10 @@ export async function POST(req,{expectedType=null}={}){
   const deletionTombstone=findAssetDeletionTombstone(old,id);
   if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
+ if(form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata")){
+  try{return await saveAtlasImport(form,old,registrySha,id,type,existing);}
+  catch(error){return NextResponse.json({error:error.message||"Atlas import failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+ }
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
  let singleImageProfile=null;
  if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
