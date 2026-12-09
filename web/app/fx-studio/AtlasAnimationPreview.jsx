@@ -352,10 +352,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     moveBoundaryFromPointer(event, track, drag);
   }
 
-  function finishBoundaryDrag(event) {
-    if (boundaryDragRef.current?.pointerId === event.pointerId) boundaryDragRef.current = null;
-  }
-
   function handleEditorKeyDown(event) {
     const target = event.target;
     if (target instanceof HTMLElement && target.closest("input,select,textarea,[contenteditable=true]")) return;
