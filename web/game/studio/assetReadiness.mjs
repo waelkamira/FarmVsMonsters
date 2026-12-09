@@ -41,6 +41,7 @@ export function collectStudioAssetFilePaths(assets) {
     asset?.atlas?.jsonPath,
     asset?.atlas?.imagePath,
     asset?.atlasMetadataPath,
+    asset?.atlasAnimationMetadataPath,
     asset?.audio?.path,
     asset?.sound?.path,
     asset?.combat?.projectile?.path,
@@ -118,6 +119,9 @@ export function auditStudioAssetRegistry(input) {
     if ((idCounts.get(id) || 0) > 1) errors.push("يوجد أكثر من أصل يحمل المعرّف نفسه.");
     if (!safeAssetPath(asset?.path)) errors.push("مسار ملف الأصل غير صالح أو غير آمن.");
     if (asset?.assetAvailability === "awaiting-upload") errors.push("ملف الرسومات لم يُرفع بعد؛ لا يمكن اعتبار الأصل جاهزاً للاختبار أو النشر.");
+    for (const warning of Array.isArray(asset?.atlasWarnings) ? asset.atlasWarnings : []) {
+      if (typeof warning === "string" && warning.trim()) warnings.push("بيانات Atlas: " + warning);
+    }
     if (asset?.projectileImpactAnchor != null) {
       const impactAnchor = validateProjectileImpactAnchor(asset.projectileImpactAnchor);
       if (!impactAnchor.ok) errors.push("نقطة وصول المقذوف: " + impactAnchor.error);
