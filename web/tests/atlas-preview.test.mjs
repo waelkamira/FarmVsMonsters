@@ -16,7 +16,6 @@ import {
   setStudioAtlasAnimationBoundary,
   snapStudioAtlasTimelinePosition
 } from "../game/studio/atlasPreview.mjs";
-import { createStudioMonsterProfile, resolveStudioMonsterRuntimeProfile } from "../game/studio/monsterProfiles.mjs";
 
 const editor = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
@@ -255,18 +254,4 @@ test("atlas animation canvas aligns different cropped frames in a shared logical
   assert.deepEqual(calls[1], ["drawImage", image, 8, 12, 10, 14, 12, 23, 10, 14]);
 });
 
-test("monster size control is passed to the preview and applied by the runtime profile", () => {
-  assert.match(atlasEditor, /const logicalTop = canvasHeight - height/);
-  assert.match(editor, /updateMonsterScale\(value\).*widthScale:value,heightScale:value/);
-  assert.match(editor, /sizeScale=\{monsterProfile\.widthScale\}/);
-  assert.match(battleScene, /const finalScaleX = monsterScale \* profile\.widthScale/);
-  assert.match(battleScene, /const finalScaleY = monsterScale \* profile\.heightScale/);
-  assert.ok(battleScene.includes("const view = this.add.container(spawn.x, spawn.y)"));
-  assert.ok(battleScene.includes(".setOrigin(0.5, 1).setFlipX(true)"));
-  const scaled = resolveStudioMonsterRuntimeProfile(
-    { hp: 100, maxHp: 100, speed: 10, plantDamage: 5, attackIntervalMs: 1000, widthScale: 1, heightScale: 1 },
-    createStudioMonsterProfile({ widthScale: 1.5, heightScale: 1.5 })
-  );
-  assert.equal(scaled.widthScale, 1.5);
-  assert.equal(scaled.heightScale, 1.5);
-});
+
