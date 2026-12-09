@@ -19,6 +19,7 @@ export function assetOwnedPaths(asset) {
   return [...new Set(snapshotsFor(asset).flatMap((snapshot) => [
     snapshot?.path,
     snapshot?.atlasMetadataPath,
+    snapshot?.atlasAnimationMetadataPath,
     snapshot?.atlas?.jsonPath,
     snapshot?.atlas?.imagePath,
     snapshot?.audio?.path,
@@ -35,6 +36,7 @@ export function assetPathStillUsed(assets, assetPath) {
     snapshotsFor(asset).some((snapshot) => [
       snapshot?.path,
         snapshot?.atlasMetadataPath,
+        snapshot?.atlasAnimationMetadataPath,
       snapshot?.atlas?.jsonPath,
       snapshot?.atlas?.imagePath,
       snapshot?.audio?.path,
@@ -442,7 +444,7 @@ export async function removeAssetManifestReferencesFromBranch({ assetPaths, bran
   const entries = [...(Array.isArray(manifest.assets) ? manifest.assets : []), ...Object.values(manifest.groups || {}).flatMap((items) => Array.isArray(items) ? items : [])];
   const hasReferences = entries.some((item) =>
     removed.has(item?.url) ||
-    removed.has(item?.atlasMetadataPath) ||
+    removed.has(item?.atlasMetadataPath) || removed.has(item?.atlasAnimationMetadataPath) ||
     removed.has(item?.atlas?.jsonPath)
   );
   const updatedManifest = hasReferences ? removeManifestAssetReferences(manifest, assetPaths) : manifest;
@@ -468,6 +470,7 @@ function cleanManifestEntry(item, removed) {
   if (removed.has(item.url)) return null;
   const next = { ...item };
   if (removed.has(next.atlasMetadataPath)) delete next.atlasMetadataPath;
+  if (removed.has(next.atlasAnimationMetadataPath)) delete next.atlasAnimationMetadataPath;
   if (next.atlas && typeof next.atlas === "object" && removed.has(next.atlas.jsonPath)) {
     next.atlas = { ...next.atlas };
     delete next.atlas.jsonPath;
