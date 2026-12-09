@@ -567,7 +567,7 @@ export async function POST(req,{expectedType=null}={}){
   if(!Number.isInteger(stateFrameCount)||stateFrameCount<1||stateFrameCount>24||!Number.isInteger(stateRows)||!Number.isInteger(stateColumns)||stateRows<1||stateColumns<1||stateRows*stateColumns<stateFrameCount||(stateRows-1)*stateColumns>=stateFrameCount)return NextResponse.json({error:"شبكة إطارات الحالة غير صحيحة."},{status:400});
   if(!Number.isFinite(stateFps)||stateFps<1||stateFps>30)return NextResponse.json({error:"سرعة الحالة يجب أن تكون بين 1 و30 FPS."},{status:400});
  }
- if(config.spriteSheet&&(!Number.isInteger(frameCount)||frameCount<1||frameCount>24||!Number.isInteger(rows)||!Number.isInteger(columns)||rows<1||columns<1||rows*columns<frameCount||(rows-1)*columns>=frameCount))return NextResponse.json({error:"عدد الإطارات يجب أن يكون من 1 إلى 24، ويجب أن تتسع له الشبكة (الصفوف × الأعمدة) دون صف فارغ بالكامل."},{status:400});
+ if(config.spriteSheet&&!preservesAtlas&&(!Number.isInteger(frameCount)||frameCount<1||frameCount>24||!Number.isInteger(rows)||!Number.isInteger(columns)||rows<1||columns<1||rows*columns<frameCount||(rows-1)*columns>=frameCount))return NextResponse.json({error:"عدد الإطارات يجب أن يكون من 1 إلى 24، ويجب أن تتسع له الشبكة (الصفوف × الأعمدة) دون صف فارغ بالكامل."},{status:400});
  let animationProfile=null;
  if(config.spriteSheet&&(type==="plant"||type==="monster")){
   try{
@@ -577,7 +577,7 @@ export async function POST(req,{expectedType=null}={}){
   }catch(error){return NextResponse.json({error:error.message||"Invalid animation profile."},{status:400});}
  }
  let rigProfile=null;
- if(config.spriteSheet&&(type==="plant"||type==="monster")&&singleImageProfile?.mode!=="single-image"){
+ if(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas&&singleImageProfile?.mode!=="single-image"){
   try{
    const rawRigProfile=String(form.get("rigProfile")||"");
    const submittedRigProfile=rawRigProfile?JSON.parse(rawRigProfile):null;
