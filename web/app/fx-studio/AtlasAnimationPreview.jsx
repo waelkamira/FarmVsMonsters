@@ -86,26 +86,6 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel }) {
   </button>;
 }
 
-function TimelineThumbnail({ image, frame, selected, position, atlasIndex, onSelect, isHit, trackColor }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !image || !frame) return;
-    canvas.width = 144;
-    canvas.height = 96;
-    drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height);
-  }, [image, frame]);
-  return <button type="button" className={"fx-atlas-timeline-position" + (selected ? " is-active" : "") + (isHit ? " is-hit" : "")}
-    style={{ "--track-color": trackColor }}
-    onClick={onSelect}
-    aria-label={`الموضع ${position}، إطار Atlas ${atlasIndex ?? "مفقود"}${isHit ? "، hitFrame" : ""}`}>
-    {frame ? <canvas ref={canvasRef} aria-hidden="true" /> : <span className="fx-atlas-missing-thumb">مفقود</span>}
-    <span>الموضع {position}</span>
-    <small>إطار Atlas {atlasIndex ?? "مفقود"}</small>
-    {isHit && <b>HIT</b>}
-  </button>;
-}
-
 function TimelineCell({ image, frame, position, selected, trackColor, onSelect }) {
   const canvasRef = useRef(null);
   useEffect(() => {
