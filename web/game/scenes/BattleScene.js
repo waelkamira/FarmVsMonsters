@@ -5320,8 +5320,8 @@ export default class BattleScene extends Scene {
       WALK: ["walk", "move", "run", "idle"],
       ATTACK: ["attack"],
       RECOVER: ["idle", "walk", "move"],
-      HURT: ["hurt", "hit"],
-      DEATH: ["death"]
+      HURT: ["hurt", "hit", "idle"],
+      DEATH: ["death", "idle"]
     }[state] || [];
     for (const name of choices) {
       if (!asset?.atlasAnimations?.[name]) continue;
@@ -5379,7 +5379,9 @@ export default class BattleScene extends Scene {
       target,
       distance,
       attackFrameCount,
+      attackFrameDurationsMs,
       hurtFrameCount,
+      hurtFrameDurationsMs,
       canMove: statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned,
       canAttack: !monster.testArenaSuppressAttacks && statusModifiers.attackMultiplier > 0,
       targetIsAlive: (candidate) => this.plants.includes(candidate) &&
@@ -6636,8 +6638,13 @@ export default class BattleScene extends Scene {
     if (monster.view && monster.view.active) {
       this.tweens.killTweensOf(monster.view);
       const deathAnimationKey = "studio-monster-" + monster.studioMonster?.id + "-state-death";
+      const atlasDeathAnimationKey = "studio-monster-" + monster.studioMonster?.id + "-death";
+      const atlasDeathDurationMs = getAtlasFrameDurationsMs(
+        monster.studioMonster?.atlasAnimations?.death,
+        monster.studioMonster?.atlasFrameConfig?.fps
+      ).reduce((total, duration) => total + duration, 0);
       const deathSprite = hasStudioDeathAnimation
-        ? monster.view.list?.find((child) => child?.active && child.anims?.currentAnim?.key === deathAnimationKey)
+        ? monster.view.list?.find((child) => child?.active && [deathAnimationKey, atlasDeathAnimationKey].includes(child.anims?.currentAnim?.key))
         : null;
       const hasOneShotStudioDeath = deathSprite?.anims?.currentAnim?.repeat === 0;
       const fadeAndDestroy = (duration = 180, delay = 0) => {
@@ -6666,7 +6673,7 @@ export default class BattleScene extends Scene {
         };
         deathSprite.once("animationcomplete", finishDeath);
         // A corrupt or interrupted animation must never leave a corpse forever.
-        this.time.delayedCall(2200, finishDeath);
+        this.time.delayedCall(Math.max(2200, atlasDeathDurationMs + 500), finishDeath);
       } else if (monster.studioMonster?.singleImageProfile?.enabled) {
         // Single-image monsters never fall back to the legacy Monster 01 death sheet.
         fadeAndDestroy(hasStudioDeathAnimation ? 760 : 430, hasStudioDeathAnimation ? 120 : 0);
