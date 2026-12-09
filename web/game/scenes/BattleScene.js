@@ -498,7 +498,10 @@ export default class BattleScene extends Scene {
             const targetLanePoint = this.worldToLane(targetPoint);
             target.row = monster.row; target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
             target.view.setPosition(targetPoint.x, targetPoint.y);
-            monster.localX = target.localX + 360;
+            const atlasCombat = monster.studioMonster?.atlasCombat;
+            monster.localX = atlasCombat
+              ? target.localX + (atlasCombat.facing === "left" ? atlasCombat.range : -atlasCombat.range)
+              : target.localX + 360;
             const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
             monster.x = monsterPoint.x; monster.y = monsterPoint.y;
             monster.view.setPosition(monsterPoint.x, monsterPoint.y);
@@ -5446,7 +5449,7 @@ export default class BattleScene extends Scene {
       if (plant.hp <= 0) this.destroyPlant(plant);
     }
 
-    if (config.facing === "left" && !target && monster.localX <= HOME_LOCAL_X + 34) {
+    if (!target && ((config.facing === "left" && monster.localX <= HOME_LOCAL_X + 34) || (config.facing === "right" && monster.localX >= SPAWN_LOCAL_X - 34))) {
       this.endGame(false);
       return;
     }
