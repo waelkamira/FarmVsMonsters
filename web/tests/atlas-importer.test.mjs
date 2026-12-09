@@ -306,3 +306,37 @@ test("custom trimmed Atlas reports combat validation errors with the source file
       /bad_hit_atlas\.json: combat\.hitFrame/.test(error.message)
   );
 });
+
+test("custom trimmed Atlas uses looping defaults for movement and one-shot defaults for actions", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 24, height: 12 },
+    metadata: trimmedAtlas({
+      states: {
+        idle: { count: 2, sequence: [0, 1] },
+        walk: { count: 3, sequence: [0, 1, 0] },
+        attack: { count: 2, sequence: [1, 0] },
+        hurt: { count: 2, sequence: [1, 0] },
+        death: { count: 2, sequence: [1, 0] }
+      }
+    })
+  });
+  assert.equal(parsed.animations.idle.loop, true);
+  assert.equal(parsed.animations.walk.loop, true);
+  assert.equal(parsed.animations.attack.loop, false);
+  assert.equal(parsed.animations.hurt.loop, false);
+  assert.equal(parsed.animations.death.loop, false);
+});
+
+test("custom trimmed Atlas honors explicit per-state loop overrides", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 24, height: 12 },
+    metadata: trimmedAtlas({
+      states: {
+        walk: { count: 2, sequence: [0, 1], loop: false },
+        attack: { count: 2, sequence: [1, 0], loop: true }
+      }
+    })
+  });
+  assert.equal(parsed.animations.walk.loop, false);
+  assert.equal(parsed.animations.attack.loop, true);
+});
