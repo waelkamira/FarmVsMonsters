@@ -1,0 +1,222 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { groupAtlasFolderFiles, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
+import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
+
+function FolderCandidate({ candidate, existing, disabled, onTypeChange, onResolveConflict, onCancelConflict }) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  return <article className="fx-atlas-folder-item">
+    {candidate.imagePreviewUrl
+      ? <Image src={candidate.imagePreviewUrl} alt="" width={84} height={84} unoptimized />
+      : <div className="fx-atlas-folder-placeholder">?</div>}
+    <div className="fx-atlas-folder-details">
+      <strong>{candidate.name || candidate.id}</strong>
+      <code>{candidate.id}</code>
+      <span>{candidate.image?.name || "الصورة مفقودة"} · {candidate.metadata?.name || "ملف JSON مفقود"}</span>
+      <p className={candidate.validation.valid ? "fx-help" : "fx-help fx-warning"} role={candidate.validation.valid ? "status" : "alert"}>
+        {candidate.validation.category && <strong>{candidate.validation.category}: </strong>}{candidate.validation.message}
+      </p>
+      {!candidate.validation.valid && candidate.validation.frameCount != null && <div>
+        <p>{candidate.validation.format && <>الصيغة: {candidate.validation.format} · </>}
+          معلن {candidate.validation.declaredDimensions?.width}×{candidate.validation.declaredDimensions?.height}
+          {" "}· الصورة {candidate.validation.actualDimensions?.width}×{candidate.validation.actualDimensions?.height}
+          {" "}· {candidate.validation.frameCount} إطاراً · {candidate.validation.stateCount} حالة · {candidate.validation.fps} FPS
+        </p>
+        <ul>{(candidate.validation.states || []).map((state) =>
+          <li key={state.name}>{state.name}: {state.sequenceLength} موضعاً</li>
+        )}</ul>
+      </div>}
+      {existing && <p className="fx-help fx-warning">المعرّف موجود؛ ستلزم موافقة مستقلة لحفظ إصدار جديد.</p>}
+      {candidate.result && <p className={candidate.result.ok ? "fx-help" : "fx-help fx-warning"} role="status">{candidate.result.message}</p>}
+      <AtlasReimportConflictDialog
+        conflict={candidate.pendingConflict}
+        disabled={disabled}
+        onResolve={(resolution) => onResolveConflict(candidate.key, resolution)}
+        onCancel={() => onCancelConflict(candidate.key)}
+      />
+      {candidate.validation.valid && <label>نوع الشخصية
+        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}>
+          <option value="plant">نبات</option><option value="monster">وحش</option>
+        </select>
+      </label>}
+      {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+        <summary>معاينة الإطارات والأنيميشن</summary>
+        {previewOpen && <AtlasAnimationPreview asset={{
+          id: candidate.id,
+          name: candidate.name,
+          path: candidate.imagePreviewUrl,
+          previewUrl: candidate.imagePreviewUrl,
+          atlasFormat: candidate.validation.parsed.format,
+          atlasFrames: candidate.validation.parsed.frames,
+          atlasFrameConfig: candidate.validation.parsed.frameConfig,
+          atlasAnimations: candidate.validation.parsed.animations
+        }} />}
+      </details>}
+    </div>
+  </article>;
+}
+
+export default function AtlasFolderImport({ assets, busy, defaultType, onImported }) {
+  const [candidates, setCandidates] = useState([]);
+  const [scanning, setScanning] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [message, setMessage] = useState("");
+  const imagePreviewUrls = useRef(new Set());
+  const importedIds = useRef(new Set());
+  const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
+  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok).length;
+  const disabled = busy || scanning || importing;
+
+  useEffect(() => () => {
+    for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
+    imagePreviewUrls.current.clear();
+  }, []);
+
+  async function scanFolder(event) {
+    const files = event.target.files;
+    event.target.value = "";
+    for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
+    imagePreviewUrls.current.clear();
+    if (!files?.length) {
+      setCandidates([]);
+      return;
+    }
+    setScanning(true);
+    setMessage("");
+    const grouped = groupAtlasFolderFiles(files);
+    for (const candidate of grouped) {
+      if (candidate.image) {
+        candidate.imagePreviewUrl = URL.createObjectURL(candidate.image);
+        imagePreviewUrls.current.add(candidate.imagePreviewUrl);
+      }
+    }
+    const idCounts = new Map();
+    for (const candidate of grouped) idCounts.set(candidate.id, (idCounts.get(candidate.id) || 0) + 1);
+    const inspected = [];
+    for (const candidate of grouped) {
+      candidate.type = defaultType;
+      if (idCounts.get(candidate.id) > 1) candidate.errors.push("المعرّف الناتج مكرر داخل المجلد.");
+      if (candidate.errors.length) {
+        candidate.validation = { valid: false, message: candidate.errors.join(" ") };
+      } else {
+        try {
+          candidate.validation = await validateAtlasFiles(candidate.image, candidate.metadata, candidate.animations);
+        } catch (error) {
+          candidate.validation = atlasValidationFailure(error);
+        }
+      }
+      if (existingIds.has(candidate.id)) candidate.existing = true;
+      inspected.push(candidate);
+    }
+    setCandidates(inspected);
+    setScanning(false);
+  }
+
+  async function importValidCandidates(startIndex = 0, firstResolution = null) {
+    setImporting(true);
+    setMessage("");
+    try {
+      let waitingForDecision = false;
+      for (let index = startIndex; index < candidates.length; index += 1) {
+        const candidate = candidates[index];
+        if (!candidate.validation.valid || candidate.result?.ok) continue;
+        const resolution = index === startIndex ? firstResolution : null;
+        const replaceExisting = existingIds.has(candidate.id);
+        if (replaceExisting && !resolution && !window.confirm(
+          "المعرّف " + candidate.id + " موجود. سيُحفظ إصدار Atlas جديد مع الإبقاء على إعدادات Studio وتاريخ الإصدارات. هل تريد المتابعة؟"
+        )) {
+          setCandidates((current) => current.map((item) => item.key === candidate.key
+            ? { ...item, pendingConflict: null, result: { ok: false, message: "تم تجاوز الاستيراد؛ لم تتم الموافقة على إعادة الإصدار." } }
+            : item));
+          continue;
+        }
+        try {
+          const result = await uploadAtlasFiles(candidate, replaceExisting, resolution);
+          importedIds.current.add(result.asset?.id || candidate.id);
+          setCandidates((current) => current.map((item) => item.key === candidate.key
+            ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
+            : item));
+        } catch (error) {
+          if (isAtlasReimportConflict(error)) {
+            waitingForDecision = true;
+            setCandidates((current) => current.map((item) => item.key === candidate.key
+              ? { ...item, pendingConflict: error, result: null }
+              : item));
+            setMessage("اختر طريقة حل التعارض لهذه الشخصية للمتابعة مع بقية المجلد.");
+            break;
+          }
+          setCandidates((current) => current.map((item) => item.key === candidate.key
+            ? { ...item, pendingConflict: null, result: { ok: false, message: error.message || "تعذر استيراد هذه الشخصية." } }
+            : item));
+        }
+      }
+      if (!waitingForDecision) {
+        const completedIds = [...importedIds.current];
+        if (completedIds.length) {
+          try {
+            await onImported(completedIds[completedIds.length - 1]);
+          } catch (error) {
+            setMessage("تم حفظ الاستيرادات، لكن تعذر تحديث مكتبة Studio: " + (error.message || "خطأ غير معروف."));
+            return;
+          }
+        }
+        setMessage(completedIds.length
+          ? "تم استيراد " + completedIds.length + " شخصية؛ بقيت نتائج التحقق والأخطاء ظاهرة لكل ملف."
+          : "لم يتم استيراد أي شخصية.");
+        importedIds.current.clear();
+      }
+    } catch (error) {
+      setMessage(error.message || "تعذر إكمال استيراد المجلد.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function resolveCandidateConflict(key, resolution) {
+    const index = candidates.findIndex((candidate) => candidate.key === key);
+    if (index >= 0) void importValidCandidates(index, resolution);
+  }
+
+  function cancelCandidateConflict(key) {
+    const index = candidates.findIndex((candidate) => candidate.key === key);
+    if (index < 0) return;
+    setCandidates((current) => current.map((candidate) => candidate.key === key
+      ? { ...candidate, pendingConflict: null, result: { ok: false, message: "لم يتم الاستيراد؛ لم يُتخذ قرار بشأن التعارض." } }
+      : candidate));
+    void importValidCandidates(index + 1);
+  }
+
+  function changeType(key, type) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? { ...candidate, type } : candidate));
+  }
+
+  return <section className="fx-atlas-folder-import" aria-labelledby="fx-atlas-folder-title">
+    <div className="fx-panel-heading"><div><small>استيراد متعدد</small><h3 id="fx-atlas-folder-title">Import Character Folder</h3></div></div>
+    <p className="fx-help">اختر مجلداً كاملاً. تُطابق الملفات حسب المسار النسبي والاسم الأساسي الدقيق؛ لن يُقرن JSON بصورة مختلفة الاسم.</p>
+    <label className="fx-file-drop" htmlFor="fx-atlas-folder">
+      <strong>＋ اختر مجلد الشخصيات</strong><span>سيظهر فحص مستقل لكل زوج قبل الاستيراد.</span>
+      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif" multiple webkitdirectory="" directory="" onChange={scanFolder} />
+    </label>
+    {scanning && <p className="fx-help" role="status">جارٍ فحص ملفات المجلد…</p>}
+    {candidates.length > 0 && <>
+      <div className="fx-atlas-folder-list" aria-label="معاينة شخصيات المجلد">
+        {candidates.map((candidate) => <FolderCandidate
+          key={candidate.key}
+          candidate={candidate}
+          existing={candidate.existing}
+          disabled={disabled}
+          onTypeChange={changeType}
+          onResolveConflict={resolveCandidateConflict}
+          onCancelConflict={cancelCandidateConflict}
+        />)}
+      </div>
+      <button type="button" disabled={disabled || readyCount === 0 || candidates.some((candidate) => candidate.pendingConflict)} onClick={() => importValidCandidates()}>
+        {importing ? "جارٍ استيراد الشخصيات…" : "Import valid characters (" + readyCount + ")"}
+      </button>
+    </>}
+    {message && <p className="fx-help" role="status">{message}</p>}
+  </section>;
+}

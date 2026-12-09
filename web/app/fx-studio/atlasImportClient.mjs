@@ -1,0 +1,231 @@
+import { STUDIO_MAX_UPLOAD_BYTES } from "../../game/studio/assetTypes.mjs";
+import { parseAtlasImport } from "../../game/studio/atlasImporter.mjs";
+
+export function atlasFileStem(filename) {
+  return String(filename || "").replace(/\.[^.]+$/, "").toLowerCase();
+}
+
+function atlasPairStem(filename) {
+  return atlasFileStem(filename).replace(/\s*\(\d+\)$/, "");
+}
+
+export function normalizeAtlasId(value) {
+  return atlasFileStem(value).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
+}
+
+function readJson(file) {
+  return file.text().then((text) => {
+    try { return JSON.parse(text); }
+    catch (error) {
+      throw Object.assign(new SyntaxError("Invalid JSON in " + file.name + ": " + error.message), { code: "INVALID_JSON" });
+    }
+  });
+}
+
+export function atlasValidationCategory(code) {
+  return ({
+    UNSUPPORTED_FORMAT: "صيغة JSON غير مدعومة",
+    INVALID_JSON: "JSON غير صالح",
+    INVALID_STRUCTURE: "بنية JSON غير صالحة",
+    DIMENSION_MISMATCH: "أبعاد Atlas غير متطابقة",
+    INVALID_FRAME_BOUNDARIES: "إطارات خارج الحدود",
+    INVALID_ANIMATION_SEQUENCE: "تسلسل أنيميشن غير صالح",
+    INVALID_IMAGE: "تعذر قراءة أبعاد الصورة"
+  })[code] || "تعذر التحقق من Atlas";
+}
+
+export function atlasValidationFailure(error) {
+  return {
+    valid: false,
+    code: error?.code || "INVALID_STRUCTURE",
+    category: atlasValidationCategory(error?.code),
+    message: error?.message || "تعذر التحقق من ملفات Atlas.",
+    format: error?.format,
+    declaredDimensions: error?.declaredDimensions,
+    actualDimensions: error?.actualDimensions,
+    outOfBoundsFrames: error?.outOfBoundsFrames,
+    frameCount: error?.frameCount,
+    stateCount: error?.stateCount,
+    states: error?.states,
+    fps: error?.fps
+  };
+}
+
+export function isAtlasReimportConflict(error) {
+  return error?.code === "ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED" &&
+    Array.isArray(error.conflicts) && error.conflicts.length > 0;
+}
+
+export async function validateAtlasFiles(image, metadata, animations = null) {
+  if (!image || !metadata) return { valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." };
+  if (![image, metadata, ...(animations ? [animations] : [])].every((file) => file.size > 0 && file.size <= STUDIO_MAX_UPLOAD_BYTES)) {
+    return { valid: false, message: "يجب أن يكون حجم كل ملف بين 1 بايت و8 MB." };
+  }
+  if (!/\.(png|webp)$/i.test(image.name) || (image.type && !["image/png", "image/webp"].includes(image.type))) {
+    return { valid: false, message: "صورة Atlas يجب أن تكون PNG أو WebP." };
+  }
+  if (![metadata, ...(animations ? [animations] : [])].every((file) =>
+    /\.json$/i.test(file.name) && (!file.type || ["application/json", "text/json"].includes(file.type))
+  )) {
+    return { valid: false, message: "ملفات البيانات المصاحبة يجب أن تكون JSON." };
+  }
+
+  let atlasJson;
+  let animationJson;
+  [atlasJson, animationJson] = await Promise.all([
+    readJson(metadata),
+    animations ? readJson(animations) : Promise.resolve(null)
+  ]);
+  const declaredImage = typeof atlasJson?.file === "string"
+    ? atlasJson.file.replace(/\\/g, "/").split("/").pop().toLowerCase()
+    : "";
+  if (atlasPairStem(image.name) !== atlasPairStem(metadata.name) &&
+      declaredImage !== String(image.name).toLowerCase()) {
+    return { valid: false, code: "MISMATCHED_FILES", category: "ملفات غير متطابقة", message: "اسم الصورة وملف JSON يجب أن يتطابقا تماماً، أو يجب أن يشير حقل file في JSON صراحةً إلى اسم الصورة." };
+  }
+  if (animations && ![
+    atlasFileStem(image.name) + ".animations",
+    atlasFileStem(image.name) + "-animations",
+    atlasFileStem(image.name)
+  ].includes(atlasFileStem(animations.name))) {
+    return { valid: false, code: "MISMATCHED_FILES", category: "ملف أنيميشن غير مطابق", message: "ملف الأنيميشن المنفصل يجب أن يطابق اسم الصورة (مع لاحقة .animations أو -animations اختيارياً)." };
+  }
+
+  let bitmap;
+  try { bitmap = await createImageBitmap(image); }
+  catch (error) {
+    throw Object.assign(new TypeError("Image content is invalid or could not be decoded: " + error.message), { code: "INVALID_IMAGE" });
+  }
+  try {
+    let parsed;
+    try {
+      parsed = parseAtlasImport({
+        imageDimensions: { width: bitmap.width, height: bitmap.height },
+        metadata: atlasJson,
+        animations: animationJson
+      });
+    } catch (error) {
+      throw Object.assign(error, { actualDimensions: { width: bitmap.width, height: bitmap.height } });
+    }
+    const stateSummaries = Object.entries(parsed.animations).map(([name, animation]) => ({
+      name, sequenceLength: animation.frames.length, fps: animation.fps
+    }));
+    const declaredDimensions = parsed.frameConfig?.atlasWidth
+      ? { width: parsed.frameConfig.atlasWidth, height: parsed.frameConfig.atlasHeight }
+      : parsed.dimensions;
+    const details = {
+      format: parsed.format,
+      actualDimensions: { width: bitmap.width, height: bitmap.height },
+      declaredDimensions,
+      frameCount: parsed.frames.length,
+      stateCount: stateSummaries.length,
+      states: stateSummaries,
+      fps: parsed.frameConfig?.fps || stateSummaries[0]?.fps || null,
+      warnings: parsed.warnings || []
+    };
+    return {
+      valid: true,
+      category: "تم التحقق من Atlas",
+      message: parsed.format + " · " + parsed.frames.length + " إطاراً · " + stateSummaries.length +
+        " حركات · صورة " + bitmap.width + "×" + bitmap.height +
+        (parsed.frameConfig?.atlasWidth ? " · أبعاد معلنة " + parsed.frameConfig.atlasWidth + "×" + parsed.frameConfig.atlasHeight : ""),
+      ...details,
+      parsed
+    };
+  } finally {
+    bitmap.close();
+  }
+}
+
+function addGroupFile(groups, key, kind, file) {
+  const group = groups.get(key) || { key, images: [], metadata: [], animations: [], unsupportedImages: [] };
+  group[kind].push(file);
+  groups.set(key, group);
+}
+
+export function groupAtlasFolderFiles(files) {
+  const groups = new Map();
+  for (const file of Array.from(files || [])) {
+    const relative = String(file.webkitRelativePath || file.name).replace(/\\/g, "/");
+    const parts = relative.split("/");
+    const filename = parts.pop() || "";
+    const directory = parts.length > 1 ? parts.slice(1).join("/") : "";
+    const lower = filename.toLowerCase();
+    const groupKey = (stem) => (directory ? directory + "/" : "") + stem;
+    const animationMatch = lower.match(/^(.*?)(?:\.animations|-animations)\.json$/);
+    if (animationMatch) {
+      addGroupFile(groups, groupKey(atlasPairStem(animationMatch[1])).toLowerCase(), "animations", file);
+    } else if (/\.(png|webp)$/i.test(filename)) {
+      addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "images", file);
+    } else if (/\.(jpe?g|gif)$/i.test(filename)) {
+      addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "unsupportedImages", file);
+    } else if (/\.json$/i.test(filename)) {
+      addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
+    }
+  }
+
+  return [...groups.values()].map((group) => {
+    const image = group.images[0] || null;
+    const metadata = group.metadata[0] || null;
+    const animations = group.animations[0] || null;
+    const errors = [];
+    if (group.images.length > 1) errors.push("توجد عدة صور بالاسم الأساسي نفسه.");
+    if (group.unsupportedImages.length) errors.push("الصورة ليست PNG أو WebP.");
+    if (group.metadata.length > 1) errors.push("توجد عدة ملفات JSON للبيانات بالاسم الأساسي نفسه.");
+    if (group.animations.length > 1) errors.push("توجد عدة ملفات أنيميشن بالاسم الأساسي نفسه.");
+    if (!image) errors.push("لم يتم العثور على صورة PNG أو WebP مطابقة.");
+    if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
+    const id = normalizeAtlasId(group.key);
+    if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
+    const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
+    const filename = relativeName.split("/").pop() || group.key.split("/").pop();
+    return {
+      key: group.key,
+      image,
+      metadata,
+      animations,
+      id,
+      name: atlasFileStem(filename).replace(/[-_]+/g, " "),
+      errors,
+      validation: { valid: false, message: errors.join(" ") || "جارٍ التحقق…" },
+      result: null
+    };
+  });
+}
+
+export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null) {
+  if (atlasEditResolution != null && !["keep", "apply"].includes(atlasEditResolution)) {
+    throw new TypeError('atlasEditResolution must be "keep" or "apply".');
+  }
+  const form = new FormData();
+  form.set("type", candidate.type);
+  form.set("id", candidate.id.trim());
+  form.set("name", candidate.name.trim() || candidate.id.trim());
+  form.set("replaceAtlas", String(replaceExisting));
+  form.set("atlasImage", candidate.image);
+  form.set("atlasMetadata", candidate.metadata);
+  if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
+  if (atlasEditResolution) form.set("atlasEditResolution", atlasEditResolution);
+  const response = await fetch("/api/studio/assets", {
+    method: "POST",
+    credentials: "same-origin",
+    body: form
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("تعذر قراءة استجابة خادم Studio لاستيراد Atlas.");
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error(result.error || "تعذر استيراد Atlas."), {
+      code: result.code,
+      details: result.details,
+      conflicts: result.conflicts,
+      choices: result.choices,
+      status: response.status
+    });
+  }
+  return result;
+}

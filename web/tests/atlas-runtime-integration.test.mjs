@@ -1,0 +1,227 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { parseAtlasImport } from "../game/studio/atlasImporter.mjs";
+import {
+  createStudioAtlasAnimationDefinition,
+  registerStudioTrimmedAtlasFrames,
+  resolveStudioAtlasAnimationName
+} from "../game/studio/atlasRuntime.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
+import { cloneStudioAsset, createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
+import { assetOwnedPaths, getAssetReleasePaths } from "../game/studio/assetDeletion.mjs";
+import { buildAssetDependencyReport } from "../game/studio/assetDependencies.mjs";
+
+const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
+const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const require = createRequire(import.meta.url);
+
+function atlasAsset() {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 40, height: 20 },
+    metadata: {
+      frames: {
+        stand: { frame: { x: 0, y: 0, w: 12, h: 16 } },
+        strike: { frame: { x: 12, y: 0, w: 20, h: 20 } },
+        recovery: { frame: { x: 32, y: 0, w: 8, h: 12 } }
+      },
+      animations: {
+        attack: { frames: ["stand", "recovery", "stand"], fps: 12, loop: false, frameDurationsMs: [80, 190, 60] }
+      },
+      meta: { app: "Phaser", image: "hero.png", size: { w: 40, h: 20 } }
+    }
+  });
+  return {
+    id: "atlas-hero", type: "plant", name: "Atlas Hero",
+    path: "/assets/plants/atlas-hero.png", atlasMetadataPath: "/assets/plants/atlas/atlas-hero.json",
+    atlasAnimationMetadataPath: "/assets/plants/atlas/atlas-hero-animations.json",
+    atlasFormat: parsed.format, atlasFrames: parsed.frames, atlasAnimations: parsed.animations,
+    rows: 1, columns: parsed.frames.length, frameCount: parsed.frames.length, spriteSheet: true,
+    atlasWarnings: ["Preserved source metadata warning."],
+    animationProfile: { idle: { startFrame: 0, endFrame: 0, fps: 6, loop: true } },
+    combat: { mode: "melee" }, status: "draft"
+  };
+}
+
+test("saved Atlas drafts reopen with source paths, revision metadata, and exact BattleScene animation frames", () => {
+  const asset = atlasAsset();
+  const edited = createStudioAssetRevision(asset, {
+    ...asset,
+    fxProfile: { version: 1, profile: { move: { speed: 5 } } }
+  });
+  const restored = restoreStudioAssetRevision(edited, 1, "2026-12-07T00:00:00.000Z");
+  const catalog = createStudioCatalogRecord(restored);
+  const attack = createStudioAtlasAnimationDefinition(catalog, "studio-plant-testing-atlas-hero", "attack", "studio-atlas-hero");
+  assert.equal(restored.atlasMetadataPath, asset.atlasMetadataPath);
+  assert.deepEqual(restored.atlasWarnings, asset.atlasWarnings);
+  assert.deepEqual(catalog.atlasWarnings, asset.atlasWarnings);
+  assert.deepEqual(restored.atlasAnimations.attack.frames.map((frame) => frame.frame), ["stand", "recovery", "stand"]);
+  assert.deepEqual(attack.frames.map(({ frame, duration }) => [frame, duration]), [["stand", 80], ["recovery", 190], ["stand", 60]]);
+  assert.equal(attack.repeat, 0);
+  assert.equal(attack.frameRate, 12);
+  assert.equal(resolveStudioAtlasAnimationName(catalog, "move"), null);
+});
+
+test("BattleScene registers atlas textures and feeds explicit authored frames to Phaser animations", () => {
+  assert.match(battleScene, /this\.load\.atlas\(textureKey, sourcePath, metadataPath\)/);
+  assert.match(battleScene, /getStudioAtlasAnimationDefinitions\(asset, asset\.textureKey, keyPrefix\)/);
+  assert.match(battleScene, /this\.anims\.create\(definition\)/);
+  assert.match(battleScene, /registerStudioTrimmedAtlasFrames\(texture, asset\.atlasFrames\)/);
+  assert.match(battleScene, /monster\.runtimeReady = registerStudioAtlasAnimations\(monster, "monster"\)/);
+  assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
+  assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
+  assert.match(workspace, /<AtlasAnimationPreview key=\{selected\.id \+ "-" \+ \(selected\.revision \|\| 1\)\} asset=\{selected\} onSaved=\{\(\) => refresh\(selected\.id\)\} \/>/);
+});
+
+test("both original Atlas source files participate in dependencies, revisions, and deletion plans", () => {
+  const asset = atlasAsset();
+  const paths = assetOwnedPaths(asset);
+  assert.ok(paths.includes(asset.path));
+  assert.ok(paths.includes(asset.atlasMetadataPath));
+  assert.ok(paths.includes(asset.atlasAnimationMetadataPath));
+  assert.deepEqual(buildAssetDependencyReport([asset], asset.id).sharedFiles, []);
+  const releasePaths = getAssetReleasePaths([asset], asset);
+  assert.ok(releasePaths.includes(asset.atlasMetadataPath));
+  assert.ok(releasePaths.includes(asset.atlasAnimationMetadataPath));
+  const edited = createStudioAssetRevision(asset, { ...asset, updatedAt: "2026-12-07T00:00:00.000Z" });
+  assert.equal(edited.versions[0].atlasMetadataPath, asset.atlasMetadataPath);
+  assert.equal(edited.versions[0].atlasAnimationMetadataPath, asset.atlasAnimationMetadataPath);
+});
+
+test("Studio importer atomically stores sources and requires confirmation for re-import", () => {
+  assert.match(api, /saveAtlasImport\(form,old,registrySha,id,type,existing\)/);
+  assert.match(api, /withFileRollback\(transactionPaths/);
+  assert.match(api, /replaceAtlas/);
+  assert.match(api, /Confirm re-import to preserve its Studio edits in a new revision/);
+});
+
+test("Atlas combat configuration survives drafts, revision restore, cloning, and catalog publication", () => {
+  const config = {
+    facing: "left", walkSpeed: 40, range: 190, damage: 25, hitFrame: 2,
+    cooldownMs: 2400, hurtImmunityMs: 500, fps: 12, attackSequenceLength: 4, unsupportedFields: []
+  };
+  const asset = { ...atlasAsset(), type: "monster", atlasCombat: config };
+  const edited = createStudioAssetRevision(asset, { ...asset, name: "Edited Atlas" });
+  const restored = restoreStudioAssetRevision(edited, 1, "2026-12-07T00:00:00.000Z");
+  const cloned = cloneStudioAsset(asset, "atlas-hero-copy", "Atlas Hero Copy");
+  const catalog = createStudioCatalogRecord(restored);
+  assert.deepEqual(edited.versions[0].atlasCombat, config);
+  assert.deepEqual(restored.atlasCombat, config);
+  assert.deepEqual(cloned.atlasCombat, config);
+  assert.deepEqual(catalog.atlasCombat, config);
+  assert.match(api, /atlasCombat:resolvedAtlasEdits\.atlasCombat\|\|undefined/);
+});
+
+test("BattleScene uses the shared Atlas combat loop, locked targets, and a combat-debug message for the test arena", () => {
+  assert.match(battleScene, /selectAtlasCombatTarget\(/);
+  assert.match(battleScene, /advanceAtlasCombat\(state/);
+  assert.match(battleScene, /targetIsAlive: \(candidate\) => this\.plants\.includes\(candidate\)/);
+  assert.match(battleScene, /updateAtlasCombatMonster\(monster, delta, statusModifiers\)/);
+  assert.match(battleScene, /farm-monster-combat-debug/);
+  assert.match(battleScene, /using legacy monster behavior/);
+});
+
+test("custom trimmed Atlas Phaser frames use source rectangles and logical trim offsets", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 24, height: 12 },
+    metadata: {
+      fps: 12, frame_width: 12, frame_height: 10, atlas_width: 24, atlas_height: 12,
+      frames: [{ x: 2, y: 1, w: 6, h: 8, ox: 3, oy: 1 }],
+      states: { victory: { count: 2, sequence: [0, 0] } }
+    }
+  });
+  const calls = [];
+  const texture = {
+    add(name, sourceIndex, x, y, width, height) {
+      calls.push({ type: "cut", name, sourceIndex, x, y, width, height });
+      return {
+        setTrim(...trim) { calls.push({ type: "trim", trim }); }
+      };
+    }
+  };
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, parsed.frames), true);
+  assert.deepEqual(calls, [
+    { type: "cut", name: "0", sourceIndex: 0, x: 2, y: 1, width: 6, height: 8 },
+    { type: "trim", trim: [12, 10, 3, 1, 6, 8] }
+  ]);
+  const animation = createStudioAtlasAnimationDefinition(
+    { atlasAnimations: parsed.animations, atlasFrameConfig: parsed.frameConfig },
+    "texture", "victory", "studio-trimmed"
+  );
+  assert.deepEqual(animation.frames.map((frame) => frame.frame), ["0", "0"]);
+  assert.equal(animation.frameRate, 12);
+  assert.equal(Object.hasOwn(animation, "repeat"), false);
+});
+
+test("custom trimmed Atlas registration reuses matching frames and repairs stale frame-name collisions", () => {
+  const entries = new Map();
+  let additions = 0;
+  const texture = {
+    has(name) { return entries.has(String(name)); },
+    get(name) { return entries.get(String(name)); },
+    remove(name) { return entries.delete(String(name)); },
+    add(name, sourceIndex, x, y, width, height) {
+      additions += 1;
+      if (this.has(name)) return null;
+      const frame = {
+        cutX: x, cutY: y, cutWidth: width, cutHeight: height,
+        setTrim(actualWidth, actualHeight, destX, destY) {
+          this.data = {
+            sourceSize: { w: actualWidth, h: actualHeight },
+            spriteSourceSize: { x: destX, y: destY }
+          };
+        }
+      };
+      entries.set(String(name), frame);
+      return frame;
+    }
+  };
+  const frames = [{
+    name: "0", index: 0, x: 2, y: 1, width: 6, height: 8,
+    logicalWidth: 12, logicalHeight: 10, offsetX: 3, offsetY: 1
+  }];
+
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.equal(additions, 1);
+  entries.get("0").cutX = 999;
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.equal(additions, 2);
+  assert.equal(entries.get("0").cutX, 2);
+});
+
+test("custom trimmed Atlas registration works with Phaser Texture and replaces a stale frame zero", () => {
+  const previousCanvas = globalThis.HTMLCanvasElement;
+  const previousWindow = globalThis.window;
+  globalThis.HTMLCanvasElement = class HTMLCanvasElement {};
+  globalThis.window = { hasOwnProperty: () => false };
+  try {
+    const PhaserTexture = require("phaser/src/textures/Texture");
+    const parseImage = require("phaser/src/textures/parsers/Image");
+    const texture = new PhaserTexture(
+      { game: { renderer: null, config: { antialias: true } } },
+      "trimmed-atlas-test",
+      { width: 24, height: 12 }
+    );
+    parseImage(texture, 0);
+    texture.add("0", 0, 0, 0, 5, 5);
+    const frames = [{
+      name: "0", index: 0, x: 2, y: 1, width: 6, height: 8,
+      logicalWidth: 12, logicalHeight: 10, offsetX: 3, offsetY: 1
+    }];
+
+    assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+    assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+    const frame = texture.get("0");
+    assert.deepEqual([frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight], [2, 1, 6, 8]);
+    assert.deepEqual([frame.realWidth, frame.realHeight], [12, 10]);
+    assert.deepEqual([frame.data.spriteSourceSize.x, frame.data.spriteSourceSize.y], [3, 1]);
+  } finally {
+    if (previousCanvas === undefined) delete globalThis.HTMLCanvasElement;
+    else globalThis.HTMLCanvasElement = previousCanvas;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
