@@ -44,7 +44,9 @@ function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeSc
   // Restore their original orientation before placing them in the logical frame box.
   const sourceWidth = rotated ? frameHeight : frameWidth;
   const sourceHeight = rotated ? frameWidth : frameHeight;
-  const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight) * sizeScale;
+  // Reserve breathing room so tall/wide characters remain fully visible at 100% zoom.
+  const fitScale = Math.min((canvasWidth * 0.88) / logicalWidth, (canvasHeight * 0.88) / logicalHeight);
+  const scale = fitScale * sizeScale;
   const width = logicalWidth * scale;
   const height = logicalHeight * scale;
   const offsetX = Number(frame.offsetX ?? source.x ?? 0) || 0;
@@ -53,7 +55,7 @@ function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeSc
     throw new RangeError("Atlas frame trim offsets exceed its logical source dimensions.");
   }
   const logicalLeft = (canvasWidth - width) / 2;
-  const logicalTop = canvasHeight - height;
+  const logicalTop = (canvasHeight - height) / 2;
   const targetX = logicalLeft + offsetX * scale;
   const targetY = logicalTop + offsetY * scale;
   context.clearRect(0, 0, canvasWidth, canvasHeight);
@@ -158,7 +160,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace" }) {
   const source = asset.previewUrl || asset.path;
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
@@ -651,7 +653,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
-        <div className="fx-atlas-stage">
+        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <img src={image.src} alt={asset.name || "صورة Atlas"} />}
         </div>
       </div>

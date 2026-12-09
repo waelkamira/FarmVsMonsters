@@ -19,6 +19,8 @@ import {
 } from "../game/studio/atlasPreview.mjs";
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
 test("atlas monster preview chooses the first idle animation frame and falls back to the first atlas frame", () => {
@@ -305,4 +307,22 @@ test("selected Atlas characters use the real animation preview and preserve orig
   assert.match(fxFrame, /sourceSize: \{ w: logicalWidth, h: logicalHeight \}/);
   assert.match(fxKit, /const sourceSize = atlasFrame\?\.sourceSize \|\| \{\}/);
   assert.match(fxKit, /cfg\.width = logicalWidth; cfg\.height = logicalHeight/);
+});
+
+
+test("Import Atlas preview fits tall and wide logical frames with safe margins and vertical centering", () => {
+  assert.match(atlasEditor, /fitScale = Math\.min\(\(canvasWidth \* 0\.88\) \/ logicalWidth, \(canvasHeight \* 0\.88\) \/ logicalHeight\)/);
+  assert.match(atlasEditor, /const logicalTop = \(canvasHeight - height\) \/ 2/);
+  assert.match(atlasEditor, /const logicalLeft = \(canvasWidth - width\) \/ 2/);
+  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, canvas\.width, canvas\.height, previewZoom, flipX\)/);
+});
+
+
+test("Import Atlas preview sizing is scoped to the import workflow, not the FX workspace", () => {
+  assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
+  assert.match(atlasEditor, /fitScale = Math\.min\(\(canvasWidth \* 0\.88\) \/ logicalWidth, \(canvasHeight \* 0\.88\) \/ logicalHeight\)/);
+  assert.match(atlasEditor, /const logicalTop = \(canvasHeight - height\) \/ 2/);
+  assert.match(atlasImportPanel, /previewMode="import"/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-stage\{height:clamp\(420px,70vh,760px\)/);
 });
