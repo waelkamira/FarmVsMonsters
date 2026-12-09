@@ -51,17 +51,16 @@ test("rejects invalid JSON instead of attempting format inference", () => {
   assert.throws(() => parseAtlasImport({ imageDimensions: dimensions, metadata: JSON.parse("{") }), SyntaxError);
 });
 
-test("rejects declared atlas dimensions that differ from the actual image", () => {
-  assert.throws(
-    () => parseAtlasImport({
-      imageDimensions: dimensions,
-      metadata: {
-        frames: { idle: { frame: { x: 0, y: 0, w: 8, h: 8 } } },
-        meta: { app: "Phaser", image: "atlas.png", size: { w: 32, h: 16 } }
-      }
-    }),
-    /metadata dimensions 32×16 do not match the image dimensions 64×32/
-  );
+test("accepts Phaser Atlas metadata with any declared canvas size when frame rectangles fit the actual image", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: dimensions,
+    metadata: {
+      frames: { idle: { frame: { x: 0, y: 0, w: 8, h: 8 } } },
+      meta: { app: "Phaser", image: "atlas.png", size: { w: 3200, h: 1600 } }
+    }
+  });
+  assert.equal(parsed.frames.length, 1);
+  assert.deepEqual([parsed.frames[0].x, parsed.frames[0].y, parsed.frames[0].width, parsed.frames[0].height], [0, 0, 8, 8]);
 });
 
 test("rejects frames extending beyond image boundaries", () => {
