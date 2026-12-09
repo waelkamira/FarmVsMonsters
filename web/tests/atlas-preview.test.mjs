@@ -286,6 +286,15 @@ const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx
 const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
 
+test("Import Atlas preview restores rotated TexturePacker frames and mirrors the rendered character", () => {
+  assert.match(atlasEditor, /const rotated = frame\.rotated === true/);
+  assert.match(atlasEditor, /context\.rotate\(-Math\.PI \/ 2\)/);
+  assert.match(atlasEditor, /sourceWidth = rotated \? frameHeight : frameWidth/);
+  assert.match(atlasEditor, /offsetX \+ sourceWidth > logicalWidth/);
+  assert.match(atlasEditor, /context\.translate\(canvasWidth, 0\)/);
+  assert.match(atlasEditor, /context\.scale\(-1, 1\)/);
+});
+
 test("selected Atlas characters use the real animation preview and preserve original packed frame coordinates in FX Studio", () => {
   assert.match(fxWorkspace, /import AtlasAnimationPreview from "\.\/AtlasAnimationPreview\.jsx"/);
   assert.match(fxWorkspace, /selected\.atlasFormat && Array\.isArray\(selected\.atlasFrames\) && selected\.atlasFrames\.length > 0 && <AtlasAnimationPreview/);
