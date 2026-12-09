@@ -14,7 +14,8 @@ import {
   normalizeStudioAtlasPreviewScale,
   rebuildStudioAtlasAnimations,
   setStudioAtlasAnimationBoundary,
-  snapStudioAtlasTimelinePosition
+  snapStudioAtlasTimelinePosition,
+  splitStudioAtlasAnimationRange
 } from "../game/studio/atlasPreview.mjs";
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
@@ -170,28 +171,51 @@ test("atlas preview scale is bounded to 50–200 percent", () => {
   assert.throws(() => normalizeStudioAtlasPreviewScale(Number.NaN), /finite/);
 });
 
-test("atlas editor exposes thumbnail positions, draggable boundaries, keyboard actions, and appearance controls", () => {
-  assert.match(atlasEditor, /fx-atlas-timeline-position/);
+test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyboard actions, and visual-only zoom", () => {
+  assert.match(atlasEditor, /fx-atlas-single-timeline/);
+  assert.match(atlasEditor, /onPointerDown=\{beginTimelineScrub\}/);
   assert.match(atlasEditor, /onPointerDown=\{\(event\) => beginBoundaryDrag/);
-  assert.match(atlasEditor, /ابدأ هنا/);
-  assert.match(atlasEditor, /انتهِ هنا/);
+  assert.match(atlasEditor, /قطع عند الإطار المحدد/);
+  assert.doesNotMatch(atlasEditor, /ابدأ هنا|انتهِ هنا/);
   assert.match(atlasEditor, /hitFrame هنا/);
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
   assert.match(atlasEditor, /event\.key === "\["/);
-  assert.match(atlasEditor, /target\.closest\("button,a"\)/);
   assert.match(atlasEditor, /إعدادات متقدمة · FPS والتكرار/);
-  assert.match(atlasEditor, /min="50" max="200"/);
+  assert.match(atlasEditor, /تكبير المعاينة فقط/);
+  assert.match(atlasEditor, /previewZoom/);
   assert.match(atlasEditor, /set-facing-direction/);
-  assert.match(atlasEditor, /set-authoring-profile/);
+  assert.doesNotMatch(atlasEditor, /set-authoring-profile/);
 });
 
-test("atlas animation lanes show only their own thumbnails and selecting one switches to its animation", () => {
+test("atlas timeline is placed immediately before the clip settings and derives colored ranges from clip boundaries", () => {
+  const timelineIndex = atlasEditor.indexOf('className="fx-atlas-timeline-editor"');
+  const animationIndex = atlasEditor.indexOf('className="fx-atlas-animation-editor"');
+  assert.ok(timelineIndex > 0 && animationIndex > timelineIndex);
   assert.match(atlasEditor, /names\.map\(\(name, index\) =>/);
-  assert.match(atlasEditor, /position < range\.start \|\| position > range\.end/);
-  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position, name\)\}/);
+  assert.match(atlasEditor, /Object\.entries\(ranges\)\.find/);
+  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position, owner\)\}/);
   assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
-  assert.doesNotMatch(atlasEditor, />صورة Atlas الأصلية</);
-  assert.match(atlasEditor, /canvas\.width = 144;\s+canvas\.height = 96;/);
+});
+
+test("splitting a clip creates a new named state whose first frame is the playhead", () => {
+  const animations = {
+    walk: { frames: [{ frame: "0" }, { frame: "1" }, { frame: "2" }, { frame: "3" }], fps: 12, loop: true }
+  };
+  const ranges = { walk: { start: 0, end: 3 } };
+  const split = splitStudioAtlasAnimationRange(ranges, animations, "walk", "attack", 2, 4);
+  assert.deepEqual(split.ranges, {
+    walk: { start: 0, end: 1 },
+    attack: { start: 2, end: 3 }
+  });
+  assert.deepEqual(split.animations.attack, animations.walk);
+  assert.throws(() => splitStudioAtlasAnimationRange(ranges, animations, "walk", "attack", 0, 4), /playhead/);
+  assert.throws(() => splitStudioAtlasAnimationRange(ranges, animations, "walk", "walk", 2, 4), /unused/);
+});
+
+test("dragging a range boundary cannot cross the opposite boundary", () => {
+  const ranges = { walk: { start: 2, end: 5 } };
+  assert.deepEqual(setStudioAtlasAnimationBoundary(ranges, "walk", "start", 9, 10).walk, { start: 5, end: 5 });
+  assert.deepEqual(setStudioAtlasAnimationBoundary(ranges, "walk", "end", 0, 10).walk, { start: 2, end: 2 });
 });
 
 test("atlas editor reports empty clips, hit positions outside attack, and large animation transitions", () => {
