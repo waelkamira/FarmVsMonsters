@@ -1060,3 +1060,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The only failure was the existing "requires frame metadata for spritesheets" assertion expecting the old message `has no frameConfig`. The new preflight correctly rejects missing frame dimensions with the more precise message `frameWidth and frameHeight must be positive numbers`.
 - Updated the assertion to match the current validation contract. No production behavior was changed in this repair.
 - Test update committed as `d535c4ebd23858c4a35df0e13e78a55d2a43de93`. Fresh CI validation is pending; no passing result is claimed yet.
+
+
+## 2026-12-09 — Cross-group Phaser cache-key consistency
+
+- Corrected asset identity to follow Phaser cache namespaces: image, SVG, and spritesheet entries share the texture-key namespace, while audio uses its separate cache.
+- Added a stable resource signature (type, URL, and spritesheet frame configuration) to shared resource records.
+- A later group now fails before queueing when it reuses a game-wide key with an incompatible definition, rather than silently treating a different URL/type as an already-loaded resource.
+- Added a two-scene regression test proving the conflicting group is rejected without starting its loader and without releasing the first scene's still-referenced texture.
+- Validation is pending GitHub Actions for this commit. No local Node/npm run or Chrome rendering test was available in this automation session.

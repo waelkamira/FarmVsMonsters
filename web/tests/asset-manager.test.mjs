@@ -359,3 +359,40 @@ test("does not roll back an externally loaded asset when destroyed while waiting
   assert.equal(scene.textures.exists("legacy-preloaded"), true);
   assert.equal(manager.getStats().referencedAssets, 0);
 });
+
+
+test("rejects conflicting texture definitions across groups sharing one Phaser Game", async () => {
+  const game = {};
+  const textures = {
+    keys: new Set(),
+    exists(key) { return this.keys.has(key); },
+    remove(key) { this.keys.delete(key); }
+  };
+  const firstScene = createScene(game, textures);
+  const secondScene = createScene(game, textures);
+  const firstManager = new PhaserAssetManager(firstScene, {
+    manifest: {
+      groups: { plants: [{ key: "shared-leaf", url: "/assets/plants/leaf.png", type: "image" }] }
+    }
+  });
+  const secondManager = new PhaserAssetManager(secondScene, {
+    manifest: {
+      groups: { decorations: [{ key: "shared-leaf", url: "/assets/ui/leaf.svg", type: "svg" }] }
+    }
+  });
+
+  await firstManager.loadGroup("plants");
+  await assert.rejects(
+    secondManager.loadGroup("decorations"),
+    /Conflicting asset definition.*different type, URL, or frame configuration/
+  );
+
+  assert.equal(firstScene.load.startCount, 1);
+  assert.equal(secondScene.load.startCount, 0);
+  assert.equal(textures.exists("shared-leaf"), true);
+  assert.deepEqual(secondManager.getStats().activeGroups, []);
+  assert.equal(secondManager.getStats().referencedAssets, 0);
+
+  firstManager.destroy();
+  secondManager.destroy();
+});

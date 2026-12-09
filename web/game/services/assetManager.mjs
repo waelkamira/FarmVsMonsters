@@ -1,7 +1,17 @@
 const sharedResourcesByGame = new WeakMap();
 
 function resourceIdFor(entry) {
+  // Phaser image, SVG, and spritesheet assets all occupy the same texture
+  // cache namespace. Only audio has an independent cache namespace.
   return (entry.type === "audio" ? "audio:" : "texture:") + entry.key;
+}
+
+function resourceSignature(entry) {
+  return JSON.stringify({
+    type: entry.type || "image",
+    url: entry.url,
+    frameConfig: entry.type === "spritesheet" ? entry.frameConfig : null
+  });
 }
 
 function validateAssetGroup(groupName, entries) {
@@ -222,6 +232,18 @@ export class PhaserAssetManager {
     return this.enqueueLoad(async () => {
       if (this.destroyed) throw new Error("Asset manager has been destroyed");
       const entries = validateAssetGroup(groupName, this.getGroup(groupName));
+      // Cache keys are global to a Phaser Game, not to an asset group. Refuse
+      // a second, incompatible definition rather than silently reusing the
+      // first group's texture/audio under the wrong URL or loader type.
+      for (const entry of entries) {
+        const shared = this.sharedResources.get(resourceIdFor(entry));
+        if (shared && shared.signature !== resourceSignature(entry)) {
+          throw new Error(
+            `Conflicting asset definition for key "${entry.key}" in group "${groupName}": ` +
+            "the key is already registered with a different type, URL, or frame configuration"
+          );
+        }
+      }
       const alreadyLoaded = this.groups.get(groupName);
       if (alreadyLoaded) {
         alreadyLoaded.references += 1;
@@ -275,6 +297,7 @@ export class PhaserAssetManager {
           resource = {
             key: entry.key,
             type: entry.type || "image",
+            signature: resourceSignature(entry),
             references: 0,
             owned: loadedByManager.some((item) => item.key === entry.key && (item.type || "image") === (entry.type || "image"))
           };
