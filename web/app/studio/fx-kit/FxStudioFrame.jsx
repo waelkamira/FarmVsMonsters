@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createSaveQueue, createSerialExecutor } from "./saveQueue.mjs";
+import { getStudioAtlasPreviewFrame } from "../../../game/studio/atlasPreview.mjs";
 
 async function patchAsset(body, options = {}) {
   const response = await fetch("/api/studio/assets", {
@@ -114,6 +115,8 @@ export default function FxStudioFrame({ assetId = "" }) {
             : 1;
         const frames = {};
         const frameOptions = [];
+        const preferredAtlasFrame = usesAtlasFrames ? getStudioAtlasPreviewFrame(asset) : null;
+        const initialAtlasFrameIndex = usesAtlasFrames ? Math.max(0, atlasFrames.indexOf(preferredAtlasFrame)) : 0;
         let width = gridWidth;
         let height = gridHeight;
         for (let index = 0; index < totalFrames; index += 1) {
@@ -163,7 +166,7 @@ export default function FxStudioFrame({ assetId = "" }) {
           }
         }
         if (usesAtlasFrames) {
-          const firstFrame = atlasFrames[0];
+          const firstFrame = atlasFrames[initialAtlasFrameIndex] || atlasFrames[0];
           const firstSource = firstFrame.sourceSize || {};
           width = Number(firstFrame.logicalWidth ?? firstSource.w ?? firstSource.width) || Number(firstFrame.width);
           height = Number(firstFrame.logicalHeight ?? firstSource.h ?? firstSource.height) || Number(firstFrame.height);
@@ -205,7 +208,7 @@ export default function FxStudioFrame({ assetId = "" }) {
           projectileBitmap.close?.();
         }
         const atlasDataUrl = atlasCanvas.toDataURL("image/png");
-        const firstFrame = frameOptions[0].id;
+        const firstFrame = frameOptions[initialAtlasFrameIndex]?.id || frameOptions[0].id;
         const anchor = attachment?.anchor || { x: 0.75, y: 0.4 };
         const units = {
           [asset.id]: {
