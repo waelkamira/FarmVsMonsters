@@ -349,3 +349,10 @@ test("Atlas preview and all extracted frames expose independent zoom sliders", (
   assert.match(atlasCss, /--atlas-frame-zoom/);
   assert.match(atlasEditor, /سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير\./);
 });
+
+
+test("Atlas playback publishes frame state only when the animation position changes", () => {
+  assert.match(atlasEditor, /if \(position !== framePositionRef\.current\)\s*\{\s*framePositionRef\.current = position;\s*setFramePosition\(position\);\s*\}/);
+  assert.match(atlasEditor, /const fps = Number\(selectedClip\?\.fps \?\? asset\.atlasFrameConfig\?\.fps\) \|\| 10/);
+  assert.doesNotMatch(atlasEditor, /setFramePosition\(position\);\s*request = requestAnimationFrame\(advance\);/);
+});

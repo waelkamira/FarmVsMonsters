@@ -330,24 +330,29 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     let previous = performance.now();
     let elapsed = 0;
     let position = Math.max(selectedRange.start, Math.min(selectedRange.end, framePositionRef.current));
+    const fps = Number(selectedClip?.fps ?? asset.atlasFrameConfig?.fps) || 10;
     const advance = (now) => {
       elapsed += now - previous;
       previous = now;
       let guard = 0;
       while (guard++ < selectedLength + 1) {
         const row = timeline[position];
-        const duration = Number(row?.durationMs) ||
-          1000 / (Number(selectedClip?.fps ?? asset.atlasFrameConfig?.fps) || 10);
+        const duration = Number(row?.durationMs) || 1000 / fps;
         if (elapsed < duration / speed) break;
         elapsed -= duration / speed;
         position = moveStudioAtlasTimelinePosition(position, 1, selectedRange.start, selectedRange.end);
       }
-      setFramePosition(position);
+      // Publish only actual frame changes. Keep the ref in sync immediately so
+      // queued animation frames cannot enqueue redundant state updates.
+      if (position !== framePositionRef.current) {
+        framePositionRef.current = position;
+        setFramePosition(position);
+      }
       request = requestAnimationFrame(advance);
     };
     request = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(request);
-  }, [playing, selectedLength, selectedRange.start, selectedRange.end, timeline, selectedClip, speed, asset.atlasFrameConfig?.fps]);
+  }, [playing, selectedLength, selectedRange.start, selectedRange.end, timeline, selectedClip?.fps, asset.atlasFrameConfig?.fps, speed]);
 
   function choosePosition(position, preferredName = "") {
     setPlaying(false);
