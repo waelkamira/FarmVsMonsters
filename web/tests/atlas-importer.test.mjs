@@ -328,3 +328,21 @@ test("custom trimmed Atlas honors explicit per-state loop overrides", () => {
   assert.equal(parsed.animations.walk.loop, false);
   assert.equal(parsed.animations.attack.loop, true);
 });
+
+
+test("custom trimmed Atlas still rejects crop rectangles outside the actual image regardless of declared canvas size", () => {
+  assert.throws(
+    () => parseAtlasImport({
+      imageDimensions: { width: 8, height: 8 },
+      metadata: trimmedAtlas({
+        atlas_width: 8000,
+        atlas_height: 8000,
+        frames: [{ x: 7, y: 1, w: 4, h: 4, ox: 0, oy: 1 }],
+        states: { idle: { count: 1, sequence: [0] } }
+      })
+    }),
+    (error) => error.code === "INVALID_FRAME_BOUNDARIES" &&
+      /outside the actual image boundaries/.test(error.message) &&
+      error.outOfBoundsFrames?.length === 1
+  );
+});
