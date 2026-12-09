@@ -51,6 +51,29 @@ test("rejects invalid JSON instead of attempting format inference", () => {
   assert.throws(() => parseAtlasImport({ imageDimensions: dimensions, metadata: JSON.parse("{") }), SyntaxError);
 });
 
+test("scales packed Phaser and TexturePacker frame geometry when a resized image clips authored coordinates", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 64, height: 32 },
+    metadata: {
+      frames: {
+        hero: {
+          frame: { x: 120, y: 20, w: 16, h: 20 },
+          sourceSize: { w: 16, h: 20 },
+          spriteSourceSize: { x: 2, y: 2, w: 16, h: 20 },
+          trimmed: true
+        }
+      },
+      meta: { app: "Phaser", image: "hero.png", size: { w: 128, h: 64 } }
+    }
+  });
+  assert.deepEqual(
+    [parsed.frames[0].x, parsed.frames[0].y, parsed.frames[0].width, parsed.frames[0].height],
+    [60, 10, 8, 10]
+  );
+  assert.deepEqual(parsed.frames[0].sourceSize, { w: 8, h: 10 });
+  assert.deepEqual(parsed.frames[0].spriteSourceSize, { x: 1, y: 1, w: 8, h: 10 });
+});
+
 test("accepts Phaser Atlas metadata with any declared canvas size when frame rectangles fit the actual image", () => {
   const parsed = parseAtlasImport({
     imageDimensions: dimensions,
