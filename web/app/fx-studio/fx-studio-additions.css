@@ -197,3 +197,13 @@
 .fx-atlas-stage--import{height:clamp(420px,70vh,760px);min-height:420px}
 .fx-atlas-stage--import canvas{object-fit:contain;object-position:center}
 @media(max-width:700px){.fx-atlas-stage--import{height:clamp(340px,58vh,560px);min-height:340px}}
+
+
+/* Independent zoom controls for the live Atlas preview and the complete extracted-frame strip. */
+.fx-atlas-all-frames-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:12px}
+.fx-atlas-all-frames-heading>label{display:grid;grid-template-columns:auto minmax(160px,280px);align-items:center;gap:10px;min-width:min(100%,360px);font-size:.9rem}
+.fx-atlas-all-frames-heading input[type="range"]{width:100%;min-width:0}
+.fx-atlas-frame{flex-basis:calc(112px * var(--atlas-frame-zoom,1));width:calc(112px * var(--atlas-frame-zoom,1));max-width:none;min-height:calc(136px * var(--atlas-frame-zoom,1));overflow:visible}
+.fx-atlas-frame canvas{width:auto;height:auto;max-width:none;max-height:none;object-fit:contain}
+.fx-atlas-frame-list{overflow-x:auto;overflow-y:hidden;align-items:stretch}
+@media(max-width:650px){.fx-atlas-all-frames-heading{align-items:stretch}.fx-atlas-all-frames-heading>label{grid-template-columns:1fr;min-width:100%}}
