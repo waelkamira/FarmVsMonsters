@@ -17,7 +17,6 @@ import {
   snapStudioAtlasTimelinePosition
 } from "../game/studio/atlasPreview.mjs";
 
-const editor = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
