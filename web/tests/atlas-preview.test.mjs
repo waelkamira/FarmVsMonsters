@@ -306,3 +306,11 @@ test("selected Atlas characters use the real animation preview and preserve orig
   assert.match(fxKit, /const sourceSize = atlasFrame\?\.sourceSize \|\| \{\}/);
   assert.match(fxKit, /cfg\.width = logicalWidth; cfg\.height = logicalHeight/);
 });
+
+
+test("Import Atlas preview fits tall and wide logical frames with safe margins and vertical centering", () => {
+  assert.match(atlasEditor, /fitScale = Math\.min\(\(canvasWidth \* 0\.88\) \/ logicalWidth, \(canvasHeight \* 0\.88\) \/ logicalHeight\)/);
+  assert.match(atlasEditor, /const logicalTop = \(canvasHeight - height\) \/ 2/);
+  assert.match(atlasEditor, /const logicalLeft = \(canvasWidth - width\) \/ 2/);
+  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, canvas\.width, canvas\.height, previewZoom, flipX\)/);
+});
