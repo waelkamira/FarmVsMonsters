@@ -177,7 +177,7 @@ function detectAtlas(document) {
 
 const CUSTOM_ROOT_FIELDS = new Set(["file", "fps", "frame_width", "frame_height", "atlas_width", "atlas_height", "frames", "states", "combat"]);
 const CUSTOM_FRAME_FIELDS = new Set(["x", "y", "w", "h", "ox", "oy"]);
-const CUSTOM_STATE_FIELDS = new Set(["count", "sequence"]);
+const CUSTOM_STATE_FIELDS = new Set(["count", "sequence", "loop"]);
 
 function unknownFieldWarnings(metadata) {
   const fields = [];
