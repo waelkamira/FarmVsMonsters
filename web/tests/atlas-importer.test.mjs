@@ -51,17 +51,39 @@ test("rejects invalid JSON instead of attempting format inference", () => {
   assert.throws(() => parseAtlasImport({ imageDimensions: dimensions, metadata: JSON.parse("{") }), SyntaxError);
 });
 
-test("rejects declared atlas dimensions that differ from the actual image", () => {
-  assert.throws(
-    () => parseAtlasImport({
-      imageDimensions: dimensions,
-      metadata: {
-        frames: { idle: { frame: { x: 0, y: 0, w: 8, h: 8 } } },
-        meta: { app: "Phaser", image: "atlas.png", size: { w: 32, h: 16 } }
-      }
-    }),
-    /metadata dimensions 32×16 do not match the image dimensions 64×32/
+test("scales packed Phaser and TexturePacker frame geometry when a resized image clips authored coordinates", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 64, height: 32 },
+    metadata: {
+      frames: {
+        hero: {
+          frame: { x: 112, y: 20, w: 16, h: 20 },
+          sourceSize: { w: 16, h: 20 },
+          spriteSourceSize: { x: 2, y: 2, w: 16, h: 20 },
+          trimmed: true
+        }
+      },
+      meta: { app: "Phaser", image: "hero.png", size: { w: 128, h: 64 } }
+    }
+  });
+  assert.deepEqual(
+    [parsed.frames[0].x, parsed.frames[0].y, parsed.frames[0].width, parsed.frames[0].height],
+    [56, 10, 8, 10]
   );
+  assert.deepEqual(parsed.frames[0].sourceSize, { w: 8, h: 10 });
+  assert.deepEqual(parsed.frames[0].spriteSourceSize, { x: 1, y: 1, w: 8, h: 10 });
+});
+
+test("accepts Phaser Atlas metadata with any declared canvas size when frame rectangles fit the actual image", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: dimensions,
+    metadata: {
+      frames: { idle: { frame: { x: 0, y: 0, w: 8, h: 8 } } },
+      meta: { app: "Phaser", image: "atlas.png", size: { w: 3200, h: 1600 } }
+    }
+  });
+  assert.equal(parsed.frames.length, 1);
+  assert.deepEqual([parsed.frames[0].x, parsed.frames[0].y, parsed.frames[0].width, parsed.frames[0].height], [0, 0, 8, 8]);
 });
 
 test("rejects frames extending beyond image boundaries", () => {
@@ -186,30 +208,22 @@ test("imports custom trimmed Atlas records and preserves logical size, offsets, 
   assert.equal(Object.hasOwn(parsed.animations.walk, "frameDurationsMs"), false);
 });
 
-test("custom trimmed Atlas rejects declared and actual dimension mismatch with offending frame coordinates", () => {
-  assert.throws(
-    () => parseAtlasImport({
-      imageDimensions: { width: 8, height: 8 },
-      metadata: trimmedAtlas({
-        atlas_width: 10,
-        atlas_height: 10,
-        frames: [
-          { x: 0, y: 0, w: 6, h: 8, ox: 2, oy: 1 },
-          { x: 7, y: 1, w: 4, h: 4, ox: 0, oy: 1 }
-        ]
-      })
-    }),
-    (error) => error.code === "DIMENSION_MISMATCH" &&
-      /declared 10×10, actual image 8×8/.test(error.message) &&
-      /1 frame\(s\) are outside/.test(error.message) &&
-      /#1 \(x=7, y=1, w=4, h=4\)/.test(error.message) &&
-      /Regenerate the Atlas/.test(error.message) &&
-      error.format === "custom-trimmed-atlas-json" &&
-      error.frameCount === 2 &&
-      error.stateCount === 2 &&
-      error.states[0].name === "walk" &&
-      error.states[0].sequenceLength === 3
-  );
+test("custom trimmed Atlas accepts arbitrary canvas dimensions when every crop fits the actual image", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 12, height: 6 },
+    metadata: trimmedAtlas()
+  });
+  assert.equal(parsed.format, "custom-trimmed-atlas-json");
+  assert.deepEqual(parsed.dimensions, { width: 12, height: 6 });
+  assert.equal(parsed.frameConfig.atlasWidth, 12);
+  assert.equal(parsed.frameConfig.atlasHeight, 6);
+  assert.equal(parsed.frameConfig.frameWidth, 6);
+  assert.equal(parsed.frameConfig.frameHeight, 5);
+  assert.ok(parsed.warnings.some((warning) => /Declared Atlas canvas 24×12 differs from the selected image 12×6/.test(warning)));
+  assert.deepEqual(parsed.frames.map(({ x, y, width, height, offsetX, offsetY }) =>
+    [x, y, width, height, offsetX, offsetY]), [
+    [0, 0, 3, 4, 1, 0], [3, 0, 5, 5, 0, 0]
+  ]);
 });
 
 test("custom trimmed Atlas rejects malformed structure, logical clipping, and invalid animation indices distinctly", () => {
@@ -339,4 +353,22 @@ test("custom trimmed Atlas honors explicit per-state loop overrides", () => {
   });
   assert.equal(parsed.animations.walk.loop, false);
   assert.equal(parsed.animations.attack.loop, true);
+});
+
+
+test("custom trimmed Atlas still rejects crop rectangles outside the actual image regardless of declared canvas size", () => {
+  assert.throws(
+    () => parseAtlasImport({
+      imageDimensions: { width: 8, height: 8 },
+      metadata: trimmedAtlas({
+        atlas_width: 8,
+        atlas_height: 8,
+        frames: [{ x: 7, y: 1, w: 4, h: 4, ox: 0, oy: 1 }],
+        states: { idle: { count: 1, sequence: [0] } }
+      })
+    }),
+    (error) => error.code === "INVALID_FRAME_BOUNDARIES" &&
+      /outside the actual image boundaries/.test(error.message) &&
+      error.outOfBoundsFrames?.length === 1
+  );
 });

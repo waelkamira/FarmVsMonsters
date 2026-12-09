@@ -133,19 +133,6 @@ function collectAnimations(sources, frames, frameTags = [], defaultFps = 10) {
   return animations;
 }
 
-function validateDeclaredSize(document, dimensions) {
-  const declared = document?.meta?.size || document?.meta?.textures?.[0]?.size || document?.size;
-  if (!isRecord(declared)) return;
-  const width = Number(declared.w ?? declared.width);
-  const height = Number(declared.h ?? declared.height);
-  if (!Number.isFinite(width) || !Number.isFinite(height)) return;
-  if (width !== dimensions.width || height !== dimensions.height) {
-    throw atlasError("DIMENSION_MISMATCH", "Atlas metadata dimensions " + width + "×" + height +
-      " do not match the image dimensions " + dimensions.width + "×" + dimensions.height + ".",
-    { declaredDimensions: { width, height }, actualDimensions: dimensions, outOfBoundsFrames: [] });
-  }
-}
-
 function detectAtlas(document) {
   if (!isRecord(document)) throw atlasError("INVALID_STRUCTURE", "Atlas metadata must be a JSON object.");
   const trimmedKeys = ["file", "fps", "frame_width", "frame_height", "atlas_width", "atlas_height", "states"];
@@ -400,6 +387,17 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     throw atlasError("INVALID_STRUCTURE", "Custom trimmed Atlas states must be a non-empty object.");
   }
 
+  const declaredDimensionsDiffer = atlasWidth !== dimensions.width || atlasHeight !== dimensions.height;
+  const requiresProportionalScaling = declaredDimensionsDiffer && metadata.frames.some((frame) =>
+    isRecord(frame) && (frame.x + frame.w > dimensions.width || frame.y + frame.h > dimensions.height)
+  );
+  const scaleX = requiresProportionalScaling ? dimensions.width / atlasWidth : 1;
+  const scaleY = requiresProportionalScaling ? dimensions.height / atlasHeight : 1;
+  const scaledLogicalWidth = Math.max(1, Math.round(logicalWidth * scaleX));
+  const scaledLogicalHeight = Math.max(1, Math.round(logicalHeight * scaleY));
+  const scaleCoordinate = (value, scale) => Math.round(value * scale);
+  const scaleExtent = (origin, extent, scale) =>
+    Math.max(1, scaleCoordinate(origin + extent, scale) - scaleCoordinate(origin, scale));
   const outside = [];
   const invalidLogical = [];
   const frames = metadata.frames.map((frame, index) => {
@@ -408,12 +406,17 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
         !["ox", "oy"].every((key) => typeof frame[key] === "number" && Number.isFinite(frame[key]))) {
       throw atlasError("INVALID_STRUCTURE", "Frame " + index + " must define integer x/y/w/h and finite numeric ox/oy.");
     }
-    const { x, y, w: width, h: height, ox: offsetX, oy: offsetY } = frame;
+    const x = scaleCoordinate(frame.x, scaleX);
+    const y = scaleCoordinate(frame.y, scaleY);
+    const width = scaleExtent(frame.x, frame.w, scaleX);
+    const height = scaleExtent(frame.y, frame.h, scaleY);
+    const offsetX = Math.floor(frame.ox * scaleX);
+    const offsetY = Math.floor(frame.oy * scaleY);
     if (x < 0 || y < 0 || width < 1 || height < 1) {
       throw atlasError("INVALID_FRAME_BOUNDARIES", "Frame " + index + " has invalid atlas coordinates x=" + x + ", y=" + y + ", w=" + width + ", h=" + height + ".");
     }
-    if (offsetX < 0 || offsetY < 0 || offsetX + width > logicalWidth || offsetY + height > logicalHeight) {
-      invalidLogical.push({ index, x: offsetX, y: offsetY, width, height, logicalWidth, logicalHeight });
+    if (offsetX < 0 || offsetY < 0 || offsetX + width > scaledLogicalWidth || offsetY + height > scaledLogicalHeight) {
+      invalidLogical.push({ index, x: offsetX, y: offsetY, width, height, logicalWidth: scaledLogicalWidth, logicalHeight: scaledLogicalHeight });
     }
     if (x + width > dimensions.width || y + height > dimensions.height) {
       outside.push({ index, x, y, width, height });
@@ -427,43 +430,14 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
       height,
       offsetX,
       offsetY,
-      logicalWidth,
-      logicalHeight,
-      sourceSize: { w: logicalWidth, h: logicalHeight },
+      logicalWidth: scaledLogicalWidth,
+      logicalHeight: scaledLogicalHeight,
+      sourceSize: { w: scaledLogicalWidth, h: scaledLogicalHeight },
       spriteSourceSize: { x: offsetX, y: offsetY, w: width, h: height },
       trimmed: true
     };
   });
 
-  const dimensionsMatch = metadata.atlas_width === dimensions.width && metadata.atlas_height === dimensions.height;
-  if (!dimensionsMatch) {
-    const limit = 12;
-    const stateSummaries = Object.entries(metadata.states).map(([name, state]) => ({
-      name,
-      sequenceLength: Array.isArray(state?.sequence) ? state.sequence.length : 0
-    }));
-    const locations = outside.slice(0, limit).map((frame) =>
-      "#" + frame.index + " (x=" + frame.x + ", y=" + frame.y + ", w=" + frame.width + ", h=" + frame.height + ")"
-    );
-    const remaining = outside.length > limit ? " and " + (outside.length - limit) + " more" : "";
-    throw atlasError(
-      "DIMENSION_MISMATCH",
-      "Custom Atlas dimension mismatch: declared " + atlasWidth + "×" + atlasHeight +
-        ", actual image " + dimensions.width + "×" + dimensions.height +
-        ". " + outside.length + " frame(s) are outside the actual image boundaries" +
-        (locations.length ? ": " + locations.join("; ") + remaining : ".") +
-        " Regenerate the Atlas or pair it with the correct image; coordinates were not scaled.",
-      {
-        declaredDimensions: { width: atlasWidth, height: atlasHeight },
-        actualDimensions: dimensions,
-        outOfBoundsFrames: outside,
-        frameCount: frames.length,
-        stateCount: stateSummaries.length,
-        states: stateSummaries,
-        fps
-      }
-    );
-  }
   if (outside.length) {
     const limit = 12;
     const locations = outside.slice(0, limit).map((frame) =>
@@ -531,16 +505,23 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     dimensions,
     frames,
     frameConfig: {
-      frameWidth: logicalWidth,
-      frameHeight: logicalHeight,
-      atlasWidth,
-      atlasHeight,
+      frameWidth: scaledLogicalWidth,
+      frameHeight: scaledLogicalHeight,
+      atlasWidth: dimensions.width,
+      atlasHeight: dimensions.height,
       fps,
       ...(typeof metadata.file === "string" ? { file: metadata.file } : {})
     },
     animations: validatedAtlasData.atlasAnimations,
     ...(validatedAtlasData.atlasCombat ? { atlasCombat: validatedAtlasData.atlasCombat } : {}),
-    warnings: unknownFieldWarnings(metadata),
+    warnings: [
+      ...unknownFieldWarnings(metadata),
+      ...(declaredDimensionsDiffer
+        ? [requiresProportionalScaling
+          ? "Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; out-of-bounds frame geometry was proportionally scaled to the actual image."
+          : "Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; authored frame coordinates already fit and were preserved."]
+        : [])
+    ],
     sourceMetadata: {
       ...(typeof metadata.file === "string" ? { file: metadata.file } : {}),
       fps,
@@ -559,22 +540,58 @@ function normalizeAtlasFrames(source, dimensions) {
   if (!entries.length || entries.length > MAX_ATLAS_FRAMES) {
     throw new TypeError("Atlas must contain between 1 and " + MAX_ATLAS_FRAMES + " frames.");
   }
+  const declared = source.meta?.size || source.meta?.textures?.[0]?.size || source.size;
+  const declaredWidth = Number(declared?.w ?? declared?.width);
+  const declaredHeight = Number(declared?.h ?? declared?.height);
+  const hasDeclaredSize = Number.isInteger(declaredWidth) && declaredWidth > 0 &&
+    Number.isInteger(declaredHeight) && declaredHeight > 0;
+  const declaredDiffers = hasDeclaredSize &&
+    (declaredWidth !== dimensions.width || declaredHeight !== dimensions.height);
+  const requiresScaling = declaredDiffers && entries.some(([, value]) => {
+    const rect = value?.frame || value;
+    const x = Number(rect?.x), y = Number(rect?.y);
+    const width = Number(rect?.w ?? rect?.width), height = Number(rect?.h ?? rect?.height);
+    return Number.isFinite(x + width) && Number.isFinite(y + height) &&
+      (x + width > dimensions.width || y + height > dimensions.height);
+  });
+  const scaleX = requiresScaling ? dimensions.width / declaredWidth : 1;
+  const scaleY = requiresScaling ? dimensions.height / declaredHeight : 1;
+  const scaledPoint = (value, scale) => Math.round(value * scale);
+  const scaledExtent = (origin, extent, scale) =>
+    Math.max(1, scaledPoint(origin + extent, scale) - scaledPoint(origin, scale));
+  const scaleSize = (record) => {
+    if (!isRecord(record) || !requiresScaling) return record;
+    const result = { ...record };
+    if (Number.isFinite(Number(record.w))) result.w = scaledExtent(0, Number(record.w), scaleX);
+    if (Number.isFinite(Number(record.h))) result.h = scaledExtent(0, Number(record.h), scaleY);
+    if (Number.isFinite(Number(record.width))) result.width = scaledExtent(0, Number(record.width), scaleX);
+    if (Number.isFinite(Number(record.height))) result.height = scaledExtent(0, Number(record.height), scaleY);
+    if (Number.isFinite(Number(record.x))) result.x = scaledPoint(Number(record.x), scaleX);
+    if (Number.isFinite(Number(record.y))) result.y = scaledPoint(Number(record.y), scaleY);
+    return result;
+  };
   const names = new Set();
   return entries.map(([name, value], index) => {
     if (names.has(name)) throw new TypeError('Duplicate atlas frame name "' + name + '".');
     names.add(name);
     const rect = value?.frame || value;
-    const x = Number(rect?.x), y = Number(rect?.y), width = Number(rect?.w ?? rect?.width), height = Number(rect?.h ?? rect?.height);
-    if (![x, y, width, height].every(Number.isInteger) || x < 0 || y < 0 || width < 1 || height < 1) {
+    const rawX = Number(rect?.x), rawY = Number(rect?.y);
+    const rawWidth = Number(rect?.w ?? rect?.width), rawHeight = Number(rect?.h ?? rect?.height);
+    if (![rawX, rawY, rawWidth, rawHeight].every(Number.isInteger) ||
+        rawX < 0 || rawY < 0 || rawWidth < 1 || rawHeight < 1) {
       throw new TypeError('Invalid geometry for atlas frame "' + name + '".');
     }
+    const x = scaledPoint(rawX, scaleX);
+    const y = scaledPoint(rawY, scaleY);
+    const width = scaledExtent(rawX, rawWidth, scaleX);
+    const height = scaledExtent(rawY, rawHeight, scaleY);
     if (x + width > dimensions.width || y + height > dimensions.height) {
       throw atlasError("INVALID_FRAME_BOUNDARIES", 'Atlas frame "' + name + '" exceeds image bounds (' + dimensions.width + "×" + dimensions.height + ").");
     }
     return {
       name, index, x, y, width, height,
-      ...(isRecord(value?.sourceSize) ? { sourceSize: value.sourceSize } : {}),
-      ...(isRecord(value?.spriteSourceSize) ? { spriteSourceSize: value.spriteSourceSize } : {}),
+      ...(isRecord(value?.sourceSize) ? { sourceSize: scaleSize(value.sourceSize) } : {}),
+      ...(isRecord(value?.spriteSourceSize) ? { spriteSourceSize: scaleSize(value.spriteSourceSize) } : {}),
       ...(isRecord(value?.pivot) ? { pivot: value.pivot } : {}),
       ...(typeof value?.rotated === "boolean" ? { rotated: value.rotated } : {}),
       ...(typeof value?.trimmed === "boolean" ? { trimmed: value.trimmed } : {})
@@ -622,7 +639,6 @@ export function parseAtlasImport({ imageType, imageBytes, imageDimensions, metad
       throw error;
     }
   }
-  validateDeclaredSize(detected.source, dimensions);
   const frames = detected.format === "sprite-sheet-json"
     ? spriteSheetFrames(detected.source, dimensions)
     : normalizeAtlasFrames(detected.source, dimensions);
