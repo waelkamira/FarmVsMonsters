@@ -1202,11 +1202,15 @@ function __boot() {
     timelinePlayback.index = Math.max(0, getWalkFrames().findIndex((item) => item.id === frameId)); if (timelinePlayback.index < 0) timelinePlayback.index = 0;
     const frame = FRAME_OPTIONS.find((item) => item.id === frameId);
     const cfg = UNITS[curId];
-    const rect = ATLAS_JSON?.frames?.[frameId]?.frame;
+    const atlasFrame = ATLAS_JSON?.frames?.[frameId];
+    const rect = atlasFrame?.frame;
+    const sourceSize = atlasFrame?.sourceSize || {};
     if (!frame || !cfg || !rect) return;
-    cfg.frame = frameId; cfg.width = rect.w; cfg.height = rect.h;
+    const logicalWidth = Number(sourceSize.w ?? sourceSize.width) || rect.w;
+    const logicalHeight = Number(sourceSize.h ?? sourceSize.height) || rect.h;
+    cfg.frame = frameId; cfg.width = logicalWidth; cfg.height = logicalHeight;
     cfg.pivot = cfg.pivot || { x: 0.5, y: 1 };
-    cfg.muzzle = { x: Math.round(rect.w * 0.75), y: Math.round(rect.h * 0.4) };
+    cfg.muzzle = { x: Math.round(logicalWidth * 0.75), y: Math.round(logicalHeight * 0.4) };
     scene.selectUnit(curId);
     $("#frameSel").value = frameId;
     renderTimelineControls();
