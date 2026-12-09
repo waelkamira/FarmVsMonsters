@@ -314,9 +314,19 @@ test("Import Atlas preview fits tall and wide logical frames with safe margins a
   assert.match(atlasEditor, /fitScale = Math\.min\(\(canvasWidth \* 0\.88\) \/ logicalWidth, \(canvasHeight \* 0\.88\) \/ logicalHeight\)/);
   assert.match(atlasEditor, /const logicalTop = \(canvasHeight - height\) \/ 2/);
   assert.match(atlasEditor, /const logicalLeft = \(canvasWidth - width\) \/ 2/);
-  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, canvas\.width, canvas\.height, previewZoom, flipX\)/);
+  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, width, height, previewZoom, flipX\)/);
 });
 
+
+test("Import Atlas canvas follows its actual responsive stage dimensions instead of a fixed 1200×675 bitmap", () => {
+  assert.match(atlasEditor, /const stage = canvas\?\.parentElement/);
+  assert.match(atlasEditor, /stage\.getBoundingClientRect\(\)/);
+  assert.match(atlasEditor, /new ResizeObserver\(render\)/);
+  assert.match(atlasEditor, /canvas\.width = Math\.round\(width \* pixelRatio\)/);
+  assert.match(atlasEditor, /canvas\.height = Math\.round\(height \* pixelRatio\)/);
+  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, width, height, previewZoom, flipX\)/);
+  assert.doesNotMatch(atlasEditor, /canvas\.width = 1200;\s*canvas\.height = 675;/);
+});
 
 test("Import Atlas preview sizing is scoped to the import workflow, not the FX workspace", () => {
   assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
