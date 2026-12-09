@@ -53,6 +53,7 @@ export function snapshotStudioAsset(asset, versionNumber) {
     monsterProfile: copyJson(asset.monsterProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
+    flipX: Boolean(asset.flipX),
     effectAnchors: copyJson(asset.effectAnchors),
     projectileImpactAnchor: copyJson(asset.projectileImpactAnchor),
     dependencies: copyJson(asset.dependencies),
