@@ -207,7 +207,9 @@ test("splitting a clip creates a new named state whose first frame is the playhe
     walk: { start: 0, end: 1 },
     attack: { start: 2, end: 3 }
   });
-  assert.deepEqual(split.animations.attack, animations.walk);
+  assert.deepEqual(split.animations.attack.frames, animations.walk.frames);
+  assert.equal(split.animations.attack.fps, 12);
+  assert.equal(split.animations.attack.loop, false);
   assert.throws(() => splitStudioAtlasAnimationRange(ranges, animations, "walk", "attack", 0, 4), /playhead/);
   assert.throws(() => splitStudioAtlasAnimationRange(ranges, animations, "walk", "walk", 2, 4), /unused/);
 });
