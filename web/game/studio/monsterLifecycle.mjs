@@ -145,6 +145,12 @@ export function createMonsterProductionConfig(asset = {}) {
     cutoutRigProfile: asset?.cutoutRigProfile || null,
     monsterProfile: asset?.monsterProfile || null,
     combat: asset?.combat || null,
+    ...(asset?.atlasFormat ? {
+      atlasFormat: asset.atlasFormat,
+      atlasFrameConfig: asset.atlasFrameConfig || null,
+      atlasAnimations: asset.atlasAnimations || {},
+      atlasCombat: asset.atlasCombat || null
+    } : {}),
     monsterBehavior: asset?.monsterProductionProfile?.behavior || asset?.monsterBehavior || {},
     monsterStatusEffects: asset?.monsterStatusEffects || null,
     stateAnimations: asset?.stateAnimations || {},
