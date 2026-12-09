@@ -194,6 +194,6 @@
 }
 
 /* Import Atlas: provide a taller stage and keep the complete logical character centered. */
-.fx-atlas-stage{height:clamp(420px,70vh,760px);min-height:420px}
-.fx-atlas-stage canvas{object-fit:contain;object-position:center}
-@media(max-width:700px){.fx-atlas-stage{height:clamp(340px,58vh,560px);min-height:340px}}
+.fx-atlas-stage--import{height:clamp(420px,70vh,760px);min-height:420px}
+.fx-atlas-stage--import canvas{object-fit:contain;object-position:center}
+@media(max-width:700px){.fx-atlas-stage--import{height:clamp(340px,58vh,560px);min-height:340px}}
