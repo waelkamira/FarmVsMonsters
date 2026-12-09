@@ -104,10 +104,12 @@ export function splitStudioAtlasAnimationRange(ranges, animations, animationName
       position <= range.start || position > range.end || range.end >= positionCount) {
     throw new RangeError("The playhead must be after the first frame and inside the selected animation.");
   }
+  const inherited = copyValue(animations[animationName]);
+  const loopByDefault = ["idle", "walk", "run", "move"].includes(name.toLowerCase());
   return {
     animations: {
       ...animations,
-      [name]: copyValue(animations[animationName])
+      [name]: { ...inherited, loop: loopByDefault }
     },
     ranges: {
       ...ranges,
