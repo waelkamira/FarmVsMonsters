@@ -80,11 +80,39 @@ export function setStudioAtlasAnimationBoundary(ranges, animationName, field, po
     throw new RangeError("Atlas animation boundary position is invalid.");
   }
   const boundedPosition = Math.max(0, Math.min(positionCount - 1, position));
+  const current = ranges?.[animationName] || { start: 0, end: -1 };
+  const safePosition = current.end >= current.start
+    ? field === "start" ? Math.min(boundedPosition, current.end) : Math.max(boundedPosition, current.start)
+    : boundedPosition;
   return {
     ...ranges,
     [animationName]: {
-      ...(ranges?.[animationName] || { start: 0, end: -1 }),
-      [field]: boundedPosition
+      ...current,
+      [field]: safePosition
+    }
+  };
+}
+
+export function splitStudioAtlasAnimationRange(ranges, animations, animationName, newAnimationName, position, positionCount) {
+  const name = String(newAnimationName || "").trim();
+  const range = ranges?.[animationName];
+  if (!name || Object.prototype.hasOwnProperty.call(animations || {}, name)) {
+    throw new TypeError("A new, unused animation name is required.");
+  }
+  if (!Number.isInteger(position) || !Number.isInteger(positionCount) || positionCount < 1 ||
+      !range || !Number.isInteger(range.start) || !Number.isInteger(range.end) ||
+      position <= range.start || position > range.end || range.end >= positionCount) {
+    throw new RangeError("The playhead must be after the first frame and inside the selected animation.");
+  }
+  return {
+    animations: {
+      ...animations,
+      [name]: copyValue(animations[animationName])
+    },
+    ranges: {
+      ...ranges,
+      [animationName]: { ...range, end: position - 1 },
+      [name]: { start: position, end: range.end }
     }
   };
 }
