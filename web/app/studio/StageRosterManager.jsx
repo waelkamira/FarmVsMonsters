@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
-import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
+import { createStageMonsterEntry, maxWaveForStage, normalizeStageNumber, normalizeWaveNumber, removePlantOnlyFieldsFromMonsterEntries } from "../../game/studio/stageRosterInput.mjs";
 import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
@@ -107,7 +107,9 @@ export default function StageRosterManager({kind}){
  }
  function add(){
   if(!selectedId)return;
-  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{}),id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true};
+  const newEntry=isMonster
+   ?createStageMonsterEntry({key:makeKey(),id:selectedId,count:quantity,wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack})
+   :{id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true};
   if(!isMonster){
    markPending();
    updateDraft(current=>{
@@ -135,10 +137,15 @@ export default function StageRosterManager({kind}){
   if(needsRemoteVerification)throw Object.assign(new Error("Reload remote stage settings before retrying this save."),{code:STUDIO_WRITE_UNVERIFIED});
   setSaveState(storage==="github"?"syncing":"pending");
   try{
-   const data=await requestStageEncounterSave(config,sha);
+   const normalizedDraft=removePlantOnlyFieldsFromMonsterEntries(config);
+   if(normalizedDraft.changed){
+    setConfig(normalizedDraft.config);
+    if(unverifiedDraft.current)unverifiedDraft.current=normalizedDraft.config;
+   }
+   const data=await requestStageEncounterSave(normalizedDraft.config,sha);
    setConfig(data.config);setSha(data.sha||null);setSaveState(data.storage==="github"?"synced":"saved");
    unverifiedDraft.current=null;setNeedsRemoteVerification(false);
-   return true;
+   return normalizedDraft.changed;
   }catch(error){
    if(error.code===STUDIO_WRITE_UNVERIFIED){
     unverifiedDraft.current=config;setNeedsRemoteVerification(true);setSaveState("verificationRequired");
@@ -153,10 +160,11 @@ export default function StageRosterManager({kind}){
  async function save(){
   setBusy(true);setMessage("");
   try{
-   await persistConfig();
+   const removedPlantOnlyFields=await persistConfig();
+   const repairNotice=removedPlantOnlyFields?"أُزيلت حقول العرض الخاصة بالنباتات من مجموعة الوحش المحفوظة محلياً. ":"";
     if(storage==="github"){
      setSaveState("synced");
-     setMessage("تم حفظ إعدادات المرحلة ومزامنتها بنجاح إلى فرع studio/assets. النشر للإنتاج يحتاج مراجعة منفصلة.");
+     setMessage(repairNotice+"تم حفظ إعدادات المرحلة ومزامنتها بنجاح إلى فرع studio/assets. النشر للإنتاج يحتاج مراجعة منفصلة.");
      return;
     }
    const stageReferences={plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
@@ -165,7 +173,7 @@ export default function StageRosterManager({kind}){
    if(pendingAssets.length||pendingBackground){
     setSaveState("saved");
     const names=[...pendingAssets,...(pendingBackground?[pendingBackground]:[])].map(asset=>asset.name||asset.id).join("، ");
-    setMessage("حُفظت المسودة محلياً. لم تتم المزامنة بعد لأن هذه الأصول ما زالت مسودات: "+names+". جهّزها للاختبار ثم احفظ مجدداً.");
+    setMessage(repairNotice+"حُفظت المسودة محلياً. لم تتم المزامنة بعد لأن هذه الأصول ما زالت مسودات: "+names+". جهّزها للاختبار ثم احفظ مجدداً.");
     return;
    }
    setSaveState("syncing");
@@ -174,11 +182,11 @@ export default function StageRosterManager({kind}){
     const data=await response.json().catch(()=>({}));
     if(!response.ok){
      setSaveState("saved");
-     setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت مزامنتها إلى studio/assets: "+(data.error||"فشلت المزامنة. يمكنك إعادة المحاولة."));
+     setMessage(repairNotice+"حُفظت إعدادات المرحلة محلياً، لكن تعذرت مزامنتها إلى studio/assets: "+(data.error||"فشلت المزامنة. يمكنك إعادة المحاولة."));
      return;
     }
     setSaveState("synced");
-    setMessage("تم حفظ إعدادات المرحلة "+stage+" ومزامنتها بنجاح إلى studio/assets.");
+    setMessage(repairNotice+"تم حفظ إعدادات المرحلة "+stage+" ومزامنتها بنجاح إلى studio/assets.");
    }catch(error){
     setSaveState("saved");
     setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت المزامنة إلى studio/assets: "+error.message);

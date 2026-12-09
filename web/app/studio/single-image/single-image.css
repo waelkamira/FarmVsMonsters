@@ -29,8 +29,8 @@
 .single-state-controls input[type=range]{width:100%;accent-color:#9bd77f}
 .single-state-enable{display:flex!important;align-items:center;gap:9px;margin:12px 0;padding:10px 12px;border:1px solid #587a4e;border-radius:10px;background:rgba(128,180,100,.12);color:#e4f4dc!important}
 .single-state-enable input{width:18px;height:18px;accent-color:#9bd77f}
-
-
+.single-monster-size input[type=range]{width:100%;accent-color:#a6cf72}
+.single-size-range-labels{display:flex;justify-content:space-between;color:#a9bea0;font-size:11px}
 /* Unified monster production event editor */
 .monster-behavior-editor{display:grid;gap:14px}
 .monster-event-toolbar,.monster-timeline-head,.monster-step-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -130,7 +130,7 @@
 .monster-status-effect-preview-play{justify-self:center;border:1px solid rgba(160,220,150,.4);border-radius:10px;padding:9px 16px;background:rgba(110,170,95,.18);color:inherit;font-weight:700;cursor:pointer}
 .monster-status-effect-preview-play:disabled{opacity:.5;cursor:not-allowed}
 
-/* Compact selector docked inside the live preview, with exactly 30 controls. */
+/* Animation controls remain below the live preview at every viewport size. */
 .sim-stage{padding-bottom:86px}
 .sim-preview-controls{position:absolute;z-index:5;left:10px;right:10px;bottom:8px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-height:76px;overflow-y:auto;overflow-x:hidden;padding:4px;border:1px solid rgba(192,225,164,.28);border-radius:11px;background:rgba(8,20,12,.84);backdrop-filter:blur(8px)}
 .sim-preview-controls button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:21px;padding:3px 4px;border:1px solid rgba(167,203,143,.3);border-radius:6px;background:rgba(39,64,43,.78);color:#e2efd9;font-size:10px;line-height:1.15;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -141,6 +141,27 @@
 .monster-status-flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0;padding:12px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(15,23,42,.22)}
 .monster-status-flags label{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;color:var(--text-primary,#e5e7eb)}
 .monster-status-flags input{accent-color:var(--accent,#79c66b)}
+.single-editor form.single-image-form{display:flex;flex-direction:column;min-width:0}
+.single-image-form>.single-grid{order:0}
+.single-image-form>.single-upload{order:1}
+.single-image-form>.single-preview-panel{order:2}
+.single-image-form>.single-monster-size{order:3}
+.single-image-form>.single-status-settings{order:4}
+.single-image-form>details:not(.single-status-settings){order:5}
+.single-image-form>.single-save{order:6}
+.single-image-form>.single-message{order:7}
+.single-preview-panel,.single-preview-control-groups{display:grid;gap:8px;min-width:0;width:100%;max-width:100%}
+.sim-stage{width:100%;max-width:100%;padding-bottom:0}
+.sim-stage>canvas.sim-atlas-animation-canvas{position:relative;max-width:90%;max-height:185px;object-fit:contain;transform-origin:center 72%;filter:drop-shadow(0 13px 10px #0008);will-change:transform}
+.sim-preview-controls{position:relative;inset:auto;z-index:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:7px;width:100%;max-width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none}
+.sim-preview-controls button{min-width:0;height:42px;padding:8px 10px;border-radius:8px;font-size:12px;white-space:nowrap}
+.sim-preview-controls button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.single-preview-effects{min-width:0}
+.single-settings-details{display:grid;gap:12px;min-width:0;max-width:100%;padding:13px;border:1px solid #405b3b;border-radius:13px;background:linear-gradient(145deg,#1d3022,#142319)}
+.single-settings-details>summary{cursor:pointer;color:#e4efd7;font-weight:800;line-height:1.6}
+.single-settings-details[open]>summary{padding-bottom:9px;border-bottom:1px solid #405b3b}
+.single-settings-details>.single-card{margin:0}
+@media(max-width:700px){.single-image-form{gap:11px}.sim-preview-controls{grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr))}.sim-preview-controls button{font-size:11px}}
 .monster-atlas-combat-debug{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:7px;min-width:0;padding:12px;border:1px solid #91aa7f;border-radius:11px;background:#eef5e5;color:#294129}
 .monster-atlas-combat-debug>b,.monster-atlas-combat-debug small{grid-column:1/-1}
 .monster-atlas-combat-debug>span{min-width:0;overflow-wrap:anywhere;font-size:12px}

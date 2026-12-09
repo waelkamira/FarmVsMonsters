@@ -100,27 +100,36 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (!imageResponse.ok) throw new Error("تعذر تحميل صورة الأصل.");
         const blob = await imageResponse.blob();
         const bitmap = await createImageBitmap(blob);
+        const atlasFrames = Array.isArray(asset.atlasFrames) && asset.atlasFrames.length ? asset.atlasFrames : null;
         const columns = asset.spriteSheet ? Math.max(1, Number(asset.columns) || 1) : 1;
         const rows = asset.spriteSheet ? Math.max(1, Number(asset.rows) || 1) : 1;
-        const width = Math.floor(bitmap.width / columns);
-        const height = Math.floor(bitmap.height / rows);
+        const width = atlasFrames
+          ? Number(atlasFrames[0].logicalWidth || atlasFrames[0].sourceSize?.w) || atlasFrames[0].width
+          : Math.floor(bitmap.width / columns);
+        const height = atlasFrames
+          ? Number(atlasFrames[0].logicalHeight || atlasFrames[0].sourceSize?.h) || atlasFrames[0].height
+          : Math.floor(bitmap.height / rows);
         if (!width || !height) throw new Error("أبعاد شبكة الإطارات غير صالحة.");
-        const totalFrames = asset.spriteSheet
+        const totalFrames = atlasFrames ? atlasFrames.length : asset.spriteSheet
           ? Math.min(columns * rows, Math.max(1, Number(asset.frameCount) || columns * rows))
           : 1;
         const frames = {};
         const frameOptions = [];
         for (let index = 0; index < totalFrames; index += 1) {
-          const frameId = asset.id + "__frame_" + index;
-          const x = (index % columns) * width;
-          const y = Math.floor(index / columns) * height;
+          const atlasFrame = atlasFrames?.[index];
+          const frameId = atlasFrame ? atlasFrame.name : asset.id + "__frame_" + index;
+          const frameWidth = atlasFrame ? atlasFrame.width : width;
+          const frameHeight = atlasFrame ? atlasFrame.height : height;
+          const x = atlasFrame ? atlasFrame.x : (index % columns) * width;
+          const y = atlasFrame ? atlasFrame.y : Math.floor(index / columns) * height;
           frames[frameId] = {
-            frame: { x, y, w: width, h: height },
-            rotated: false, trimmed: false,
-            spriteSourceSize: { x: 0, y: 0, w: width, h: height },
-            sourceSize: { w: width, h: height }
+            frame: { x, y, w: frameWidth, h: frameHeight },
+            rotated: atlasFrame?.rotated === true, trimmed: atlasFrame?.trimmed === true,
+            ...(atlasFrame?.spriteSourceSize ? { spriteSourceSize: atlasFrame.spriteSourceSize } : { spriteSourceSize: { x: 0, y: 0, w: frameWidth, h: frameHeight } }),
+            ...(atlasFrame?.sourceSize ? { sourceSize: atlasFrame.sourceSize } : { sourceSize: { w: frameWidth, h: frameHeight } }),
+            ...(atlasFrame?.pivot ? { pivot: atlasFrame.pivot } : {})
           };
-          frameOptions.push({ id: frameId, index, label: "الإطار " + (index + 1) + " / " + totalFrames });
+          frameOptions.push({ id: frameId, index, label: atlasFrame ? atlasFrame.name + " · " + (index + 1) : "الإطار " + (index + 1) + " / " + totalFrames });
         }
         const attachment = asset.fxProfile?.profile?.projectileAttachment || null;
         let projectileBitmap = null;

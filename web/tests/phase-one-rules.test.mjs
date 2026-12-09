@@ -247,7 +247,8 @@ test("requestPlant uses only Studio-authored plant combat profiles", () => {
 test("the clean-slate battle entry does not advertise retired built-in plant content", () => {
   assert.doesNotMatch(gamePage, /Gather mushroom energy/i);
   assert.ok(scene.includes("studioMonster.flipX"));
-  assert.match(scene, /this\.load\.image\(monsterTextureKey, entry\.path\)/);
+  assert.match(scene, /queueStudioCharacterTexture\(entry, monsterTextureKey\)/);
+  assert.match(scene, /this\.load\.image\(textureKey, sourcePath\)/);
   assert.equal(scene.includes("/assets/characters/monsters/01/01.png"), false);
 });
 

@@ -1,17 +1,28 @@
 "use client";
 import {createMonsterStatusEffectProfile,MONSTER_STATUS_EFFECT_DEFINITIONS} from "../../../game/studio/monsterStatusEffects.mjs";
 const BASIC_STATES=[{id:"idle",label:"الخمول"},{id:"walk",label:"المشي"},{id:"run",label:"الركض"},{id:"jump",label:"القفز"},{id:"attack",label:"الهجوم"},{id:"hit",label:"الإصابة"},{id:"death",label:"الموت"}];
-export function MonsterStatusEffectButtons({previewMode,selectedId,selectedState,onSelectEffect,onSelectState}) {
- return <div className="monster-status-effect-list sim-preview-controls" role="group" aria-label="حالات الوحش وتأثيراته">
-  {MONSTER_STATUS_EFFECT_DEFINITIONS.map(item=><button type="button" key={item.id} className={previewMode==="effect"&&selectedId===item.id?"active":""} aria-pressed={previewMode==="effect"&&selectedId===item.id} onClick={()=>onSelectEffect(item.id)} title={item.label}><span>{item.label}</span></button>)}
-  {BASIC_STATES.map(state=><button type="button" key={state.id} className={previewMode==="state"&&selectedState===state.id?"active":""} aria-pressed={previewMode==="state"&&selectedState===state.id} onClick={()=>onSelectState(state.id)} title={state.label}><span>{state.label}</span></button>)}
+export function MonsterStatusEffectButtons({previewMode,selectedId,selectedState,animationNames=[],onSelectEffect,onSelectState}) {
+ const labels={idle:"الخمول",walk:"المشي",run:"الركض",attack:"الهجوم",hurt:"الإصابة",hit:"الإصابة",death:"الموت",spawn:"الظهور",victory:"النصر"};
+ const states=animationNames.length?animationNames.map(id=>({id,label:labels[id]||id})):BASIC_STATES;
+ return <div className="single-preview-control-groups">
+  <div className="monster-status-effect-list sim-preview-controls" role="group" aria-label="حركات الوحش">
+   {states.map(state=><button type="button" key={state.id} className={previewMode==="state"&&selectedState===state.id?"active":""} aria-pressed={previewMode==="state"&&selectedState===state.id} onClick={()=>onSelectState(state.id)} title={state.label}><span>{state.label}</span></button>)}
+  </div>
+  <details className="single-settings-details single-preview-effects">
+   <summary>معاينة التأثيرات</summary>
+   <div className="monster-status-effect-list sim-preview-controls" role="group" aria-label="تأثيرات الوحش">
+    {MONSTER_STATUS_EFFECT_DEFINITIONS.map(item=><button type="button" key={item.id} className={previewMode==="effect"&&selectedId===item.id?"active":""} aria-pressed={previewMode==="effect"&&selectedId===item.id} onClick={()=>onSelectEffect(item.id)} title={item.label}><span>{item.label}</span></button>)}
+   </div>
+  </details>
  </div>;
 }
 export default function MonsterStatusEffectsEditor({value,selectedId,onChange,onPreview,disabled=false,previewMode="state",stateControls}) {
  const profile=createMonsterStatusEffectProfile(value),selected=MONSTER_STATUS_EFFECT_DEFINITIONS.find(item=>item.id===selectedId)||MONSTER_STATUS_EFFECT_DEFINITIONS[0],config=profile.effects[selected.id],visual=config.visual;
  const update=(field,next)=>{const item={...config,[field]:next};onChange(createMonsterStatusEffectProfile({...profile,effects:{...profile.effects,[selected.id]:item}}));onPreview?.(selected.id,item);};
  const updateVisual=(field,next)=>{const item={...config,visual:{...visual,[field]:next}};onChange(createMonsterStatusEffectProfile({...profile,effects:{...profile.effects,[selected.id]:item}}));onPreview?.(selected.id,item);};
- return <section className="single-card monster-status-effects">
+ return <details className="single-settings-details single-status-settings">
+  <summary>إعدادات حالات وتأثيرات الوحش</summary>
+  <section className="single-card monster-status-effects">
   <div className="single-section-head"><div><small>LIVE PREVIEW SETTINGS</small><h3>إعدادات العنصر المحدد</h3></div><span>30 خياراً في أسفل المعاينة</span></div>
   <p className="single-note">اضغط أي زر لتشغيل الحركة أو التأثير فوراً على صورة الوحش. تظهر إعدادات العنصر المحدد وحده، وتنعكس تعديلات أشرطة السحب مباشرة على المعاينة.</p>
   {previewMode==="effect"?<div className="monster-status-effect-config">
@@ -53,5 +64,6 @@ export default function MonsterStatusEffectsEditor({value,selectedId,onChange,on
    </div>
    <small>المدة صفر تعني استمرار الحالة حتى موت الوحش أو نهاية المعركة. تكرار التأثير يزيد الضرر المستمر حتى حد التراكم المحدد. التأثيرات الافتراضية تُطبق تلقائياً على الوحش عند إصابته؛ أزرار التأثيرات في المعاينة لا تحفظ حالة لعب جديدة.</small>
   </div>:stateControls}
- </section>;
+  </section>
+ </details>;
 }

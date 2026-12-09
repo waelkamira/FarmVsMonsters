@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { resumeAudioContext } from "../audioContextLifecycle.mjs";
 /* Original uploaded PVZ status-effects engine, adapted for the FarmVsMonsters runtime. */
 /* ===== PVZ Effects — تأثيرات النباتات على الوحوش (Phaser 3.60+) =====
  الاستخدام:
@@ -32,7 +33,7 @@ const zig=(g,P,col,k=1)=>[[10*k,.25,col],[4*k,.7,col],[1.8*k,1,0xffffff]].forEac
 let AX;
 function zap(s,vol=.5,dur=900){try{
   if(s.cache.audio.exists('pvz_zap')){s.sound.play('pvz_zap',{volume:vol});return;}
-  const a=AX||(AX=new(window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();
+  const a=AX||(AX=new(window.AudioContext||window.webkitAudioContext)());if(!resumeAudioContext(a,()=>{if(AX===a)AX=null;}))return;
   const t=a.currentTime,d=Math.min(dur,1500)/1000,out=a.createGain();out.gain.value=vol;out.connect(a.destination);
   const nb=a.createBuffer(1,a.sampleRate*d|0,a.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   const ns=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain();ns.buffer=nb;bp.type='bandpass';bp.frequency.value=3000;bp.Q.value=.7;

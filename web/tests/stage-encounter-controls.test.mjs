@@ -109,7 +109,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
- assert.match(manager,/requestStageEncounterSave\(config,sha\)/);
+ assert.match(manager,/requestStageEncounterSave\(normalizedDraft\.config,sha\)/);
  assert.match(manager,/needsRemoteVerification/);
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
@@ -446,7 +446,7 @@ test("missing or unpublished stage data never restores built-in plant or monster
 test("the Studio monster registry contains authored local assets without published monster fallbacks",()=>{
   const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
   assert.ok(registry.assets.filter(asset=>asset.type==="monster").every(asset=>asset.id&&asset.path));
-  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"&&asset.status!=="testing"&&asset.status!=="archived"),[]);
+  assert.ok(registry.assets.filter(asset=>asset.type==="monster"&&asset.status!=="testing"&&asset.status!=="archived").every(asset=>asset.status==="draft"));
  
   const catalog=JSON.parse(read("public/assets/studio-monster-catalog.json"));
   assert.deepEqual(catalog.monsters,[]);

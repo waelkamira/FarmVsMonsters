@@ -1,6 +1,5 @@
 "use client";
 
-import NextImage from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildStudioAtlasAnimationRanges,
@@ -16,7 +15,7 @@ import {
 } from "../../game/studio/atlasPreview.mjs";
 
 const TRACK_COLORS = ["#64d8b4", "#ffb86b", "#c6a0f6", "#7db8ff", "#ff8e9e", "#d7d76a", "#67c7d8", "#f08ccc"];
-const TIMELINE_CELL_WIDTH = 88;
+const TIMELINE_CELL_WIDTH = 176;
 
 function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
   const logicalWidth = Number(frame.logicalWidth) || frame.width;
@@ -84,16 +83,17 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel }) {
   </button>;
 }
 
-function TimelineThumbnail({ image, frame, selected, position, atlasIndex, onSelect, isHit }) {
+function TimelineThumbnail({ image, frame, selected, position, atlasIndex, onSelect, isHit, trackColor }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image || !frame) return;
-    canvas.width = 72;
-    canvas.height = 48;
+    canvas.width = 144;
+    canvas.height = 96;
     drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height);
   }, [image, frame]);
   return <button type="button" className={"fx-atlas-timeline-position" + (selected ? " is-active" : "") + (isHit ? " is-hit" : "")}
+    style={{ "--track-color": trackColor }}
     onClick={onSelect}
     aria-label={`الموضع ${position}، إطار Atlas ${atlasIndex ?? "مفقود"}${isHit ? "، hitFrame" : ""}`}>
     {frame ? <canvas ref={canvasRef} aria-hidden="true" /> : <span className="fx-atlas-missing-thumb">مفقود</span>}
@@ -538,14 +538,10 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
 
   return <section className="fx-atlas-preview" aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
-      <div><small>المصدر الأصلي والمعاينة الدقيقة</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
+      <div><small>المعاينة بالحجم الكامل</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
     </div>
     <div className="fx-atlas-source">
-      <div className="fx-atlas-source-image-wrap">
-        <b>صورة Atlas الأصلية</b>
-        <NextImage className="fx-atlas-source-image" src={source} alt={"Atlas الأصلي لـ " + (asset.name || asset.id)} width={500} height={300} unoptimized />
-      </div>
       <div className="fx-atlas-player">
         <b>معاينة الشخصية</b>
         {(asset.type === "monster" || asset.type === "plant") && <div className="fx-atlas-appearance-controls">
@@ -644,7 +640,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     </section>
 
     <section className="fx-atlas-timeline-editor" aria-label="شريط مواضع الحركات">
-      <h4>شريط المواضع المشتق من تسلسلات الحركات</h4>
+      <h4>مسارات الحركات ومواضعها</h4>
       <div className="fx-atlas-position-actions">
         <span>موضع التسلسل: {currentSequencePosition ?? "غير مرتبط"} · موضع الشريط: {framePosition}</span>
         <button type="button" disabled={!animationName || !timeline.length} onClick={() => setBoundaryAtPosition(animationName, "start", framePosition)}>ابدأ هنا</button>
@@ -654,20 +650,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
         }}>hitFrame هنا</button>
       </div>
       <div className="fx-atlas-timeline-scroll">
-        <div className="fx-atlas-timeline-strip" style={{ "--position-count": timeline.length }}>
-          {timeline.map((row, position) => {
-            const owners = Object.entries(ranges).filter(([, range]) => position >= range.start && position <= range.end).map(([name]) => name);
-            const owner = owners.includes(animationName) ? animationName : owners[0] || row.animationName;
-            const ownerRange = ranges[owner];
-            const localPosition = ownerRange && position >= ownerRange.start && position <= ownerRange.end ? position - ownerRange.start : null;
-            const atlasFrame = findAtlasFrame(row.reference, frames);
-            const atlasIndex = atlasFrame ? atlasFrameIndex(atlasFrame, frames) : null;
-            const isHit = owner === "attack" && localPosition != null && Number(combat?.hitFrame) === localPosition;
-            return <TimelineThumbnail key={position} image={image} frame={atlasFrame} selected={position === framePosition}
-              position={localPosition ?? position} atlasIndex={atlasIndex} isHit={isHit}
-              onSelect={() => choosePosition(position, owner)} />;
-          })}
-        </div>
         {names.map((name, index) => {
           const range = ranges[name] || { start: 0, end: -1 };
           const length = Math.max(0, range.end - range.start + 1);
@@ -678,6 +660,21 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
             <div className="fx-atlas-range-row-title">
               <button type="button" onClick={() => { setAnimationName(name); setRenameValue(name); setPlaying(false); }}>{name}</button>
               <span>{length ? `نطاق الشريط ${range.start}–${range.end}` : "فارغة"}</span>
+            </div>
+            <div className="fx-atlas-timeline-strip" style={{ "--position-count": timeline.length }} aria-label={`مواضع حركة ${name}`}>
+              {timeline.map((row, position) => {
+                if (position < range.start || position > range.end) {
+                  return <span className="fx-atlas-empty-position" key={position} aria-hidden="true" />;
+                }
+                const localPosition = position - range.start;
+                const atlasFrame = findAtlasFrame(row.reference, frames);
+                const atlasIndex = atlasFrame ? atlasFrameIndex(atlasFrame, frames) : null;
+                const isHit = name === "attack" && Number(combat?.hitFrame) === localPosition;
+                return <TimelineThumbnail key={position} image={image} frame={atlasFrame}
+                  selected={position === framePosition && name === animationName}
+                  position={localPosition} atlasIndex={atlasIndex} isHit={isHit} trackColor={color}
+                  onSelect={() => choosePosition(position, name)} />;
+              })}
             </div>
             <div className="fx-atlas-range-track" style={{ "--position-count": timeline.length, width: timeline.length * TIMELINE_CELL_WIDTH }}
               onPointerMove={(event) => moveBoundaryFromPointer(event, event.currentTarget)}

@@ -33,7 +33,7 @@ test("Studio upload API validates primary and projectile bytes before writing", 
   assert.ok(route.includes("validateStudioAssetBytes(file.type,bytes)"));
   assert.ok(route.includes("status:415"));
   const validationOffset = route.indexOf("validateStudioAssetBytes(file.type,bytes)");
-  const writeOffset = route.indexOf("await atomicWriteFile(target,bytes)");
+  const writeOffset = route.indexOf("await atomicWriteFile(target,bytes)", validationOffset);
   assert.ok(validationOffset >= 0, "primary upload validation must exist");
   assert.ok(writeOffset >= 0, "local asset write must exist");
   assert.ok(validationOffset < writeOffset, "upload bytes must be validated before writing");

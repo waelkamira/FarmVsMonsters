@@ -187,6 +187,15 @@ test("atlas editor exposes thumbnail positions, draggable boundaries, keyboard a
   assert.match(atlasEditor, /set-authoring-profile/);
 });
 
+test("atlas animation lanes show only their own thumbnails and selecting one switches to its animation", () => {
+  assert.match(atlasEditor, /names\.map\(\(name, index\) =>/);
+  assert.match(atlasEditor, /position < range\.start \|\| position > range\.end/);
+  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position, name\)\}/);
+  assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
+  assert.doesNotMatch(atlasEditor, />صورة Atlas الأصلية</);
+  assert.match(atlasEditor, /canvas\.width = 144;\s+canvas\.height = 96;/);
+});
+
 test("atlas editor reports empty clips, hit positions outside attack, and large animation transitions", () => {
   const atlasFrames = [
     { name: "0", index: 0, width: 10, height: 12, offsetX: 0, offsetY: 0 },

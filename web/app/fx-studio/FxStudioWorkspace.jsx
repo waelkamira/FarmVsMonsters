@@ -6,7 +6,6 @@ import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
 import EffectPicker from "../studio/EffectPicker.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import TypeSpecificAuthoring from "./TypeSpecificAuthoring.jsx";
-import AtlasImportPanel from "./AtlasImportPanel.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
@@ -250,7 +249,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   return <main className="fx-standalone" dir="rtl">
     <header className="fx-standalone-head">
       <div><small>FARM VS MONSTERS · CHARACTER ANIMATION & VFX</small><h1>FX Studio</h1><p>ارفع الشخصية، اضبط الإطارات والمؤثرات واختبرها. طلب الاعتماد يُحفظ محلياً، والنشر الفعلي لكل التعديلات يتم لاحقاً من مركز الإصدار.</p></div>
-      <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
+      <nav><Link href="/studio/atlas-import">Import Atlas ↗</Link><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/effects">مكتبة التأثيرات ↗</Link><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
     </header>
 
     <nav className="fx-workflow-strip" aria-label="خطوات العمل">
@@ -259,7 +258,6 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
 
     <div className="fx-workspace-grid">
       <aside className="fx-side-column">
-        <AtlasImportPanel assets={registryAssets} busy={busy} onImported={async (assetId) => { await refresh(assetId); setSelectedId(assetId); }} />
         <section className="fx-panel" id="fx-step-1">
           <div className="fx-panel-heading"><div><small>الخطوة 01</small><h2>اختيار أو رفع الشخصية</h2></div><span>مسودة</span></div>
           <form className="fx-upload-form" onSubmit={upload}>

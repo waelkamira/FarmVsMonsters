@@ -78,6 +78,15 @@ import {
   findNextConfiguredMonsterWave,
 } from "../rules/combatSimulation.mjs";
 import {
+  battleBoardCoordinates,
+  battleCellPolygon,
+  battleGridCellCenter,
+  battleLanePoint,
+  battlePointInPolygon,
+  interpolateBattleCell
+} from "../rules/battlefieldGeometry.mjs";
+import {
+  PHASE_ONE_MONSTER_RENDER_BOUNDS,
   PHASE_ONE_FARMER,
   PHASE_ONE_TIMING,
   getMonsterCombatStats,
@@ -97,7 +106,6 @@ const CELL_H = GRID_HEIGHT / LANES;
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
 const HOME_LOCAL_X = -300;
-const CAVEMAN_RETURN_SPEED = 420;
 const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
 
 function getAtlasFrameDurationsMs(animation, fallbackFps) {
@@ -948,94 +956,19 @@ export default class BattleScene extends Scene {
   }
 
   interpolateCell(col, row, u, v) {
-    const tl = GRID_NODES[row][col];
-    const tr = GRID_NODES[row][col + 1];
-    const br = GRID_NODES[row + 1][col + 1];
-    const bl = GRID_NODES[row + 1][col];
-    return {
-      x: (1-u)*(1-v)*tl.x + u*(1-v)*tr.x + u*v*br.x + (1-u)*v*bl.x,
-      y: (1-u)*(1-v)*tl.y + u*(1-v)*tr.y + u*v*br.y + (1-u)*v*bl.y,
-    };
+    return interpolateBattleCell(GRID_NODES, col, row, u, v);
   }
 
   cellPolygon(col, row) {
-    return [
-      GRID_NODES[row][col],
-      GRID_NODES[row][col + 1],
-      GRID_NODES[row + 1][col + 1],
-      GRID_NODES[row + 1][col],
-    ];
+    return battleCellPolygon(GRID_NODES, col, row);
   }
 
   pointInPolygon(x, y, polygon) {
-    let inside = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
-      const a = polygon[i];
-      const b = polygon[j];
-      const crosses = ((a.y > y) !== (b.y > y)) &&
-        (x < ((b.x - a.x) * (y - a.y)) / ((b.y - a.y) || 0.000001) + a.x);
-      if (crosses) inside = !inside;
-    }
-    return inside;
+    return battlePointInPolygon(x, y, polygon);
   }
 
   boardCoordinates(x, y) {
-    // Find the actual cell first, then invert only that cell's bilinear transform.
-    for (let row = 0; row < LANES; row += 1) {
-      for (let col = 0; col < COLUMNS; col += 1) {
-        const polygon = this.cellPolygon(col, row);
-        if (!this.pointInPolygon(x, y, polygon)) continue;
-        let u = 0.5;
-        let v = 0.5;
-        for (let i = 0; i < 10; i += 1) {
-          const p = this.interpolateCell(col, row, u, v);
-          const pu = this.interpolateCell(col, row, u + 0.001, v);
-          const pv = this.interpolateCell(col, row, u, v + 0.001);
-          const ax = (pu.x - p.x) / 0.001;
-          const ay = (pu.y - p.y) / 0.001;
-          const bx = (pv.x - p.x) / 0.001;
-          const by = (pv.y - p.y) / 0.001;
-          const ex = x - p.x;
-          const ey = y - p.y;
-          const det = ax * by - bx * ay;
-          if (Math.abs(det) < 0.0001) break;
-          u += (ex * by - ey * bx) / det;
-          v += (ey * ax - ex * ay) / det;
-        }
-        return { u: (col + u) / COLUMNS, v: (row + v) / LANES, inside: true };
-      }
-    }
-
-    // Outside-board coordinates are still needed for monster approach/departure.
-    // Use the outer mesh boundary as a stable extrapolation for lane movement only.
-    const tl = GRID_NODES[0][0];
-    const tr = GRID_NODES[0][COLUMNS];
-    const br = GRID_NODES[LANES][COLUMNS];
-    const bl = GRID_NODES[LANES][0];
-    let u = (x - bl.x) / (br.x - bl.x || 1);
-    let v = (y - tl.y) / (bl.y - tl.y || 1);
-    for (let i = 0; i < 10; i += 1) {
-      const p = {
-        x: (1-u)*(1-v)*tl.x + u*(1-v)*tr.x + u*v*br.x + (1-u)*v*bl.x,
-        y: (1-u)*(1-v)*tl.y + u*(1-v)*tr.y + u*v*br.y + (1-u)*v*bl.y,
-      };
-      const pu = {
-        x: (1-(u+0.001))*(1-v)*tl.x + (u+0.001)*(1-v)*tr.x + (u+0.001)*v*br.x + (1-(u+0.001))*v*bl.x,
-        y: (1-(u+0.001))*(1-v)*tl.y + (u+0.001)*(1-v)*tr.y + (u+0.001)*v*br.y + (1-(u+0.001))*v*bl.y,
-      };
-      const pv = {
-        x: (1-u)*(1-(v+0.001))*tl.x + u*(1-(v+0.001))*tr.x + u*(v+0.001)*br.x + (1-u)*(v+0.001)*bl.x,
-        y: (1-u)*(1-(v+0.001))*tl.y + u*(1-(v+0.001))*tr.y + u*(v+0.001)*br.y + (1-u)*(v+0.001)*bl.y,
-      };
-      const ax = (pu.x - p.x) / 0.001, ay = (pu.y - p.y) / 0.001;
-      const bx = (pv.x - p.x) / 0.001, by = (pv.y - p.y) / 0.001;
-      const ex = x - p.x, ey = y - p.y;
-      const det = ax * by - bx * ay;
-      if (Math.abs(det) < 0.0001) break;
-      u += (ex * by - ey * bx) / det;
-      v += (ey * ax - ex * ay) / det;
-    }
-    return { u, v, inside: false };
+    return battleBoardCoordinates(GRID_NODES, COLUMNS, LANES, x, y);
   }
 
   gridToWorld(col, row, offsetX = 0, offsetY = 0) {
@@ -1048,23 +981,7 @@ export default class BattleScene extends Scene {
   }
 
   gridCellCenter(col, row) {
-    const polygon = this.cellPolygon(col, row);
-    let twiceArea = 0;
-    let cx = 0;
-    let cy = 0;
-    for (let i = 0; i < polygon.length; i += 1) {
-      const current = polygon[i];
-      const next = polygon[(i + 1) % polygon.length];
-      const cross = current.x * next.y - next.x * current.y;
-      twiceArea += cross;
-      cx += (current.x + next.x) * cross;
-      cy += (current.y + next.y) * cross;
-    }
-    if (Math.abs(twiceArea) < 0.0001) {
-      return this.interpolateCell(col, row, 0.5, 0.5);
-    }
-    const areaFactor = 1 / (3 * twiceArea);
-    return { x: cx * areaFactor, y: cy * areaFactor };
+    return battleGridCellCenter(GRID_NODES, col, row);
   }
 
   plantingCellCenter(col, row) {
@@ -1089,22 +1006,7 @@ export default class BattleScene extends Scene {
     // centroids used for planting, then interpolate between adjacent cells.
     // localX remains a normalized board coordinate so plants, monsters and
     // projectiles continue to share one perspective lane system.
-    const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
-    const u = (localX + GRID_WIDTH / 2) / GRID_WIDTH;
-    const centerIndex = u * COLUMNS - 0.5;
-    // Keep a valid adjacent-cell segment, but allow the interpolation
-    // factor to extend beyond either edge. This is essential for positions
-    // outside the board (the caveman's safe return point and monster entry).
-    const leftCol = Math.floor(centerIndex);
-    const aCol = PhaserMath.Clamp(leftCol, 0, COLUMNS - 2);
-    const bCol = aCol + 1;
-    const blend = centerIndex - aCol;
-    const a = this.gridCellCenter(aCol, safeRow);
-    const b = this.gridCellCenter(bCol, safeRow);
-    return {
-      x: PhaserMath.Linear(a.x, b.x, blend),
-      y: PhaserMath.Linear(a.y, b.y, blend),
-    };
+    return battleLanePoint(GRID_NODES, COLUMNS, LANES, localX, row);
   }
 
   monsterLanePoint(localX, row) {
@@ -1401,7 +1303,7 @@ export default class BattleScene extends Scene {
 
   createCaveman() {
     this.farmerWantsToRun = false;
-    this.caveman = this.add.container(220, this.laneYs[2]).setDepth(10 + this.laneYs[2] / 1000);
+    this.caveman = this.add.container(PHASE_ONE_FARMER.initialX, this.laneYs[2]).setDepth(10 + this.laneYs[2] / 1000);
     this.addGroundContactShadow(this.caveman, 92, 20, 0.18);
 
     if (this.textures.exists("farmer-idle") && this.createFarmerAnimations()) {
@@ -2690,8 +2592,16 @@ export default class BattleScene extends Scene {
     if (this.keys.w.isDown || this.keys.up.isDown) dy -= 1;
     if (this.keys.s.isDown || this.keys.down.isDown) dy += 1;
     if (!this.plantingTarget && !this.returnTarget && !this.farmerPlanting && (dx !== 0 || dy !== 0)) {
-      this.caveman.x = PhaserMath.Clamp(this.caveman.x + dx * 115 * dt, 105, 1010);
-      this.caveman.y = PhaserMath.Clamp(this.caveman.y + dy * 115 * dt, this.laneYs[0] - 22, this.laneYs[LANES - 1] + 22);
+      this.caveman.x = PhaserMath.Clamp(
+        this.caveman.x + dx * PHASE_ONE_FARMER.movementSpeedPxPerSecond * dt,
+        PHASE_ONE_FARMER.movementBounds.minX,
+        PHASE_ONE_FARMER.movementBounds.maxX
+      );
+      this.caveman.y = PhaserMath.Clamp(
+        this.caveman.y + dy * PHASE_ONE_FARMER.movementSpeedPxPerSecond * dt,
+        this.laneYs[0] - PHASE_ONE_FARMER.movementBounds.lanePaddingPx,
+        this.laneYs[LANES - 1] + PHASE_ONE_FARMER.movementBounds.lanePaddingPx
+      );
       this.farmerForceIdleFrame = false;
       if (dx !== 0) this.facing = Math.sign(dx);
       this.caveman.scaleX = this.facing;
@@ -2776,7 +2686,8 @@ export default class BattleScene extends Scene {
     // Walk across the calibrated board surface. Bilinear board mapping keeps
     // the feet on the perspective soil plane instead of cutting through it
     // along a straight screen-space line.
-    target.progress = Math.min(1, target.progress + (320 * dt) / target.routeLength);
+    target.progress = Math.min(1,
+      target.progress + (PHASE_ONE_FARMER.plantingSpeedPxPerSecond * dt) / target.routeLength);
     const u = PhaserMath.Linear(target.startU, target.targetU, target.progress);
     const v = PhaserMath.Linear(target.startV, target.targetV, target.progress);
     const position = this.boardPoint(u, v);
@@ -2819,7 +2730,7 @@ export default class BattleScene extends Scene {
       return;
     }
     this.playFarmerFootsteps(dt);
-    const step = Math.min(distance, CAVEMAN_RETURN_SPEED * dt);
+    const step = Math.min(distance, PHASE_ONE_FARMER.returnSpeedPxPerSecond * dt);
     this.caveman.x += (dx / distance) * step;
     this.caveman.y += (dy / distance) * step;
     if (dx !== 0) {
@@ -4657,7 +4568,11 @@ export default class BattleScene extends Scene {
     this.addGroundContactShadow(view, 82 * profile.widthScale, 24 * profile.heightScale, 0.24);
     if (studioMonster.id) {
       view.setData("studioMonsterId", studioMonster.id);
-      view.setData("studioCharacterBounds", { x: 0, y: 0, width: 360, height: 298 });
+      view.setData("studioCharacterBounds", {
+        x: 0, y: 0,
+        width: PHASE_ONE_MONSTER_RENDER_BOUNDS.width,
+        height: PHASE_ONE_MONSTER_RENDER_BOUNDS.height
+      });
     }
     view.setAlpha(0);
 

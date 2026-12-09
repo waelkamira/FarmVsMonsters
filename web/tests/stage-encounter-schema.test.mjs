@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeStageEncounterConfig, validateStageEncounterConfig } from "../game/studio/stageEncounterConfig.mjs";
+import { createStageMonsterEntry, removePlantOnlyFieldsFromMonsterEntries } from "../game/studio/stageRosterInput.mjs";
 import committedConfig from "../game/data/stageEncounterConfig.json" with { type: "json" };
 
 function validConfig(overrides = {}) {
@@ -36,6 +37,46 @@ test("the canonical stage schema preserves complete valid authored configuration
   const config = validConfig();
   assert.deepEqual(validateStageEncounterConfig(config), config);
   assert.deepEqual(normalizeStageEncounterConfig(config), config);
+});
+
+test("the stage roster creates monster entries accepted by the canonical schema", () => {
+  const entry = createStageMonsterEntry({
+    key: "atlas-wave-one",
+    id: "2-atlas",
+    count: 1,
+    wave: 1,
+    spawnIntervalMs: 5000,
+    firstSpawnDelayMs: 0,
+    hpMultiplier: 1,
+    speedMultiplier: 1,
+    damageMultiplier: 1,
+    attackIntervalMultiplier: 1
+  });
+  assert.deepEqual(validateStageEncounterConfig(validConfig({ monsters: [entry] })).stages["1"].monsters[0], entry);
+  assert.equal(Object.hasOwn(entry, "visible"), false);
+  assert.equal(Object.hasOwn(entry, "unlocked"), false);
+});
+
+test("the stage save repair preserves a failed local monster draft and removes only plant-only flags", () => {
+  const entry = createStageMonsterEntry({
+    key: "atlas-wave-one",
+    id: "2-atlas",
+    count: 1,
+    wave: 1,
+    spawnIntervalMs: 5000,
+    firstSpawnDelayMs: 0,
+    hpMultiplier: 1,
+    speedMultiplier: 1,
+    damageMultiplier: 1,
+    attackIntervalMultiplier: 1
+  });
+  const legacyEntry = { ...entry, visible: true, unlocked: true };
+  const draft = validConfig({ monsters: [legacyEntry] });
+  const repaired = removePlantOnlyFieldsFromMonsterEntries(draft);
+  assert.equal(repaired.changed, true);
+  assert.deepEqual(repaired.config.stages["1"].monsters[0], entry);
+  assert.deepEqual(validateStageEncounterConfig(repaired.config).stages["1"].monsters[0], entry);
+  assert.deepEqual(draft.stages["1"].monsters[0], legacyEntry);
 });
 
 test("the canonical stage schema accepts the current authored stage configuration", () => {

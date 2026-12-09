@@ -5,6 +5,7 @@ export const PHASE_ONE_COMBAT_CONTRACT_VERSION = 2;
 
 // Stage rosters and wave schedules are authored per stage in Studio.
 export const PHASE_ONE_BOARD = Object.freeze({ columns: 8, rows: 5, laneWidth: 420.823, spawnLocalX: 238.4115, homeLocalX: -300 });
+export const PHASE_ONE_MONSTER_RENDER_BOUNDS = Object.freeze({ width: 360, height: 298 });
 export function getPlantLaneLocalX(col) {
   if (!Number.isInteger(col) || col < 0 || col >= PHASE_ONE_BOARD.columns) throw new RangeError("INVALID_PLANT_COLUMN");
   return ((col + 0.5) / PHASE_ONE_BOARD.columns) * PHASE_ONE_BOARD.laneWidth - PHASE_ONE_BOARD.laneWidth / 2;
@@ -22,7 +23,13 @@ export const PHASE_ONE_REWARDS = Object.freeze({
 
 export const PHASE_ONE_FARMER = Object.freeze({
   clubDamage: 42,
-  clubReachPx: 112
+  clubReachPx: 112,
+  initialX: 220,
+  movementSpeedPxPerSecond: 115,
+  movementBounds: Object.freeze({ minX: 105, maxX: 1010, lanePaddingPx: 22 }),
+  plantingSpeedPxPerSecond: 320,
+  plantingAnimationDurationMs: 750,
+  returnSpeedPxPerSecond: 420
 });
 
 export const PHASE_ONE_MONSTER_SCALING = Object.freeze({

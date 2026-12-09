@@ -4,9 +4,9 @@
     "1": {
       "monsters": [
         {
-          "key": "entry-mx4t8lw1-i80kw",
-          "id": "monster-1",
-          "count": 1,
+          "key": "entry-mxf4tfj6-evcsv",
+          "id": "m004-3-atlas",
+          "count": 3,
           "wave": 1,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -17,9 +17,9 @@
           "enabled": true
         },
         {
-          "key": "entry-mx71q60v-dligm",
-          "id": "m003",
-          "count": 4,
+          "key": "entry-mxf867xu-ts2ne",
+          "id": "m004-6-atlas",
+          "count": 3,
           "wave": 1,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,

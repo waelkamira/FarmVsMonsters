@@ -12,6 +12,7 @@ const catalog=read("../game/studio/catalogRecords.mjs");
 const battle=read("../game/scenes/BattleScene.js");
 const behaviorEditor=read("../app/studio/single-image/MonsterBehaviorEditor.jsx");
 const states=read("../game/studio/characterStateAnimations.mjs");
+const singleImageCss=read("../app/studio/single-image/single-image.css");
 
 test("monster multipart save is parsed once by the shared handler with a strict monster type",()=>{
  assert.match(monsterSaveRoute,/return saveStudioAsset\(request, \{ expectedType: "monster" \}\)/);
@@ -23,7 +24,8 @@ test("monster multipart save is parsed once by the shared handler with a strict 
 test("Studio exposes a separate monster-only single-image workspace",()=>{
  assert.match(page,/نظام الصورة الواحدة/);
  assert.match(page,/type:"monster"/);
- assert.match(page,/rows:"1",columns:"1",frameCount:"1"/);
+ assert.match(page,/rows:String\(isAtlasAsset\?selected\.rows\|\|1:1\)/);
+ assert.match(page,/frameCount:String\(isAtlasAsset\?selected\.frameCount\|\|selected\.atlasFrames\.length:1\)/);
  assert.match(page,/SINGLE_IMAGE_MONSTER_STATES/);
  assert.ok(page.includes("/fx-studio?asset="));
  assert.match(mainStudio,/window\.location\.href="\/studio\/single-image"/);
@@ -48,7 +50,7 @@ test("single-image base, status art, and optional projectile are persisted in th
 });
 test("single-image editor does not force conversion or overwrite cutout-rig assets",()=>{
  assert.ok(page.includes("const isCutoutRigAsset=Boolean(selected?.cutoutRigProfile)"));
- assert.ok(page.includes("if(!isCutoutRigAsset)values.singleImageProfile="));
+ assert.ok(page.includes("if(!isCutoutRigAsset&&!isAtlasAsset)values.singleImageProfile="));
  assert.ok(api.includes("cutoutRigProfile:existing?.cutoutRigProfile||null"));
 });
 
@@ -100,6 +102,26 @@ test("single-image save does not submit an empty custom projectile path and stat
  assert.match(page,/motionOverride:profile\.stateMotionOverrides\?\.\[activeState\]/);
  assert.match(battle,/motionOverride:authoredMotion\?\.override\|\|profile\.stateMotionOverrides\?\.\[visualState\]/);
  assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
+});
+
+test("atlas monster editor plays named clips and saves settings without converting or replacing Atlas metadata",()=>{
+ assert.match(page,/const atlasPreviewState=useMemo\(\(\)=>getStudioAtlasPreviewAnimation\(selected,previewState\)/);
+ assert.match(page,/animationNames=\{basePreview\?\[\]:atlasAnimationNames\}/);
+ assert.match(page,/if\(isAtlasAsset&&baseFile\)/);
+ assert.match(page,/frameCount:String\(isAtlasAsset\?selected\.frameCount\|\|selected\.atlasFrames\.length:1\)/);
+ assert.match(page,/if\(!isCutoutRigAsset&&!isAtlasAsset\)values\.singleImageProfile=/);
+ assert.match(api,/const preservesAtlas=Boolean\(existing\?\.atlasFormat&&Array\.isArray\(existing\.atlasFrames\)&&existing\.atlasFrames\.length\)/);
+ assert.match(api,/frameCount:preservesAtlas\?existing\.frameCount:/);
+ assert.match(api,/spriteSheet:preservesAtlas\?existing\.spriteSheet:/);
+ assert.match(api,/!preservesAtlas\?\{animationProfile,rigProfile\}/);
+});
+
+test("monster animation buttons render below the stage and advanced editors start collapsed",()=>{
+ assert.match(page,/<details className="single-settings-details">/);
+ assert.match(page,/<details className="single-settings-details single-combat-settings">/);
+ assert.match(singleImageCss, /\.sim-preview-controls\{position:relative;inset:auto/);
+ assert.match(singleImageCss, /\.sim-preview-controls button\{min-width:0;height:42px/);
+ assert.match(singleImageCss, /\.single-image-form>details:not\(\.single-status-settings\)\{order:5\}/);
 });
 
 
