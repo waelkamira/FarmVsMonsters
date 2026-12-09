@@ -10,7 +10,6 @@ import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotion
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
-import { advanceAtlasCombat, createAtlasCombatState, getAtlasCombatDebugState, markAtlasCombatDeath, registerAtlasCombatHurt, selectAtlasCombatTarget } from "../studio/atlasCombatRuntime.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../studio/cutoutRigScale.mjs";
