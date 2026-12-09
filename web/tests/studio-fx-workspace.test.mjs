@@ -34,6 +34,8 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(editor.includes("FVM_FX_FACING_CHANGE"));
   assert.ok(editor.includes("const sourceSize = atlasFrame?.sourceSize || {}"));
   assert.ok(editor.includes("cfg.width = logicalWidth; cfg.height = logicalHeight"));
+  assert.ok(editor.includes("const atlasFrame = ATLAS_JSON?.frames?.[activeFrame.id]"));
+  assert.ok(editor.includes("unit.cfg.width = Number(sourceSize.w ?? sourceSize.width) || rect?.w || unit.cfg.width"));
   assert.ok(editor.includes("flipX: S.dir < 0"));
   assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
   assert.ok(frame.includes("atlasCanvas.getContext"));
