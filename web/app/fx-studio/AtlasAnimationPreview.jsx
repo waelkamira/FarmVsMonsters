@@ -217,15 +217,12 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
 
   useEffect(() => {
     let active = true;
-    const candidates = [...new Set([asset.previewUrl, asset.path].filter((value) => typeof value === "string" && value.trim()))];
+    const candidates = [...new Set([asset.path, asset.previewUrl].filter((value) => typeof value === "string" && value.trim()))];
     const loadedImages = [];
     let attempt = 0;
-    setImage(null);
-    setImageError("");
     const loadNext = () => {
       if (!active) return;
       if (attempt >= candidates.length) {
-        setImage(null);
         setImageError("تعذر تحميل صورة Atlas من مسار المعاينة أو المسار الأصلي. تحقق من صلاحية الملف ومسار /assets.");
         return;
       }
