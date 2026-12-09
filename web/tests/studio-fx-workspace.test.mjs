@@ -24,6 +24,9 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
   assert.ok(frame.includes("const totalFrames = usesAtlasFrames"));
+  assert.ok(frame.includes("import { getStudioAtlasPreviewFrame } from \"../../../game/studio/atlasPreview.mjs\""));
+  assert.ok(frame.includes("const preferredAtlasFrame = usesAtlasFrames ? getStudioAtlasPreviewFrame(asset) : null"));
+  assert.ok(frame.includes("frameOptions[initialAtlasFrameIndex]?.id || frameOptions[0].id"));
   assert.ok(frame.includes("const atlasFrames = Array.isArray(asset.atlasFrames)"));
   assert.ok(frame.includes("frame: { x, y, w: packedWidth, h: packedHeight }"));
   assert.ok(frame.includes("sourceSize: { w: logicalWidth, h: logicalHeight }"));
