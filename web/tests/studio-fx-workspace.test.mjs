@@ -23,10 +23,17 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(standalonePage.includes("FxStudioWorkspace"));
   assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
-  assert.ok(frame.includes("const totalFrames = asset.spriteSheet"));
+  assert.ok(frame.includes("const totalFrames = usesAtlasFrames"));
+  assert.ok(frame.includes("const atlasFrames = Array.isArray(asset.atlasFrames)"));
+  assert.ok(frame.includes("frame: { x, y, w: packedWidth, h: packedHeight }"));
+  assert.ok(frame.includes("sourceSize: { w: logicalWidth, h: logicalHeight }"));
+  assert.ok(workspace.includes("import AtlasAnimationPreview from \"./AtlasAnimationPreview.jsx\""));
+  assert.ok(workspace.includes("selected.atlasFormat && Array.isArray(selected.atlasFrames)"));
   assert.ok(frame.includes('operation: "set-facing-direction"'));
   assert.ok(frame.includes('facing: asset.flipX ? "left" : "right"'));
   assert.ok(editor.includes("FVM_FX_FACING_CHANGE"));
+  assert.ok(editor.includes("const sourceSize = atlasFrame?.sourceSize || {}"));
+  assert.ok(editor.includes("cfg.width = logicalWidth; cfg.height = logicalHeight"));
   assert.ok(editor.includes("flipX: S.dir < 0"));
   assert.ok(frame.includes("frameOptions.push({ id: frameId, index, label:"));
   assert.ok(frame.includes("atlasCanvas.getContext"));
