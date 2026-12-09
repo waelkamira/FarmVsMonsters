@@ -202,15 +202,11 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
   useEffect(() => {
     let active = true;
     const atlasImage = new Image();
-    setImage(null);
-    setImageError("");
-    if (!source) {
-      setImageError("لا يوجد مسار لصورة Atlas.");
-      return () => { active = false; };
+    if (source) {
+      atlasImage.onload = () => { if (active) { setImage(atlasImage); setImageError(""); } };
+      atlasImage.onerror = () => { if (active) { setImage(null); setImageError("تعذر تحميل صورة Atlas الأصلية؛ تحقق من مسار الملف وإمكانية الوصول إليه."); } };
+      atlasImage.src = String(source);
     }
-    atlasImage.onload = () => { if (active) { setImage(atlasImage); setImageError(""); } };
-    atlasImage.onerror = () => { if (active) { setImage(null); setImageError("تعذر تحميل صورة Atlas الأصلية؛ تحقق من مسار الملف وإمكانية الوصول إليه."); } };
-    atlasImage.src = String(source);
     return () => { active = false; atlasImage.onload = null; atlasImage.onerror = null; };
   }, [source, asset.atlasFormat]);
 
@@ -220,15 +216,12 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     canvas.width = 420;
     canvas.height = 300;
     const context = canvas.getContext("2d");
-    if (!context) {
-      setImageError("المتصفح لم يتمكن من إنشاء لوحة المعاينة.");
-      return;
-    }
+    if (!context) return;
     try {
       drawAtlasFrame(context, image, currentFrame, canvas.width, canvas.height, previewZoom, flipX);
-      setImageError("");
     } catch (error) {
-      setImageError(error?.message || "تعذر رسم إطار Atlas في المعاينة.");
+      const message = error?.message || "تعذر رسم إطار Atlas في المعاينة.";
+      requestAnimationFrame(() => setImageError(message));
     }
   }, [image, currentFrame, previewZoom, flipX]);
 
@@ -589,7 +582,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className="fx-atlas-stage">
-          {imageError ? <p role="alert">{imageError}</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">لا توجد إطارات صالحة لعرضها في المعاينة.</p>}
+          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">لا توجد إطارات صالحة لعرضها في المعاينة.</p>}
         </div>
       </div>
       <div className="fx-atlas-controls-column">
