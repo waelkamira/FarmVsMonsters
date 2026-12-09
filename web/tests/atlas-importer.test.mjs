@@ -57,7 +57,7 @@ test("scales packed Phaser and TexturePacker frame geometry when a resized image
     metadata: {
       frames: {
         hero: {
-          frame: { x: 120, y: 20, w: 16, h: 20 },
+          frame: { x: 112, y: 20, w: 16, h: 20 },
           sourceSize: { w: 16, h: 20 },
           spriteSourceSize: { x: 2, y: 2, w: 16, h: 20 },
           trimmed: true
@@ -68,7 +68,7 @@ test("scales packed Phaser and TexturePacker frame geometry when a resized image
   });
   assert.deepEqual(
     [parsed.frames[0].x, parsed.frames[0].y, parsed.frames[0].width, parsed.frames[0].height],
-    [60, 10, 8, 10]
+    [56, 10, 8, 10]
   );
   assert.deepEqual(parsed.frames[0].sourceSize, { w: 8, h: 10 });
   assert.deepEqual(parsed.frames[0].spriteSourceSize, { x: 1, y: 1, w: 8, h: 10 });
