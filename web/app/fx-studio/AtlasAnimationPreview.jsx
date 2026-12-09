@@ -586,8 +586,13 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
     </div>
     <div className="fx-atlas-source">
-      <div className="fx-atlas-player">
+      <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
+        <div className="fx-atlas-stage">
+          {imageError ? <p role="alert">{imageError}</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">لا توجد إطارات صالحة لعرضها في المعاينة.</p>}
+        </div>
+      </div>
+      <div className="fx-atlas-controls-column">
         {(asset.type === "monster" || asset.type === "plant") && <div className="fx-atlas-appearance-controls">
           <label>تكبير المعاينة فقط · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1"
@@ -598,9 +603,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
             {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
           </button>
         </div>}
-        <div className="fx-atlas-stage">
-          {imageError ? <p role="alert">{imageError}</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">لا توجد إطارات صالحة لعرضها في المعاينة.</p>}
-        </div>
         {missingFrames.length > 0 && <p className="fx-help fx-warning" role="alert">مراجع إطارات Atlas مفقودة: {[...new Set(missingFrames.map((row) => row.frameName))].join("، ")}</p>}
         {outOfBoundsFrames.length > 0 && <p className="fx-help fx-warning" role="alert">إطارات Atlas خارج حدود الصورة الأصلية: {outOfBoundsFrames.map((frame) => frame.name).join("، ")}</p>}
         <p>الصيغة: {asset.atlasFormat} · أبعاد الصورة: {image ? image.width + "×" + image.height : "قيد التحميل"}</p>
