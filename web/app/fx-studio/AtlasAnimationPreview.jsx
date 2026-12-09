@@ -285,17 +285,42 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !image || !currentFrame) return;
-    canvas.width = 1200;
-    canvas.height = 675;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    try {
-      drawAtlasFrame(context, image, currentFrame, canvas.width, canvas.height, previewZoom, flipX);
-    } catch (error) {
-      const message = error?.message || "تعذر رسم إطار Atlas في المعاينة.";
-      requestAnimationFrame(() => setImageError(message));
+    const stage = canvas?.parentElement;
+    if (!canvas || !stage || !image || !currentFrame) return undefined;
+    let active = true;
+    let resizeObserver;
+    const render = () => {
+      if (!active) return;
+      const rect = stage.getBoundingClientRect();
+      const width = Math.max(1, Math.floor(rect.width - 24));
+      const height = Math.max(1, Math.floor(rect.height - 24));
+      const pixelRatio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      try {
+        drawAtlasFrame(context, image, currentFrame, width, height, previewZoom, flipX);
+        setImageError("");
+      } catch (error) {
+        setImageError(error?.message || "تعذر رسم إطار Atlas في المعاينة.");
+      }
+    };
+    render();
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(render);
+      resizeObserver.observe(stage);
+    } else {
+      window.addEventListener("resize", render);
     }
+    return () => {
+      active = false;
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", render);
+    };
   }, [image, currentFrame, previewZoom, flipX]);
 
   useEffect(() => {
