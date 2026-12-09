@@ -660,6 +660,8 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
         <button type="button" className="fx-atlas-split-button"
           disabled={!animationName || !newAnimationName.trim() || !timeline.length}
           onClick={splitAnimationAtPosition}>✂ قطع عند الإطار المحدد</button>
+        <button type="button" disabled={!newAnimationName.trim() || !timeline.length}
+          onClick={addAnimation}>إضافة حركة من الإطار الحالي</button>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
           setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
         }}>hitFrame هنا</button>
@@ -735,10 +737,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
           </div>
         </article>;
       })}
-      <div className="fx-atlas-animation-actions">
-        <label>اسم الحركة الجديدة<input value={newAnimationName} onChange={(event) => setNewAnimationName(event.target.value)} maxLength={80} /></label>
-        <button type="button" onClick={addAnimation}>إضافة حركة من الموضع الحالي</button>
-      </div>
       {animationName && <div className="fx-atlas-animation-actions">
         <label>إعادة تسمية الحركة<input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} maxLength={80} /></label>
         <button type="button" onClick={renameAnimation}>إعادة تسمية</button>
