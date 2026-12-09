@@ -11,20 +11,23 @@ import {
   normalizeStudioAtlasPreviewScale,
   rebuildStudioAtlasAnimations,
   setStudioAtlasAnimationBoundary,
-  snapStudioAtlasTimelinePosition
+  snapStudioAtlasTimelinePosition,
+  splitStudioAtlasAnimationRange
 } from "../../game/studio/atlasPreview.mjs";
 
 const TRACK_COLORS = ["#64d8b4", "#ffb86b", "#c6a0f6", "#7db8ff", "#ff8e9e", "#d7d76a", "#67c7d8", "#f08ccc"];
-const TIMELINE_CELL_WIDTH = 176;
+const TIMELINE_CELL_WIDTH = 72;
 
 function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
-  const logicalWidth = Number(frame.logicalWidth) || frame.width;
-  const logicalHeight = Number(frame.logicalHeight) || frame.height;
+  const source = frame.spriteSourceSize || {};
+  const logical = frame.sourceSize || {};
+  const logicalWidth = Number(frame.logicalWidth ?? logical.w ?? logical.width) || frame.width;
+  const logicalHeight = Number(frame.logicalHeight ?? logical.h ?? logical.height) || frame.height;
   const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight) * sizeScale;
   const width = logicalWidth * scale;
   const height = logicalHeight * scale;
-  const offsetX = Number(frame.offsetX ?? frame.spriteSourceSize?.x) || 0;
-  const offsetY = Number(frame.offsetY ?? frame.spriteSourceSize?.y) || 0;
+  const offsetX = Number(frame.offsetX ?? source.x ?? 0) || 0;
+  const offsetY = Number(frame.offsetY ?? source.y ?? 0) || 0;
   const logicalLeft = (canvasWidth - width) / 2;
   const logicalTop = canvasHeight - height;
   context.clearRect(0, 0, canvasWidth, canvasHeight);
@@ -83,23 +86,21 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel }) {
   </button>;
 }
 
-function TimelineThumbnail({ image, frame, selected, position, atlasIndex, onSelect, isHit, trackColor }) {
+function TimelineCell({ image, frame, position, selected, trackColor, onSelect }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image || !frame) return;
-    canvas.width = 144;
-    canvas.height = 96;
+    canvas.width = 52;
+    canvas.height = 42;
     drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height);
   }, [image, frame]);
-  return <button type="button" className={"fx-atlas-timeline-position" + (selected ? " is-active" : "") + (isHit ? " is-hit" : "")}
+  return <button type="button" className={"fx-atlas-timeline-cell" + (selected ? " is-active" : "")}
     style={{ "--track-color": trackColor }}
     onClick={onSelect}
-    aria-label={`الموضع ${position}، إطار Atlas ${atlasIndex ?? "مفقود"}${isHit ? "، hitFrame" : ""}`}>
-    {frame ? <canvas ref={canvasRef} aria-hidden="true" /> : <span className="fx-atlas-missing-thumb">مفقود</span>}
-    <span>الموضع {position}</span>
-    <small>إطار Atlas {atlasIndex ?? "مفقود"}</small>
-    {isHit && <b>HIT</b>}
+    aria-label={`الإطار ${position + 1} · ${frame?.name || "مفقود"}`}>
+    {frame ? <canvas ref={canvasRef} aria-hidden="true" /> : <span>؟</span>}
+    <small>{position + 1}</small>
   </button>;
 }
 
@@ -117,12 +118,6 @@ function initialCombat(asset) {
   return null;
 }
 
-function initialPreviewScale(asset) {
-  if (asset.type === "monster") return Number(asset.monsterProfile?.widthScale) || 1;
-  if (asset.type === "plant") return (Number(asset.combat?.sizePercent) || 100) / 100;
-  return 1;
-}
-
 export default function AtlasAnimationPreview({ asset, onSaved }) {
   const source = asset.previewUrl || asset.path;
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
@@ -136,9 +131,9 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     return first && first.end >= first.start ? first.start : 0;
   });
   const [combat, setCombat] = useState(() => initialCombat(asset));
+  const [previewZoom, setPreviewZoom] = useState(1);
   const [previewSettings, setPreviewSettings] = useState(() => ({
     revisionKey: `${asset.id}:${asset.revision || 1}`,
-    scale: initialPreviewScale(asset),
     flipX: Boolean(asset.flipX)
   }));
   const [newAnimationName, setNewAnimationName] = useState("");
@@ -152,13 +147,13 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
   const canvasRef = useRef(null);
   const framePositionRef = useRef(framePosition);
   const boundaryDragRef = useRef(null);
+  const scrubDragRef = useRef(null);
 
   useEffect(() => { framePositionRef.current = framePosition; }, [framePosition]);
   const revisionKey = `${asset.id}:${asset.revision || 1}`;
   const currentPreviewSettings = previewSettings.revisionKey === revisionKey
     ? previewSettings
-    : { revisionKey, scale: initialPreviewScale(asset), flipX: Boolean(asset.flipX) };
-  const previewScale = currentPreviewSettings.scale;
+    : { revisionKey, flipX: Boolean(asset.flipX) };
   const flipX = currentPreviewSettings.flipX;
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
@@ -178,7 +173,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
   }), [frames, animations, combat, asset.type, ranges, timeline]);
   const unusedFrames = useMemo(() => getUnusedStudioAtlasFrames(frames, rebuiltAnimations), [frames, rebuiltAnimations]);
   const currentRow = timeline[framePosition] || null;
-  const currentFrame = currentRow ? findAtlasFrame(currentRow.reference, frames) : null;
+  const currentFrame = (currentRow ? findAtlasFrame(currentRow.reference, frames) : null) || frames[0] || null;
   const missingFrames = timeline.filter((row) => row.frameName != null && !findAtlasFrame(row.reference, frames));
   const currentSequencePosition = currentRow && framePosition >= selectedRange.start && framePosition <= selectedRange.end
     ? framePosition - selectedRange.start : null;
@@ -197,19 +192,21 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
   ) : [];
 
   function setPreviewScale(scale) {
-    setPreviewSettings({ revisionKey, scale, flipX });
+    setPreviewZoom(normalizeStudioAtlasPreviewScale(scale));
   }
 
   function togglePreviewDirection() {
-    setPreviewSettings({ revisionKey, scale: previewScale, flipX: !flipX });
+    setPreviewSettings({ revisionKey, flipX: !flipX });
   }
 
   useEffect(() => {
     let active = true;
     const atlasImage = new Image();
-    atlasImage.onload = () => { if (active) { setImage(atlasImage); setImageError(""); } };
-    atlasImage.onerror = () => { if (active) { setImage(null); setImageError("تعذر تحميل صورة Atlas الأصلية."); } };
-    atlasImage.src = source;
+    if (source) {
+      atlasImage.onload = () => { if (active) { setImage(atlasImage); setImageError(""); } };
+      atlasImage.onerror = () => { if (active) { setImage(null); setImageError("تعذر تحميل صورة Atlas الأصلية؛ تحقق من مسار الملف وإمكانية الوصول إليه."); } };
+      atlasImage.src = String(source);
+    }
     return () => { active = false; atlasImage.onload = null; atlasImage.onerror = null; };
   }, [source, asset.atlasFormat]);
 
@@ -218,8 +215,15 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     if (!canvas || !image || !currentFrame) return;
     canvas.width = 420;
     canvas.height = 300;
-    drawAtlasFrame(canvas.getContext("2d"), image, currentFrame, canvas.width, canvas.height, previewScale, flipX);
-  }, [image, currentFrame, previewScale, flipX]);
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    try {
+      drawAtlasFrame(context, image, currentFrame, canvas.width, canvas.height, previewZoom, flipX);
+    } catch (error) {
+      const message = error?.message || "تعذر رسم إطار Atlas في المعاينة.";
+      requestAnimationFrame(() => setImageError(message));
+    }
+  }, [image, currentFrame, previewZoom, flipX]);
 
   useEffect(() => {
     if (!playing || selectedLength < 1) return undefined;
@@ -265,6 +269,61 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     setRanges((current) => setStudioAtlasAnimationBoundary(current, name, field, position, timeline.length));
   }
 
+  function scrubAtPointer(event, track) {
+    if (!timeline.length) return;
+    const rect = track.getBoundingClientRect();
+    const position = snapStudioAtlasTimelinePosition(event.clientX, rect.left, rect.width, timeline.length);
+    setPlaying(false);
+    setFramePosition(position);
+    const owner = Object.entries(ranges).find(([, range]) => position >= range.start && position <= range.end)?.[0];
+    if (owner) {
+      setAnimationName(owner);
+      setRenameValue(owner);
+    }
+  }
+
+  function beginTimelineScrub(event) {
+    if (event.target instanceof HTMLElement && event.target.closest(".fx-atlas-range-handle")) return;
+    if (!timeline.length) return;
+    event.preventDefault();
+    scrubDragRef.current = event.pointerId;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    scrubAtPointer(event, event.currentTarget);
+  }
+
+  function moveTimelinePointer(event, track) {
+    if (boundaryDragRef.current) {
+      moveBoundaryFromPointer(event, track);
+      return;
+    }
+    if (scrubDragRef.current === event.pointerId) scrubAtPointer(event, track);
+  }
+
+  function finishTimelinePointer(event) {
+    if (boundaryDragRef.current?.pointerId === event.pointerId) boundaryDragRef.current = null;
+    if (scrubDragRef.current === event.pointerId) scrubDragRef.current = null;
+  }
+
+  function splitAnimationAtPosition() {
+    const nextName = newAnimationName.trim();
+    if (!animationName || !nextName || !timeline.length) {
+      setMessage("اختر حركة واكتب اسم الحالة الجديدة قبل القطع.");
+      return;
+    }
+    try {
+      const split = splitStudioAtlasAnimationRange(ranges, animations, animationName, nextName, framePosition, timeline.length);
+      setAnimations(split.animations);
+      setRanges(split.ranges);
+      setAnimationName(nextName);
+      setRenameValue(nextName);
+      setNewAnimationName("");
+      setPlaying(false);
+      setMessage(`تم القطع عند الإطار ${framePosition + 1} وإنشاء الحالة "${nextName}".`);
+    } catch (error) {
+      setMessage(error.message || "تعذر قطع الحركة عند هذا الإطار.");
+    }
+  }
+
   function moveBoundaryFromPointer(event, track, drag = boundaryDragRef.current) {
     if (!drag || drag.pointerId !== event.pointerId || !timeline.length) return;
     const rect = track.getBoundingClientRect();
@@ -275,6 +334,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
   function beginBoundaryDrag(event, name, field) {
     if (!timeline.length) return;
     event.preventDefault();
+    event.stopPropagation();
     const track = event.currentTarget.parentElement;
     if (!track) return;
     const drag = { name, field, pointerId: event.pointerId };
@@ -283,10 +343,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     setRenameValue(name);
     event.currentTarget.setPointerCapture(event.pointerId);
     moveBoundaryFromPointer(event, track, drag);
-  }
-
-  function finishBoundaryDrag(event) {
-    if (boundaryDragRef.current?.pointerId === event.pointerId) boundaryDragRef.current = null;
   }
 
   function handleEditorKeyDown(event) {
@@ -468,25 +524,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
         atlasCombat: combat
       });
 
-      const sizePercent = Math.round(previewScale * 100);
-      const scaleChanged = asset.type === "monster"
-        ? Number(asset.monsterProfile?.widthScale ?? 1) !== sizePercent / 100 ||
-          Number(asset.monsterProfile?.heightScale ?? 1) !== sizePercent / 100
-        : asset.type === "plant" && Number(asset.combat?.sizePercent ?? 100) !== sizePercent;
-      if (scaleChanged) {
-        const profileType = asset.type === "monster" ? "monsterProfile" : "plantCombat";
-        const profile = asset.type === "monster"
-          ? { ...(asset.monsterProfile || {}), widthScale: sizePercent / 100, heightScale: sizePercent / 100 }
-          : { ...(asset.combat || {}), sizePercent };
-        await persist({
-          id: asset.id,
-          operation: "set-authoring-profile",
-          profileType,
-          profile,
-          expectedRevision: Number(latestAsset.revision) || 1
-        });
-      }
-
       if (Boolean(asset.flipX) !== flipX) {
         await persist({
           id: asset.id,
@@ -519,7 +556,7 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
     }
     try {
       await onSaved?.(asset.id);
-      setMessage("تم حفظ الحركات والمقياس والاتجاه بإصدار Studio جديد.");
+      setMessage("تم حفظ الحركات والاتجاه بإصدار Studio جديد؛ التكبير بصري ولا يُحفظ ضمن حجم الشخصية.");
     } catch (refreshError) {
       setMessage("تم الحفظ، لكن تعذر تحديث بيانات الأصل المعروضة: " + (refreshError.message || "خطأ غير معروف."));
     } finally {
@@ -542,21 +579,23 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
     </div>
     <div className="fx-atlas-source">
-      <div className="fx-atlas-player">
+      <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
+        <div className="fx-atlas-stage">
+          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">لا توجد إطارات صالحة لعرضها في المعاينة.</p>}
+        </div>
+      </div>
+      <div className="fx-atlas-controls-column">
         {(asset.type === "monster" || asset.type === "plant") && <div className="fx-atlas-appearance-controls">
-          <label>حجم المعاينة · {Math.round(previewScale * 100)}%
+          <label>تكبير المعاينة فقط · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1"
-              value={Math.max(50, Math.min(200, Math.round(previewScale * 100)))}
-              onChange={(event) => setPreviewScale(normalizeStudioAtlasPreviewScale(Number(event.target.value) / 100))} />
+              value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
+              onChange={(event) => setPreviewScale(Number(event.target.value) / 100)} />
           </label>
           <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>
             {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
           </button>
         </div>}
-        <div className="fx-atlas-stage">
-          {imageError ? <p role="alert">{imageError}</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <p role="alert">مرجع الموضع الحالي غير موجود في بيانات Atlas.</p>}
-        </div>
         {missingFrames.length > 0 && <p className="fx-help fx-warning" role="alert">مراجع إطارات Atlas مفقودة: {[...new Set(missingFrames.map((row) => row.frameName))].join("، ")}</p>}
         {outOfBoundsFrames.length > 0 && <p className="fx-help fx-warning" role="alert">إطارات Atlas خارج حدود الصورة الأصلية: {outOfBoundsFrames.map((frame) => frame.name).join("، ")}</p>}
         <p>الصيغة: {asset.atlasFormat} · أبعاد الصورة: {image ? image.width + "×" + image.height : "قيد التحميل"}</p>
@@ -600,6 +639,83 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
       </div>
     </div>
 
+    <section className="fx-atlas-timeline-editor" aria-label="شريط تقطيع الحالات">
+      <div className="fx-atlas-timeline-heading">
+        <div><h4>الشريط الزمني وتقسيم الحالات</h4><small>اسحب المؤشر فوق الإطارات لاختيار موضع القطع؛ حدود كل مقطع تحدد بداية ونهاية الحالة تلقائياً.</small></div>
+        <span>الإطار {framePosition + 1} / {timeline.length}</span>
+      </div>
+      <div className="fx-atlas-position-actions">
+        <span>الحالة: <b>{animationName || "—"}</b> · موضعها: {currentSequencePosition ?? "غير مرتبط"}</span>
+        <label className="fx-atlas-split-name">اسم الحالة التالية
+          <input value={newAnimationName} onChange={(event) => setNewAnimationName(event.target.value)} maxLength={80}
+            placeholder="مثال: attack أو idle" />
+        </label>
+        <button type="button" className="fx-atlas-split-button"
+          disabled={!animationName || !newAnimationName.trim() || !timeline.length}
+          onClick={splitAnimationAtPosition}>✂ قطع عند الإطار المحدد</button>
+        <button type="button" disabled={!newAnimationName.trim() || !timeline.length}
+          onClick={addAnimation}>إضافة حركة من الإطار الحالي</button>
+        <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
+          setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
+        }}>hitFrame هنا</button>
+      </div>
+      <div className="fx-atlas-timeline-scroll">
+        <div className="fx-atlas-single-timeline"
+          style={{ width: Math.max(1, timeline.length * TIMELINE_CELL_WIDTH) }}
+          onPointerDown={beginTimelineScrub}
+          onPointerMove={(event) => moveTimelinePointer(event, event.currentTarget)}
+          onPointerUp={finishTimelinePointer}
+          onPointerCancel={finishTimelinePointer}>
+          {timeline.map((row, position) => {
+            const owner = Object.entries(ranges).find(([, range]) => position >= range.start && position <= range.end)?.[0] || row.animationName;
+            const ownerIndex = Math.max(0, names.indexOf(owner));
+            const color = TRACK_COLORS[ownerIndex % TRACK_COLORS.length];
+            const frame = findAtlasFrame(row.reference, frames);
+            return <TimelineCell key={position} image={image} frame={frame} position={position}
+              selected={position === framePosition} trackColor={color}
+              onSelect={() => choosePosition(position, owner)} />;
+          })}
+          {(() => {
+            const range = ranges[animationName];
+            if (!range || range.end < range.start || !timeline.length) return null;
+            const start = Math.max(0, Math.min(timeline.length - 1, range.start));
+            const end = Math.max(0, Math.min(timeline.length - 1, range.end));
+            const color = TRACK_COLORS[Math.max(0, names.indexOf(animationName)) % TRACK_COLORS.length];
+            return <>
+              <span className="fx-atlas-range-selection"
+                style={{ left: start * TIMELINE_CELL_WIDTH, width: (end - start + 1) * TIMELINE_CELL_WIDTH, "--track-color": color }} />
+              <button type="button" className="fx-atlas-range-handle is-start" disabled={!timeline.length}
+                style={{ left: start * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }}
+                aria-label={`بداية ${animationName} · الإطار ${start + 1}`}
+                onPointerDown={(event) => beginBoundaryDrag(event, animationName, "start")}
+                title={`اسحب لتعديل بداية ${animationName}`} />
+              <button type="button" className="fx-atlas-range-handle is-end" disabled={!timeline.length}
+                style={{ left: end * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }}
+                aria-label={`نهاية ${animationName} · الإطار ${end + 1}`}
+                onPointerDown={(event) => beginBoundaryDrag(event, animationName, "end")}
+                title={`اسحب لتعديل نهاية ${animationName}`} />
+            </>;
+          })()}
+          <span className="fx-atlas-playhead" style={{ left: framePosition * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }} />
+        </div>
+      </div>
+      <div className="fx-atlas-timeline-legend">
+        {names.map((name, index) => {
+          const range = ranges[name] || { start: 0, end: -1 };
+          const length = Math.max(0, range.end - range.start + 1);
+          const color = TRACK_COLORS[index % TRACK_COLORS.length];
+          return <button type="button" key={name} className={name === animationName ? "is-selected" : ""}
+            style={{ "--track-color": color }} onClick={() => {
+              setAnimationName(name); setRenameValue(name); setPlaying(false);
+              if (length) setFramePosition(range.start);
+            }}>
+            <i />{name}<small>{length ? `${range.start + 1}–${range.end + 1}` : "فارغة"}</small>
+          </button>;
+        })}
+      </div>
+      {timeline.length === 0 && <p>لا توجد إطارات في الشريط؛ أضف حركة ومرجع إطار Atlas أولاً.</p>}
+    </section>
+
     <section className="fx-atlas-animation-editor" aria-label="حدود الحركات">
       <div className="fx-atlas-editor-heading"><h4>الحركات وحدودها</h4><small>المواضع والفهارس تبدأ من 0؛ يمكن أن تتداخل حدود الحركات أو تترك فجوات.</small></div>
       {names.map((name, index) => {
@@ -614,10 +730,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
           </div>
         </article>;
       })}
-      <div className="fx-atlas-animation-actions">
-        <label>اسم الحركة الجديدة<input value={newAnimationName} onChange={(event) => setNewAnimationName(event.target.value)} maxLength={80} /></label>
-        <button type="button" onClick={addAnimation}>إضافة حركة من الموضع الحالي</button>
-      </div>
       {animationName && <div className="fx-atlas-animation-actions">
         <label>إعادة تسمية الحركة<input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} maxLength={80} /></label>
         <button type="button" onClick={renameAnimation}>إعادة تسمية</button>
@@ -637,66 +749,6 @@ export default function AtlasAnimationPreview({ asset, onSaved }) {
           </fieldset>)}
         </div>
       </details>
-    </section>
-
-    <section className="fx-atlas-timeline-editor" aria-label="شريط مواضع الحركات">
-      <h4>مسارات الحركات ومواضعها</h4>
-      <div className="fx-atlas-position-actions">
-        <span>موضع التسلسل: {currentSequencePosition ?? "غير مرتبط"} · موضع الشريط: {framePosition}</span>
-        <button type="button" disabled={!animationName || !timeline.length} onClick={() => setBoundaryAtPosition(animationName, "start", framePosition)}>ابدأ هنا</button>
-        <button type="button" disabled={!animationName || !timeline.length} onClick={() => setBoundaryAtPosition(animationName, "end", framePosition)}>انتهِ هنا</button>
-        <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
-          setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
-        }}>hitFrame هنا</button>
-      </div>
-      <div className="fx-atlas-timeline-scroll">
-        {names.map((name, index) => {
-          const range = ranges[name] || { start: 0, end: -1 };
-          const length = Math.max(0, range.end - range.start + 1);
-          const start = Math.max(0, Math.min(timeline.length - 1, range.start));
-          const end = Math.max(0, Math.min(timeline.length - 1, range.end));
-          const color = TRACK_COLORS[index % TRACK_COLORS.length];
-          return <div className={"fx-atlas-range-row" + (name === animationName ? " is-selected" : "")} key={name} style={{ "--track-color": color }}>
-            <div className="fx-atlas-range-row-title">
-              <button type="button" onClick={() => { setAnimationName(name); setRenameValue(name); setPlaying(false); }}>{name}</button>
-              <span>{length ? `نطاق الشريط ${range.start}–${range.end}` : "فارغة"}</span>
-            </div>
-            <div className="fx-atlas-timeline-strip" style={{ "--position-count": timeline.length }} aria-label={`مواضع حركة ${name}`}>
-              {timeline.map((row, position) => {
-                if (position < range.start || position > range.end) {
-                  return <span className="fx-atlas-empty-position" key={position} aria-hidden="true" />;
-                }
-                const localPosition = position - range.start;
-                const atlasFrame = findAtlasFrame(row.reference, frames);
-                const atlasIndex = atlasFrame ? atlasFrameIndex(atlasFrame, frames) : null;
-                const isHit = name === "attack" && Number(combat?.hitFrame) === localPosition;
-                return <TimelineThumbnail key={position} image={image} frame={atlasFrame}
-                  selected={position === framePosition && name === animationName}
-                  position={localPosition} atlasIndex={atlasIndex} isHit={isHit} trackColor={color}
-                  onSelect={() => choosePosition(position, name)} />;
-              })}
-            </div>
-            <div className="fx-atlas-range-track" style={{ "--position-count": timeline.length, width: timeline.length * TIMELINE_CELL_WIDTH }}
-              onPointerMove={(event) => moveBoundaryFromPointer(event, event.currentTarget)}
-              onPointerUp={finishBoundaryDrag}
-              onPointerCancel={finishBoundaryDrag}>
-              {length > 0 && <span className="fx-atlas-range-selection"
-                style={{ left: start * TIMELINE_CELL_WIDTH, width: length * TIMELINE_CELL_WIDTH }} />}
-              <button type="button" className="fx-atlas-range-handle is-start" disabled={!timeline.length}
-                style={{ left: start * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }}
-                aria-label={`بداية ${name} · موضع الشريط ${start}`}
-                onPointerDown={(event) => beginBoundaryDrag(event, name, "start")}
-                title={`بداية ${name} · موضع الشريط ${start}`} />
-              <button type="button" className="fx-atlas-range-handle is-end" disabled={!timeline.length}
-                style={{ left: end * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }}
-                aria-label={`نهاية ${name} · موضع الشريط ${end}`}
-                onPointerDown={(event) => beginBoundaryDrag(event, name, "end")}
-                title={`نهاية ${name} · موضع الشريط ${end}`} />
-            </div>
-          </div>;
-        })}
-      </div>
-      {timeline.length === 0 && <p>لا توجد مواضع بعد؛ أضف حركة ومرجع إطار Atlas.</p>}
     </section>
 
     <section className="fx-atlas-unused-frames" aria-label="إطارات Atlas غير المستخدمة">
