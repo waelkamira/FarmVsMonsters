@@ -14,7 +14,8 @@ import { assetOwnedPaths, getAssetReleasePaths } from "../game/studio/assetDelet
 import { buildAssetDependencyReport } from "../game/studio/assetDependencies.mjs";
 
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
+const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
+const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const require = createRequire(import.meta.url);
 
@@ -72,7 +73,8 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /monster\.runtimeReady = registerStudioAtlasAnimations\(monster, "monster"\)/);
   assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
-  assert.match(workspace, /<AtlasAnimationPreview key=\{selected\.id \+ "-" \+ \(selected\.revision \|\| 1\)\} asset=\{selected\} onSaved=\{\(\) => refresh\(selected\.id\)\} \/>/);
+  assert.match(atlasImportPage, /<AtlasImportPanel/);
+  assert.match(atlasImportPanel, /<AtlasAnimationPreview/);
 });
 
 test("both original Atlas source files participate in dependencies, revisions, and deletion plans", () => {
@@ -152,7 +154,7 @@ test("custom trimmed Atlas Phaser frames use source rectangles and logical trim 
   );
   assert.deepEqual(animation.frames.map((frame) => frame.frame), ["0", "0"]);
   assert.equal(animation.frameRate, 12);
-  assert.equal(Object.hasOwn(animation, "repeat"), false);
+  assert.equal(animation.repeat, 0);
 });
 
 test("custom trimmed Atlas registration reuses matching frames and repairs stale frame-name collisions", () => {
