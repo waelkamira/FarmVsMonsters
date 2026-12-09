@@ -186,30 +186,19 @@ test("imports custom trimmed Atlas records and preserves logical size, offsets, 
   assert.equal(Object.hasOwn(parsed.animations.walk, "frameDurationsMs"), false);
 });
 
-test("custom trimmed Atlas rejects declared and actual dimension mismatch with offending frame coordinates", () => {
-  assert.throws(
-    () => parseAtlasImport({
-      imageDimensions: { width: 8, height: 8 },
-      metadata: trimmedAtlas({
-        atlas_width: 10,
-        atlas_height: 10,
-        frames: [
-          { x: 0, y: 0, w: 6, h: 8, ox: 2, oy: 1 },
-          { x: 7, y: 1, w: 4, h: 4, ox: 0, oy: 1 }
-        ]
-      })
-    }),
-    (error) => error.code === "DIMENSION_MISMATCH" &&
-      /declared 10×10, actual image 8×8/.test(error.message) &&
-      /1 frame\(s\) are outside/.test(error.message) &&
-      /#1 \(x=7, y=1, w=4, h=4\)/.test(error.message) &&
-      /Regenerate the Atlas/.test(error.message) &&
-      error.format === "custom-trimmed-atlas-json" &&
-      error.frameCount === 2 &&
-      error.stateCount === 2 &&
-      error.states[0].name === "walk" &&
-      error.states[0].sequenceLength === 3
-  );
+test("custom trimmed Atlas accepts arbitrary canvas dimensions when every crop fits the actual image", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 20, height: 14 },
+    metadata: trimmedAtlas({ atlas_width: 1000, atlas_height: 900 })
+  });
+  assert.equal(parsed.format, "custom-trimmed-atlas-json");
+  assert.deepEqual(parsed.dimensions, { width: 20, height: 14 });
+  assert.equal(parsed.frameConfig.atlasWidth, 20);
+  assert.equal(parsed.frameConfig.atlasHeight, 14);
+  assert.ok(parsed.warnings.some((warning) => /Declared Atlas canvas 1000×900 differs from the selected image 20×14/.test(warning)));
+  assert.deepEqual(parsed.frames.map(({ x, y, width, height }) => [x, y, width, height]), [
+    [0, 0, 6, 8], [6, 0, 10, 9]
+  ]);
 });
 
 test("custom trimmed Atlas rejects malformed structure, logical clipping, and invalid animation indices distinctly", () => {
