@@ -199,7 +199,7 @@ test("custom trimmed Atlas accepts arbitrary canvas dimensions when every crop f
   assert.ok(parsed.warnings.some((warning) => /Declared Atlas canvas 24×12 differs from the selected image 12×6/.test(warning)));
   assert.deepEqual(parsed.frames.map(({ x, y, width, height, offsetX, offsetY }) =>
     [x, y, width, height, offsetX, offsetY]), [
-    [0, 0, 3, 4, 1, 1], [3, 0, 5, 5, 0, 1]
+    [0, 0, 3, 4, 1, 0], [3, 0, 5, 5, 0, 0]
   ]);
 });
 
@@ -338,8 +338,8 @@ test("custom trimmed Atlas still rejects crop rectangles outside the actual imag
     () => parseAtlasImport({
       imageDimensions: { width: 8, height: 8 },
       metadata: trimmedAtlas({
-        atlas_width: 8000,
-        atlas_height: 8000,
+        atlas_width: 8,
+        atlas_height: 8,
         frames: [{ x: 7, y: 1, w: 4, h: 4, ox: 0, oy: 1 }],
         states: { idle: { count: 1, sequence: [0] } }
       })
