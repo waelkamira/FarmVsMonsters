@@ -435,35 +435,6 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     };
   });
 
-  const dimensionsMatch = metadata.atlas_width === dimensions.width && metadata.atlas_height === dimensions.height;
-  if (!dimensionsMatch) {
-    const limit = 12;
-    const stateSummaries = Object.entries(metadata.states).map(([name, state]) => ({
-      name,
-      sequenceLength: Array.isArray(state?.sequence) ? state.sequence.length : 0
-    }));
-    const locations = outside.slice(0, limit).map((frame) =>
-      "#" + frame.index + " (x=" + frame.x + ", y=" + frame.y + ", w=" + frame.width + ", h=" + frame.height + ")"
-    );
-    const remaining = outside.length > limit ? " and " + (outside.length - limit) + " more" : "";
-    throw atlasError(
-      "DIMENSION_MISMATCH",
-      "Custom Atlas dimension mismatch: declared " + atlasWidth + "×" + atlasHeight +
-        ", actual image " + dimensions.width + "×" + dimensions.height +
-        ". " + outside.length + " frame(s) are outside the actual image boundaries" +
-        (locations.length ? ": " + locations.join("; ") + remaining : ".") +
-        " Regenerate the Atlas or pair it with the correct image; coordinates were not scaled.",
-      {
-        declaredDimensions: { width: atlasWidth, height: atlasHeight },
-        actualDimensions: dimensions,
-        outOfBoundsFrames: outside,
-        frameCount: frames.length,
-        stateCount: stateSummaries.length,
-        states: stateSummaries,
-        fps
-      }
-    );
-  }
   if (outside.length) {
     const limit = 12;
     const locations = outside.slice(0, limit).map((frame) =>
@@ -533,14 +504,19 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
     frameConfig: {
       frameWidth: logicalWidth,
       frameHeight: logicalHeight,
-      atlasWidth,
-      atlasHeight,
+      atlasWidth: dimensions.width,
+      atlasHeight: dimensions.height,
       fps,
       ...(typeof metadata.file === "string" ? { file: metadata.file } : {})
     },
     animations: validatedAtlasData.atlasAnimations,
     ...(validatedAtlasData.atlasCombat ? { atlasCombat: validatedAtlasData.atlasCombat } : {}),
-    warnings: unknownFieldWarnings(metadata),
+    warnings: [
+      ...unknownFieldWarnings(metadata),
+      ...(atlasWidth !== dimensions.width || atlasHeight !== dimensions.height
+        ? ["Declared Atlas canvas " + atlasWidth + "×" + atlasHeight + " differs from the selected image " + dimensions.width + "×" + dimensions.height + "; frame coordinates were checked against the actual image and were not scaled."]
+        : [])
+    ],
     sourceMetadata: {
       ...(typeof metadata.file === "string" ? { file: metadata.file } : {}),
       fps,
@@ -622,7 +598,6 @@ export function parseAtlasImport({ imageType, imageBytes, imageDimensions, metad
       throw error;
     }
   }
-  validateDeclaredSize(detected.source, dimensions);
   const frames = detected.format === "sprite-sheet-json"
     ? spriteSheetFrames(detected.source, dimensions)
     : normalizeAtlasFrames(detected.source, dimensions);
