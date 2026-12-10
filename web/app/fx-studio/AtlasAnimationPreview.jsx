@@ -614,7 +614,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       if (selectedLength < 1) return;
       event.preventDefault();
       setPlaying(false);
-      setFramePosition(moveStudioAtlasTimelinePosition(
+      seekToPosition(moveStudioAtlasTimelinePosition(
         framePosition,
         event.key === "ArrowLeft" ? -1 : 1,
         selectedRange.start,
