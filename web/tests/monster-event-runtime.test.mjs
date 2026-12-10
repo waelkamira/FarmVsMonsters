@@ -340,3 +340,12 @@ test("sound-only dispatch preserves authored audio timing without firing combat 
   assert.deepEqual(calls, ["sound", "sound"]);
   player.dispose();
 });
+
+
+test("audio-only behavior profiles preserve an empty authored attack list", () => {
+  const normalized = normalizeMonsterBehavior({ attacks: [], events: {
+    attack: { steps: [{ kind: "sound", sounds: [{ key: "studio-monster-sound-test" }] }] }
+  }});
+  assert.equal(normalized.valid, true);
+  assert.deepEqual(normalized.behavior.attacks, []);
+});
