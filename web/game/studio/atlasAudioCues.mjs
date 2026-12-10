@@ -277,5 +277,5 @@ export function resolveAtlasAudioPreviewCues({ asset = {}, animationName, audioF
   }
 
   return catalogAudio.filter((entry) => String(entry.state || "").toLowerCase() === String(animationName || "").toLowerCase())
-    .map((entry, index) => makeCue(entry, index, 0, animationName === "walk"));
+    .map((entry, index) => makeCue(entry, index, entry.atMs ?? 0, entry.loop ?? (animationName === "walk")));
 }
