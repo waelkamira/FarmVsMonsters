@@ -478,7 +478,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const selectedLength = Array.isArray(selectedClip?.frames) ? selectedClip.frames.length : 0;
   const currentSequencePosition = selectedLength > 0 && sequencePosition >= 0 && sequencePosition < selectedLength
     ? sequencePosition : null;
-  const rebuiltAnimations = animations;
   const editorValidation = useMemo(
     () => validateStudioAtlasAnimationEditor(frames, animations),
     [frames, animations]
@@ -960,7 +959,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         id: asset.id,
         operation: "set-atlas-data",
         expectedRevision: Number(latestAsset.revision) || 1,
-        atlasAnimations: rebuiltAnimations,
+        atlasAnimations: animations,
         atlasCombat: combat
       });
 
