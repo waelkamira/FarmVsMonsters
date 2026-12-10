@@ -276,7 +276,7 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
       continue;
     }
     clip.frames.forEach((reference, index) => {
-      const frame = referenceName(reference);
+      const frame = referenceName(reference, frames);
       if (frame == null || !names.has(frame)) {
         errors.push({ code: "missing-frame", animationName: name, position: index, frame });
       }
