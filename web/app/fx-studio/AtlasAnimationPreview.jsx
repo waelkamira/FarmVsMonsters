@@ -205,7 +205,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function startPlayback() {
     const audio = audioRef.current;
     if (audio && selectedAudio?.previewUrl) {
-      audio.loop = true;
+      audio.loop = selectedClip?.loop ?? (animationName === "walk");
       audio.playbackRate = speed;
       audio.currentTime = 0;
       audio.play().then(() => setAudioError("")).catch(() => {
@@ -239,7 +239,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       audio.pause();
       return;
     }
-    audio.loop = true;
+    audio.loop = selectedClip?.loop ?? (animationName === "walk");
     audio.playbackRate = speed;
     audio.play().then(() => setAudioError("")).catch(() => {
       setAudioError("تعذر تشغيل الصوت تلقائياً؛ تحقق من صيغة الملف أو أعد الضغط على تشغيل الحركة.");
