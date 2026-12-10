@@ -115,8 +115,8 @@ function AudioWaveform({ src, label }) {
 }
 
 export default function AtlasMultitrackTimeline({
-  animations = {}, audioByAnimation = {}, atlasFrames = [], image = null,
-  selectedAnimation, selectedPosition = 0, hitFrame = null,
+  animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [],
+  onAudioFilesChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame,
   onDuplicateFrame, onDurationChange, onUndo, onRedo
@@ -128,6 +128,7 @@ export default function AtlasMultitrackTimeline({
   const [rangeAnchor, setRangeAnchor] = useState(null);
   const [resizeDraft, setResizeDraft] = useState(null);
   const resizeDraftRef = useRef(null);
+  const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
     const frames = Array.isArray(clip?.frames) ? clip.frames : [];
     const cues = Array.isArray(audioByAnimation[name]) ? audioByAnimation[name] : [];
@@ -271,6 +272,39 @@ export default function AtlasMultitrackTimeline({
           </label>
           <small>السحب والإفلات يعيد ترتيب الإطارات داخل الحركة نفسها ويحفظ الترتيب في atlasAnimations.</small>
         </aside>}
+        {selectedCueIndex != null && audioFiles[selectedCueIndex] && <aside className="fx-atlas-timeline-properties fx-atlas-audio-properties">
+          <strong>خصائص مقطع الصوت</strong>
+          <span>{audioFiles[selectedCueIndex].file?.name || audioFiles[selectedCueIndex].name || "Audio cue"}</span>
+          <label>الحركة / الحدث
+            <select value={audioFiles[selectedCueIndex].state || selectedAnimation || ""} onChange={(event) => {
+              const next = audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, state: event.target.value, frameIndex: 0, atMs: 0 } : entry);
+              onAudioFilesChange?.(next);
+            }}>
+              {Object.keys(animations).map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>
+          <label>موضع الإطار
+            <select value={Math.max(0, Math.min((animations[audioFiles[selectedCueIndex].state]?.frames?.length || 1) - 1, Number(audioFiles[selectedCueIndex].frameIndex) || 0))}
+              onChange={(event) => {
+                const state = audioFiles[selectedCueIndex].state || selectedAnimation;
+                const frameIndex = Number(event.target.value);
+                const atMs = getAtlasAnimationFrameStartMs(animations[state], frameIndex);
+                onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, frameIndex, atMs } : entry));
+              }}>
+              {(animations[audioFiles[selectedCueIndex].state]?.frames || []).map((_, index) => <option key={index} value={index}>Frame {index + 1}</option>)}
+            </select>
+          </label>
+          <label>مستوى الصوت
+            <input type="range" min="0" max="1" step="0.05" value={audioFiles[selectedCueIndex].volume ?? 1}
+              onChange={(event) => onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, volume: Number(event.target.value) } : entry))}/>
+          </label>
+          <label>السرعة
+            <input type="number" min="0.5" max="2" step="0.05" value={audioFiles[selectedCueIndex].rate ?? 1}
+              onChange={(event) => onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, rate: Math.max(0.5, Math.min(2, Number(event.target.value) || 1)) } : entry))}/>
+          </label>
+          <label><input type="checkbox" checked={audioFiles[selectedCueIndex].loop === true} onChange={(event) => onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, loop: event.target.checked } : entry))}/> تكرار</label>
+          <button type="button" className="is-danger" onClick={() => { onAudioFilesChange?.(audioFiles.filter((_, index) => index !== selectedCueIndex)); setSelectedCueIndex(null); }}>إزالة الصوت</button>
+        </aside>}
         {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
           const atMs = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
           const duration = Math.max(80, Number(cue.durationMs) || 500);
@@ -280,7 +314,7 @@ export default function AtlasMultitrackTimeline({
             <div className="fx-atlas-timeline-lane-content">
               <div className="fx-atlas-timeline-grid">{ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}</div>
               <button type="button" className="fx-atlas-timeline-audio-clip" style={{ left: atMs / 1000 * pixelsPerSecond, width: Math.max(26, duration / 1000 * pixelsPerSecond), "--track-color": lane.color }}
-                title={label + " · " + Math.round(atMs) + "ms"} onClick={() => onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0)}>
+                title={label + " · " + Math.round(atMs) + "ms"} onClick={() => { onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0); if (Number.isInteger(cue.sourceIndex)) setSelectedCueIndex(cue.sourceIndex); }}>
                 <AudioWaveform src={cue.previewUrl} label={label}/><span>♪ {label}</span><small>{Math.round(atMs)}ms</small>
               </button>
               {lane.name === selectedAnimation && <span className="fx-atlas-timeline-playhead" style={{ left: playheadMs / 1000 * pixelsPerSecond }}/>}
