@@ -149,8 +149,7 @@ const AUDIO_MIME_BY_EXTENSION = Object.freeze({
   mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
 });
 const AUDIO_STATES = new Set([...getAtlasAudioStates("plant"), ...getAtlasAudioStates("monster")]);
-const AUDIO_STATE_PATTERN = [...AUDIO_STATES].sort((a, b) => b.length - a.length)
-  .map((state) => state.replace(/[.*+?^${}()|[\]\\]/g, "\\const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);")).join("|");
+const AUDIO_STATE_PATTERN = [...AUDIO_STATES].sort((a, b) => b.length - a.length).join("|");
 const AUDIO_MIME_ALIASES = Object.freeze({ "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg", "audio/x-m4a": "audio/mp4" });
 const ZIP_CRC_TABLE = (() => {
   const table = new Uint32Array(256);
