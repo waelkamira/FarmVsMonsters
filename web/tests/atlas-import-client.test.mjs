@@ -248,7 +248,7 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
       await uploadAtlasFiles({
         type, id: "m004", name: "M004",
         image: { name: "m004.png" }, metadata: { name: "m004.json" },
-        audioFiles: [{ state: "walk", file: audioFile }]
+        audioFiles: [{ state: "walk", frameIndex: 0, atMs: 0, loop: true, file: audioFile }]
       });
       assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
       assert.deepEqual(JSON.parse(submitted.values.get("atlasAudioCues")), [{
