@@ -239,11 +239,11 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
   assert.match(route, /resolveAtlasReimportEdits\(existing,parsed,atlasEditResolution\)/);
 });
 
-test("Atlas animation editor saves the rebuilt data through the revision-checked PATCH operation", () => {
+test("Atlas animation editor saves independent card data through the revision-checked PATCH operation", () => {
   const editor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
   assert.match(editor, /operation:\s*"set-atlas-data"/);
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
-  assert.match(editor, /atlasAnimations:\s*rebuiltAnimations/);
+  assert.match(editor, /atlasAnimations:\s*animations/);
   assert.match(editor, /atlasCombat:\s*combat/);
   assert.doesNotMatch(editor, /operation:\s*"set-authoring-profile"/);
   assert.match(editor, /operation:\s*"set-facing-direction"/);
