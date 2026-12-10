@@ -245,6 +245,7 @@ test("Atlas animation editor saves independent card data through the revision-ch
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
   assert.match(editor, /atlasAnimations:\s*animations/);
   assert.match(editor, /atlasCombat:\s*combat/);
+  assert.match(editor, /operation:\s*"set-atlas-data"/);
   assert.doesNotMatch(editor, /operation:\s*"set-authoring-profile"/);
   assert.match(editor, /operation:\s*"set-facing-direction"/);
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
