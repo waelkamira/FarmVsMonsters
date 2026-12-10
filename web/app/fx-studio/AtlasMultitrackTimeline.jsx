@@ -70,7 +70,7 @@ export default function AtlasMultitrackTimeline({
                   <b>{index + 1}</b><span>{frameName}</span><small>{Math.round(duration)}ms</small>
                 </button>;
               })}
-              {lane.name === "attack" && Number.isInteger(Number(hitFrame)) && Number(hitFrame) >= 0 && Number(hitFrame) < lane.frames.length &&
+              {lane.name === "attack" && hitFrame != null && hitFrame !== "" && Number.isInteger(Number(hitFrame)) && Number(hitFrame) >= 0 && Number(hitFrame) < lane.frames.length &&
                 <span className="fx-atlas-timeline-marker fx-hit-marker" style={{ left: getAtlasAnimationFrameStartMs(lane.clip, Number(hitFrame)) / 1000 * pixelsPerSecond }} title={"Hit · frame " + hitFrame}>HIT</span>}
               {lane.cues.map((cue, cueIndex) => <span key={cue.id || cueIndex} className="fx-atlas-timeline-marker fx-audio-marker"
                 style={{ left: (Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0)) / 1000 * pixelsPerSecond }}
