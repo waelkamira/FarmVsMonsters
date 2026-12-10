@@ -410,6 +410,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [animationName, setAnimationName] = useState(() => initialAnimationName);
   const [sequencePosition, setSequencePosition] = useState(() => initialSequencePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
+  const [monsterBehavior, setMonsterBehavior] = useState(() => JSON.parse(JSON.stringify(
+    asset.monsterProductionProfile?.behavior || asset.monsterBehavior || { version: 2, attacks: [], events: {} }
+  )));
   const [previewZoom, setPreviewZoom] = useState(1);
   const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
   const [previewSettings, setPreviewSettings] = useState(() => ({
@@ -445,6 +448,16 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }, []);
 
   useEffect(() => { sequencePositionRef.current = sequencePosition; }, [sequencePosition]);
+  function updateMonsterEventStepTime(eventId, stepIndex, atMs) {
+    setMonsterBehavior((current) => {
+      const events = current?.events || {};
+      const event = events[eventId];
+      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex]) return current;
+      const steps = event.steps.map((step, index) => index === stepIndex ? { ...step, atMs } : step);
+      return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
+    });
+  }
+
   function startPlayback() {
     audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
     setAudioError("");
