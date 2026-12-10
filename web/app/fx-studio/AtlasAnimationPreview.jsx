@@ -383,7 +383,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [speed, setSpeed] = useState(1);
   const [audioError, setAudioError] = useState("");
   const audioElementsRef = useRef(new Map());
-  const audioCuePlayerRef = useRef(null);
   const [imageError, setImageError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -395,23 +394,21 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [phaserError, setPhaserError] = useState("");
   const [seekToken, setSeekToken] = useState(0);
   const framePositionRef = useRef(framePosition);
-  if (!audioCuePlayerRef.current) {
-    audioCuePlayerRef.current = createAtlasAudioCuePlayer({
-      getAudioElement: (id) => audioElementsRef.current.get(id),
-      onError: (error) => setAudioError(error?.message || "تعذر تشغيل ملف الصوت المرتبط بالحركة.")
-    });
-  }
+  const [audioCuePlayer] = useState(() => createAtlasAudioCuePlayer({
+    getAudioElement: (id) => audioElementsRef.current.get(id),
+    onError: (error) => setAudioError(error?.message || "تعذر تشغيل ملف الصوت المرتبط بالحركة.")
+  }));
 
   useEffect(() => { framePositionRef.current = framePosition; }, [framePosition]);
-  useEffect(() => () => audioCuePlayerRef.current?.pause({ reset: true }), []);
+  useEffect(() => () => audioCuePlayer.pause({ reset: true }), [audioCuePlayer]);
   function startPlayback() {
-    audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
+    audioCuePlayer.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
     setAudioError("");
     setPlaying(true);
   }
 
   function stopPlayback(resetAudio = false) {
-    audioCuePlayerRef.current?.pause({ reset: resetAudio });
+    audioCuePlayer.pause({ reset: resetAudio });
     setPlaying(false);
   }
   const revisionKey = `${asset.id}:${asset.revision || 1}`;
@@ -421,21 +418,30 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const flipX = currentPreviewSettings.flipX;
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
+  const audioAsset = useMemo(() => ({
+    atlasAudio: asset.atlasAudio,
+    monsterProductionProfile: asset.monsterProductionProfile,
+    monsterBehavior: asset.monsterBehavior,
+    behavior: asset.behavior,
+    atlasFrameConfig: asset.atlasFrameConfig
+  }), [asset.atlasAudio, asset.monsterProductionProfile, asset.monsterBehavior, asset.behavior, asset.atlasFrameConfig]);
   const selectedAudioCues = useMemo(() => resolveAtlasAudioPreviewCues({
-    asset,
+    asset: audioAsset,
     animationName,
     audioFiles: Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES,
     animations
-  }), [asset.atlasAudio, asset.monsterProductionProfile, asset.monsterBehavior, asset.behavior,
-    asset.atlasFrameConfig?.fps, animationName, audioFiles, animations]);
-  latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, audioCues: selectedAudioCues };
+  }), [audioAsset, animationName, audioFiles, animations]);
 
   useEffect(() => {
-    audioCuePlayerRef.current?.pause({ reset: true });
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, selectedAudioCues]);
+
+  useEffect(() => {
+    audioCuePlayer.pause({ reset: true });
   }, [animationName, selectedAudioCues]);
 
   useEffect(() => {
-    audioCuePlayerRef.current?.setSpeed(speed);
+    audioCuePlayer.setSpeed(speed);
   }, [speed, selectedAudioCues]);
 
   const selectedRange = ranges[animationName] || { start: 0, end: -1 };
@@ -544,11 +550,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             framePositionRef.current = nextPosition;
             setFramePosition(nextPosition);
           }
-          audioCuePlayerRef.current?.onFrame(name, index, latest.audioCues || [], latest.speed);
+          audioCuePlayer.onFrame(name, index, latest.audioCues || [], latest.speed);
         },
         onComplete: () => {
           if (!cancelled) {
-            audioCuePlayerRef.current?.pause({ reset: true });
+            audioCuePlayer.pause({ reset: true });
             setPlaying(false);
           }
         },
