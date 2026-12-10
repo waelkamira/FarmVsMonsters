@@ -22,6 +22,7 @@ import {
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
@@ -462,11 +463,12 @@ test("Atlas import preview exposes explicit animation suggestions and separates 
   assert.match(atlasEditor, /إنشاء بطاقة من الاقتراح/);
   assert.match(atlasEditor, /أخطاء تمنع الحفظ/);
   assert.match(atlasEditor, /تحذيرات مراجعة غير مانعة/);
-  assert.match(atlasEditor, /sourceWarnings=\{validation\.parsed\.warnings \|\| \[\]\}/);
-  assert.match(atlasEditor, /onAnimationsChange=\{setEditedAnimations\}/);
+  assert.match(atlasImportPanel, /sourceWarnings=\{validation\.parsed\.warnings \|\| \[\]\}/);
+  assert.match(atlasFolderImport, /sourceWarnings=\{candidate\.validation\.parsed\.warnings \|\| \[\]\}/);
+  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
   assert.match(atlasEditor, /animationDraftEdited: editedAnimations !== null/);
   assert.match(atlasEditor, /onApplySuggestion=\{\(suggestion\) => addAnimation\(suggestion\.name, suggestion\.frames\)\}/);
-  assert.match(atlasEditor, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
+  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
   assert.match(atlasEditor, /لم يُستخدم ترتيب الإطارات داخل صورة Atlas كدليل/);
   assert.match(atlasCss, /\.fx-atlas-animation-suggestions/);
   assert.match(atlasCss, /\.fx-atlas-readiness/);
