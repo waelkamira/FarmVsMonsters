@@ -195,7 +195,7 @@ test("walking loop sound starts once and is stopped on the next movement state",
 test("releasing a monster stops its active movement loop", () => {
   const stopped = [];
   const loopingBehavior = normalizeMonsterBehavior({ events: {
-    walk: { steps: [{ kind: "sound", loop: true, sounds: [{ key: "walk-loop" }] }]
+    walk: { steps: [{ kind: "sound", loop: true, sounds: [{ key: "walk-loop" }] }] }
   }}).behavior;
   const events = createMonsterBattleEvents({ host: {
     playSound: () => true,
