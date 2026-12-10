@@ -7,6 +7,13 @@ const FIELD_LABELS = {
   atlasCombat: "إعدادات القتال"
 };
 
+function displayMessage(value, fallback = "") {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value instanceof Error && typeof value.message === "string") return value.message;
+  if (value && typeof value === "object" && typeof value.message === "string") return value.message;
+  return fallback;
+}
+
 function describeConflict(conflict) {
   const field = FIELD_LABELS[conflict.field] || conflict.field;
   if (conflict.reason === "new-json-omits-existing-combat") {
@@ -37,7 +44,7 @@ export default function AtlasReimportConflictDialog({ conflict, disabled = false
     aria-labelledby="fx-atlas-conflict-title" aria-describedby="fx-atlas-conflict-description"
     onCancel={(event) => { event.preventDefault(); onCancel(); }}>
       <h3 id="fx-atlas-conflict-title">تعارض في إعادة استيراد Atlas</h3>
-      <p id="fx-atlas-conflict-description">{conflict.message || "توجد تعديلات محفوظة قد تتعارض مع بيانات JSON الجديدة."}</p>
+      <p id="fx-atlas-conflict-description">{displayMessage(conflict.message, "توجد تعديلات محفوظة قد تتعارض مع بيانات JSON الجديدة.")}</p>
       <ul>{conflicts.map((item, index) => <li key={item.field + ":" + item.reason + ":" + index}>{describeConflict(item)}</li>)}</ul>
       <p className="fx-warning">سيُنشأ إصدار جديد قبل تطبيق بيانات الاستيراد.</p>
       <div className="fx-atlas-conflict-actions">
