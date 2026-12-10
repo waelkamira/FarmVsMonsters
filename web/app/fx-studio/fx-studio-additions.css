@@ -207,3 +207,29 @@
 .fx-atlas-frame canvas{width:auto;height:auto;max-width:none;max-height:none;object-fit:contain}
 .fx-atlas-frame-list{overflow-x:auto;overflow-y:hidden;align-items:stretch}
 @media(max-width:650px){.fx-atlas-all-frames-heading{align-items:stretch}.fx-atlas-all-frames-heading>label{grid-template-columns:1fr;min-width:100%}}
+
+
+.fx-atlas-audio-preview {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--fx-border, rgba(255,255,255,.14));
+  border-radius: 12px;
+  background: rgba(0,0,0,.12);
+}
+.fx-atlas-audio-preview > label {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(180px, 2fr);
+  align-items: center;
+  gap: 12px;
+  font-size: .9rem;
+}
+.fx-atlas-audio-preview audio {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+}
+@media (max-width: 640px) {
+  .fx-atlas-audio-preview > label { grid-template-columns: 1fr; }
+}

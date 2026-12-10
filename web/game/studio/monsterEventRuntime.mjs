@@ -64,7 +64,7 @@ function normalizeSoundStep(step, errors, label, known) {
     cooldownMs: num(step.cooldownMs, 0, 10000, 0),
     priority: Math.round(num(step.priority, 0, 10, 5)),
     group: typeof step.group === "string" && ID_PATTERN.test(step.group) ? step.group : null,
-    durationMs: step.durationMs == null ? (step.loop === true ? MAX_EVENT_DURATION_MS : null) : num(step.durationMs, 20, MAX_EVENT_DURATION_MS, 500)
+    durationMs: step.durationMs == null ? null : num(step.durationMs, 20, MAX_EVENT_DURATION_MS, 500)
   };
 }
 
@@ -292,7 +292,7 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
   };
   return {
     /** Start an event. Actions at atMs<=0 fire immediately. Returns the number of scheduled actions. */
-    trigger(eventId, ctx = {}) {
+    trigger(eventId, ctx = {}, { onlyKind = null } = {}) {
       if (disposed) return 0;
       // An attack timeline must finish before another attack instance starts;
       // otherwise a short attack cooldown could continually cancel its delayed
@@ -301,7 +301,8 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
       // For other retriggered events, the newest state supersedes stale delayed
       // actions from the previous instance without cancelling other event types.
       pending = pending.filter((entry) => entry.action.eventId !== eventId);
-      const actions = planMonsterEvent(behavior, eventId, { random });
+      const plannedActions = planMonsterEvent(behavior, eventId, { random });
+      const actions = onlyKind ? plannedActions.filter((action) => action.kind === onlyKind) : plannedActions;
       let scheduled = 0;
       for (const action of actions) {
         if (action.atMs <= 0) { record({ at: clock, id: action.id, kind: action.kind, fired: run(action, ctx) }); continue; }

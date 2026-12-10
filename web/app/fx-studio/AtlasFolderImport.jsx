@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { groupAtlasFolderFiles, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
@@ -42,6 +42,14 @@ function FolderCandidate({ candidate, existing, disabled, onTypeChange, onResolv
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
       </label>}
+      {candidate.audioFiles?.length > 0 && <div className="fx-atlas-audio-preview">
+        <strong>أصوات الحركات ({candidate.audioFiles.length})</strong>
+        {candidate.audioFiles.map((entry, index) => <label key={entry.state + "-" + entry.file.name + "-" + index}>
+          <span>{entry.state} · {entry.file.name}</span>
+          {entry.previewUrl ? <audio controls preload="none" src={entry.previewUrl} /> : <span className="fx-warning">تعذرت معاينة الصوت</span>}
+        </label>)}
+        {candidate.type !== "monster" && <p className="fx-help fx-warning">الربط التلقائي بأحداث المعركة متاح حالياً للوحوش فقط. غيّر النوع إلى وحش أو أزل ملفات الصوت.</p>}
+      </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview asset={{
@@ -67,7 +75,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
-  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok).length;
+  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok && (candidate.type === "monster" || !candidate.audioFiles?.length)).length;
   const disabled = busy || scanning || importing;
 
   useEffect(() => () => {
@@ -75,44 +83,64 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     imagePreviewUrls.current.clear();
   }, []);
 
+  async function inspectFiles(files) {
+    for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
+    imagePreviewUrls.current.clear();
+    if (!files?.length) { setCandidates([]); return; }
+    setScanning(true);
+    setMessage("");
+    try {
+      const grouped = groupAtlasFolderFiles(files);
+      for (const candidate of grouped) {
+        if (candidate.image) {
+          candidate.imagePreviewUrl = URL.createObjectURL(candidate.image);
+          imagePreviewUrls.current.add(candidate.imagePreviewUrl);
+        }
+        for (const entry of candidate.audioFiles || []) {
+          entry.previewUrl = URL.createObjectURL(entry.file);
+          imagePreviewUrls.current.add(entry.previewUrl);
+        }
+      }
+      const idCounts = new Map();
+      for (const candidate of grouped) idCounts.set(candidate.id, (idCounts.get(candidate.id) || 0) + 1);
+      const inspected = [];
+      for (const candidate of grouped) {
+        candidate.type = defaultType;
+        if (idCounts.get(candidate.id) > 1) candidate.errors.push("المعرّف الناتج مكرر داخل المجلد.");
+        if (candidate.errors.length) candidate.validation = { valid: false, message: candidate.errors.join(" ") };
+        else {
+          try { candidate.validation = await validateAtlasFiles(candidate.image, candidate.metadata, candidate.animations); }
+          catch (error) { candidate.validation = atlasValidationFailure(error); }
+        }
+        if (existingIds.has(candidate.id)) candidate.existing = true;
+        inspected.push(candidate);
+      }
+      setCandidates(inspected);
+    } catch (error) {
+      setCandidates([]);
+      setMessage(error.message || "تعذر قراءة الحزمة.");
+    } finally { setScanning(false); }
+  }
+
   async function scanFolder(event) {
     const files = event.target.files;
     event.target.value = "";
-    for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
-    imagePreviewUrls.current.clear();
-    if (!files?.length) {
-      setCandidates([]);
-      return;
-    }
+    await inspectFiles(files);
+  }
+
+  async function scanZip(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
     setScanning(true);
     setMessage("");
-    const grouped = groupAtlasFolderFiles(files);
-    for (const candidate of grouped) {
-      if (candidate.image) {
-        candidate.imagePreviewUrl = URL.createObjectURL(candidate.image);
-        imagePreviewUrls.current.add(candidate.imagePreviewUrl);
-      }
-    }
-    const idCounts = new Map();
-    for (const candidate of grouped) idCounts.set(candidate.id, (idCounts.get(candidate.id) || 0) + 1);
-    const inspected = [];
-    for (const candidate of grouped) {
-      candidate.type = defaultType;
-      if (idCounts.get(candidate.id) > 1) candidate.errors.push("المعرّف الناتج مكرر داخل المجلد.");
-      if (candidate.errors.length) {
-        candidate.validation = { valid: false, message: candidate.errors.join(" ") };
-      } else {
-        try {
-          candidate.validation = await validateAtlasFiles(candidate.image, candidate.metadata, candidate.animations);
-        } catch (error) {
-          candidate.validation = atlasValidationFailure(error);
-        }
-      }
-      if (existingIds.has(candidate.id)) candidate.existing = true;
-      inspected.push(candidate);
-    }
-    setCandidates(inspected);
-    setScanning(false);
+    try {
+      const files = await expandAtlasZip(file);
+      await inspectFiles(files);
+    } catch (error) {
+      setCandidates([]);
+      setMessage(error.message || "تعذر فك ملف ZIP.");
+    } finally { setScanning(false); }
   }
 
   async function importValidCandidates(startIndex = 0, firstResolution = null) {
@@ -123,6 +151,12 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       for (let index = startIndex; index < candidates.length; index += 1) {
         const candidate = candidates[index];
         if (!candidate.validation.valid || candidate.result?.ok) continue;
+        if (candidate.audioFiles?.length && candidate.type !== "monster") {
+          setCandidates((current) => current.map((item) => item.key === candidate.key
+            ? { ...item, result: { ok: false, message: "الأصوات المرفقة تتطلب نوع وحش حتى تُربط بأحداث المعركة." } }
+            : item));
+          continue;
+        }
         const resolution = index === startIndex ? firstResolution : null;
         const replaceExisting = existingIds.has(candidate.id);
         if (replaceExisting && !resolution && !window.confirm(
@@ -195,12 +229,16 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
 
   return <section className="fx-atlas-folder-import" aria-labelledby="fx-atlas-folder-title">
     <div className="fx-panel-heading"><div><small>استيراد متعدد</small><h3 id="fx-atlas-folder-title">Import Character Folder</h3></div></div>
-    <p className="fx-help">اختر مجلداً كاملاً. تُطابق الملفات حسب المسار النسبي والاسم الأساسي الدقيق؛ لن يُقرن JSON بصورة مختلفة الاسم.</p>
+    <p className="fx-help">اختر مجلداً كاملاً أو ZIP. تُطابق ملفات Atlas حسب الاسم والمسار، وتُقرأ الأصوات من audio/walk وaudio/attack وaudio/hurt وaudio/death.</p>
     <label className="fx-file-drop" htmlFor="fx-atlas-folder">
       <strong>＋ اختر مجلد الشخصيات</strong><span>سيظهر فحص مستقل لكل زوج قبل الاستيراد.</span>
-      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif" multiple webkitdirectory="" directory="" onChange={scanFolder} />
+      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.mp3,.wav,.ogg,.m4a,audio/*" multiple webkitdirectory="" directory="" onChange={scanFolder} />
     </label>
-    {scanning && <p className="fx-help" role="status">جارٍ فحص ملفات المجلد…</p>}
+    <label className="fx-file-drop" htmlFor="fx-atlas-zip">
+      <strong>＋ اختر حزمة ZIP</strong><span>حتى 500 ملف، و64 MB إجمالي بعد فك الضغط، و8 MB لكل ملف.</span>
+      <input id="fx-atlas-zip" type="file" accept=".zip,application/zip" onChange={scanZip} />
+    </label>
+    {scanning && <p className="fx-help" role="status">جارٍ فحص الملفات وفك الحزمة…</p>}
     {candidates.length > 0 && <>
       <div className="fx-atlas-folder-list" aria-label="معاينة شخصيات المجلد">
         {candidates.map((candidate) => <FolderCandidate

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
@@ -158,4 +158,177 @@ test("ordinary Atlas upload failures remain visible and are not treated as edit 
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;
   }
+});
+
+
+test("folder pairing attaches audio files by movement state to the matching character directory", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidates = groupAtlasFolderFiles([
+    withAudio("M004/atlas.png", "image/png"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/walk/steps.ogg", "audio/ogg"),
+    withAudio("M004/audio/attack/bite.mp3", "audio/mpeg"),
+    withAudio("M004/audio/hurt/hit.wav", "audio/wav"),
+    withAudio("M004/audio/death/fall.m4a", "audio/mp4")
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
+  assert.deepEqual(candidates[0].errors, []);
+});
+
+test("folder pairing rejects unsupported or misplaced audio and excessive variations", () => {
+  const withAudio = (relativePath, type = "audio/ogg", size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidate = groupAtlasFolderFiles([
+    withAudio("M004/atlas.png", "image/png"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/walk/a.ogg"),
+    withAudio("M004/audio/walk/b.ogg"),
+    withAudio("M004/audio/walk/c.ogg"),
+    withAudio("M004/audio/walk/d.ogg"),
+    withAudio("M004/audio/walk/e.ogg"),
+    withAudio("M004/audio/idle/idle.ogg"),
+    withAudio("M004/audio/walk/unsupported.flac", "audio/flac")
+  ])[0];
+  assert.equal(candidate.audioFiles.length, 5);
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk"]);
+  assert.ok(candidate.errors.some((message) => message.includes("الحد الأقصى (4)")), candidate.errors.join(" | "));
+  assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
+});
+
+test("ZIP expansion rejects malformed archives before extracting content", async () => {
+  const { expandAtlasZip } = await import("../app/fx-studio/atlasImportClient.mjs");
+  await assert.rejects(expandAtlasZip({
+    size: 22,
+    arrayBuffer: async () => new Uint8Array(22).buffer
+  }), /ZIP/);
+});
+
+test("Atlas upload includes movement audio and its state mapping", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData {
+    values = new Map();
+    appended = [];
+    set(key, value) { this.values.set(key, value); }
+    append(key, value, filename) { this.appended.push({ key, value, filename }); }
+  }
+  globalThis.FormData = MockFormData;
+  let submitted;
+  globalThis.fetch = async (_url, options) => {
+    submitted = options.body;
+    return { ok: true, json: async () => ({ success: true, asset: { id: "m004" } }) };
+  };
+  const audioFile = { name: "steps.ogg" };
+  try {
+    await uploadAtlasFiles({
+      type: "monster", id: "m004", name: "M004",
+      image: { name: "m004.png" }, metadata: { name: "m004.json" },
+      audioFiles: [{ state: "walk", file: audioFile }]
+    });
+    assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
+    assert.equal(submitted.appended.length, 1);
+    assert.equal(submitted.appended[0].key, "atlasAudio");
+    assert.equal(submitted.appended[0].value, audioFile);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
+
+
+function makeStoredZip(filename, payload) {
+  const name = Buffer.from(filename);
+  const data = Buffer.from(payload);
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  crc = (crc ^ 0xffffffff) >>> 0;
+  const local = Buffer.alloc(30 + name.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0, 6);
+  local.writeUInt16LE(0, 8);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(name.length, 26);
+  name.copy(local, 30);
+  const central = Buffer.alloc(46 + name.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0, 8);
+  central.writeUInt16LE(0, 10);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(name.length, 28);
+  central.writeUInt32LE(0, 42);
+  name.copy(central, 46);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(local.length + data.length, 16);
+  return Buffer.concat([local, name.length ? data : data, central, end]);
+}
+
+test("ZIP expansion extracts a stored file with a safe relative path and verifies CRC", async () => {
+  const OriginalFile = globalThis.File;
+  class MockFile extends Blob {
+    constructor(parts, name, options) { super(parts, options); this.name = name; }
+  }
+  globalThis.File = MockFile;
+  try {
+    const archive = makeStoredZip("M004/audio/walk/steps.ogg", Buffer.from("OggS-test"));
+    const extracted = await expandAtlasZip({
+      size: archive.length,
+      arrayBuffer: async () => archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength)
+    });
+    assert.equal(extracted.length, 1);
+    assert.equal(extracted[0].name, "steps.ogg");
+    assert.equal(extracted[0].webkitRelativePath, "ZIP/M004/audio/walk/steps.ogg");
+    assert.equal(extracted[0].type, "audio/ogg");
+    assert.equal(await extracted[0].text(), "OggS-test");
+  } finally {
+    if (OriginalFile === undefined) delete globalThis.File;
+    else globalThis.File = OriginalFile;
+  }
+});
+
+test("ZIP expansion rejects path traversal before extracting files", async () => {
+  const archive = makeStoredZip("../outside.png", Buffer.from("unsafe"));
+  await assert.rejects(expandAtlasZip({
+    size: archive.length,
+    arrayBuffer: async () => archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength)
+  }), /غير آمن/);
+});
+
+
+test("audio-only folders remain visible as invalid candidates instead of being silently ignored", () => {
+  const orphan = groupAtlasFolderFiles([
+    { ...folderFile("M004/audio/walk/steps.ogg"), type: "audio/ogg", size: 12 }
+  ]);
+  assert.equal(orphan.length, 1);
+  assert.equal(orphan[0].audioFiles.length, 1);
+  assert.equal(orphan[0].image, null);
+  assert.ok(orphan[0].errors.some((message) => message.includes("صورة")));
+});
+
+test("audio is rejected when multiple Atlas characters share the same parent folder", () => {
+  const make = (relativePath, type, size = 10) => ({ ...folderFile(relativePath), type, size });
+  const candidates = groupAtlasFolderFiles([
+    make("M004/one.png", "image/png"), make("M004/one.json", "application/json"),
+    make("M004/two.png", "image/png"), make("M004/two.json", "application/json"),
+    make("M004/audio/walk/steps.ogg", "audio/ogg")
+  ]);
+  assert.equal(candidates.length, 2);
+  assert.ok(candidates.every((candidate) => candidate.errors.some((message) => message.includes("عدة ملفات Atlas"))));
 });

@@ -21,8 +21,10 @@ test("monsters attach their behavior at spawn and events tick with the paused-aw
 });
 
 test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
-  assert.ok(scene.includes('if (!atlasCombat && !this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
-  assert.ok(scene.includes('else if (atlasCombat) this.playMonsterHitSound();'));
+  assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt");'));
+  assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt", { soundOnly: true });'));
+  assert.ok(scene.includes('if (!authoredHurt.hasSound) this.playMonsterHitSound();'));
+  assert.ok(scene.includes('if (atlasHurtReacted && !authoredHurt.hasSound) this.playMonsterHitSound();'));
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
   assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
   // the hurt emit must live inside real damage handling, never in a preview path
@@ -121,7 +123,7 @@ test("testing monster catalogs explicitly mark entries for the dedicated BattleS
 
 
 test("authored monster audio instances are tracked, interrupted by priority and stopped on scene shutdown", () => {
-  assert.ok(scene.includes('stopSound: (key) => this.stopAuthoredSfx(key)'));
+  assert.ok(scene.includes('stopSound: (key, { monster = null } = {}) => this.stopAuthoredSfx(key, monster)'));
   assert.ok(scene.includes("this.stopAllAuthoredSfx();"));
   assert.ok(scene.includes("this.authoredMonsterSoundInstances"));
   assert.ok(scene.includes("sound.__studioStop = () => release(true)"));
@@ -227,4 +229,16 @@ test("Atlas assets register authored animations, use frame-accurate combat timin
   assert.ok(scene.includes("hurtFrameDurationsMs"));
   assert.ok(scene.includes("atlasDeathDurationMs + 500"));
   assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
+});
+
+
+test("Atlas combat routes attack and hurt audio through sound-only monster events", () => {
+  const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true })'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt", { soundOnly: true })'));
+  assert.ok(scene.includes("updateAtlasMonsterMovementEvent(monster, moving)"));
+  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, true)"));
+  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, false)"));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
 });

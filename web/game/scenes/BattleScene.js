@@ -2042,7 +2042,23 @@ export default class BattleScene extends Scene {
     return true;
   }
 
+  updateAtlasMonsterMovementEvent(monster, moving) {
+    if (!monster?.studioMonster?.atlasFormat && !(Array.isArray(monster?.studioMonster?.atlasFrames) && monster.studioMonster.atlasFrames.length)) return false;
+    const behavior = monster?.studioMonster?.monsterProductionProfile?.behavior || monster?.studioMonster?.monsterBehavior;
+    if (!behavior?.events?.walk) return false;
+    const previous = monster.lastAtlasMovementEventState || "idle";
+    if (moving) {
+      if (previous !== "walk") this.emitMonsterEvent(monster, "walk");
+      monster.lastAtlasMovementEventState = "walk";
+      return true;
+    }
+    if (previous === "walk") this.emitMonsterEvent(monster, "idle");
+    monster.lastAtlasMovementEventState = "idle";
+    return true;
+  }
+
   emitMonsterEvent(monster, eventId, extra = {}) {
+    if (eventId !== "walk" && monster?.lastAtlasMovementEventState === "walk") monster.lastAtlasMovementEventState = "idle";
     if (!["walk", "run", "jump", "land", "spawn", "projectile"].includes(eventId)) {
       this.recordStudioMonsterTestScenario(monster, eventId);
     }
@@ -2053,8 +2069,8 @@ export default class BattleScene extends Scene {
   createMonsterEventHost() {
     return {
       // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
-      playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs),
-      stopSound: (key) => this.stopAuthoredSfx(key),
+      playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null, monster = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs, monster),
+      stopSound: (key, { monster = null } = {}) => this.stopAuthoredSfx(key, monster),
       playEffect: (action, { monster } = {}) => {
         if (!monster?.view?.active || !this.effectDirector) return false;
         const base = this.effectPoint(monster.view);
@@ -2093,7 +2109,7 @@ export default class BattleScene extends Scene {
   }
 
   /** Authored Studio sound: explicit pitch, same guards as playSfx (cache, volume, mute via Phaser). */
-  playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null) {
+  playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null, owner = null) {
     if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
     const config = { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) };
     let sound = null;
@@ -2104,6 +2120,7 @@ export default class BattleScene extends Scene {
       const instances = this.authoredMonsterSoundInstances.get(key) || new Set();
       this.authoredMonsterSoundInstances.set(key, instances);
       instances.add(sound);
+      sound.__studioOwner = owner;
       let released = false;
       let durationTimer = null;
       const release = (stop = false) => {
@@ -2133,11 +2150,16 @@ export default class BattleScene extends Scene {
     }
   }
 
-  stopAuthoredSfx(key) {
+  stopAuthoredSfx(key, owner = null) {
     const instances = this.authoredMonsterSoundInstances?.get(key);
     if (!instances?.size) return false;
-    for (const sound of [...instances]) sound.__studioStop?.();
-    return true;
+    let stopped = false;
+    for (const sound of [...instances]) {
+      if (owner && sound.__studioOwner !== owner) continue;
+      sound.__studioStop?.();
+      stopped = true;
+    }
+    return stopped;
   }
 
   stopAllAuthoredSfx() {
@@ -5396,16 +5418,20 @@ export default class BattleScene extends Scene {
     }
     monster.isEating = false;
     if (result.movement) {
+      this.updateAtlasMonsterMovementEvent(monster, true);
       monster.localX = PhaserMath.Clamp(monster.localX + result.movement, -GRID_WIDTH / 2, SPAWN_LOCAL_X);
       this.recordStudioMonsterTestScenario(monster, "walk");
       const position = this.monsterLanePoint(monster.localX, monster.row);
       monster.x = position.x;
       monster.y = position.y;
       monster.view.setPosition(position.x, position.y + (statusModifiers.verticalOffset || 0));
+    } else {
+      this.updateAtlasMonsterMovementEvent(monster, false);
     }
 
     for (const event of result.events) {
       if (event.type === "attack-start") {
+        this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true });
         this.recordStudioMonsterTestScenario(monster, "attack");
         continue;
       }
@@ -5635,6 +5661,7 @@ export default class BattleScene extends Scene {
         } else if (charmedTarget && statusModifiers.speedMultiplier > 0) {
           const desiredLocalX = Math.max(monster.localX, charmedTarget.localX - charmedRange);
           const step = Math.min(Math.max(0, desiredLocalX - monster.localX), monster.speed * statusModifiers.speedMultiplier * dt);
+          this.updateAtlasMonsterMovementEvent(monster, step > 0);
           monster.localX = Math.min(desiredLocalX, monster.localX + step);
           const charmedPoint = this.monsterLanePoint(monster.localX, monster.row);
           monster.x = charmedPoint.x; monster.y = charmedPoint.y;
@@ -5873,6 +5900,7 @@ export default class BattleScene extends Scene {
         biteReach
       });
       monster.localX = laneStep.localX;
+      this.updateAtlasMonsterMovementEvent(monster, Math.abs(laneStep.localX - previousLocalX) > 0.001);
       if (movementSpeed > 0 && laneStep.localX < previousLocalX) {
         const isRunMovement = movementSpeed >= Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
         if (isRunMovement) {
@@ -6563,10 +6591,13 @@ export default class BattleScene extends Scene {
     const atlasHurtReacted = atlasCombat && monster.hp > 0
       ? this.registerAtlasMonsterHurt(monster)
       : false;
-    if (!atlasCombat || atlasHurtReacted) {
-      if (!atlasCombat && !this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();
-      else if (atlasCombat) this.playMonsterHitSound();
-      if (!atlasCombat && amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) {
+    if (atlasCombat) {
+      const authoredHurt = this.emitMonsterEvent(monster, "hurt", { soundOnly: true });
+      if (atlasHurtReacted && !authoredHurt.hasSound) this.playMonsterHitSound();
+    } else {
+      const authoredHurt = this.emitMonsterEvent(monster, "hurt");
+      if (!authoredHurt.hasSound) this.playMonsterHitSound();
+      if (amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) {
         this.emitMonsterEvent(monster, "hurt-heavy");
       }
     }

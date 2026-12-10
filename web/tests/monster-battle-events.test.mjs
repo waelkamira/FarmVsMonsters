@@ -168,3 +168,42 @@ test("shared battle adapter forwards priority interruptions to the live audio ho
   assert.deepEqual(log, [["play", "ambient-loop"], ["stop", "ambient-loop"], ["play", "boss-hit"]]);
   events.dispose();
 });
+
+
+test("walking loop sound starts once and is stopped on the next movement state", () => {
+  const log = [];
+  const loopingBehavior = normalizeMonsterBehavior({ events: {
+    walk: { steps: [{ id: "walk-loop", kind: "sound", loop: true, sounds: [{ key: "studio-monster-sound-walk" }] }] },
+    attack: { steps: [{ id: "attack-sound", kind: "sound", sounds: [{ key: "studio-monster-sound-attack" }] }] }
+  }}).behavior;
+  const events = createMonsterBattleEvents({ host: {
+    playSound: (key, options) => { log.push(["play", key, options.loop, options.monster]); return true; },
+    stopSound: (key, options) => { log.push(["stop", key, options.monster]); return true; }
+  }});
+  const monster = { alive: true };
+  events.attach(monster, loopingBehavior);
+  events.emit(monster, "walk");
+  events.emit(monster, "walk");
+  assert.equal(log.filter((entry) => entry[0] === "play").length, 1);
+  events.emit(monster, "attack");
+  assert.deepEqual(log.map((entry) => entry[0]), ["play", "stop", "play"]);
+  assert.equal(log[1][1], "studio-monster-sound-walk");
+  assert.equal(log[1][2], monster);
+  events.release(monster);
+});
+
+test("releasing a monster stops its active movement loop", () => {
+  const stopped = [];
+  const loopingBehavior = normalizeMonsterBehavior({ events: {
+    walk: { steps: [{ kind: "sound", loop: true, sounds: [{ key: "walk-loop" }] }] }
+  }}).behavior;
+  const events = createMonsterBattleEvents({ host: {
+    playSound: () => true,
+    stopSound: (key, options) => { stopped.push([key, options.monster]); return true; }
+  }});
+  const monster = { alive: true };
+  events.attach(monster, loopingBehavior);
+  events.emit(monster, "walk");
+  assert.equal(events.release(monster), true);
+  assert.deepEqual(stopped, [["walk-loop", monster]]);
+});
