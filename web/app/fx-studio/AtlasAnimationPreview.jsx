@@ -905,12 +905,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     try {
       const next = setStudioAtlasAnimationFrameRange(animations, name, frames, startFrame, endFrame);
       commitAnimations(next);
-      if (animationName === name) {
-        setSequencePosition(0);
-        sequencePositionRef.current = 0;
-        setSeekToken((value) => value + 1);
-      }
-      setMessage("");
+      setAnimationName(name);
+      setSequencePosition(0);
+      sequencePositionRef.current = 0;
+      setSeekToken((value) => value + 1);
+      setMessage(`تم تطبيق إطارات Atlas من ${startFrame} إلى ${endFrame} على حركة ${name} وتحديث المعاينة.`);
     } catch (error) {
       setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة."));
     }
