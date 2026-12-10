@@ -25,7 +25,8 @@ import {
   updateStudioAtlasAnimationSettings,
   validateStudioAtlasAnimationEditor,
   getStudioAtlasAnimationSuggestions,
-  inspectStudioAtlasAnimationReadiness
+  inspectStudioAtlasAnimationReadiness,
+  stepStudioAtlasAnimationPosition
 } from "../../game/studio/atlasAnimationEditor.mjs";
 
 function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
@@ -728,8 +729,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function stepClipPosition(direction) {
     if (selectedLength < 1) return;
-    const nextPosition = ((sequencePosition + Math.trunc(direction)) % selectedLength + selectedLength) % selectedLength;
-    seekToPosition(nextPosition);
+    seekToPosition(stepStudioAtlasAnimationPosition(sequencePosition, direction, selectedLength));
   }
 
   function addAnimation(name, suggestedFrames = null) {
