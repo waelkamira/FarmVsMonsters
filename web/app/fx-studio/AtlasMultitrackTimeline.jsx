@@ -39,7 +39,6 @@ function FrameThumbnail({ image, frame, label }) {
     x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= (image.naturalWidth || image.width) &&
     y + height <= (image.naturalHeight || image.height);
   const style = { width: canvasWidth, height: canvasHeight };
-  const canvas = typeof document === "undefined" ? null : document.createElement;
   return <span className="fx-atlas-timeline-thumb" title={label}>
     {valid ? <canvas
       ref={(node) => {
