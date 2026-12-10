@@ -24,6 +24,7 @@ const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
 test("atlas monster preview chooses the first idle animation frame and falls back to the first atlas frame", () => {
   const frames = [
@@ -356,10 +357,25 @@ test("Atlas preview and all extracted frames expose independent zoom sliders", (
 });
 
 
-test("Atlas playback publishes frame state only when the animation position changes", () => {
-  assert.match(atlasEditor, /if \(position !== framePositionRef\.current\)\s*\{\s*framePositionRef\.current = position;\s*setFramePosition\(position\);\s*\}/);
-  assert.match(atlasEditor, /const fps = Number\(selectedClip\?\.fps \?\? asset\.atlasFrameConfig\?\.fps\) \|\| 10/);
-  assert.doesNotMatch(atlasEditor, /setFramePosition\(position\);\s*request = requestAnimationFrame\(advance\);/);
+test("Atlas main preview is driven by Phaser Runtime while Canvas remains limited to thumbnails", () => {
+  assert.match(atlasEditor, /import\("phaser"\)/);
+  assert.match(atlasEditor, /createStudioAtlasPreviewScene\(Phaser/);
+  assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
+  assert.match(atlasEditor, /scene\.setPreview\(/);
+  assert.match(atlasEditor, /onFrame: \(name, index\)/);
+  assert.match(atlasEditor, /onComplete: \(\)/);
+  assert.doesNotMatch(atlasEditor, /requestAnimationFrame|cancelAnimationFrame/);
+  assert.match(atlasEditor, /function FrameCanvas/);
+  assert.match(atlasEditor, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, frame/);
+  assert.match(atlasPreviewScene, /createStudioAtlasAnimationDefinition/);
+  assert.match(atlasPreviewScene, /registerStudioAtlasPreviewFrames/);
+  assert.match(atlasPreviewScene, /this\.anims\.create\(definition\)/);
+  assert.match(atlasPreviewScene, /this\.sprite\.anims\.setProgress/);
+  assert.match(atlasPreviewScene, /this\.sprite\.anims\.timeScale/);
+  assert.match(atlasPreviewScene, /this\.cameras\.main\.setZoom/);
+  assert.match(atlasPreviewScene, /this\.sprite\.setFlipX/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host\{/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas/);
 });
 
 
