@@ -139,10 +139,15 @@ export async function validateAtlasFiles(image, metadata, animations = null) {
 }
 
 function addGroupFile(groups, key, kind, file) {
-  const group = groups.get(key) || { key, images: [], metadata: [], animations: [], unsupportedImages: [], audioFiles: [] };
+  const group = groups.get(key) || { key, images: [], metadata: [], animations: [], unsupportedImages: [] };
   group[kind].push(file);
   groups.set(key, group);
 }
+
+const AUDIO_MIME_BY_EXTENSION = Object.freeze({
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
+});
+const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
 
 export async function expandAtlasZip(file, {
   maxEntries = 500, maxFileBytes = STUDIO_MAX_UPLOAD_BYTES, maxTotalBytes = 64 * 1024 * 1024
@@ -152,7 +157,6 @@ export async function expandAtlasZip(file, {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const u16 = (offset) => view.getUint16(offset, true);
   const u32 = (offset) => view.getUint32(offset, true);
-  const signature = (offset) => u32(offset) === 0x02014b50;
   let eocd = -1;
   for (let offset = Math.max(0, bytes.length - 65557); offset <= bytes.length - 22; offset += 1) {
     if (u32(offset) === 0x06054b50) eocd = offset;
@@ -170,7 +174,7 @@ export async function expandAtlasZip(file, {
   let cursor = centralOffset;
   let total = 0;
   for (let index = 0; index < entries; index += 1) {
-    if (!signature(cursor) || cursor + 46 > bytes.length) throw new TypeError("سجل ملف ZIP غير صالح.");
+    if (cursor + 46 > bytes.length || u32(cursor) !== 0x02014b50) throw new TypeError("سجل ملف ZIP غير صالح.");
     const madeBy = u16(cursor + 4);
     const flags = u16(cursor + 8);
     const method = u16(cursor + 10);
@@ -184,30 +188,28 @@ export async function expandAtlasZip(file, {
     const nameStart = cursor + 46;
     const recordEnd = nameStart + nameLength + extraLength + commentLength;
     if (recordEnd > bytes.length || !nameLength) throw new TypeError("اسم ملف ZIP غير صالح.");
-    const decoder = new TextDecoder((flags & 0x0800) ? "utf-8" : "windows-1252", { fatal: true });
     let name;
-    try { name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength)); }
-    catch { throw new TypeError("اسم ملف ZIP يحتوي ترميزاً غير صالح."); }
+    try {
+      name = new TextDecoder((flags & 0x0800) ? "utf-8" : "windows-1252", { fatal: true })
+        .decode(bytes.subarray(nameStart, nameStart + nameLength));
+    } catch { throw new TypeError("اسم ملف ZIP يحتوي ترميزاً غير صالح."); }
     cursor = recordEnd;
     if (name.endsWith("/")) continue;
     const normalized = name.replace(/\\/g, "/");
     const segments = normalized.split("/");
-    const unixMode = madeBy >> 8 === 3 ? (externalAttributes >>> 16) & 0xf000 : 0;
-    if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized) || segments.some((part) => !part || part === "." || part === "..") || unixMode === 0xa000) {
+    const unixMode = (madeBy >> 8) === 3 ? (externalAttributes >>> 16) & 0xf000 : 0;
+    if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized) ||
+        segments.some((part) => !part || part === "." || part === "..") || unixMode === 0xa000) {
       throw new TypeError("مسار ZIP غير آمن: " + name);
     }
     if (flags & 0x0001) throw new TypeError("ملفات ZIP المشفرة غير مدعومة: " + name);
     if (![0, 8].includes(method)) throw new TypeError("طريقة ضغط ZIP غير مدعومة: " + name);
-    if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) {
-      throw new TypeError("ZIP64 غير مدعوم.");
-    }
+    if ([compressedSize, uncompressedSize, localOffset].includes(0xffffffff)) throw new TypeError("ZIP64 غير مدعوم.");
     if (uncompressedSize > maxFileBytes) throw new TypeError("ملف داخل ZIP يتجاوز 8 MB: " + name);
     total += uncompressedSize;
     if (total > maxTotalBytes) throw new TypeError("الحجم الإجمالي بعد فك ZIP يتجاوز الحد المسموح.");
     if (localOffset + 30 > bytes.length || u32(localOffset) !== 0x04034b50) throw new TypeError("ترويسة الملف المحلي غير صالحة: " + name);
-    const localNameLength = u16(localOffset + 26);
-    const localExtraLength = u16(localOffset + 28);
-    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const dataStart = localOffset + 30 + u16(localOffset + 26) + u16(localOffset + 28);
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > bytes.length) throw new TypeError("بيانات ZIP مبتورة: " + name);
     let content = bytes.slice(dataStart, dataEnd);
@@ -216,9 +218,7 @@ export async function expandAtlasZip(file, {
       try {
         const stream = new Blob([content]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
         content = new Uint8Array(await new Response(stream).arrayBuffer());
-      } catch {
-        throw new TypeError("تعذر فك ضغط الملف داخل ZIP: " + name);
-      }
+      } catch { throw new TypeError("تعذر فك ضغط الملف داخل ZIP: " + name); }
     }
     if (content.length !== uncompressedSize) throw new TypeError("حجم الملف بعد فك الضغط غير مطابق: " + name);
     const extension = name.split(".").pop().toLowerCase();
@@ -231,11 +231,6 @@ export async function expandAtlasZip(file, {
   return output;
 }
 
-const AUDIO_MIME_BY_EXTENSION = Object.freeze({
-  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
-});
-const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
-
 export function groupAtlasFolderFiles(files) {
   const groups = new Map();
   const audioByFolder = new Map();
@@ -247,30 +242,27 @@ export function groupAtlasFolderFiles(files) {
     const directory = parts.length > 1 ? parts.slice(1).join("/") : "";
     const lower = filename.toLowerCase();
     const groupKey = (stem) => (directory ? directory + "/" : "") + stem;
-    const audioMatch = lower.match(/\.(mp3|wav|ogg|m4a)$/);
-    if (audioMatch) {
-      const audioIndex = parts.findIndex((part) => part.toLowerCase() === "audio");
-      if (audioIndex >= 0 && audioIndex === parts.length - 2) {
-        const state = parts[audioIndex + 1]?.toLowerCase();
-        if (AUDIO_STATES.has(state)) {
-          const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
-          const entries = audioByFolder.get(folder) || [];
-          entries.push({ state, file });
-          audioByFolder.set(folder, entries);
-        }
+    const audioIndex = parts.findIndex((part) => part.toLowerCase() === "audio");
+    if (audioIndex >= 0) {
+      const state = parts[audioIndex + 1]?.toLowerCase();
+      const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
+      const supportedAudio = /\\.(mp3|wav|ogg|m4a)$/i.test(filename);
+      if (audioIndex === parts.length - 2 && AUDIO_STATES.has(state) && supportedAudio) {
+        const entries = audioByFolder.get(folder) || [];
+        entries.push({ state, file });
+        audioByFolder.set(folder, entries);
+      } else {
+        const unsupported = unsupportedAudioByFolder.get(folder) || [];
+        unsupported.push(filename);
+        unsupportedAudioByFolder.set(folder, unsupported);
       }
       continue;
     }
-    const animationMatch = lower.match(/^(.*?)(?:\.animations|-animations)\.json$/);
-    if (animationMatch) {
-      addGroupFile(groups, groupKey(atlasPairStem(animationMatch[1])).toLowerCase(), "animations", file);
-    } else if (/\.(png|webp)$/i.test(filename)) {
-      addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "images", file);
-    } else if (/\.(jpe?g|gif)$/i.test(filename)) {
-      addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "unsupportedImages", file);
-    } else if (/\.json$/i.test(filename)) {
-      addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
-    }
+    const animationMatch = lower.match(/^(.*?)(?:\\.animations|-animations)\\.json$/);
+    if (animationMatch) addGroupFile(groups, groupKey(atlasPairStem(animationMatch[1])).toLowerCase(), "animations", file);
+    else if (/\\.(png|webp)$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "images", file);
+    else if (/\\.(jpe?g|gif)$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "unsupportedImages", file);
+    else if (/\\.json$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
   }
 
   return [...groups.values()].map((group) => {
@@ -286,37 +278,25 @@ export function groupAtlasFolderFiles(files) {
     if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
     const id = normalizeAtlasId(group.key);
     const folder = group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
-    const audioFiles = audioByFolder.get(folder) || [];\n    for (const unsupported of unsupportedAudioByFolder.get(folder) || []) errors.push("ملف صوت غير مدعوم أو موضوع في مجلد حالة غير صحيح: " + unsupported);
+    const audioFiles = audioByFolder.get(folder) || [];
+    for (const unsupported of unsupportedAudioByFolder.get(folder) || []) errors.push("ملف صوت غير مدعوم أو موضوع في مجلد حالة غير صحيح: " + unsupported);
     if (audioFiles.length > 16) errors.push("الحد الأقصى 16 ملف صوتي للشخصية.");
     const audioCounts = new Map();
     for (const entry of audioFiles) {
       audioCounts.set(entry.state, (audioCounts.get(entry.state) || 0) + 1);
       const extension = entry.file.name.split(".").pop().toLowerCase();
       const expectedMime = AUDIO_MIME_BY_EXTENSION[extension];
-      if (!expectedMime || (entry.file.type && entry.file.type !== expectedMime)) {
-        errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
-      }
-      if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) {
-        errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
-      }
+      if (!expectedMime || (entry.file.type && entry.file.type !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
+      if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
-    for (const [state, count] of audioCounts) {
-      if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
-    }
+    for (const [state, count] of audioCounts) if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
     return {
-      key: group.key,
-      image,
-      metadata,
-      animations,
-      audioFiles,
-      id,
+      key: group.key, image, metadata, animations, audioFiles, id,
       name: atlasFileStem(filename).replace(/[-_]+/g, " "),
-      errors,
-      validation: { valid: false, message: errors.join(" ") || "جارٍ التحقق…" },
-      result: null
+      errors, validation: { valid: false, message: errors.join(" ") || "جارٍ التحقق…" }, result: null
     };
   });
 }
