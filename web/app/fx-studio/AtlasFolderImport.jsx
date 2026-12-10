@@ -6,7 +6,7 @@ import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidat
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -49,9 +49,9 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           {entry.previewUrl ? <audio controls preload="none" src={entry.previewUrl} /> : <span className="fx-warning">تعذرت معاينة الصوت</span>}
         </label>)}
       </div>}
-      {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+      {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" asset={{
           id: candidate.id,
           name: candidate.name,
           path: candidate.imagePreviewUrl,
@@ -62,6 +62,11 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasAnimations: candidate.validation.parsed.animations
         }} />}
       </details>}
+      {candidate.validation.valid && <label className="fx-atlas-review-check">
+        <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
+          onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
+        اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد
+      </label>}
     </div>
   </article>;
 }
@@ -75,6 +80,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok).length;
+  const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing;
 
   useEffect(() => () => {
@@ -233,20 +239,22 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     </label>
     {scanning && <p className="fx-help" role="status">جارٍ فحص الملفات وفك الحزمة…</p>}
     {candidates.length > 0 && <>
-      <div className="fx-atlas-folder-list" aria-label="معاينة شخصيات المجلد">
+      <p className="fx-help">تظهر معاينة مستقلة لكل شخصية صالحة، بما فيها تشغيل الحركات وفحص الإطارات وتجربة ملفات الصوت. راجع واختبر كل شخصية ثم أكد ذلك قبل الاستيراد.</p>
+      <div className="fx-atlas-folder-list" aria-label="معاينة واختبار جميع شخصيات الحزمة">
         {candidates.map((candidate) => <FolderCandidate
           key={candidate.key}
           candidate={candidate}
-          defaultPreviewOpen={candidate.key === candidates.find((item) => item.validation.valid && item.imagePreviewUrl && item.validation.parsed)?.key}
+          defaultPreviewOpen={Boolean(candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
           existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
+          onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
         />)}
       </div>
-      <button type="button" disabled={disabled || readyCount === 0 || candidates.some((candidate) => candidate.pendingConflict)} onClick={() => importValidCandidates()}>
-        {importing ? "جارٍ استيراد الشخصيات…" : "Import valid characters (" + readyCount + ")"}
+      <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict)} onClick={() => importValidCandidates()}>
+        {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
       </button>
     </>}
     {message && <p className="fx-help" role="status">{message}</p>}
