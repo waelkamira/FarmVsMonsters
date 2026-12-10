@@ -454,3 +454,16 @@ test("Atlas timeline coverage reports overlaps and unassigned positions without 
   });
   assert.throws(() => getStudioAtlasTimelineCoverage({}, -1), /non-negative integer/);
 });
+
+test("Atlas import preview exposes explicit animation suggestions and separates readiness warnings from blocking errors", () => {
+  assert.match(atlasEditor, /getStudioAtlasAnimationSuggestions\(frames, animations\)/);
+  assert.match(atlasEditor, /inspectStudioAtlasAnimationReadiness\(frames, animations, \{ sourceWarnings \}\)/);
+  assert.match(atlasEditor, /اقتراحات تلقائية قابلة للمراجعة/);
+  assert.match(atlasEditor, /إنشاء بطاقة من الاقتراح/);
+  assert.match(atlasEditor, /أخطاء تمنع الحفظ/);
+  assert.match(atlasEditor, /تحذيرات مراجعة غير مانعة/);
+  assert.match(atlasEditor, /sourceWarnings=\{validation\.parsed\.warnings \|\| \[\]\}/);
+  assert.match(atlasEditor, /لم يُستخدم ترتيب الإطارات داخل صورة Atlas كدليل/);
+  assert.match(atlasCss, /\.fx-atlas-animation-suggestions/);
+  assert.match(atlasCss, /\.fx-atlas-readiness/);
+});
