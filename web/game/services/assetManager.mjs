@@ -393,7 +393,10 @@ export class PhaserAssetManager {
           const resource = this.sharedResources.get(resourceId);
           if (!resource) continue;
           resource.references -= 1;
-          if (resource.references <= 0) this.sharedResources.delete(resourceId);
+          // Keep the zero-reference record while the cache entry is retained.
+          // A later scene can then inherit the original ownership/signature and
+          // the final unload can still remove a manager-owned resource.
+          if (resource.references < 0) resource.references = 0;
           const localCount = (this.localResources.get(resourceId) || 1) - 1;
           if (localCount > 0) this.localResources.set(resourceId, localCount);
           else this.localResources.delete(resourceId);
