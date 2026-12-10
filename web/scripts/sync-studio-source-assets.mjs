@@ -53,7 +53,10 @@ function collectClosure(registry, roots) {
       ...(asset.rigProfile?.bones || []).map((bone) => bone?.part?.assetId),
       ...(asset.dependencies || []).map((item) => typeof item === "string" ? item : item?.id),
       ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : []),
-      ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : [])
+      ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : []),
+      ...Object.values(asset.monsterProductionProfile?.behavior?.events || asset.monsterBehavior?.events || {})
+        .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
+          .flatMap((step) => (step?.sounds || []).map((sound) => sound?.assetId)))
     ].filter(Boolean);
     for (const id of new Set(dependencyIds)) {
       const dependency = byId.get(String(id));
@@ -68,6 +71,9 @@ function collectClosure(registry, roots) {
 function validateDeclaredPaths(asset) {
   const declared = [
     asset.path, asset.atlasMetadataPath, asset.atlas?.jsonPath, asset.audio?.path,
+    ...Object.values(asset.monsterProductionProfile?.behavior?.events || asset.monsterBehavior?.events || {})
+      .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
+        .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
     asset.combat?.projectile?.path,
     ...Object.values(asset.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(asset.animationStates) ? asset.animationStates.map((state) => state?.path) : [])
