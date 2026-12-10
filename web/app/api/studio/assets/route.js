@@ -18,7 +18,7 @@ import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfile
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {createMonsterStatusEffectProfile} from "../../../../game/studio/monsterStatusEffects.mjs";
 import {normalizeMonsterBehavior,MAX_SOUNDS_PER_STEP,MAX_STEPS_PER_EVENT} from "../../../../game/studio/monsterEventRuntime.mjs";
-import {getAtlasAudioStates} from "../../../../game/studio/atlasAudioCues.mjs";
+import {getAtlasAudioStates,getAtlasAnimationFrameStartMs} from "../../../../game/studio/atlasAudioCues.mjs";
 import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios,createMonsterProductionConfig} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json" with { type: "json" };
@@ -151,8 +151,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
 
  for(let index=0;index<audioCues.length;index+=1){
   const cue=audioCues[index],clip=parsed.animations?.[audioStates[index]];
-  if(cue?.frameIndex!=null&&type==="monster"&&clip?.frames?.length&&Number(cue.frameIndex)>=clip.frames.length){
-   return NextResponse.json({error:"موضع الصوت خارج إطارات الحركة المحددة: "+String(audioFiles[index].name||"audio")},{status:400});
+  if(cue?.frameIndex!=null&&type==="monster"&&clip?.frames?.length){
+   if(Number(cue.frameIndex)>=clip.frames.length)return NextResponse.json({error:"موضع الصوت خارج إطارات الحركة المحددة: "+String(audioFiles[index].name||"audio")},{status:400});
+   const expectedAtMs=getAtlasAnimationFrameStartMs(clip,Number(cue.frameIndex),parsed.frameConfig?.fps||10);
+   if(Math.abs(expectedAtMs-Number(cue.atMs))>0.5)return NextResponse.json({error:"توقيت الصوت لا يطابق بداية الإطار المختار: "+String(audioFiles[index].name||"audio")},{status:400});
   }
   if(type==="plant"&&(Number(cue?.atMs)!==0||(Number(cue?.frameIndex)||0)>0)){
    return NextResponse.json({error:"أصوات النباتات تعمل عند بداية الحركة فقط؛ التوقيت الداخلي غير مدعوم في Runtime النباتات."},{status:400});
