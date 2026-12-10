@@ -2180,13 +2180,14 @@ export default class BattleScene extends Scene {
     const now = Number(this.time?.now) || Date.now();
     if (!this.atlasAudioCueCooldowns) this.atlasAudioCueCooldowns = new WeakMap();
     if (!this.atlasAudioCueCooldownFallback) this.atlasAudioCueCooldownFallback = new Map();
-    const cooldowns = owner && typeof owner === "object"
-      ? (this.atlasAudioCueCooldowns.get(owner) || (() => {
-        const created = new Map();
-        this.atlasAudioCueCooldowns.set(owner, created);
-        return created;
-      })())
-      : this.atlasAudioCueCooldownFallback;
+    let cooldowns = this.atlasAudioCueCooldownFallback;
+    if (owner && typeof owner === "object") {
+      cooldowns = this.atlasAudioCueCooldowns.get(owner);
+      if (!cooldowns) {
+        cooldowns = new Map();
+        this.atlasAudioCueCooldowns.set(owner, cooldowns);
+      }
+    }
     const lastPlayed = cooldowns.get(group);
     if (cooldownMs > 0 && lastPlayed != null && now - lastPlayed < cooldownMs) return false;
     const volume = Math.max(0, Math.min(1, Number(selected.volume ?? 1)));
