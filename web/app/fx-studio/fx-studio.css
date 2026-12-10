@@ -172,3 +172,7 @@
 .fx-atlas-audio-waveform{display:flex;align-items:center;justify-content:center;flex:0 0 84px;width:84px;height:26px;overflow:hidden;border-radius:3px;background:rgba(7,25,32,.34)}
 .fx-atlas-audio-waveform canvas{display:block;width:84px;height:24px;object-fit:fill}
 .fx-atlas-audio-waveform small{font-size:8px;color:#c9e6f0}
+
+.fx-atlas-audio-properties select{min-width:110px;padding:5px;border:1px solid #52674d;border-radius:5px;background:#101a15;color:#fff;font:inherit}
+.fx-atlas-audio-properties input[type="checkbox"]{width:auto}
+.fx-atlas-audio-properties button{padding:6px 9px;border:1px solid #87564b;border-radius:5px;background:#38221e;color:#ffd2c7;font:inherit;font-size:10px;cursor:pointer}
