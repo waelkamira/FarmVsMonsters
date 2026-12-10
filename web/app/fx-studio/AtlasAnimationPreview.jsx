@@ -413,6 +413,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
   const selectedAudio = audioFiles.find((entry) => String(entry.state || "").trim().toLowerCase() === String(animationName || "").trim().toLowerCase() && entry.previewUrl) || null;
+  latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken };
 
   useEffect(() => {
     const audio = audioRef.current;
