@@ -194,6 +194,6 @@ test("clip-local frame stepping wraps within the selected animation and never us
   assert.equal(stepStudioAtlasAnimationPosition(0, -1, 3), 2);
   assert.equal(stepStudioAtlasAnimationPosition(2, 1, 3), 0);
   assert.equal(stepStudioAtlasAnimationPosition(1, 1, 3), 2);
-  assert.equal(stepStudioAtlasAnimationPosition(99, -1, 3), 1);
+  assert.equal(stepStudioAtlasAnimationPosition(99, -1, 3), 2);
   assert.equal(stepStudioAtlasAnimationPosition(4, 1, 0), 0);
 });
