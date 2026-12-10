@@ -40,6 +40,7 @@ test("Atlas plant movement audio is an owned catalog dependency and is wired to 
   assert.match(battleSceneSource, /playAtlasCharacterAudio\(shot\.target\.studioPlant, "hurt", shot\.target\)/);
   assert.match(battleSceneSource, /playAtlasCharacterAudio\(plant\.studioPlant, "death", plant\)/);
   assert.match(routeSource, /atlasAudioAssets/);
+  assert.match(routeSource, /atlasAudioAssets:asset\?\.atlasAudioAssets/);
   assert.match(sourceSyncScript, /Object\.values\(asset\.atlasAudioAssets \|\| \{\}\)/);
   assert.match(sourceSyncScript, /atlasAudioAssets: asset\?\.atlasAudioAssets/);
   assert.doesNotMatch(routeSource, /type!=="monster"\)return NextResponse\.json\(\{error:"Automatic movement audio binding/);
