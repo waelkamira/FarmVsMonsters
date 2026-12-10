@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getAtlasAnimationFrameStartMs, getAtlasAnimationFrameIndexAtMs } from "../../game/studio/atlasAudioCues.mjs";
+import { listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
+
+const MONSTER_EFFECTS = listEffects({ appliesTo: "monster" });
 
 const TRACK_COLORS = ["#6e9b65", "#5d9bb5", "#c58d50", "#a77db8", "#bd7770", "#8eaa78", "#b2a05e"];
 
@@ -116,11 +119,11 @@ function AudioWaveform({ src, label }) {
 
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [], assetType = "monster",
-  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, onEventStepTimeChange,
+  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, onEventStepTimeChange, onEventStepChange, onEventStepRemove,
   selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
-  onDuplicateRange, onRemoveRange, onDuplicateFrame, onDurationChange, onUndo, onRedo
+  onDuplicateRange, onRemoveRange, onTrimRange, onDuplicateFrame, onDurationChange, onUndo, onRedo
 }) {
   const [zoom, setZoom] = useState(1);
   const [collapsed, setCollapsed] = useState(false);
@@ -132,6 +135,7 @@ export default function AtlasMultitrackTimeline({
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const [splitName, setSplitName] = useState("");
   const [eventDrag, setEventDrag] = useState(null);
+  const [selectedEventMarker, setSelectedEventMarker] = useState(null);
   const timelineScrollRef = useRef(null);
   const [audioHistory, setAudioHistory] = useState({ past: [], future: [] });
   const commitAudioFiles = (nextFiles) => {
@@ -171,6 +175,9 @@ export default function AtlasMultitrackTimeline({
   const pixelsPerSecond = 90 * zoom;
   const width = Math.max(700, maxDuration / 1000 * pixelsPerSecond + 100);
   const ticks = Array.from({ length: Math.ceil(maxDuration / 1000) + 1 }, (_, i) => i);
+  const selectedEventStep = selectedEventMarker
+    ? monsterBehavior?.events?.[selectedEventMarker.eventId]?.steps?.[selectedEventMarker.stepIndex] || null
+    : null;
 
   return <section className="fx-atlas-multitrack" aria-label="Animation timeline متعدد المسارات">
     <header className="fx-atlas-multitrack-head">
@@ -189,9 +196,8 @@ export default function AtlasMultitrackTimeline({
       </div>
     </header>
     <div className="fx-atlas-timeline-edit-tools" role="toolbar" aria-label="أدوات تحرير Timeline">
-      <button type="button" className={rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(v => !v); setRangeSelection(null); setRangeAnchor(null); }}>
-        {rangeMode ? "إلغاء تحديد النطاق" : "تحديد نطاق"}
-      </button>
+      <button type="button" className={!rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(false); setRangeSelection(null); setRangeAnchor(null); }}>تحديد إطار</button>
+      <button type="button" className={rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(true); setRangeSelection(null); setRangeAnchor(null); }}>تحديد نطاق</button>
       <button type="button" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onDuplicateFrame?.(selectedAnimation, selectedPosition, selectedAnimation, selectedPosition + 1)}>تكرار الإطار</button>
       <button type="button" className="is-danger" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onRemoveFrame?.(selectedAnimation, selectedPosition)}>حذف الإطار</button>
       <label className="fx-atlas-timeline-split-name">اسم المقطع الجديد
@@ -207,6 +213,11 @@ export default function AtlasMultitrackTimeline({
       <button type="button" disabled={!audioHistory.future.length} onClick={redoAudioFiles}>إعادة الصوت</button>
       {rangeSelection && <>
         <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>
+        <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation || rangeSelection.end - rangeSelection.start + 1 >= selectedLane.frames.length} onClick={() => {
+          onTrimRange?.(rangeSelection.animationName, rangeSelection.start, rangeSelection.end);
+          setRangeSelection(null);
+          setRangeAnchor(null);
+        }}>قص الحركة إلى النطاق</button>
         <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation} onClick={() => {
           onDuplicateRange?.(rangeSelection.animationName, rangeSelection.start, rangeSelection.end);
           setRangeSelection(null);
@@ -329,7 +340,7 @@ export default function AtlasMultitrackTimeline({
                 const atMs = eventDrag?.eventId === lane.name && eventDrag.stepIndex === stepIndex
                   ? eventDrag.atMs : Math.max(0, Number(step.atMs) || 0);
                 return <button type="button" key={step.id || lane.name + ":event:" + stepIndex}
-                  className={"fx-atlas-timeline-marker " + (step.kind === "fx" ? "fx-monster-event-fx" : "fx-monster-event-projectile")}
+                  className={"fx-atlas-timeline-marker " + (step.kind === "fx" ? "fx-monster-event-fx" : "fx-monster-event-projectile") + (selectedEventMarker?.eventId === lane.name && selectedEventMarker?.stepIndex === stepIndex ? " is-selected" : "")}
                   style={{ left: atMs / 1000 * pixelsPerSecond }}
                   title={(step.kind === "fx" ? "Effect" : "Projectile") + " · " + (step.effectId || step.channel || step.attackId || "") + " · " + Math.round(atMs) + "ms"}
                   onPointerDown={(event) => {
@@ -352,7 +363,7 @@ export default function AtlasMultitrackTimeline({
                     setEventDrag(null);
                   }}
                   onPointerCancel={() => setEventDrag(null)}
-                  onClick={() => onSelectAnimation?.(lane.name)}>{step.kind === "fx" ? "FX" : "PRJ"}</button>;
+                  onClick={() => { setSelectedEventMarker({ eventId: lane.name, stepIndex }); onSelectAnimation?.(lane.name); }}>{step.kind === "fx" ? "FX" : "PRJ"}</button>;
               })}
               {activePlayhead != null && <span className="fx-atlas-timeline-playhead" style={{ left: activePlayhead / 1000 * pixelsPerSecond }} aria-label="موضع التشغيل الحالي"/>}
             </div>
@@ -410,6 +421,61 @@ export default function AtlasMultitrackTimeline({
           </label>
           <label><input type="checkbox" checked={audioFiles[selectedCueIndex].loop === true} onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, loop: event.target.checked } : entry))}/> تكرار</label>
           <button type="button" className="is-danger" onClick={() => { commitAudioFiles(audioFiles.filter((_, index) => index !== selectedCueIndex)); setSelectedCueIndex(null); }}>إزالة الصوت</button>
+        </aside>}
+        {selectedEventStep && selectedEventMarker && <aside className="fx-atlas-timeline-properties fx-atlas-event-properties">
+          <strong>{selectedEventStep.kind === "fx" ? "خصائص علامة المؤثر" : "خصائص علامة القذيفة"}</strong>
+          <span>{selectedEventMarker.eventId} · {selectedEventStep.kind} · Step {selectedEventMarker.stepIndex + 1}</span>
+          <label>التوقيت (ms)
+            <input type="number" min="0" max="10000" step="10" value={Number(selectedEventStep.atMs) || 0}
+              onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { atMs: Math.max(0, Math.min(10000, Number(event.target.value) || 0)) })}/>
+          </label>
+          {selectedEventStep.kind === "fx" && <>
+            <label>مصدر المؤثر
+              <select value={selectedEventStep.channel ? "channel" : "library"} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, event.target.value === "channel" ? { channel: "hit", effectId: undefined } : { effectId: "burn", channel: undefined })}>
+                <option value="library">مكتبة المؤثرات</option><option value="channel">قناة FX Studio</option>
+              </select>
+            </label>
+            {selectedEventStep.channel ? <label>قناة FX Studio
+              <select value={selectedEventStep.channel} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { channel: event.target.value })}>
+                {["fire", "impact", "trail", "hit", "death", "dust", "smoke"].map((channel) => <option key={channel} value={channel}>{channel}</option>)}
+              </select>
+            </label> : <label>المؤثر
+              <select value={selectedEventStep.effectId || "burn"} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { effectId: event.target.value })}>
+                {MONSTER_EFFECTS.map((effect) => <option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}
+              </select>
+            </label>}
+            {[
+              ["scale", "الحجم", 0.05, 6, 0.05],
+              ["alpha", "الشفافية", 0, 1, 0.05],
+              ["rotation", "الدوران", -360, 360, 1],
+              ["intensity", "الشدة", 0.1, 3, 0.1],
+              ["speed", "السرعة", 0.1, 5, 0.1],
+              ["durationMs", "المدة (ms)", 20, 10000, 10]
+            ].map(([field, label, min, max, step]) => <label key={field}>{label}
+              <input type="number" min={min} max={max} step={step} value={selectedEventStep[field] ?? (field === "durationMs" ? 650 : 1)}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (event.target.value !== "" && Number.isFinite(value)) onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { [field]: Math.max(min, Math.min(max, value)) });
+                }}/>
+            </label>)}
+            <label>إزاحة X
+              <input type="number" value={selectedEventStep.offset?.x ?? 0}
+                onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { offset: { ...(selectedEventStep.offset || {}), x: Number(event.target.value) || 0 } })}/>
+            </label>
+            <label>إزاحة Y
+              <input type="number" value={selectedEventStep.offset?.y ?? 0}
+                onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { offset: { ...(selectedEventStep.offset || {}), y: Number(event.target.value) || 0 } })}/>
+            </label>
+          </>}
+          {selectedEventStep.kind === "projectile" && <label>الهجوم المرتبط
+            <select value={selectedEventStep.attackId || ""} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { attackId: event.target.value })}>
+              {(monsterBehavior?.attacks || []).filter((attack) => attack.kind === "projectile" && attack.enabled !== false).map((attack) => <option key={attack.id} value={attack.id}>{attack.label || attack.id}</option>)}
+              {!(monsterBehavior?.attacks || []).some((attack) => attack.id === selectedEventStep.attackId && attack.kind === "projectile" && attack.enabled !== false) && <option value={selectedEventStep.attackId || ""} disabled>حدد هجوماً مقذوفاً مفعّلاً</option>}
+            </select>
+          </label>}
+          <small>التعديلات تُكتب إلى خطوة الحدث الأصلية في monsterBehavior وتُحفظ مع إصدار Atlas نفسه.</small>
+          <button type="button" className="is-danger" onClick={() => { onEventStepRemove?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex); setSelectedEventMarker(null); }}>حذف علامة الحدث</button>
+          <button type="button" onClick={() => setSelectedEventMarker(null)}>إغلاق الخصائص</button>
         </aside>}
         {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
           const atMs = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);

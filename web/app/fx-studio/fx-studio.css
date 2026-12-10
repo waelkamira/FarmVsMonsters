@@ -187,3 +187,12 @@
 .fx-atlas-timeline-marker.fx-monster-event-fx{background:#a78bfa;border-color:#ddd0ff;color:#201238;cursor:ew-resize;touch-action:none;user-select:none}
 .fx-atlas-timeline-marker.fx-monster-event-projectile{background:#fb923c;border-color:#ffdbb8;color:#321b08;cursor:ew-resize;touch-action:none;user-select:none}
 .fx-atlas-timeline-marker.fx-monster-event-fx:focus-visible,.fx-atlas-timeline-marker.fx-monster-event-projectile:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.fx-atlas-timeline-marker.is-selected{outline:2px solid #fff0bd;outline-offset:2px;box-shadow:0 0 0 4px rgba(255,240,189,.18),0 0 14px rgba(255,240,189,.55)}
+.fx-atlas-event-properties{align-items:flex-start}
+.fx-atlas-event-properties>strong{flex:0 0 100%}
+.fx-atlas-event-properties label{display:grid;align-content:start;gap:5px;min-width:120px}
+.fx-atlas-event-properties input,.fx-atlas-event-properties select{width:100%;min-width:0;max-width:220px;min-height:32px;padding:5px 7px;border:1px solid #52674d;border-radius:5px;background:#101a15;color:#fff;font:inherit}
+.fx-atlas-event-properties button{min-height:32px;padding:6px 10px;border:1px solid #61775a;border-radius:7px;background:#203529;color:#e8e4ce;font:inherit;font-size:10px;cursor:pointer}
+.fx-atlas-event-properties button.is-danger{border-color:#87564b;color:#ffd2c7}
+.fx-atlas-event-properties>small{flex:1 1 100%;line-height:1.6}
+@media(max-width:700px){.fx-atlas-event-properties label{flex:1 1 140px}.fx-atlas-event-properties input,.fx-atlas-event-properties select{max-width:none}}

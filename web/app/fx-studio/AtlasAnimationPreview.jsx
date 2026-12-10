@@ -448,12 +448,24 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }, []);
 
   useEffect(() => { sequencePositionRef.current = sequencePosition; }, [sequencePosition]);
-  function updateMonsterEventStepTime(eventId, stepIndex, atMs) {
+  function removeMonsterEventStep(eventId, stepIndex) {
     setMonsterBehavior((current) => {
       const events = current?.events || {};
       const event = events[eventId];
       if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex]) return current;
-      const steps = event.steps.map((step, index) => index === stepIndex ? { ...step, atMs } : step);
+      const steps = event.steps.filter((_, index) => index !== stepIndex);
+      return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
+    });
+  }
+
+  function updateMonsterEventStep(eventId, stepIndex, patch) {
+    setMonsterBehavior((current) => {
+      const events = current?.events || {};
+      const event = events[eventId];
+      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex] || !patch || typeof patch !== "object") return current;
+      const steps = event.steps.map((step, index) => index === stepIndex
+        ? { ...step, ...patch, ...(patch.offset ? { offset: { ...(step.offset || {}), ...patch.offset } } : {}) }
+        : step);
       return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
     });
   }
@@ -956,6 +968,21 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setMessage("");
   }
 
+  function trimAnimationRange(name, start, end) {
+    const clip = animations[name];
+    if (!clip || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= clip.frames.length) return;
+    const nextClip = { ...clip, frames: clip.frames.slice(start, end + 1) };
+    if (Array.isArray(clip.frameDurationsMs)) {
+      nextClip.frameDurationsMs = clip.frameDurationsMs.slice(start, end + 1);
+    }
+    commitAnimations({ ...animations, [name]: nextClip });
+    setAnimationName(name);
+    setSequencePosition(0);
+    sequencePositionRef.current = 0;
+    setPlaying(false);
+    setMessage("");
+  }
+
   function removeAnimationRange(name, start, end) {
     const clip = animations[name];
     if (!clip || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= clip.frames.length) return;
@@ -1185,12 +1212,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onAudioFilesChange={onAudioFilesChange}
       onHitFrameChange={(frame) => setCombat((current) => current ? { ...current, hitFrame: frame } : current)}
       monsterBehavior={monsterBehavior}
-      onEventStepTimeChange={updateMonsterEventStepTime}
+      onEventStepTimeChange={(eventId, stepIndex, atMs) => updateMonsterEventStep(eventId, stepIndex, { atMs })}
+      onEventStepChange={updateMonsterEventStep}
+      onEventStepRemove={removeMonsterEventStep}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
       onSplitAnimation={splitAnimationAt}
-      onDuplicateRange={duplicateAnimationRange} onRemoveRange={removeAnimationRange}
+      onDuplicateRange={duplicateAnimationRange} onRemoveRange={removeAnimationRange} onTrimRange={trimAnimationRange}
       onDuplicateFrame={copyAnimationFrame} onDurationChange={updateAnimationFrameDuration}
       onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
     />
