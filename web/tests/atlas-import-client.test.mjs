@@ -60,6 +60,14 @@ test("folder pairing reports duplicate files and unsupported image pairs indepen
   assert.match(unsupported.validation.message, /ليست PNG أو WebP/);
 });
 
+test("browser MessageEvent failures are converted to safe Atlas validation text", () => {
+  const event = new MessageEvent("message", { data: { reason: "worker failed" } });
+  const validation = atlasValidationFailure(event);
+  assert.equal(validation.valid, false);
+  assert.equal(typeof validation.message, "string");
+  assert.equal(validation.message, "تعذر التحقق من ملفات Atlas.");
+});
+
 test("atlas validation surfaces specific error categories and dimension details", () => {
   const validation = atlasValidationFailure(Object.assign(new TypeError("atlas dimension mismatch"), {
     code: "DIMENSION_MISMATCH",
