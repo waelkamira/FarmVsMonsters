@@ -213,6 +213,68 @@ export function updateStudioAtlasAnimationSettings(animations, name, updates) {
   return { ...animations, [key]: next };
 }
 
+export function setStudioAtlasAnimationFrameRange(animations, name, atlasFrames, startFrame, endFrame) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  if (!Array.isArray(atlasFrames) || atlasFrames.length === 0) {
+    throw new TypeError("لا توجد إطارات Atlas لتحديد نطاق الحركة.");
+  }
+  const start = Number(startFrame);
+  const end = Number(endFrame);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start) {
+    throw new RangeError("نطاق الإطارات غير صالح؛ يجب أن تكون البداية والنهاية رقمين صحيحين وأن تكون البداية قبل النهاية.");
+  }
+
+  const indexedFrames = atlasFrames.map((frame, position) => ({
+    frame,
+    index: Number(frame?.index ?? position),
+    position
+  }));
+  if (indexedFrames.some((entry) => !Number.isInteger(entry.index) || entry.index < 0)) {
+    throw new TypeError("تحتوي مكتبة Atlas على رقم إطار غير صالح.");
+  }
+  const selected = indexedFrames
+    .filter((entry) => entry.index >= start && entry.index <= end)
+    .sort((left, right) => left.index - right.index);
+  if (!selected.length || selected[0].index !== start || selected[selected.length - 1].index !== end) {
+    throw new RangeError("رقما البداية والنهاية يجب أن يطابقا إطارات موجودة في الأطلس.");
+  }
+  if (new Set(selected.map((entry) => entry.index)).size !== selected.length) {
+    throw new TypeError("أرقام الإطارات داخل النطاق غير فريدة؛ لا يمكن تحديدها دون التباس.");
+  }
+
+  const previousDurations = new Map();
+  clip.frames.forEach((reference, index) => {
+    const frameKey = referenceName(reference, atlasFrames);
+    if (frameKey == null) return;
+    const duration = clip.frameDurationsMs?.[index] ??
+      (isRecord(reference) ? reference.durationMs ?? reference.duration : undefined);
+    const queue = previousDurations.get(frameKey) || [];
+    queue.push(duration);
+    previousDurations.set(frameKey, queue);
+  });
+
+  const defaultDuration = Math.min(2000, Math.max(16, Math.round(1000 / (Number(clip.fps) || 10))));
+  const nextFrames = [];
+  const nextDurations = [];
+  for (const entry of selected) {
+    const frameKey = frameName(entry.frame, entry.position);
+    const queue = previousDurations.get(frameKey);
+    const previousDuration = queue?.length ? queue.shift() : undefined;
+    const reference = { frame: frameKey };
+    if (Array.isArray(clip.frameDurationsMs)) {
+      nextDurations.push(Number.isFinite(Number(previousDuration)) ? Number(previousDuration) : defaultDuration);
+    } else if (previousDuration != null && Number.isFinite(Number(previousDuration))) {
+      reference.durationMs = Number(previousDuration);
+    }
+    nextFrames.push(reference);
+  }
+
+  clip.frames = nextFrames;
+  if (Array.isArray(clip.frameDurationsMs)) clip.frameDurationsMs = nextDurations;
+  return { ...animations, [key]: clip };
+}
+
 export function getUnassignedStudioAtlasFrames(atlasFrames, animations) {
   const used = new Set();
   for (const clip of Object.values(animations || {})) {
