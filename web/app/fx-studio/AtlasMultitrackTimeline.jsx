@@ -118,7 +118,7 @@ export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [],
   onAudioFilesChange, onHitFrameChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
-  onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame,
+  onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
   onDuplicateFrame, onDurationChange, onUndo, onRedo
 }) {
   const [zoom, setZoom] = useState(1);
@@ -129,6 +129,7 @@ export default function AtlasMultitrackTimeline({
   const [resizeDraft, setResizeDraft] = useState(null);
   const resizeDraftRef = useRef(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
+  const [splitName, setSplitName] = useState("");
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
     const frames = Array.isArray(clip?.frames) ? clip.frames : [];
     const cues = Array.isArray(audioByAnimation[name]) ? audioByAnimation[name] : [];
@@ -163,6 +164,13 @@ export default function AtlasMultitrackTimeline({
       </button>
       <button type="button" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onDuplicateFrame?.(selectedAnimation, selectedPosition, selectedAnimation, selectedPosition + 1)}>تكرار الإطار</button>
       <button type="button" className="is-danger" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onRemoveFrame?.(selectedAnimation, selectedPosition)}>حذف الإطار</button>
+      <label className="fx-atlas-timeline-split-name">اسم المقطع الجديد
+        <input type="text" maxLength="80" value={splitName} onChange={(event) => setSplitName(event.target.value)} placeholder="attack-followup"/>
+      </label>
+      <button type="button" disabled={!selectedLane || selectedPosition <= 0 || selectedPosition >= selectedLane.frames.length || !splitName.trim()} onClick={() => {
+        onSplitAnimation?.(selectedAnimation, selectedPosition, splitName.trim());
+        setSplitName("");
+      }}>تقسيم من الإطار المحدد</button>
       <button type="button" disabled={!history.past?.length} onClick={onUndo}>تراجع</button>
       <button type="button" disabled={!history.future?.length} onClick={onRedo}>إعادة</button>
       {rangeSelection && <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>}
