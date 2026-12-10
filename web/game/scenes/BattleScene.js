@@ -3851,6 +3851,7 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
+      if (plant.studioThrowing) return;
       this.playAtlasCharacterAudio(plant.studioPlant, "attack", plant);
       const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioThrowing });
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
@@ -4278,7 +4279,6 @@ export default class BattleScene extends Scene {
     const plantId = view.getData?.("studioPlantId");
     const monsterId = view.getData?.("studioMonsterId");
     const asset = plantId ? this.studioPlantsByType?.[plantId] : monsterId ? this.studioMonstersById?.[monsterId] : null;
-    if (plantId && trigger === "damaged") this.playAtlasCharacterAudio(asset, "hurt", view);
     const animationStates = Object.fromEntries([
       ...Object.entries(asset?.stateAnimations || {}),
       ...(Array.isArray(asset?.animationStates) ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])
@@ -5461,6 +5461,7 @@ export default class BattleScene extends Scene {
       const plant = event.target;
       if (!this.plants.includes(plant) || !plant?.alive || plant.row !== monster.row || !plant.view?.active) continue;
       plant.hp = applyHitPointsDamage(plant.hp, config.damage).hp;
+      this.playAtlasCharacterAudio(plant.studioPlant, "hurt", plant);
       if (this.isStudioPlaytest && this.studioMonsterTestId === monster.studioMonster.id &&
           typeof window !== "undefined" && window.parent !== window) {
         const attackReference = attackAnimation?.frames?.[config.hitFrame];
@@ -5837,6 +5838,7 @@ export default class BattleScene extends Scene {
           const plantRig = blocker.view?.getData?.("studioSkeletalRig");
           if (monster.studioRig && plantRig && !this.studioRigHitboxesOverlap(monster.studioRig, monster.view, plantRig, blocker.view)) continue;
           blocker.hp = applyHitPointsDamage(blocker.hp, biteDamage).hp;
+          this.playAtlasCharacterAudio(blocker.studioPlant, "hurt", blocker);
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
           if (!authoredAttack.hasSound) this.playMonsterBiteSound();
           this.flashEatenPlant(blocker);
@@ -6196,6 +6198,7 @@ export default class BattleScene extends Scene {
         shot.alive = false;
         shot.view?.destroy();
         shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
+        this.playAtlasCharacterAudio(shot.target.studioPlant, "hurt", shot.target);
         this.emitMonsterEvent(shot.monster, "projectile-impact", { target: shot.target, point: { x: point.x, y: point.y } });
         this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
         this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
