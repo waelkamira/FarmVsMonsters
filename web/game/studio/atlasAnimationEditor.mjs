@@ -1,0 +1,203 @@
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function animationName(value) {
+  const name = String(value ?? "").trim();
+  if (!name || name.length > 80 || /[\u0000-\u001f\u007f]/.test(name)) {
+    throw new TypeError("اسم الحركة يجب أن يكون بين 1 و80 حرفاً دون محارف تحكم.");
+  }
+  return name;
+}
+
+function referenceName(reference) {
+  const raw = isRecord(reference)
+    ? (reference.frame ?? reference.name ?? reference.index)
+    : reference;
+  return raw == null ? null : String(raw);
+}
+
+function frameName(frame, index) {
+  return String(frame?.name ?? frame?.index ?? index);
+}
+
+function cloneClip(clip) {
+  if (!isRecord(clip)) throw new TypeError("تعريف الحركة غير صالح.");
+  return { ...clip, frames: Array.isArray(clip.frames) ? [...clip.frames] : [] };
+}
+
+function requireClip(animations, name) {
+  if (!isRecord(animations) || !Object.hasOwn(animations, name)) {
+    throw new TypeError('الحركة "' + name + '" غير موجودة.');
+  }
+  return cloneClip(animations[name]);
+}
+
+function assertInsertionIndex(index, length) {
+  if (!Number.isInteger(index) || index < 0 || index > length) {
+    throw new RangeError("موضع إدراج الإطار خارج تسلسل الحركة.");
+  }
+}
+
+export function createStudioAtlasAnimation(animations, name, options = {}) {
+  const key = animationName(name);
+  if (!isRecord(animations)) throw new TypeError("قائمة الحركات غير صالحة.");
+  if (Object.hasOwn(animations, key)) throw new TypeError('الحركة "' + key + '" موجودة مسبقاً.');
+  if (!Array.isArray(options.frames) || options.frames.length < 1) {
+    throw new TypeError("يجب اختيار إطار واحد على الأقل لإنشاء الحركة.");
+  }
+  const fps = Number(options.fps ?? 10);
+  if (!Number.isFinite(fps) || fps < 1 || fps > 60) throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+  const clip = {
+    frames: [...options.frames],
+    fps,
+    loop: options.loop === true
+  };
+  if (Array.isArray(options.frameDurationsMs)) {
+    if (options.frameDurationsMs.length !== clip.frames.length) {
+      throw new TypeError("عدد مدد الإطارات يجب أن يطابق عدد الإطارات.");
+    }
+    clip.frameDurationsMs = [...options.frameDurationsMs];
+  }
+  return { ...animations, [key]: clip };
+}
+
+export function renameStudioAtlasAnimation(animations, currentName, nextName) {
+  const current = animationName(currentName);
+  const next = animationName(nextName);
+  if (!isRecord(animations) || !Object.hasOwn(animations, current)) {
+    throw new TypeError('الحركة "' + current + '" غير موجودة.');
+  }
+  if (current === next) return animations;
+  if (Object.hasOwn(animations, next)) throw new TypeError('الحركة "' + next + '" موجودة مسبقاً.');
+  const result = {};
+  for (const [name, clip] of Object.entries(animations)) {
+    Object.defineProperty(result, name === current ? next : name, {
+      value: name === current ? clip : clip,
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
+  }
+  return result;
+}
+
+export function deleteStudioAtlasAnimation(animations, name) {
+  const key = animationName(name);
+  if (!isRecord(animations) || !Object.hasOwn(animations, key)) return animations;
+  const result = { ...animations };
+  delete result[key];
+  return result;
+}
+
+export function insertStudioAtlasAnimationFrame(animations, name, reference, index) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  assertInsertionIndex(index, clip.frames.length);
+  if (referenceName(reference) == null) throw new TypeError("مرجع إطار Atlas غير صالح.");
+  clip.frames.splice(index, 0, reference);
+  if (Array.isArray(clip.frameDurationsMs)) {
+    const duration = isRecord(reference) && Number.isFinite(reference.durationMs) ? reference.durationMs : null;
+    clip.frameDurationsMs.splice(index, 0, duration);
+  }
+  return { ...animations, [key]: clip };
+}
+
+export function removeStudioAtlasAnimationFrame(animations, name, index) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  if (!Number.isInteger(index) || index < 0 || index >= clip.frames.length) {
+    throw new RangeError("موضع الإطار المراد حذفه خارج تسلسل الحركة.");
+  }
+  clip.frames.splice(index, 1);
+  if (Array.isArray(clip.frameDurationsMs)) clip.frameDurationsMs.splice(index, 1);
+  return { ...animations, [key]: clip };
+}
+
+export function reorderStudioAtlasAnimationFrame(animations, name, fromIndex, toIndex) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  if (![fromIndex, toIndex].every(Number.isInteger) ||
+      fromIndex < 0 || fromIndex >= clip.frames.length ||
+      toIndex < 0 || toIndex >= clip.frames.length) {
+    throw new RangeError("موضع إعادة ترتيب الإطار خارج تسلسل الحركة.");
+  }
+  if (fromIndex === toIndex) return animations;
+  const [reference] = clip.frames.splice(fromIndex, 1);
+  clip.frames.splice(toIndex, 0, reference);
+  if (Array.isArray(clip.frameDurationsMs)) {
+    const [duration] = clip.frameDurationsMs.splice(fromIndex, 1);
+    clip.frameDurationsMs.splice(toIndex, 0, duration);
+  }
+  return { ...animations, [key]: clip };
+}
+
+export function copyStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, targetIndex) {
+  const source = requireClip(animations, animationName(sourceName));
+  const reference = source.frames[sourceIndex];
+  if (reference === undefined) throw new RangeError("موضع الإطار المصدر غير موجود.");
+  return insertStudioAtlasAnimationFrame(animations, targetName, reference, targetIndex);
+}
+
+export function moveStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, targetIndex) {
+  const sourceKey = animationName(sourceName);
+  const targetKey = animationName(targetName);
+  if (sourceKey === targetKey) return reorderStudioAtlasAnimationFrame(animations, sourceKey, sourceIndex, targetIndex);
+  const source = requireClip(animations, sourceKey);
+  const reference = source.frames[sourceIndex];
+  if (reference === undefined) throw new RangeError("موضع الإطار المصدر غير موجود.");
+  let result = removeStudioAtlasAnimationFrame(animations, sourceKey, sourceIndex);
+  const adjustedTarget = requireClip(result, targetKey);
+  assertInsertionIndex(targetIndex, adjustedTarget.frames.length);
+  result = insertStudioAtlasAnimationFrame(result, targetKey, reference, targetIndex);
+  return result;
+}
+
+export function updateStudioAtlasAnimationSettings(animations, name, updates) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  if (!isRecord(updates)) throw new TypeError("إعدادات الحركة غير صالحة.");
+  const next = { ...clip, ...updates, frames: clip.frames };
+  if (updates.fps != null && (!Number.isFinite(Number(updates.fps)) || Number(updates.fps) < 1 || Number(updates.fps) > 60)) {
+    throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+  }
+  if (updates.loop != null && typeof updates.loop !== "boolean") {
+    throw new TypeError("قيمة loop يجب أن تكون منطقية.");
+  }
+  return { ...animations, [key]: next };
+}
+
+export function getUnassignedStudioAtlasFrames(atlasFrames, animations) {
+  const used = new Set();
+  for (const clip of Object.values(animations || {})) {
+    for (const reference of clip?.frames || []) {
+      const name = referenceName(reference);
+      if (name != null) used.add(name);
+    }
+  }
+  return (Array.isArray(atlasFrames) ? atlasFrames : [])
+    .filter((frame, index) => !used.has(frameName(frame, index)));
+}
+
+export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
+  const frames = Array.isArray(atlasFrames) ? atlasFrames : [];
+  const names = new Set(frames.map(frameName));
+  const errors = [];
+  for (const [name, clip] of Object.entries(animations || {})) {
+    if (!Array.isArray(clip?.frames) || clip.frames.length === 0) {
+      errors.push({ code: "empty-animation", animationName: name });
+      continue;
+    }
+    clip.frames.forEach((reference, index) => {
+      const frame = referenceName(reference);
+      if (frame == null || !names.has(frame)) {
+        errors.push({ code: "missing-frame", animationName: name, position: index, frame });
+      }
+    });
+    if (!Number.isFinite(Number(clip.fps)) || Number(clip.fps) < 1 || Number(clip.fps) > 60) {
+      errors.push({ code: "invalid-fps", animationName: name });
+    }
+    if (typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
+  }
+  return { valid: errors.length === 0, errors };
+}
