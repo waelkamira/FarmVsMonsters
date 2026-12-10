@@ -114,3 +114,4 @@
 .fx-frame-save-button{min-height:38px;padding:8px 18px;border:1px solid #e8c879;border-radius:9px;background:linear-gradient(135deg,#f0d48d,#c18a45);color:#261b0e;font:inherit;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .fx-frame-save-button:hover{filter:brightness(1.08)}
 @media(max-width:620px){.fx-workflow-strip{position:static}.fx-workflow-strip>a{padding:8px}.fx-workflow-strip>a span{font-size:11px}}
+\n
