@@ -169,6 +169,32 @@ export function moveStudioAtlasAnimationFrame(animations, sourceName, sourceInde
   return result;
 }
 
+export function updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  if (!Number.isInteger(index) || index < 0 || index >= clip.frames.length) {
+    throw new RangeError("موضع الإطار المراد تعديل مدته خارج تسلسل الحركة.");
+  }
+  const duration = Number(durationMs);
+  if (!Number.isFinite(duration) || duration < 16 || duration > 2000) {
+    throw new TypeError("مدة الإطار يجب أن تكون بين 16 و2000 مللي ثانية.");
+  }
+  const defaultDuration = Math.min(2000, Math.max(16, Math.round(1000 / (Number(clip.fps) || 10))));
+  const durations = Array.isArray(clip.frameDurationsMs)
+    ? [...clip.frameDurationsMs]
+    : clip.frames.map((reference) => {
+      const existing = isRecord(reference) ? Number(reference.durationMs ?? reference.duration) : Number.NaN;
+      return Number.isFinite(existing) ? existing : defaultDuration;
+    });
+  durations[index] = duration;
+  clip.frameDurationsMs = durations;
+  const reference = clip.frames[index];
+  if (isRecord(reference)) {
+    clip.frames[index] = { ...reference, durationMs: duration };
+  }
+  return { ...animations, [key]: clip };
+}
+
 export function updateStudioAtlasAnimationSettings(animations, name, updates) {
   const key = animationName(name);
   const clip = requireClip(animations, key);
