@@ -137,13 +137,42 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1 }
   </button>;
 }
 
+function readAtlasDragPayload(event) {
+  try {
+    const raw = event.dataTransfer?.getData("text/plain");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function AnimationCard({
-  name, clip, frames, image, selected, selectedSequencePosition,
-  onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder, onSettings, onDuration
+  name, clip, frames, image, animationNames, selected, selectedSequencePosition,
+  onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder,
+  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove
 }) {
   const [renameValue, setRenameValue] = useState(name);
+  const [transferTarget, setTransferTarget] = useState("");
   const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
-  return <article className={"fx-atlas-animation-card" + (selected ? " is-selected" : "")}>
+
+  function handleDrop(event, index) {
+    event.preventDefault();
+    event.stopPropagation();
+    const payload = readAtlasDragPayload(event);
+    if (!payload) return;
+    if (payload.type === "atlas-library-frame") {
+      onDropLibraryFrame(name, payload.frameName, index);
+    } else if (payload.type === "atlas-clip-frame") {
+      if (payload.animationName === name) {
+        onReorder(name, payload.sourceIndex, Math.min(index, Math.max(0, sequence.length - 1)));
+      } else {
+        onCopy(payload.animationName, payload.sourceIndex, name, index);
+      }
+    }
+  }
+
+  return <article className={"fx-atlas-animation-card" + (selected ? " is-selected" : "")}
+    onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
     <header className="fx-atlas-animation-card-header">
       <button type="button" className="fx-atlas-animation-card-title" onClick={onSelect}>{name}</button>
       <span>{sequence.length} إطار</span>
@@ -156,11 +185,25 @@ function AnimationCard({
         onChange={(event) => onSettings(name, { fps: event.target.value === "" ? "" : Number(event.target.value) })} /></label>
       <label className="fx-atlas-loop-setting"><input type="checkbox" checked={clip?.loop === true}
         onChange={(event) => onSettings(name, { loop: event.target.checked })} /> تكرار الحركة</label>
+      <label>نسخ/نقل الإطار إلى
+        <select value={transferTarget} onChange={(event) => setTransferTarget(event.target.value)}>
+          <option value="">اختر حركة أخرى</option>
+          {animationNames.filter((candidate) => candidate !== name).map((candidate) =>
+            <option key={candidate} value={candidate}>{candidate}</option>)}
+        </select>
+      </label>
     </div>
-    <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}>
+    <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+      onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       {sequence.map((reference, index) => {
         const frame = findAtlasFrame(reference, frames);
-        return <div className="fx-atlas-animation-card-frame" key={name + ":" + index + ":" + frameReferenceName(reference)}>
+        return <div className="fx-atlas-animation-card-frame" key={name + ":" + index + ":" + frameReferenceName(reference)}
+          draggable onDragStart={(event) => {
+            event.dataTransfer.effectAllowed = "copyMove";
+            event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-clip-frame", animationName: name, sourceIndex: index }));
+          }}
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => handleDrop(event, index)}>
           {frame ? <FrameCanvas image={image} frame={frame} selected={selected && selectedSequencePosition === index}
             onSelect={() => onSelectFrame(name, index)} />
             : <span className="fx-help fx-warning">مرجع مفقود: {frameReferenceName(reference) || "—"}</span>}
@@ -175,10 +218,13 @@ function AnimationCard({
             <button type="button" disabled={index === 0} onClick={() => onReorder(name, index, index - 1)} aria-label={"تحريك الإطار " + (index + 1) + " للأعلى"}>↑</button>
             <button type="button" disabled={index === sequence.length - 1} onClick={() => onReorder(name, index, index + 1)} aria-label={"تحريك الإطار " + (index + 1) + " للأسفل"}>↓</button>
             <button type="button" className="fx-atlas-danger-button" onClick={() => onRemove(name, index)}>إزالة</button>
+            <button type="button" disabled={!transferTarget} onClick={() => onCopy(name, index, transferTarget)}>نسخ</button>
+            <button type="button" className="fx-atlas-danger-button" disabled={!transferTarget} onClick={() => onMove(name, index, transferTarget)}>نقل</button>
           </div>
         </div>;
       })}
       {sequence.length === 0 && <p className="fx-help fx-warning">هذه الحركة فارغة؛ أضف إطاراً قبل الحفظ.</p>}
+      <div className="fx-atlas-drop-hint">اسحب إطاراً من المكتبة هنا لإضافته إلى الحركة</div>
     </div>
     <footer className="fx-atlas-animation-card-footer">
       <button type="button" onClick={onSelect}>اختيار ومعاينة الحركة</button>
@@ -188,16 +234,41 @@ function AnimationCard({
 }
 
 function AnimationCardsEditor({
-  animations, frames, image, unusedFrames, selectedAnimation, selectedSequencePosition,
-  onCreate, onSelectAnimation, onSelectFrame, onRename, onDelete, onInsert,
-  onRemove, onReorder, onSettings, onDuration, onAddUnusedFrame
+  animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
+  history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
+  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
+  onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame
 }) {
   const [newName, setNewName] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [libraryZoom, setLibraryZoom] = useState(1);
+  const animationNames = Object.keys(animations);
+  const filteredFrames = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return frames.filter((frame, index) => {
+      const key = String(frame.name ?? frame.index ?? index);
+      const usedBy = frameUsage[key] || [];
+      if (filter === "unused" && usedBy.length > 0) return false;
+      if (filter === "used" && usedBy.length === 0) return false;
+      if (!needle) return true;
+      const haystack = [key, frame.index, frame.width, frame.height, ...usedBy].join(" ").toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [frames, frameUsage, search, filter]);
+  const unassignedCount = frames.filter((frame, index) =>
+    (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length === 0
+  ).length;
+
   return <>
     <section className="fx-atlas-animation-cards" aria-label="بطاقات الحركات">
       <div className="fx-atlas-animation-cards-heading">
-        <div><h4>الحركات</h4><small>كل حركة قائمة إطارات مستقلة. أعد ترتيب الإطارات داخل البطاقة دون تغيير الحركات الأخرى.</small></div>
-        <span>{Object.keys(animations).length} حركة</span>
+        <div><h4>الحركات</h4><small>كل حركة قائمة إطارات مستقلة. اسحب الإطارات لإعادة ترتيبها أو إضافتها، واستخدم النسخ/النقل لنقل المراجع بين الحركات.</small></div>
+        <div className="fx-atlas-history-controls">
+          <button type="button" disabled={!history.past.length} onClick={onUndo}>تراجع</button>
+          <button type="button" disabled={!history.future.length} onClick={onRedo}>إعادة</button>
+          <span>{animationNames.length} حركة</span>
+        </div>
       </div>
       <div className="fx-atlas-animation-create">
         <label>اسم الحركة الجديدة<input value={newName} maxLength={80} placeholder="مثال: idle أو attack أو victory"
@@ -207,25 +278,59 @@ function AnimationCardsEditor({
       </div>
       <div className="fx-atlas-animation-cards-list">
         {Object.entries(animations).map(([name, clip]) => <AnimationCard key={name}
-          name={name} clip={clip} frames={frames} image={image}
+          name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
           selected={name === selectedAnimation} selectedSequencePosition={selectedSequencePosition}
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
-          onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration} />)}
-        {Object.keys(animations).length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
+          onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
+          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove} />)}
+        {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
     </section>
-    <section className="fx-atlas-unused-frames" aria-label="مكتبة الإطارات غير المصنفة">
-      <div className="fx-atlas-editor-heading"><h4>مكتبة الإطارات غير المصنفة ({unusedFrames.length})</h4>
-        <small>هذه الإطارات لا تستخدمها أي حركة حالياً. إضافتها إلى بطاقة لا تحذفها من Atlas.</small></div>
-      <div className="fx-atlas-frame-list">
-        {unusedFrames.map((frame) => <FrameCanvas key={frame.name} image={image} frame={frame}
-          selected={false} onSelect={() => onAddUnusedFrame(frame)} actionLabel="إضافة إلى الحركة المحددة" />)}
+    <section className="fx-atlas-frame-library" aria-label="مكتبة إطارات Atlas">
+      <div className="fx-atlas-frame-library-heading">
+        <div><h4>مكتبة إطارات Atlas</h4>
+          <small>{filteredFrames.length} من {frames.length} إطار · {unassignedCount} غير مستخدم · اسحب أي إطار إلى بطاقة أو اضغط عليه لإضافته للحركة المحددة.</small></div>
+        <label>زووم المكتبة · {Math.round(libraryZoom * 100)}%
+          <input type="range" min="50" max="400" step="10" value={Math.round(libraryZoom * 100)}
+            onChange={(event) => setLibraryZoom(Number(event.target.value) / 100)} />
+        </label>
+      </div>
+      <div className="fx-atlas-frame-library-filters">
+        <label>بحث بالاسم أو الحركة أو الأبعاد
+          <input type="search" value={search} placeholder="اسم الإطار، رقم، عرض، ارتفاع، حركة…"
+            onChange={(event) => setSearch(event.target.value)} />
+        </label>
+        <label>عرض
+          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">جميع الإطارات</option>
+            <option value="unused">غير المستخدمة فقط</option>
+            <option value="used">المستخدمة فقط</option>
+          </select>
+        </label>
+      </div>
+      <div className="fx-atlas-library-grid">
+        {filteredFrames.map((frame, index) => {
+          const key = String(frame.name ?? frame.index ?? index);
+          const usedBy = frameUsage[key] || [];
+          return <div className="fx-atlas-library-item" key={key} draggable
+            onDragStart={(event) => {
+              event.dataTransfer.effectAllowed = "copy";
+              event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-library-frame", frameName: key }));
+            }}>
+            <FrameCanvas image={image} frame={frame} zoom={libraryZoom} selected={false}
+              onSelect={() => onAddLibraryFrame(frame)}
+              actionLabel={selectedAnimation ? "إضافة إلى " + selectedAnimation : "اختر حركة أولاً"} />
+            <small className={usedBy.length ? "fx-atlas-frame-used" : "fx-atlas-frame-unused"}>
+              {usedBy.length ? "مستخدم في: " + usedBy.join("، ") : "غير مستخدم"}
+            </small>
+          </div>;
+        })}
+        {filteredFrames.length === 0 && <p className="fx-help">لا توجد إطارات تطابق البحث أو عامل التصفية.</p>}
       </div>
     </section>
   </>;
 }
-
 
 function describeWarning(warning) {
   if (warning.code === "empty-animation") return `الحركة "${warning.animationName}" فارغة.`;
