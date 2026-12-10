@@ -321,3 +321,22 @@ test("a repeated attack cannot cancel its delayed projectile before the attack t
   assert.deepEqual(calls, ["attack-windup", "attack-projectile", "attack-windup"]);
 });
 
+
+
+test("sound-only dispatch preserves authored audio timing without firing combat or visual steps", () => {
+  const calls = [];
+  const player = createMonsterEventPlayer({
+    behavior: behavior(),
+    executors: {
+      motion: (action) => { calls.push(action.kind); return true; },
+      fx: (action) => { calls.push(action.kind); return true; },
+      sound: (action) => { calls.push(action.kind); return true; },
+      projectile: (action) => { calls.push(action.kind); return true; }
+    }
+  });
+  player.trigger("attack", {}, { onlyKind: "sound" });
+  assert.deepEqual(calls, []);
+  player.update(500);
+  assert.deepEqual(calls, ["sound", "sound"]);
+  player.dispose();
+});
