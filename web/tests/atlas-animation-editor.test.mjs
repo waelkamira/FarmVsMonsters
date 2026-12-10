@@ -18,7 +18,8 @@ import {
   redoStudioAtlasAnimationHistory,
   validateStudioAtlasAnimationEditor,
   getStudioAtlasAnimationSuggestions,
-  inspectStudioAtlasAnimationReadiness
+  inspectStudioAtlasAnimationReadiness,
+  stepStudioAtlasAnimationPosition
 } from "../game/studio/atlasAnimationEditor.mjs";
 
 const frames = [{ name: "idle-0" }, { name: "hit-0" }, { name: "tail-0" }, { name: "unused-0" }];
@@ -187,4 +188,12 @@ test("editor readiness accepts legacy numeric and indexed frame references resol
   assert.equal(report.ready, true);
   assert.deepEqual(report.errors, []);
   assert.equal(report.counts.unassignedFrames, 0);
+});
+
+test("clip-local frame stepping wraps within the selected animation and never uses a global offset", () => {
+  assert.equal(stepStudioAtlasAnimationPosition(0, -1, 3), 2);
+  assert.equal(stepStudioAtlasAnimationPosition(2, 1, 3), 0);
+  assert.equal(stepStudioAtlasAnimationPosition(1, 1, 3), 2);
+  assert.equal(stepStudioAtlasAnimationPosition(99, -1, 3), 1);
+  assert.equal(stepStudioAtlasAnimationPosition(4, 1, 0), 0);
 });
