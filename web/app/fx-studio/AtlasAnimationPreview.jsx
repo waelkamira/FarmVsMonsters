@@ -376,9 +376,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
   const preferredFrame = getStudioAtlasPreviewFrame(asset);
-  const initialAnimationName = Object.keys(initialAnimations).find((name) =>
+  const initialAnimationName = (preferredFrame ? Object.keys(initialAnimations).find((name) =>
     initialAnimations[name]?.frames?.some((reference) => findAtlasFrame(reference, frames) === preferredFrame)
-  ) || Object.keys(initialAnimations)[0] || "";
+  ) : null) || Object.keys(initialAnimations)[0] || "";
   const preferredPosition = preferredFrame && initialAnimationName
     ? initialAnimations[initialAnimationName]?.frames?.findIndex((reference) => findAtlasFrame(reference, frames) === preferredFrame)
     : -1;
