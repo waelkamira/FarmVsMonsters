@@ -34,6 +34,8 @@ test("Atlas plant movement audio is an owned catalog dependency and is wired to 
   assert.equal(report.dependencies.length, 3);
   assert.ok(report.dependencies.every((dependency) => dependency.resolved && dependency.ownership === "owned"));
   assert.match(battleSceneSource, /playAtlasCharacterAudio\(plant\.studioPlant, "attack", plant\)/);
+  assert.match(battleSceneSource, /playStudioStaticPlantAttack\(plant, artwork, onImpact, onComplete = null, playAtlasAudio = true\)/);
+  assert.match(battleSceneSource, /if \(!hasAtlasAttackAudio\) this\.playThornSound\(\)/);
   assert.match(battleSceneSource, /this\.load\.audio\(sound\.key, soundPath\)/);
   assert.match(battleSceneSource, /if \(plant\.hp > 0\) this\.playAtlasCharacterAudio\(plant\.studioPlant, "hurt", plant\)/);
   assert.match(battleSceneSource, /playAtlasCharacterAudio\(blocker\.studioPlant, "hurt", blocker\)/);
