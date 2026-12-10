@@ -86,7 +86,7 @@ test("undo and redo restore immutable animation snapshots and clear redo after a
   assert.deepEqual(undone.animations, first);
   const redone = redoStudioAtlasAnimationHistory(undone.history, first);
   assert.deepEqual(redone.animations, second);
-  const newEdit = recordStudioAtlasAnimationHistory(redone.history, second);
+  const newEdit = recordStudioAtlasAnimationHistory(undone.history, first);
   assert.deepEqual(newEdit.future, []);
   assert.deepEqual(redoStudioAtlasAnimationHistory(newEdit, third).animations, third);
 });
