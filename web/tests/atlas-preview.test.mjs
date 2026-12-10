@@ -301,7 +301,10 @@ test("Import Atlas preview restores rotated TexturePacker frames and mirrors the
   assert.match(atlasEditor, /offsetX \+ sourceWidth > logicalWidth/);
   assert.match(atlasEditor, /context\.translate\(canvasWidth, 0\)/);
   assert.match(atlasEditor, /context\.scale\(-1, 1\)/);
-  assert.match(atlasPreviewScene, /added\.setRotation\(1\)/);
+  assert.match(atlasPreviewScene, /prepareStudioAtlasPreviewSource/);
+  assert.match(atlasPreviewScene, /context\.rotate\(-Math\.PI \/ 2\)/);
+  assert.match(atlasPreviewScene, /this\.textures\.addCanvas\(this\.textureKey, prepared\.source\)/);
+  assert.match(atlasPreviewScene, /Rotated Atlas frame .* must be normalized before Phaser registration/);
 });
 
 test("selected Atlas characters use the real animation preview and preserve original packed frame coordinates in FX Studio", () => {
