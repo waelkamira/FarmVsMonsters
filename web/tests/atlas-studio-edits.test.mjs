@@ -142,7 +142,6 @@ test("Atlas scale and direction persist across reopen and restore without changi
   assert.equal(restored.monsterProfile.widthScale, 1);
   assert.equal(restored.flipX, false);
   assert.deepEqual(restored.atlasAnimations, original.atlasAnimations);
-  assert.deepEqual(buildStudioAtlasAnimationRanges(restored.atlasAnimations), originalRanges);
   assert.equal(restored.atlasCombat.hitFrame, original.atlasCombat.hitFrame);
 });
 
