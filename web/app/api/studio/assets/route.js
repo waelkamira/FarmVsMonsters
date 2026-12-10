@@ -145,8 +145,8 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const bytes=Buffer.from(await file.arrayBuffer()),audioSignature=validateStudioAssetBytes(mime,bytes);
    if(!audioSignature.valid)return NextResponse.json({error:String(file.name||"Audio")+": "+audioSignature.reason},{status:415});
    const variationIndex=audioUploads.filter(item=>item.state===state).length+1;
-   const ownerHash=createHash("sha256").update(id).digest("hex").slice(0,8);
-   const contentHash=createHash("sha256").update(bytes).digest("hex").slice(0,8);
+   const ownerHash=createHash("sha256").update(id).digest("hex").slice(0,12);
+   const contentHash=createHash("sha256").update(bytes).digest("hex").slice(0,12);
    const audioId="atlas-"+ownerHash+"-"+state+"-"+variationIndex+"-"+contentHash;
    const audioExtension=ext(mime),relative=createImmutableAssetPath("audio",audioId,audioExtension,bytes);
    const audioPath="/assets/"+relative;
