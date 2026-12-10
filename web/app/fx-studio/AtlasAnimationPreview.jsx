@@ -413,6 +413,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [monsterBehavior, setMonsterBehavior] = useState(() => JSON.parse(JSON.stringify(
     asset.monsterProductionProfile?.behavior || asset.monsterBehavior || { version: 2, attacks: [], events: {} }
   )));
+  const [monsterBehaviorHistory, setMonsterBehaviorHistory] = useState({ past: [], future: [] });
   const [previewZoom, setPreviewZoom] = useState(1);
   const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
   const [previewSettings, setPreviewSettings] = useState(() => ({
@@ -448,26 +449,51 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }, []);
 
   useEffect(() => { sequencePositionRef.current = sequencePosition; }, [sequencePosition]);
+  function commitMonsterBehavior(next) {
+    if (!next || JSON.stringify(next) === JSON.stringify(monsterBehavior)) return;
+    setMonsterBehaviorHistory((history) => ({
+      past: [...history.past.slice(-49), monsterBehavior],
+      future: []
+    }));
+    setMonsterBehavior(next);
+  }
+
+  function undoMonsterBehaviorEdit() {
+    if (!monsterBehaviorHistory.past.length) return;
+    const previous = monsterBehaviorHistory.past[monsterBehaviorHistory.past.length - 1];
+    setMonsterBehaviorHistory((history) => ({
+      past: history.past.slice(0, -1),
+      future: [...history.future, monsterBehavior]
+    }));
+    setMonsterBehavior(previous);
+  }
+
+  function redoMonsterBehaviorEdit() {
+    if (!monsterBehaviorHistory.future.length) return;
+    const next = monsterBehaviorHistory.future[monsterBehaviorHistory.future.length - 1];
+    setMonsterBehaviorHistory((history) => ({
+      past: [...history.past.slice(-49), monsterBehavior],
+      future: history.future.slice(0, -1)
+    }));
+    setMonsterBehavior(next);
+  }
+
   function removeMonsterEventStep(eventId, stepIndex) {
-    setMonsterBehavior((current) => {
-      const events = current?.events || {};
-      const event = events[eventId];
-      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex]) return current;
-      const steps = event.steps.filter((_, index) => index !== stepIndex);
-      return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
-    });
+    const events = monsterBehavior?.events || {};
+    const event = events[eventId];
+    if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex]) return;
+    const steps = event.steps.filter((_, index) => index !== stepIndex);
+    commitMonsterBehavior({ ...monsterBehavior, version: 2, events: { ...events, [eventId]: { ...event, steps } } });
   }
 
   function updateMonsterEventStep(eventId, stepIndex, patch) {
-    setMonsterBehavior((current) => {
-      const events = current?.events || {};
-      const event = events[eventId];
-      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex] || !patch || typeof patch !== "object") return current;
-      const steps = event.steps.map((step, index) => index === stepIndex
-        ? { ...step, ...patch, ...(patch.offset ? { offset: { ...(step.offset || {}), ...patch.offset } } : {}) }
-        : step);
-      return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
-    });
+    const events = monsterBehavior?.events || {};
+    const event = events[eventId];
+    if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex] || !patch || typeof patch !== "object") return;
+    const steps = event.steps.map((step, index) => index === stepIndex
+      ? { ...step, ...patch, ...(patch.offset ? { offset: { ...(step.offset || {}), ...patch.offset } } : {}) }
+      : step);
+    commitMonsterBehavior({ ...monsterBehavior, version: 2, events: { ...events, [eventId]: { ...event, steps } } });
   }
 
   function startPlayback() {
@@ -1211,7 +1237,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       hitFrame={combat?.hitFrame} history={animationHistory}
       onAudioFilesChange={onAudioFilesChange}
       onHitFrameChange={(frame) => setCombat((current) => current ? { ...current, hitFrame: frame } : current)}
-      monsterBehavior={monsterBehavior}
+      monsterBehavior={monsterBehavior} eventHistory={monsterBehaviorHistory}
+      onUndoEvent={undoMonsterBehaviorEdit} onRedoEvent={redoMonsterBehaviorEdit}
       onEventStepTimeChange={(eventId, stepIndex, atMs) => updateMonsterEventStep(eventId, stepIndex, { atMs })}
       onEventStepChange={updateMonsterEventStep}
       onEventStepRemove={removeMonsterEventStep}
