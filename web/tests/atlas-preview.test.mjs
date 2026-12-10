@@ -374,7 +374,7 @@ test("Atlas editor renders a searchable all-frame library with drag/drop, transf
   assert.match(atlasEditor, /className="fx-atlas-frame-library"/);
   assert.match(atlasEditor, /className="fx-atlas-library-grid"/);
   assert.match(atlasEditor, /type="search"/);
-  assert.match(atlasEditor, /value={libraryZoom}/);
+  assert.match(atlasEditor, /Math\.round\(libraryZoom \* 100\)/);
   assert.match(atlasEditor, /draggable/);
   assert.match(atlasEditor, /atlas-library-frame/);
   assert.match(atlasEditor, /atlas-clip-frame/);
