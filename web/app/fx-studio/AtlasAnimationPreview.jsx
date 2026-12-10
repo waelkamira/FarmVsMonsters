@@ -658,7 +658,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       if (selectedLength < 1) return;
       event.preventDefault();
       setPlaying(false);
-      seekToPosition(sequencePosition + (event.key === "ArrowLeft" ? -1 : 1));
+      stepClipPosition(event.key === "ArrowLeft" ? -1 : 1);
       return;
     }
     if (event.key === " " || event.code === "Space") {
@@ -718,6 +718,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setSequencePosition(nextPosition);
     sequencePositionRef.current = nextPosition;
     setSeekToken((value) => value + 1);
+  }
+
+  function stepClipPosition(direction) {
+    if (selectedLength < 1) return;
+    const nextPosition = ((sequencePosition + Math.trunc(direction)) % selectedLength + selectedLength) % selectedLength;
+    seekToPosition(nextPosition);
   }
 
   function addAnimation(name, suggestedFrames = null) {
@@ -1032,10 +1038,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
-            seekToPosition(sequencePosition - 1);
+            stepClipPosition(-1);
           }}>خطوة للخلف</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
-            seekToPosition(sequencePosition + 1);
+            stepClipPosition(1);
           }}>خطوة للأمام</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(0); }}>إيقاف وإرجاع للبداية</button>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
