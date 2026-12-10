@@ -132,7 +132,12 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const audioIdsByState={};
  if(audioFiles.length){
   for(let index=0;index<audioFiles.length;index+=1){
-   const file=audioFiles[index],state=audioStates[index],mime=file.type;
+   const file=audioFiles[index],state=audioStates[index];
+   const extensionFromName="."+String(file.name||"").split(".").pop().toLowerCase();
+   const mimeByExtension={".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
+   const mimeAliases={"audio/x-wav":"audio/wav","audio/mp3":"audio/mpeg","audio/x-m4a":"audio/mp4"};
+   const rawMime=String(file.type||"");
+   const mime=mimeAliases[rawMime]||((!rawMime||rawMime==="application/octet-stream")?mimeByExtension[extensionFromName]:rawMime);
    const expectedExtension=({"audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"})[mime];
    if(file.size>STUDIO_MAX_UPLOAD_BYTES||!expectedExtension||!String(file.name||"").toLowerCase().endsWith(expectedExtension)){
     return NextResponse.json({error:"Audio files must be MP3, WAV, OGG, or M4A up to 8 MB: "+String(file.name||"audio")},{status:415});
