@@ -90,6 +90,9 @@ export function getAtlasAudioValidationErrors(type, audioFiles, animations = {})
     if (!allowed.has(state)) errors.push((file?.name || "الصوت " + (index + 1)) + ": الحدث غير مدعوم لهذا النوع من الشخصية: " + (state || "غير محدد"));
     const atMs = getAtlasAudioCueAtMs(entry, animations, type);
     if (!Number.isFinite(atMs) || atMs < 0 || atMs > 10000) errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": توقيت الصوت يجب أن يكون بين 0 و10000 ms.");
+    if (entry?.durationMs != null && (!Number.isFinite(Number(entry.durationMs)) || Number(entry.durationMs) < 20 || Number(entry.durationMs) > 10000)) {
+      errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": مدة تشغيل الصوت يجب أن تكون بين 20 و10000 ms، أو اتركها فارغة لتشغيل الملف كاملاً.");
+    }
     if (type !== "monster" && (atMs !== 0 || Number(entry?.frameIndex) > 0)) {
       errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": توقيت أصوات النباتات مدعوم عند بداية الحركة فقط.");
     }
