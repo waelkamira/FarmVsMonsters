@@ -30,7 +30,7 @@ function fingerprint(asset) {
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
-    effects: asset?.effects, effectAnchors: asset?.effectAnchors,
+    effects: asset?.effects, effectAnchors: asset?.effectAnchors, atlasAudioAssets: asset?.atlasAudioAssets,
     monsterStatusEffects: asset?.monsterStatusEffects,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
   };
@@ -54,6 +54,7 @@ function collectClosure(registry, roots) {
       ...(asset.dependencies || []).map((item) => typeof item === "string" ? item : item?.id),
       ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : []),
       ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : []),
+      ...Object.values(asset.atlasAudioAssets || {}).flatMap((ids) => Array.isArray(ids) ? ids : ids ? [ids] : []),
       ...Object.values(asset.monsterProductionProfile?.behavior?.events || asset.monsterBehavior?.events || {})
         .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
           .flatMap((step) => (step?.sounds || []).map((sound) => sound?.assetId)))
