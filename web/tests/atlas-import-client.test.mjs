@@ -161,6 +161,23 @@ test("ordinary Atlas upload failures remain visible and are not treated as edit 
 });
 
 
+test("folder pairing reads movement suffixes from audio files placed directly in audio/", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidates = groupAtlasFolderFiles([
+    withAudio("M004 (2)/M004 (2)_atlas.webp", "image/webp"),
+    withAudio("M004 (2)/M004 (2)_atlas.json", "application/json"),
+    withAudio("M004 (2)/audio/M004 (2)_walk.ogg", "audio/ogg"),
+    withAudio("M004 (2)/audio/M004 (2)_attack.ogg", "audio/ogg"),
+    withAudio("M004 (2)/audio/M004 (2)_hurt.ogg", "audio/ogg"),
+    withAudio("M004 (2)/audio/M004 (2)_death.ogg", "audio/ogg")
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
+  assert.deepEqual(candidates[0].errors, []);
+});
+
 test("folder pairing attaches audio files by movement state to the matching character directory", () => {
   const withAudio = (relativePath, type, size = 32) => ({
     ...folderFile(relativePath), type, size
@@ -224,15 +241,18 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
   };
   const audioFile = { name: "steps.ogg" };
   try {
-    await uploadAtlasFiles({
-      type: "monster", id: "m004", name: "M004",
-      image: { name: "m004.png" }, metadata: { name: "m004.json" },
-      audioFiles: [{ state: "walk", file: audioFile }]
-    });
-    assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
-    assert.equal(submitted.appended.length, 1);
-    assert.equal(submitted.appended[0].key, "atlasAudio");
-    assert.equal(submitted.appended[0].value, audioFile);
+    for (const type of ["monster", "plant"]) {
+      submitted = null;
+      await uploadAtlasFiles({
+        type, id: "m004", name: "M004",
+        image: { name: "m004.png" }, metadata: { name: "m004.json" },
+        audioFiles: [{ state: "walk", file: audioFile }]
+      });
+      assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
+      assert.equal(submitted.appended.length, 1);
+      assert.equal(submitted.appended[0].key, "atlasAudio");
+      assert.equal(submitted.appended[0].value, audioFile);
+    }
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;

@@ -16,6 +16,38 @@ const catalogRecordsSource = readFileSync(path.join(here, "../game/studio/catalo
 const sourceSyncScript = readFileSync(path.join(here, "../scripts/sync-studio-source-assets.mjs"), "utf8");
 
 
+test("Atlas plant movement audio is an owned catalog dependency and is wired to live plant actions", () => {
+  const plant = {
+    id: "sound-plant", type: "plant", name: "Sound Plant", path: "/assets/plants/sound-plant.webp",
+    atlasAudioAssets: { attack: ["atlas-audio-attack"], hurt: ["atlas-audio-hurt"], death: ["atlas-audio-death"] }
+  };
+  const audio = [
+    { id: "atlas-audio-attack", type: "audio", ownerAssetId: plant.id, ownerAudioState: "attack", path: "/assets/audio/attack.ogg", status: "draft" },
+    { id: "atlas-audio-hurt", type: "audio", ownerAssetId: plant.id, ownerAudioState: "hurt", path: "/assets/audio/hurt.ogg", status: "draft" },
+    { id: "atlas-audio-death", type: "audio", ownerAssetId: plant.id, ownerAudioState: "death", path: "/assets/audio/death.ogg", status: "draft" }
+  ];
+  const related = [plant, ...audio];
+  const catalog = createStudioCatalogRecord(plant, related);
+  assert.deepEqual(catalog.atlasAudio.map((item) => item.state), ["attack", "hurt", "death"]);
+  assert.equal(catalog.atlasAudio[0].key, "studio-plant-sound-atlas-audio-attack");
+  const report = buildAssetDependencyReport(related, plant.id);
+  assert.equal(report.dependencies.length, 3);
+  assert.ok(report.dependencies.every((dependency) => dependency.resolved && dependency.ownership === "owned"));
+  assert.match(battleSceneSource, /playAtlasCharacterAudio\(plant\.studioPlant, "attack", plant\)/);
+  assert.match(battleSceneSource, /playStudioStaticPlantAttack\(plant, artwork, onImpact, onComplete = null, playAtlasAudio = true\)/);
+  assert.match(battleSceneSource, /if \(!hasAtlasAttackAudio\) this\.playThornSound\(\)/);
+  assert.match(battleSceneSource, /this\.load\.audio\(sound\.key, soundPath\)/);
+  assert.match(battleSceneSource, /if \(plant\.hp > 0\) this\.playAtlasCharacterAudio\(plant\.studioPlant, "hurt", plant\)/);
+  assert.match(battleSceneSource, /playAtlasCharacterAudio\(blocker\.studioPlant, "hurt", blocker\)/);
+  assert.match(battleSceneSource, /playAtlasCharacterAudio\(shot\.target\.studioPlant, "hurt", shot\.target\)/);
+  assert.match(battleSceneSource, /playAtlasCharacterAudio\(plant\.studioPlant, "death", plant\)/);
+  assert.match(routeSource, /atlasAudioAssets/);
+  assert.match(routeSource, /atlasAudioAssets:asset\?\.atlasAudioAssets/);
+  assert.match(sourceSyncScript, /Object\.values\(asset\.atlasAudioAssets \|\| \{\}\)/);
+  assert.match(sourceSyncScript, /atlasAudioAssets: asset\?\.atlasAudioAssets/);
+  assert.doesNotMatch(routeSource, /type!=="monster"\)return NextResponse\.json\(\{error:"Automatic movement audio binding/);
+});
+
 test("explicit inline projectile remains an inline file even when its id matches a library projectile", () => {
   const assets = [
     { id: "thorn", type: "plant", path: "/assets/plants/thorn.png", combat: { projectile: { id: "thorn-shot", path: "/assets/projectiles/inline-shot.png", managed: false } } },

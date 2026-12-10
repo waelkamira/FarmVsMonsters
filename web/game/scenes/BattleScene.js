@@ -235,6 +235,15 @@ export default class BattleScene extends Scene {
         }
         for (const rawEntry of entries) {
           const hydratedEntry = rawEntry?.universalPackage ? { ...rawEntry, combat: hydrateUniversalPlantCombat(rawEntry, rawEntry.combat) } : rawEntry;
+          for (const sound of hydratedEntry?.atlasAudio || []) {
+            const soundPath = sound?.previewUrl || sound?.path;
+            const validSoundPath = typeof soundPath === "string" &&
+              (soundPath.startsWith("/assets/audio/") || soundPath.startsWith("/api/studio/assets?preview=")) &&
+              !soundPath.includes("..");
+            if (!sound?.assetId || !sound.key?.startsWith("studio-plant-sound-") || !validSoundPath || queuedMonsterAudio.has(sound.key)) continue;
+            queuedMonsterAudio.add(sound.key);
+            this.load.audio(sound.key, soundPath);
+          }
           if (!hydratedEntry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hydratedEntry.id || "") ||
               typeof hydratedEntry.path !== "string" || !(hydratedEntry.path.startsWith("/assets/") || hydratedEntry.path.startsWith("/api/studio/assets?preview="))) continue;
           const plantTextureKey = "studio-plant-" + variant + "-" + hydratedEntry.id;
@@ -2006,6 +2015,7 @@ export default class BattleScene extends Scene {
       const hasSkeletalDeath = skeletalRig?.profile?.clips?.some((clip) => clip.id === "death");
       const hasPvzDeath = Boolean(pvzRig && plant.studioPlant.pvzRigProfile?.animations?.death);
       if (hasSkeletalDeath || hasPvzDeath) {
+        this.playAtlasCharacterAudio(plant.studioPlant, "death", plant);
         plant.alive = false;
         const finishDeath = () => {
           if (plant.view?.active) plant.view.destroy();
@@ -2148,6 +2158,16 @@ export default class BattleScene extends Scene {
       try { sound?.__studioStop?.(); } catch {}
       return false;
     }
+  }
+
+  playAtlasCharacterAudio(asset, state, owner = null) {
+    const choices = (Array.isArray(asset?.atlasAudio) ? asset.atlasAudio : []).filter((entry) =>
+      entry?.state === state && typeof entry.key === "string" &&
+      entry.key.startsWith("studio-plant-sound-") && this.cache.audio.exists(entry.key)
+    );
+    if (!choices.length) return false;
+    const selected = choices[Math.floor(Math.random() * choices.length)];
+    return this.playAuthoredSfx(selected.key, Number(this.effectsVolume) || 0, 1, state === "walk", null, owner);
   }
 
   stopAuthoredSfx(key, owner = null) {
@@ -3586,7 +3606,8 @@ export default class BattleScene extends Scene {
     });
   }
 
-  playStudioStaticPlantAttack(plant, artwork, onImpact, onComplete = null) {
+  playStudioStaticPlantAttack(plant, artwork, onImpact, onComplete = null, playAtlasAudio = true) {
+    if (playAtlasAudio) this.playAtlasCharacterAudio(plant?.studioPlant, "attack", plant);
     if (!artwork?.active) {
       onImpact?.();
       onComplete?.();
@@ -3831,6 +3852,8 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
+      if (plant.studioThrowing) return;
+      this.playAtlasCharacterAudio(plant.studioPlant, "attack", plant);
       const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioThrowing });
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
@@ -3915,7 +3938,7 @@ export default class BattleScene extends Scene {
           if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
         }, () => {
           plant.studioThrowing = false;
-        });
+        }, false);
       } else this.fireThornProjectile(plant, target);
       return;
     }
@@ -4032,7 +4055,8 @@ export default class BattleScene extends Scene {
           preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
         });
       }
-      this.playThornSound();
+      const hasAtlasAttackAudio = Array.isArray(plant.studioPlant?.atlasAudio) && plant.studioPlant.atlasAudio.some((entry) => entry?.state === "attack");
+      if (!hasAtlasAttackAudio) this.playThornSound();
       return;
     }
   }
@@ -5439,6 +5463,7 @@ export default class BattleScene extends Scene {
       const plant = event.target;
       if (!this.plants.includes(plant) || !plant?.alive || plant.row !== monster.row || !plant.view?.active) continue;
       plant.hp = applyHitPointsDamage(plant.hp, config.damage).hp;
+      if (plant.hp > 0) this.playAtlasCharacterAudio(plant.studioPlant, "hurt", plant);
       if (this.isStudioPlaytest && this.studioMonsterTestId === monster.studioMonster.id &&
           typeof window !== "undefined" && window.parent !== window) {
         const attackReference = attackAnimation?.frames?.[config.hitFrame];
@@ -5815,6 +5840,7 @@ export default class BattleScene extends Scene {
           const plantRig = blocker.view?.getData?.("studioSkeletalRig");
           if (monster.studioRig && plantRig && !this.studioRigHitboxesOverlap(monster.studioRig, monster.view, plantRig, blocker.view)) continue;
           blocker.hp = applyHitPointsDamage(blocker.hp, biteDamage).hp;
+          if (blocker.hp > 0) this.playAtlasCharacterAudio(blocker.studioPlant, "hurt", blocker);
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
           if (!authoredAttack.hasSound) this.playMonsterBiteSound();
           this.flashEatenPlant(blocker);
@@ -6174,6 +6200,7 @@ export default class BattleScene extends Scene {
         shot.alive = false;
         shot.view?.destroy();
         shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
+        if (shot.target.hp > 0) this.playAtlasCharacterAudio(shot.target.studioPlant, "hurt", shot.target);
         this.emitMonsterEvent(shot.monster, "projectile-impact", { target: shot.target, point: { x: point.x, y: point.y } });
         this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
         this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
@@ -6830,6 +6857,7 @@ export default class BattleScene extends Scene {
 
   destroyPlant(plant) {
     if (!plant.alive) return;
+    this.playAtlasCharacterAudio(plant.studioPlant, "death", plant);
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     const hasDeathAnimation = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "death");
     plant.alive = false;

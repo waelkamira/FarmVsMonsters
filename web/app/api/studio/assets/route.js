@@ -62,6 +62,14 @@ function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacit
 function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath};}
 function serializeAssetFxProfile(assets,asset){return serializeFxProfileForCatalog(asset?.fxProfile,serializeFxProjectileAttachment(assets,asset));}
 function serializeRigParts(assets,asset){const github=getStudioStorageDriver()==="github";return getRigPartAssets(assets,asset).filter(part=>part&&["item","plant","monster","effect"].includes(part.type)&&part.status!=="archived"&&safeAssetPath(part.path)).map(part=>({id:part.id,name:part.name,type:part.type,path:github?"/api/studio/assets?preview="+encodeURIComponent(part.path):part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)}));}
+function serializeAtlasAudioAssets(assets,asset){
+ const github=getStudioStorageDriver()==="github";
+ return Object.entries(asset?.atlasAudioAssets||{}).flatMap(([state,ids])=>(Array.isArray(ids)?ids:[ids]).map(id=>{
+  const audio=(assets||[]).find(item=>item?.id===id&&item.type==="audio"&&item.ownerAssetId===asset.id&&item.ownerAudioState===state&&item.status!=="archived");
+  if(!audio||!safeAssetPath(audio.path))return null;
+  return {state,assetId:audio.id,key:(asset.type==="monster"?"studio-monster-sound-":"studio-plant-sound-")+audio.id,path:github?"/api/studio/assets?preview="+encodeURIComponent(audio.path):audio.path};
+ }).filter(Boolean));
+}
 async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const config=STUDIO_ASSET_TYPES[type],image=form.get("atlasImage"),metadataFile=form.get("atlasMetadata"),animationFile=form.get("atlasAnimationMetadata");
  const name=String(form.get("name")||id).trim().slice(0,80)||id;
@@ -83,7 +91,6 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const audioFiles=submittedAudioFiles;
  let audioStates=[];
  if(audioFiles.length){
-  if(type!=="monster")return NextResponse.json({error:"Automatic movement audio binding is currently supported for monsters only."},{status:400});
   if(audioFiles.length>16)return NextResponse.json({error:"A character bundle may contain at most 16 audio files."},{status:400});
   try{audioStates=JSON.parse(String(form.get("atlasAudioStates")||"[]"));}catch{return NextResponse.json({error:"Audio state mapping is invalid JSON."},{status:400});}
   const allowedStates=new Set(["walk","attack","hurt","death"]);
@@ -168,7 +175,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
 
  let monsterBehavior=null,monsterProductionProfile=existing?.monsterProductionProfile||null;
  const preservedAudioIds=new Set();
- if(audioUploads.length){
+ if(audioUploads.length && type==="monster"){
   const sourceBehavior=existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{};
   const baseBehavior={...sourceBehavior,attacks:Array.isArray(sourceBehavior.attacks)?sourceBehavior.attacks:[]};
   const events={...(baseBehavior.events||{})};
@@ -335,7 +342,7 @@ function releaseAssetFingerprint(asset){
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
   spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
-  effects:asset?.effects,effectAnchors:asset?.effectAnchors,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects,cutoutRigProfile:asset?.cutoutRigProfile,pvzRigProfile:asset?.pvzRigProfile,pvzEffectsProfile:asset?.pvzEffectsProfile
+  effects:asset?.effects,effectAnchors:asset?.effectAnchors,atlasAudioAssets:asset?.atlasAudioAssets,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects,cutoutRigProfile:asset?.cutoutRigProfile,pvzRigProfile:asset?.pvzRigProfile,pvzEffectsProfile:asset?.pvzEffectsProfile
  };
  return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0,16);
 }
@@ -522,7 +529,7 @@ export async function GET(req){
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
     }));
-    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
+    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset),atlasAudio:serializeAtlasAudioAssets(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }catch(error){return NextResponse.json({error:error.message||"Could not load testing monster catalog."},{status:502});}
   }
@@ -539,6 +546,7 @@ export async function GET(req){
      path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),
      rigParts:serializeRigParts(registry.assets||[],asset),
      fxProfile:serializeAssetFxProfile(registry.assets||[],asset),
+     atlasAudio:serializeAtlasAudioAssets(registry.assets||[],asset),
      ...(asset.combat?.projectile?{combat:{...asset.combat,projectile:{...asset.combat.projectile,frameCount:asset.combat.projectile.frameCount??1,rows:asset.combat.projectile.rows??1,columns:asset.combat.projectile.columns??1,path:"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path)}}}:{})
     }));
     return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
@@ -622,7 +630,7 @@ export async function GET(req){
     const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),testOnly:true,rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }
-   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
+   const plants=candidates.map(asset=>({...addStatePreviewUrls(asset),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset),atlasAudio:serializeAtlasAudioAssets(registry.assets||[],asset)}));
    return NextResponse.json({version:1,plants},{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل كتالوج اختبار Studio المحلي."},{status:500});}
  }
