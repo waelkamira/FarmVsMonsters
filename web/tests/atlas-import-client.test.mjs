@@ -130,6 +130,33 @@ test("re-import conflict responses retain choices and post the explicit keep or 
   }
 });
 
+test("reviewed animation-card drafts are sent with the original Atlas files for server validation", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData {
+    values = new Map();
+    set(key, value) { this.values.set(key, value); }
+  }
+  globalThis.FormData = MockFormData;
+  let submitted;
+  globalThis.fetch = async (_url, options) => {
+    submitted = options.body;
+    return { ok: true, json: async () => ({ asset: { id: "hero" } }) };
+  };
+  const draft = { walk: { frames: [{ frame: "walk_01" }, { frame: "walk_02" }], fps: 12, loop: true } };
+  try {
+    await uploadAtlasFiles({
+      type: "monster", id: "hero", name: "Hero",
+      image: { name: "hero.webp" }, metadata: { name: "hero.json" }, animations: null,
+      parsedAnimations: draft, animationDraftEdited: true
+    });
+    assert.deepEqual(JSON.parse(submitted.get("atlasAnimationDraft")), draft);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
+
 test("ordinary Atlas upload failures remain visible and are not treated as edit conflicts", async () => {
   const previousFetch = globalThis.fetch;
   const previousFormData = globalThis.FormData;
