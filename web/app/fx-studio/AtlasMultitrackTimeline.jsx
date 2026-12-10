@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getAtlasAnimationFrameStartMs, getAtlasAnimationFrameIndexAtMs } from "../../game/studio/atlasAudioCues.mjs";
+import { listEffects } from "../../game/vfx/effects/effectLibrary.mjs";
+
+const MONSTER_EFFECTS = listEffects({ appliesTo: "monster" });
 
 const TRACK_COLORS = ["#6e9b65", "#5d9bb5", "#c58d50", "#a77db8", "#bd7770", "#8eaa78", "#b2a05e"];
 
@@ -116,7 +119,7 @@ function AudioWaveform({ src, label }) {
 
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [], assetType = "monster",
-  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, onEventStepTimeChange, onEventStepChange,
+  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, onEventStepTimeChange, onEventStepChange, onEventStepRemove,
   selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
@@ -423,6 +426,20 @@ export default function AtlasMultitrackTimeline({
               onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { atMs: Math.max(0, Math.min(10000, Number(event.target.value) || 0)) })}/>
           </label>
           {selectedEventStep.kind === "fx" && <>
+            <label>مصدر المؤثر
+              <select value={selectedEventStep.channel ? "channel" : "library"} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, event.target.value === "channel" ? { channel: "hit", effectId: undefined } : { effectId: "burn", channel: undefined })}>
+                <option value="library">مكتبة المؤثرات</option><option value="channel">قناة FX Studio</option>
+              </select>
+            </label>
+            {selectedEventStep.channel ? <label>قناة FX Studio
+              <select value={selectedEventStep.channel} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { channel: event.target.value })}>
+                {["fire", "impact", "trail", "hit", "death", "dust", "smoke"].map((channel) => <option key={channel} value={channel}>{channel}</option>)}
+              </select>
+            </label> : <label>المؤثر
+              <select value={selectedEventStep.effectId || "burn"} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { effectId: event.target.value })}>
+                {MONSTER_EFFECTS.map((effect) => <option key={effect.id} value={effect.id}>{effect.nameAr} · {effect.category}</option>)}
+              </select>
+            </label>}
             {[
               ["scale", "الحجم", 0.05, 6, 0.05],
               ["alpha", "الشفافية", 0, 1, 0.05],
@@ -446,7 +463,14 @@ export default function AtlasMultitrackTimeline({
                 onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { offset: { ...(selectedEventStep.offset || {}), y: Number(event.target.value) || 0 } })}/>
             </label>
           </>}
+          {selectedEventStep.kind === "projectile" && <label>الهجوم المرتبط
+            <select value={selectedEventStep.attackId || ""} onChange={(event) => onEventStepChange?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex, { attackId: event.target.value })}>
+              {(monsterBehavior?.attacks || []).filter((attack) => attack.kind === "projectile" && attack.enabled !== false).map((attack) => <option key={attack.id} value={attack.id}>{attack.label || attack.id}</option>)}
+              {!(monsterBehavior?.attacks || []).some((attack) => attack.id === selectedEventStep.attackId && attack.kind === "projectile" && attack.enabled !== false) && <option value={selectedEventStep.attackId || ""} disabled>حدد هجوماً مقذوفاً مفعّلاً</option>}
+            </select>
+          </label>}
           <small>التعديلات تُكتب إلى خطوة الحدث الأصلية في monsterBehavior وتُحفظ مع إصدار Atlas نفسه.</small>
+          <button type="button" className="is-danger" onClick={() => { onEventStepRemove?.(selectedEventMarker.eventId, selectedEventMarker.stepIndex); setSelectedEventMarker(null); }}>حذف علامة الحدث</button>
           <button type="button" onClick={() => setSelectedEventMarker(null)}>إغلاق الخصائص</button>
         </aside>}
         {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
