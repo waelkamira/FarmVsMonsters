@@ -3,16 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 
-function displayMessage(value, fallback = "") {
-  if (typeof value === "string" || typeof value === "number") return String(value);
-  if (value instanceof Error && typeof value.message === "string") return value.message;
-  if (value && typeof value === "object") {
-    if (typeof value.message === "string" && value.message) return value.message;
-    if (typeof value.data === "string" && value.data) return value.data;
-    if (typeof value.data?.message === "string" && value.data.message) return value.data.message;
-  }
-  return fallback;
-}
 import {
   buildStudioAtlasAnimationRanges,
   buildStudioAtlasAnimationTimeline,
@@ -41,6 +31,17 @@ import {
   getStudioAtlasAnimationSuggestions,
   inspectStudioAtlasAnimationReadiness
 } from "../../game/studio/atlasAnimationEditor.mjs";
+
+function displayMessage(value, fallback = "") {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value instanceof Error && typeof value.message === "string") return value.message;
+  if (value && typeof value === "object") {
+    if (typeof value.message === "string" && value.message) return value.message;
+    if (typeof value.data === "string" && value.data) return value.data;
+    if (typeof value.data?.message === "string" && value.data.message) return value.data.message;
+  }
+  return fallback;
+}
 
 function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
   if (!context || !image || !frame) throw new TypeError("Atlas preview is missing its drawing context, image, or frame.");
