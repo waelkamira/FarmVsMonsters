@@ -80,7 +80,8 @@ test("Phaser runtime accepts every frame-reference form validated for legacy ass
       stringRef: { frames: ["stand"], fps: 10, loop: true },
       namedRef: { frames: [{ name: "strike", durationMs: 120 }], fps: 10, loop: false },
       indexedRef: { frames: [{ index: 2 }], fps: 10, loop: false },
-      numericRef: { frames: [0], fps: 10, loop: false }
+      numericRef: { frames: [0], fps: 10, loop: false },
+      durationArray: { frames: ["stand", "strike"], frameDurationsMs: [60, 80], fps: 12, loop: false }
     }
   };
   assert.equal(createStudioAtlasAnimationDefinition(asset, "atlas-test", "stringRef", "preview").frames[0].frame, "stand");
@@ -90,6 +91,10 @@ test("Phaser runtime accepts every frame-reference form validated for legacy ass
   );
   assert.equal(createStudioAtlasAnimationDefinition(asset, "atlas-test", "indexedRef", "preview").frames[0].frame, "recovery");
   assert.equal(createStudioAtlasAnimationDefinition(asset, "atlas-test", "numericRef", "preview").frames[0].frame, "stand");
+  assert.deepEqual(
+    createStudioAtlasAnimationDefinition(asset, "atlas-test", "durationArray", "preview").frames.map(({ frame, duration }) => [frame, duration]),
+    [["stand", 60], ["strike", 80]]
+  );
 });
 
 test("invalid empty clips and missing frame references are rejected before persistence", () => {
