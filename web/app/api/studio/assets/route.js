@@ -78,7 +78,9 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const isJsonFile=(file)=>file&&file.size<=STUDIO_MAX_UPLOAD_BYTES&&/\.json$/i.test(String(file.name||""))&&(!file.type||["application/json","text/json"].includes(file.type));
  if(!isJsonFile(metadataFile))return NextResponse.json({error:"Atlas metadata must be a .json file up to 8 MB."},{status:415});
  if(animationFile&&animationFile.size>0&&!isJsonFile(animationFile))return NextResponse.json({error:"Separate animation metadata must be a .json file up to 8 MB."},{status:415});
- const audioFiles=form.getAll("atlasAudio").filter(file=>file&&typeof file.arrayBuffer==="function"&&file.size>0);
+ const submittedAudioFiles=form.getAll("atlasAudio").filter(file=>file&&typeof file.arrayBuffer==="function");
+ if(submittedAudioFiles.some(file=>file.size<1))return NextResponse.json({error:"Audio files cannot be empty."},{status:400});
+ const audioFiles=submittedAudioFiles;
  let audioStates=[];
  if(audioFiles.length){
   if(type!=="monster")return NextResponse.json({error:"Automatic movement audio binding is currently supported for monsters only."},{status:400});
@@ -131,7 +133,8 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(audioFiles.length){
   for(let index=0;index<audioFiles.length;index+=1){
    const file=audioFiles[index],state=audioStates[index],mime=file.type;
-   if(file.size>STUDIO_MAX_UPLOAD_BYTES||!["audio/mpeg","audio/wav","audio/ogg","audio/mp4"].includes(mime)){
+   const expectedExtension=({"audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"})[mime];
+   if(file.size>STUDIO_MAX_UPLOAD_BYTES||!expectedExtension||!String(file.name||"").toLowerCase().endsWith(expectedExtension)){
     return NextResponse.json({error:"Audio files must be MP3, WAV, OGG, or M4A up to 8 MB: "+String(file.name||"audio")},{status:415});
    }
    const bytes=Buffer.from(await file.arrayBuffer()),audioSignature=validateStudioAssetBytes(mime,bytes);
@@ -139,7 +142,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const audioId="atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state+"-"+(audioUploads.filter(item=>item.state===state).length+1);
    const audioExtension=ext(mime),relative=createImmutableAssetPath("audio",audioId,audioExtension,bytes);
    const audioPath="/assets/"+relative;
+   const collision=registry.assets.find(asset=>asset.id===audioId&&asset.type!=="audio");
+   if(collision)return NextResponse.json({error:"Generated audio asset ID conflicts with an existing non-audio asset: "+audioId},{status:409});
    const previous=registry.assets.find(asset=>asset.id===audioId&&asset.type==="audio")||null;
+   if(previous&&previous.ownerAssetId!==id)return NextResponse.json({error:"Generated audio asset ID is already owned by another character."},{status:409});
    const audioRecord=createStudioAssetRevision(previous,{
     ...(previous||{}),id:audioId,type:"audio",name:name+" - "+state+(audioUploads.filter(item=>item.state===state).length?" "+(audioUploads.filter(item=>item.state===state).length+1):""),
     filename:String(file.name||audioId).slice(0,120),path:audioPath,category:"character-movement",
@@ -204,8 +210,14 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   flipX:Boolean(existing?.flipX),effects:existing?.effects||[]
  };
  const record=createStudioAssetRevision(existing,recordData);
- const nextAssets=registry.assets.filter(asset=>!audioUploads.some(item=>item.record.id===asset.id));
- nextAssets.push(...audioUploads.map(item=>item.record));
+ const replacedAudioStates=new Set(audioStates);
+ const activeAudioIds=new Set(audioUploads.map(item=>item.record.id));
+ const archivedAudioRecords=audioFiles.length?registry.assets
+  .filter(asset=>asset.type==="audio"&&asset.ownerAssetId===id&&replacedAudioStates.has(asset.ownerAudioState)&&!activeAudioIds.has(asset.id)&&asset.status!=="archived")
+  .map(asset=>createStudioAssetRevision(asset,{...asset,status:"archived",archivedAt:now,updatedAt:now,releaseRequest:null})): [];
+ const replacedAudioIds=new Set([...activeAudioIds,...archivedAudioRecords.map(asset=>asset.id)]);
+ const nextAssets=registry.assets.filter(asset=>!replacedAudioIds.has(asset.id));
+ nextAssets.push(...audioUploads.map(item=>item.record),...archivedAudioRecords);
  const next={...registry,version:registry.version||1,assets:existing?nextAssets.map(asset=>asset.id===id?record:asset):[...nextAssets,record]};
  const transactionPaths=[
   path.join(process.cwd(),"public/assets",imageRelative),path.join(process.cwd(),"public/assets",metadataRelative),
