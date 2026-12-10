@@ -356,3 +356,16 @@ test("Atlas playback publishes frame state only when the animation position chan
   assert.match(atlasEditor, /const fps = Number\(selectedClip\?\.fps \?\? asset\.atlasFrameConfig\?\.fps\) \|\| 10/);
   assert.doesNotMatch(atlasEditor, /setFramePosition\(position\);\s*request = requestAnimationFrame\(advance\);/);
 });
+
+
+test("Atlas import timeline renders a separate editable lane for every animation and keeps the ruler for scrubbing", () => {
+  assert.match(atlasEditor, /className="fx-atlas-clip-lanes"/);
+  assert.match(atlasEditor, /names\.map\(\(name, index\) => \{/);
+  assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
+  assert.match(atlasEditor, /beginClipLaneScrub\(event, name\)/);
+  assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "start"\)/);
+  assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "end"\)/);
+  assert.match(atlasEditor, /fx-atlas-clip-lane-range-label/);
+  assert.match(atlasEditor, /const candidates = Object\.entries\(ranges\)/);
+  assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
+});
