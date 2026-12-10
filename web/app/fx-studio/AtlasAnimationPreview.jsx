@@ -2,6 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
+
+function displayMessage(value, fallback = "") {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value instanceof Error && typeof value.message === "string") return value.message;
+  if (value && typeof value === "object") {
+    if (typeof value.message === "string" && value.message) return value.message;
+    if (typeof value.data === "string" && value.data) return value.data;
+    if (typeof value.data?.message === "string" && value.data.message) return value.data.message;
+  }
+  return fallback;
+}
 import {
   buildStudioAtlasAnimationRanges,
   buildStudioAtlasAnimationTimeline,
@@ -413,7 +424,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   useEffect(() => {
     const player = createAtlasAudioCuePlayer({
       getAudioElement: (id) => audioElementsRef.current.get(id),
-      onError: (error) => setAudioError(error?.message || "تعذر تشغيل ملف الصوت المرتبط بالحركة.")
+      onError: (error) => setAudioError(displayMessage(error, "تعذر تشغيل ملف الصوت المرتبط بالحركة."))
     });
     audioCuePlayerRef.current = player;
     return () => {
@@ -590,7 +601,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         },
         onError: (error) => {
           if (!cancelled) {
-            setPhaserError(error?.message || "تعذر تجهيز معاينة Phaser.");
+            setPhaserError(displayMessage(error, "تعذر تجهيز معاينة Phaser."));
             setPhaserReady(false);
           }
         }
@@ -621,7 +632,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       });
     }).catch((error) => {
       if (!cancelled) {
-        setPhaserError(error?.message || "تعذر تحميل محرك Phaser لمعاينة Atlas.");
+        setPhaserError(displayMessage(error, "تعذر تحميل محرك Phaser لمعاينة Atlas."));
         setPhaserReady(false);
       }
     });
@@ -739,7 +750,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setPlaying(false);
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذر إنشاء الحركة.");
+      setMessage(displayMessage(error, "تعذر إنشاء الحركة."));
     }
   }
 
@@ -750,7 +761,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       if (animationName === currentName) setAnimationName(String(nextName).trim());
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذرت إعادة تسمية الحركة.");
+      setMessage(displayMessage(error, "تعذرت إعادة تسمية الحركة."));
     }
   }
 
@@ -786,7 +797,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setPlaying(false);
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذرت إضافة الإطار إلى الحركة.");
+      setMessage(displayMessage(error, "تعذرت إضافة الإطار إلى الحركة."));
     }
   }
 
@@ -814,7 +825,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setPlaying(false);
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذر نسخ الإطار إلى الحركة.");
+      setMessage(displayMessage(error, "تعذر نسخ الإطار إلى الحركة."));
     }
   }
 
@@ -831,7 +842,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setPlaying(false);
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذر نقل الإطار إلى الحركة.");
+      setMessage(displayMessage(error, "تعذر نقل الإطار إلى الحركة."));
     }
   }
 
@@ -850,7 +861,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setPlaying(false);
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذر إزالة الإطار.");
+      setMessage(displayMessage(error, "تعذر إزالة الإطار."));
     }
   }
 
@@ -863,7 +874,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setPlaying(false);
       setMessage("");
     } catch (error) {
-      setMessage(error.message || "تعذرت إعادة ترتيب الإطار.");
+      setMessage(displayMessage(error, "تعذرت إعادة ترتيب الإطار."));
     }
   }
 
@@ -871,7 +882,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     try {
       commitAnimations(updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs));
     } catch (error) {
-      setMessage(error.message || "مدة الإطار غير صالحة.");
+      setMessage(displayMessage(error, "مدة الإطار غير صالحة."));
     }
   }
 
@@ -879,7 +890,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     try {
       commitAnimations(updateStudioAtlasAnimationSettings(animations, name, updates));
     } catch (error) {
-      setMessage(error.message || "إعدادات الحركة غير صالحة.");
+      setMessage(displayMessage(error, "إعدادات الحركة غير صالحة."));
     }
   }
 
@@ -967,7 +978,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         }
         setMessage(`حُفظ جزء من التعديلات بإصدار جديد، لكن فشل إكمال الباقي: ${error.message || "خطأ غير معروف."}`);
       } else {
-        setMessage(error.message || "تعذر حفظ تعديلات Atlas.");
+        setMessage(displayMessage(error, "تعذر حفظ تعديلات Atlas."));
       }
       setBusy(false);
       return;
@@ -1005,7 +1016,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
       </div>
       <div className="fx-atlas-controls-column">
@@ -1056,7 +1067,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             ? `مزامنة ${selectedAudioCues.length} صوت/بديل مع ${animationName} عند إطاراته المحددة؛ تُحسب التوقيتات من مدد الإطارات الفعلية.`
             : `لا توجد أصوات مرتبطة بالحركة ${animationName || "المحددة"}.`}
         </p>
-        {audioError && <p className="fx-help fx-warning" role="status">{audioError}</p>}
+        {audioError && <p className="fx-help fx-warning" role="status">{displayMessage(audioError, "تعذر تشغيل ملف الصوت.")}</p>}
         <p aria-live="polite">
           الموضع: {currentSequencePosition == null ? "—" : currentSequencePosition} ·
           إطار Atlas: {selectedAtlasFrameIndex < 0 ? "—" : selectedAtlasFrameIndex}
@@ -1157,7 +1168,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
-    {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{message}</p>}
+    {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{displayMessage(message, "حدث خطأ أثناء معاينة Atlas أو حفظها.")}</p>}
 
     <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ التكبير يغيّر العرض فقط.</p>
   </section>;
