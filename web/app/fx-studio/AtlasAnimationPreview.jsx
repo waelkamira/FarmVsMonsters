@@ -621,22 +621,24 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setAnimations(next);
   }
 
+  function restoreAnimationHistory(result) {
+    if (result.animations === animations) return;
+    const availableNames = Object.keys(result.animations);
+    const nextName = availableNames.includes(animationName) ? animationName : (availableNames[0] || "");
+    const nextRange = buildStudioAtlasAnimationRanges(result.animations)[nextName];
+    setAnimations(result.animations);
+    setAnimationHistory(result.history);
+    setAnimationName(nextName);
+    setFramePosition(nextRange?.start ?? 0);
+    setPlaying(false);
+  }
+
   function undoAnimationEdit() {
-    const result = undoStudioAtlasAnimationHistory(animationHistory, animations);
-    if (result.animations !== animations) {
-      setAnimations(result.animations);
-      setAnimationHistory(result.history);
-      setPlaying(false);
-    }
+    restoreAnimationHistory(undoStudioAtlasAnimationHistory(animationHistory, animations));
   }
 
   function redoAnimationEdit() {
-    const result = redoStudioAtlasAnimationHistory(animationHistory, animations);
-    if (result.animations !== animations) {
-      setAnimations(result.animations);
-      setAnimationHistory(result.history);
-      setPlaying(false);
-    }
+    restoreAnimationHistory(redoStudioAtlasAnimationHistory(animationHistory, animations));
   }
 
   function selectAnimation(name, sequencePosition = 0) {
