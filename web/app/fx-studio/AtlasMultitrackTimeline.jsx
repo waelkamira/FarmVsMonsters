@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getAtlasAnimationFrameStartMs } from "../../game/studio/atlasAudioCues.mjs";
+import { getAtlasAnimationFrameStartMs, getAtlasAnimationFrameIndexAtMs } from "../../game/studio/atlasAudioCues.mjs";
 
 const TRACK_COLORS = ["#6e9b65", "#5d9bb5", "#c58d50", "#a77db8", "#bd7770", "#8eaa78", "#b2a05e"];
 
@@ -116,7 +116,7 @@ function AudioWaveform({ src, label }) {
 
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [],
-  onAudioFilesChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
+  onAudioFilesChange, onHitFrameChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame,
   onDuplicateFrame, onDurationChange, onUndo, onRedo
@@ -257,11 +257,34 @@ export default function AtlasMultitrackTimeline({
                 </button>;
               })}
               {lane.name === "attack" && hitFrame != null && hitFrame !== "" && Number.isInteger(Number(hitFrame)) && Number(hitFrame) >= 0 && Number(hitFrame) < lane.frames.length &&
-                <span className="fx-atlas-timeline-marker fx-hit-marker" style={{ left: getAtlasAnimationFrameStartMs(lane.clip, Number(hitFrame)) / 1000 * pixelsPerSecond }} title={"Hit · frame " + hitFrame}>HIT</span>}
+                <button type="button" className="fx-atlas-timeline-marker fx-hit-marker" style={{ left: getAtlasAnimationFrameStartMs(lane.clip, Number(hitFrame)) / 1000 * pixelsPerSecond }}
+                  title={"Hit marker · frame " + (Number(hitFrame) + 1) + " · اسحب لتغيير لحظة الإصابة"}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  }}
+                  onPointerMove={(event) => {
+                    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                    const bounds = event.currentTarget.parentElement.getBoundingClientRect();
+                    const atMs = Math.max(0, (event.clientX - bounds.left) / pixelsPerSecond * 1000);
+                    const nextFrame = getAtlasAnimationFrameIndexAtMs(lane.clip, atMs);
+                    if (nextFrame !== Number(hitFrame)) onHitFrameChange?.(nextFrame);
+                  }}
+                  onClick={() => onSelectAnimation?.(lane.name)}>HIT</button>}
               {activePlayhead != null && <span className="fx-atlas-timeline-playhead" style={{ left: activePlayhead / 1000 * pixelsPerSecond }} aria-label="موضع التشغيل الحالي"/>}
             </div>
           </div>;
         })}
+        {animations.attack?.frames?.length > 0 && <aside className="fx-atlas-timeline-properties fx-atlas-event-properties">
+          <strong>حدث الإصابة · HIT</strong>
+          <label>موضع الإصابة (إطار attack)
+            <input type="number" min="0" max={animations.attack.frames.length - 1} step="1"
+              value={hitFrame ?? ""}
+              onChange={(event) => onHitFrameChange?.(event.target.value === "" ? null : Math.max(0, Math.min(animations.attack.frames.length - 1, Math.trunc(Number(event.target.value) || 0))))}/>
+          </label>
+          <small>يمكن سحب علامة HIT على مسار attack لتغيير إطار تنفيذ الضرر.</small>
+        </aside>}
         {selectedLane && <aside className="fx-atlas-timeline-properties">
           <strong>خصائص الإطار المحدد</strong>
           <span>{selectedAnimation} · Frame {selectedPosition + 1}</span>

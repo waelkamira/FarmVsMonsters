@@ -1103,6 +1103,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
       hitFrame={combat?.hitFrame} history={animationHistory}
       onAudioFilesChange={onAudioFilesChange}
+      onHitFrameChange={(frame) => setCombat((current) => current ? { ...current, hitFrame: frame } : current)}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}

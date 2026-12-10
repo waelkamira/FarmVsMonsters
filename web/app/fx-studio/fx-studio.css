@@ -176,3 +176,7 @@
 .fx-atlas-audio-properties select{min-width:110px;padding:5px;border:1px solid #52674d;border-radius:5px;background:#101a15;color:#fff;font:inherit}
 .fx-atlas-audio-properties input[type="checkbox"]{width:auto}
 .fx-atlas-audio-properties button{padding:6px 9px;border:1px solid #87564b;border-radius:5px;background:#38221e;color:#ffd2c7;font:inherit;font-size:10px;cursor:pointer}
+
+.fx-atlas-timeline-marker.fx-hit-marker{padding:0;border:1px solid #ffe0a6;cursor:ew-resize;touch-action:none;user-select:none}
+.fx-atlas-timeline-marker.fx-hit-marker:focus-visible{outline:2px solid #fff0bd;outline-offset:2px}
+.fx-atlas-event-properties input{width:84px}
