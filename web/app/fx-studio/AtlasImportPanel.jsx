@@ -196,7 +196,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         )}</ul>}
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
-      {validation.valid && imagePreviewUrl && validation.parsed && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
+      {validation.valid && imagePreviewUrl && validation.parsed && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} audioFiles={audioFiles} onAudioFilesChange={setAudioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
         type,
         name: name || id || image?.name,
