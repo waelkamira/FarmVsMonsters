@@ -235,6 +235,15 @@ export default class BattleScene extends Scene {
         }
         for (const rawEntry of entries) {
           const hydratedEntry = rawEntry?.universalPackage ? { ...rawEntry, combat: hydrateUniversalPlantCombat(rawEntry, rawEntry.combat) } : rawEntry;
+          for (const sound of hydratedEntry?.atlasAudio || []) {
+            const soundPath = sound?.previewUrl || sound?.path;
+            const validSoundPath = typeof soundPath === "string" &&
+              (soundPath.startsWith("/assets/audio/") || soundPath.startsWith("/api/studio/assets?preview=")) &&
+              !soundPath.includes("..");
+            if (!sound?.assetId || !sound.key?.startsWith("studio-plant-sound-") || !validSoundPath || queuedMonsterAudio.has(sound.key)) continue;
+            queuedMonsterAudio.add(sound.key);
+            this.load.audio(sound.key, soundPath);
+          }
           if (!hydratedEntry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hydratedEntry.id || "") ||
               typeof hydratedEntry.path !== "string" || !(hydratedEntry.path.startsWith("/assets/") || hydratedEntry.path.startsWith("/api/studio/assets?preview="))) continue;
           const plantTextureKey = "studio-plant-" + variant + "-" + hydratedEntry.id;
@@ -2150,6 +2159,16 @@ export default class BattleScene extends Scene {
     }
   }
 
+  playAtlasCharacterAudio(asset, state, owner = null) {
+    const choices = (Array.isArray(asset?.atlasAudio) ? asset.atlasAudio : []).filter((entry) =>
+      entry?.state === state && typeof entry.key === "string" &&
+      entry.key.startsWith("studio-plant-sound-") && this.cache.audio.exists(entry.key)
+    );
+    if (!choices.length) return false;
+    const selected = choices[Math.floor(Math.random() * choices.length)];
+    return this.playAuthoredSfx(selected.key, Number(this.effectsVolume) || 0, 1, state === "walk", null, owner);
+  }
+
   stopAuthoredSfx(key, owner = null) {
     const instances = this.authoredMonsterSoundInstances?.get(key);
     if (!instances?.size) return false;
@@ -3831,6 +3850,7 @@ export default class BattleScene extends Scene {
 
   fireThorn(plant, target) {
     if (plant.studioPlant) {
+      this.playAtlasCharacterAudio(plant.studioPlant, "attack", plant);
       const hasStateAttack = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "attack", { restart: !plant.studioThrowing });
       const animationKey = "studio-" + plant.studioPlant.id + "-attack";
       const sprite = plant.view?.list?.find((child) => child?.getData?.("studioPlantArtwork"));
@@ -4257,6 +4277,7 @@ export default class BattleScene extends Scene {
     const plantId = view.getData?.("studioPlantId");
     const monsterId = view.getData?.("studioMonsterId");
     const asset = plantId ? this.studioPlantsByType?.[plantId] : monsterId ? this.studioMonstersById?.[monsterId] : null;
+    if (plantId && trigger === "damaged") this.playAtlasCharacterAudio(asset, "hurt", view);
     const animationStates = Object.fromEntries([
       ...Object.entries(asset?.stateAnimations || {}),
       ...(Array.isArray(asset?.animationStates) ? asset.animationStates.filter((item) => item?.id).map((item) => [item.id, item]) : [])
@@ -6830,6 +6851,7 @@ export default class BattleScene extends Scene {
 
   destroyPlant(plant) {
     if (!plant.alive) return;
+    this.playAtlasCharacterAudio(plant.studioPlant, "death", plant);
     this.playEffects(this.effectIdsForPlantType(plant.type), "death", this.effectPoint(plant.view));
     const hasDeathAnimation = this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "death");
     plant.alive = false;
