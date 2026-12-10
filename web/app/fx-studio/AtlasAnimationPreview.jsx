@@ -466,7 +466,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     audioCuePlayerRef.current?.setSpeed(speed);
   }, [speed, selectedAudioCues]);
 
-  const selectedClip = animations[animationName] || null;
   const selectedLength = Array.isArray(selectedClip?.frames) ? selectedClip.frames.length : 0;
   const currentSequencePosition = selectedLength > 0 && sequencePosition >= 0 && sequencePosition < selectedLength
     ? sequencePosition : null;
