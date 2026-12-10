@@ -348,16 +348,17 @@ export function groupAtlasFolderFiles(files) {
     }
     for (const unsupported of unsupportedAudioByFolder.get(folder) || []) errors.push("ملف صوت غير مدعوم أو موضوع في مجلد حالة غير صحيح: " + unsupported);
     if (audioFiles.length > 16) errors.push("الحد الأقصى 16 ملف صوتي للشخصية.");
-    const audioCounts = new Map();
     for (const entry of audioFiles) {
-      audioCounts.set(entry.state, (audioCounts.get(entry.state) || 0) + 1);
       const extension = entry.file.name.split(".").pop().toLowerCase();
       const expectedMime = AUDIO_MIME_BY_EXTENSION[extension];
       const actualMime = AUDIO_MIME_ALIASES[entry.file.type] || entry.file.type;
       if (!expectedMime || (actualMime && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
-    for (const [state, count] of audioCounts) if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
+    for (const state of AUDIO_STATES) {
+      const count = audioFiles.filter((entry) => entry.state === state).length;
+      if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
+    }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
