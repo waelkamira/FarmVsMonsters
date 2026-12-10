@@ -1,7 +1,5 @@
 import {
-  createStudioAtlasAnimationDefinition,
-  getStudioAtlasAnimationDefinitions,
-  registerStudioTrimmedAtlasFrames
+  createStudioAtlasAnimationDefinition
 } from "./atlasRuntime.mjs";
 
 const TEXTURE_PREFIX = "studio-atlas-preview-texture-";
@@ -137,12 +135,11 @@ export function createStudioAtlasPreviewScene(Phaser, {
         if (this.anims.exists(key)) this.anims.remove(key);
       }
       this.animationsData = animations || {};
-      const definitions = getStudioAtlasAnimationDefinitions(this.atlasAsset, this.textureKey, this.keyPrefix);
-      const currentDefinitions = Object.keys(this.animationsData).map((name) =>
+      const definitions = Object.keys(this.animationsData).map((name) =>
         createStudioAtlasAnimationDefinition({ ...this.atlasAsset, atlasAnimations: this.animationsData }, this.textureKey, name, this.keyPrefix)
       ).filter(Boolean);
       const texture = this.textures.get(this.textureKey);
-      for (const definition of currentDefinitions.length ? currentDefinitions : definitions) {
+      for (const definition of definitions) {
         const missing = definition.frames.find((frame) => !texture.has(String(frame.frame)));
         if (missing) throw new TypeError("Animation " + definition.key + " references missing Atlas frame " + missing.frame + ".");
         if (!this.anims.exists(definition.key)) this.anims.create(definition);
