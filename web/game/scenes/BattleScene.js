@@ -2053,8 +2053,8 @@ export default class BattleScene extends Scene {
   createMonsterEventHost() {
     return {
       // Sounds go through playSfx so master mute/volume and the cooldown map still apply.
-      playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs),
-      stopSound: (key) => this.stopAuthoredSfx(key),
+      playSound: (key, { volume = 1, rate = 1, loop = false, durationMs = null, monster = null } = {}) => this.playAuthoredSfx(key, (Number(this.effectsVolume) || 0) * volume, rate, loop, durationMs, monster),
+      stopSound: (key, { monster = null } = {}) => this.stopAuthoredSfx(key, monster),
       playEffect: (action, { monster } = {}) => {
         if (!monster?.view?.active || !this.effectDirector) return false;
         const base = this.effectPoint(monster.view);
@@ -2093,7 +2093,7 @@ export default class BattleScene extends Scene {
   }
 
   /** Authored Studio sound: explicit pitch, same guards as playSfx (cache, volume, mute via Phaser). */
-  playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null) {
+  playAuthoredSfx(key, volume, rate = 1, loop = false, durationMs = null, owner = null) {
     if (!this.sound || !this.cache.audio.exists(key) || !(volume > 0)) return false;
     const config = { volume: PhaserMath.Clamp(volume / 100, 0, 1), rate: PhaserMath.Clamp(rate, 0.5, 2), loop: Boolean(loop) };
     let sound = null;
@@ -2104,6 +2104,7 @@ export default class BattleScene extends Scene {
       const instances = this.authoredMonsterSoundInstances.get(key) || new Set();
       this.authoredMonsterSoundInstances.set(key, instances);
       instances.add(sound);
+      sound.__studioOwner = owner;
       let released = false;
       let durationTimer = null;
       const release = (stop = false) => {
@@ -2133,11 +2134,16 @@ export default class BattleScene extends Scene {
     }
   }
 
-  stopAuthoredSfx(key) {
+  stopAuthoredSfx(key, owner = null) {
     const instances = this.authoredMonsterSoundInstances?.get(key);
     if (!instances?.size) return false;
-    for (const sound of [...instances]) sound.__studioStop?.();
-    return true;
+    let stopped = false;
+    for (const sound of [...instances]) {
+      if (owner && sound.__studioOwner !== owner) continue;
+      sound.__studioStop?.();
+      stopped = true;
+    }
+    return stopped;
   }
 
   stopAllAuthoredSfx() {
