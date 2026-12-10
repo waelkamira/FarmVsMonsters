@@ -52,6 +52,7 @@ export function createMonsterBattleEvents({ host = {}, random = Math.random, sou
         return { handled: false, hasSound: false, hasProjectile: false };
       }
       if (eventId !== "walk") stopLoopingSounds(monster);
+      else if (loopingSounds.has(monster)) return { handled: true, hasSound: true, hasProjectile: false, loopAlreadyActive: true };
       entry.player.trigger(eventId, { monster, ...extra });
       return { handled: true, hasSound: event.steps.some((step) => step.kind === "sound"), hasProjectile: event.steps.some((step) => step.kind === "projectile") };
     },
