@@ -148,6 +148,7 @@ const AUDIO_MIME_BY_EXTENSION = Object.freeze({
   mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
 });
 const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
+const AUDIO_MIME_ALIASES = Object.freeze({ "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg", "audio/x-m4a": "audio/mp4" });
 const ZIP_CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let value = 0; value < 256; value += 1) {
@@ -352,7 +353,7 @@ export function groupAtlasFolderFiles(files) {
       audioCounts.set(entry.state, (audioCounts.get(entry.state) || 0) + 1);
       const extension = entry.file.name.split(".").pop().toLowerCase();
       const expectedMime = AUDIO_MIME_BY_EXTENSION[extension];
-      if (!expectedMime || (entry.file.type && entry.file.type !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
+      const actualMime = AUDIO_MIME_ALIASES[entry.file.type] || entry.file.type;\n      if (!expectedMime || (actualMime && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
     for (const [state, count] of audioCounts) if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
