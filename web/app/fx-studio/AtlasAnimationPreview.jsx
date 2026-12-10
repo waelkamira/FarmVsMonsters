@@ -844,10 +844,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             const color = TRACK_COLORS[index % TRACK_COLORS.length];
             const length = valid ? end - start + 1 : 0;
             return <div className={"fx-atlas-clip-lane" + (name === animationName ? " is-selected" : "")} key={name}>
-              <button type="button" className="fx-atlas-clip-lane-name" style={{ "--track-color": color }}
-                onClick={() => { setAnimationName(name); setRenameValue(name); setPlaying(false); if (valid) setFramePosition(start); }}>
-                <i />{name}
-              </button>
+              <div className="fx-atlas-clip-lane-heading">
+                <button type="button" className="fx-atlas-clip-lane-name" style={{ "--track-color": color }}
+                  onClick={() => { setAnimationName(name); setRenameValue(name); setPlaying(false); if (valid) setFramePosition(start); }}>
+                  <i />{name}
+                </button>
+                <small className="fx-atlas-clip-lane-range-label">{valid ? `${start + 1}–${end + 1} · ${length} إطار` : "بلا إطارات"}</small>
+              </div>
               <div className="fx-atlas-clip-lane-track"
                 style={{ width: Math.max(1, timeline.length * TIMELINE_CELL_WIDTH) }}
                 onPointerDown={(event) => beginClipLaneScrub(event, name)}
@@ -872,7 +875,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
                 </>}
                 <span className="fx-atlas-playhead" style={{ left: framePosition * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }} />
               </div>
-              <small className="fx-atlas-clip-lane-range-label">{valid ? `${start + 1}–${end + 1} · ${length} إطار` : "بلا إطارات"}</small>
             </div>;
           })}
         </div>
