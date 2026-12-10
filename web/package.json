@@ -14,7 +14,8 @@
     "studio:sync": "node scripts/sync-studio-test-assets.mjs",
     "studio:sync-source": "node scripts/sync-studio-source-assets.mjs",
     "package:validate": "node scripts/validate-package.mjs",
-    "package:schema:check": "node scripts/check-package-schemas.mjs"
+    "package:schema:check": "node scripts/check-package-schemas.mjs",
+    "test:atlas-browser": "node scripts/test-atlas-preview-browser.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
