@@ -348,7 +348,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = [] }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -404,7 +404,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   useEffect(() => () => audioCuePlayerRef.current?.pause({ reset: true }), []);
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
-  }, [animationName]);
+  }, [animationName, selectedAudioCues]);
 
   function startPlayback() {
     audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
@@ -546,7 +546,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         },
         onComplete: () => {
           if (!cancelled) {
-            audioCuePlayerRef.current?.pause();
+            audioCuePlayerRef.current?.pause({ reset: true });
             setPlaying(false);
           }
         },
@@ -673,7 +673,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function seekToPosition(position) {
-    stopPlayback(false);
+    stopPlayback(true);
     setFramePosition(position);
     setSeekToken((value) => value + 1);
   }
@@ -1007,7 +1007,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
           {selectedAudioCues.map((cue) => <audio key={cue.id} ref={(element) => {
             if (element) audioElementsRef.current.set(cue.id, element);
             else audioElementsRef.current.delete(cue.id);
-          }} src={cue.previewUrl || undefined} preload="auto" />)}
+          }} src={cue.previewUrl || undefined} preload="metadata" />)}
         </div>
         <p className="fx-help" aria-live="polite">
           {selectedAudioCues.length
