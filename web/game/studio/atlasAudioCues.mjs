@@ -177,12 +177,15 @@ export function createAtlasAudioCuePlayer({ getAudioElement, onError = null, ran
         cycle = 0;
         played = new Set();
       }
+      const wasPlaying = playing;
       playing = true;
       for (const { audio, cue } of active.values()) {
         if (audio.paused && !audio.ended && audio.currentTime > 0) {
           audio.playbackRate = Math.max(0.1, Math.min(4, (Number(speed) || 1) * (Number(cue.rate) || 1)));
           const result = audio.play();
           if (result && typeof result.catch === "function") result.catch((error) => report(error, cue));
+        } else if (!wasPlaying && audio.ended) {
+          played.delete(cycle + ":" + frameIndex);
         }
       }
       triggerFrame(name, frameIndex, cues, speed);
