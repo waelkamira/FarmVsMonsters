@@ -1,3 +1,4 @@
+import { getAtlasAudioStates, buildAtlasAudioCueMetadata, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import { STUDIO_MAX_UPLOAD_BYTES } from "../../game/studio/assetTypes.mjs";
 import { parseAtlasImport } from "../../game/studio/atlasImporter.mjs";
 
@@ -147,7 +148,8 @@ function addGroupFile(groups, key, kind, file) {
 const AUDIO_MIME_BY_EXTENSION = Object.freeze({
   mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
 });
-const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
+const AUDIO_STATES = new Set([...getAtlasAudioStates("plant"), ...getAtlasAudioStates("monster")]);
+const AUDIO_STATE_PATTERN = [...AUDIO_STATES].sort((a, b) => b.length - a.length).join("|");
 const AUDIO_MIME_ALIASES = Object.freeze({ "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg", "audio/x-m4a": "audio/mp4" });
 const ZIP_CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -301,12 +303,12 @@ export function groupAtlasFolderFiles(files) {
       const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
       const supportedAudio = /\.(mp3|wav|ogg|m4a)$/i.test(filename);
       const directAudioFile = audioIndex === parts.length - 1;
-      const filenameState = filename.match(/(?:^|[._ -])(walk|attack|hurt|death)(?=\.[^.]+$)/i)?.[1]?.toLowerCase();
+      const filenameState = filename.match(new RegExp("(?:^|[._ -])(" + AUDIO_STATE_PATTERN + ")(?=\\.[^.]+$)", "i"))?.[1]?.toLowerCase();
       const state = directAudioFile ? filenameState : stateFolder;
       const validLayout = directAudioFile || audioIndex === parts.length - 2;
       if (validLayout && AUDIO_STATES.has(state) && supportedAudio) {
         const entries = audioByFolder.get(folder) || [];
-        entries.push({ state, file });
+        entries.push({ state, file, frameIndex: 0, atMs: 0, loop: state === "walk" });
         audioByFolder.set(folder, entries);
       } else {
         const unsupported = unsupportedAudioByFolder.get(folder) || [];
@@ -363,10 +365,6 @@ export function groupAtlasFolderFiles(files) {
       if (!expectedMime || (actualMime && actualMime !== "application/octet-stream" && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
-    for (const state of AUDIO_STATES) {
-      const count = audioFiles.filter((entry) => entry.state === state).length;
-      if (count > 4) errors.push("الحالة " + state + " تجاوزت الحد الأقصى (4) من ملفات الصوت.");
-    }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
@@ -391,7 +389,13 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
   form.set("atlasMetadata", candidate.metadata);
   if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
   if (candidate.audioFiles?.length) {
+    const parsedAnimations = candidate.parsedAnimations || candidate.validation?.parsed?.animations || {};
+    const cueMetadata = buildAtlasAudioCueMetadata(candidate.audioFiles, candidate.type, parsedAnimations,
+      candidate.fps || candidate.validation?.parsed?.frameConfig?.fps || 10);
+    const audioErrors = getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, parsedAnimations);
+    if (audioErrors.length) throw new TypeError(audioErrors.join(" "));
     form.set("atlasAudioStates", JSON.stringify(candidate.audioFiles.map(({ state }) => state)));
+    form.set("atlasAudioCues", JSON.stringify(cueMetadata));
     for (const entry of candidate.audioFiles) form.append("atlasAudio", entry.file, entry.file.name);
   }
   if (atlasEditResolution) form.set("atlasEditResolution", atlasEditResolution);

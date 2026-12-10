@@ -2166,8 +2166,39 @@ export default class BattleScene extends Scene {
       entry.key.startsWith("studio-plant-sound-") && this.cache.audio.exists(entry.key)
     );
     if (!choices.length) return false;
-    const selected = choices[Math.floor(Math.random() * choices.length)];
-    return this.playAuthoredSfx(selected.key, Number(this.effectsVolume) || 0, 1, state === "walk", null, owner);
+    const eligible = choices.filter((entry) => Math.random() < Math.max(0, Math.min(1, Number(entry.probability ?? 1))));
+    if (!eligible.length) return false;
+    const totalWeight = eligible.reduce((sum, entry) => sum + Math.max(0.01, Number(entry.weight) || 1), 0);
+    let roll = Math.random() * totalWeight;
+    let selected = eligible[eligible.length - 1];
+    for (const entry of eligible) {
+      roll -= Math.max(0.01, Number(entry.weight) || 1);
+      if (roll <= 0) { selected = entry; break; }
+    }
+    const group = String(selected.group || ("atlas-" + state));
+    const cooldownMs = Math.max(0, Math.min(10000, Number(selected.cooldownMs ?? (state === "walk" ? 0 : 250)) || 0));
+    const now = Number(this.time?.now) || Date.now();
+    if (!this.atlasAudioCueCooldowns) this.atlasAudioCueCooldowns = new WeakMap();
+    if (!this.atlasAudioCueCooldownFallback) this.atlasAudioCueCooldownFallback = new Map();
+    let cooldowns = this.atlasAudioCueCooldownFallback;
+    if (owner && typeof owner === "object") {
+      cooldowns = this.atlasAudioCueCooldowns.get(owner);
+      if (!cooldowns) {
+        cooldowns = new Map();
+        this.atlasAudioCueCooldowns.set(owner, cooldowns);
+      }
+    }
+    const lastPlayed = cooldowns.get(group);
+    if (cooldownMs > 0 && lastPlayed != null && now - lastPlayed < cooldownMs) return false;
+    const volume = Math.max(0, Math.min(1, Number(selected.volume ?? 1)));
+    const rate = Math.max(0.5, Math.min(2, Number(selected.rate ?? 1)));
+    const loop = selected.loop ?? (state === "walk");
+    const played = this.playAuthoredSfx(
+      selected.key, (Number(this.effectsVolume) || 0) * volume, rate, loop,
+      selected.durationMs ?? null, owner
+    );
+    if (played) cooldowns.set(group, now);
+    return played;
   }
 
   stopAuthoredSfx(key, owner = null) {

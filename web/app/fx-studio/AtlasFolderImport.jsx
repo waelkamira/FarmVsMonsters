@@ -3,10 +3,12 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
+import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -42,17 +44,22 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
       </label>}
-      {candidate.audioFiles?.length > 0 && <div className="fx-atlas-audio-preview">
-        <strong>أصوات الحركات ({candidate.audioFiles.length})</strong>
-        {candidate.audioFiles.map((entry, index) => <label key={entry.state + "-" + entry.file.name + "-" + index}>
-          <span>{entry.state} · {entry.file.name}</span>
-          {entry.previewUrl ? <audio controls preload="none" src={entry.previewUrl} /> : <span className="fx-warning">تعذرت معاينة الصوت</span>}
-        </label>)}
+      {candidate.audioErrors?.length > 0 && <div className="fx-atlas-audio-errors" role="alert">
+        {candidate.audioErrors.map((error) => <p key={error} className="fx-help fx-warning">{error}</p>)}
       </div>}
+      {candidate.audioFiles?.length > 0 && candidate.validation.valid && <AtlasAudioCueEditor
+        files={candidate.audioFiles}
+        type={candidate.type}
+        animations={candidate.validation.parsed?.animations || {}}
+        disabled={disabled}
+        onChange={(files) => onAudioChange(candidate.key, files)}
+        onRemove={(index) => onAudioChange(candidate.key, candidate.audioFiles.filter((_, fileIndex) => fileIndex !== index))}
+      />}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} asset={{
           id: candidate.id,
+          type: candidate.type,
           name: candidate.name,
           path: candidate.imagePreviewUrl,
           previewUrl: candidate.imagePreviewUrl,
@@ -62,7 +69,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasAnimations: candidate.validation.parsed.animations
         }} />}
       </details>}
-      {candidate.validation.valid && <label className="fx-atlas-review-check">
+      {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
         اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد
@@ -79,8 +86,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
-  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok).length;
-  const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok && candidate.reviewed !== true).length;
+  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok).length;
+  const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing;
 
   useEffect(() => () => {
@@ -117,6 +124,9 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           try { candidate.validation = await validateAtlasFiles(candidate.image, candidate.metadata, candidate.animations); }
           catch (error) { candidate.validation = atlasValidationFailure(error); }
         }
+        candidate.audioErrors = candidate.validation.valid
+          ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
+          : [];
         if (existingIds.has(candidate.id)) candidate.existing = true;
         inspected.push(candidate);
       }
@@ -155,7 +165,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       let waitingForDecision = false;
       for (let index = startIndex; index < candidates.length; index += 1) {
         const candidate = candidates[index];
-        if (!candidate.validation.valid || candidate.result?.ok) continue;
+        if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok) continue;
         const resolution = index === startIndex ? firstResolution : null;
         const replaceExisting = existingIds.has(candidate.id);
         if (replaceExisting && !resolution && !window.confirm(
@@ -223,12 +233,26 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   }
 
   function changeType(key, type) {
-    setCandidates((current) => current.map((candidate) => candidate.key === key ? { ...candidate, type } : candidate));
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      type,
+      reviewed: false,
+      audioErrors: getAtlasAudioValidationErrors(type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
+    } : candidate));
+  }
+
+  function changeAudioFiles(key, audioFiles) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      audioFiles,
+      reviewed: false,
+      audioErrors: getAtlasAudioValidationErrors(candidate.type, audioFiles, candidate.validation.parsed?.animations || {})
+    } : candidate));
   }
 
   return <section className="fx-atlas-folder-import" aria-labelledby="fx-atlas-folder-title">
     <div className="fx-panel-heading"><div><small>استيراد متعدد</small><h3 id="fx-atlas-folder-title">Import Character Folder</h3></div></div>
-    <p className="fx-help">اختر مجلداً كاملاً أو ZIP. تُطابق ملفات Atlas حسب الاسم والمسار. تُقرأ الأصوات إما من audio/walk وaudio/attack وaudio/hurt وaudio/death، أو مباشرة من audio عند تسمية الملفات بلاحقة _walk و_attack و_hurt و_death.</p>
+    <p className="fx-help">اختر مجلداً كاملاً أو ZIP. تُطابق ملفات Atlas حسب الاسم والمسار. توضع الأصوات داخل audio/{event}/ أو مباشرة داخل audio مع لاحقة اسم الحدث؛ أحداث الوحوش تشمل حالات Runtime مثل spawn وprojectile-impact وstatus-burn، أما النباتات فتدعم walk وattack وhurt وdeath.</p>
     <label className="fx-file-drop" htmlFor="fx-atlas-folder">
       <strong>＋ اختر مجلد الشخصيات</strong><span>سيظهر فحص مستقل لكل زوج قبل الاستيراد.</span>
       <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.mp3,.wav,.ogg,.m4a,audio/*" multiple webkitdirectory="" directory="" onChange={scanFolder} />
@@ -248,6 +272,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
+          onAudioChange={changeAudioFiles}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}

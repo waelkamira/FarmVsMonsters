@@ -195,6 +195,23 @@ test("folder pairing attaches audio files by movement state to the matching char
   assert.deepEqual(candidates[0].errors, []);
 });
 
+test("folder pairing recognizes monster runtime event folders and filename suffixes", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidate = groupAtlasFolderFiles([
+    withAudio("M004/atlas.png", "image/png"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/projectile-impact/impact.ogg", "audio/ogg"),
+    withAudio("M004/audio/status-electric-shock/electric.ogg", "audio/ogg"),
+    withAudio("M004/audio/M004_hurt-heavy.wav", "audio/wav")
+  ])[0];
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), [
+    "hurt-heavy", "projectile-impact", "status-electric-shock"
+  ]);
+  assert.deepEqual(candidate.errors, []);
+});
+
 test("folder pairing rejects unsupported or misplaced audio and excessive variations", () => {
   const withAudio = (relativePath, type = "audio/ogg", size = 32) => ({
     ...folderFile(relativePath), type, size
@@ -207,12 +224,14 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
     withAudio("M004/audio/walk/c.ogg"),
     withAudio("M004/audio/walk/d.ogg"),
     withAudio("M004/audio/walk/e.ogg"),
-    withAudio("M004/audio/idle/idle.ogg"),
+    withAudio("M004/audio/walk/f.ogg"),
+    withAudio("M004/audio/walk/g.ogg"),
+    withAudio("M004/audio/dance/dance.ogg"),
     withAudio("M004/audio/walk/unsupported.flac", "audio/flac")
   ])[0];
-  assert.equal(candidate.audioFiles.length, 5);
-  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk"]);
-  assert.ok(candidate.errors.some((message) => message.includes("الحد الأقصى (4)")), candidate.errors.join(" | "));
+  assert.equal(candidate.audioFiles.length, 7);
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk", "walk", "walk"]);
+  assert.ok(!candidate.errors.some((message) => message.includes("الحد الأقصى")));
   assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
 });
 
@@ -239,16 +258,20 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
     submitted = options.body;
     return { ok: true, json: async () => ({ success: true, asset: { id: "m004" } }) };
   };
-  const audioFile = { name: "steps.ogg" };
+  const audioFile = { name: "steps.ogg", type: "audio/ogg", size: 32 };
   try {
     for (const type of ["monster", "plant"]) {
       submitted = null;
       await uploadAtlasFiles({
         type, id: "m004", name: "M004",
         image: { name: "m004.png" }, metadata: { name: "m004.json" },
-        audioFiles: [{ state: "walk", file: audioFile }]
+        audioFiles: [{ state: "walk", frameIndex: 0, atMs: 0, loop: true, file: audioFile }]
       });
       assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
+      assert.deepEqual(JSON.parse(submitted.values.get("atlasAudioCues")), [{
+        state: "walk", frameIndex: 0, atMs: 0, loop: true, volume: 1, rate: 1,
+        weight: 1, probability: 1, priority: 5, cooldownMs: 0, durationMs: null, group: "atlas-walk-0"
+      }]);
       assert.equal(submitted.appended.length, 1);
       assert.equal(submitted.appended[0].key, "atlasAudio");
       assert.equal(submitted.appended[0].value, audioFile);

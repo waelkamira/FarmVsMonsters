@@ -336,3 +336,33 @@
 .fx-atlas-stage .fx-atlas-phaser-host{min-height:300px}
 .fx-atlas-stage--import .fx-atlas-phaser-host{min-height:390px}
 .fx-atlas-phaser-host canvas{image-rendering:auto}
+
+/* Shared Atlas audio cue editor for single imports, folders, and ZIP packages. */
+.fx-atlas-audio-cue-editor{display:grid;gap:10px;margin:12px 0;padding:12px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:rgba(7,18,12,.3)}
+.fx-atlas-audio-cue-heading{display:flex;justify-content:space-between;gap:10px}
+.fx-atlas-audio-cue-heading>div{display:grid;gap:3px}
+.fx-atlas-audio-cue-heading small{opacity:.76}
+.fx-atlas-audio-cue-row{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(140px,.8fr) minmax(170px,.9fr);gap:10px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(20,33,25,.62)}
+.fx-atlas-audio-cue-file{display:grid;gap:7px;min-width:0}
+.fx-atlas-audio-cue-file strong{overflow-wrap:anywhere}
+.fx-atlas-audio-cue-file audio{width:100%;max-width:320px;height:34px}
+.fx-atlas-audio-cue-row>label{display:grid;align-content:start;gap:5px;min-width:0;font-size:.82rem}
+.fx-atlas-audio-cue-row input[type="number"],.fx-atlas-audio-cue-row select{width:100%;min-width:0}
+.fx-atlas-audio-cue-start{align-self:center;margin:0;font-size:.78rem;opacity:.78}
+.fx-atlas-audio-cue-options{grid-column:1/-1;display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.fx-atlas-audio-cue-options label{display:grid;gap:4px;min-width:105px;font-size:.76rem}
+.fx-atlas-audio-cue-options label:first-child{display:flex;align-items:center}
+.fx-atlas-audio-cue-meta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.78rem;opacity:.84}
+.fx-atlas-audio-cue-meta button{flex:0 0 auto}
+.fx-atlas-audio-errors{padding:7px 10px;border-inline-start:3px solid #d5a35b;background:rgba(126,77,24,.12)}
+.fx-atlas-audio-errors p{margin:4px 0}
+.fx-atlas-audio-elements{display:none!important}
+@media(max-width:760px){
+  .fx-atlas-audio-cue-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fx-atlas-audio-cue-file{grid-column:1/-1}
+  .fx-atlas-audio-cue-options{gap:9px}
+}
+@media(max-width:480px){
+  .fx-atlas-audio-cue-row{grid-template-columns:minmax(0,1fr)}
+  .fx-atlas-audio-cue-file,.fx-atlas-audio-cue-options,.fx-atlas-audio-cue-meta{grid-column:1}
+}
