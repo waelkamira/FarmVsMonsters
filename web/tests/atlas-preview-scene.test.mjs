@@ -172,6 +172,7 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(callbacks.ready, 1);
   assert.deepEqual(callbacks.errors, []);
   assert.equal(scene.sprite, harness.sprite);
+  assert.deepEqual(harness.frameRecords.get("0").trim, [40, 50, 8, 6, 24, 36]);
   assert.equal(harness.animationDefinitions.size, 2);
   assert.equal(scene.atlasFrames[2].rotated, false);
   assert.deepEqual([scene.atlasFrames[2].width, scene.atlasFrames[2].height], [26, 18]);
