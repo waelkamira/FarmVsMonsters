@@ -99,10 +99,15 @@ export function getAtlasAudioValidationErrors(type, audioFiles, animations = {})
       errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": إطار توقيت الصوت خارج الحركة المحددة.");
     }
     const cueKey = state + ":" + atMs;
-    cueCounts.set(cueKey, (cueCounts.get(cueKey) || 0) + 1);
+    const prior = cueCounts.get(cueKey) || { count: 0, loop: entry?.loop === true };
+    prior.count += 1;
+    if (prior.count > 1 && prior.loop !== (entry?.loop === true)) {
+      errors.push(cueKey + ": يجب أن تتفق بدائل الصوت في خيار التكرار.");
+    }
+    cueCounts.set(cueKey, prior);
   }
-  for (const [cueKey, count] of cueCounts) {
-    if (count > MAX_SOUNDS_PER_STEP) errors.push(cueKey + ": الحد الأقصى " + MAX_SOUNDS_PER_STEP + " ملفات صوتية كبدائل لنفس التوقيت.");
+  for (const [cueKey, value] of cueCounts) {
+    if (value.count > MAX_SOUNDS_PER_STEP) errors.push(cueKey + ": الحد الأقصى " + MAX_SOUNDS_PER_STEP + " ملفات صوتية كبدائل لنفس التوقيت.");
   }
   return [...new Set(errors)];
 }
