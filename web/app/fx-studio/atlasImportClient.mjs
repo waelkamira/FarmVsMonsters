@@ -263,7 +263,8 @@ export async function expandAtlasZip(file, {
     Object.defineProperty(extracted, "webkitRelativePath", { value: "ZIP/" + normalized });
     output.push(extracted);
   }
-  if (cursor > centralOffset + centralSize) throw new TypeError("فهرس ZIP تجاوز الحجم المعلن.");\n  if (!output.length) throw new TypeError("ملف ZIP لا يحتوي ملفات قابلة للاستيراد.");
+  if (cursor > centralOffset + centralSize) throw new TypeError("فهرس ZIP تجاوز الحجم المعلن.");
+  if (!output.length) throw new TypeError("ملف ZIP لا يحتوي ملفات قابلة للاستيراد.");
   return output;
 }
 
