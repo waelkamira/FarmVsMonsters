@@ -350,9 +350,17 @@ test("published monster catalog retains its complete combat profile for release 
   const record = createStudioCatalogRecord({
     id: "cave-scout", type: "monster", name: "Cave Scout", path: "/assets/monsters/cave-scout.png",
     monsterProfile: { baseArchetype: "standard" },
+    monsterProductionProfile: { version: 3, behavior: { version: 2, attacks: [], events: {
+      walk: { enabled: true, steps: [{ id: "walk-sound", kind: "sound", loop: true, sounds: [
+        { key: "studio-monster-sound-cave-walk", assetId: "cave-walk", path: "/assets/audio/cave-walk.ogg" }
+      ] }] }
+    } } },
     combat: { mode: "projectile", hp: 220, damage: 35, projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png" } }
   });
   assert.equal(record.combat.mode, "projectile");
+  assert.deepEqual(record.monsterProductionProfile.behavior.events.walk.steps[0].sounds[0], {
+    key: "studio-monster-sound-cave-walk", assetId: "cave-walk", path: "/assets/audio/cave-walk.ogg"
+  });
   assert.equal(record.combat.hp, 220);
   assert.equal(record.combat.projectile.id, "cave-shot");
 });
