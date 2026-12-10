@@ -5461,7 +5461,7 @@ export default class BattleScene extends Scene {
       const plant = event.target;
       if (!this.plants.includes(plant) || !plant?.alive || plant.row !== monster.row || !plant.view?.active) continue;
       plant.hp = applyHitPointsDamage(plant.hp, config.damage).hp;
-      this.playAtlasCharacterAudio(plant.studioPlant, "hurt", plant);
+      if (plant.hp > 0) this.playAtlasCharacterAudio(plant.studioPlant, "hurt", plant);
       if (this.isStudioPlaytest && this.studioMonsterTestId === monster.studioMonster.id &&
           typeof window !== "undefined" && window.parent !== window) {
         const attackReference = attackAnimation?.frames?.[config.hitFrame];
@@ -5838,7 +5838,7 @@ export default class BattleScene extends Scene {
           const plantRig = blocker.view?.getData?.("studioSkeletalRig");
           if (monster.studioRig && plantRig && !this.studioRigHitboxesOverlap(monster.studioRig, monster.view, plantRig, blocker.view)) continue;
           blocker.hp = applyHitPointsDamage(blocker.hp, biteDamage).hp;
-          this.playAtlasCharacterAudio(blocker.studioPlant, "hurt", blocker);
+          if (blocker.hp > 0) this.playAtlasCharacterAudio(blocker.studioPlant, "hurt", blocker);
           const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});
           if (!authoredAttack.hasSound) this.playMonsterBiteSound();
           this.flashEatenPlant(blocker);
@@ -6198,7 +6198,7 @@ export default class BattleScene extends Scene {
         shot.alive = false;
         shot.view?.destroy();
         shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
-        this.playAtlasCharacterAudio(shot.target.studioPlant, "hurt", shot.target);
+        if (shot.target.hp > 0) this.playAtlasCharacterAudio(shot.target.studioPlant, "hurt", shot.target);
         this.emitMonsterEvent(shot.monster, "projectile-impact", { target: shot.target, point: { x: point.x, y: point.y } });
         this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
         this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
