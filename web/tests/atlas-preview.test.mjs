@@ -11,6 +11,7 @@ import {
 } from "../game/studio/atlasPreview.mjs";
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasMultitrackTimeline = readFileSync(new URL("../app/fx-studio/AtlasMultitrackTimeline.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const atlasAnimationEditor = readFileSync(new URL("../game/studio/atlasAnimationEditor.mjs", import.meta.url), "utf8");
@@ -143,6 +144,12 @@ test("Atlas editor exposes independent animation cards, direct clip editing, and
   assert.match(atlasEditor, /atlasAnimations:\s*animations/);
   assert.match(atlasEditor, /operation:\s*"set-atlas-data"/);
   assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges/);
+});
+
+test("Atlas multitrack timeline exposes a fit-to-view control without changing animation data", () => {
+  assert.match(atlasMultitrackTimeline, /ملاءمة العرض/);
+  assert.match(atlasMultitrackTimeline, /timelineScrollRef\.current\?\.clientWidth/);
+  assert.match(atlasMultitrackTimeline, /setZoom\(Math\.max\(0\.5, Math\.min\(3, fitScale\)\)\)/);
 });
 
 test("Atlas editor preserves independent animation data and removes the global timeline model", () => {

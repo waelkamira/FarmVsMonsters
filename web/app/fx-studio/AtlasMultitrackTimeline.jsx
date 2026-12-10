@@ -132,6 +132,7 @@ export default function AtlasMultitrackTimeline({
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const [splitName, setSplitName] = useState("");
   const [eventDrag, setEventDrag] = useState(null);
+  const timelineScrollRef = useRef(null);
   const [audioHistory, setAudioHistory] = useState({ past: [], future: [] });
   const commitAudioFiles = (nextFiles) => {
     const current = Array.isArray(audioFiles) ? audioFiles : [];
@@ -179,6 +180,11 @@ export default function AtlasMultitrackTimeline({
         <label>تكبير المسارات · {Math.round(zoom * 100)}%
           <input type="range" min="50" max="300" step="10" value={Math.round(zoom * 100)} onChange={e => setZoom(Number(e.target.value) / 100)} />
         </label>
+        <button type="button" onClick={() => {
+          const viewportWidth = timelineScrollRef.current?.clientWidth || 700;
+          const fitScale = (viewportWidth - 100) / Math.max(1, maxDuration / 1000 * 90);
+          setZoom(Math.max(0.5, Math.min(3, fitScale)));
+        }}>ملاءمة العرض</button>
         <button type="button" onClick={() => setCollapsed(v => !v)}>{collapsed ? "إظهار المسارات" : "طي المسارات"}</button>
       </div>
     </header>
@@ -213,7 +219,7 @@ export default function AtlasMultitrackTimeline({
         }}>حذف النطاق</button>
       </>}
     </div>
-    {!collapsed && <div className="fx-atlas-timeline-scroll" dir="ltr">
+    {!collapsed && <div ref={timelineScrollRef} className="fx-atlas-timeline-scroll" dir="ltr">
       <div className="fx-atlas-timeline-inner" style={{ width }}>
         <div className="fx-atlas-timeline-ruler">
           <div className="fx-atlas-timeline-track-label">TRACK</div>
