@@ -60,7 +60,7 @@ export function buildAtlasAudioCueMetadata(audioFiles, type = "plant", animation
       cooldownMs: Number.isFinite(Number(entry?.cooldownMs)) ? Math.max(0, Math.min(10000, Math.round(Number(entry.cooldownMs)))) : (state === "walk" ? 0 : 250),
       durationMs: entry?.durationMs == null ? null : Math.max(20, Math.min(10000, Number(entry.durationMs) || 500)),
       group: typeof entry?.group === "string" && /^[a-z0-9][a-z0-9._:-]{0,63}$/.test(entry.group)
-        ? entry.group : "atlas-" + state
+        ? entry.group : "atlas-" + state + "-" + Math.round(atMs)
     };
   });
 }
