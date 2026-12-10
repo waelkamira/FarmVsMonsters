@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  copyStudioAtlasAnimationFrame,
+  createStudioAtlasAnimation,
+  deleteStudioAtlasAnimation,
+  getUnassignedStudioAtlasFrames,
+  insertStudioAtlasAnimationFrame,
+  moveStudioAtlasAnimationFrame,
+  removeStudioAtlasAnimationFrame,
+  renameStudioAtlasAnimation,
+  reorderStudioAtlasAnimationFrame,
+  updateStudioAtlasAnimationSettings,
+  validateStudioAtlasAnimationEditor
+} from "../game/studio/atlasAnimationEditor.mjs";
+
+const frames = [{ name: "idle-0" }, { name: "hit-0" }, { name: "tail-0" }, { name: "unused-0" }];
+const source = {
+  idle: { frames: [{ frame: "idle-0" }], fps: 8, loop: true, vendorMeta: { keep: "yes" } },
+  attack: { frames: [{ frame: "hit-0", durationMs: 90 }, { frame: "tail-0" }, { frame: "hit-0" }], frameDurationsMs: [90, 120, 80], fps: 12, loop: false },
+  hurt: { frames: [{ frame: "idle-0" }], fps: 10, loop: false }
+};
+
+test("create, rename and delete animation cards without mutating unrelated clips", () => {
+  const created = createStudioAtlasAnimation(source, "victory", { frames: [{ frame: "tail-0" }], fps: 10, loop: false });
+  assert.deepEqual(created.victory.frames, [{ frame: "tail-0" }]);
+  assert.deepEqual(created.idle, source.idle);
+  const renamed = renameStudioAtlasAnimation(created, "victory", "celebrate");
+  assert.ok(Object.hasOwn(renamed, "celebrate"));
+  assert.deepEqual(renamed.idle, source.idle);
+  const deleted = deleteStudioAtlasAnimation(renamed, "attack");
+  assert.deepEqual(deleted.idle, source.idle);
+  assert.deepEqual(deleted.hurt, source.hurt);
+  assert.equal(Object.hasOwn(deleted, "attack"), false);
+  assert.equal(source.attack.frames.length, 3);
+});
+
+test("insert, remove and reorder operate on the selected clip and keep frame durations aligned", () => {
+  const inserted = insertStudioAtlasAnimationFrame(source, "attack", { frame: "idle-0", durationMs: 70 }, 1);
+  assert.deepEqual(inserted.attack.frames.map((entry) => entry.frame), ["hit-0", "idle-0", "tail-0", "hit-0"]);
+  assert.deepEqual(inserted.attack.frameDurationsMs, [90, 70, 120, 80]);
+  const reordered = reorderStudioAtlasAnimationFrame(inserted, "attack", 0, 3);
+  assert.deepEqual(reordered.attack.frames.map((entry) => entry.frame), ["idle-0", "tail-0", "hit-0", "hit-0"]);
+  assert.deepEqual(reordered.attack.frameDurationsMs, [70, 120, 80, 90]);
+  const removed = removeStudioAtlasAnimationFrame(reordered, "attack", 0);
+  assert.deepEqual(removed.attack.frameDurationsMs, [120, 80, 90]);
+  assert.deepEqual(source.attack.frames.map((entry) => entry.frame), ["hit-0", "tail-0", "hit-0"]);
+  assert.deepEqual(source.attack.frameDurationsMs, [90, 120, 80]);
+});
+
+test("copy and move preserve cross-clip references and do not remove the atlas frame record", () => {
+  const copied = copyStudioAtlasAnimationFrame(source, "attack", 0, "idle", 1);
+  assert.deepEqual(copied.idle.frames.map((entry) => entry.frame), ["idle-0", "hit-0"]);
+  assert.deepEqual(copied.attack, source.attack);
+  const moved = moveStudioAtlasAnimationFrame(copied, "attack", 1, "hurt", 1);
+  assert.deepEqual(moved.attack.frames.map((entry) => entry.frame), ["hit-0", "hit-0"]);
+  assert.deepEqual(moved.hurt.frames.map((entry) => entry.frame), ["idle-0", "tail-0"]);
+  assert.equal(moved.hurt.frames[1].durationMs, 120);
+  assert.equal(frames.some((frame) => frame.name === "tail-0"), true);
+});
+
+test("unassigned library excludes references used by any clip but keeps shared frame records", () => {
+  assert.deepEqual(getUnassignedStudioAtlasFrames(frames, source), [{ name: "unused-0" }]);
+  const afterDelete = deleteStudioAtlasAnimation(source, "idle");
+  assert.deepEqual(getUnassignedStudioAtlasFrames(frames, afterDelete), [{ name: "unused-0" }]);
+});
+
+test("editor validation rejects empty/missing references but permits duplicate and shared references", () => {
+  const valid = validateStudioAtlasAnimationEditor(frames, source);
+  assert.equal(valid.valid, true);
+  const invalid = validateStudioAtlasAnimationEditor(frames, {
+    empty: { frames: [], fps: 10, loop: false },
+    broken: { frames: [{ frame: "absent" }], fps: 10, loop: false }
+  });
+  assert.equal(invalid.valid, false);
+  assert.deepEqual(invalid.errors.map((error) => error.code), ["empty-animation", "missing-frame"]);
+});
+
+test("animation settings update without discarding opaque clip metadata", () => {
+  const updated = updateStudioAtlasAnimationSettings(source, "idle", { fps: 14, loop: false });
+  assert.equal(updated.idle.fps, 14);
+  assert.equal(updated.idle.loop, false);
+  assert.deepEqual(updated.idle.vendorMeta, { keep: "yes" });
+  assert.deepEqual(updated.attack, source.attack);
+});
