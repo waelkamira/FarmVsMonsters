@@ -8,6 +8,19 @@ import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
+// Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
+// Never pass those objects directly into React text children.
+function displayText(value, fallback = "") {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value instanceof Error && typeof value.message === "string") return value.message;
+  if (value && typeof value === "object") {
+    if (typeof value.message === "string" && value.message) return value.message;
+    if (typeof value.data === "string" && value.data) return value.data;
+    if (typeof value.data?.message === "string" && value.data.message) return value.data.message;
+  }
+  return fallback;
+}
+
 function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
@@ -19,7 +32,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
       <code>{candidate.id}</code>
       <span>{candidate.image?.name || "الصورة مفقودة"} · {candidate.metadata?.name || "ملف JSON مفقود"}</span>
       <p className={candidate.validation.valid ? "fx-help" : "fx-help fx-warning"} role={candidate.validation.valid ? "status" : "alert"}>
-        {candidate.validation.category && <strong>{candidate.validation.category}: </strong>}{candidate.validation.message}
+        {displayText(candidate.validation.category) && <strong>{displayText(candidate.validation.category)}: </strong>}{displayText(candidate.validation.message, "تعذر التحقق من هذه الشخصية.")}
       </p>
       {!candidate.validation.valid && candidate.validation.frameCount != null && <div>
         <p>{candidate.validation.format && <>الصيغة: {candidate.validation.format} · </>}
@@ -32,7 +45,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
         )}</ul>
       </div>}
       {existing && <p className="fx-help fx-warning">المعرّف موجود؛ ستلزم موافقة مستقلة لحفظ إصدار جديد.</p>}
-      {candidate.result && <p className={candidate.result.ok ? "fx-help" : "fx-help fx-warning"} role="status">{candidate.result.message}</p>}
+      {candidate.result && <p className={candidate.result.ok ? "fx-help" : "fx-help fx-warning"} role="status">{displayText(candidate.result.message, "اكتملت العملية دون رسالة نصية.")}</p>}
       <AtlasReimportConflictDialog
         conflict={candidate.pendingConflict}
         disabled={disabled}
@@ -45,7 +58,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
         </select>
       </label>}
       {candidate.audioErrors?.length > 0 && <div className="fx-atlas-audio-errors" role="alert">
-        {candidate.audioErrors.map((error) => <p key={error} className="fx-help fx-warning">{error}</p>)}
+        {candidate.audioErrors.map((error, index) => <p key={index} className="fx-help fx-warning">{displayText(error, "خطأ غير معروف في ملف الصوت.")}</p>)}
       </div>}
       {candidate.audioFiles?.length > 0 && candidate.validation.valid && <AtlasAudioCueEditor
         files={candidate.audioFiles}
@@ -133,7 +146,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       setCandidates(inspected);
     } catch (error) {
       setCandidates([]);
-      setMessage(error.message || "تعذر قراءة الحزمة.");
+      setMessage(displayText(error, "تعذر قراءة الحزمة."));
     } finally { setScanning(false); }
   }
 
@@ -154,7 +167,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       await inspectFiles(files);
     } catch (error) {
       setCandidates([]);
-      setMessage(error.message || "تعذر فك ملف ZIP.");
+      setMessage(displayText(error, "تعذر فك ملف ZIP."));
     } finally { setScanning(false); }
   }
 
@@ -216,7 +229,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         importedIds.current.clear();
       }
     } catch (error) {
-      setMessage(error.message || "تعذر إكمال استيراد المجلد.");
+      setMessage(displayText(error, "تعذر إكمال استيراد المجلد."));
     } finally {
       setImporting(false);
     }
@@ -296,6 +309,6 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
       </button>
     </>}
-    {message && <p className="fx-help" role="status">{message}</p>}
+    {message && <p className="fx-help" role="status">{displayText(message, "حدث خطأ أثناء الاستيراد.")}</p>}
   </section>;
 }
