@@ -5,6 +5,7 @@ import {
   buildStudioAtlasAnimationRanges,
   buildStudioAtlasAnimationTimeline,
   getStudioAtlasAnimationWarnings,
+  getStudioAtlasTimelineCoverage,
   getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewFrame,
   getUnusedStudioAtlasFrames,
@@ -250,6 +251,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   const selectedRange = ranges[animationName] || { start: 0, end: -1 };
   const selectedLength = Math.max(0, selectedRange.end - selectedRange.start + 1);
+  const timelineCoverage = useMemo(
+    () => getStudioAtlasTimelineCoverage(ranges, timeline.length),
+    [ranges, timeline.length]
+  );
   const rebuiltAnimations = useMemo(
     () => rebuildStudioAtlasAnimations(animations, ranges, timeline),
     [animations, ranges, timeline]
@@ -887,6 +892,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             </div>;
           })}
         </div>
+        <p className="fx-atlas-coverage-status" aria-live="polite">
+          {timelineCoverage.overlapPositions.length > 0
+            ? `مواضع مشتركة بين أكثر من حركة: ${timelineCoverage.overlapPositions.length}.`
+            : "لا توجد مواضع مشتركة بين الحركات."}
+          {" "}
+          {timelineCoverage.unassignedPositions.length > 0
+            ? `مواضع غير مصنفة ضمن أي حركة: ${timelineCoverage.unassignedPositions.length}.`
+            : "جميع مواضع الشريط مصنفة ضمن حركة واحدة على الأقل."}
+        </p>
       </div>
       <div className="fx-atlas-timeline-legend">
         {names.map((name, index) => {
