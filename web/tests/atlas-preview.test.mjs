@@ -178,7 +178,7 @@ test("atlas preview scale is bounded to 50–200 percent", () => {
 test("Atlas editor exposes animation cards, direct clip controls, playback keyboard actions, and visual-only zoom", () => {
   assert.match(atlasEditor, /className="fx-atlas-animation-cards"/);
   assert.match(atlasEditor, /className="fx-atlas-animation-card"/);
-  assert.match(atlasEditor, /إعادة ترتيب الإطار/);
+  assert.match(atlasEditor, /تحريك الإطار/);
   assert.match(atlasEditor, /تعيين hitFrame للإطار الحالي/);
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
   assert.doesNotMatch(atlasEditor, /event\.key === "\["/);
