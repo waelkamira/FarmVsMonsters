@@ -372,3 +372,17 @@ test("custom trimmed Atlas still rejects crop rectangles outside the actual imag
       error.outOfBoundsFrames?.length === 1
   );
 });
+
+test("explicit animations metadata takes precedence over a duplicate frameTags fallback", () => {
+  const metadata = texturePacker({
+    walk_01: { frame: { x: 0, y: 0, w: 8, h: 8 } },
+    walk_02: { frame: { x: 8, y: 0, w: 8, h: 8 } }
+  }, {
+    walk: { frames: ["walk_02", "walk_01"], fps: 14, loop: false }
+  });
+  metadata.meta.frameTags = [{ name: "walk", from: 0, to: 1, direction: "forward", loop: true }];
+  const parsed = parseAtlasImport({ imageDimensions: dimensions, metadata });
+  assert.deepEqual(parsed.animations.walk.frames.map((entry) => entry.frame), ["walk_02", "walk_01"]);
+  assert.equal(parsed.animations.walk.fps, 14);
+  assert.equal(parsed.animations.walk.loop, false);
+});

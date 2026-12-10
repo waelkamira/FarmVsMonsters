@@ -145,6 +145,20 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   ...(error.invalidLogicalFrames?{invalidLogicalFrames:error.invalidLogicalFrames}:{}),...(error.frameCount!=null?{frameCount:error.frameCount}:{}),
   ...(error.stateCount!=null?{stateCount:error.stateCount}:{}),...(error.states?{states:error.states}:{}),...(error.fps!=null?{fps:error.fps}:{})
  },{status:400});}
+ const rawAnimationDraft=String(form.get("atlasAnimationDraft")||"");
+ if(rawAnimationDraft){
+  try{
+   const draft=JSON.parse(rawAnimationDraft);
+   const validatedDraft=validateAtlasStudioData({
+    atlasFrames:parsed.frames,
+    atlasAnimations:draft,
+    atlasFrameConfig:parsed.frameConfig,
+    atlasCombat:parsed.atlasCombat,
+    sourceName:metadataFile.name
+   });
+   parsed={...parsed,animations:validatedDraft.atlasAnimations,atlasCombat:validatedDraft.atlasCombat};
+  }catch(error){return NextResponse.json({error:"تعديلات بطاقات الحركات غير صالحة: "+(error.message||"بيانات غير صالحة."),code:error.code||"INVALID_ANIMATION_SEQUENCE"},{status:400});}
+ }
  const atlasEditResolution=String(form.get("atlasEditResolution")||"")||null;
  const atlasConflicts=existing?getAtlasReimportConflicts(existing,parsed):[];
  if(atlasConflicts.length&&!atlasEditResolution)return NextResponse.json({
@@ -154,9 +168,16 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  let resolvedAtlasEdits;
  try{resolvedAtlasEdits=resolveAtlasReimportEdits(existing,parsed,atlasEditResolution);}
  catch(error){return NextResponse.json({error:error.message||"تعذر دمج تعديلات Atlas.",code:error.code||"INVALID_ATLAS_EDIT_RESOLUTION"},{status:error.code==="ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED"?409:400});}
+ if(rawAnimationDraft&&atlasEditResolution!=="keep"){
+  const priorEdits=resolvedAtlasEdits.atlasUserEdits||{};
+  resolvedAtlasEdits.atlasUserEdits={
+   ...priorEdits,
+   atlasAnimations:{...(priorEdits.atlasAnimations||{}),userEdited:true,updatedAt:new Date().toISOString()}
+  };
+ }
 
  for(let index=0;index<audioCues.length;index+=1){
-  const cue=audioCues[index],clip=parsed.animations?.[audioStates[index]];
+  const cue=audioCues[index],clip=resolvedAtlasEdits.atlasAnimations?.[audioStates[index]];
   if(cue?.frameIndex!=null&&type==="monster"&&clip?.frames?.length){
    if(Number(cue.frameIndex)>=clip.frames.length)return NextResponse.json({error:"موضع الصوت خارج إطارات الحركة المحددة: "+String(audioFiles[index].name||"audio")},{status:400});
    const expectedAtMs=getAtlasAnimationFrameStartMs(clip,Number(cue.frameIndex),parsed.frameConfig?.fps||10);

@@ -22,6 +22,8 @@ import {
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
+const atlasAnimationEditor = readFileSync(new URL("../game/studio/atlasAnimationEditor.mjs", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
@@ -453,4 +455,22 @@ test("Atlas timeline coverage reports overlaps and unassigned positions without 
     assignedPositions: []
   });
   assert.throws(() => getStudioAtlasTimelineCoverage({}, -1), /non-negative integer/);
+});
+
+test("Atlas import preview exposes explicit animation suggestions and separates readiness warnings from blocking errors", () => {
+  assert.match(atlasEditor, /getStudioAtlasAnimationSuggestions\(frames, animations\)/);
+  assert.match(atlasEditor, /inspectStudioAtlasAnimationReadiness\(frames, animations, \{ sourceWarnings \}\)/);
+  assert.match(atlasEditor, /اقتراحات تلقائية قابلة للمراجعة/);
+  assert.match(atlasEditor, /إنشاء بطاقة من الاقتراح/);
+  assert.match(atlasEditor, /أخطاء تمنع الحفظ/);
+  assert.match(atlasEditor, /تحذيرات مراجعة غير مانعة/);
+  assert.match(atlasImportPanel, /sourceWarnings=\{validation\.parsed\.warnings \|\| \[\]\}/);
+  assert.match(atlasFolderImport, /sourceWarnings=\{candidate\.validation\.parsed\.warnings \|\| \[\]\}/);
+  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
+  assert.match(atlasImportPanel, /animationDraftEdited: editedAnimations !== null/);
+  assert.match(atlasEditor, /onApplySuggestion=\{\(suggestion\) => addAnimation\(suggestion\.name, suggestion\.frames\)\}/);
+  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
+  assert.match(atlasAnimationEditor, /لم يُستخدم ترتيب الإطارات داخل صورة Atlas كدليل/);
+  assert.match(atlasCss, /\.fx-atlas-animation-suggestions/);
+  assert.match(atlasCss, /\.fx-atlas-readiness/);
 });

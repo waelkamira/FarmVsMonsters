@@ -10,11 +10,15 @@ function animationName(value) {
   return name;
 }
 
-function referenceName(reference) {
+function referenceName(reference, atlasFrames = []) {
   const raw = isRecord(reference)
     ? (reference.frame ?? reference.name ?? reference.index)
     : reference;
-  return raw == null ? null : String(raw);
+  if (raw == null) return null;
+  if (typeof raw === "number" && Number.isInteger(raw) && atlasFrames[raw]) {
+    return frameName(atlasFrames[raw], raw);
+  }
+  return String(raw);
 }
 
 function frameName(frame, index) {
@@ -213,7 +217,7 @@ export function getUnassignedStudioAtlasFrames(atlasFrames, animations) {
   const used = new Set();
   for (const clip of Object.values(animations || {})) {
     for (const reference of clip?.frames || []) {
-      const name = referenceName(reference);
+      const name = referenceName(reference, atlasFrames);
       if (name != null) used.add(name);
     }
   }
@@ -228,7 +232,7 @@ export function getStudioAtlasFrameUsage(atlasFrames, animations) {
   });
   for (const [animationName, clip] of Object.entries(animations || {})) {
     for (const reference of clip?.frames || []) {
-      const name = referenceName(reference);
+      const name = referenceName(reference, atlasFrames);
       if (name == null) continue;
       if (!Object.hasOwn(usage, name)) usage[name] = [];
       if (!usage[name].includes(animationName)) usage[name].push(animationName);
@@ -272,7 +276,7 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
       continue;
     }
     clip.frames.forEach((reference, index) => {
-      const frame = referenceName(reference);
+      const frame = referenceName(reference, frames);
       if (frame == null || !names.has(frame)) {
         errors.push({ code: "missing-frame", animationName: name, position: index, frame });
       }
@@ -283,4 +287,74 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
     if (Object.hasOwn(clip, "loop") && typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
   }
   return { valid: errors.length === 0, errors };
+}
+
+function splitFrameAnimationName(value) {
+  const name = String(value ?? "").trim();
+  const match = name.match(/(?:^|[._\-\s])([A-Za-z][A-Za-z0-9-]*)[._\-\s]+(\d+)$/);
+  if (!match) return null;
+  const number = Number(match[2]);
+  if (!Number.isSafeInteger(number)) return null;
+  return { animationName: match[1], number };
+}
+
+/**
+ * Suggests clips only from explicit frame-name suffix patterns.
+ * Existing animation metadata is already authoritative and is never replaced.
+ */
+export function getStudioAtlasAnimationSuggestions(atlasFrames, animations) {
+  const existing = new Set(Object.keys(animations || {}).map((name) => name.toLowerCase()));
+  const usage = getStudioAtlasFrameUsage(atlasFrames, animations);
+  const groups = new Map();
+  (Array.isArray(atlasFrames) ? atlasFrames : []).forEach((frame, index) => {
+    const name = frameName(frame, index);
+    if ((usage[name] || []).length > 0) return;
+    const parsed = splitFrameAnimationName(name);
+    if (!parsed) return;
+    const key = parsed.animationName.toLowerCase();
+    if (existing.has(key)) return;
+    const group = groups.get(key) || { name: parsed.animationName, entries: [] };
+    group.entries.push({ name, number: parsed.number, atlasIndex: index });
+    groups.set(key, group);
+  });
+  return [...groups.values()]
+    .filter((group) => group.entries.length >= 2)
+    .map((group) => ({
+      name: group.name,
+      frames: group.entries
+        .sort((a, b) => a.number - b.number || a.atlasIndex - b.atlasIndex)
+        .map((entry) => ({ frame: entry.name })),
+      source: "frame-name-pattern",
+      confidence: "explicit-suffix",
+      explanation: "اقتراح مبني على اسم الإطار ورقمه الختامي؛ لم يُستخدم ترتيب الإطارات داخل صورة Atlas كدليل."
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function inspectStudioAtlasAnimationReadiness(atlasFrames, animations, options = {}) {
+  const validation = validateStudioAtlasAnimationEditor(atlasFrames, animations);
+  const usage = getStudioAtlasFrameUsage(atlasFrames, animations);
+  const unassigned = (Array.isArray(atlasFrames) ? atlasFrames : [])
+    .filter((frame, index) => (usage[frameName(frame, index)] || []).length === 0);
+  const warnings = [];
+  if (Object.keys(animations || {}).length === 0) {
+    warnings.push({ code: "no-animations" });
+  }
+  if (unassigned.length > 0) {
+    warnings.push({ code: "unassigned-frames", count: unassigned.length });
+  }
+  for (const warning of Array.isArray(options.sourceWarnings) ? options.sourceWarnings : []) {
+    warnings.push({ code: "source-warning", message: String(warning) });
+  }
+  return {
+    ready: validation.valid,
+    valid: validation.valid,
+    errors: validation.errors,
+    warnings,
+    counts: {
+      animations: Object.keys(animations || {}).length,
+      frames: Array.isArray(atlasFrames) ? atlasFrames.length : 0,
+      unassignedFrames: unassigned.length
+    }
+  };
 }

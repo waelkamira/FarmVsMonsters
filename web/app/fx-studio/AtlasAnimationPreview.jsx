@@ -26,7 +26,9 @@ import {
   undoStudioAtlasAnimationHistory,
   updateStudioAtlasAnimationFrameDuration,
   updateStudioAtlasAnimationSettings,
-  validateStudioAtlasAnimationEditor
+  validateStudioAtlasAnimationEditor,
+  getStudioAtlasAnimationSuggestions,
+  inspectStudioAtlasAnimationReadiness
 } from "../../game/studio/atlasAnimationEditor.mjs";
 
 function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
@@ -238,7 +240,8 @@ function AnimationCardsEditor({
   animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
   history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
   onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
-  onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame
+  onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame,
+  suggestions = [], onApplySuggestion
 }) {
   const [newName, setNewName] = useState("");
   const [search, setSearch] = useState("");
@@ -277,6 +280,18 @@ function AnimationCardsEditor({
         <button type="button" disabled={!newName.trim() || frames.length === 0}
           onClick={() => { onCreate(newName); setNewName(""); }}>إنشاء حركة من الإطار المعروض</button>
       </div>
+      {suggestions.length > 0 && <section className="fx-atlas-animation-suggestions" aria-label="اقتراحات الحركات">
+        <div className="fx-atlas-animation-suggestions-heading">
+          <div><h5>اقتراحات تلقائية قابلة للمراجعة</h5>
+            <small>المصدر: أسماء الإطارات ذات اللاحقة الرقمية فقط. بيانات animations وframeTags الموثوقة تظهر كحركات مستوردة ولا تستبدلها هذه الاقتراحات.</small></div>
+          <span>{suggestions.length} اقتراح</span>
+        </div>
+        <ul>{suggestions.map((suggestion) => <li key={suggestion.name}>
+          <div><strong>{suggestion.name}</strong>
+            <small>{suggestion.frames.length} إطار · {suggestion.explanation}</small></div>
+          <button type="button" onClick={() => onApplySuggestion?.(suggestion)}>إنشاء بطاقة من الاقتراح</button>
+        </li>)}</ul>
+      </section>}
       <div className="fx-atlas-animation-cards-list">
         {Object.entries(animations).map(([name, clip]) => <AnimationCard key={name}
           name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
@@ -350,7 +365,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -457,6 +472,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const editorValidation = useMemo(
     () => validateStudioAtlasAnimationEditor(frames, animations),
     [frames, animations]
+  );
+  const animationSuggestions = useMemo(
+    () => getStudioAtlasAnimationSuggestions(frames, animations),
+    [frames, animations]
+  );
+  const readiness = useMemo(
+    () => inspectStudioAtlasAnimationReadiness(frames, animations, { sourceWarnings }),
+    [frames, animations, sourceWarnings]
   );
   const warnings = useMemo(() => getStudioAtlasAnimationWarnings({
     atlasFrames: frames,
@@ -654,6 +677,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setAnimationHistory((history) => recordStudioAtlasAnimationHistory(history, animations));
     stopPlayback(true);
     setAnimations(next);
+    onAnimationsChange?.(next);
   }
 
   function restoreAnimationHistory(result) {
@@ -663,6 +687,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const nextRange = buildStudioAtlasAnimationRanges(result.animations)[nextName];
     stopPlayback(true);
     setAnimations(result.animations);
+    onAnimationsChange?.(result.animations);
     setAnimationHistory(result.history);
     setAnimationName(nextName);
     setFramePosition(nextRange?.start ?? 0);
@@ -693,7 +718,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setSeekToken((value) => value + 1);
   }
 
-  function addAnimation(name) {
+  function addAnimation(name, suggestedFrames = null) {
     const key = String(name || "").trim();
     if (!key || frames.length === 0) {
       setMessage("أدخل اسماً للحركة وتأكد من وجود إطارات Atlas.");
@@ -702,7 +727,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     try {
       const selectedFrame = currentFrame || frames[0];
       const next = createStudioAtlasAnimation(animations, key, {
-        frames: [frameReference(selectedFrame, frames)],
+        frames: Array.isArray(suggestedFrames) && suggestedFrames.length
+          ? suggestedFrames.map((reference) => frameReference(reference, frames))
+          : [frameReference(selectedFrame, frames)],
         fps: Number(asset.atlasFrameConfig?.fps) || 10,
         loop: false
       });
@@ -1058,7 +1085,24 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onDropLibraryFrame={addLibraryFrameAt}
       onCopy={copyAnimationFrame} onMove={moveAnimationFrame}
       onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
+      suggestions={animationSuggestions}
+      onApplySuggestion={(suggestion) => addAnimation(suggestion.name, suggestion.frames)}
     />
+
+    <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
+      <div><strong>فحص جاهزية الحركات</strong>
+        <span>{readiness.counts.animations} حركة · {readiness.counts.frames} إطار · {readiness.counts.unassignedFrames} غير مصنف</span></div>
+      {readiness.valid
+        ? <p className="fx-atlas-readiness-ok">لا توجد أخطاء بنيوية تمنع حفظ تعريفات الحركات.</p>
+        : <p className="fx-atlas-readiness-error">توجد {readiness.errors.length} أخطاء تمنع الحفظ؛ راجع تفاصيل الأخطاء أدناه.</p>}
+      {readiness.warnings.length > 0 && <ul>{readiness.warnings.map((warning, index) =>
+        <li key={warning.code + index}>
+          {warning.code === "no-animations" ? "لم تُعرّف أي حركة بعد."
+            : warning.code === "unassigned-frames" ? warning.count + " إطاراً غير مصنف؛ يمكن تركه أو إضافته يدوياً."
+              : warning.message}
+        </li>
+      )}</ul>}
+    </section>
 
     {!editorValidation.valid && <div className="fx-atlas-editor-warnings" role="alert">
       <b>أخطاء تمنع الحفظ</b>

@@ -125,7 +125,8 @@ function collectAnimations(sources, frames, frameTags = [], defaultFps = 10) {
     for (const [name, definition] of entries) add(name, definition);
   }
   for (const tag of frameTags) {
-    if (!tag || typeof tag.name !== "string" || !Number.isInteger(tag.from) || !Number.isInteger(tag.to) ||
+    if (!tag || typeof tag.name !== "string" || Object.hasOwn(animations, tag.name) ||
+        !Number.isInteger(tag.from) || !Number.isInteger(tag.to) ||
         tag.from < 0 || tag.to < tag.from || tag.to >= frames.length) continue;
     const sequence = Array.from({ length: tag.to - tag.from + 1 }, (_, index) => frames[tag.from + index].name);
     add(tag.name, { frames: tag.direction === "reverse" ? sequence.reverse() : sequence, fps: tag.fps, loop: tag.loop });

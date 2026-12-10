@@ -8,7 +8,7 @@ import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -50,14 +50,14 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
       {candidate.audioFiles?.length > 0 && candidate.validation.valid && <AtlasAudioCueEditor
         files={candidate.audioFiles}
         type={candidate.type}
-        animations={candidate.validation.parsed?.animations || {}}
+        animations={candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}}
         disabled={disabled}
         onChange={(files) => onAudioChange(candidate.key, files)}
         onRemove={(index) => onAudioChange(candidate.key, candidate.audioFiles.filter((_, fileIndex) => fileIndex !== index))}
       />}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -66,8 +66,8 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasFormat: candidate.validation.parsed.format,
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
-          atlasAnimations: candidate.validation.parsed.animations
-        }} />}
+          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
+        }} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
@@ -177,7 +177,11 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           continue;
         }
         try {
-          const result = await uploadAtlasFiles(candidate, replaceExisting, resolution);
+          const result = await uploadAtlasFiles({
+            ...candidate,
+            parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
+            animationDraftEdited: candidate.editedAnimations != null
+          }, replaceExisting, resolution);
           importedIds.current.add(result.asset?.id || candidate.id);
           setCandidates((current) => current.map((item) => item.key === candidate.key
             ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
@@ -237,7 +241,16 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       ...candidate,
       type,
       reviewed: false,
-      audioErrors: getAtlasAudioValidationErrors(type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
+      audioErrors: getAtlasAudioValidationErrors(type, candidate.audioFiles, candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {})
+    } : candidate));
+  }
+
+  function changeAnimations(key, animations) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      editedAnimations: animations,
+      reviewed: false,
+      audioErrors: getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, animations)
     } : candidate));
   }
 
@@ -246,7 +259,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       ...candidate,
       audioFiles,
       reviewed: false,
-      audioErrors: getAtlasAudioValidationErrors(candidate.type, audioFiles, candidate.validation.parsed?.animations || {})
+      audioErrors: getAtlasAudioValidationErrors(candidate.type, audioFiles, candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {})
     } : candidate));
   }
 
@@ -273,6 +286,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           disabled={disabled}
           onTypeChange={changeType}
           onAudioChange={changeAudioFiles}
+          onAnimationsChange={changeAnimations}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
