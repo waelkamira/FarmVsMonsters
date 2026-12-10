@@ -45,6 +45,7 @@ test("insert, remove and reorder operate on the selected clip and keep frame dur
   const removed = removeStudioAtlasAnimationFrame(reordered, "attack", 0);
   assert.deepEqual(removed.attack.frameDurationsMs, [120, 80, 90]);
   assert.deepEqual(source.attack.frames.map((entry) => entry.frame), ["hit-0", "tail-0", "hit-0"]);
+  assert.deepEqual(source.attack.frameDurationsMs, [90, 120, 80]);
 });
 
 test("copy and move preserve cross-clip references and do not remove the atlas frame record", () => {
