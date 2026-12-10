@@ -2042,6 +2042,20 @@ export default class BattleScene extends Scene {
     return true;
   }
 
+  updateAtlasMonsterMovementEvent(monster, moving) {
+    const behavior = monster?.studioMonster?.monsterProductionProfile?.behavior || monster?.studioMonster?.monsterBehavior;
+    if (!behavior?.events?.walk) return false;
+    const previous = monster.lastAtlasMovementEventState || "idle";
+    if (moving) {
+      if (previous !== "walk") this.emitMonsterEvent(monster, "walk");
+      monster.lastAtlasMovementEventState = "walk";
+      return true;
+    }
+    if (previous === "walk") this.emitMonsterEvent(monster, "idle");
+    monster.lastAtlasMovementEventState = "idle";
+    return true;
+  }
+
   emitMonsterEvent(monster, eventId, extra = {}) {
     if (!["walk", "run", "jump", "land", "spawn", "projectile"].includes(eventId)) {
       this.recordStudioMonsterTestScenario(monster, eventId);
@@ -5402,17 +5416,15 @@ export default class BattleScene extends Scene {
     }
     monster.isEating = false;
     if (result.movement) {
-      if (monster.lastAtlasCombatMovementState !== "walk") this.emitMonsterEvent(monster, "walk");
-      monster.lastAtlasCombatMovementState = "walk";
+      this.updateAtlasMonsterMovementEvent(monster, true);
       monster.localX = PhaserMath.Clamp(monster.localX + result.movement, -GRID_WIDTH / 2, SPAWN_LOCAL_X);
       this.recordStudioMonsterTestScenario(monster, "walk");
       const position = this.monsterLanePoint(monster.localX, monster.row);
       monster.x = position.x;
       monster.y = position.y;
       monster.view.setPosition(position.x, position.y + (statusModifiers.verticalOffset || 0));
-    } else if (monster.lastAtlasCombatMovementState === "walk") {
-      this.emitMonsterEvent(monster, "idle");
-      monster.lastAtlasCombatMovementState = "idle";
+    } else {
+      this.updateAtlasMonsterMovementEvent(monster, false);
     }
 
     for (const event of result.events) {
@@ -5647,6 +5659,7 @@ export default class BattleScene extends Scene {
         } else if (charmedTarget && statusModifiers.speedMultiplier > 0) {
           const desiredLocalX = Math.max(monster.localX, charmedTarget.localX - charmedRange);
           const step = Math.min(Math.max(0, desiredLocalX - monster.localX), monster.speed * statusModifiers.speedMultiplier * dt);
+          this.updateAtlasMonsterMovementEvent(monster, step > 0);
           monster.localX = Math.min(desiredLocalX, monster.localX + step);
           const charmedPoint = this.monsterLanePoint(monster.localX, monster.row);
           monster.x = charmedPoint.x; monster.y = charmedPoint.y;
@@ -5885,6 +5898,7 @@ export default class BattleScene extends Scene {
         biteReach
       });
       monster.localX = laneStep.localX;
+      this.updateAtlasMonsterMovementEvent(monster, Math.abs(laneStep.localX - previousLocalX) > 0.001);
       if (movementSpeed > 0 && laneStep.localX < previousLocalX) {
         const isRunMovement = movementSpeed >= Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6);
         if (isRunMovement) {
