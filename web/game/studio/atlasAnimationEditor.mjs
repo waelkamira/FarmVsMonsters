@@ -358,3 +358,10 @@ export function inspectStudioAtlasAnimationReadiness(atlasFrames, animations, op
     }
   };
 }
+
+export function stepStudioAtlasAnimationPosition(position, direction, length) {
+  if (!Number.isInteger(length) || length < 1) return 0;
+  const current = Number.isFinite(Number(position)) ? Math.trunc(Number(position)) : 0;
+  const delta = Number.isFinite(Number(direction)) ? Math.trunc(Number(direction)) : 0;
+  return ((current + delta) % length + length) % length;
+}
