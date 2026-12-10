@@ -51,7 +51,7 @@ export function createStudioAtlasAnimation(animations, name, options = {}) {
     throw new TypeError("يجب اختيار إطار واحد على الأقل لإنشاء الحركة.");
   }
   const fps = Number(options.fps ?? 10);
-  if (!Number.isFinite(fps) || fps < 1 || fps > 60) throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+  if (!Number.isFinite(fps) || fps <= 0 || fps > 60) throw new TypeError("FPS يجب أن يكون بين 1 و60.");
   const clip = {
     frames: [...options.frames],
     fps,
@@ -174,7 +174,7 @@ export function updateStudioAtlasAnimationSettings(animations, name, updates) {
   const clip = requireClip(animations, key);
   if (!isRecord(updates)) throw new TypeError("إعدادات الحركة غير صالحة.");
   const next = { ...clip, ...updates, frames: clip.frames };
-  if (updates.fps != null && (!Number.isFinite(Number(updates.fps)) || Number(updates.fps) < 1 || Number(updates.fps) > 60)) {
+  if (updates.fps != null && (!Number.isFinite(Number(updates.fps)) || Number(updates.fps) <= 0 || Number(updates.fps) > 60)) {
     throw new TypeError("FPS يجب أن يكون بين 1 و60.");
   }
   if (updates.loop != null && typeof updates.loop !== "boolean") {
@@ -210,7 +210,7 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
         errors.push({ code: "missing-frame", animationName: name, position: index, frame });
       }
     });
-    if (!Number.isFinite(Number(clip.fps)) || Number(clip.fps) < 1 || Number(clip.fps) > 60) {
+    if (!Number.isFinite(Number(clip.fps)) || Number(clip.fps) <= 0 || Number(clip.fps) > 60) {
       errors.push({ code: "invalid-fps", animationName: name });
     }
     if (typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
