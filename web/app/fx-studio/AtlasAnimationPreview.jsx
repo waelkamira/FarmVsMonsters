@@ -968,6 +968,21 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setMessage("");
   }
 
+  function trimAnimationRange(name, start, end) {
+    const clip = animations[name];
+    if (!clip || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= clip.frames.length) return;
+    const nextClip = { ...clip, frames: clip.frames.slice(start, end + 1) };
+    if (Array.isArray(clip.frameDurationsMs)) {
+      nextClip.frameDurationsMs = clip.frameDurationsMs.slice(start, end + 1);
+    }
+    commitAnimations({ ...animations, [name]: nextClip });
+    setAnimationName(name);
+    setSequencePosition(0);
+    sequencePositionRef.current = 0;
+    setPlaying(false);
+    setMessage("");
+  }
+
   function removeAnimationRange(name, start, end) {
     const clip = animations[name];
     if (!clip || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= clip.frames.length) return;
@@ -1204,7 +1219,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
       onSplitAnimation={splitAnimationAt}
-      onDuplicateRange={duplicateAnimationRange} onRemoveRange={removeAnimationRange}
+      onDuplicateRange={duplicateAnimationRange} onRemoveRange={removeAnimationRange} onTrimRange={trimAnimationRange}
       onDuplicateFrame={copyAnimationFrame} onDurationChange={updateAnimationFrameDuration}
       onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
     />
