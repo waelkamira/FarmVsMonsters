@@ -349,6 +349,11 @@ function initialCombat(asset) {
 
 export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = [] }) {
   const source = asset.previewUrl || asset.path;
+  const previewAsset = useMemo(() => ({
+    id: asset.id,
+    atlasFormat: asset.atlasFormat,
+    atlasFrameConfig: asset.atlasFrameConfig
+  }), [asset.id, asset.atlasFormat, asset.atlasFrameConfig]);
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
   const initialTimeline = buildStudioAtlasAnimationTimeline(initialAnimations);
@@ -525,10 +530,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       if (cancelled || !phaserHostRef.current) return;
       const Phaser = phaserModule.default || phaserModule;
       const PreviewScene = previewModule.createStudioAtlasPreviewScene(Phaser, {
-        asset,
+        asset: previewAsset,
         image,
         atlasFrames: frames,
-        initialAnimations: animations,
+        initialAnimations: latestPreviewRef.current.animations,
         onReady: () => { if (!cancelled) setPhaserReady(true); },
         onFrame: (name, index) => {
           if (cancelled) return;
@@ -542,7 +547,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             setFramePosition(nextPosition);
           }
         },
-        onComplete: () => { if (!cancelled) stopPlayback(); },
+        onComplete: () => { if (!cancelled) setPlaying(false); },
         onError: (error) => {
           if (!cancelled) {
             setPhaserError(error?.message || "تعذر تجهيز معاينة Phaser.");
@@ -585,7 +590,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       phaserSceneRef.current = null;
       game?.destroy(true);
     };
-  }, [image, asset.id, asset.atlasFormat, frames]);
+  }, [image, previewAsset, frames]);
 
   useEffect(() => {
     const scene = phaserSceneRef.current;
