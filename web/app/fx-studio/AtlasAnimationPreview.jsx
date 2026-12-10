@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import {
   buildStudioAtlasAnimationRanges,
   buildStudioAtlasAnimationTimeline,
@@ -379,7 +380,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [audioError, setAudioError] = useState("");
-  const audioRef = useRef(null);
+  const audioElementsRef = useRef(new Map());
+  const audioCuePlayerRef = useRef(null);
   const [imageError, setImageError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -391,28 +393,27 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [phaserError, setPhaserError] = useState("");
   const [seekToken, setSeekToken] = useState(0);
   const framePositionRef = useRef(framePosition);
+  if (!audioCuePlayerRef.current) {
+    audioCuePlayerRef.current = createAtlasAudioCuePlayer({
+      getAudioElement: (id) => audioElementsRef.current.get(id),
+      onError: (error) => setAudioError(error?.message || "تعذر تشغيل ملف الصوت المرتبط بالحركة.")
+    });
+  }
 
   useEffect(() => { framePositionRef.current = framePosition; }, [framePosition]);
+  useEffect(() => () => audioCuePlayerRef.current?.pause({ reset: true }), []);
+  useEffect(() => {
+    audioCuePlayerRef.current?.pause({ reset: true });
+  }, [animationName]);
 
   function startPlayback() {
-    const audio = audioRef.current;
-    if (audio && selectedAudio?.previewUrl) {
-      audio.loop = selectedClip?.loop ?? (animationName === "walk");
-      audio.playbackRate = speed;
-      audio.currentTime = 0;
-      audio.play().then(() => setAudioError("")).catch(() => {
-        setAudioError("تعذر تشغيل الصوت تلقائياً؛ تحقق من صيغة الملف أو أعد الضغط على تشغيل الحركة.");
-      });
-    }
+    audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
+    setAudioError("");
     setPlaying(true);
   }
 
   function stopPlayback(resetAudio = false) {
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-      if (resetAudio) audio.currentTime = 0;
-    }
+    audioCuePlayerRef.current?.pause({ reset: resetAudio });
     setPlaying(false);
   }
   const revisionKey = `${asset.id}:${asset.revision || 1}`;
@@ -422,23 +423,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const flipX = currentPreviewSettings.flipX;
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
-  const selectedAudio = audioFiles.find((entry) => String(entry.state || "").trim().toLowerCase() === String(animationName || "").trim().toLowerCase() && entry.previewUrl) || null;
-  latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken };
+  const selectedAudioCues = useMemo(() => resolveAtlasAudioPreviewCues({
+    asset,
+    animationName,
+    audioFiles: Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES,
+    animations
+  }), [asset.atlasAudio, asset.monsterProductionProfile, asset.monsterBehavior, asset.behavior,
+    asset.atlasFrameConfig?.fps, animationName, audioFiles, animations]);
+  latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, audioCues: selectedAudioCues };
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!playing) {
-      audio.pause();
-      return;
-    }
-    audio.loop = selectedClip?.loop ?? (animationName === "walk");
-    audio.playbackRate = speed;
-    audio.play().then(() => setAudioError("")).catch(() => {
-      setAudioError("تعذر تشغيل الصوت تلقائياً؛ تحقق من صيغة الملف أو أعد الضغط على تشغيل الحركة.");
-    });
-    return () => audio.pause();
-  }, [playing, animationName, selectedAudio?.previewUrl, selectedClip?.loop, speed]);
+    audioCuePlayerRef.current?.setSpeed(speed);
+  }, [speed, selectedAudioCues]);
 
   const selectedRange = ranges[animationName] || { start: 0, end: -1 };
   const selectedLength = Math.max(0, selectedRange.end - selectedRange.start + 1);
@@ -546,8 +542,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             framePositionRef.current = nextPosition;
             setFramePosition(nextPosition);
           }
+          audioCuePlayerRef.current?.onFrame(name, index, latest.audioCues || [], latest.speed);
         },
-        onComplete: () => { if (!cancelled) setPlaying(false); },
+        onComplete: () => {
+          if (!cancelled) {
+            audioCuePlayerRef.current?.pause();
+            setPlaying(false);
+          }
+        },
         onError: (error) => {
           if (!cancelled) {
             setPhaserError(error?.message || "تعذر تجهيز معاينة Phaser.");
@@ -635,7 +637,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function commitAnimations(next) {
     if (next === animations) return;
     setAnimationHistory((history) => recordStudioAtlasAnimationHistory(history, animations));
-    setPlaying(false);
+    stopPlayback(true);
     setAnimations(next);
   }
 
@@ -644,6 +646,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const availableNames = Object.keys(result.animations);
     const nextName = availableNames.includes(animationName) ? animationName : (availableNames[0] || "");
     const nextRange = buildStudioAtlasAnimationRanges(result.animations)[nextName];
+    stopPlayback(true);
     setAnimations(result.animations);
     setAnimationHistory(result.history);
     setAnimationName(nextName);
@@ -660,7 +663,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function selectAnimation(name, sequencePosition = 0) {
-    setPlaying(false);
+    stopPlayback(true);
     setAnimationName(name);
     const range = ranges[name];
     setFramePosition(range?.end >= range?.start
@@ -670,7 +673,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function seekToPosition(position) {
-    setPlaying(false);
+    stopPlayback(false);
     setFramePosition(position);
     setSeekToken((value) => value + 1);
   }
@@ -1000,9 +1003,16 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             </select>
           </label>
         </div>
-        <audio ref={audioRef} src={selectedAudio?.previewUrl || undefined} preload="auto" loop />
+        <div className="fx-atlas-audio-elements" aria-hidden="true">
+          {selectedAudioCues.map((cue) => <audio key={cue.id} ref={(element) => {
+            if (element) audioElementsRef.current.set(cue.id, element);
+            else audioElementsRef.current.delete(cue.id);
+          }} src={cue.previewUrl || undefined} preload="auto" />)}
+        </div>
         <p className="fx-help" aria-live="polite">
-          {selectedAudio ? `الصوت المتزامن مع ${animationName}: ${selectedAudio.file?.name || "ملف صوت"}` : `لا يوجد ملف صوت مطابق للحركة ${animationName || "المحددة"}.`}
+          {selectedAudioCues.length
+            ? `مزامنة ${selectedAudioCues.length} صوت/بديل مع ${animationName} عند إطاراته المحددة؛ تُحسب التوقيتات من مدد الإطارات الفعلية.`
+            : `لا توجد أصوات مرتبطة بالحركة ${animationName || "المحددة"}.`}
         </p>
         {audioError && <p className="fx-help fx-warning" role="status">{audioError}</p>}
         <p aria-live="polite">
