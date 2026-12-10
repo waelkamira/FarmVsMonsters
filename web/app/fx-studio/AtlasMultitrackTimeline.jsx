@@ -130,6 +130,31 @@ export default function AtlasMultitrackTimeline({
   const resizeDraftRef = useRef(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const [splitName, setSplitName] = useState("");
+  const audioHistoryRef = useRef({ past: [], future: [] });
+  const [, refreshAudioHistory] = useState(0);
+  const commitAudioFiles = (nextFiles) => {
+    const current = Array.isArray(audioFiles) ? audioFiles : [];
+    if (JSON.stringify(current) === JSON.stringify(nextFiles)) return;
+    audioHistoryRef.current = { past: [...audioHistoryRef.current.past.slice(-49), current], future: [] };
+    onAudioFilesChange?.(nextFiles);
+    refreshAudioHistory((value) => value + 1);
+  };
+  const undoAudioFiles = () => {
+    const history = audioHistoryRef.current;
+    if (!history.past.length) return;
+    const previous = history.past[history.past.length - 1];
+    audioHistoryRef.current = { past: history.past.slice(0, -1), future: [...history.future, audioFiles] };
+    onAudioFilesChange?.(previous);
+    refreshAudioHistory((value) => value + 1);
+  };
+  const redoAudioFiles = () => {
+    const history = audioHistoryRef.current;
+    if (!history.future.length) return;
+    const next = history.future[history.future.length - 1];
+    audioHistoryRef.current = { past: [...history.past, audioFiles], future: history.future.slice(0, -1) };
+    onAudioFilesChange?.(next);
+    refreshAudioHistory((value) => value + 1);
+  };
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
     const frames = Array.isArray(clip?.frames) ? clip.frames : [];
     const cues = Array.isArray(audioByAnimation[name]) ? audioByAnimation[name] : [];
@@ -173,6 +198,8 @@ export default function AtlasMultitrackTimeline({
       }}>تقسيم من الإطار المحدد</button>
       <button type="button" disabled={!history.past?.length} onClick={onUndo}>تراجع</button>
       <button type="button" disabled={!history.future?.length} onClick={onRedo}>إعادة</button>
+      <button type="button" disabled={!audioHistoryRef.current.past.length} onClick={undoAudioFiles}>تراجع الصوت</button>
+      <button type="button" disabled={!audioHistoryRef.current.future.length} onClick={redoAudioFiles}>إعادة الصوت</button>
       {rangeSelection && <>
         <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>
         <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation} onClick={() => {
@@ -321,7 +348,7 @@ export default function AtlasMultitrackTimeline({
           <label>الحركة / الحدث
             <select value={audioFiles[selectedCueIndex].state || selectedAnimation || ""} onChange={(event) => {
               const next = audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, state: event.target.value, frameIndex: 0, atMs: 0 } : entry);
-              onAudioFilesChange?.(next);
+              commitAudioFiles(next);
             }}>
               {Object.keys(animations).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
@@ -332,7 +359,7 @@ export default function AtlasMultitrackTimeline({
                 const state = audioFiles[selectedCueIndex].state || selectedAnimation;
                 const frameIndex = Number(event.target.value);
                 const atMs = getAtlasAnimationFrameStartMs(animations[state], frameIndex);
-                onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, frameIndex, atMs } : entry));
+                commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, frameIndex, atMs } : entry));
               }}>
               {(assetType === "monster" ? (animations[audioFiles[selectedCueIndex].state]?.frames || []) : [null]).map((_, index) => <option key={index} value={index}>Frame {index + 1}</option>)}
             </select>
@@ -340,14 +367,14 @@ export default function AtlasMultitrackTimeline({
           </label>
           <label>مستوى الصوت
             <input type="range" min="0" max="1" step="0.05" value={audioFiles[selectedCueIndex].volume ?? 1}
-              onChange={(event) => onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, volume: Number(event.target.value) } : entry))}/>
+              onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, volume: Number(event.target.value) } : entry))}/>
           </label>
           <label>السرعة
             <input type="number" min="0.5" max="2" step="0.05" value={audioFiles[selectedCueIndex].rate ?? 1}
-              onChange={(event) => onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, rate: Math.max(0.5, Math.min(2, Number(event.target.value) || 1)) } : entry))}/>
+              onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, rate: Math.max(0.5, Math.min(2, Number(event.target.value) || 1)) } : entry))}/>
           </label>
-          <label><input type="checkbox" checked={audioFiles[selectedCueIndex].loop === true} onChange={(event) => onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, loop: event.target.checked } : entry))}/> تكرار</label>
-          <button type="button" className="is-danger" onClick={() => { onAudioFilesChange?.(audioFiles.filter((_, index) => index !== selectedCueIndex)); setSelectedCueIndex(null); }}>إزالة الصوت</button>
+          <label><input type="checkbox" checked={audioFiles[selectedCueIndex].loop === true} onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, loop: event.target.checked } : entry))}/> تكرار</label>
+          <button type="button" className="is-danger" onClick={() => { commitAudioFiles(audioFiles.filter((_, index) => index !== selectedCueIndex)); setSelectedCueIndex(null); }}>إزالة الصوت</button>
         </aside>}
         {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
           const atMs = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
@@ -366,7 +393,7 @@ export default function AtlasMultitrackTimeline({
                   const targetMs = Math.max(0, (event.clientX - bounds.left) / pixelsPerSecond * 1000);
                   const frameIndex = assetType === "monster" ? getAtlasAnimationFrameIndexAtMs(lane.clip, targetMs) : 0;
                   const nextAtMs = assetType === "monster" ? getAtlasAnimationFrameStartMs(lane.clip, frameIndex) : 0;
-                  onAudioFilesChange?.(audioFiles.map((entry, sourceIndex) => sourceIndex === payload.sourceIndex
+                  commitAudioFiles(audioFiles.map((entry, sourceIndex) => sourceIndex === payload.sourceIndex
                     ? { ...entry, state: lane.name, frameIndex, atMs: nextAtMs }
                     : entry));
                   setSelectedCueIndex(payload.sourceIndex);
