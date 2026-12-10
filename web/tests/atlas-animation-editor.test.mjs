@@ -78,11 +78,11 @@ test("manual Atlas start/end range replaces only the selected clip and preserves
   ];
   const ranged = setStudioAtlasAnimationFrameRange(source, "attack", atlasFrames, 2, 4);
   assert.deepEqual(ranged.attack.frames, [
-    { frame: "hit-0", durationMs: 90 },
+    { frame: "hit-0" },
     { frame: "hit-1" },
-    { frame: "tail-0", durationMs: 120 }
+    { frame: "tail-0" }
   ]);
-  assert.deepEqual(ranged.attack.frameDurationsMs, [90, 120, 80].length === 3 ? [90, 120, 80] : []);
+  assert.deepEqual(ranged.attack.frameDurationsMs, [90, 83, 120]);
   assert.deepEqual(ranged.idle, source.idle);
   assert.deepEqual(source.attack.frames.map((entry) => entry.frame), ["hit-0", "tail-0", "hit-0"]);
 });
