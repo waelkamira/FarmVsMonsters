@@ -6,6 +6,7 @@ import {
   buildStudioAtlasAnimationTimeline,
   drawStudioAtlasPreviewFrame,
   getStudioAtlasAnimationWarnings,
+  getStudioAtlasTimelineCoverage,
   getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewAnimation,
   getStudioAtlasPreviewFrame,
@@ -391,4 +392,22 @@ test("deleting an Atlas clip removes only unshared timeline positions and rebase
   assert.deepEqual(overlapping.removedPositions, [0, 1]);
   assert.deepEqual(overlapping.timeline.map((row) => row.reference.frame), ["2", "3", "4", "5"]);
   assert.deepEqual(overlapping.ranges, { attack: { start: 0, end: 3 } });
+});
+
+
+test("Atlas timeline coverage reports overlaps and unassigned positions without hiding them", () => {
+  assert.deepEqual(getStudioAtlasTimelineCoverage({
+    walk: { start: 0, end: 3 },
+    attack: { start: 2, end: 4 }
+  }, 6), {
+    overlapPositions: [2, 3],
+    unassignedPositions: [5],
+    assignedPositions: [0, 1, 2, 3, 4]
+  });
+  assert.deepEqual(getStudioAtlasTimelineCoverage({}, 3), {
+    overlapPositions: [],
+    unassignedPositions: [0, 1, 2],
+    assignedPositions: []
+  });
+  assert.throws(() => getStudioAtlasTimelineCoverage({}, -1), /non-negative integer/);
 });
