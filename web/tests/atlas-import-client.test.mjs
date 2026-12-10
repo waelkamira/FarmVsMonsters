@@ -241,15 +241,18 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
   };
   const audioFile = { name: "steps.ogg" };
   try {
-    await uploadAtlasFiles({
-      type: "monster", id: "m004", name: "M004",
-      image: { name: "m004.png" }, metadata: { name: "m004.json" },
-      audioFiles: [{ state: "walk", file: audioFile }]
-    });
-    assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
-    assert.equal(submitted.appended.length, 1);
-    assert.equal(submitted.appended[0].key, "atlasAudio");
-    assert.equal(submitted.appended[0].value, audioFile);
+    for (const type of ["monster", "plant"]) {
+      submitted = null;
+      await uploadAtlasFiles({
+        type, id: "m004", name: "M004",
+        image: { name: "m004.png" }, metadata: { name: "m004.json" },
+        audioFiles: [{ state: "walk", file: audioFile }]
+      });
+      assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
+      assert.equal(submitted.appended.length, 1);
+      assert.equal(submitted.appended[0].key, "atlasAudio");
+      assert.equal(submitted.appended[0].value, audioFile);
+    }
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;
