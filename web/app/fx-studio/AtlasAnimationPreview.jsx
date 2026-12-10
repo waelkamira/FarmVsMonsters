@@ -137,7 +137,6 @@ function AnimationCard({
   onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder, onSettings, onDuration
 }) {
   const [renameValue, setRenameValue] = useState(name);
-  useEffect(() => setRenameValue(name), [name]);
   const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
   return <article className={"fx-atlas-animation-card" + (selected ? " is-selected" : "")}>
     <header className="fx-atlas-animation-card-header">
@@ -317,7 +316,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setAudioError("تعذر تشغيل الصوت تلقائياً؛ تحقق من صيغة الملف أو أعد الضغط على تشغيل الحركة.");
     });
     return () => audio.pause();
-  }, [playing, animationName, selectedAudio?.previewUrl, speed]);
+  }, [playing, animationName, selectedAudio?.previewUrl, selectedClip?.loop, speed]);
 
   const selectedRange = ranges[animationName] || { start: 0, end: -1 };
   const selectedLength = Math.max(0, selectedRange.end - selectedRange.start + 1);
