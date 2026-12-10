@@ -135,6 +135,7 @@ export default function AtlasMultitrackTimeline({
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const [splitName, setSplitName] = useState("");
   const [eventDrag, setEventDrag] = useState(null);
+  const eventDragRef = useRef(null);
   const [selectedEventMarker, setSelectedEventMarker] = useState(null);
   const timelineScrollRef = useRef(null);
   const [audioHistory, setAudioHistory] = useState({ past: [], future: [] });
@@ -349,22 +350,34 @@ export default function AtlasMultitrackTimeline({
                     event.preventDefault();
                     event.stopPropagation();
                     event.currentTarget.setPointerCapture(event.pointerId);
-                    setEventDrag({ eventId: lane.name, stepIndex, startX: event.clientX, startAtMs: atMs, atMs });
+                    const nextDrag = { eventId: lane.name, stepIndex, startX: event.clientX, startAtMs: atMs, atMs };
+                    eventDragRef.current = nextDrag;
+                    setEventDrag(nextDrag);
                   }}
                   onPointerMove={(event) => {
                     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                    setEventDrag((current) => current?.eventId === lane.name && current.stepIndex === stepIndex
-                      ? { ...current, atMs: Math.max(0, Math.min(10000, Math.round(current.startAtMs + (event.clientX - current.startX) / pixelsPerSecond * 1000))) }
-                      : current);
+                    const current = eventDragRef.current;
+                    if (current?.eventId !== lane.name || current.stepIndex !== stepIndex) return;
+                    const nextDrag = {
+                      ...current,
+                      atMs: Math.max(0, Math.min(10000, Math.round(current.startAtMs + (event.clientX - current.startX) / pixelsPerSecond * 1000)))
+                    };
+                    eventDragRef.current = nextDrag;
+                    setEventDrag(nextDrag);
                   }}
                   onPointerUp={(event) => {
                     event.stopPropagation();
-                    if (eventDrag?.eventId === lane.name && eventDrag.stepIndex === stepIndex) {
-                      onEventStepTimeChange?.(lane.name, stepIndex, eventDrag.atMs);
+                    const current = eventDragRef.current;
+                    if (current?.eventId === lane.name && current.stepIndex === stepIndex) {
+                      onEventStepTimeChange?.(lane.name, stepIndex, current.atMs);
                     }
+                    eventDragRef.current = null;
                     setEventDrag(null);
                   }}
-                  onPointerCancel={() => setEventDrag(null)}
+                  onPointerCancel={() => {
+                    eventDragRef.current = null;
+                    setEventDrag(null);
+                  }}
                   onClick={() => { setSelectedEventMarker({ eventId: lane.name, stepIndex }); onSelectAnimation?.(lane.name); }}>{step.kind === "fx" ? "FX" : "PRJ"}</button>;
               })}
               {activePlayhead != null && <span className="fx-atlas-timeline-playhead" style={{ left: activePlayhead / 1000 * pixelsPerSecond }} aria-label="موضع التشغيل الحالي"/>}
