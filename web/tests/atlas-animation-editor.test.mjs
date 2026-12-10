@@ -111,7 +111,7 @@ test("manual Atlas ranges validate inclusive bounds and allow shared frames acro
   const ranged = setStudioAtlasAnimationFrameRange(source, "idle", atlasFrames, 1, 2);
   assert.deepEqual(ranged.idle.frames, [{ frame: "walk-0" }, { frame: "walk-1" }]);
   assert.throws(() => setStudioAtlasAnimationFrameRange(source, "idle", atlasFrames, 2, 1), /نطاق الإطارات/);
-  assert.throws(() => setStudioAtlasAnimationFrameRange(source, "idle", atlasFrames, 0, 9), /يطابق إطارات موجودة/);
+  assert.throws(() => setStudioAtlasAnimationFrameRange(source, "idle", atlasFrames, 0, 9), /إطارات موجودة في الأطلس/);
   assert.deepEqual(source.idle.frames, [{ frame: "idle-0" }]);
 });
 
