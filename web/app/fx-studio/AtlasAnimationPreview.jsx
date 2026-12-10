@@ -9,6 +9,7 @@ import {
   getStudioAtlasPreviewFrame,
   getUnusedStudioAtlasFrames,
   moveStudioAtlasTimelinePosition,
+  removeStudioAtlasAnimationRange,
   normalizeStudioAtlasPreviewScale,
   rebuildStudioAtlasAnimations,
   setStudioAtlasAnimationBoundary,
@@ -575,19 +576,27 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function deleteAnimation() {
     if (!animationName) return;
+    const deletedName = animationName;
     const nextAnimations = { ...animations };
-    const nextRanges = { ...ranges };
-    delete nextAnimations[animationName];
-    delete nextRanges[animationName];
+    delete nextAnimations[deletedName];
+    const removed = removeStudioAtlasAnimationRange(ranges, timeline, deletedName);
     const nextName = Object.keys(nextAnimations)[0] || "";
+    const nextRange = removed.ranges[nextName];
+    const wasRemoved = removed.removedPositions.includes(framePosition);
+    const removedBefore = removed.removedPositions.filter((position) => position < framePosition).length;
+    const nextPosition = wasRemoved
+      ? (nextRange?.end >= nextRange?.start ? nextRange.start : 0)
+      : framePosition - removedBefore;
     setAnimations(nextAnimations);
-    setRanges(nextRanges);
+    setTimeline(removed.timeline);
+    setRanges(removed.ranges);
     setAnimationName(nextName);
     setRenameValue(nextName);
+    setFramePosition(removed.timeline.length
+      ? Math.max(0, Math.min(removed.timeline.length - 1, nextPosition))
+      : 0);
+    setPlaying(false);
     setMessage("");
-    const nextRange = nextRanges[nextName];
-    if (nextRange?.end >= nextRange?.start) setFramePosition(nextRange.start);
-    if (!nextName) setPlaying(false);
   }
 
   function addUnusedFrame(frame) {
