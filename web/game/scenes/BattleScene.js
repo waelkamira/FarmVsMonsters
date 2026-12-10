@@ -5402,12 +5402,17 @@ export default class BattleScene extends Scene {
     }
     monster.isEating = false;
     if (result.movement) {
+      if (monster.lastAtlasCombatMovementState !== "walk") this.emitMonsterEvent(monster, "walk");
+      monster.lastAtlasCombatMovementState = "walk";
       monster.localX = PhaserMath.Clamp(monster.localX + result.movement, -GRID_WIDTH / 2, SPAWN_LOCAL_X);
       this.recordStudioMonsterTestScenario(monster, "walk");
       const position = this.monsterLanePoint(monster.localX, monster.row);
       monster.x = position.x;
       monster.y = position.y;
       monster.view.setPosition(position.x, position.y + (statusModifiers.verticalOffset || 0));
+    } else if (monster.lastAtlasCombatMovementState === "walk") {
+      this.emitMonsterEvent(monster, "idle");
+      monster.lastAtlasCombatMovementState = "idle";
     }
 
     for (const event of result.events) {
