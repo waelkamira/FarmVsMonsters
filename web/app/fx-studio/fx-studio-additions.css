@@ -253,3 +253,38 @@
 @media(max-width:700px){.fx-atlas-clip-lane-name{font-size:11px}}
 
 .fx-atlas-coverage-status{margin:0;padding:7px 9px;border-inline-start:3px solid #7db8ff;border-radius:4px;background:#7db8ff10;font-size:12px;line-height:1.6}
+
+/* Atlas animation cards — each clip edits its own ordered frame list. */
+.fx-atlas-animation-cards{display:grid;gap:14px;margin-top:18px;padding:14px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(8,15,13,.44)}
+.fx-atlas-animation-cards-heading,.fx-atlas-animation-card-header,.fx-atlas-animation-card-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.fx-atlas-animation-cards-heading h4{margin:0 0 4px}
+.fx-atlas-animation-cards-heading small{opacity:.76}
+.fx-atlas-animation-create{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;padding:10px;border:1px dashed rgba(255,255,255,.2);border-radius:9px}
+.fx-atlas-animation-create label{display:grid;gap:5px;flex:1 1 220px}
+.fx-atlas-animation-create input,.fx-atlas-animation-card-settings input{min-width:0;max-width:100%;width:100%}
+.fx-atlas-animation-cards-list{display:grid;gap:12px}
+.fx-atlas-animation-card{display:grid;gap:12px;min-width:0;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(23,34,29,.72)}
+.fx-atlas-animation-card.is-selected{border-color:#f6c75b;box-shadow:0 0 0 1px rgba(246,199,91,.38)}
+.fx-atlas-animation-card-title{padding:0;border:0;background:transparent;color:#e8f4e9;font-size:1rem;font-weight:800;text-align:start}
+.fx-atlas-animation-card-header>span{font-size:.82rem;opacity:.76}
+.fx-atlas-animation-card-settings{display:grid;grid-template-columns:minmax(150px,1.3fr) auto minmax(90px,.55fr) auto;align-items:end;gap:9px}
+.fx-atlas-animation-card-settings>label{display:grid;gap:5px;min-width:0}
+.fx-atlas-animation-card-settings .fx-atlas-loop-setting{display:flex;align-items:center;gap:7px;min-height:38px;white-space:nowrap}
+.fx-atlas-animation-card-settings .fx-atlas-loop-setting input{width:auto}
+.fx-atlas-animation-card-frames{display:flex;gap:9px;min-width:0;overflow-x:auto;padding:3px 1px 9px;scrollbar-gutter:stable}
+.fx-atlas-animation-card-frame{display:grid;flex:0 0 132px;gap:5px;min-width:0}
+.fx-atlas-animation-card-frame .fx-atlas-frame{width:100%;max-width:100%;min-height:128px}
+.fx-atlas-animation-card-frame-actions{display:flex;justify-content:center;gap:5px}
+.fx-atlas-animation-card-frame-actions button{min-width:30px;padding:4px 7px}
+.fx-atlas-animation-card-footer{justify-content:flex-start}
+.fx-atlas-animation-card-footer button{font-size:.82rem}
+@media(max-width:760px){
+  .fx-atlas-animation-card-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fx-atlas-animation-card-settings>button{align-self:end}
+}
+@media(max-width:480px){
+  .fx-atlas-animation-create{align-items:stretch}
+  .fx-atlas-animation-create button{width:100%}
+  .fx-atlas-animation-card-header{align-items:flex-start}
+  .fx-atlas-animation-card-settings{grid-template-columns:minmax(0,1fr)}
+}
