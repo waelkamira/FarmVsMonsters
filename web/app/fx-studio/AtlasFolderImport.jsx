@@ -48,7 +48,6 @@ function FolderCandidate({ candidate, existing, disabled, onTypeChange, onResolv
           <span>{entry.state} · {entry.file.name}</span>
           {entry.previewUrl ? <audio controls preload="none" src={entry.previewUrl} /> : <span className="fx-warning">تعذرت معاينة الصوت</span>}
         </label>)}
-        {candidate.type !== "monster" && <p className="fx-help fx-warning">الربط التلقائي بأحداث المعركة متاح حالياً للوحوش فقط. غيّر النوع إلى وحش أو أزل ملفات الصوت.</p>}
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
@@ -75,7 +74,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
-  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok && (candidate.type === "monster" || !candidate.audioFiles?.length)).length;
+  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.result?.ok).length;
   const disabled = busy || scanning || importing;
 
   useEffect(() => () => {
@@ -151,12 +150,6 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       for (let index = startIndex; index < candidates.length; index += 1) {
         const candidate = candidates[index];
         if (!candidate.validation.valid || candidate.result?.ok) continue;
-        if (candidate.audioFiles?.length && candidate.type !== "monster") {
-          setCandidates((current) => current.map((item) => item.key === candidate.key
-            ? { ...item, result: { ok: false, message: "الأصوات المرفقة تتطلب نوع وحش حتى تُربط بأحداث المعركة." } }
-            : item));
-          continue;
-        }
         const resolution = index === startIndex ? firstResolution : null;
         const replaceExisting = existingIds.has(candidate.id);
         if (replaceExisting && !resolution && !window.confirm(
