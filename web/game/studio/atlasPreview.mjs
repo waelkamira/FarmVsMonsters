@@ -119,6 +119,50 @@ export function splitStudioAtlasAnimationRange(ranges, animations, animationName
   };
 }
 
+export function removeStudioAtlasAnimationRange(ranges, timeline, animationName) {
+  const sourceTimeline = Array.isArray(timeline) ? timeline : [];
+  const sourceRanges = ranges && typeof ranges === "object" ? ranges : {};
+  const target = sourceRanges[animationName];
+  if (!target || !Number.isInteger(target.start) || !Number.isInteger(target.end) || target.end < target.start) {
+    const nextRanges = { ...sourceRanges };
+    delete nextRanges[animationName];
+    return { ranges: nextRanges, timeline: sourceTimeline.slice(), removedPositions: [] };
+  }
+
+  const remainingRanges = Object.entries(sourceRanges)
+    .filter(([name]) => name !== animationName)
+    .map(([, range]) => range);
+  const removedPositions = [];
+  for (let position = Math.max(0, target.start); position <= Math.min(sourceTimeline.length - 1, target.end); position += 1) {
+    const stillReferenced = remainingRanges.some((range) =>
+      Number.isInteger(range?.start) && Number.isInteger(range?.end) &&
+      range.start <= position && position <= range.end
+    );
+    if (!stillReferenced) removedPositions.push(position);
+  }
+
+  const removed = new Set(removedPositions);
+  const nextTimeline = sourceTimeline
+    .filter((_, position) => !removed.has(position))
+    .map((row, position) => ({ ...row, position }));
+  const countRemovedBefore = (position) => removedPositions.filter((removedPosition) => removedPosition < position).length;
+  const countRemovedThrough = (position) => removedPositions.filter((removedPosition) => removedPosition <= position).length;
+  const nextRanges = {};
+  for (const [name, range] of Object.entries(sourceRanges)) {
+    if (name === animationName) continue;
+    if (!Number.isInteger(range?.start) || !Number.isInteger(range?.end)) {
+      nextRanges[name] = { ...range };
+      continue;
+    }
+    nextRanges[name] = {
+      ...range,
+      start: range.start - countRemovedBefore(range.start),
+      end: range.end - countRemovedThrough(range.end)
+    };
+  }
+  return { ranges: nextRanges, timeline: nextTimeline, removedPositions };
+}
+
 export function getStudioAtlasPositionTimeMs(animation, position, fps = 10) {
   if (!Number.isInteger(position) || position < 0 || !Array.isArray(animation?.frames) ||
       position >= animation.frames.length || !Number.isFinite(Number(fps)) || Number(fps) <= 0) return null;
