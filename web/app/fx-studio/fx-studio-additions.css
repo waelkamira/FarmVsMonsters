@@ -251,3 +251,5 @@
 .fx-atlas-clip-lane-track .fx-atlas-range-handle{top:2px!important;bottom:auto!important;width:16px;height:28px;border-width:1px;border-radius:4px}
 .fx-atlas-clip-lane-range-label{font-size:11px;opacity:.78;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:700px){.fx-atlas-clip-lane-name{font-size:11px}}
+
+.fx-atlas-coverage-status{margin:0;padding:7px 9px;border-inline-start:3px solid #7db8ff;border-radius:4px;background:#7db8ff10;font-size:12px;line-height:1.6}
