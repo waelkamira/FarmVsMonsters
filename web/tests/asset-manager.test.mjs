@@ -396,3 +396,32 @@ test("rejects conflicting texture definitions across groups sharing one Phaser G
   firstManager.destroy();
   secondManager.destroy();
 });
+
+
+test("destroy with unload false preserves ownership for a later scene release", async () => {
+  const game = {};
+  const textures = {
+    keys: new Set(),
+    exists(key) { return this.keys.has(key); },
+    remove(key) { this.keys.delete(key); }
+  };
+  const firstScene = createScene(game, textures);
+  const firstManager = new PhaserAssetManager(firstScene, {
+    manifest: { groups: { shared: [{ key: "retained-ui", url: "/assets/ui/retained.png", type: "image" }] } }
+  });
+
+  await firstManager.loadGroup("shared");
+  firstManager.destroy({ unload: false });
+  assert.equal(textures.exists("retained-ui"), true);
+
+  const nextScene = createScene(game, textures);
+  const nextManager = new PhaserAssetManager(nextScene, {
+    manifest: { groups: { shared: [{ key: "retained-ui", url: "/assets/ui/retained.png", type: "image" }] } }
+  });
+  const result = await nextManager.loadGroup("shared");
+
+  assert.deepEqual(result, { group: "shared", loaded: 0, skipped: 1 });
+  nextManager.releaseGroup("shared");
+  assert.equal(textures.exists("retained-ui"), false);
+  nextManager.destroy();
+});
