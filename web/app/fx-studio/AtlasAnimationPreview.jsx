@@ -402,10 +402,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   useEffect(() => { framePositionRef.current = framePosition; }, [framePosition]);
   useEffect(() => () => audioCuePlayerRef.current?.pause({ reset: true }), []);
-  useEffect(() => {
-    audioCuePlayerRef.current?.pause({ reset: true });
-  }, [animationName, selectedAudioCues]);
-
   function startPlayback() {
     audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
     setAudioError("");
@@ -431,6 +427,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }), [asset.atlasAudio, asset.monsterProductionProfile, asset.monsterBehavior, asset.behavior,
     asset.atlasFrameConfig?.fps, animationName, audioFiles, animations]);
   latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, audioCues: selectedAudioCues };
+
+  useEffect(() => {
+    audioCuePlayerRef.current?.pause({ reset: true });
+  }, [animationName, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.setSpeed(speed);
