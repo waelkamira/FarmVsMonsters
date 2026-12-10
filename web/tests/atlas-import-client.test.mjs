@@ -241,7 +241,7 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
     submitted = options.body;
     return { ok: true, json: async () => ({ success: true, asset: { id: "m004" } }) };
   };
-  const audioFile = { name: "steps.ogg" };
+  const audioFile = { name: "steps.ogg", type: "audio/ogg", size: 32 };
   try {
     for (const type of ["monster", "plant"]) {
       submitted = null;
@@ -251,6 +251,10 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
         audioFiles: [{ state: "walk", file: audioFile }]
       });
       assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
+      assert.deepEqual(JSON.parse(submitted.values.get("atlasAudioCues")), [{
+        state: "walk", frameIndex: 0, atMs: 0, loop: true, volume: 1, rate: 1,
+        weight: 1, probability: 1, priority: 5, cooldownMs: 0, durationMs: null, group: "atlas-walk"
+      }]);
       assert.equal(submitted.appended.length, 1);
       assert.equal(submitted.appended[0].key, "atlasAudio");
       assert.equal(submitted.appended[0].value, audioFile);
