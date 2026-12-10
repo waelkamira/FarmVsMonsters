@@ -587,11 +587,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const removed = removeStudioAtlasAnimationRange(ranges, timeline, deletedName);
     const nextName = Object.keys(nextAnimations)[0] || "";
     const nextRange = removed.ranges[nextName];
-    const wasRemoved = removed.removedPositions.includes(framePosition);
-    const removedBefore = removed.removedPositions.filter((position) => position < framePosition).length;
-    const nextPosition = wasRemoved
-      ? (nextRange?.end >= nextRange?.start ? nextRange.start : 0)
-      : framePosition - removedBefore;
+    const shiftedPosition = framePosition - removed.removedPositions.filter((position) => position < framePosition).length;
+    const nextPosition = nextRange?.end >= nextRange?.start &&
+      shiftedPosition >= nextRange.start && shiftedPosition <= nextRange.end
+      ? shiftedPosition
+      : (nextRange?.end >= nextRange?.start ? nextRange.start : 0);
     setAnimations(nextAnimations);
     setTimeline(removed.timeline);
     setRanges(removed.ranges);
