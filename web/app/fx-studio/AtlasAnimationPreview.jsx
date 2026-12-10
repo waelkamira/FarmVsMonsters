@@ -1031,12 +1031,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
-            seekToPosition(moveStudioAtlasTimelinePosition(framePosition, -1, selectedRange.start, selectedRange.end));
+            seekToPosition(sequencePosition - 1);
           }}>خطوة للخلف</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
-            seekToPosition(moveStudioAtlasTimelinePosition(framePosition, 1, selectedRange.start, selectedRange.end));
+            seekToPosition(sequencePosition + 1);
           }}>خطوة للأمام</button>
-          <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(selectedRange.start); }}>إيقاف وإرجاع للبداية</button>
+          <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(0); }}>إيقاف وإرجاع للبداية</button>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
           setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
         }}>تعيين hitFrame للإطار الحالي</button>
