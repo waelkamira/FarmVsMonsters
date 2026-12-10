@@ -54,6 +54,7 @@ test("copy and move preserve cross-clip references and do not remove the atlas f
   const moved = moveStudioAtlasAnimationFrame(copied, "attack", 1, "hurt", 1);
   assert.deepEqual(moved.attack.frames.map((entry) => entry.frame), ["hit-0", "hit-0"]);
   assert.deepEqual(moved.hurt.frames.map((entry) => entry.frame), ["idle-0", "tail-0"]);
+  assert.equal(moved.hurt.frames[1].durationMs, 120);
   assert.equal(frames.some((frame) => frame.name === "tail-0"), true);
 });
 
