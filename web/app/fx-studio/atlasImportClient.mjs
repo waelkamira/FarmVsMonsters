@@ -148,6 +148,14 @@ const AUDIO_MIME_BY_EXTENSION = Object.freeze({
   mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
 });
 const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
+function zipCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 export async function expandAtlasZip(file, {
   maxEntries = 500, maxFileBytes = STUDIO_MAX_UPLOAD_BYTES, maxTotalBytes = 64 * 1024 * 1024
@@ -163,7 +171,7 @@ export async function expandAtlasZip(file, {
   }
   if (eocd < 0) throw new TypeError("بنية ZIP غير صالحة: لم يُعثر على سجل النهاية.");
   if (u16(eocd + 4) !== 0 || u16(eocd + 6) !== 0) throw new TypeError("ملفات ZIP متعددة الأقراص غير مدعومة.");
-  const entries = u16(eocd + 10);
+  const entries = u16(eocd + 10);\n  if (u16(eocd + 8) !== entries) throw new TypeError("عدد سجلات ZIP على القرص غير متطابق.");
   const centralSize = u32(eocd + 12);
   const centralOffset = u32(eocd + 16);
   if (entries > maxEntries || entries === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff) {
@@ -205,11 +213,19 @@ export async function expandAtlasZip(file, {
     if (flags & 0x0001) throw new TypeError("ملفات ZIP المشفرة غير مدعومة: " + name);
     if (![0, 8].includes(method)) throw new TypeError("طريقة ضغط ZIP غير مدعومة: " + name);
     if ([compressedSize, uncompressedSize, localOffset].includes(0xffffffff)) throw new TypeError("ZIP64 غير مدعوم.");
-    if (uncompressedSize > maxFileBytes) throw new TypeError("ملف داخل ZIP يتجاوز 8 MB: " + name);
+    if (uncompressedSize > maxFileBytes || compressedSize > maxFileBytes) throw new TypeError("ملف داخل ZIP يتجاوز 8 MB: " + name);
     total += uncompressedSize;
     if (total > maxTotalBytes) throw new TypeError("الحجم الإجمالي بعد فك ZIP يتجاوز الحد المسموح.");
-    if (localOffset + 30 > bytes.length || u32(localOffset) !== 0x04034b50) throw new TypeError("ترويسة الملف المحلي غير صالحة: " + name);
-    const dataStart = localOffset + 30 + u16(localOffset + 26) + u16(localOffset + 28);
+    if (localOffset + 30 > bytes.length || u32(localOffset) !== 0x04034b50 ||
+        u16(localOffset + 6) !== flags || u16(localOffset + 8) !== method) {
+      throw new TypeError("ترويسة الملف المحلي غير صالحة: " + name);
+    }
+    const localNameLength = u16(localOffset + 26);
+    const localExtraLength = u16(localOffset + 28);
+    const localNameStart = localOffset + 30;
+    const localName = new TextDecoder("utf-8").decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
+    if (localName.replace(/\\\\/g, "/") !== normalized) throw new TypeError("اسم الملف المحلي لا يطابق فهرس ZIP: " + name);
+    const dataStart = localNameStart + localNameLength + localExtraLength;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > bytes.length) throw new TypeError("بيانات ZIP مبتورة: " + name);
     let content = bytes.slice(dataStart, dataEnd);
@@ -217,10 +233,29 @@ export async function expandAtlasZip(file, {
       if (typeof DecompressionStream !== "function") throw new TypeError("متصفحك لا يدعم فك ضغط ZIP؛ استخدم اختيار المجلد.");
       try {
         const stream = new Blob([content]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-        content = new Uint8Array(await new Response(stream).arrayBuffer());
-      } catch { throw new TypeError("تعذر فك ضغط الملف داخل ZIP: " + name); }
+        const reader = stream.getReader();
+        const chunks = [];
+        let actualSize = 0;
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          actualSize += part.value.byteLength;
+          if (actualSize > uncompressedSize || actualSize > maxFileBytes) {
+            await reader.cancel();
+            throw new TypeError("حجم الملف بعد فك الضغط تجاوز الحجم المعلن: " + name);
+          }
+          chunks.push(part.value);
+        }
+        content = new Uint8Array(actualSize);
+        let offset = 0;
+        for (const chunk of chunks) { content.set(chunk, offset); offset += chunk.byteLength; }
+      } catch (error) {
+        if (error instanceof TypeError && error.message.includes("تجاوز")) throw error;
+        throw new TypeError("تعذر فك ضغط الملف داخل ZIP: " + name);
+      }
     }
     if (content.length !== uncompressedSize) throw new TypeError("حجم الملف بعد فك الضغط غير مطابق: " + name);
+    if (zipCrc32(content) !== expectedCrc) throw new TypeError("فشل التحقق من سلامة الملف داخل ZIP: " + name);
     const extension = name.split(".").pop().toLowerCase();
     const mime = ({ png: "image/png", webp: "image/webp", json: "application/json", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" })[extension] || "application/octet-stream";
     const extracted = new File([content], segments[segments.length - 1], { type: mime });
