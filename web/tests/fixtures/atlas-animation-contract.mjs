@@ -10,7 +10,7 @@ export function texturePackerFixture() {
       animations: {
         idle: { frames: ["stand", "stand"], fps: 8, loop: true },
         attack: { frames: [{ frame: "stand", durationMs: 80 }, { frame: "strike", durationMs: 95 }, { frame: "recovery", durationMs: 170 }], fps: 12, loop: false },
-        victory: { frames: ["recovery", "stand"], fps: 10, loop: false }
+        victory: { frames: ["recovery", "stand"], frameDurationsMs: [140, 220], fps: 10, loop: false }
       },
       meta: { app: "TexturePacker", image: "hero.png", size: { w: 64, h: 32 } }
     }
