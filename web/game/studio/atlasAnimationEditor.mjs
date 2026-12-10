@@ -134,9 +134,19 @@ export function reorderStudioAtlasAnimationFrame(animations, name, fromIndex, to
   return { ...animations, [key]: clip };
 }
 
+function getClipFrameReference(clip, index) {
+  const reference = clip.frames[index];
+  if (reference === undefined) return undefined;
+  const duration = clip.frameDurationsMs?.[index];
+  if (duration == null || (isRecord(reference) && reference.durationMs != null)) return reference;
+  return isRecord(reference)
+    ? { ...reference, durationMs: duration }
+    : { frame: reference, durationMs: duration };
+}
+
 export function copyStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, targetIndex) {
   const source = requireClip(animations, animationName(sourceName));
-  const reference = source.frames[sourceIndex];
+  const reference = getClipFrameReference(source, sourceIndex);
   if (reference === undefined) throw new RangeError("موضع الإطار المصدر غير موجود.");
   return insertStudioAtlasAnimationFrame(animations, targetName, reference, targetIndex);
 }
@@ -146,7 +156,7 @@ export function moveStudioAtlasAnimationFrame(animations, sourceName, sourceInde
   const targetKey = animationName(targetName);
   if (sourceKey === targetKey) return reorderStudioAtlasAnimationFrame(animations, sourceKey, sourceIndex, targetIndex);
   const source = requireClip(animations, sourceKey);
-  const reference = source.frames[sourceIndex];
+  const reference = getClipFrameReference(source, sourceIndex);
   if (reference === undefined) throw new RangeError("موضع الإطار المصدر غير موجود.");
   let result = removeStudioAtlasAnimationFrame(animations, sourceKey, sourceIndex);
   const adjustedTarget = requireClip(result, targetKey);
