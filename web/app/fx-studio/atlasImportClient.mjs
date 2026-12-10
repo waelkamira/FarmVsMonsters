@@ -193,6 +193,7 @@ export async function expandAtlasZip(file, {
     const madeBy = u16(cursor + 4);
     const flags = u16(cursor + 8);
     const method = u16(cursor + 10);
+    const expectedCrc = u32(cursor + 16);
     const compressedSize = u32(cursor + 20);
     const uncompressedSize = u32(cursor + 24);
     const nameLength = u16(cursor + 28);
