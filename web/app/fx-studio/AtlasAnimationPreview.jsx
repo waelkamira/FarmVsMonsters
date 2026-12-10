@@ -577,19 +577,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     return () => cancelAnimationFrame(request);
   }, [playing, selectedLength, selectedRange.start, selectedRange.end, timeline, selectedClip?.fps, asset.atlasFrameConfig?.fps, speed]);
 
-  function choosePosition(position, preferredName = "") {
-    setPlaying(false);
-    setFramePosition(position);
-    const candidates = Object.entries(ranges)
-      .filter(([, range]) => position >= range.start && position <= range.end)
-      .map(([name]) => name);
-    const nextName = candidates.includes(preferredName) ? preferredName : candidates[0];
-    if (nextName) {
-      setAnimationName(nextName);
-      setRenameValue(nextName);
-    }
-  }
-
   function handleEditorKeyDown(event) {
     const target = event.target;
     if (target instanceof HTMLElement && target.closest("input,select,textarea,[contenteditable=true]")) return;
