@@ -223,7 +223,7 @@ export async function expandAtlasZip(file, {
     const localNameLength = u16(localOffset + 26);
     const localExtraLength = u16(localOffset + 28);
     const localNameStart = localOffset + 30;
-    const localName = new TextDecoder("utf-8").decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
+    const localName = new TextDecoder((flags & 0x0800) ? "utf-8" : "windows-1252").decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
     if (localName.replace(/\\\\/g, "/") !== normalized) throw new TypeError("اسم الملف المحلي لا يطابق فهرس ZIP: " + name);
     const dataStart = localNameStart + localNameLength + localExtraLength;
     const dataEnd = dataStart + compressedSize;
@@ -262,7 +262,7 @@ export async function expandAtlasZip(file, {
     Object.defineProperty(extracted, "webkitRelativePath", { value: "ZIP/" + normalized });
     output.push(extracted);
   }
-  if (!output.length) throw new TypeError("ملف ZIP لا يحتوي ملفات قابلة للاستيراد.");
+  if (cursor > centralOffset + centralSize) throw new TypeError("فهرس ZIP تجاوز الحجم المعلن.");\n  if (!output.length) throw new TypeError("ملف ZIP لا يحتوي ملفات قابلة للاستيراد.");
   return output;
 }
 
