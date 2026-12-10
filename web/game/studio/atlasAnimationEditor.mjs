@@ -247,8 +247,9 @@ export function setStudioAtlasAnimationFrameRange(animations, name, atlasFrames,
   clip.frames.forEach((reference, index) => {
     const frameKey = referenceName(reference, atlasFrames);
     if (frameKey == null) return;
-    const duration = clip.frameDurationsMs?.[index] ??
-      (isRecord(reference) ? reference.durationMs ?? reference.duration : undefined);
+    const duration = (isRecord(reference) ? reference.durationMs : undefined) ??
+      clip.frameDurationsMs?.[index] ??
+      (isRecord(reference) ? reference.duration : undefined);
     const queue = previousDurations.get(frameKey) || [];
     queue.push(duration);
     previousDurations.set(frameKey, queue);
@@ -263,7 +264,8 @@ export function setStudioAtlasAnimationFrameRange(animations, name, atlasFrames,
     const previousDuration = queue?.length ? queue.shift() : undefined;
     const reference = { frame: frameKey };
     if (Array.isArray(clip.frameDurationsMs)) {
-      nextDurations.push(Number.isFinite(Number(previousDuration)) ? Number(previousDuration) : defaultDuration);
+      nextDurations.push(previousDuration != null && Number.isFinite(Number(previousDuration))
+        ? Number(previousDuration) : defaultDuration);
     } else if (previousDuration != null && Number.isFinite(Number(previousDuration))) {
       reference.durationMs = Number(previousDuration);
     }
