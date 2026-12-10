@@ -242,3 +242,13 @@ test("Atlas combat routes attack and hurt audio through sound-only monster event
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
 });
+
+test("imported Atlas movement audio plays the complete clip unless Studio explicitly sets a duration", () => {
+  const audioBinding = assetsRoute.slice(
+    assetsRoute.indexOf('const audioUploads=[]'),
+    assetsRoute.indexOf('const knownSoundKeys=', assetsRoute.indexOf('const audioUploads=[]'))
+  );
+  assert.ok(audioBinding.includes('loop:priorAutoStep?.loop??(state==="walk")'));
+  assert.ok(audioBinding.includes('durationMs:Object.hasOwn(priorAutoStep||{},"durationMs")?priorAutoStep.durationMs:null'));
+  assert.ok(!audioBinding.includes('(state==="walk"?null:700)'));
+});
