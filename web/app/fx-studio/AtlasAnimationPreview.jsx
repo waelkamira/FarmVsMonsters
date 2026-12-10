@@ -310,8 +310,9 @@ function AnimationCardsEditor({
         </label>
       </div>
       <div className="fx-atlas-library-grid">
-        {filteredFrames.map((frame, index) => {
-          const key = String(frame.name ?? frame.index ?? index);
+        {filteredFrames.map((frame) => {
+          const originalIndex = frames.indexOf(frame);
+          const key = String(frame.name ?? frame.index ?? originalIndex);
           const usedBy = frameUsage[key] || [];
           return <div className="fx-atlas-library-item" key={key} draggable
             onDragStart={(event) => {
