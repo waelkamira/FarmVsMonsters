@@ -81,6 +81,8 @@ test("Atlas import API validates reviewed animation drafts and uses them for cue
   assert.match(api, /atlasAnimationDraft/);
   assert.match(api, /atlasAnimations:draft/);
   assert.match(api, /resolvedAtlasEdits\.atlasAnimations\?\.\[audioStates\[index\]\]/);
+  assert.match(api, /atlasAnimations:\s*resolvedAtlasEdits\.atlasAnimations/);
+  assert.match(api, /atlasAnimations:\{\.\.\.\(priorEdits\.atlasAnimations\|\|\{\}\),userEdited:true/);
   assert.match(atlasImportPanel, /animationDraftEdited: editedAnimations !== null/);
 });
 
