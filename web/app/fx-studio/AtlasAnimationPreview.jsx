@@ -561,7 +561,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         },
         onComplete: () => {
           if (!cancelled) {
-            audioCuePlayer.pause({ reset: true });
+            audioCuePlayerRef.current?.pause({ reset: true });
             setPlaying(false);
           }
         },
