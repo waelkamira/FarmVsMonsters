@@ -71,6 +71,23 @@ test("Phaser runtime definitions consume the same ordered references and per-fra
   assert.equal(getStudioAtlasAnimationDefinitions(asset, "atlas-test", "preview").length, 3);
 });
 
+test("validator accepts string, frame, name, index and numeric references without losing clip order", () => {
+  const parsed = parseAtlasImport(texturePackerFixture());
+  const atlasAnimations = {
+    string: { frames: ["stand", "strike"], fps: 10 },
+    frame: { frames: [{ frame: "stand" }], fps: 10 },
+    name: { frames: [{ name: "strike" }], fps: 10 },
+    index: { frames: [{ index: 2 }], fps: 10 },
+    numeric: { frames: [0], fps: 10 }
+  };
+  const validated = validateAtlasStudioData({
+    atlasFrames: parsed.frames,
+    atlasAnimations,
+    atlasFrameConfig: parsed.frameConfig
+  });
+  assert.deepEqual(validated.atlasAnimations, atlasAnimations);
+});
+
 test("Phaser runtime accepts every frame-reference form validated for legacy asset revisions", () => {
   const atlasFrames = [{ name: "stand" }, { name: "strike" }, { name: "recovery" }];
   const asset = {
