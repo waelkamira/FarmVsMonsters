@@ -380,7 +380,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange, onAudioFilesChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1101,7 +1101,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     <AtlasMultitrackTimeline
       animations={animations} audioByAnimation={audioByAnimation} atlasFrames={frames} image={image}
       selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
-      hitFrame={combat?.hitFrame} history={animationHistory}
+      hitFrame={combat?.hitFrame} history={animationHistory} audioFiles={audioFiles}
+      onAudioFilesChange={onAudioFilesChange}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
