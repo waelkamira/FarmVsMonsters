@@ -15,11 +15,67 @@ function getFrameName(reference) {
 }
 
 function normalizeFrame(frame) {
-  const logicalWidth = Number(frame.logicalWidth ?? frame.sourceSize?.w ?? frame.sourceSize?.width ?? frame.width);
-  const logicalHeight = Number(frame.logicalHeight ?? frame.sourceSize?.h ?? frame.sourceSize?.height ?? frame.height);
+  const packedWidth = Number(frame.width);
+  const packedHeight = Number(frame.height);
+  const logicalWidth = Number(frame.logicalWidth ?? frame.sourceSize?.w ?? frame.sourceSize?.width ??
+    (frame.rotated ? packedHeight : packedWidth));
+  const logicalHeight = Number(frame.logicalHeight ?? frame.sourceSize?.h ?? frame.sourceSize?.height ??
+    (frame.rotated ? packedWidth : packedHeight));
   const offsetX = Number(frame.offsetX ?? frame.spriteSourceSize?.x ?? 0);
   const offsetY = Number(frame.offsetY ?? frame.spriteSourceSize?.y ?? 0);
   return { ...frame, logicalWidth, logicalHeight, offsetX, offsetY };
+}
+
+export function prepareStudioAtlasPreviewSource(image, atlasFrames, createCanvas = () => document.createElement("canvas")) {
+  if (!image || !Array.isArray(atlasFrames) || atlasFrames.length === 0) {
+    throw new TypeError("Atlas preview requires a loaded image and frame metadata.");
+  }
+  const normalized = atlasFrames.map(normalizeFrame);
+  const rotatedFrames = normalized.filter((frame) => frame.rotated === true);
+  if (rotatedFrames.length === 0) return { source: image, frames: normalized };
+
+  const imageWidth = Number(image.naturalWidth || image.width);
+  const imageHeight = Number(image.naturalHeight || image.height);
+  if (!Number.isFinite(imageWidth) || !Number.isFinite(imageHeight) || imageWidth < 1 || imageHeight < 1) {
+    throw new TypeError("Atlas image dimensions are invalid.");
+  }
+  const extraWidth = rotatedFrames.reduce((total, frame) => total + frame.height + 2, 0);
+  const extraHeight = Math.max(0, ...rotatedFrames.map((frame) => frame.width)) + 2;
+  const canvas = createCanvas();
+  canvas.width = imageWidth + extraWidth + 1;
+  canvas.height = Math.max(imageHeight, extraHeight);
+  const context = canvas.getContext("2d");
+  if (!context) throw new TypeError("Could not create a canvas to normalize rotated Atlas frames.");
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0);
+
+  let cursorX = imageWidth + 1;
+  const frames = normalized.map((frame) => {
+    if (frame.rotated !== true) return frame;
+    const packedWidth = Number(frame.width);
+    const packedHeight = Number(frame.height);
+    if (![frame.x, frame.y, packedWidth, packedHeight].every(Number.isFinite) ||
+        frame.x < 0 || frame.y < 0 || packedWidth < 1 || packedHeight < 1 ||
+        frame.x + packedWidth > imageWidth || frame.y + packedHeight > imageHeight) {
+      throw new RangeError("Rotated Atlas frame " + frame.name + " exceeds image bounds.");
+    }
+    const width = packedHeight;
+    const height = packedWidth;
+    const x = cursorX;
+    const y = 0;
+    context.save();
+    context.translate(x, y + height);
+    context.rotate(-Math.PI / 2);
+    context.drawImage(image, frame.x, frame.y, packedWidth, packedHeight, 0, 0, height, width);
+    context.restore();
+    cursorX += width + 2;
+    return {
+      ...frame,
+      x, y, width, height, rotated: false,
+      spriteSourceSize: { ...(frame.spriteSourceSize || {}), x: frame.offsetX, y: frame.offsetY, w: width, h: height }
+    };
+  });
+  return { source: canvas, frames };
 }
 
 export function registerStudioAtlasPreviewFrames(texture, atlasFrames) {
@@ -43,12 +99,7 @@ export function registerStudioAtlasPreviewFrames(texture, atlasFrames) {
     }
     const added = texture.add(name, 0, frame.x, frame.y, frame.width, frame.height);
     if (!added) throw new TypeError("Could not register Atlas preview frame " + name + ".");
-    if (frame.rotated) {
-      if (typeof added.setRotation !== "function") {
-        throw new TypeError("Phaser cannot register rotated Atlas frame " + name + ".");
-      }
-      added.setRotation(1);
-    }
+    if (frame.rotated) throw new TypeError("Rotated Atlas frame " + name + " must be normalized before Phaser registration.");
     const needsTrim = frame.trimmed === true || frame.offsetX !== 0 || frame.offsetY !== 0 ||
       frame.logicalWidth !== (frame.rotated ? frame.height : frame.width) ||
       frame.logicalHeight !== (frame.rotated ? frame.width : frame.height);
@@ -69,7 +120,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
   onReady,
   onFrame,
   onComplete,
-  onError
+  onError,
+  createCanvas
 }) {
   if (!Phaser?.Scene) throw new TypeError("Phaser.Scene is required to create the Atlas preview.");
   const textureKey = TEXTURE_PREFIX + String(asset?.id || "asset").replace(/[^a-zA-Z0-9_-]/g, "-");
@@ -92,7 +144,13 @@ export function createStudioAtlasPreviewScene(Phaser, {
       try {
         this.cameras.main.setBackgroundColor("#263b2b");
         this.add.ellipse(WIDTH / 2, HEIGHT * 0.88, 360, 34, 0x07120b, 0.28);
-        const texture = this.textures.addImage(this.textureKey, this.atlasImage);
+        const originalImage = this.atlasImage;
+        const prepared = prepareStudioAtlasPreviewSource(originalImage, this.atlasFrames, createCanvas);
+        this.atlasImage = prepared.source;
+        this.atlasFrames = prepared.frames;
+        const texture = prepared.source === originalImage
+          ? this.textures.addImage(this.textureKey, prepared.source)
+          : this.textures.addCanvas(this.textureKey, prepared.source);
         if (!texture) throw new TypeError("Phaser could not create a texture from the loaded Atlas image.");
         registerStudioAtlasPreviewFrames(texture, this.atlasFrames);
         this.registerAnimations(this.animationsData);
