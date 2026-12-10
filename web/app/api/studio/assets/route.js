@@ -166,7 +166,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    steps.push({
     id:"atlas-audio-"+state,kind:"sound",atMs:0,sounds,loop:state==="walk",
     cooldownMs:state==="walk"?0:250,priority:state==="death"?9:5,
-    group:"atlas-"+id+"-"+state,durationMs:state==="walk"?10000:700
+    group:"atlas-"+id+"-"+state,durationMs:state==="walk"?null:700
    });
    events[state]={...existingEvent,enabled:existingEvent.enabled!==false,steps};
   }
