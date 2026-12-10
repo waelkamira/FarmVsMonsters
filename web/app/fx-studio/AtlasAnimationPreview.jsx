@@ -233,7 +233,7 @@ function AnimationCard({
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames)))}
           step="1" value={rangeEnd} onChange={(event) => setRangeEnd(event.target.value)} />
       </label>
-      <button type="button" disabled={!/^\\d+$/.test(rangeStart) || !/^\\d+$/.test(rangeEnd) ||
+      <button type="button" disabled={!/^\d+$/.test(rangeStart) || !/^\d+$/.test(rangeEnd) ||
         Number(rangeStart) > Number(rangeEnd) || !frames.some((frame, index) => atlasFrameIndex(frame, frames) === Number(rangeStart)) ||
         !frames.some((frame, index) => atlasFrameIndex(frame, frames) === Number(rangeEnd))}
         onClick={() => onSetFrameRange(name, Number(rangeStart), Number(rangeEnd))}>تطبيق نطاق الإطارات</button>
