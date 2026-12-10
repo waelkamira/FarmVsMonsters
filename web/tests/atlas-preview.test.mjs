@@ -24,6 +24,7 @@ const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
 test("atlas monster preview chooses the first idle animation frame and falls back to the first atlas frame", () => {
   const frames = [
@@ -300,6 +301,10 @@ test("Import Atlas preview restores rotated TexturePacker frames and mirrors the
   assert.match(atlasEditor, /offsetX \+ sourceWidth > logicalWidth/);
   assert.match(atlasEditor, /context\.translate\(canvasWidth, 0\)/);
   assert.match(atlasEditor, /context\.scale\(-1, 1\)/);
+  assert.match(atlasPreviewScene, /prepareStudioAtlasPreviewSource/);
+  assert.match(atlasPreviewScene, /context\.rotate\(-Math\.PI \/ 2\)/);
+  assert.match(atlasPreviewScene, /this\.textures\.addCanvas\(this\.textureKey, prepared\.source\)/);
+  assert.match(atlasPreviewScene, /Rotated Atlas frame .* must be normalized before Phaser registration/);
 });
 
 test("selected Atlas characters use the real animation preview and preserve original packed frame coordinates in FX Studio", () => {
@@ -315,30 +320,31 @@ test("selected Atlas characters use the real animation preview and preserve orig
 });
 
 
-test("Import Atlas preview fits tall and wide logical frames with safe margins and vertical centering", () => {
-  assert.match(atlasEditor, /fitScale = Math\.min\(\(canvasWidth \* 0\.88\) \/ logicalWidth, \(canvasHeight \* 0\.88\) \/ logicalHeight\)/);
-  assert.match(atlasEditor, /const logicalTop = \(canvasHeight - height\) \/ 2/);
-  assert.match(atlasEditor, /const logicalLeft = \(canvasWidth - width\) \/ 2/);
-  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, width, height, previewZoom, flipX\)/);
+test("Phaser Atlas preview fits the largest logical frame without changing source dimensions", () => {
+  assert.match(atlasPreviewScene, /logicalWidth = Math\.max\(1, \.\.\.this\.atlasFrames\.map/);
+  assert.match(atlasPreviewScene, /logicalHeight = Math\.max\(1, \.\.\.this\.atlasFrames\.map/);
+  assert.match(atlasPreviewScene, /const scale = Math\.min\(300 \/ logicalWidth, 330 \/ logicalHeight\)/);
+  assert.match(atlasPreviewScene, /this\.sprite\.setScale\(scale\)/);
+  assert.match(atlasPreviewScene, /this\.cameras\.main\.setZoom/);
+  assert.match(atlasEditor, /zoom: previewZoom/);
 });
 
 
-test("Import Atlas canvas follows its actual responsive stage dimensions instead of a fixed 1200×675 bitmap", () => {
-  assert.match(atlasEditor, /const stage = canvas\?\.parentElement/);
-  assert.match(atlasEditor, /stage\.getBoundingClientRect\(\)/);
-  assert.match(atlasEditor, /new ResizeObserver\(render\)/);
-  assert.match(atlasEditor, /canvas\.width = Math\.round\(width \* pixelRatio\)/);
-  assert.match(atlasEditor, /canvas\.height = Math\.round\(height \* pixelRatio\)/);
-  assert.match(atlasEditor, /drawAtlasFrame\(context, image, currentFrame, width, height, previewZoom, flipX\)/);
+test("Import Atlas Phaser canvas scales responsively inside the actual stage without a fixed bitmap", () => {
+  assert.match(atlasEditor, /parent: phaserHostRef\.current/);
+  assert.match(atlasEditor, /width: previewModule\.STUDIO_ATLAS_PREVIEW_SIZE\.width/);
+  assert.match(atlasEditor, /height: previewModule\.STUDIO_ATLAS_PREVIEW_SIZE\.height/);
+  assert.match(atlasEditor, /scale: \{ mode: Phaser\.Scale\.FIT, autoCenter: Phaser\.Scale\.CENTER_BOTH \}/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%/);
   assert.doesNotMatch(atlasEditor, /canvas\.width = 1200;\s*canvas\.height = 675;/);
 });
 
-test("Import Atlas preview sizing is scoped to the import workflow, not the FX workspace", () => {
+test("Import Atlas Phaser stage sizing remains scoped to the import workflow", () => {
   assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
-  assert.match(atlasEditor, /fitScale = Math\.min\(\(canvasWidth \* 0\.88\) \/ logicalWidth, \(canvasHeight \* 0\.88\) \/ logicalHeight\)/);
-  assert.match(atlasEditor, /const logicalTop = \(canvasHeight - height\) \/ 2/);
+  assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
   assert.match(atlasImportPanel, /previewMode="import"/);
   assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import \.fx-atlas-phaser-host\{min-height:390px\}/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-stage\{height:clamp\(420px,70vh,760px\)/);
 });
 
@@ -356,10 +362,26 @@ test("Atlas preview and all extracted frames expose independent zoom sliders", (
 });
 
 
-test("Atlas playback publishes frame state only when the animation position changes", () => {
-  assert.match(atlasEditor, /if \(position !== framePositionRef\.current\)\s*\{\s*framePositionRef\.current = position;\s*setFramePosition\(position\);\s*\}/);
-  assert.match(atlasEditor, /const fps = Number\(selectedClip\?\.fps \?\? asset\.atlasFrameConfig\?\.fps\) \|\| 10/);
-  assert.doesNotMatch(atlasEditor, /setFramePosition\(position\);\s*request = requestAnimationFrame\(advance\);/);
+test("Atlas main preview is driven by Phaser Runtime while Canvas remains limited to thumbnails", () => {
+  assert.match(atlasEditor, /import\("phaser"\)/);
+  assert.match(atlasEditor, /createStudioAtlasPreviewScene\(Phaser/);
+  assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
+  assert.match(atlasEditor, /scene\.setPreview\(/);
+  assert.match(atlasEditor, /onFrame: \(name, index\)/);
+  assert.match(atlasEditor, /onComplete: \(\)/);
+  assert.doesNotMatch(atlasEditor, /requestAnimationFrame|cancelAnimationFrame/);
+  assert.match(atlasEditor, /function FrameCanvas/);
+  assert.match(atlasEditor, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, frame/);
+  assert.match(atlasPreviewScene, /createStudioAtlasAnimationDefinition/);
+  assert.match(atlasPreviewScene, /registerStudioTrimmedAtlasFrames\(texture, this\.atlasFrames\)/);
+  assert.match(atlasPreviewScene, /registerStudioAtlasPreviewFrames/);
+  assert.match(atlasPreviewScene, /this\.anims\.create\(definition\)/);
+  assert.match(atlasPreviewScene, /this\.sprite\.anims\.setProgress/);
+  assert.match(atlasPreviewScene, /this\.sprite\.anims\.timeScale/);
+  assert.match(atlasPreviewScene, /this\.cameras\.main\.setZoom/);
+  assert.match(atlasPreviewScene, /this\.sprite\.setFlipX/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host\{/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas/);
 });
 
 
