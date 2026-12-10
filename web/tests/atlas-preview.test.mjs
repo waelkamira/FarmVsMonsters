@@ -363,7 +363,7 @@ test("Atlas playback publishes frame state only when the animation position chan
 });
 
 
-test("Atlas editor renders independent animation cards with frame controls and responsive layout", () => {
+test("Atlas editor renders a searchable all-frame library with drag/drop, transfer controls, and undo/redo", () => {
   assert.match(atlasEditor, /className="fx-atlas-animation-cards"/);
   assert.match(atlasEditor, /className="fx-atlas-animation-card-frames"/);
   assert.match(atlasEditor, /onReorder=\{reorderAnimationFrame\}/);
@@ -371,9 +371,26 @@ test("Atlas editor renders independent animation cards with frame controls and r
   assert.match(atlasEditor, /onSettings=\{updateAnimationSettings\}/);
   assert.match(atlasEditor, /onDuration=\{updateAnimationFrameDuration\}/);
   assert.match(atlasEditor, /className="fx-atlas-frame-duration"/);
-  assert.match(atlasEditor, /className="fx-atlas-unused-frames"/);
-  assert.match(atlasCss, /\.fx-atlas-animation-cards\{/);
-  assert.match(atlasCss, /\.fx-atlas-animation-card-frames\{/);
+  assert.match(atlasEditor, /className="fx-atlas-frame-library"/);
+  assert.match(atlasEditor, /className="fx-atlas-library-grid"/);
+  assert.match(atlasEditor, /type="search"/);
+  assert.match(atlasEditor, /value={libraryZoom}/);
+  assert.match(atlasEditor, /draggable/);
+  assert.match(atlasEditor, /atlas-library-frame/);
+  assert.match(atlasEditor, /atlas-clip-frame/);
+  assert.match(atlasEditor, /onDropLibraryFrame=\{addLibraryFrameAt\}/);
+  assert.match(atlasEditor, /onCopy=\{copyAnimationFrame\}/);
+  assert.match(atlasEditor, /onMove=\{moveAnimationFrame\}/);
+  assert.match(atlasEditor, /onUndo=\{undoAnimationEdit\}/);
+  assert.match(atlasEditor, /onRedo=\{redoAnimationEdit\}/);
+  assert.match(atlasEditor, /recordStudioAtlasAnimationHistory/);
+  assert.match(atlasEditor, /undoStudioAtlasAnimationHistory/);
+  assert.match(atlasEditor, /redoStudioAtlasAnimationHistory/);
+  assert.doesNotMatch(atlasEditor, /fx-atlas-unused-frames|fx-atlas-all-frames-heading|framesZoom/);
+  assert.match(atlasCss, /\.fx-atlas-frame-library\{/);
+  assert.match(atlasCss, /\.fx-atlas-library-grid\{/);
+  assert.match(atlasCss, /\.fx-atlas-drop-hint\{/);
+  assert.match(atlasCss, /\.fx-atlas-history-controls\{/);
   assert.match(atlasCss, /@media\(max-width:760px\)/);
   assert.doesNotMatch(atlasEditor, /fx-atlas-clip-lanes|beginClipLaneScrub|beginBoundaryDrag/);
 });
