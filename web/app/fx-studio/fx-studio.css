@@ -183,3 +183,7 @@
 
 .fx-atlas-timeline-split-name{display:flex;align-items:center;gap:5px;color:#c5cfbb;font-size:10px}
 .fx-atlas-timeline-split-name input{width:118px;min-width:0;padding:6px;border:1px solid #52674d;border-radius:5px;background:#101a15;color:#fff;font:inherit}
+
+.fx-atlas-timeline-marker.fx-monster-event-fx{background:#a78bfa;border-color:#ddd0ff;color:#201238;cursor:ew-resize;touch-action:none;user-select:none}
+.fx-atlas-timeline-marker.fx-monster-event-projectile{background:#fb923c;border-color:#ffdbb8;color:#321b08;cursor:ew-resize;touch-action:none;user-select:none}
+.fx-atlas-timeline-marker.fx-monster-event-fx:focus-visible,.fx-atlas-timeline-marker.fx-monster-event-projectile:focus-visible{outline:2px solid #fff;outline-offset:2px}
