@@ -373,6 +373,7 @@ test("Atlas main preview is driven by Phaser Runtime while Canvas remains limite
   assert.match(atlasEditor, /function FrameCanvas/);
   assert.match(atlasEditor, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, frame/);
   assert.match(atlasPreviewScene, /createStudioAtlasAnimationDefinition/);
+  assert.match(atlasPreviewScene, /registerStudioTrimmedAtlasFrames\(texture, this\.atlasFrames\)/);
   assert.match(atlasPreviewScene, /registerStudioAtlasPreviewFrames/);
   assert.match(atlasPreviewScene, /this\.anims\.create\(definition\)/);
   assert.match(atlasPreviewScene, /this\.sprite\.anims\.setProgress/);
