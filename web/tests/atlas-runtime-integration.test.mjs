@@ -78,8 +78,8 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
 });
 
 test("Atlas import API validates reviewed animation drafts and uses them for cue timing", () => {
-  assert.match(atlasRoute, /atlasAnimationDraft/);
-  assert.match(atlasRoute, /atlasAnimations:draft/);
+  assert.match(api, /atlasAnimationDraft/);
+  assert.match(api, /atlasAnimations:draft/);
   assert.match(atlasRoute, /resolvedAtlasEdits\.atlasAnimations\?\.\[audioStates\[index\]\]/);
   assert.match(atlasImportClient, /candidate\.animationDraftEdited === true/);
 });
