@@ -207,7 +207,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
     cooldownMs:priorAutoStep?.cooldownMs??(state==="walk"?0:250),
     priority:priorAutoStep?.priority??(state==="death"?9:5),
     group:priorAutoStep?.group??("atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state),
-    durationMs:Object.hasOwn(priorAutoStep||{},"durationMs")?priorAutoStep.durationMs:(state==="walk"?null:700)
+    durationMs:Object.hasOwn(priorAutoStep||{},"durationMs")?priorAutoStep.durationMs:null
    });
    events[state]={...existingEvent,enabled:existingEvent.enabled!==false,steps};
   }
