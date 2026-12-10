@@ -195,6 +195,23 @@ test("folder pairing attaches audio files by movement state to the matching char
   assert.deepEqual(candidates[0].errors, []);
 });
 
+test("folder pairing recognizes monster runtime event folders and filename suffixes", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidate = groupAtlasFolderFiles([
+    withAudio("M004/atlas.png", "image/png"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/projectile-impact/impact.ogg", "audio/ogg"),
+    withAudio("M004/audio/status-electric-shock/electric.ogg", "audio/ogg"),
+    withAudio("M004/audio/M004_hurt-heavy.wav", "audio/wav")
+  ])[0];
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), [
+    "hurt-heavy", "projectile-impact", "status-electric-shock"
+  ]);
+  assert.deepEqual(candidate.errors, []);
+});
+
 test("folder pairing rejects unsupported or misplaced audio and excessive variations", () => {
   const withAudio = (relativePath, type = "audio/ogg", size = 32) => ({
     ...folderFile(relativePath), type, size
