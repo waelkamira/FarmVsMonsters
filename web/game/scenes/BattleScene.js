@@ -2015,6 +2015,7 @@ export default class BattleScene extends Scene {
       const hasSkeletalDeath = skeletalRig?.profile?.clips?.some((clip) => clip.id === "death");
       const hasPvzDeath = Boolean(pvzRig && plant.studioPlant.pvzRigProfile?.animations?.death);
       if (hasSkeletalDeath || hasPvzDeath) {
+        this.playAtlasCharacterAudio(plant.studioPlant, "death", plant);
         plant.alive = false;
         const finishDeath = () => {
           if (plant.view?.active) plant.view.destroy();
