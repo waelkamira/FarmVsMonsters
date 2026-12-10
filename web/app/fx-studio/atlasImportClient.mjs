@@ -139,13 +139,19 @@ export async function validateAtlasFiles(image, metadata, animations = null) {
 }
 
 function addGroupFile(groups, key, kind, file) {
-  const group = groups.get(key) || { key, images: [], metadata: [], animations: [], unsupportedImages: [] };
+  const group = groups.get(key) || { key, images: [], metadata: [], animations: [], unsupportedImages: [], audioFiles: [] };
   group[kind].push(file);
   groups.set(key, group);
 }
 
+const AUDIO_MIME_BY_EXTENSION = Object.freeze({
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
+});
+const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
+
 export function groupAtlasFolderFiles(files) {
   const groups = new Map();
+  const audioByFolder = new Map();
   for (const file of Array.from(files || [])) {
     const relative = String(file.webkitRelativePath || file.name).replace(/\\/g, "/");
     const parts = relative.split("/");
@@ -153,6 +159,20 @@ export function groupAtlasFolderFiles(files) {
     const directory = parts.length > 1 ? parts.slice(1).join("/") : "";
     const lower = filename.toLowerCase();
     const groupKey = (stem) => (directory ? directory + "/" : "") + stem;
+    const audioMatch = lower.match(/\.(mp3|wav|ogg|m4a)$/);
+    if (audioMatch) {
+      const audioIndex = parts.findIndex((part) => part.toLowerCase() === "audio");
+      if (audioIndex >= 0 && audioIndex === parts.length - 2) {
+        const state = parts[audioIndex + 1]?.toLowerCase();
+        if (AUDIO_STATES.has(state)) {
+          const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
+          const entries = audioByFolder.get(folder) || [];
+          entries.push({ state, file });
+          audioByFolder.set(folder, entries);
+        }
+      }
+      continue;
+    }
     const animationMatch = lower.match(/^(.*?)(?:\.animations|-animations)\.json$/);
     if (animationMatch) {
       addGroupFile(groups, groupKey(atlasPairStem(animationMatch[1])).toLowerCase(), "animations", file);
@@ -177,6 +197,24 @@ export function groupAtlasFolderFiles(files) {
     if (!image) errors.push("لم يتم العثور على صورة PNG أو WebP مطابقة.");
     if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
     const id = normalizeAtlasId(group.key);
+    const folder = group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
+    const audioFiles = audioByFolder.get(folder) || [];
+    if (audioFiles.length > 16) errors.push("الحد الأقصى 16 ملف صوتي للشخصية.");
+    const audioCounts = new Map();
+    for (const entry of audioFiles) {
+      audioCounts.set(entry.state, (audioCounts.get(entry.state) || 0) + 1);
+      const extension = entry.file.name.split(".").pop().toLowerCase();
+      const expectedMime = AUDIO_MIME_BY_EXTENSION[extension];
+      if (!expectedMime || (entry.file.type && entry.file.type !== expectedMime)) {
+        errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
+      }
+      if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) {
+        errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
+      }
+    }
+    for (const [state, count] of audioCounts) {
+      if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
+    }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
@@ -185,6 +223,7 @@ export function groupAtlasFolderFiles(files) {
       image,
       metadata,
       animations,
+      audioFiles,
       id,
       name: atlasFileStem(filename).replace(/[-_]+/g, " "),
       errors,
@@ -206,6 +245,11 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
   form.set("atlasImage", candidate.image);
   form.set("atlasMetadata", candidate.metadata);
   if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
+  if (candidate.audioFiles?.length) {
+    if (candidate.type !== "monster") throw new TypeError("الربط التلقائي لأصوات الحركة متاح حالياً للوحوش فقط.");
+    form.set("atlasAudioStates", JSON.stringify(candidate.audioFiles.map(({ state }) => state)));
+    for (const entry of candidate.audioFiles) form.append("atlasAudio", entry.file, entry.file.name);
+  }
   if (atlasEditResolution) form.set("atlasEditResolution", atlasEditResolution);
   const response = await fetch("/api/studio/assets", {
     method: "POST",
