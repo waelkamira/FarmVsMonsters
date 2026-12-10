@@ -115,7 +115,7 @@ function AudioWaveform({ src, label }) {
 }
 
 export default function AtlasMultitrackTimeline({
-  animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [],
+  animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [], assetType = "monster",
   onAudioFilesChange, onHitFrameChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
@@ -327,15 +327,16 @@ export default function AtlasMultitrackTimeline({
             </select>
           </label>
           <label>موضع الإطار
-            <select value={Math.max(0, Math.min((animations[audioFiles[selectedCueIndex].state]?.frames?.length || 1) - 1, Number(audioFiles[selectedCueIndex].frameIndex) || 0))}
+            <select disabled={assetType !== "monster"} value={Math.max(0, Math.min((animations[audioFiles[selectedCueIndex].state]?.frames?.length || 1) - 1, Number(audioFiles[selectedCueIndex].frameIndex) || 0))}
               onChange={(event) => {
                 const state = audioFiles[selectedCueIndex].state || selectedAnimation;
                 const frameIndex = Number(event.target.value);
                 const atMs = getAtlasAnimationFrameStartMs(animations[state], frameIndex);
                 onAudioFilesChange?.(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, frameIndex, atMs } : entry));
               }}>
-              {(animations[audioFiles[selectedCueIndex].state]?.frames || []).map((_, index) => <option key={index} value={index}>Frame {index + 1}</option>)}
+              {(assetType === "monster" ? (animations[audioFiles[selectedCueIndex].state]?.frames || []) : [null]).map((_, index) => <option key={index} value={index}>Frame {index + 1}</option>)}
             </select>
+            {assetType !== "monster" && <small>أصوات النباتات تعمل عند بداية الحركة فقط وفق Runtime الحالي.</small>}
           </label>
           <label>مستوى الصوت
             <input type="range" min="0" max="1" step="0.05" value={audioFiles[selectedCueIndex].volume ?? 1}
