@@ -90,7 +90,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const submittedAudioFiles=form.getAll("atlasAudio").filter(file=>file&&typeof file.arrayBuffer==="function");
  if(submittedAudioFiles.some(file=>file.size<1))return NextResponse.json({error:"Audio files cannot be empty."},{status:400});
  const audioFiles=submittedAudioFiles;
- let audioStates=[];
+ let audioStates=[],audioCues=[];
  if(audioFiles.length){
   if(audioFiles.length>16)return NextResponse.json({error:"A character bundle may contain at most 16 audio files."},{status:400});
   try{audioStates=JSON.parse(String(form.get("atlasAudioStates")||"[]"));}catch{return NextResponse.json({error:"Audio state mapping is invalid JSON."},{status:400});}
@@ -98,7 +98,6 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   if(!Array.isArray(audioStates)||audioStates.length!==audioFiles.length||audioStates.some(state=>!allowedStates.has(state))){
    return NextResponse.json({error:"Each audio file must map to a supported movement or monster event for this character type."},{status:400});
   }
-  let audioCues=[];
   try{
    const rawCues=String(form.get("atlasAudioCues")||"");
    audioCues=rawCues?JSON.parse(rawCues):audioStates.map(state=>({state,frameIndex:0,atMs:0,loop:state==="walk"}));
