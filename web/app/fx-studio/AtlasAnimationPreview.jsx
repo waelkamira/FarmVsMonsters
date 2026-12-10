@@ -680,13 +680,16 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     if (result.animations === animations) return;
     const availableNames = Object.keys(result.animations);
     const nextName = availableNames.includes(animationName) ? animationName : (availableNames[0] || "");
-    const nextRange = buildStudioAtlasAnimationRanges(result.animations)[nextName];
+    const nextLength = result.animations[nextName]?.frames?.length || 0;
+    const nextPosition = nextLength > 0 && nextName === animationName
+      ? Math.min(currentSequencePosition ?? 0, nextLength - 1) : 0;
     stopPlayback(true);
     setAnimations(result.animations);
     onAnimationsChange?.(result.animations);
     setAnimationHistory(result.history);
     setAnimationName(nextName);
-    setFramePosition(nextRange?.start ?? 0);
+    setSequencePosition(nextPosition);
+    sequencePositionRef.current = nextPosition;
     setPlaying(false);
   }
 
@@ -701,16 +704,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function selectAnimation(name, sequencePosition = 0) {
     stopPlayback(true);
     setAnimationName(name);
-    const range = ranges[name];
-    setFramePosition(range?.end >= range?.start
-      ? range.start + Math.max(0, Math.min(sequencePosition, range.end - range.start))
-      : 0);
+    const length = animations[name]?.frames?.length || 0;
+    const nextPosition = length > 0 ? Math.max(0, Math.min(sequencePosition, length - 1)) : 0;
+    setSequencePosition(nextPosition);
+    sequencePositionRef.current = nextPosition;
     setSeekToken((value) => value + 1);
   }
 
   function seekToPosition(position) {
     stopPlayback(true);
-    setFramePosition(position);
+    const nextPosition = selectedLength > 0 ? Math.max(0, Math.min(position, selectedLength - 1)) : 0;
+    setSequencePosition(nextPosition);
+    sequencePositionRef.current = nextPosition;
     setSeekToken((value) => value + 1);
   }
 
@@ -731,7 +736,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       });
       commitAnimations(next);
       setAnimationName(key);
-      setFramePosition(timeline.length);
+      setSequencePosition(0);
+      sequencePositionRef.current = 0;
       setPlaying(false);
       setMessage("");
     } catch (error) {
@@ -753,12 +759,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function deleteAnimation(name) {
     const next = deleteStudioAtlasAnimation(animations, name);
     const nextName = animationName === name ? (Object.keys(next)[0] || "") : animationName;
-    const nextRanges = buildStudioAtlasAnimationRanges(next);
-    const nextRange = nextRanges[nextName];
-    const nextLength = nextRange?.end >= nextRange?.start ? nextRange.end - nextRange.start + 1 : 0;
+    const nextLength = next[nextName]?.frames?.length || 0;
+    const nextPosition = nextLength > 0 && nextName === animationName
+      ? Math.min(currentSequencePosition ?? 0, nextLength - 1) : 0;
     commitAnimations(next);
     setAnimationName(nextName);
-    setFramePosition(nextLength ? nextRange.start + Math.min(currentSequencePosition ?? 0, nextLength - 1) : 0);
+    setSequencePosition(nextPosition);
+    sequencePositionRef.current = nextPosition;
     setPlaying(false);
     setMessage("");
   }
@@ -775,10 +782,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       : clip.frames.length;
     try {
       const next = insertStudioAtlasAnimationFrame(animations, targetName, frameReference(frame, frames), sequencePosition);
-      const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
       commitAnimations(next);
       setAnimationName(targetName);
-      setFramePosition(nextRange && nextRange.end >= nextRange.start ? nextRange.start + sequencePosition : timeline.length);
+      setSequencePosition(sequencePosition);
+      sequencePositionRef.current = sequencePosition;
       setPlaying(false);
       setMessage("");
     } catch (error) {
@@ -803,10 +810,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       : targetClip.frames.length;
     try {
       const next = copyStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, insertionIndex);
-      const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
       commitAnimations(next);
       setAnimationName(targetName);
-      setFramePosition(nextRange?.start >= 0 ? nextRange.start + insertionIndex : 0);
+      setSequencePosition(insertionIndex);
+      sequencePositionRef.current = insertionIndex;
       setPlaying(false);
       setMessage("");
     } catch (error) {
@@ -820,10 +827,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const insertionIndex = targetClip.frames.length;
     try {
       const next = moveStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, insertionIndex);
-      const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
       commitAnimations(next);
       setAnimationName(targetName);
-      setFramePosition(nextRange?.start >= 0 ? nextRange.start + insertionIndex : 0);
+      setSequencePosition(insertionIndex);
+      sequencePositionRef.current = insertionIndex;
       setPlaying(false);
       setMessage("");
     } catch (error) {
@@ -834,14 +841,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function removeAnimationFrame(name, index) {
     try {
       const next = removeStudioAtlasAnimationFrame(animations, name, index);
-      const nextRanges = buildStudioAtlasAnimationRanges(next);
       const nextClip = next[name];
       commitAnimations(next);
       if (name === animationName) {
-        const range = nextRanges[name];
-        setFramePosition(nextClip.frames.length && range?.end >= range?.start
-          ? range.start + Math.min(index, nextClip.frames.length - 1)
-          : 0);
+        const nextPosition = nextClip.frames.length ? Math.min(index, nextClip.frames.length - 1) : 0;
+        setSequencePosition(nextPosition);
+        sequencePositionRef.current = nextPosition;
       }
       setPlaying(false);
       setMessage("");
@@ -854,8 +859,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     try {
       const next = reorderStudioAtlasAnimationFrame(animations, name, fromIndex, toIndex);
       commitAnimations(next);
-      const range = ranges[name];
-      if (name === animationName && range?.end >= range?.start) setFramePosition(range.start + toIndex);
+      if (name === animationName) {
+        setSequencePosition(toIndex);
+        sequencePositionRef.current = toIndex;
+      }
       setPlaying(false);
       setMessage("");
     } catch (error) {
