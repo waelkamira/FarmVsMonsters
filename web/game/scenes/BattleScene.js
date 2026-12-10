@@ -2043,6 +2043,7 @@ export default class BattleScene extends Scene {
   }
 
   updateAtlasMonsterMovementEvent(monster, moving) {
+    if (!monster?.studioMonster?.atlasFormat && !(Array.isArray(monster?.studioMonster?.atlasFrames) && monster.studioMonster.atlasFrames.length)) return false;
     const behavior = monster?.studioMonster?.monsterProductionProfile?.behavior || monster?.studioMonster?.monsterBehavior;
     if (!behavior?.events?.walk) return false;
     const previous = monster.lastAtlasMovementEventState || "idle";
