@@ -126,6 +126,9 @@ test("Atlas editor selects and seeks within the selected clip-local frame sequen
   assert.match(atlasEditor, /frameIndex: currentSequencePosition \?\? 0/);
   assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|timeline|ranges/);
   assert.doesNotMatch(atlasPreview, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|removeStudioAtlasAnimationRange|getStudioAtlasTimelineCoverage|setStudioAtlasAnimationBoundary|splitStudioAtlasAnimationRange|snapStudioAtlasTimelinePosition/);
+  assert.doesNotMatch(atlasCss, /fx-atlas-timeline|fx-atlas-range|fx-atlas-clip-lane|fx-atlas-split-name|fx-atlas-playhead|fx-atlas-coverage-status/);
+  assert.match(atlasCss, /\.fx-atlas-animation-cards\{/);
+  assert.match(atlasCss, /\.fx-atlas-animation-card\{/);
 });
 
 test("Atlas editor exposes independent animation cards, direct clip editing, and visual-only zoom", () => {
