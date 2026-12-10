@@ -569,7 +569,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
       setAnimations(next);
       setAnimationName(targetName);
-      setFramePosition(nextRange?.start + sequencePosition ?? globalPosition);
+      setFramePosition(nextRange && nextRange.end >= nextRange.start ? nextRange.start + sequencePosition : globalPosition);
       setPlaying(false);
       setMessage("");
     } catch (error) {
