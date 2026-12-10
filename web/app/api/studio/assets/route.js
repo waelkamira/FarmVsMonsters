@@ -168,6 +168,13 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  let resolvedAtlasEdits;
  try{resolvedAtlasEdits=resolveAtlasReimportEdits(existing,parsed,atlasEditResolution);}
  catch(error){return NextResponse.json({error:error.message||"تعذر دمج تعديلات Atlas.",code:error.code||"INVALID_ATLAS_EDIT_RESOLUTION"},{status:error.code==="ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED"?409:400});}
+ if(rawAnimationDraft&&atlasEditResolution!=="keep"){
+  const priorEdits=resolvedAtlasEdits.atlasUserEdits||{};
+  resolvedAtlasEdits.atlasUserEdits={
+   ...priorEdits,
+   atlasAnimations:{...(priorEdits.atlasAnimations||{}),userEdited:true,updatedAt:new Date().toISOString()}
+  };
+ }
 
  for(let index=0;index<audioCues.length;index+=1){
   const cue=audioCues[index],clip=resolvedAtlasEdits.atlasAnimations?.[audioStates[index]];
