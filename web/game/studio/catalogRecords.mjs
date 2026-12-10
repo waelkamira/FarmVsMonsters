@@ -93,7 +93,12 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     singleImageProfile: asset.singleImageProfile ? createSingleImageMonsterProfile(asset.singleImageProfile) : null,
     monsterStatusEffects: asset.monsterStatusEffects || null
   };
+  const behavior = asset.monsterProductionProfile?.behavior || asset.monsterBehavior;
   return asset.type === "monster"
-    ? { ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat, projectile: unifiedProjectileFor(asset) }
+    ? {
+      ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat,
+      projectile: unifiedProjectileFor(asset),
+      ...(behavior ? { monsterProductionProfile: { version: asset.monsterProductionProfile?.version || 3, behavior } } : {})
+    }
     : { ...common, ...animation, combat: asset.combat, projectile: unifiedProjectileFor(asset) };
 }
