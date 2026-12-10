@@ -238,3 +238,18 @@
 /* Import Atlas: explicit per-character visual/audio review gate before upload. */
 .fx-atlas-review-check{display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px 12px;border:1px solid var(--fx-border,rgba(255,255,255,.18));border-radius:10px;background:rgba(35,120,75,.12);font-weight:600;line-height:1.5}
 .fx-atlas-review-check input{flex:0 0 auto;margin-top:3px;width:18px;height:18px}
+
+/* Atlas timeline: one visible, independently editable lane per animation clip. */
+.fx-atlas-clip-lanes{display:grid;gap:8px;width:max-content;max-width:none;overflow:visible;padding:5px 2px 8px}
+.fx-atlas-clip-lane{display:grid;grid-template-rows:26px 34px;gap:3px;width:max-content}
+.fx-atlas-clip-lane-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px}
+.fx-atlas-clip-lane-name{display:flex;align-items:center;gap:7px;min-height:24px;padding:3px 7px;border:1px solid color-mix(in srgb,var(--track-color) 70%,transparent);border-radius:6px;background:color-mix(in srgb,var(--track-color) 12%,transparent);color:inherit;text-align:start}
+.fx-atlas-clip-lane-name i{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--track-color)}
+.fx-atlas-clip-lane.is-selected .fx-atlas-clip-lane-name{outline:2px solid var(--track-color);font-weight:800}
+.fx-atlas-clip-lane-track{position:relative;height:34px;min-width:72px;border:1px solid #ffffff28;border-radius:5px;background:repeating-linear-gradient(90deg,#ffffff06 0,#ffffff06 71px,#ffffff20 71px,#ffffff20 72px);touch-action:pan-y;user-select:none}
+.fx-atlas-clip-lane-range{position:absolute;top:5px;bottom:5px;border:1px solid color-mix(in srgb,var(--track-color) 85%,white);border-radius:4px;background:color-mix(in srgb,var(--track-color) 48%,transparent);pointer-events:none}
+.fx-atlas-clip-lane-track .fx-atlas-range-handle{top:2px!important;bottom:auto!important;width:16px;height:28px;border-width:1px;border-radius:4px}
+.fx-atlas-clip-lane-range-label{font-size:11px;opacity:.78;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:700px){.fx-atlas-clip-lane-name{font-size:11px}}
+
+.fx-atlas-coverage-status{margin:0;padding:7px 9px;border-inline-start:3px solid #7db8ff;border-radius:4px;background:#7db8ff10;font-size:12px;line-height:1.6}

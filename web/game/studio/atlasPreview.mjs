@@ -59,6 +59,24 @@ export function buildStudioAtlasAnimationRanges(atlasAnimations) {
   return ranges;
 }
 
+export function getStudioAtlasTimelineCoverage(ranges, timelineLength) {
+  if (!Number.isInteger(timelineLength) || timelineLength < 0) {
+    throw new RangeError("Atlas timeline length must be a non-negative integer.");
+  }
+  const coverage = Array(timelineLength).fill(0);
+  for (const range of Object.values(ranges || {})) {
+    if (!Number.isInteger(range?.start) || !Number.isInteger(range?.end) || range.end < range.start) continue;
+    const start = Math.max(0, range.start);
+    const end = Math.min(timelineLength - 1, range.end);
+    for (let position = start; position <= end; position += 1) coverage[position] += 1;
+  }
+  return {
+    overlapPositions: coverage.flatMap((count, position) => count > 1 ? [position] : []),
+    unassignedPositions: coverage.flatMap((count, position) => count === 0 ? [position] : []),
+    assignedPositions: coverage.flatMap((count, position) => count > 0 ? [position] : [])
+  };
+}
+
 export function normalizeStudioAtlasPreviewScale(value) {
   const scale = Number(value);
   if (!Number.isFinite(scale)) throw new RangeError("Atlas preview scale must be finite.");
@@ -117,6 +135,50 @@ export function splitStudioAtlasAnimationRange(ranges, animations, animationName
       [name]: { start: position, end: range.end }
     }
   };
+}
+
+export function removeStudioAtlasAnimationRange(ranges, timeline, animationName) {
+  const sourceTimeline = Array.isArray(timeline) ? timeline : [];
+  const sourceRanges = ranges && typeof ranges === "object" ? ranges : {};
+  const target = sourceRanges[animationName];
+  if (!target || !Number.isInteger(target.start) || !Number.isInteger(target.end) || target.end < target.start) {
+    const nextRanges = { ...sourceRanges };
+    delete nextRanges[animationName];
+    return { ranges: nextRanges, timeline: sourceTimeline.slice(), removedPositions: [] };
+  }
+
+  const remainingRanges = Object.entries(sourceRanges)
+    .filter(([name]) => name !== animationName)
+    .map(([, range]) => range);
+  const removedPositions = [];
+  for (let position = Math.max(0, target.start); position <= Math.min(sourceTimeline.length - 1, target.end); position += 1) {
+    const stillReferenced = remainingRanges.some((range) =>
+      Number.isInteger(range?.start) && Number.isInteger(range?.end) &&
+      range.start <= position && position <= range.end
+    );
+    if (!stillReferenced) removedPositions.push(position);
+  }
+
+  const removed = new Set(removedPositions);
+  const nextTimeline = sourceTimeline
+    .filter((_, position) => !removed.has(position))
+    .map((row, position) => ({ ...row, position }));
+  const countRemovedBefore = (position) => removedPositions.filter((removedPosition) => removedPosition < position).length;
+  const countRemovedThrough = (position) => removedPositions.filter((removedPosition) => removedPosition <= position).length;
+  const nextRanges = {};
+  for (const [name, range] of Object.entries(sourceRanges)) {
+    if (name === animationName) continue;
+    if (!Number.isInteger(range?.start) || !Number.isInteger(range?.end)) {
+      nextRanges[name] = { ...range };
+      continue;
+    }
+    nextRanges[name] = {
+      ...range,
+      start: range.start - countRemovedBefore(range.start),
+      end: range.end - countRemovedThrough(range.end)
+    };
+  }
+  return { ranges: nextRanges, timeline: nextTimeline, removedPositions };
 }
 
 export function getStudioAtlasPositionTimeMs(animation, position, fps = 10) {

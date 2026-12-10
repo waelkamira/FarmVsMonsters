@@ -6,6 +6,7 @@ import {
   buildStudioAtlasAnimationTimeline,
   drawStudioAtlasPreviewFrame,
   getStudioAtlasAnimationWarnings,
+  getStudioAtlasTimelineCoverage,
   getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewAnimation,
   getStudioAtlasPreviewFrame,
@@ -13,6 +14,7 @@ import {
   moveStudioAtlasTimelinePosition,
   normalizeStudioAtlasPreviewScale,
   rebuildStudioAtlasAnimations,
+  removeStudioAtlasAnimationRange,
   setStudioAtlasAnimationBoundary,
   snapStudioAtlasTimelinePosition,
   splitStudioAtlasAnimationRange
@@ -177,7 +179,7 @@ test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyb
   assert.match(atlasEditor, /fx-atlas-single-timeline/);
   assert.match(atlasEditor, /onPointerDown=\{beginTimelineScrub\}/);
   assert.match(atlasEditor, /onPointerDown=\{\(event\) => beginBoundaryDrag/);
-  assert.match(atlasEditor, /قطع عند الإطار المحدد/);
+  assert.match(atlasEditor, /تقسيم الحركة من الإطار المحدد/);
   assert.doesNotMatch(atlasEditor, /ابدأ هنا|انتهِ هنا/);
   assert.match(atlasEditor, /hitFrame هنا/);
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
@@ -189,13 +191,13 @@ test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyb
   assert.doesNotMatch(atlasEditor, /set-authoring-profile/);
 });
 
-test("atlas timeline is placed immediately before the clip settings and derives colored ranges from clip boundaries", () => {
+test("atlas timeline is placed before clip settings and renders one independently editable lane per animation", () => {
   const timelineIndex = atlasEditor.indexOf('className="fx-atlas-timeline-editor"');
   const animationIndex = atlasEditor.indexOf('className="fx-atlas-animation-editor"');
   assert.ok(timelineIndex > 0 && animationIndex > timelineIndex);
   assert.match(atlasEditor, /names\.map\(\(name, index\) =>/);
-  assert.match(atlasEditor, /Object\.entries\(ranges\)\.find/);
-  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position, owner\)\}/);
+  assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
+  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position\)\}/);
   assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
 });
 
@@ -355,4 +357,60 @@ test("Atlas playback publishes frame state only when the animation position chan
   assert.match(atlasEditor, /if \(position !== framePositionRef\.current\)\s*\{\s*framePositionRef\.current = position;\s*setFramePosition\(position\);\s*\}/);
   assert.match(atlasEditor, /const fps = Number\(selectedClip\?\.fps \?\? asset\.atlasFrameConfig\?\.fps\) \|\| 10/);
   assert.doesNotMatch(atlasEditor, /setFramePosition\(position\);\s*request = requestAnimationFrame\(advance\);/);
+});
+
+
+test("Atlas import timeline renders a separate editable lane for every animation and keeps the ruler for scrubbing", () => {
+  assert.match(atlasEditor, /className="fx-atlas-clip-lanes"/);
+  assert.match(atlasEditor, /removeStudioAtlasAnimationRange\(ranges, timeline, deletedName\)/);
+  assert.doesNotMatch(atlasEditor, /choosePosition\(position, owner\)/);
+  assert.match(atlasEditor, /names\.map\(\(name, index\) => \{/);
+  assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
+  assert.match(atlasEditor, /beginClipLaneScrub\(event, name\)/);
+  assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "start"\)/);
+  assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "end"\)/);
+  assert.match(atlasEditor, /fx-atlas-clip-lane-range-label/);
+  assert.match(atlasEditor, /getStudioAtlasTimelineCoverage\(ranges, timeline\.length\)/);
+  assert.match(atlasEditor, /fx-atlas-coverage-status/);
+  assert.match(atlasCss, /\.fx-atlas-clip-lanes\{display:grid;gap:8px;width:max-content;max-width:none;overflow:visible/);
+  assert.match(atlasEditor, /const candidates = Object\.entries\(ranges\)/);
+  assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
+});
+
+
+test("deleting an Atlas clip removes only unshared timeline positions and rebases remaining ranges", () => {
+  const timeline = Array.from({ length: 6 }, (_, position) => ({ position, reference: { frame: String(position) } }));
+  const separated = removeStudioAtlasAnimationRange({
+    walk: { start: 0, end: 2 },
+    attack: { start: 3, end: 5 }
+  }, timeline, "walk");
+  assert.deepEqual(separated.removedPositions, [0, 1, 2]);
+  assert.deepEqual(separated.timeline.map((row) => row.reference.frame), ["3", "4", "5"]);
+  assert.deepEqual(separated.ranges, { attack: { start: 0, end: 2 } });
+
+  const overlapping = removeStudioAtlasAnimationRange({
+    walk: { start: 0, end: 3 },
+    attack: { start: 2, end: 5 }
+  }, timeline, "walk");
+  assert.deepEqual(overlapping.removedPositions, [0, 1]);
+  assert.deepEqual(overlapping.timeline.map((row) => row.reference.frame), ["2", "3", "4", "5"]);
+  assert.deepEqual(overlapping.ranges, { attack: { start: 0, end: 3 } });
+});
+
+
+test("Atlas timeline coverage reports overlaps and unassigned positions without hiding them", () => {
+  assert.deepEqual(getStudioAtlasTimelineCoverage({
+    walk: { start: 0, end: 3 },
+    attack: { start: 2, end: 4 }
+  }, 6), {
+    overlapPositions: [2, 3],
+    unassignedPositions: [5],
+    assignedPositions: [0, 1, 2, 3, 4]
+  });
+  assert.deepEqual(getStudioAtlasTimelineCoverage({}, 3), {
+    overlapPositions: [],
+    unassignedPositions: [0, 1, 2],
+    assignedPositions: []
+  });
+  assert.throws(() => getStudioAtlasTimelineCoverage({}, -1), /non-negative integer/);
 });
