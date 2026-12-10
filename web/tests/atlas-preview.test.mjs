@@ -346,9 +346,9 @@ test("Import Atlas preview sizing is scoped to the import workflow, not the FX w
 test("Atlas preview and all extracted frames expose independent zoom sliders", () => {
   assert.match(atlasEditor, /زووم شاشة المعاينة/);
   assert.match(atlasEditor, /setPreviewScale\(Number\(event\.target\.value\) \/ 100\)/);
-  assert.match(atlasEditor, /زووم جميع الإطارات/);
-  assert.match(atlasEditor, /setFramesZoom\(Number\(event\.target\.value\) \/ 100\)/);
-  assert.match(atlasEditor, /zoom=\{framesZoom\}/);
+  assert.match(atlasEditor, /زووم المكتبة/);
+  assert.match(atlasEditor, /setLibraryZoom\(Number\(event\.target\.value\) \/ 100\)/);
+  assert.match(atlasEditor, /zoom=\{libraryZoom\}/);
   assert.match(atlasEditor, /110 \* zoom/);
   assert.match(atlasEditor, /92 \* zoom/);
   assert.match(atlasCss, /--atlas-frame-zoom/);
