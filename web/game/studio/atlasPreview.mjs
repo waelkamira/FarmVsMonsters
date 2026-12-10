@@ -148,7 +148,6 @@ export function getStudioAtlasPreviewAnimation(asset, requestedState) {
   if (!name) return null;
 
   const animation = animations[name];
-  const frames = (asset.atlasFrames || []).map((frame, index) => ({ frame, index }));
   const sequence = animation.frames.map((reference, position) => {
     const frame = resolveAnimationFrame(reference, asset.atlasFrames || []);
     if (!frame) return null;
