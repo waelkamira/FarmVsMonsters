@@ -455,8 +455,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }), [audioAsset, animationName, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken, selectedAudioCues]);
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
@@ -576,12 +576,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
           if (cancelled) return;
           const latest = latestPreviewRef.current;
           if (!latest || latest.animationName !== name) return;
-          const range = buildStudioAtlasAnimationRanges(latest.animations)[name];
-          if (!range || range.end < range.start) return;
-          const nextPosition = range.start + Math.max(0, Math.min(index, range.end - range.start));
-          if (framePositionRef.current !== nextPosition) {
-            framePositionRef.current = nextPosition;
-            setFramePosition(nextPosition);
+          const clipLength = latest.animations?.[name]?.frames?.length || 0;
+          if (clipLength < 1) return;
+          const nextPosition = Math.max(0, Math.min(index, clipLength - 1));
+          if (sequencePositionRef.current !== nextPosition) {
+            sequencePositionRef.current = nextPosition;
+            setSequencePosition(nextPosition);
           }
           audioCuePlayerRef.current?.onFrame(name, index, latest.audioCues || [], latest.speed);
         },
@@ -614,11 +614,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         phaserSceneRef.current = game.scene.getScene("StudioAtlasPreviewScene");
         const latest = latestPreviewRef.current;
         if (phaserSceneRef.current && latest) {
-          const selectedRange = buildStudioAtlasAnimationRanges(latest.animations)[latest.animationName];
           phaserSceneRef.current.setPreview({
             ...latest,
-            frameIndex: selectedRange && selectedRange.end >= selectedRange.start
-              ? latest.framePosition - selectedRange.start : 0
+            frameIndex: latest.sequencePosition
           });
         }
       });
@@ -659,12 +657,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       if (selectedLength < 1) return;
       event.preventDefault();
       setPlaying(false);
-      seekToPosition(moveStudioAtlasTimelinePosition(
-        framePosition,
-        event.key === "ArrowLeft" ? -1 : 1,
-        selectedRange.start,
-        selectedRange.end
-      ));
+      seekToPosition(sequencePosition + (event.key === "ArrowLeft" ? -1 : 1));
       return;
     }
     if (event.key === " " || event.code === "Space") {
