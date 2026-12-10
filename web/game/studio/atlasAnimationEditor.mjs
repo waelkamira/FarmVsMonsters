@@ -213,7 +213,7 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
     if (!Number.isFinite(Number(clip.fps)) || Number(clip.fps) <= 0 || Number(clip.fps) > 60) {
       errors.push({ code: "invalid-fps", animationName: name });
     }
-    if (typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
+    if (Object.hasOwn(clip, "loop") && typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
   }
   return { valid: errors.length === 0, errors };
 }
