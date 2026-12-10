@@ -76,6 +76,12 @@ test("editor validation rejects empty/missing references but permits duplicate a
   assert.deepEqual(invalid.errors.map((error) => error.code), ["empty-animation", "missing-frame"]);
 });
 
+test("editor accepts the positive FPS range supported by Custom Trimmed Atlas data", () => {
+  const slow = createStudioAtlasAnimation({}, "slow", { frames: [{ frame: "idle-0" }], fps: 0.5, loop: false });
+  assert.equal(slow.slow.fps, 0.5);
+  assert.equal(validateStudioAtlasAnimationEditor([{ name: "idle-0" }], slow).valid, true);
+});
+
 test("animation settings update without discarding opaque clip metadata", () => {
   const updated = updateStudioAtlasAnimationSettings(source, "idle", { fps: 14, loop: false });
   assert.equal(updated.idle.fps, 14);
