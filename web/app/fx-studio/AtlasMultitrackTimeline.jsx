@@ -116,7 +116,8 @@ function AudioWaveform({ src, label }) {
 
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [], assetType = "monster",
-  onAudioFilesChange, onHitFrameChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
+  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, onEventStepTimeChange,
+  selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
   onDuplicateRange, onRemoveRange, onDuplicateFrame, onDurationChange, onUndo, onRedo
@@ -130,6 +131,7 @@ export default function AtlasMultitrackTimeline({
   const resizeDraftRef = useRef(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const [splitName, setSplitName] = useState("");
+  const [eventDrag, setEventDrag] = useState(null);
   const audioHistoryRef = useRef({ past: [], future: [] });
   const [, refreshAudioHistory] = useState(0);
   const commitAudioFiles = (nextFiles) => {
@@ -319,6 +321,36 @@ export default function AtlasMultitrackTimeline({
                     if (nextFrame !== Number(hitFrame)) onHitFrameChange?.(nextFrame);
                   }}
                   onClick={() => onSelectAnimation?.(lane.name)}>HIT</button>}
+              {(monsterBehavior?.events?.[lane.name]?.steps || []).map((step, stepIndex) => {
+                if (step.kind !== "fx" && step.kind !== "projectile") return null;
+                const atMs = eventDrag?.eventId === lane.name && eventDrag.stepIndex === stepIndex
+                  ? eventDrag.atMs : Math.max(0, Number(step.atMs) || 0);
+                return <button type="button" key={step.id || lane.name + ":event:" + stepIndex}
+                  className={"fx-atlas-timeline-marker " + (step.kind === "fx" ? "fx-monster-event-fx" : "fx-monster-event-projectile")}
+                  style={{ left: atMs / 1000 * pixelsPerSecond }}
+                  title={(step.kind === "fx" ? "Effect" : "Projectile") + " · " + (step.effectId || step.channel || step.attackId || "") + " · " + Math.round(atMs) + "ms"}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    setEventDrag({ eventId: lane.name, stepIndex, startX: event.clientX, startAtMs: atMs, atMs });
+                  }}
+                  onPointerMove={(event) => {
+                    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                    setEventDrag((current) => current?.eventId === lane.name && current.stepIndex === stepIndex
+                      ? { ...current, atMs: Math.max(0, Math.min(10000, Math.round(current.startAtMs + (event.clientX - current.startX) / pixelsPerSecond * 1000))) }
+                      : current);
+                  }}
+                  onPointerUp={(event) => {
+                    event.stopPropagation();
+                    if (eventDrag?.eventId === lane.name && eventDrag.stepIndex === stepIndex) {
+                      onEventStepTimeChange?.(lane.name, stepIndex, eventDrag.atMs);
+                    }
+                    setEventDrag(null);
+                  }}
+                  onPointerCancel={() => setEventDrag(null)}
+                  onClick={() => onSelectAnimation?.(lane.name)}>{step.kind === "fx" ? "FX" : "PRJ"}</button>;
+              })}
               {activePlayhead != null && <span className="fx-atlas-timeline-playhead" style={{ left: activePlayhead / 1000 * pixelsPerSecond }} aria-label="موضع التشغيل الحالي"/>}
             </div>
           </div>;
