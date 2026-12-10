@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getAtlasAnimationFrameStartMs } from "../../game/studio/atlasAudioCues.mjs";
 
 const TRACK_COLORS = ["#6e9b65", "#5d9bb5", "#c58d50", "#a77db8", "#bd7770", "#8eaa78", "#b2a05e"];
@@ -63,6 +63,57 @@ function FrameThumbnail({ image, frame, label }) {
   </span>;
 }
 
+function AudioWaveform({ src, label }) {
+  const canvasRef = useRef(null);
+  const [status, setStatus] = useState("loading");
+  useEffect(() => {
+    let cancelled = false;
+    let context = null;
+    async function renderWaveform() {
+      if (!src || !canvasRef.current) { setStatus("unavailable"); return; }
+      try {
+        const response = await fetch(src);
+        if (!response.ok) throw new Error("Audio waveform source unavailable");
+        const bytes = await response.arrayBuffer();
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error("Web Audio unavailable");
+        context = new AudioContextClass();
+        const decoded = await context.decodeAudioData(bytes.slice(0));
+        if (cancelled || !canvasRef.current) return;
+        const canvas = canvasRef.current;
+        const width = 240;
+        const height = 24;
+        canvas.width = width;
+        canvas.height = height;
+        const drawing = canvas.getContext("2d");
+        if (!drawing) return;
+        const samples = decoded.getChannelData(0);
+        const step = Math.max(1, Math.floor(samples.length / width));
+        drawing.clearRect(0, 0, width, height);
+        drawing.fillStyle = "#b8e4ef";
+        for (let x = 0; x < width; x += 1) {
+          let peak = 0;
+          const start = x * step;
+          for (let i = start; i < Math.min(samples.length, start + step); i += 1) peak = Math.max(peak, Math.abs(samples[i]));
+          const bar = Math.max(1, peak * (height - 2));
+          drawing.fillRect(x, (height - bar) / 2, 1, bar);
+        }
+        setStatus("ready");
+      } catch {
+        if (!cancelled) setStatus("unavailable");
+      } finally {
+        if (context && context.state !== "closed") void context.close().catch(() => {});
+      }
+    }
+    void renderWaveform();
+    return () => { cancelled = true; };
+  }, [src]);
+  return <span className="fx-atlas-audio-waveform" aria-label={status === "ready" ? "موجة الصوت: " + label : "موجة الصوت غير متاحة"}>
+    <canvas ref={canvasRef} aria-hidden="true"/>
+    {status === "unavailable" && <small>Waveform unavailable</small>}
+  </span>;
+}
+
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null,
   selectedAnimation, selectedPosition = 0, hitFrame = null,
@@ -75,6 +126,8 @@ export default function AtlasMultitrackTimeline({
   const [rangeMode, setRangeMode] = useState(false);
   const [rangeSelection, setRangeSelection] = useState(null);
   const [rangeAnchor, setRangeAnchor] = useState(null);
+  const [resizeDraft, setResizeDraft] = useState(null);
+  const resizeDraftRef = useRef(null);
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
     const frames = Array.isArray(clip?.frames) ? clip.frames : [];
     const cues = Array.isArray(audioByAnimation[name]) ? audioByAnimation[name] : [];
@@ -132,7 +185,9 @@ export default function AtlasMultitrackTimeline({
               <div className="fx-atlas-timeline-grid">{ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}</div>
               {lane.frames.map((reference, index) => {
                 const start = elapsed;
-                const duration = durationAt(lane.clip, reference, index);
+                const baseDuration = durationAt(lane.clip, reference, index);
+                const duration = resizeDraft?.animationName === lane.name && resizeDraft.index === index
+                  ? resizeDraft.durationMs : baseDuration;
                 elapsed += duration;
                 const frame = resolveFrame(reference, atlasFrames);
                 const frameName = String(frame?.name ?? (reference && typeof reference === "object" ? reference.frame ?? reference.name ?? reference.index : reference) ?? "?");
@@ -170,6 +225,34 @@ export default function AtlasMultitrackTimeline({
                   }}>
                   <FrameThumbnail image={image} frame={frame} label={frameName}/>
                   <span className="fx-atlas-timeline-frame-meta"><b>{index + 1}</b><small>{Math.round(duration)}ms</small></span>
+                  <span className="fx-atlas-timeline-trim-handle" role="slider" aria-label={"تغيير مدة الإطار " + (index + 1)}
+                    aria-valuemin={16} aria-valuemax={2000} aria-valuenow={Math.round(duration)} tabIndex={0}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      const initial = { animationName: lane.name, index, startX: event.clientX, startDuration: baseDuration, durationMs: baseDuration };
+                      resizeDraftRef.current = initial;
+                      setResizeDraft(initial);
+                    }}
+                    onPointerMove={(event) => {
+                      const current = resizeDraftRef.current;
+                      if (!current || current.animationName !== lane.name || current.index !== index) return;
+                      const nextDuration = Math.max(16, Math.min(2000, Math.round(current.startDuration + (event.clientX - current.startX) / pixelsPerSecond * 1000)));
+                      const next = { ...current, durationMs: nextDuration };
+                      resizeDraftRef.current = next;
+                      setResizeDraft(next);
+                    }}
+                    onPointerUp={(event) => {
+                      const current = resizeDraftRef.current;
+                      if (!current || current.animationName !== lane.name || current.index !== index) return;
+                      event.stopPropagation();
+                      onDurationChange?.(lane.name, index, current.durationMs);
+                      resizeDraftRef.current = null;
+                      setResizeDraft(null);
+                    }}
+                    onPointerCancel={() => { resizeDraftRef.current = null; setResizeDraft(null); }}
+                  />
                 </button>;
               })}
               {lane.name === "attack" && hitFrame != null && hitFrame !== "" && Number.isInteger(Number(hitFrame)) && Number(hitFrame) >= 0 && Number(hitFrame) < lane.frames.length &&
@@ -198,7 +281,7 @@ export default function AtlasMultitrackTimeline({
               <div className="fx-atlas-timeline-grid">{ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}</div>
               <button type="button" className="fx-atlas-timeline-audio-clip" style={{ left: atMs / 1000 * pixelsPerSecond, width: Math.max(26, duration / 1000 * pixelsPerSecond), "--track-color": lane.color }}
                 title={label + " · " + Math.round(atMs) + "ms"} onClick={() => onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0)}>
-                <span>♪ {label}</span><small>{Math.round(atMs)}ms</small>
+                <AudioWaveform src={cue.previewUrl} label={label}/><span>♪ {label}</span><small>{Math.round(atMs)}ms</small>
               </button>
               {lane.name === selectedAnimation && <span className="fx-atlas-timeline-playhead" style={{ left: playheadMs / 1000 * pixelsPerSecond }}/>}
             </div>
