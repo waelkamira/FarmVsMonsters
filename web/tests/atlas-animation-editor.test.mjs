@@ -4,6 +4,7 @@ import {
   copyStudioAtlasAnimationFrame,
   createStudioAtlasAnimation,
   deleteStudioAtlasAnimation,
+  getStudioAtlasFrameUsage,
   getUnassignedStudioAtlasFrames,
   insertStudioAtlasAnimationFrame,
   moveStudioAtlasAnimationFrame,
@@ -12,6 +13,9 @@ import {
   reorderStudioAtlasAnimationFrame,
   updateStudioAtlasAnimationFrameDuration,
   updateStudioAtlasAnimationSettings,
+  recordStudioAtlasAnimationHistory,
+  undoStudioAtlasAnimationHistory,
+  redoStudioAtlasAnimationHistory,
   validateStudioAtlasAnimationEditor
 } from "../game/studio/atlasAnimationEditor.mjs";
 
@@ -64,6 +68,27 @@ test("unassigned library excludes references used by any clip but keeps shared f
   assert.deepEqual(getUnassignedStudioAtlasFrames(frames, source), [{ name: "unused-0" }]);
   const afterDelete = deleteStudioAtlasAnimation(source, "idle");
   assert.deepEqual(getUnassignedStudioAtlasFrames(frames, afterDelete), [{ name: "unused-0" }]);
+});
+
+test("frame usage indexes all Atlas frames and reports shared references without treating them as errors", () => {
+  const usage = getStudioAtlasFrameUsage(frames, source);
+  assert.deepEqual(usage["idle-0"], ["idle", "hurt"]);
+  assert.deepEqual(usage["hit-0"], ["attack"]);
+  assert.deepEqual(usage["unused-0"], []);
+});
+
+test("undo and redo restore immutable animation snapshots and clear redo after a new edit", () => {
+  const first = { idle: { frames: [{ frame: "idle-0" }], fps: 8, loop: true } };
+  const second = { ...first, attack: { frames: [{ frame: "hit-0" }], fps: 12, loop: false } };
+  const third = { ...second, hurt: { frames: [{ frame: "tail-0" }], fps: 10, loop: false } };
+  const recorded = recordStudioAtlasAnimationHistory({ past: [], future: [] }, first);
+  const undone = undoStudioAtlasAnimationHistory(recorded, second);
+  assert.deepEqual(undone.animations, first);
+  const redone = redoStudioAtlasAnimationHistory(undone.history, first);
+  assert.deepEqual(redone.animations, second);
+  const newEdit = recordStudioAtlasAnimationHistory(undone.history, first);
+  assert.deepEqual(newEdit.future, []);
+  assert.deepEqual(redoStudioAtlasAnimationHistory(newEdit, third).animations, third);
 });
 
 test("editor validation rejects empty/missing references but permits duplicate and shared references", () => {

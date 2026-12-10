@@ -221,6 +221,47 @@ export function getUnassignedStudioAtlasFrames(atlasFrames, animations) {
     .filter((frame, index) => !used.has(frameName(frame, index)));
 }
 
+export function getStudioAtlasFrameUsage(atlasFrames, animations) {
+  const usage = Object.create(null);
+  (Array.isArray(atlasFrames) ? atlasFrames : []).forEach((frame, index) => {
+    usage[frameName(frame, index)] = [];
+  });
+  for (const [animationName, clip] of Object.entries(animations || {})) {
+    for (const reference of clip?.frames || []) {
+      const name = referenceName(reference);
+      if (name == null) continue;
+      if (!Object.hasOwn(usage, name)) usage[name] = [];
+      if (!usage[name].includes(animationName)) usage[name].push(animationName);
+    }
+  }
+  return usage;
+}
+
+export function recordStudioAtlasAnimationHistory(history, snapshot, limit = 30) {
+  const past = Array.isArray(history?.past) ? history.past : [];
+  return { past: [...past, snapshot].slice(-Math.max(1, limit)), future: [] };
+}
+
+export function undoStudioAtlasAnimationHistory(history, current) {
+  const past = Array.isArray(history?.past) ? history.past : [];
+  const future = Array.isArray(history?.future) ? history.future : [];
+  if (past.length === 0) return { animations: current, history: { past, future } };
+  return {
+    animations: past[past.length - 1],
+    history: { past: past.slice(0, -1), future: [current, ...future] }
+  };
+}
+
+export function redoStudioAtlasAnimationHistory(history, current) {
+  const past = Array.isArray(history?.past) ? history.past : [];
+  const future = Array.isArray(history?.future) ? history.future : [];
+  if (future.length === 0) return { animations: current, history: { past, future } };
+  return {
+    animations: future[0],
+    history: { past: [...past, current], future: future.slice(1) }
+  };
+}
+
 export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
   const frames = Array.isArray(atlasFrames) ? atlasFrames : [];
   const names = new Set(frames.map(frameName));
