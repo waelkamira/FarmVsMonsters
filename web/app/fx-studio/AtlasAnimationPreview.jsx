@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
+import AtlasMultitrackTimeline from "./AtlasMultitrackTimeline.jsx";
 
 import {
   getStudioAtlasAnimationWarnings,
@@ -474,6 +475,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     audioFiles: Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES,
     animations
   }), [audioAsset, animationName, audioFiles, animations]);
+  const audioByAnimation = useMemo(() => Object.fromEntries(Object.keys(animations).map((name) => [name,
+    resolveAtlasAudioPreviewCues({ asset: audioAsset, animationName: name, audioFiles: Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES, animations })
+  ])), [audioAsset, audioFiles, animations]);
 
   useEffect(() => {
     latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
@@ -1093,6 +1097,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         </p>}
       </div>
     </div>
+
+    <AtlasMultitrackTimeline
+      animations={animations} audioByAnimation={audioByAnimation}
+      selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
+      hitFrame={combat?.hitFrame} onSelectAnimation={(name) => selectAnimation(name, 0)}
+      onSelectFrame={(name, index) => selectAnimation(name, index)}
+    />
 
     <AnimationCardsEditor
       animations={animations} frames={frames} image={image} frameUsage={frameUsage}
