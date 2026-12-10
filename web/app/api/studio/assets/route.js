@@ -167,22 +167,46 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  }
 
  let monsterBehavior=null,monsterProductionProfile=existing?.monsterProductionProfile||null;
+ const preservedAudioIds=new Set();
  if(audioUploads.length){
   const baseBehavior=existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{};
   const events={...(baseBehavior.events||{})};
+  for(const [eventId,event] of Object.entries(events)){
+   for(const step of Array.isArray(event?.steps)?event.steps:[]){
+    for(const sound of Array.isArray(step?.sounds)?step.sounds:[]){
+     if(!sound?.assetId)continue;
+     const audioAsset=registry.assets.find(asset=>asset.id===sound.assetId&&asset.type==="audio");
+     const belongsToThisGeneratedStep=step.id==="atlas-audio-"+eventId&&audioAsset?.ownerAssetId===id&&audioAsset?.ownerAudioState===eventId;
+     if(!belongsToThisGeneratedStep)preservedAudioIds.add(sound.assetId);
+    }
+   }
+  }
   for(const state of new Set(audioStates)){
    const rawEvent=events[state];
    const existingEvent=rawEvent&&typeof rawEvent==="object"&&!Array.isArray(rawEvent)?rawEvent:{enabled:true,steps:[]};
    const priorSteps=Array.isArray(existingEvent.steps)?existingEvent.steps:[];
+   const priorAutoStep=priorSteps.find(step=>step?.id==="atlas-audio-"+state&&step?.kind==="sound")||null;
+   const previousSounds=Array.isArray(priorAutoStep?.sounds)?priorAutoStep.sounds:[];
+   const ownedStateAudioIds=new Set(registry.assets.filter(asset=>asset.type==="audio"&&asset.ownerAssetId===id&&asset.ownerAudioState===state).map(asset=>asset.id));
+   const manualSounds=previousSounds.filter(sound=>!ownedStateAudioIds.has(sound?.assetId));
+   for(const sound of manualSounds)if(sound?.assetId)preservedAudioIds.add(sound.assetId);
    const steps=priorSteps.filter(step=>step?.id!=="atlas-audio-"+state);
-   const sounds=audioUploads.filter(item=>item.state===state).map(item=>({
-    key:"studio-monster-sound-"+item.record.id,path:item.record.path,assetId:item.record.id,
-    weight:1,volume:1,rate:1,probability:1
-   }));
+   const importedSounds=audioUploads.filter(item=>item.state===state).map((item,index)=>{
+    const previousSound=previousSounds.find(sound=>sound?.assetId===item.record.id)||previousSounds[index]||{};
+    return {
+     key:"studio-monster-sound-"+item.record.id,path:item.record.path,assetId:item.record.id,
+     weight:previousSound.weight??1,volume:previousSound.volume??1,rate:previousSound.rate??1,probability:previousSound.probability??1
+    };
+   });
+   const sounds=[...importedSounds,...manualSounds];
    steps.push({
-    id:"atlas-audio-"+state,kind:"sound",atMs:0,sounds,loop:state==="walk",
-    cooldownMs:state==="walk"?0:250,priority:state==="death"?9:5,
-    group:"atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state,durationMs:state==="walk"?null:700
+    ...(priorAutoStep||{}),id:"atlas-audio-"+state,kind:"sound",
+    atMs:priorAutoStep?.atMs??0,sounds,
+    loop:priorAutoStep?.loop??(state==="walk"),
+    cooldownMs:priorAutoStep?.cooldownMs??(state==="walk"?0:250),
+    priority:priorAutoStep?.priority??(state==="death"?9:5),
+    group:priorAutoStep?.group??("atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state),
+    durationMs:Object.hasOwn(priorAutoStep||{},"durationMs")?priorAutoStep.durationMs:(state==="walk"?null:700)
    });
    events[state]={...existingEvent,enabled:existingEvent.enabled!==false,steps};
   }
@@ -223,7 +247,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const replacedAudioStates=new Set(audioStates);
  const activeAudioIds=new Set(audioUploads.map(item=>item.record.id));
  const archivedAudioRecords=audioFiles.length?registry.assets
-  .filter(asset=>asset.type==="audio"&&asset.ownerAssetId===id&&replacedAudioStates.has(asset.ownerAudioState)&&!activeAudioIds.has(asset.id)&&asset.status!=="archived")
+  .filter(asset=>asset.type==="audio"&&asset.ownerAssetId===id&&replacedAudioStates.has(asset.ownerAudioState)&&!activeAudioIds.has(asset.id)&&!preservedAudioIds.has(asset.id)&&asset.status!=="archived")
   .map(asset=>createStudioAssetRevision(asset,{...asset,status:"archived",archivedAt:now,updatedAt:now,releaseRequest:null})): [];
  const replacedAudioIds=new Set([...activeAudioIds,...archivedAudioRecords.map(asset=>asset.id)]);
  const nextAssets=registry.assets.filter(asset=>!replacedAudioIds.has(asset.id));
