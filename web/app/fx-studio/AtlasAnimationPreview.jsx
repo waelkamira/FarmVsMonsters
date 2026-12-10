@@ -365,7 +365,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [] }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -677,6 +677,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setAnimationHistory((history) => recordStudioAtlasAnimationHistory(history, animations));
     stopPlayback(true);
     setAnimations(next);
+    onAnimationsChange?.(next);
   }
 
   function restoreAnimationHistory(result) {
@@ -686,6 +687,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const nextRange = buildStudioAtlasAnimationRanges(result.animations)[nextName];
     stopPlayback(true);
     setAnimations(result.animations);
+    onAnimationsChange?.(result.animations);
     setAnimationHistory(result.history);
     setAnimationName(nextName);
     setFramePosition(nextRange?.start ?? 0);
