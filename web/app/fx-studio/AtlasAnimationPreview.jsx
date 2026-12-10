@@ -898,6 +898,32 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     }
   }
 
+  function splitAnimationAt(name, index, nextName) {
+    const clip = animations[name];
+    const key = String(nextName || "").trim();
+    if (!clip || !Array.isArray(clip.frames) || !Number.isInteger(index) || index <= 0 || index >= clip.frames.length) {
+      setMessage("اختر إطاراً وسطياً لتقسيم الحركة إلى مقطعين غير فارغين.");
+      return;
+    }
+    if (!key || Object.hasOwn(animations, key)) {
+      setMessage("أدخل اسماً جديداً غير مستخدم للحركة الناتجة.");
+      return;
+    }
+    const first = { ...clip, frames: clip.frames.slice(0, index) };
+    const second = { ...clip, frames: clip.frames.slice(index) };
+    if (Array.isArray(clip.frameDurationsMs)) {
+      first.frameDurationsMs = clip.frameDurationsMs.slice(0, index);
+      second.frameDurationsMs = clip.frameDurationsMs.slice(index);
+    }
+    const next = { ...animations, [name]: first, [key]: second };
+    commitAnimations(next);
+    setAnimationName(key);
+    setSequencePosition(0);
+    sequencePositionRef.current = 0;
+    setPlaying(false);
+    setMessage("");
+  }
+
   function updateAnimationFrameDuration(name, index, durationMs) {
     try {
       commitAnimations(updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs));
@@ -1107,6 +1133,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
+      onSplitAnimation={splitAnimationAt}
       onDuplicateFrame={copyAnimationFrame} onDurationChange={updateAnimationFrameDuration}
       onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
     />

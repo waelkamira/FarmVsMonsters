@@ -180,3 +180,6 @@
 .fx-atlas-timeline-marker.fx-hit-marker{padding:0;border:1px solid #ffe0a6;cursor:ew-resize;touch-action:none;user-select:none}
 .fx-atlas-timeline-marker.fx-hit-marker:focus-visible{outline:2px solid #fff0bd;outline-offset:2px}
 .fx-atlas-event-properties input{width:84px}
+
+.fx-atlas-timeline-split-name{display:flex;align-items:center;gap:5px;color:#c5cfbb;font-size:10px}
+.fx-atlas-timeline-split-name input{width:118px;min-width:0;padding:6px;border:1px solid #52674d;border-radius:5px;background:#101a15;color:#fff;font:inherit}
