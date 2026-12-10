@@ -16,6 +16,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [metadata, setMetadata] = useState(null);
   const [animations, setAnimations] = useState(null);
   const [validation, setValidation] = useState({ valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." });
+  const [editedAnimations, setEditedAnimations] = useState(null);
+  const effectiveAnimations = editedAnimations ?? validation.parsed?.animations ?? {};
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [pendingConflict, setPendingConflict] = useState(null);
@@ -34,12 +36,13 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }, []);
 
   const audioErrors = useMemo(() => getAtlasAudioValidationErrors(
-    type, audioFiles, validation.parsed?.animations || {}
-  ), [type, audioFiles, validation.parsed?.animations]);
+    type, audioFiles, effectiveAnimations
+  ), [type, audioFiles, effectiveAnimations]);
 
   useEffect(() => {
     let active = true;
     async function validate() {
+      setEditedAnimations(null);
       if (!image || !metadata) {
         setValidation({ valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." });
         return;
@@ -66,7 +69,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     try {
       const result = await uploadAtlasFiles({
         type, id, name, image, metadata, animations, audioFiles,
-        parsedAnimations: validation.parsed?.animations || {},
+        parsedAnimations: effectiveAnimations,
+        animationDraftEdited: editedAnimations !== null,
         validation
       }, replaceExisting, atlasEditResolution);
       setPendingConflict(null);
@@ -75,6 +79,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       setImagePreviewUrl("");
       setMetadata(null);
       setAnimations(null);
+      setEditedAnimations(null);
       for (const url of audioPreviewUrls.current) URL.revokeObjectURL(url);
       audioPreviewUrls.current.clear();
       setAudioFiles([]);
@@ -189,8 +194,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFormat: validation.parsed.format,
         atlasFrames: validation.parsed.frames,
         atlasFrameConfig: validation.parsed.frameConfig,
-        atlasAnimations: validation.parsed.animations
-      }} />}
+        atlasAnimations: effectiveAnimations
+      }} onAnimationsChange={setEditedAnimations} />}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
       {message && <p className="fx-help" role="status">{message}</p>}
