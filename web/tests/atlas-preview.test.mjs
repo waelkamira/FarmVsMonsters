@@ -178,7 +178,7 @@ test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyb
   assert.match(atlasEditor, /fx-atlas-single-timeline/);
   assert.match(atlasEditor, /onPointerDown=\{beginTimelineScrub\}/);
   assert.match(atlasEditor, /onPointerDown=\{\(event\) => beginBoundaryDrag/);
-  assert.match(atlasEditor, /قطع عند الإطار المحدد/);
+  assert.match(atlasEditor, /تقسيم الحركة من الإطار المحدد/);
   assert.doesNotMatch(atlasEditor, /ابدأ هنا|انتهِ هنا/);
   assert.match(atlasEditor, /hitFrame هنا/);
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
