@@ -175,6 +175,20 @@ test("Atlas timeline exposes editable monster event marker properties backed by 
   assert.match(atlasEditor, /onEventStepRemove=\{removeMonsterEventStep\}/);
 });
 
+test("Atlas monster event marker edits have an independent bounded undo and redo history", () => {
+  assert.match(atlasEditor, /const \[monsterBehaviorHistory, setMonsterBehaviorHistory\]/);
+  assert.match(atlasEditor, /function commitMonsterBehavior\(/);
+  assert.match(atlasEditor, /past: \[\.\.\.history\.past\.slice\(-49\), monsterBehavior\]/);
+  assert.match(atlasEditor, /function undoMonsterBehaviorEdit\(/);
+  assert.match(atlasEditor, /function redoMonsterBehaviorEdit\(/);
+  assert.match(atlasEditor, /onUndoEvent=\{undoMonsterBehaviorEdit\}/);
+  assert.match(atlasEditor, /onRedoEvent=\{redoMonsterBehaviorEdit\}/);
+  assert.match(atlasMultitrackTimeline, /تراجع الحدث/);
+  assert.match(atlasMultitrackTimeline, /إعادة الحدث/);
+  assert.match(atlasMultitrackTimeline, /eventHistory\.past\?\.length/);
+  assert.match(atlasMultitrackTimeline, /eventHistory\.future\?\.length/);
+});
+
 test("Atlas editor preserves independent animation data and removes the global timeline model", () => {
   assert.match(atlasEditor, /createStudioAtlasAnimation\(animations, key/);
   assert.match(atlasEditor, /renameStudioAtlasAnimation\(animations/);
