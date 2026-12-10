@@ -810,18 +810,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
     <section className="fx-atlas-timeline-editor" aria-label="شريط تقطيع الحالات">
       <div className="fx-atlas-timeline-heading">
-        <div><h4>الشريط الزمني وتقسيم الحالات</h4><small>اسحب المؤشر فوق الإطارات لاختيار موضع القطع؛ حدود كل مقطع تحدد بداية ونهاية الحالة تلقائياً.</small></div>
+        <div><h4>الشريط الزمني وتقسيم الحالات</h4><small>الشريط العلوي للتنقل بين الإطارات. كل صف أدناه يمثل حركة مستقلة؛ اختر الصف ثم اسحب مقبضي البداية والنهاية. الخط الذهبي يوضح موضع الإطار الحالي.</small></div>
         <span>الإطار {framePosition + 1} / {timeline.length}</span>
       </div>
       <div className="fx-atlas-position-actions">
         <span>الحالة: <b>{animationName || "—"}</b> · موضعها: {currentSequencePosition ?? "غير مرتبط"}</span>
-        <label className="fx-atlas-split-name">اسم الحالة التالية
+        <label className="fx-atlas-split-name">اسم الحركة الجديدة
           <input value={newAnimationName} onChange={(event) => setNewAnimationName(event.target.value)} maxLength={80}
             placeholder="مثال: attack أو idle" />
         </label>
         <button type="button" className="fx-atlas-split-button"
           disabled={!animationName || !newAnimationName.trim() || !timeline.length}
-          onClick={splitAnimationAtPosition}>✂ قطع عند الإطار المحدد</button>
+          onClick={splitAnimationAtPosition}>✂ تقسيم الحركة من الإطار المحدد</button>
         <button type="button" disabled={!newAnimationName.trim() || !timeline.length}
           onClick={addAnimation}>إضافة حركة من الإطار الحالي</button>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
