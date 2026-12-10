@@ -147,7 +147,7 @@ function AnimationCard({
     <div className="fx-atlas-animation-card-settings">
       <label>اسم الحركة<input value={renameValue} maxLength={80} onChange={(event) => setRenameValue(event.target.value)} /></label>
       <button type="button" disabled={!renameValue.trim() || renameValue.trim() === name} onClick={() => onRename(name, renameValue)}>إعادة تسمية</button>
-      <label>FPS<input type="number" min="1" max="60" step="0.5" value={clip?.fps ?? 10}
+      <label>FPS<input type="number" min="0.01" max="60" step="0.1" value={clip?.fps ?? 10}
         onChange={(event) => onSettings(name, { fps: event.target.value === "" ? "" : Number(event.target.value) })} /></label>
       <label className="fx-atlas-loop-setting"><input type="checkbox" checked={clip?.loop === true}
         onChange={(event) => onSettings(name, { loop: event.target.checked })} /> تكرار الحركة</label>
