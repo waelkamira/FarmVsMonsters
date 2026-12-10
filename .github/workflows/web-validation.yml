@@ -42,6 +42,14 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Install Chromium for Atlas Phaser browser integration
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.2
+          npx playwright install --with-deps chromium
+
+      - name: Phaser Atlas browser integration
+        run: npm run test:atlas-browser
+
       - name: Lint
         run: npm run lint
 
