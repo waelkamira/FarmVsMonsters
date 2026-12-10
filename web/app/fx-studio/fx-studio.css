@@ -163,3 +163,12 @@
 .fx-atlas-timeline-properties>span,.fx-atlas-timeline-properties>small{font-size:10px;color:#aebaa5}
 .fx-atlas-timeline-properties label{display:flex;align-items:center;gap:7px;font-size:10px}
 .fx-atlas-timeline-properties input{width:90px;padding:5px;border:1px solid #52674d;border-radius:5px;background:#101a15;color:#fff;font:inherit}
+
+/* Atlas waveform rendering and timeline trim handles */
+.fx-atlas-timeline-frame{overflow:visible}
+.fx-atlas-timeline-trim-handle{position:absolute;z-index:5;top:0;right:-2px;bottom:0;width:8px;border-right:2px solid rgba(255,230,164,.9);background:rgba(255,230,164,.12);cursor:ew-resize;touch-action:none}
+.fx-atlas-timeline-trim-handle:hover,.fx-atlas-timeline-trim-handle:focus-visible{background:rgba(255,230,164,.38);outline:1px solid #ffe6a4}
+.fx-atlas-timeline-audio-clip{justify-content:flex-start;gap:7px}
+.fx-atlas-audio-waveform{display:flex;align-items:center;justify-content:center;flex:0 0 84px;width:84px;height:26px;overflow:hidden;border-radius:3px;background:rgba(7,25,32,.34)}
+.fx-atlas-audio-waveform canvas{display:block;width:84px;height:24px;object-fit:fill}
+.fx-atlas-audio-waveform small{font-size:8px;color:#c9e6f0}
