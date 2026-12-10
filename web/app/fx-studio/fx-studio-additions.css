@@ -288,3 +288,6 @@
   .fx-atlas-animation-card-header{align-items:flex-start}
   .fx-atlas-animation-card-settings{grid-template-columns:minmax(0,1fr)}
 }
+
+.fx-atlas-frame-duration{display:grid;gap:4px;padding:0 2px;font-size:.72rem;opacity:.9}
+.fx-atlas-frame-duration input{width:100%;min-width:0;padding:4px 6px;font-size:.78rem}
