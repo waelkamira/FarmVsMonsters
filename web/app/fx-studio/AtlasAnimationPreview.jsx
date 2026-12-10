@@ -502,9 +502,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setPlaying(false);
     setAnimationName(name);
     const range = ranges[name];
-    if (range?.end >= range?.start) {
-      setFramePosition(range.start + Math.max(0, Math.min(sequencePosition, range.end - range.start)));
-    }
+    setFramePosition(range?.end >= range?.start
+      ? range.start + Math.max(0, Math.min(sequencePosition, range.end - range.start))
+      : 0);
   }
 
   function addAnimation(name) {
@@ -543,11 +543,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function deleteAnimation(name) {
     const next = deleteStudioAtlasAnimation(animations, name);
-    const nextName = Object.keys(next)[0] || "";
+    const nextName = animationName === name ? (Object.keys(next)[0] || "") : animationName;
     const nextRanges = buildStudioAtlasAnimationRanges(next);
+    const nextRange = nextRanges[nextName];
+    const nextLength = nextRange?.end >= nextRange?.start ? nextRange.end - nextRange.start + 1 : 0;
     setAnimations(next);
     setAnimationName(nextName);
-    setFramePosition(nextRanges[nextName]?.start ?? 0);
+    setFramePosition(nextLength ? nextRange.start + Math.min(currentSequencePosition ?? 0, nextLength - 1) : 0);
     setPlaying(false);
     setMessage("");
   }
@@ -564,9 +566,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const globalPosition = range?.end >= range?.start ? range.start + sequencePosition : timeline.length;
     try {
       const next = insertStudioAtlasAnimationFrame(animations, targetName, frameReference(frame, frames), sequencePosition);
+      const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
       setAnimations(next);
       setAnimationName(targetName);
-      setFramePosition(globalPosition);
+      setFramePosition(nextRange?.start + sequencePosition ?? globalPosition);
       setPlaying(false);
       setMessage("");
     } catch (error) {
@@ -802,8 +805,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onRename={renameAnimation} onDelete={deleteAnimation}
       onInsert={(name) => {
-        if (unusedFrames.length) addUnusedFrame(unusedFrames[0], name);
-        else setMessage("لا توجد إطارات غير مصنفة لإضافتها.");
+        selectAnimation(name, 0);
+        setMessage(unusedFrames.length
+          ? "اختر الإطار المطلوب من مكتبة الإطارات غير المصنفة أدناه."
+          : "لا توجد إطارات غير مصنفة لإضافتها.");
       }}
       onRemove={removeAnimationFrame} onReorder={reorderAnimationFrame}
       onSettings={updateAnimationSettings} onAddUnusedFrame={(frame) => addUnusedFrame(frame)}
