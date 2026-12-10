@@ -831,7 +831,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             const frame = findAtlasFrame(row.reference, frames);
             return <TimelineCell key={position} image={image} frame={frame} position={position}
               selected={position === framePosition} trackColor={color}
-              onSelect={() => choosePosition(position, owner)} />;
+              onSelect={() => choosePosition(position)} />;
           })}
           <span className="fx-atlas-playhead" style={{ left: framePosition * TIMELINE_CELL_WIDTH + TIMELINE_CELL_WIDTH / 2 }} />
         </div>
