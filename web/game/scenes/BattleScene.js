@@ -2058,6 +2058,7 @@ export default class BattleScene extends Scene {
   }
 
   emitMonsterEvent(monster, eventId, extra = {}) {
+    if (eventId !== "walk" && monster?.lastAtlasMovementEventState === "walk") monster.lastAtlasMovementEventState = "idle";
     if (!["walk", "run", "jump", "land", "spawn", "projectile"].includes(eventId)) {
       this.recordStudioMonsterTestScenario(monster, eventId);
     }
