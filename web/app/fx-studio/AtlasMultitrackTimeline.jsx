@@ -430,6 +430,12 @@ export default function AtlasMultitrackTimeline({
             <input type="range" min="0" max="1" step="0.05" value={audioFiles[selectedCueIndex].volume ?? 1}
               onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, volume: Number(event.target.value) } : entry))}/>
           </label>
+          <label>مدة تشغيل الصوت · ms
+            <input type="number" min="20" max="10000" step="10" value={audioFiles[selectedCueIndex].durationMs ?? ""} placeholder="كامل الملف"
+              onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex
+                ? { ...entry, durationMs: event.target.value === "" ? null : Math.max(20, Math.min(10000, Number(event.target.value) || 20)) }
+                : entry))}/>
+          </label>
           <label>السرعة
             <input type="number" min="0.5" max="2" step="0.05" value={audioFiles[selectedCueIndex].rate ?? 1}
               onChange={(event) => commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, rate: Math.max(0.5, Math.min(2, Number(event.target.value) || 1)) } : entry))}/>
