@@ -361,6 +361,7 @@ test("Atlas playback publishes frame state only when the animation position chan
 
 test("Atlas import timeline renders a separate editable lane for every animation and keeps the ruler for scrubbing", () => {
   assert.match(atlasEditor, /className="fx-atlas-clip-lanes"/);
+  assert.match(atlasEditor, /removeStudioAtlasAnimationRange\(ranges, timeline, deletedName\)/);
   assert.doesNotMatch(atlasEditor, /choosePosition\(position, owner\)/);
   assert.match(atlasEditor, /names\.map\(\(name, index\) => \{/);
   assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
