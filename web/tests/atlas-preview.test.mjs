@@ -175,30 +175,33 @@ test("atlas preview scale is bounded to 50–200 percent", () => {
   assert.throws(() => normalizeStudioAtlasPreviewScale(Number.NaN), /finite/);
 });
 
-test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyboard actions, and visual-only zoom", () => {
-  assert.match(atlasEditor, /fx-atlas-single-timeline/);
-  assert.match(atlasEditor, /onPointerDown=\{beginTimelineScrub\}/);
-  assert.match(atlasEditor, /onPointerDown=\{\(event\) => beginBoundaryDrag/);
-  assert.match(atlasEditor, /تقسيم الحركة من الإطار المحدد/);
-  assert.doesNotMatch(atlasEditor, /ابدأ هنا|انتهِ هنا/);
-  assert.match(atlasEditor, /hitFrame هنا/);
+test("Atlas editor exposes animation cards, direct clip controls, playback keyboard actions, and visual-only zoom", () => {
+  assert.match(atlasEditor, /className="fx-atlas-animation-cards"/);
+  assert.match(atlasEditor, /className="fx-atlas-animation-card"/);
+  assert.match(atlasEditor, /تحريك الإطار/);
+  assert.match(atlasEditor, /تعيين hitFrame للإطار الحالي/);
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
-  assert.match(atlasEditor, /event\.key === "\["/);
-  assert.match(atlasEditor, /إعدادات متقدمة · FPS والتكرار/);
+  assert.doesNotMatch(atlasEditor, /event\.key === "\["/);
   assert.match(atlasEditor, /زووم شاشة المعاينة/);
   assert.match(atlasEditor, /previewZoom/);
   assert.match(atlasEditor, /set-facing-direction/);
   assert.doesNotMatch(atlasEditor, /set-authoring-profile/);
+  assert.doesNotMatch(atlasEditor, /fx-atlas-timeline-editor|fx-atlas-clip-lane/);
 });
 
-test("atlas timeline is placed before clip settings and renders one independently editable lane per animation", () => {
-  const timelineIndex = atlasEditor.indexOf('className="fx-atlas-timeline-editor"');
-  const animationIndex = atlasEditor.indexOf('className="fx-atlas-animation-editor"');
-  assert.ok(timelineIndex > 0 && animationIndex > timelineIndex);
-  assert.match(atlasEditor, /names\.map\(\(name, index\) =>/);
-  assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
-  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position\)\}/);
-  assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
+test("Atlas cards edit atlasAnimations directly and derive the preview timeline instead of persisting ranges", () => {
+  assert.match(atlasEditor, /const timeline = useMemo\(\(\) => buildStudioAtlasAnimationTimeline\(animations\)/);
+  assert.match(atlasEditor, /const ranges = useMemo\(\(\) => buildStudioAtlasAnimationRanges\(animations\)/);
+  assert.match(atlasEditor, /const rebuiltAnimations = animations/);
+  assert.match(atlasEditor, /createStudioAtlasAnimation\(animations, key/);
+  assert.match(atlasEditor, /renameStudioAtlasAnimation\(animations/);
+  assert.match(atlasEditor, /deleteStudioAtlasAnimation\(animations/);
+  assert.match(atlasEditor, /insertStudioAtlasAnimationFrame\(/);
+  assert.match(atlasEditor, /removeStudioAtlasAnimationFrame\(/);
+  assert.match(atlasEditor, /reorderStudioAtlasAnimationFrame\(/);
+  assert.match(atlasEditor, /validateStudioAtlasAnimationEditor\(frames, animations\)/);
+  assert.doesNotMatch(atlasEditor, /setTimeline|setRanges|rebuildStudioAtlasAnimations/);
+  assert.doesNotMatch(atlasEditor, /fx-atlas-timeline-editor|fx-atlas-clip-lane/);
 });
 
 test("splitting a clip creates a new named state whose first frame is the playhead", () => {
@@ -360,21 +363,17 @@ test("Atlas playback publishes frame state only when the animation position chan
 });
 
 
-test("Atlas import timeline renders a separate editable lane for every animation and keeps the ruler for scrubbing", () => {
-  assert.match(atlasEditor, /className="fx-atlas-clip-lanes"/);
-  assert.match(atlasEditor, /removeStudioAtlasAnimationRange\(ranges, timeline, deletedName\)/);
-  assert.doesNotMatch(atlasEditor, /choosePosition\(position, owner\)/);
-  assert.match(atlasEditor, /names\.map\(\(name, index\) => \{/);
-  assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
-  assert.match(atlasEditor, /beginClipLaneScrub\(event, name\)/);
-  assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "start"\)/);
-  assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "end"\)/);
-  assert.match(atlasEditor, /fx-atlas-clip-lane-range-label/);
-  assert.match(atlasEditor, /getStudioAtlasTimelineCoverage\(ranges, timeline\.length\)/);
-  assert.match(atlasEditor, /fx-atlas-coverage-status/);
-  assert.match(atlasCss, /\.fx-atlas-clip-lanes\{display:grid;gap:8px;width:max-content;max-width:none;overflow:visible/);
-  assert.match(atlasEditor, /const candidates = Object\.entries\(ranges\)/);
-  assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
+test("Atlas editor renders independent animation cards with frame controls and responsive layout", () => {
+  assert.match(atlasEditor, /className="fx-atlas-animation-cards"/);
+  assert.match(atlasEditor, /className="fx-atlas-animation-card-frames"/);
+  assert.match(atlasEditor, /onReorder=\{reorderAnimationFrame\}/);
+  assert.match(atlasEditor, /onRemove=\{removeAnimationFrame\}/);
+  assert.match(atlasEditor, /onSettings=\{updateAnimationSettings\}/);
+  assert.match(atlasEditor, /className="fx-atlas-unused-frames"/);
+  assert.match(atlasCss, /\.fx-atlas-animation-cards\{/);
+  assert.match(atlasCss, /\.fx-atlas-animation-card-frames\{/);
+  assert.match(atlasCss, /@media\(max-width:760px\)/);
+  assert.doesNotMatch(atlasEditor, /fx-atlas-clip-lanes|beginClipLaneScrub|beginBoundaryDrag/);
 });
 
 
