@@ -49,6 +49,7 @@ export function buildAtlasAudioCueMetadata(audioFiles, type = "plant", animation
     const atMs = getAtlasAudioCueAtMs(entry, animations, type, fallbackFps);
     return {
       state,
+      frameIndex: Number.isInteger(Number(entry?.frameIndex)) ? Math.max(0, Number(entry.frameIndex)) : null,
       atMs,
       loop: entry?.loop === true || (entry?.loop == null && state === "walk"),
       volume: Number.isFinite(Number(entry?.volume)) ? Math.max(0, Math.min(1, Number(entry.volume))) : 1,
