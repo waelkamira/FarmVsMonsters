@@ -369,6 +369,8 @@ test("Atlas editor renders independent animation cards with frame controls and r
   assert.match(atlasEditor, /onReorder=\{reorderAnimationFrame\}/);
   assert.match(atlasEditor, /onRemove=\{removeAnimationFrame\}/);
   assert.match(atlasEditor, /onSettings=\{updateAnimationSettings\}/);
+  assert.match(atlasEditor, /onDuration=\{updateAnimationFrameDuration\}/);
+  assert.match(atlasEditor, /className="fx-atlas-frame-duration"/);
   assert.match(atlasEditor, /className="fx-atlas-unused-frames"/);
   assert.match(atlasCss, /\.fx-atlas-animation-cards\{/);
   assert.match(atlasCss, /\.fx-atlas-animation-card-frames\{/);
