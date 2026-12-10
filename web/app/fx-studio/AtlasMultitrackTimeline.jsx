@@ -123,7 +123,7 @@ export default function AtlasMultitrackTimeline({
   selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
-  onDuplicateRange, onRemoveRange, onDuplicateFrame, onDurationChange, onUndo, onRedo
+  onDuplicateRange, onRemoveRange, onTrimRange, onDuplicateFrame, onDurationChange, onUndo, onRedo
 }) {
   const [zoom, setZoom] = useState(1);
   const [collapsed, setCollapsed] = useState(false);
@@ -196,9 +196,8 @@ export default function AtlasMultitrackTimeline({
       </div>
     </header>
     <div className="fx-atlas-timeline-edit-tools" role="toolbar" aria-label="أدوات تحرير Timeline">
-      <button type="button" className={rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(v => !v); setRangeSelection(null); setRangeAnchor(null); }}>
-        {rangeMode ? "إلغاء تحديد النطاق" : "تحديد نطاق"}
-      </button>
+      <button type="button" className={!rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(false); setRangeSelection(null); setRangeAnchor(null); }}>تحديد إطار</button>
+      <button type="button" className={rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(true); setRangeSelection(null); setRangeAnchor(null); }}>تحديد نطاق</button>
       <button type="button" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onDuplicateFrame?.(selectedAnimation, selectedPosition, selectedAnimation, selectedPosition + 1)}>تكرار الإطار</button>
       <button type="button" className="is-danger" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onRemoveFrame?.(selectedAnimation, selectedPosition)}>حذف الإطار</button>
       <label className="fx-atlas-timeline-split-name">اسم المقطع الجديد
@@ -214,6 +213,11 @@ export default function AtlasMultitrackTimeline({
       <button type="button" disabled={!audioHistory.future.length} onClick={redoAudioFiles}>إعادة الصوت</button>
       {rangeSelection && <>
         <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>
+        <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation || rangeSelection.end - rangeSelection.start + 1 >= selectedLane.frames.length} onClick={() => {
+          onTrimRange?.(rangeSelection.animationName, rangeSelection.start, rangeSelection.end);
+          setRangeSelection(null);
+          setRangeAnchor(null);
+        }}>قص الحركة إلى النطاق</button>
         <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation} onClick={() => {
           onDuplicateRange?.(rangeSelection.animationName, rangeSelection.start, rangeSelection.end);
           setRangeSelection(null);
