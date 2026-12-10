@@ -128,3 +128,23 @@
 .fx-atlas-timeline-frame{position:absolute;top:8px;bottom:8px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;overflow:hidden;padding:4px 6px;border:1px solid color-mix(in srgb,var(--track-color),white 16%);border-radius:5px;background:color-mix(in srgb,var(--track-color),#142018 72%);color:#f4efdf;text-align:left;cursor:pointer;min-width:12px}.fx-atlas-timeline-frame b{font:10px ui-monospace,monospace;color:#fff}.fx-atlas-timeline-frame span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}.fx-atlas-timeline-frame small{font-size:8px;color:#d2d9c8}.fx-atlas-timeline-frame.is-current{outline:2px solid #f3d37e;outline-offset:1px;background:color-mix(in srgb,var(--track-color),#31462d 45%)}
 .fx-atlas-timeline-marker{position:absolute;top:0;z-index:2;display:grid;place-items:center;transform:translateX(-50%);width:20px;height:20px;border-radius:4px;font-size:9px;font-weight:900;box-shadow:0 2px 7px #0008}.fx-hit-marker{top:0;background:#f3a64b;color:#271a0a}.fx-audio-marker{top:32px;background:#79b9d1;color:#10212a}.fx-atlas-timeline-audio-summary>div:last-child{display:flex;align-items:center;padding:10px;color:#aebaa5;font-size:10px}.fx-atlas-timeline-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:#aebaa5;font-size:10px}.fx-atlas-timeline-legend span{display:flex;align-items:center;gap:6px}.fx-hit-dot,.fx-audio-dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:#f3a64b}.fx-audio-dot{background:#79b9d1}
 @media(max-width:700px){.fx-atlas-multitrack-head{display:grid}.fx-atlas-timeline-ruler,.fx-atlas-timeline-lane,.fx-atlas-timeline-audio-summary{grid-template-columns:110px minmax(0,1fr)}.fx-atlas-timeline-track-label{font-size:10px;padding:6px}}
+
+/* Atlas timeline frame thumbnails, playhead, and dedicated audio clips */
+.fx-atlas-timeline-frame{justify-content:flex-start;align-items:center;gap:3px;padding:4px 3px}
+.fx-atlas-timeline-thumb{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:36px;width:100%;overflow:hidden}
+.fx-atlas-timeline-thumb canvas{display:block;max-width:100%;max-height:38px;object-fit:contain;image-rendering:auto}
+.fx-atlas-timeline-thumb-fallback{font-size:9px;color:#cbd5c3}
+.fx-atlas-timeline-frame-meta{display:flex;justify-content:space-between;align-items:center;gap:3px;width:100%;line-height:1}
+.fx-atlas-timeline-frame-meta b{font:9px ui-monospace,monospace;color:#fff}
+.fx-atlas-timeline-frame-meta small{font-size:8px;color:#d2d9c8;white-space:nowrap}
+.fx-atlas-timeline-playhead{position:absolute;z-index:4;top:0;bottom:0;width:2px;background:#ffe28b;box-shadow:0 0 0 1px #322710,0 0 9px #ffe28b;pointer-events:none}
+.fx-atlas-timeline-playhead:before{content:"";position:absolute;top:0;left:-4px;width:10px;height:7px;background:#ffe28b;clip-path:polygon(0 0,100% 0,50% 100%)}
+.fx-atlas-timeline-audio-lane{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:48px;border-bottom:1px solid rgba(120,185,209,.16)}
+.fx-atlas-timeline-audio-lane>.fx-atlas-timeline-track-label{background:#15232a;color:#c4dce4;font-size:10px}
+.fx-atlas-timeline-audio-lane>.fx-atlas-timeline-track-label i{height:18px;background:#79b9d1}
+.fx-atlas-timeline-audio-lane .fx-atlas-timeline-lane-content{min-height:48px}
+.fx-atlas-timeline-audio-clip{position:absolute;top:8px;bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;overflow:hidden;padding:4px 8px;border:1px solid #79b9d1;border-radius:5px;background:linear-gradient(90deg,rgba(49,112,137,.9),rgba(36,78,95,.82));color:#effaff;text-align:left;white-space:nowrap;cursor:pointer;min-width:26px}
+.fx-atlas-timeline-audio-clip span{overflow:hidden;text-overflow:ellipsis;font-size:10px}
+.fx-atlas-timeline-audio-clip small{font:9px ui-monospace,monospace;color:#c9e6f0}
+.fx-playhead-dot{display:inline-block;width:3px;height:12px;background:#ffe28b;box-shadow:0 0 5px #ffe28b}
+@media(max-width:700px){.fx-atlas-timeline-audio-lane{grid-template-columns:110px minmax(0,1fr)}.fx-atlas-timeline-frame{padding:3px 2px}}
