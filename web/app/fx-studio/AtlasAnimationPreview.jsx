@@ -1054,21 +1054,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         operation: "set-atlas-data",
         expectedRevision: Number(latestAsset.revision) || 1,
         atlasAnimations: animations,
-        atlasCombat: combat
+        atlasCombat: combat,
+        ...(asset.type === "monster" && (asset.monsterProductionProfile?.behavior || asset.monsterBehavior)
+          ? { monsterBehavior } : {})
       });
-
-      if (asset.type === "monster") {
-        const previousBehavior = latestAsset.monsterProductionProfile?.behavior || latestAsset.monsterBehavior || { version: 2, attacks: [], events: {} };
-        if (JSON.stringify(previousBehavior) !== JSON.stringify(monsterBehavior)) {
-          await persist({
-            id: asset.id,
-            operation: "set-authoring-profile",
-            profileType: "monsterBehavior",
-            profile: monsterBehavior,
-            expectedRevision: Number(latestAsset.revision) || 1
-          });
-        }
-      }
 
       if (Boolean(asset.flipX) !== flipX) {
         await persist({
