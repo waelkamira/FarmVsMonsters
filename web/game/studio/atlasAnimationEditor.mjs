@@ -10,11 +10,15 @@ function animationName(value) {
   return name;
 }
 
-function referenceName(reference) {
+function referenceName(reference, atlasFrames = []) {
   const raw = isRecord(reference)
     ? (reference.frame ?? reference.name ?? reference.index)
     : reference;
-  return raw == null ? null : String(raw);
+  if (raw == null) return null;
+  if (typeof raw === "number" && Number.isInteger(raw) && atlasFrames[raw]) {
+    return frameName(atlasFrames[raw], raw);
+  }
+  return String(raw);
 }
 
 function frameName(frame, index) {
@@ -213,7 +217,7 @@ export function getUnassignedStudioAtlasFrames(atlasFrames, animations) {
   const used = new Set();
   for (const clip of Object.values(animations || {})) {
     for (const reference of clip?.frames || []) {
-      const name = referenceName(reference);
+      const name = referenceName(reference, atlasFrames);
       if (name != null) used.add(name);
     }
   }
@@ -228,7 +232,7 @@ export function getStudioAtlasFrameUsage(atlasFrames, animations) {
   });
   for (const [animationName, clip] of Object.entries(animations || {})) {
     for (const reference of clip?.frames || []) {
-      const name = referenceName(reference);
+      const name = referenceName(reference, atlasFrames);
       if (name == null) continue;
       if (!Object.hasOwn(usage, name)) usage[name] = [];
       if (!usage[name].includes(animationName)) usage[name].push(animationName);
