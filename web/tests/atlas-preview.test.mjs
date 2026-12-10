@@ -120,7 +120,7 @@ test("Canvas thumbnails align cropped frames in a shared logical box", () => {
 test("Atlas editor selects and seeks within the selected clip-local frame sequence", () => {
   assert.match(atlasEditor, /const selectedClip = animations\[animationName\] \|\| null/);
   assert.match(atlasEditor, /const currentReference = selectedClip\?\.frames\?\.\[sequencePosition\]/);
-  assert.match(atlasEditor, /setSequencePosition\(sequencePosition \+ \(event\.key === "ArrowLeft" \? -1 : 1\)\)/);
+  assert.match(atlasEditor, /seekToPosition\(sequencePosition \+ \(event\.key === "ArrowLeft" \? -1 : 1\)\)/);
   assert.match(atlasEditor, /frameIndex: currentSequencePosition \?\? 0/);
   assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|timeline|ranges/);
 });
