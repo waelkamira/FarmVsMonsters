@@ -175,6 +175,13 @@ test("Atlas timeline exposes editable monster event marker properties backed by 
   assert.match(atlasEditor, /onEventStepRemove=\{removeMonsterEventStep\}/);
 });
 
+test("Atlas event marker pointer drag commits the latest pointer position", () => {
+  assert.match(atlasMultitrackTimeline, /const eventDragRef = useRef\(null\)/);
+  assert.match(atlasMultitrackTimeline, /eventDragRef\.current = nextDrag/);
+  assert.match(atlasMultitrackTimeline, /const current = eventDragRef\.current;[\s\S]*?onEventStepTimeChange\?\.\(lane\.name, stepIndex, current\.atMs\)/);
+  assert.match(atlasMultitrackTimeline, /eventDragRef\.current = null;[\s\S]*?setEventDrag\(null\)/);
+});
+
 test("Atlas monster event marker edits have an independent bounded undo and redo history", () => {
   assert.match(atlasEditor, /const \[monsterBehaviorHistory, setMonsterBehaviorHistory\]/);
   assert.match(atlasEditor, /function commitMonsterBehavior\(/);
