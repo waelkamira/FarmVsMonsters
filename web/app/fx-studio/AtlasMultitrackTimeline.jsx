@@ -66,10 +66,15 @@ function FrameThumbnail({ image, frame, label }) {
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null,
   selectedAnimation, selectedPosition = 0, hitFrame = null,
-  onSelectFrame, onSelectAnimation
+  history = { past: [], future: [] },
+  onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame,
+  onDuplicateFrame, onDurationChange, onUndo, onRedo
 }) {
   const [zoom, setZoom] = useState(1);
   const [collapsed, setCollapsed] = useState(false);
+  const [rangeMode, setRangeMode] = useState(false);
+  const [rangeSelection, setRangeSelection] = useState(null);
+  const [rangeAnchor, setRangeAnchor] = useState(null);
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
     const frames = Array.isArray(clip?.frames) ? clip.frames : [];
     const cues = Array.isArray(audioByAnimation[name]) ? audioByAnimation[name] : [];
@@ -98,6 +103,16 @@ export default function AtlasMultitrackTimeline({
         <button type="button" onClick={() => setCollapsed(v => !v)}>{collapsed ? "إظهار المسارات" : "طي المسارات"}</button>
       </div>
     </header>
+    <div className="fx-atlas-timeline-edit-tools" role="toolbar" aria-label="أدوات تحرير Timeline">
+      <button type="button" className={rangeMode ? "is-active" : ""} onClick={() => { setRangeMode(v => !v); setRangeSelection(null); setRangeAnchor(null); }}>
+        {rangeMode ? "إلغاء تحديد النطاق" : "تحديد نطاق"}
+      </button>
+      <button type="button" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onDuplicateFrame?.(selectedAnimation, selectedPosition, selectedAnimation, selectedPosition + 1)}>تكرار الإطار</button>
+      <button type="button" className="is-danger" disabled={!selectedLane || !selectedLane.frames.length} onClick={() => onRemoveFrame?.(selectedAnimation, selectedPosition)}>حذف الإطار</button>
+      <button type="button" disabled={!history.past?.length} onClick={onUndo}>تراجع</button>
+      <button type="button" disabled={!history.future?.length} onClick={onRedo}>إعادة</button>
+      {rangeSelection && <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>}
+    </div>
     {!collapsed && <div className="fx-atlas-timeline-scroll" dir="ltr">
       <div className="fx-atlas-timeline-inner" style={{ width }}>
         <div className="fx-atlas-timeline-ruler">
@@ -122,11 +137,37 @@ export default function AtlasMultitrackTimeline({
                 const frame = resolveFrame(reference, atlasFrames);
                 const frameName = String(frame?.name ?? (reference && typeof reference === "object" ? reference.frame ?? reference.name ?? reference.index : reference) ?? "?");
                 const selected = lane.name === selectedAnimation && index === selectedPosition;
-                return <button type="button" key={lane.name + ":" + index}
+                const inRange = rangeSelection && rangeSelection.animationName === lane.name && index >= rangeSelection.start && index <= rangeSelection.end;
+                return <button type="button" key={lane.name + ":" + index} draggable
                   title={lane.name + " · frame " + index + " · " + frameName + " · " + Math.round(duration) + "ms"}
-                  className={"fx-atlas-timeline-frame" + (selected ? " is-current" : "")}
+                  className={"fx-atlas-timeline-frame" + (selected ? " is-current" : "") + (inRange ? " is-range-selected" : "")}
                   style={{ left: start / 1000 * pixelsPerSecond, width: Math.max(34, duration / 1000 * pixelsPerSecond - 2), "--track-color": lane.color }}
-                  onClick={() => onSelectFrame?.(lane.name, index)}>
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", JSON.stringify({ animationName: lane.name, index }));
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    try {
+                      const source = JSON.parse(event.dataTransfer.getData("text/plain"));
+                      if (source.animationName === lane.name && Number.isInteger(source.index)) onReorderFrame?.(lane.name, source.index, index);
+                    } catch {}
+                  }}
+                  onClick={(event) => {
+                    onSelectFrame?.(lane.name, index);
+                    if (rangeMode) {
+                      const anchor = rangeAnchor?.animationName === lane.name ? rangeAnchor.index : index;
+                      setRangeAnchor({ animationName: lane.name, index: anchor });
+                      setRangeSelection({ animationName: lane.name, start: Math.min(anchor, index), end: Math.max(anchor, index) });
+                    } else {
+                      setRangeSelection(null);
+                      setRangeAnchor(event.shiftKey && rangeAnchor?.animationName === lane.name ? rangeAnchor : { animationName: lane.name, index });
+                      if (event.shiftKey && rangeAnchor?.animationName === lane.name) {
+                        setRangeSelection({ animationName: lane.name, start: Math.min(rangeAnchor.index, index), end: Math.max(rangeAnchor.index, index) });
+                      }
+                    }
+                  }}>
                   <FrameThumbnail image={image} frame={frame} label={frameName}/>
                   <span className="fx-atlas-timeline-frame-meta"><b>{index + 1}</b><small>{Math.round(duration)}ms</small></span>
                 </button>;
@@ -137,6 +178,16 @@ export default function AtlasMultitrackTimeline({
             </div>
           </div>;
         })}
+        {selectedLane && <aside className="fx-atlas-timeline-properties">
+          <strong>خصائص الإطار المحدد</strong>
+          <span>{selectedAnimation} · Frame {selectedPosition + 1}</span>
+          <label>مدة الإطار (ms)
+            <input type="number" min="16" max="2000" step="1"
+              value={Math.round(durationAt(selectedLane.clip, selectedLane.frames[selectedPosition], selectedPosition))}
+              onChange={(event) => { if (event.target.value !== "") onDurationChange?.(selectedAnimation, selectedPosition, Number(event.target.value)); }}/>
+          </label>
+          <small>السحب والإفلات يعيد ترتيب الإطارات داخل الحركة نفسها ويحفظ الترتيب في atlasAnimations.</small>
+        </aside>}
         {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
           const atMs = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
           const duration = Math.max(80, Number(cue.durationMs) || 500);

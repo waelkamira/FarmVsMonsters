@@ -1101,8 +1101,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     <AtlasMultitrackTimeline
       animations={animations} audioByAnimation={audioByAnimation} atlasFrames={frames} image={image}
       selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
-      hitFrame={combat?.hitFrame} onSelectAnimation={(name) => selectAnimation(name, 0)}
+      hitFrame={combat?.hitFrame} history={animationHistory}
+      onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
+      onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
+      onDuplicateFrame={copyAnimationFrame} onDurationChange={updateAnimationFrameDuration}
+      onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
     />
 
     <AnimationCardsEditor
