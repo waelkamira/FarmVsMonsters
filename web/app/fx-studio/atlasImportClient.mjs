@@ -356,7 +356,7 @@ export function groupAtlasFolderFiles(files) {
       const extension = entry.file.name.split(".").pop().toLowerCase();
       const expectedMime = AUDIO_MIME_BY_EXTENSION[extension];
       const actualMime = AUDIO_MIME_ALIASES[entry.file.type] || entry.file.type;
-      if (!expectedMime || (actualMime && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
+      if (!expectedMime || (actualMime && actualMime !== "application/octet-stream" && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
     for (const state of AUDIO_STATES) {
