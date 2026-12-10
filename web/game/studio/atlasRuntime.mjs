@@ -22,8 +22,12 @@ export function createStudioAtlasAnimationDefinition(asset, textureKey, animatio
   const animation = asset?.atlasAnimations?.[animationName];
   if (!animation || !Array.isArray(animation.frames) || !animation.frames.length) return null;
   const frames = animation.frames.map((reference, index) => {
-    const frame = typeof reference === "string" ? reference : reference?.frame;
-    const duration = Number(reference?.durationMs ?? animation.frameDurationsMs?.[index]);
+    const rawReference = typeof reference === "string" || typeof reference === "number"
+      ? reference
+      : reference?.frame ?? reference?.name ?? reference?.index;
+    const atlasFrame = typeof rawReference === "number" ? asset?.atlasFrames?.[rawReference] : null;
+    const frame = atlasFrame?.name ?? rawReference;
+    const duration = Number(reference?.durationMs ?? reference?.duration ?? animation.frameDurationsMs?.[index]);
     return {
       key: textureKey,
       frame: String(frame),
