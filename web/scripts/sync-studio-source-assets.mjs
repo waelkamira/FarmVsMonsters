@@ -30,7 +30,7 @@ function fingerprint(asset) {
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
-    effects: asset?.effects, effectAnchors: asset?.effectAnchors, atlasAudioAssets: asset?.atlasAudioAssets,
+    effects: asset?.effects, effectAnchors: asset?.effectAnchors, atlasAudioAssets: asset?.atlasAudioAssets, atlasAudioCues: asset?.atlasAudioCues,
     monsterStatusEffects: asset?.monsterStatusEffects,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
   };
