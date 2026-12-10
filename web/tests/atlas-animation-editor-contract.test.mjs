@@ -19,6 +19,11 @@ test("TexturePacker contract preserves independent named clips, duplicate refere
   ]);
   assert.equal(parsed.animations.attack.fps, 12);
   assert.equal(parsed.animations.attack.loop, false);
+  assert.deepEqual(parsed.animations.victory.frames, [
+    { frame: "recovery", durationMs: 140 },
+    { frame: "stand", durationMs: 220 }
+  ]);
+  assert.deepEqual(parsed.animations.victory.frameDurationsMs, [140, 220]);
   assert.deepEqual(parsed.frames[0].sourceSize, { w: 20, h: 24 });
   assert.deepEqual(parsed.frames[0].spriteSourceSize, { x: 4, y: 5, w: 12, h: 16 });
 });
