@@ -355,10 +355,32 @@ export default function AtlasMultitrackTimeline({
           const label = cue.file?.name || cue.name || cue.id || "audio";
           return <div className="fx-atlas-timeline-audio-lane" key={lane.name + ":audio:" + (cue.id || cueIndex)}>
             <div className="fx-atlas-timeline-track-label" dir="rtl"><i/>♪ {lane.name}<small>{label}</small></div>
-            <div className="fx-atlas-timeline-lane-content">
+            <div className="fx-atlas-timeline-lane-content"
+              onDragOver={(event) => { if (event.dataTransfer.types.includes("text/plain")) event.preventDefault(); }}
+              onDrop={(event) => {
+                event.preventDefault();
+                try {
+                  const payload = JSON.parse(event.dataTransfer.getData("text/plain"));
+                  if (payload.kind !== "audioCue" || !Number.isInteger(payload.sourceIndex)) return;
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  const targetMs = Math.max(0, (event.clientX - bounds.left) / pixelsPerSecond * 1000);
+                  const frameIndex = assetType === "monster" ? getAtlasAnimationFrameIndexAtMs(lane.clip, targetMs) : 0;
+                  const nextAtMs = assetType === "monster" ? getAtlasAnimationFrameStartMs(lane.clip, frameIndex) : 0;
+                  onAudioFilesChange?.(audioFiles.map((entry, sourceIndex) => sourceIndex === payload.sourceIndex
+                    ? { ...entry, state: lane.name, frameIndex, atMs: nextAtMs }
+                    : entry));
+                  setSelectedCueIndex(payload.sourceIndex);
+                } catch {}
+              }}>
               <div className="fx-atlas-timeline-grid">{ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}</div>
-              <button type="button" className="fx-atlas-timeline-audio-clip" style={{ left: atMs / 1000 * pixelsPerSecond, width: Math.max(26, duration / 1000 * pixelsPerSecond), "--track-color": lane.color }}
-                title={label + " · " + Math.round(atMs) + "ms"} onClick={() => { onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0); if (Number.isInteger(cue.sourceIndex)) setSelectedCueIndex(cue.sourceIndex); }}>
+              <button type="button" draggable={Number.isInteger(cue.sourceIndex)} className="fx-atlas-timeline-audio-clip" style={{ left: atMs / 1000 * pixelsPerSecond, width: Math.max(26, duration / 1000 * pixelsPerSecond), "--track-color": lane.color }}
+                onDragStart={(event) => {
+                  if (!Number.isInteger(cue.sourceIndex)) return;
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", JSON.stringify({ kind: "audioCue", sourceIndex: cue.sourceIndex }));
+                }}
+                title={label + " · " + Math.round(atMs) + "ms · اسحب لنقل الصوت إلى حركة أو إطار آخر"}
+                onClick={() => { onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0); if (Number.isInteger(cue.sourceIndex)) setSelectedCueIndex(cue.sourceIndex); }}>
                 <AudioWaveform src={cue.previewUrl} label={label}/><span>♪ {label}</span><small>{Math.round(atMs)}ms</small>
               </button>
               {lane.name === selectedAnimation && <span className="fx-atlas-timeline-playhead" style={{ left: playheadMs / 1000 * pixelsPerSecond }}/>}
