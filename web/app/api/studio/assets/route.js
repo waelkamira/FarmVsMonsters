@@ -17,7 +17,8 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {createMonsterStatusEffectProfile} from "../../../../game/studio/monsterStatusEffects.mjs";
-import {normalizeMonsterBehavior} from "../../../../game/studio/monsterEventRuntime.mjs";
+import {normalizeMonsterBehavior,MONSTER_EVENT_IDS,MAX_SOUNDS_PER_STEP,MAX_STEPS_PER_EVENT} from "../../../../game/studio/monsterEventRuntime.mjs";
+import {getAtlasAudioStates} from "../../../../game/studio/atlasAudioCues.mjs";
 import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios,createMonsterProductionConfig} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json" with { type: "json" };
@@ -93,13 +94,29 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(audioFiles.length){
   if(audioFiles.length>16)return NextResponse.json({error:"A character bundle may contain at most 16 audio files."},{status:400});
   try{audioStates=JSON.parse(String(form.get("atlasAudioStates")||"[]"));}catch{return NextResponse.json({error:"Audio state mapping is invalid JSON."},{status:400});}
-  const allowedStates=new Set(["walk","attack","hurt","death"]);
+  const allowedStates=new Set(getAtlasAudioStates(type));
   if(!Array.isArray(audioStates)||audioStates.length!==audioFiles.length||audioStates.some(state=>!allowedStates.has(state))){
-   return NextResponse.json({error:"Each audio file must map to walk, attack, hurt, or death."},{status:400});
+   return NextResponse.json({error:"Each audio file must map to a supported movement or monster event for this character type."},{status:400});
   }
+  let audioCues=[];
+  try{audioCues=JSON.parse(String(form.get("atlasAudioCues")||"[]"));}catch{return NextResponse.json({error:"Audio cue metadata is invalid JSON."},{status:400});}
+  if(!Array.isArray(audioCues)||audioCues.length!==audioFiles.length)return NextResponse.json({error:"Audio cue metadata must match the selected audio files."},{status:400});
+  const invalidCueIndexes=audioCues.map((cue,index)=>({cue,index})).filter(({cue,index})=>
+   String(cue?.state||audioStates[index])!==audioStates[index]||
+   !Number.isFinite(Number(cue?.atMs))||Number(cue.atMs)<0||Number(cue.atMs)>10000||
+   (cue?.frameIndex!=null&&(!Number.isInteger(Number(cue.frameIndex))||Number(cue.frameIndex)<0))||
+   (cue?.volume!=null&&(!Number.isFinite(Number(cue.volume))||Number(cue.volume)<0||Number(cue.volume)>1))||
+   (cue?.rate!=null&&(!Number.isFinite(Number(cue.rate))||Number(cue.rate)<0.5||Number(cue.rate)>2))||
+   (cue?.weight!=null&&(!Number.isFinite(Number(cue.weight))||Number(cue.weight)<0.01||Number(cue.weight)>100))||
+   (cue?.probability!=null&&(!Number.isFinite(Number(cue.probability))||Number(cue.probability)<0||Number(cue.probability)>1))
+  );
+  if(invalidCueIndexes.length)return NextResponse.json({error:"إعدادات أصوات Atlas غير صالحة.",details:invalidCueIndexes.map(({index})=>"الصوت "+(index+1)+": بيانات التوقيت أو مستوى الصوت غير صالحة.")},{status:400});
   const counts=new Map();
-  for(const state of audioStates){counts.set(state,(counts.get(state)||0)+1);}
-  if([...counts.values()].some(count=>count>4))return NextResponse.json({error:"Each movement state supports at most four audio variations."},{status:400});
+  for(let index=0;index<audioStates.length;index+=1){
+   const key=audioStates[index]+":"+Math.max(0,Number(audioCues[index]?.atMs)||0);
+   counts.set(key,(counts.get(key)||0)+1);
+  }
+  if([...counts.values()].some(count=>count>MAX_SOUNDS_PER_STEP))return NextResponse.json({error:"Each event timing supports at most "+MAX_SOUNDS_PER_STEP+" sound variations."},{status:400});
   const totalAudioBytes=audioFiles.reduce((sum,file)=>sum+file.size,0);
   if(totalAudioBytes>64*1024*1024)return NextResponse.json({error:"Combined audio size exceeds 64 MB."},{status:413});
  }
@@ -130,6 +147,15 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  try{resolvedAtlasEdits=resolveAtlasReimportEdits(existing,parsed,atlasEditResolution);}
  catch(error){return NextResponse.json({error:error.message||"تعذر دمج تعديلات Atlas.",code:error.code||"INVALID_ATLAS_EDIT_RESOLUTION"},{status:error.code==="ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED"?409:400});}
 
+ for(let index=0;index<audioCues.length;index+=1){
+  const cue=audioCues[index],clip=parsed.animations?.[audioStates[index]];
+  if(cue?.frameIndex!=null&&type==="monster"&&(!clip?.frames?.length||Number(cue.frameIndex)>=clip.frames.length)){
+   return NextResponse.json({error:"موضع الصوت خارج إطارات الحركة المحددة: "+String(audioFiles[index].name||"audio")},{status:400});
+  }
+  if(type==="plant"&&(Number(cue?.atMs)!==0||(Number(cue?.frameIndex)||0)>0)){
+   return NextResponse.json({error:"أصوات النباتات تعمل عند بداية الحركة فقط؛ التوقيت الداخلي غير مدعوم في Runtime النباتات."},{status:400});
+  }
+ }
  const extension=ext(image.type),imageRelative=createImmutableAssetPath(config.folder,id,extension,imageBytes);
  const metadataRelative=createImmutableAssetPath(config.folder+"/atlas",id,".json",metadataBytes);
  const animationRelative=animationBytes?createImmutableAssetPath(config.folder+"/atlas",id+"-animations",".json",animationBytes):null;
