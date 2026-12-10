@@ -21,8 +21,10 @@ test("monsters attach their behavior at spawn and events tick with the paused-aw
 });
 
 test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
-  assert.ok(scene.includes('if (!atlasCombat && !this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();'));
-  assert.ok(scene.includes('else if (atlasCombat) this.playMonsterHitSound();'));
+  assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt");'));
+  assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt", { soundOnly: true });'));
+  assert.ok(scene.includes('if (!authoredHurt.hasSound) this.playMonsterHitSound();'));
+  assert.ok(scene.includes('if (atlasHurtReacted && !authoredHurt.hasSound) this.playMonsterHitSound();'));
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
   assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
   // the hurt emit must live inside real damage handling, never in a preview path
