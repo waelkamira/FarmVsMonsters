@@ -291,7 +291,7 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
 
 function splitFrameAnimationName(value) {
   const name = String(value ?? "").trim();
-  const match = name.match(/(?:^|[._\\-\\s])([A-Za-z][A-Za-z0-9-]*)[._\\-\\s]+(\\d+)$/);
+  const match = name.match(/(?:^|[._\-\s])([A-Za-z][A-Za-z0-9-]*)[._\-\s]+(\d+)$/);
   if (!match) return null;
   const number = Number(match[2]);
   if (!Number.isSafeInteger(number)) return null;
