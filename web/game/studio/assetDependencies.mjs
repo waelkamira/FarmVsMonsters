@@ -94,6 +94,15 @@ function declaredDependencies(asset, byId) {
       dependencies.push(normalizedRelation(asset, typeof item === "string" ? { id: item } : item, byId, { relation, source: "dependencyRefs." + relation, ownership: "shared" }));
     }
   }
+  for (const [state, ids] of Object.entries(asset?.atlasAudioAssets || {})) {
+    for (const id of asList(ids).length ? asList(ids) : ids ? [ids] : []) {
+      const target = byId.get(String(id));
+      dependencies.push(target && target.type === "audio" && target.ownerAssetId === asset.id &&
+        target.ownerAudioState === state && target.status !== "archived"
+        ? { ...normalizedRelation(asset, { id: String(id), relation: "atlas-movement-audio", source: "atlasAudioAssets." + state, ownership: "owned" }, byId, { ownership: "owned" }), targetName: target.name || target.id, targetType: "audio", path: normalizePath(target.path), resolved: true }
+        : { ...normalizedRelation(asset, { id: String(id), relation: "atlas-movement-audio", source: "atlasAudioAssets." + state, ownership: "owned" }, byId, { ownership: "owned" }), targetType: "audio", resolved: false });
+    }
+  }
   const monsterEvents = asset?.monsterProductionProfile?.behavior?.events || asset?.monsterBehavior?.events || {};
   for (const [eventId, event] of Object.entries(monsterEvents)) {
     for (const step of asList(event?.steps)) {
