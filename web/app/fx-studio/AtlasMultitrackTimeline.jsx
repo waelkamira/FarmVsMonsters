@@ -119,7 +119,7 @@ export default function AtlasMultitrackTimeline({
   onAudioFilesChange, onHitFrameChange, selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
-  onDuplicateFrame, onDurationChange, onUndo, onRedo
+  onDuplicateRange, onRemoveRange, onDuplicateFrame, onDurationChange, onUndo, onRedo
 }) {
   const [zoom, setZoom] = useState(1);
   const [collapsed, setCollapsed] = useState(false);
@@ -173,7 +173,19 @@ export default function AtlasMultitrackTimeline({
       }}>تقسيم من الإطار المحدد</button>
       <button type="button" disabled={!history.past?.length} onClick={onUndo}>تراجع</button>
       <button type="button" disabled={!history.future?.length} onClick={onRedo}>إعادة</button>
-      {rangeSelection && <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>}
+      {rangeSelection && <>
+        <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>
+        <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation} onClick={() => {
+          onDuplicateRange?.(rangeSelection.animationName, rangeSelection.start, rangeSelection.end);
+          setRangeSelection(null);
+          setRangeAnchor(null);
+        }}>تكرار النطاق</button>
+        <button type="button" className="is-danger" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation || rangeSelection.end - rangeSelection.start + 1 >= selectedLane.frames.length} onClick={() => {
+          onRemoveRange?.(rangeSelection.animationName, rangeSelection.start, rangeSelection.end);
+          setRangeSelection(null);
+          setRangeAnchor(null);
+        }}>حذف النطاق</button>
+      </>}
     </div>
     {!collapsed && <div className="fx-atlas-timeline-scroll" dir="ltr">
       <div className="fx-atlas-timeline-inner" style={{ width }}>
