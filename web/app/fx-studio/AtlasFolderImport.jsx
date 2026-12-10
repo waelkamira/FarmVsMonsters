@@ -6,8 +6,8 @@ import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidat
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
-function FolderCandidate({ candidate, existing, disabled, onTypeChange, onResolveConflict, onCancelConflict }) {
-  const [previewOpen, setPreviewOpen] = useState(false);
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onResolveConflict, onCancelConflict }) {
+  const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
       ? <Image src={candidate.imagePreviewUrl} alt="" width={84} height={84} unoptimized />
@@ -237,6 +237,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         {candidates.map((candidate) => <FolderCandidate
           key={candidate.key}
           candidate={candidate}
+          defaultPreviewOpen={candidate.key === candidates.find((item) => item.validation.valid && item.imagePreviewUrl && item.validation.parsed)?.key}
           existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
