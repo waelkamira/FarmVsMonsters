@@ -17,6 +17,7 @@ const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImpo
 const atlasAnimationEditor = readFileSync(new URL("../game/studio/atlasAnimationEditor.mjs", import.meta.url), "utf8");
 const atlasPreview = readFileSync(new URL("../game/studio/atlasPreview.mjs", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+const atlasTimelineCss = readFileSync(new URL("../app/fx-studio/fx-studio.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
@@ -158,6 +159,8 @@ test("Atlas timeline exposes editable monster event marker properties backed by 
   assert.match(atlasMultitrackTimeline, /listEffects\(\{ appliesTo: "monster" \}\)/);
   assert.match(atlasMultitrackTimeline, /selectedEventStep\.attackId/);
   assert.match(atlasMultitrackTimeline, /onEventStepRemove\?\./);
+  assert.match(atlasTimelineCss, /\.fx-atlas-timeline-marker\.is-selected\{/);
+  assert.match(atlasTimelineCss, /\.fx-atlas-event-properties select\{/);
   assert.match(atlasEditor, /function updateMonsterEventStep\(/);
   assert.match(atlasEditor, /function removeMonsterEventStep\(/);
   assert.match(atlasEditor, /onEventStepChange=\{updateMonsterEventStep\}/);
