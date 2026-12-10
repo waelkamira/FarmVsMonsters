@@ -153,6 +153,14 @@ test("Atlas multitrack timeline exposes a fit-to-view control without changing a
   assert.match(atlasMultitrackTimeline, /setZoom\(Math\.max\(0\.5, Math\.min\(3, fitScale\)\)\)/);
 });
 
+test("Atlas timeline supports explicit frame selection and trims clips to the selected range", () => {
+  assert.match(atlasMultitrackTimeline, /تحديد إطار/);
+  assert.match(atlasMultitrackTimeline, /قص الحركة إلى النطاق/);
+  assert.match(atlasMultitrackTimeline, /onTrimRange\?\./);
+  assert.match(atlasEditor, /function trimAnimationRange\(/);
+  assert.match(atlasEditor, /onTrimRange=\{trimAnimationRange\}/);
+});
+
 test("Atlas timeline exposes editable monster event marker properties backed by monsterBehavior", () => {
   assert.match(atlasMultitrackTimeline, /خصائص علامة المؤثر/);
   assert.match(atlasMultitrackTimeline, /onEventStepChange\?\./);
