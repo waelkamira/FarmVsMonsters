@@ -379,7 +379,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [revisionConflict, setRevisionConflict] = useState(false);
-  const canvasRef = useRef(null);
+  const phaserHostRef = useRef(null);
+  const phaserGameRef = useRef(null);
+  const phaserSceneRef = useRef(null);
+  const latestPreviewRef = useRef(null);
+  const [phaserReady, setPhaserReady] = useState(false);
+  const [phaserError, setPhaserError] = useState("");
+  const [seekToken, setSeekToken] = useState(0);
   const framePositionRef = useRef(framePosition);
 
   useEffect(() => { framePositionRef.current = framePosition; }, [framePosition]);
@@ -413,6 +419,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
   const selectedAudio = audioFiles.find((entry) => String(entry.state || "").trim().toLowerCase() === String(animationName || "").trim().toLowerCase() && entry.previewUrl) || null;
+  latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, framePosition, seekToken };
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -509,74 +516,94 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }, [asset.previewUrl, asset.path, asset.atlasFormat]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const stage = canvas?.parentElement;
-    if (!canvas || !stage || !image || !currentFrame) return undefined;
-    let active = true;
-    let resizeObserver;
-    const render = () => {
-      if (!active) return;
-      const rect = stage.getBoundingClientRect();
-      const width = Math.max(1, Math.floor(rect.width - 24));
-      const height = Math.max(1, Math.floor(rect.height - 24));
-      const pixelRatio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-      canvas.width = Math.round(width * pixelRatio);
-      canvas.height = Math.round(height * pixelRatio);
-      canvas.style.width = width + "px";
-      canvas.style.height = height + "px";
-      const context = canvas.getContext("2d");
-      if (!context) return;
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      try {
-        drawAtlasFrame(context, image, currentFrame, width, height, previewZoom, flipX);
-        setImageError("");
-      } catch (error) {
-        setImageError(error?.message || "تعذر رسم إطار Atlas في المعاينة.");
+    if (!image || !phaserHostRef.current) return undefined;
+    let cancelled = false;
+    let game = null;
+    setPhaserReady(false);
+    setPhaserError("");
+    setImageError("");
+    Promise.all([import("phaser"), import("../../game/studio/atlasPreviewScene.mjs")]).then(([phaserModule, previewModule]) => {
+      if (cancelled || !phaserHostRef.current) return;
+      const Phaser = phaserModule.default || phaserModule;
+      const PreviewScene = previewModule.createStudioAtlasPreviewScene(Phaser, {
+        asset,
+        image,
+        atlasFrames: frames,
+        initialAnimations: animations,
+        onReady: () => { if (!cancelled) setPhaserReady(true); },
+        onFrame: (name, index) => {
+          if (cancelled) return;
+          const latest = latestPreviewRef.current;
+          if (!latest || latest.animationName !== name) return;
+          const range = buildStudioAtlasAnimationRanges(latest.animations)[name];
+          if (!range || range.end < range.start) return;
+          const nextPosition = range.start + Math.max(0, Math.min(index, range.end - range.start));
+          if (framePositionRef.current !== nextPosition) {
+            framePositionRef.current = nextPosition;
+            setFramePosition(nextPosition);
+          }
+        },
+        onComplete: () => { if (!cancelled) stopPlayback(); },
+        onError: (error) => {
+          if (!cancelled) {
+            setPhaserError(error?.message || "تعذر تجهيز معاينة Phaser.");
+            setPhaserReady(false);
+          }
+        }
+      });
+      game = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: phaserHostRef.current,
+        width: previewModule.STUDIO_ATLAS_PREVIEW_SIZE.width,
+        height: previewModule.STUDIO_ATLAS_PREVIEW_SIZE.height,
+        backgroundColor: "#263b2b",
+        render: { antialias: true, pixelArt: false, roundPixels: false },
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        audio: { noAudio: true },
+        scene: [PreviewScene]
+      });
+      phaserGameRef.current = game;
+      game.events.once("ready", () => {
+        if (cancelled || !game) return;
+        phaserSceneRef.current = game.scene.getScene("StudioAtlasPreviewScene");
+        const latest = latestPreviewRef.current;
+        if (phaserSceneRef.current && latest) {
+          const selectedRange = buildStudioAtlasAnimationRanges(latest.animations)[latest.animationName];
+          phaserSceneRef.current.setPreview({
+            ...latest,
+            frameIndex: selectedRange && selectedRange.end >= selectedRange.start
+              ? latest.framePosition - selectedRange.start : 0
+          });
+        }
+      });
+    }).catch((error) => {
+      if (!cancelled) {
+        setPhaserError(error?.message || "تعذر تحميل محرك Phaser لمعاينة Atlas.");
+        setPhaserReady(false);
       }
-    };
-    render();
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(render);
-      resizeObserver.observe(stage);
-    } else {
-      window.addEventListener("resize", render);
-    }
+    });
     return () => {
-      active = false;
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", render);
+      cancelled = true;
+      phaserSceneRef.current = null;
+      phaserGameRef.current = null;
+      game?.destroy(true);
     };
-  }, [image, currentFrame, previewZoom, flipX]);
+  }, [image, asset.id, asset.atlasFormat, frames]);
 
   useEffect(() => {
-    if (!playing || selectedLength < 1) return undefined;
-    let request = 0;
-    let previous = performance.now();
-    let elapsed = 0;
-    let position = Math.max(selectedRange.start, Math.min(selectedRange.end, framePositionRef.current));
-    const fps = Number(selectedClip?.fps ?? asset.atlasFrameConfig?.fps) || 10;
-    const advance = (now) => {
-      elapsed += now - previous;
-      previous = now;
-      let guard = 0;
-      while (guard++ < selectedLength + 1) {
-        const row = timeline[position];
-        const duration = Number(row?.durationMs) || 1000 / fps;
-        if (elapsed < duration / speed) break;
-        elapsed -= duration / speed;
-        position = moveStudioAtlasTimelinePosition(position, 1, selectedRange.start, selectedRange.end);
-      }
-      // Publish only actual frame changes. Keep the ref in sync immediately so
-      // queued animation frames cannot enqueue redundant state updates.
-      if (position !== framePositionRef.current) {
-        framePositionRef.current = position;
-        setFramePosition(position);
-      }
-      request = requestAnimationFrame(advance);
-    };
-    request = requestAnimationFrame(advance);
-    return () => cancelAnimationFrame(request);
-  }, [playing, selectedLength, selectedRange.start, selectedRange.end, timeline, selectedClip?.fps, asset.atlasFrameConfig?.fps, speed]);
+    const scene = phaserSceneRef.current;
+    if (!scene?.sys?.isActive?.()) return;
+    scene.setPreview({
+      animationName,
+      playing,
+      speed,
+      frameIndex: currentSequencePosition ?? 0,
+      flipX,
+      zoom: previewZoom,
+      animations,
+      seekToken
+    });
+  }, [animationName, playing, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -606,6 +633,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function commitAnimations(next) {
     if (next === animations) return;
     setAnimationHistory((history) => recordStudioAtlasAnimationHistory(history, animations));
+    setPlaying(false);
     setAnimations(next);
   }
 
@@ -636,6 +664,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setFramePosition(range?.end >= range?.start
       ? range.start + Math.max(0, Math.min(sequencePosition, range.end - range.start))
       : 0);
+    setSeekToken((value) => value + 1);
+  }
+
+  function seekToPosition(position) {
+    setPlaying(false);
+    setFramePosition(position);
+    setSeekToken((value) => value + 1);
   }
 
   function addAnimation(name) {
@@ -923,7 +958,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : currentFrame ? <canvas ref={canvasRef} aria-label={`إطار Atlas ${selectedAtlasFrameIndex}، الموضع ${currentSequencePosition ?? "—"}`} /> : <img src={image.src} alt={asset.name || "صورة Atlas"} />}
+          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : phaserError ? <p role="alert">تعذر تشغيل معاينة Phaser: {phaserError}</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>جارٍ تجهيز معاينة Phaser…</span></div>}
         </div>
       </div>
       <div className="fx-atlas-controls-column">
@@ -947,14 +982,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
-            setPlaying(false);
-            setFramePosition(moveStudioAtlasTimelinePosition(framePosition, -1, selectedRange.start, selectedRange.end));
+            seekToPosition(moveStudioAtlasTimelinePosition(framePosition, -1, selectedRange.start, selectedRange.end));
           }}>خطوة للخلف</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
-            setPlaying(false);
-            setFramePosition(moveStudioAtlasTimelinePosition(framePosition, 1, selectedRange.start, selectedRange.end));
+            seekToPosition(moveStudioAtlasTimelinePosition(framePosition, 1, selectedRange.start, selectedRange.end));
           }}>خطوة للأمام</button>
-          <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); setFramePosition(selectedRange.start); }}>إيقاف وإرجاع للبداية</button>
+          <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(selectedRange.start); }}>إيقاف وإرجاع للبداية</button>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
           setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
         }}>تعيين hitFrame للإطار الحالي</button>
