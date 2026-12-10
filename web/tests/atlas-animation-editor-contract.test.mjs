@@ -66,6 +66,27 @@ test("Phaser runtime definitions consume the same ordered references and per-fra
   assert.equal(getStudioAtlasAnimationDefinitions(asset, "atlas-test", "preview").length, 3);
 });
 
+test("Phaser runtime accepts every frame-reference form validated for legacy asset revisions", () => {
+  const atlasFrames = [{ name: "stand" }, { name: "strike" }, { name: "recovery" }];
+  const asset = {
+    atlasFrames,
+    atlasFrameConfig: { fps: 10 },
+    atlasAnimations: {
+      stringRef: { frames: ["stand"], fps: 10, loop: true },
+      namedRef: { frames: [{ name: "strike", durationMs: 120 }], fps: 10, loop: false },
+      indexedRef: { frames: [{ index: 2 }], fps: 10, loop: false },
+      numericRef: { frames: [0], fps: 10, loop: false }
+    }
+  };
+  assert.equal(createStudioAtlasAnimationDefinition(asset, "atlas-test", "stringRef", "preview").frames[0].frame, "stand");
+  assert.deepEqual(
+    createStudioAtlasAnimationDefinition(asset, "atlas-test", "namedRef", "preview").frames.map(({ frame, duration }) => [frame, duration]),
+    [["strike", 120]]
+  );
+  assert.equal(createStudioAtlasAnimationDefinition(asset, "atlas-test", "indexedRef", "preview").frames[0].frame, "recovery");
+  assert.equal(createStudioAtlasAnimationDefinition(asset, "atlas-test", "numericRef", "preview").frames[0].frame, "stand");
+});
+
 test("invalid empty clips and missing frame references are rejected before persistence", () => {
   const parsed = parseAtlasImport(texturePackerFixture());
   assert.throws(() => validateAtlasStudioData({
