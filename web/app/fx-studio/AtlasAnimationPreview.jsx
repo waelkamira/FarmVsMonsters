@@ -3,12 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import {
-  buildStudioAtlasAnimationRanges,
-  buildStudioAtlasAnimationTimeline,
   getStudioAtlasAnimationWarnings,
   getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewFrame,
-  moveStudioAtlasTimelinePosition,
   normalizeStudioAtlasPreviewScale
 } from "../../game/studio/atlasPreview.mjs";
 import {
@@ -103,6 +100,10 @@ function frameReferenceName(reference) {
 }
 
 function findAtlasFrame(reference, frames) {
+  const raw = reference && typeof reference === "object"
+    ? (reference.frame ?? reference.name ?? reference.index)
+    : reference;
+  if (typeof raw === "number" && Number.isInteger(raw)) return frames[raw] || null;
   const name = frameReferenceName(reference);
   if (name == null) return null;
   return frames.find((frame, index) =>
@@ -374,19 +375,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }), [asset.id, asset.atlasFormat, asset.atlasFrameConfig]);
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
-  const initialTimeline = buildStudioAtlasAnimationTimeline(initialAnimations);
   const preferredFrame = getStudioAtlasPreviewFrame(asset);
-  const preferredPosition = preferredFrame
-    ? initialTimeline.findIndex((row) => findAtlasFrame(row.reference, frames) === preferredFrame)
+  const initialAnimationName = Object.keys(initialAnimations).find((name) =>
+    initialAnimations[name]?.frames?.some((reference) => findAtlasFrame(reference, frames) === preferredFrame)
+  ) || Object.keys(initialAnimations)[0] || "";
+  const preferredPosition = preferredFrame && initialAnimationName
+    ? initialAnimations[initialAnimationName]?.frames?.findIndex((reference) => findAtlasFrame(reference, frames) === preferredFrame)
     : -1;
-  const initialFramePosition = preferredPosition >= 0 ? preferredPosition : 0;
-  const initialAnimationName = initialTimeline[initialFramePosition]?.animationName || Object.keys(initialAnimations)[0] || "";
+  const initialSequencePosition = preferredPosition >= 0 ? preferredPosition : 0;
   const [image, setImage] = useState(null);
   const [animations, setAnimations] = useState(() => JSON.parse(JSON.stringify(initialAnimations)));
-  const timeline = useMemo(() => buildStudioAtlasAnimationTimeline(animations), [animations]);
-  const ranges = useMemo(() => buildStudioAtlasAnimationRanges(animations), [animations]);
   const [animationName, setAnimationName] = useState(() => initialAnimationName);
-  const [framePosition, setFramePosition] = useState(() => initialFramePosition);
+  const [sequencePosition, setSequencePosition] = useState(() => initialSequencePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
   const [previewZoom, setPreviewZoom] = useState(1);
   const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
@@ -409,7 +409,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [phaserReady, setPhaserReady] = useState(false);
   const [phaserError, setPhaserError] = useState("");
   const [seekToken, setSeekToken] = useState(0);
-  const framePositionRef = useRef(framePosition);
+  const sequencePositionRef = useRef(sequencePosition);
   useEffect(() => {
     const player = createAtlasAudioCuePlayer({
       getAudioElement: (id) => audioElementsRef.current.get(id),
@@ -422,7 +422,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     };
   }, []);
 
-  useEffect(() => { framePositionRef.current = framePosition; }, [framePosition]);
+  useEffect(() => { sequencePositionRef.current = sequencePosition; }, [sequencePosition]);
   function startPlayback() {
     audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
     setAudioError("");
