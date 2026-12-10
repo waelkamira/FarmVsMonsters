@@ -6,13 +6,68 @@ import { getAtlasAnimationFrameStartMs } from "../../game/studio/atlasAudioCues.
 const TRACK_COLORS = ["#6e9b65", "#5d9bb5", "#c58d50", "#a77db8", "#bd7770", "#8eaa78", "#b2a05e"];
 
 function durationAt(clip, reference, index) {
-  const value = Number(reference?.durationMs ?? reference?.duration ?? clip?.frameDurationsMs?.[index]);
+  const value = Number(reference?.durationMs ?? clip?.frameDurationsMs?.[index] ?? reference?.duration ?? clip?.frameDurationMs);
   return Number.isFinite(value) && value > 0 ? value : 1000 / (Number(clip?.fps) || 10);
 }
 
+function resolveFrame(reference, frames) {
+  const raw = reference && typeof reference === "object"
+    ? (reference.frame ?? reference.name ?? reference.index)
+    : reference;
+  if (typeof raw === "number" && Number.isInteger(raw)) return frames[raw] || null;
+  return frames.find((frame, index) => String(frame?.name ?? index) === String(raw) ||
+    String(frame?.index ?? index) === String(raw)) || null;
+}
+
+function FrameThumbnail({ image, frame, label }) {
+  const rect = frame?.frame && typeof frame.frame === "object" ? frame.frame : frame || {};
+  const x = Number(rect.x ?? frame?.x);
+  const y = Number(rect.y ?? frame?.y);
+  const width = Number(rect.w ?? rect.width ?? frame?.w ?? frame?.width);
+  const height = Number(rect.h ?? rect.height ?? frame?.h ?? frame?.height);
+  const rotated = frame?.rotated === true;
+  const sourceWidth = rotated ? height : width;
+  const sourceHeight = rotated ? width : height;
+  const logicalWidth = Number(frame?.logicalWidth ?? frame?.sourceSize?.w ?? sourceWidth) || sourceWidth;
+  const logicalHeight = Number(frame?.logicalHeight ?? frame?.sourceSize?.h ?? sourceHeight) || sourceHeight;
+  const offsetX = Number(frame?.offsetX ?? frame?.spriteSourceSize?.x ?? 0);
+  const offsetY = Number(frame?.offsetY ?? frame?.spriteSourceSize?.y ?? 0);
+  const scale = Math.min(42 / logicalWidth, 34 / logicalHeight);
+  const canvasWidth = Math.max(1, Math.ceil(logicalWidth * scale));
+  const canvasHeight = Math.max(1, Math.ceil(logicalHeight * scale));
+  const valid = image && [x, y, width, height, logicalWidth, logicalHeight, offsetX, offsetY].every(Number.isFinite) &&
+    x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= (image.naturalWidth || image.width) &&
+    y + height <= (image.naturalHeight || image.height);
+  const style = { width: canvasWidth, height: canvasHeight };
+  const canvas = typeof document === "undefined" ? null : document.createElement;
+  return <span className="fx-atlas-timeline-thumb" title={label}>
+    {valid ? <canvas
+      ref={(node) => {
+        if (!node || !valid) return;
+        node.width = canvasWidth;
+        node.height = canvasHeight;
+        const context = node.getContext("2d");
+        if (!context) return;
+        context.clearRect(0, 0, canvasWidth, canvasHeight);
+        if (rotated) {
+          context.save();
+          context.translate(offsetX * scale, (offsetY + sourceHeight) * scale);
+          context.rotate(-Math.PI / 2);
+          context.drawImage(image, x, y, width, height, 0, 0, sourceHeight * scale, sourceWidth * scale);
+          context.restore();
+        } else {
+          context.drawImage(image, x, y, width, height, offsetX * scale, offsetY * scale, sourceWidth * scale, sourceHeight * scale);
+        }
+      }}
+      style={style} aria-hidden="true"
+    /> : <span className="fx-atlas-timeline-thumb-fallback">#{label}</span>}
+  </span>;
+}
+
 export default function AtlasMultitrackTimeline({
-  animations = {}, audioByAnimation = {}, selectedAnimation, selectedPosition = 0,
-  hitFrame = null, onSelectFrame, onSelectAnimation
+  animations = {}, audioByAnimation = {}, atlasFrames = [], image = null,
+  selectedAnimation, selectedPosition = 0, hitFrame = null,
+  onSelectFrame, onSelectAnimation
 }) {
   const [zoom, setZoom] = useState(1);
   const [collapsed, setCollapsed] = useState(false);
@@ -22,7 +77,13 @@ export default function AtlasMultitrackTimeline({
     const total = frames.reduce((sum, ref, i) => sum + durationAt(clip, ref, i), 0);
     return { name, clip, frames, cues, total, color: TRACK_COLORS[index % TRACK_COLORS.length] };
   }), [animations, audioByAnimation]);
-  const maxDuration = Math.max(1000, ...lanes.map((lane) => lane.total));
+  const selectedLane = lanes.find((lane) => lane.name === selectedAnimation);
+  const playheadMs = selectedLane ? getAtlasAnimationFrameStartMs(selectedLane.clip, selectedPosition) : 0;
+  const maxDuration = Math.max(1000, ...lanes.map((lane) => lane.total),
+    ...lanes.flatMap((lane) => lane.cues.map((cue) => {
+      const at = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
+      return at + (Number(cue.durationMs) || 500);
+    })));
   const pixelsPerSecond = 90 * zoom;
   const width = Math.max(700, maxDuration / 1000 * pixelsPerSecond + 100);
   const ticks = Array.from({ length: Math.ceil(maxDuration / 1000) + 1 }, (_, i) => i);
@@ -30,7 +91,7 @@ export default function AtlasMultitrackTimeline({
   return <section className="fx-atlas-multitrack" aria-label="Animation timeline متعدد المسارات">
     <header className="fx-atlas-multitrack-head">
       <div><small>ANIMATION WORKSPACE</small><h4>Timeline الحركات والصوت</h4>
-        <p>كل مسار يعرض تسلسل الحركة الفعلي من atlasAnimations؛ لا توجد إعادة تجميع أو قصّ لمراجع الإطارات.</p></div>
+        <p>مسارات الحركات مبنية مباشرة من atlasAnimations، مع صور الإطارات وموضع التشغيل الحالي ومسارات مستقلة للصوت.</p></div>
       <div className="fx-atlas-timeline-tools">
         <label>تكبير المسارات · {Math.round(zoom * 100)}%
           <input type="range" min="50" max="300" step="10" value={Math.round(zoom * 100)} onChange={e => setZoom(Number(e.target.value) / 100)} />
@@ -46,44 +107,55 @@ export default function AtlasMultitrackTimeline({
             {ticks.map(tick => <span key={tick} style={{ left: tick * pixelsPerSecond }}>{tick.toFixed(1)}s</span>)}
           </div>
         </div>
-        {lanes.map((lane, laneIndex) => {
+        {lanes.map((lane) => {
           let elapsed = 0;
+          const activePlayhead = lane.name === selectedAnimation ? playheadMs : null;
           return <div className={"fx-atlas-timeline-lane" + (lane.name === selectedAnimation ? " is-active" : "")} key={lane.name}>
             <button type="button" className="fx-atlas-timeline-track-label" onClick={() => onSelectAnimation?.(lane.name)} dir="rtl">
               <i style={{ background: lane.color }} />{lane.name}<small>{lane.frames.length} frames</small>
             </button>
             <div className="fx-atlas-timeline-lane-content">
-              <div className="fx-atlas-timeline-grid">
-                {ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}
-              </div>
+              <div className="fx-atlas-timeline-grid">{ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}</div>
               {lane.frames.map((reference, index) => {
                 const start = elapsed;
                 const duration = durationAt(lane.clip, reference, index);
                 elapsed += duration;
-                const raw = reference && typeof reference === "object" ? (reference.frame ?? reference.name ?? reference.index) : reference;
-                const frameName = String(raw ?? "?");
+                const frame = resolveFrame(reference, atlasFrames);
+                const frameName = String(frame?.name ?? (reference && typeof reference === "object" ? reference.frame ?? reference.name ?? reference.index : reference) ?? "?");
                 const selected = lane.name === selectedAnimation && index === selectedPosition;
-                return <button type="button" key={lane.name + ":" + index} title={lane.name + " · frame " + index + " · " + frameName + " · " + Math.round(duration) + "ms"}
+                return <button type="button" key={lane.name + ":" + index}
+                  title={lane.name + " · frame " + index + " · " + frameName + " · " + Math.round(duration) + "ms"}
                   className={"fx-atlas-timeline-frame" + (selected ? " is-current" : "")}
-                  style={{ left: start / 1000 * pixelsPerSecond, width: Math.max(12, duration / 1000 * pixelsPerSecond - 2), "--track-color": lane.color }}
+                  style={{ left: start / 1000 * pixelsPerSecond, width: Math.max(34, duration / 1000 * pixelsPerSecond - 2), "--track-color": lane.color }}
                   onClick={() => onSelectFrame?.(lane.name, index)}>
-                  <b>{index + 1}</b><span>{frameName}</span><small>{Math.round(duration)}ms</small>
+                  <FrameThumbnail image={image} frame={frame} label={frameName}/>
+                  <span className="fx-atlas-timeline-frame-meta"><b>{index + 1}</b><small>{Math.round(duration)}ms</small></span>
                 </button>;
               })}
               {lane.name === "attack" && hitFrame != null && hitFrame !== "" && Number.isInteger(Number(hitFrame)) && Number(hitFrame) >= 0 && Number(hitFrame) < lane.frames.length &&
                 <span className="fx-atlas-timeline-marker fx-hit-marker" style={{ left: getAtlasAnimationFrameStartMs(lane.clip, Number(hitFrame)) / 1000 * pixelsPerSecond }} title={"Hit · frame " + hitFrame}>HIT</span>}
-              {lane.cues.map((cue, cueIndex) => <span key={cue.id || cueIndex} className="fx-atlas-timeline-marker fx-audio-marker"
-                style={{ left: (Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0)) / 1000 * pixelsPerSecond }}
-                title={"Sound cue · " + (cue.file?.name || cue.name || cue.id || "audio")}>♪</span>)}
+              {activePlayhead != null && <span className="fx-atlas-timeline-playhead" style={{ left: activePlayhead / 1000 * pixelsPerSecond }} aria-label="موضع التشغيل الحالي"/>}
             </div>
           </div>;
         })}
-        <div className="fx-atlas-timeline-audio-summary">
-          <div className="fx-atlas-timeline-track-label">AUDIO / EVENTS</div>
-          <div>علامات HIT و♪ موضوعة على زمن الحركة الفعلي. اختر أي إطار من المسار لعرضه في نافذة Phaser.</div>
-        </div>
+        {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
+          const atMs = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
+          const duration = Math.max(80, Number(cue.durationMs) || 500);
+          const label = cue.file?.name || cue.name || cue.id || "audio";
+          return <div className="fx-atlas-timeline-audio-lane" key={lane.name + ":audio:" + (cue.id || cueIndex)}>
+            <div className="fx-atlas-timeline-track-label" dir="rtl"><i/>♪ {lane.name}<small>{label}</small></div>
+            <div className="fx-atlas-timeline-lane-content">
+              <div className="fx-atlas-timeline-grid">{ticks.map(tick => <i key={tick} style={{ left: tick * pixelsPerSecond }} />)}</div>
+              <button type="button" className="fx-atlas-timeline-audio-clip" style={{ left: atMs / 1000 * pixelsPerSecond, width: Math.max(26, duration / 1000 * pixelsPerSecond), "--track-color": lane.color }}
+                title={label + " · " + Math.round(atMs) + "ms"} onClick={() => onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0)}>
+                <span>♪ {label}</span><small>{Math.round(atMs)}ms</small>
+              </button>
+              {lane.name === selectedAnimation && <span className="fx-atlas-timeline-playhead" style={{ left: playheadMs / 1000 * pixelsPerSecond }}/>}
+            </div>
+          </div>;
+        }))}
       </div>
     </div>}
-    <footer className="fx-atlas-timeline-legend"><span><i className="fx-hit-dot" /> Hit frame</span><span><i className="fx-audio-dot" /> Audio cue</span><span>المقياس يغيّر العرض فقط ولا يغيّر مدد الإطارات أو حجم الشخصية في اللعبة.</span></footer>
+    <footer className="fx-atlas-timeline-legend"><span><i className="fx-hit-dot" /> Hit frame</span><span><i className="fx-audio-dot" /> Audio clips</span><span><i className="fx-playhead-dot" /> Playhead</span><span>الزووم بصري فقط ولا يغيّر بيانات الإطارات أو حجم الشخصية في اللعبة.</span></footer>
   </section>;
 }
