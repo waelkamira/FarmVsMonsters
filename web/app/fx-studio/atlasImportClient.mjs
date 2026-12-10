@@ -301,7 +301,7 @@ export function groupAtlasFolderFiles(files) {
       const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
       const supportedAudio = /\.(mp3|wav|ogg|m4a)$/i.test(filename);
       const directAudioFile = audioIndex === parts.length - 1;
-      const filenameState = filename.match(/(?:^|[._\\-\\s])(walk|attack|hurt|death)(?=\.[^.]+$)/i)?.[1]?.toLowerCase();
+      const filenameState = filename.match(/(?:^|[._ -])(walk|attack|hurt|death)(?=\.[^.]+$)/i)?.[1]?.toLowerCase();
       const state = directAudioFile ? filenameState : stateFolder;
       const validLayout = directAudioFile || audioIndex === parts.length - 2;
       if (validLayout && AUDIO_STATES.has(state) && supportedAudio) {
