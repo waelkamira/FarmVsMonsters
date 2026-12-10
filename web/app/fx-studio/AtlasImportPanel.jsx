@@ -158,7 +158,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       <label className="fx-file-drop" htmlFor="fx-atlas-animations"><strong>＋ ملف أنيميشن منفصل (اختياري)</strong><span>{animations ? animations.name : "تعريفات animations إضافية بصيغة JSON"}</span><input id="fx-atlas-animations" type="file" accept=".json,application/json" onChange={(event) => { setAnimations(event.target.files?.[0] || null); setMessage(""); }} /></label>
       <label className="fx-file-drop" htmlFor="fx-atlas-audio"><strong>＋ أصوات الحركات (اختياري، متعدد)</strong><span>{audioFiles.length ? audioFiles.length + " ملف صوتي" : "MP3 أو WAV أو OGG أو M4A · حتى 16 ملفاً"}</span><input id="fx-atlas-audio" type="file" accept=".mp3,.wav,.ogg,.m4a,audio/*" multiple onChange={chooseAudioFiles} /></label>
       {audioFiles.length > 0 && <AtlasAudioCueEditor files={audioFiles} type={type}
-        animations={validation.parsed?.animations || {}} onChange={setAudioFiles} onRemove={removeAudioFile} />}
+        animations={effectiveAnimations} onChange={setAudioFiles} onRemove={removeAudioFile} />}
       <p className={validation.valid ? "fx-help" : "fx-help fx-warning"} role={validation.valid ? "status" : "alert"}>
         {validation.category && <strong>{validation.category}: </strong>}{validation.message}
       </p>
