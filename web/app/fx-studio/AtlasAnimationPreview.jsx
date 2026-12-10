@@ -334,6 +334,8 @@ function AnimationCardsEditor({
   </>;
 }
 
+const EMPTY_AUDIO_FILES = Object.freeze([]);
+
 function describeWarning(warning) {
   if (warning.code === "empty-animation") return `الحركة "${warning.animationName}" فارغة.`;
   if (warning.code === "attack-without-hit-frame") return "حركة attack لا تملك موضع hitFrame محدداً.";
