@@ -99,9 +99,10 @@ export function getAtlasAudioValidationErrors(type, audioFiles, animations = {})
       errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": إطار توقيت الصوت خارج الحركة المحددة.");
     }
     const cueKey = state + ":" + atMs;
-    const prior = cueCounts.get(cueKey) || { count: 0, loop: entry?.loop === true };
+    const loop = entry?.loop == null ? state === "walk" : entry.loop === true;
+    const prior = cueCounts.get(cueKey) || { count: 0, loop };
     prior.count += 1;
-    if (prior.count > 1 && prior.loop !== (entry?.loop === true)) {
+    if (prior.count > 1 && prior.loop !== loop) {
       errors.push(cueKey + ": يجب أن تتفق بدائل الصوت في خيار التكرار.");
     }
     cueCounts.set(cueKey, prior);
