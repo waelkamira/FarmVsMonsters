@@ -370,6 +370,9 @@ test("Atlas import timeline renders a separate editable lane for every animation
   assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "start"\)/);
   assert.match(atlasEditor, /beginBoundaryDrag\(event, name, "end"\)/);
   assert.match(atlasEditor, /fx-atlas-clip-lane-range-label/);
+  assert.match(atlasEditor, /getStudioAtlasTimelineCoverage\(ranges, timeline\.length\)/);
+  assert.match(atlasEditor, /fx-atlas-coverage-status/);
+  assert.match(atlasCss, /\.fx-atlas-clip-lanes\{display:grid;gap:8px;width:max-content;max-width:none;overflow:visible/);
   assert.match(atlasEditor, /const candidates = Object\.entries\(ranges\)/);
   assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
 });
