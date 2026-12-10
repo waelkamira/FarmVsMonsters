@@ -132,7 +132,6 @@ export function getStudioAtlasPreviewFrame(asset) {
   for (const name of preferred) {
     const reference = animations[name]?.frames?.[0];
     const frame = resolveAnimationFrame(reference, frames);
-    if (!frame) continue;
     if (frame) return frame;
   }
 
