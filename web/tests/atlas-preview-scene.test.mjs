@@ -126,6 +126,21 @@ test("rotated TexturePacker frames are unpacked into a Phaser-compatible canvas 
     call[8] === 18 && call[9] === 26));
 });
 
+test("Phaser frame registration preserves the Atlas logical trim box", () => {
+  const records = new Map();
+  const texture = {
+    has(name) { return records.has(name); },
+    add(name, sourceIndex, x, y, width, height) {
+      const frame = { setTrim(...args) { this.trim = args; } };
+      records.set(name, { x, y, width, height, frame });
+      return frame;
+    }
+  };
+  assert.equal(registerStudioAtlasPreviewFrames(texture, frames.slice(0, 2)), true);
+  assert.deepEqual(records.get("0").frame.trim, [40, 50, 8, 6, 24, 36]);
+  assert.deepEqual(records.get("1").frame.trim, [40, 50, 4, 5, 30, 40]);
+});
+
 test("non-rotated Atlas frames reuse the original image without creating a canvas", () => {
   const prepared = prepareStudioAtlasPreviewSource(fakeImage, frames.slice(0, 2), () => {
     throw new Error("Canvas should not be created for ordinary frames.");
