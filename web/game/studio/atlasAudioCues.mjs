@@ -1,3 +1,4 @@
+import { STUDIO_MAX_UPLOAD_BYTES } from "./assetTypes.mjs";
 import { MONSTER_EVENT_IDS, MAX_SOUNDS_PER_STEP } from "./monsterEventRuntime.mjs";
 
 export const PLANT_ATLAS_AUDIO_STATES = Object.freeze(["walk", "attack", "hurt", "death"]);
@@ -71,7 +72,21 @@ export function getAtlasAudioValidationErrors(type, audioFiles, animations = {})
   const cueCounts = new Map();
   for (const [index, entry] of files.entries()) {
     const state = String(entry?.state || "").trim().toLowerCase();
-    if (!allowed.has(state)) errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": الحدث غير مدعوم لهذا النوع من الشخصية: " + (state || "غير محدد"));
+    const file = entry?.file;
+    if (file) {
+      const extension = String(file.name || "").split(".").pop().toLowerCase();
+      const mimeByExtension = { mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" };
+      const mimeAliases = { "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg", "audio/x-m4a": "audio/mp4" };
+      const expectedMime = mimeByExtension[extension];
+      const actualMime = mimeAliases[file.type] || file.type;
+      if (!expectedMime || (actualMime && actualMime !== "application/octet-stream" && actualMime !== expectedMime)) {
+        errors.push(file.name + ": صيغة ملف الصوت غير مدعومة أو لا تطابق امتداده.");
+      }
+      if (!Number(file.size) || Number(file.size) > STUDIO_MAX_UPLOAD_BYTES) {
+        errors.push(file.name + ": يجب أن يكون حجم الصوت بين 1 بايت و8 MB.");
+      }
+    }
+    if (!allowed.has(state)) errors.push((file?.name || "الصوت " + (index + 1)) + ": الحدث غير مدعوم لهذا النوع من الشخصية: " + (state || "غير محدد"));
     const atMs = getAtlasAudioCueAtMs(entry, animations, type);
     if (!Number.isFinite(atMs) || atMs < 0 || atMs > 10000) errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": توقيت الصوت يجب أن يكون بين 0 و10000 ms.");
     if (type !== "monster" && (atMs !== 0 || Number(entry?.frameIndex) > 0)) {
