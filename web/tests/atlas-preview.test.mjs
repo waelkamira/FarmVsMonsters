@@ -191,13 +191,13 @@ test("atlas editor exposes a scrub-and-split timeline, safe resize handles, keyb
   assert.doesNotMatch(atlasEditor, /set-authoring-profile/);
 });
 
-test("atlas timeline is placed immediately before the clip settings and derives colored ranges from clip boundaries", () => {
+test("atlas timeline is placed before clip settings and renders one independently editable lane per animation", () => {
   const timelineIndex = atlasEditor.indexOf('className="fx-atlas-timeline-editor"');
   const animationIndex = atlasEditor.indexOf('className="fx-atlas-animation-editor"');
   assert.ok(timelineIndex > 0 && animationIndex > timelineIndex);
   assert.match(atlasEditor, /names\.map\(\(name, index\) =>/);
-  assert.match(atlasEditor, /Object\.entries\(ranges\)\.find/);
-  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position, owner\)\}/);
+  assert.match(atlasEditor, /className="fx-atlas-clip-lane-track"/);
+  assert.match(atlasEditor, /onSelect=\{\(\) => choosePosition\(position\)\}/);
   assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
 });
 
