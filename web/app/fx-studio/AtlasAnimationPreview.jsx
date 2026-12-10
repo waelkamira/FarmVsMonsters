@@ -1101,7 +1101,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     <AtlasMultitrackTimeline
       animations={animations} audioByAnimation={audioByAnimation} atlasFrames={frames} image={image} audioFiles={audioFiles}
       selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
-      hitFrame={combat?.hitFrame} history={animationHistory} audioFiles={audioFiles}
+      hitFrame={combat?.hitFrame} history={animationHistory}
       onAudioFilesChange={onAudioFilesChange}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
