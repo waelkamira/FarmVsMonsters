@@ -144,6 +144,93 @@ function addGroupFile(groups, key, kind, file) {
   groups.set(key, group);
 }
 
+export async function expandAtlasZip(file, {
+  maxEntries = 500, maxFileBytes = STUDIO_MAX_UPLOAD_BYTES, maxTotalBytes = 64 * 1024 * 1024
+} = {}) {
+  if (!file || file.size < 22 || file.size > maxTotalBytes) throw new TypeError("ملف ZIP فارغ أو يتجاوز الحد المسموح.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u16 = (offset) => view.getUint16(offset, true);
+  const u32 = (offset) => view.getUint32(offset, true);
+  const signature = (offset) => u32(offset) === 0x02014b50;
+  let eocd = -1;
+  for (let offset = Math.max(0, bytes.length - 65557); offset <= bytes.length - 22; offset += 1) {
+    if (u32(offset) === 0x06054b50) eocd = offset;
+  }
+  if (eocd < 0) throw new TypeError("بنية ZIP غير صالحة: لم يُعثر على سجل النهاية.");
+  if (u16(eocd + 4) !== 0 || u16(eocd + 6) !== 0) throw new TypeError("ملفات ZIP متعددة الأقراص غير مدعومة.");
+  const entries = u16(eocd + 10);
+  const centralSize = u32(eocd + 12);
+  const centralOffset = u32(eocd + 16);
+  if (entries > maxEntries || entries === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff) {
+    throw new TypeError("عدد ملفات ZIP كبير أو يستخدم ZIP64 غير المدعوم.");
+  }
+  if (centralOffset + centralSize > eocd || centralOffset < 0) throw new TypeError("فهرس ZIP خارج حدود الملف.");
+  const output = [];
+  let cursor = centralOffset;
+  let total = 0;
+  for (let index = 0; index < entries; index += 1) {
+    if (!signature(cursor) || cursor + 46 > bytes.length) throw new TypeError("سجل ملف ZIP غير صالح.");
+    const madeBy = u16(cursor + 4);
+    const flags = u16(cursor + 8);
+    const method = u16(cursor + 10);
+    const compressedSize = u32(cursor + 20);
+    const uncompressedSize = u32(cursor + 24);
+    const nameLength = u16(cursor + 28);
+    const extraLength = u16(cursor + 30);
+    const commentLength = u16(cursor + 32);
+    const externalAttributes = u32(cursor + 38);
+    const localOffset = u32(cursor + 42);
+    const nameStart = cursor + 46;
+    const recordEnd = nameStart + nameLength + extraLength + commentLength;
+    if (recordEnd > bytes.length || !nameLength) throw new TypeError("اسم ملف ZIP غير صالح.");
+    const decoder = new TextDecoder((flags & 0x0800) ? "utf-8" : "windows-1252", { fatal: true });
+    let name;
+    try { name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength)); }
+    catch { throw new TypeError("اسم ملف ZIP يحتوي ترميزاً غير صالح."); }
+    cursor = recordEnd;
+    if (name.endsWith("/")) continue;
+    const normalized = name.replace(/\\/g, "/");
+    const segments = normalized.split("/");
+    const unixMode = madeBy >> 8 === 3 ? (externalAttributes >>> 16) & 0xf000 : 0;
+    if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized) || segments.some((part) => !part || part === "." || part === "..") || unixMode === 0xa000) {
+      throw new TypeError("مسار ZIP غير آمن: " + name);
+    }
+    if (flags & 0x0001) throw new TypeError("ملفات ZIP المشفرة غير مدعومة: " + name);
+    if (![0, 8].includes(method)) throw new TypeError("طريقة ضغط ZIP غير مدعومة: " + name);
+    if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) {
+      throw new TypeError("ZIP64 غير مدعوم.");
+    }
+    if (uncompressedSize > maxFileBytes) throw new TypeError("ملف داخل ZIP يتجاوز 8 MB: " + name);
+    total += uncompressedSize;
+    if (total > maxTotalBytes) throw new TypeError("الحجم الإجمالي بعد فك ZIP يتجاوز الحد المسموح.");
+    if (localOffset + 30 > bytes.length || u32(localOffset) !== 0x04034b50) throw new TypeError("ترويسة الملف المحلي غير صالحة: " + name);
+    const localNameLength = u16(localOffset + 26);
+    const localExtraLength = u16(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > bytes.length) throw new TypeError("بيانات ZIP مبتورة: " + name);
+    let content = bytes.slice(dataStart, dataEnd);
+    if (method === 8) {
+      if (typeof DecompressionStream !== "function") throw new TypeError("متصفحك لا يدعم فك ضغط ZIP؛ استخدم اختيار المجلد.");
+      try {
+        const stream = new Blob([content]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        content = new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch {
+        throw new TypeError("تعذر فك ضغط الملف داخل ZIP: " + name);
+      }
+    }
+    if (content.length !== uncompressedSize) throw new TypeError("حجم الملف بعد فك الضغط غير مطابق: " + name);
+    const extension = name.split(".").pop().toLowerCase();
+    const mime = ({ png: "image/png", webp: "image/webp", json: "application/json", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" })[extension] || "application/octet-stream";
+    const extracted = new File([content], segments[segments.length - 1], { type: mime });
+    Object.defineProperty(extracted, "webkitRelativePath", { value: "ZIP/" + normalized });
+    output.push(extracted);
+  }
+  if (!output.length) throw new TypeError("ملف ZIP لا يحتوي ملفات قابلة للاستيراد.");
+  return output;
+}
+
 const AUDIO_MIME_BY_EXTENSION = Object.freeze({
   mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
 });
@@ -152,6 +239,7 @@ const AUDIO_STATES = new Set(["walk", "attack", "hurt", "death"]);
 export function groupAtlasFolderFiles(files) {
   const groups = new Map();
   const audioByFolder = new Map();
+  const unsupportedAudioByFolder = new Map();
   for (const file of Array.from(files || [])) {
     const relative = String(file.webkitRelativePath || file.name).replace(/\\/g, "/");
     const parts = relative.split("/");
@@ -198,7 +286,7 @@ export function groupAtlasFolderFiles(files) {
     if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
     const id = normalizeAtlasId(group.key);
     const folder = group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
-    const audioFiles = audioByFolder.get(folder) || [];
+    const audioFiles = audioByFolder.get(folder) || [];\n    for (const unsupported of unsupportedAudioByFolder.get(folder) || []) errors.push("ملف صوت غير مدعوم أو موضوع في مجلد حالة غير صحيح: " + unsupported);
     if (audioFiles.length > 16) errors.push("الحد الأقصى 16 ملف صوتي للشخصية.");
     const audioCounts = new Map();
     for (const entry of audioFiles) {
