@@ -85,7 +85,7 @@ test("validator accepts string, frame, name, index and numeric references withou
     atlasAnimations,
     atlasFrameConfig: parsed.frameConfig
   });
-  assert.deepEqual(validated.atlasAnimations, atlasAnimations);
+  assert.deepEqual({ ...validated.atlasAnimations }, atlasAnimations);
 });
 
 test("Phaser runtime accepts every frame-reference form validated for legacy asset revisions", () => {
