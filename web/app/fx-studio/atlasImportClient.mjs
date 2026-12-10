@@ -41,7 +41,7 @@ export function atlasValidationFailure(error) {
     valid: false,
     code: error?.code || "INVALID_STRUCTURE",
     category: atlasValidationCategory(error?.code),
-    message: error?.message || "تعذر التحقق من ملفات Atlas.",
+    message: typeof error?.message === "string" ? error.message : (typeof error?.data === "string" ? error.data : "تعذر التحقق من ملفات Atlas."),
     format: error?.format,
     declaredDimensions: error?.declaredDimensions,
     actualDimensions: error?.actualDimensions,

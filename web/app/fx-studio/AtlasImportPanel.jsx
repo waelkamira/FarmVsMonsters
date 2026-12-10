@@ -8,6 +8,17 @@ import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 
+function displayMessage(value, fallback = "") {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value instanceof Error && typeof value.message === "string") return value.message;
+  if (value && typeof value === "object") {
+    if (typeof value.message === "string" && value.message) return value.message;
+    if (typeof value.data === "string" && value.data) return value.data;
+    if (typeof value.data?.message === "string" && value.data.message) return value.data.message;
+  }
+  return fallback;
+}
+
 export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [type, setType] = useState("plant");
   const [id, setId] = useState("");
@@ -50,7 +61,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       setValidation({ valid: false, message: "جارٍ التحقق من ملفات Atlas…" });
       try {
         const result = await validateAtlasFiles(image, metadata, animations);
-        if (active) setValidation(result);
+        if (active) setValidation({ ...result, category: displayMessage(result?.category), message: displayMessage(result?.message, "تعذر التحقق من ملفات Atlas.") });
       } catch (error) {
         if (active) setValidation(atlasValidationFailure(error));
       }
@@ -96,7 +107,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         setMessage("");
       } else {
         setPendingConflict(null);
-        setMessage(error.message || "تعذر استيراد Atlas.");
+        setMessage(displayMessage(error, "تعذر استيراد Atlas."));
       }
     } finally {
       setImporting(false);
@@ -160,7 +171,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       {audioFiles.length > 0 && <AtlasAudioCueEditor files={audioFiles} type={type}
         animations={effectiveAnimations} onChange={setAudioFiles} onRemove={removeAudioFile} />}
       <p className={validation.valid ? "fx-help" : "fx-help fx-warning"} role={validation.valid ? "status" : "alert"}>
-        {validation.category && <strong>{validation.category}: </strong>}{validation.message}
+        {displayMessage(validation.category) && <strong>{displayMessage(validation.category)}: </strong>}{displayMessage(validation.message, "تعذر التحقق من ملفات Atlas.")}
       </p>
       {!validation.valid && validation.frameCount != null && <div className="fx-atlas-validation-details" role="status">
         <p>{validation.format && <>الصيغة المكتشفة: <b>{validation.format}</b> · </>}
@@ -173,7 +184,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         )}</ul>
       </div>}
       {audioErrors.length > 0 && <div className="fx-atlas-audio-errors" role="alert">
-        {audioErrors.map((error) => <p key={error} className="fx-help fx-warning">{error}</p>)}
+        {audioErrors.map((error, index) => <p key={index} className="fx-help fx-warning">{displayMessage(error, "خطأ غير معروف في ملف الصوت.")}</p>)}
       </div>}
       {validation.valid && <div className="fx-atlas-validation-details">
         <p>الصيغة المكتشفة: <b>{validation.format}</b> · الأبعاد الفعلية: <b>{validation.actualDimensions.width}×{validation.actualDimensions.height}</b>
@@ -183,7 +194,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         {validation.states?.length > 0 && <ul>{validation.states.map((state) =>
           <li key={state.name}>{state.name}: {state.sequenceLength} موضعاً · {state.fps} FPS</li>
         )}</ul>}
-        {validation.warnings?.map((warning) => <p key={warning} className="fx-warning" role="status">{warning}</p>)}
+        {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
       {validation.valid && imagePreviewUrl && validation.parsed && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
@@ -198,7 +209,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }} onAnimationsChange={setEditedAnimations} />}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
-      {message && <p className="fx-help" role="status">{message}</p>}
+      {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
     </form>
     <AtlasReimportConflictDialog
       conflict={pendingConflict}
