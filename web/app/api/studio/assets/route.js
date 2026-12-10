@@ -110,7 +110,12 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    (cue?.volume!=null&&(!Number.isFinite(Number(cue.volume))||Number(cue.volume)<0||Number(cue.volume)>1))||
    (cue?.rate!=null&&(!Number.isFinite(Number(cue.rate))||Number(cue.rate)<0.5||Number(cue.rate)>2))||
    (cue?.weight!=null&&(!Number.isFinite(Number(cue.weight))||Number(cue.weight)<0.01||Number(cue.weight)>100))||
-   (cue?.probability!=null&&(!Number.isFinite(Number(cue.probability))||Number(cue.probability)<0||Number(cue.probability)>1))
+   (cue?.probability!=null&&(!Number.isFinite(Number(cue.probability))||Number(cue.probability)<0||Number(cue.probability)>1))||
+   (cue?.loop!=null&&typeof cue.loop!=="boolean")||
+   (cue?.priority!=null&&(!Number.isInteger(Number(cue.priority))||Number(cue.priority)<0||Number(cue.priority)>10))||
+   (cue?.cooldownMs!=null&&(!Number.isFinite(Number(cue.cooldownMs))||Number(cue.cooldownMs)<0||Number(cue.cooldownMs)>10000))||
+   (cue?.durationMs!=null&&(!Number.isFinite(Number(cue.durationMs))||Number(cue.durationMs)<20||Number(cue.durationMs)>10000))||
+   (cue?.group!=null&&(typeof cue.group!=="string"||!/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(cue.group)))
   );
   if(invalidCueIndexes.length)return NextResponse.json({error:"إعدادات أصوات Atlas غير صالحة.",details:invalidCueIndexes.map(({index})=>"الصوت "+(index+1)+": بيانات التوقيت أو مستوى الصوت غير صالحة.")},{status:400});
   const counts=new Map();
