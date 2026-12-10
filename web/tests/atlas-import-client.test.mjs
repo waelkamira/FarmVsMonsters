@@ -159,3 +159,81 @@ test("ordinary Atlas upload failures remain visible and are not treated as edit 
     globalThis.FormData = previousFormData;
   }
 });
+
+
+test("folder pairing attaches audio files by movement state to the matching character directory", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidates = groupAtlasFolderFiles([
+    withAudio("M004/atlas.png", "image/png"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/walk/steps.ogg", "audio/ogg"),
+    withAudio("M004/audio/attack/bite.mp3", "audio/mpeg"),
+    withAudio("M004/audio/hurt/hit.wav", "audio/wav"),
+    withAudio("M004/audio/death/fall.m4a", "audio/mp4")
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["walk", "attack", "hurt", "death"]);
+  assert.deepEqual(candidates[0].errors, []);
+});
+
+test("folder pairing rejects unsupported or misplaced audio and excessive variations", () => {
+  const withAudio = (relativePath, type = "audio/ogg", size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidate = groupAtlasFolderFiles([
+    withAudio("M004/atlas.png", "image/png"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/walk/a.ogg"),
+    withAudio("M004/audio/walk/b.ogg"),
+    withAudio("M004/audio/walk/c.ogg"),
+    withAudio("M004/audio/walk/d.ogg"),
+    withAudio("M004/audio/walk/e.ogg"),
+    withAudio("M004/audio/idle/idle.ogg"),
+    withAudio("M004/audio/walk/unsupported.flac", "audio/flac")
+  ])[0];
+  assert.equal(candidate.audioFiles.length, 5);
+  assert.ok(candidate.errors.some((message) => message.includes("الحد الأقصى (4)")));
+  assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
+});
+
+test("ZIP expansion rejects malformed archives before extracting content", async () => {
+  const { expandAtlasZip } = await import("../app/fx-studio/atlasImportClient.mjs");
+  await assert.rejects(expandAtlasZip({
+    size: 22,
+    arrayBuffer: async () => new Uint8Array(22).buffer
+  }), /ZIP/);
+});
+
+test("Atlas upload includes movement audio and its state mapping", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData {
+    values = new Map();
+    appended = [];
+    set(key, value) { this.values.set(key, value); }
+    append(key, value, filename) { this.appended.push({ key, value, filename }); }
+  }
+  globalThis.FormData = MockFormData;
+  let submitted;
+  globalThis.fetch = async (_url, options) => {
+    submitted = options.body;
+    return { ok: true, json: async () => ({ success: true, asset: { id: "m004" } }) };
+  };
+  const audioFile = { name: "steps.ogg" };
+  try {
+    await uploadAtlasFiles({
+      type: "monster", id: "m004", name: "M004",
+      image: { name: "m004.png" }, metadata: { name: "m004.json" },
+      audioFiles: [{ state: "walk", file: audioFile }]
+    });
+    assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
+    assert.equal(submitted.appended.length, 1);
+    assert.equal(submitted.appended[0].key, "atlasAudio");
+    assert.equal(submitted.appended[0].value, audioFile);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
