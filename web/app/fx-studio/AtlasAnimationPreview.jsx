@@ -448,6 +448,16 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }, []);
 
   useEffect(() => { sequencePositionRef.current = sequencePosition; }, [sequencePosition]);
+  function removeMonsterEventStep(eventId, stepIndex) {
+    setMonsterBehavior((current) => {
+      const events = current?.events || {};
+      const event = events[eventId];
+      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex]) return current;
+      const steps = event.steps.filter((_, index) => index !== stepIndex);
+      return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
+    });
+  }
+
   function updateMonsterEventStep(eventId, stepIndex, patch) {
     setMonsterBehavior((current) => {
       const events = current?.events || {};
@@ -1189,6 +1199,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       monsterBehavior={monsterBehavior}
       onEventStepTimeChange={(eventId, stepIndex, atMs) => updateMonsterEventStep(eventId, stepIndex, { atMs })}
       onEventStepChange={updateMonsterEventStep}
+      onEventStepRemove={removeMonsterEventStep}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
