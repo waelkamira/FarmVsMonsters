@@ -62,6 +62,14 @@ test("audio validation rejects unsupported states, invalid files, and too many a
   assert.ok(getAtlasAudioValidationErrors("plant", [{
     state: "attack", file: { name: "bad.flac", type: "audio/flac", size: 12 }
   }]).some((error) => error.includes("صيغة")));
+  assert.ok(getAtlasAudioValidationErrors("monster", [{
+    state: "attack", frameIndex: 1, durationMs: 19,
+    file: { name: "too-short.ogg", type: "audio/ogg", size: 12 }
+  }], { attack: clip }).some((error) => error.includes("مدة تشغيل الصوت")));
+  assert.ok(getAtlasAudioValidationErrors("monster", [{
+    state: "attack", frameIndex: 1, durationMs: 10001,
+    file: { name: "too-long.ogg", type: "audio/ogg", size: 12 }
+  }], { attack: clip }).some((error) => error.includes("مدة تشغيل الصوت")));
   assert.equal(MAX_ATLAS_AUDIO_FILES, 16);
 });
 

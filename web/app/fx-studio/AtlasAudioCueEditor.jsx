@@ -74,6 +74,10 @@ export default function AtlasAudioCueEditor({
             <input type="number" min="0.5" max="2" step="0.05" value={entry.rate ?? 1} disabled={disabled}
               onChange={(event) => update(index, { rate: Math.max(0.5, Math.min(2, Number(event.target.value) || 1)) })} />
           </label>
+          <label>مدة تشغيل الصوت · ms
+            <input type="number" min="20" max="10000" step="10" value={entry.durationMs ?? ""} placeholder="كامل الملف" disabled={disabled}
+              onChange={(event) => update(index, { durationMs: event.target.value === "" ? null : Math.max(20, Math.min(10000, Number(event.target.value) || 20)) })} />
+          </label>
           <label>الوزن
             <input type="number" min="0.01" max="100" step="0.1" value={entry.weight ?? 1} disabled={disabled}
               onChange={(event) => update(index, { weight: Math.max(0.01, Math.min(100, Number(event.target.value) || 1)) })} />
