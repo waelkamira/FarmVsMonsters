@@ -1069,3 +1069,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - A later group now fails before queueing when it reuses a game-wide key with an incompatible definition, rather than silently treating a different URL/type as an already-loaded resource.
 - Added a two-scene regression test proving the conflicting group is rejected without starting its loader and without releasing the first scene's still-referenced texture.
 - Validation is pending GitHub Actions for this commit. No local Node/npm run or Chrome rendering test was available in this automation session.
+
+
+## 2026-12-10 — Preserve shared asset ownership across retained-cache scene shutdown
+
+- Fixed a lifecycle leak in `PhaserAssetManager.destroy({ unload: false })`: the manager previously deleted the shared ownership record when its last reference was released even though the Phaser cache entry intentionally remained.
+- The retained texture/audio cache entry now keeps its zero-reference shared record, including the original signature and ownership flag. A later scene can safely reuse it and the eventual final release can unload manager-owned resources.
+- Added a two-scene regression test proving retained resources are reused without a second load and are removed after the later scene releases them.
+- GitHub Actions run 48229630002 completed successfully for the previous shared-cache-key change: the Phase 1 gameplay tests, lint, and production build all passed. This new lifecycle fix requires its own CI run; Chrome rendering remains unverified.
