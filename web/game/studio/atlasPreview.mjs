@@ -245,6 +245,10 @@ export function getUnusedStudioAtlasFrames(atlasFrames, atlasAnimations) {
 }
 
 function resolveAnimationFrame(reference, atlasFrames) {
+  const raw = reference && typeof reference === "object"
+    ? (reference.frame ?? reference.name ?? reference.index)
+    : reference;
+  if (typeof raw === "number" && Number.isInteger(raw)) return atlasFrames?.[raw] || null;
   const name = frameReferenceValue(reference);
   if (name == null) return null;
   return (atlasFrames || []).find((frame, index) =>
@@ -274,20 +278,14 @@ export function getStudioAtlasAnimationWarnings({
   atlasFrames = [],
   atlasAnimations = {},
   atlasCombat = null,
-  requireHitFrame = false,
-  ranges = buildStudioAtlasAnimationRanges(atlasAnimations),
-  timeline = buildStudioAtlasAnimationTimeline(atlasAnimations)
+  requireHitFrame = false
 } = {}) {
   const warnings = [];
-  const rebuilt = rebuildStudioAtlasAnimations(atlasAnimations, ranges, timeline);
-  const sequenceFrames = (animationName) => {
-    const range = ranges?.[animationName];
-    if (!range || range.end < range.start) return [];
-    return timeline.slice(range.start, range.end + 1).map((row) => resolveAnimationFrame(row.reference, atlasFrames));
-  };
+  const sequenceFrames = (animationName) =>
+    (atlasAnimations?.[animationName]?.frames || []).map((reference) => resolveAnimationFrame(reference, atlasFrames));
 
-  for (const [animationName, animation] of Object.entries(rebuilt)) {
-    if (!Array.isArray(animation.frames) || animation.frames.length === 0) {
+  for (const [animationName, animation] of Object.entries(atlasAnimations || {})) {
+    if (!Array.isArray(animation?.frames) || animation.frames.length === 0) {
       warnings.push({ code: "empty-animation", animationName });
       continue;
     }
@@ -297,7 +295,7 @@ export function getStudioAtlasAnimationWarnings({
     }
   }
 
-  const attack = rebuilt.attack;
+  const attack = atlasAnimations?.attack;
   const attackLength = attack?.frames?.length || 0;
   const hasValidHitFrame = Number.isInteger(atlasCombat?.hitFrame) &&
     atlasCombat.hitFrame >= 0 && atlasCombat.hitFrame < attackLength;
