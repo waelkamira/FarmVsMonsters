@@ -68,7 +68,8 @@ function serializeAtlasAudioAssets(assets,asset){
  return Object.entries(asset?.atlasAudioAssets||{}).flatMap(([state,ids])=>(Array.isArray(ids)?ids:[ids]).map(id=>{
   const audio=(assets||[]).find(item=>item?.id===id&&item.type==="audio"&&item.ownerAssetId===asset.id&&item.ownerAudioState===state&&item.status!=="archived");
   if(!audio||!safeAssetPath(audio.path))return null;
-  return {state,assetId:audio.id,key:(asset.type==="monster"?"studio-monster-sound-":"studio-plant-sound-")+audio.id,path:github?"/api/studio/assets?preview="+encodeURIComponent(audio.path):audio.path};
+  const cue=asset?.atlasAudioCues?.find(entry=>entry?.assetId===audio.id)||audio.atlasAudioCue||{};
+  return {...cue,state,assetId:audio.id,key:(asset.type==="monster"?"studio-monster-sound-":"studio-plant-sound-")+audio.id,path:github?"/api/studio/assets?preview="+encodeURIComponent(audio.path):audio.path};
  }).filter(Boolean));
 }
 async function saveAtlasImport(form,registry,registrySha,id,type,existing){
