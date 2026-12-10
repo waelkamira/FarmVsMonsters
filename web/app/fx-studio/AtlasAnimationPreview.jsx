@@ -365,7 +365,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [] }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -478,8 +478,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     [frames, animations]
   );
   const readiness = useMemo(
-    () => inspectStudioAtlasAnimationReadiness(frames, animations),
-    [frames, animations]
+    () => inspectStudioAtlasAnimationReadiness(frames, animations, { sourceWarnings }),
+    [frames, animations, sourceWarnings]
   );
   const warnings = useMemo(() => getStudioAtlasAnimationWarnings({
     atlasFrames: frames,
