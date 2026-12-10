@@ -924,6 +924,45 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     setMessage("");
   }
 
+  function duplicateAnimationRange(name, start, end) {
+    const clip = animations[name];
+    if (!clip || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= clip.frames.length) return;
+    const frames = [...clip.frames];
+    frames.splice(end + 1, 0, ...clip.frames.slice(start, end + 1));
+    const nextClip = { ...clip, frames };
+    if (Array.isArray(clip.frameDurationsMs)) {
+      const durations = [...clip.frameDurationsMs];
+      durations.splice(end + 1, 0, ...clip.frameDurationsMs.slice(start, end + 1));
+      nextClip.frameDurationsMs = durations;
+    }
+    commitAnimations({ ...animations, [name]: nextClip });
+    setAnimationName(name);
+    setSequencePosition(end + 1);
+    sequencePositionRef.current = end + 1;
+    setPlaying(false);
+    setMessage("");
+  }
+
+  function removeAnimationRange(name, start, end) {
+    const clip = animations[name];
+    if (!clip || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= clip.frames.length) return;
+    if (end - start + 1 >= clip.frames.length) {
+      setMessage("لا يمكن حذف جميع إطارات الحركة؛ احذف الحركة نفسها من بطاقتها إذا لم تعد مطلوبة.");
+      return;
+    }
+    const nextClip = { ...clip, frames: [...clip.frames.slice(0, start), ...clip.frames.slice(end + 1)] };
+    if (Array.isArray(clip.frameDurationsMs)) {
+      nextClip.frameDurationsMs = [...clip.frameDurationsMs.slice(0, start), ...clip.frameDurationsMs.slice(end + 1)];
+    }
+    commitAnimations({ ...animations, [name]: nextClip });
+    const nextPosition = Math.min(start, nextClip.frames.length - 1);
+    setAnimationName(name);
+    setSequencePosition(nextPosition);
+    sequencePositionRef.current = nextPosition;
+    setPlaying(false);
+    setMessage("");
+  }
+
   function updateAnimationFrameDuration(name, index, durationMs) {
     try {
       commitAnimations(updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs));
@@ -1134,6 +1173,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
       onSplitAnimation={splitAnimationAt}
+      onDuplicateRange={duplicateAnimationRange} onRemoveRange={removeAnimationRange}
       onDuplicateFrame={copyAnimationFrame} onDurationChange={updateAnimationFrameDuration}
       onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
     />
