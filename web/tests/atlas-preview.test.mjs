@@ -13,6 +13,7 @@ import {
   moveStudioAtlasTimelinePosition,
   normalizeStudioAtlasPreviewScale,
   rebuildStudioAtlasAnimations,
+  removeStudioAtlasAnimationRange,
   setStudioAtlasAnimationBoundary,
   snapStudioAtlasTimelinePosition,
   splitStudioAtlasAnimationRange
@@ -369,4 +370,24 @@ test("Atlas import timeline renders a separate editable lane for every animation
   assert.match(atlasEditor, /fx-atlas-clip-lane-range-label/);
   assert.match(atlasEditor, /const candidates = Object\.entries\(ranges\)/);
   assert.match(atlasEditor, /candidates\.includes\(preferredName\) \? preferredName : candidates\[0\]/);
+});
+
+
+test("deleting an Atlas clip removes only unshared timeline positions and rebases remaining ranges", () => {
+  const timeline = Array.from({ length: 6 }, (_, position) => ({ position, reference: { frame: String(position) } }));
+  const separated = removeStudioAtlasAnimationRange({
+    walk: { start: 0, end: 2 },
+    attack: { start: 3, end: 5 }
+  }, timeline, "walk");
+  assert.deepEqual(separated.removedPositions, [0, 1, 2]);
+  assert.deepEqual(separated.timeline.map((row) => row.reference.frame), ["3", "4", "5"]);
+  assert.deepEqual(separated.ranges, { attack: { start: 0, end: 2 } });
+
+  const overlapping = removeStudioAtlasAnimationRange({
+    walk: { start: 0, end: 3 },
+    attack: { start: 2, end: 5 }
+  }, timeline, "walk");
+  assert.deepEqual(overlapping.removedPositions, [0, 1]);
+  assert.deepEqual(overlapping.timeline.map((row) => row.reference.frame), ["2", "3", "4", "5"]);
+  assert.deepEqual(overlapping.ranges, { attack: { start: 0, end: 3 } });
 });
