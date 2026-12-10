@@ -1,5 +1,6 @@
 import {
-  createStudioAtlasAnimationDefinition
+  createStudioAtlasAnimationDefinition,
+  registerStudioTrimmedAtlasFrames
 } from "./atlasRuntime.mjs";
 
 const TEXTURE_PREFIX = "studio-atlas-preview-texture-";
@@ -152,7 +153,13 @@ export function createStudioAtlasPreviewScene(Phaser, {
           ? this.textures.addImage(this.textureKey, prepared.source)
           : this.textures.addCanvas(this.textureKey, prepared.source);
         if (!texture) throw new TypeError("Phaser could not create a texture from the loaded Atlas image.");
-        registerStudioAtlasPreviewFrames(texture, this.atlasFrames);
+        if (this.atlasAsset.atlasFormat === "custom-trimmed-atlas-json") {
+          if (!registerStudioTrimmedAtlasFrames(texture, this.atlasFrames)) {
+            throw new TypeError("Phaser could not register the custom-trimmed Atlas frames.");
+          }
+        } else {
+          registerStudioAtlasPreviewFrames(texture, this.atlasFrames);
+        }
         this.registerAnimations(this.animationsData);
         const firstName = Object.keys(this.animationsData).find((name) =>
           Array.isArray(this.animationsData[name]?.frames) && this.animationsData[name].frames.length
