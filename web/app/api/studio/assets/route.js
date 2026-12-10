@@ -163,8 +163,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   const baseBehavior=existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{};
   const events={...(baseBehavior.events||{})};
   for(const state of new Set(audioStates)){
-   const existingEvent=events[state]||{enabled:true,steps:[]};
-   const steps=(existingEvent.steps||[]).filter(step=>step.id!=="atlas-audio-"+state);
+   const rawEvent=events[state];
+   const existingEvent=rawEvent&&typeof rawEvent==="object"&&!Array.isArray(rawEvent)?rawEvent:{enabled:true,steps:[]};
+   const priorSteps=Array.isArray(existingEvent.steps)?existingEvent.steps:[];
+   const steps=priorSteps.filter(step=>step?.id!=="atlas-audio-"+state);
    const sounds=audioUploads.filter(item=>item.state===state).map(item=>({
     key:"studio-monster-sound-"+item.record.id,path:item.record.path,assetId:item.record.id,
     weight:1,volume:1,rate:1,probability:1
