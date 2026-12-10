@@ -11,13 +11,18 @@ import {
   normalizeStudioAtlasPreviewScale
 } from "../../game/studio/atlasPreview.mjs";
 import {
+  copyStudioAtlasAnimationFrame,
   createStudioAtlasAnimation,
   deleteStudioAtlasAnimation,
-  getUnassignedStudioAtlasFrames,
+  getStudioAtlasFrameUsage,
   insertStudioAtlasAnimationFrame,
+  moveStudioAtlasAnimationFrame,
   removeStudioAtlasAnimationFrame,
   renameStudioAtlasAnimation,
+  redoStudioAtlasAnimationHistory,
+  recordStudioAtlasAnimationHistory,
   reorderStudioAtlasAnimationFrame,
+  undoStudioAtlasAnimationHistory,
   updateStudioAtlasAnimationFrameDuration,
   updateStudioAtlasAnimationSettings,
   validateStudioAtlasAnimationEditor
@@ -255,7 +260,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [framePosition, setFramePosition] = useState(() => initialFramePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
   const [previewZoom, setPreviewZoom] = useState(1);
-  const [framesZoom, setFramesZoom] = useState(1);
+  const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
   const [previewSettings, setPreviewSettings] = useState(() => ({
     revisionKey: `${asset.id}:${asset.revision || 1}`,
     flipX: Boolean(asset.flipX)
@@ -333,7 +338,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     ranges,
     timeline
   }), [frames, animations, combat, asset.type, ranges, timeline]);
-  const unusedFrames = useMemo(() => getUnassignedStudioAtlasFrames(frames, animations), [frames, animations]);
+  const frameUsage = useMemo(() => getStudioAtlasFrameUsage(frames, animations), [frames, animations]);
   const currentRow = timeline[framePosition] || null;
   const currentFrame = (currentRow ? findAtlasFrame(currentRow.reference, frames) : null) || frames[0] || null;
   const missingFrames = timeline.filter((row) => row.frameName != null && !findAtlasFrame(row.reference, frames));
@@ -505,6 +510,30 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     }
   }
 
+  function commitAnimations(next) {
+    if (next === animations) return;
+    setAnimationHistory((history) => recordStudioAtlasAnimationHistory(history, animations));
+    setAnimations(next);
+  }
+
+  function undoAnimationEdit() {
+    const result = undoStudioAtlasAnimationHistory(animationHistory, animations);
+    if (result.animations !== animations) {
+      setAnimations(result.animations);
+      setAnimationHistory(result.history);
+      setPlaying(false);
+    }
+  }
+
+  function redoAnimationEdit() {
+    const result = redoStudioAtlasAnimationHistory(animationHistory, animations);
+    if (result.animations !== animations) {
+      setAnimations(result.animations);
+      setAnimationHistory(result.history);
+      setPlaying(false);
+    }
+  }
+
   function selectAnimation(name, sequencePosition = 0) {
     setPlaying(false);
     setAnimationName(name);
@@ -527,7 +556,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         fps: Number(asset.atlasFrameConfig?.fps) || 10,
         loop: false
       });
-      setAnimations(next);
+      commitAnimations(next);
       setAnimationName(key);
       setFramePosition(timeline.length);
       setPlaying(false);
@@ -540,7 +569,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function renameAnimation(currentName, nextName) {
     try {
       const next = renameStudioAtlasAnimation(animations, currentName, nextName);
-      setAnimations(next);
+      commitAnimations(next);
       if (animationName === currentName) setAnimationName(String(nextName).trim());
       setMessage("");
     } catch (error) {
@@ -554,33 +583,78 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const nextRanges = buildStudioAtlasAnimationRanges(next);
     const nextRange = nextRanges[nextName];
     const nextLength = nextRange?.end >= nextRange?.start ? nextRange.end - nextRange.start + 1 : 0;
-    setAnimations(next);
+    commitAnimations(next);
     setAnimationName(nextName);
     setFramePosition(nextLength ? nextRange.start + Math.min(currentSequencePosition ?? 0, nextLength - 1) : 0);
     setPlaying(false);
     setMessage("");
   }
 
-  function addUnusedFrame(frame, targetName = animationName) {
+  function addFrameToAnimation(frame, targetName = animationName, targetIndex = null) {
     if (!targetName) {
-      setMessage("أنشئ حركة أو اختر حركة قبل إضافة إطار Atlas غير مستخدم.");
+      setMessage("اختر حركة قبل إضافة إطار من المكتبة.");
       return;
     }
     const clip = animations[targetName];
     if (!clip) return;
-    const range = ranges[targetName];
-    const sequencePosition = clip.frames.length;
-    const globalPosition = range?.end >= range?.start ? range.start + sequencePosition : timeline.length;
+    const sequencePosition = Number.isInteger(targetIndex)
+      ? Math.max(0, Math.min(targetIndex, clip.frames.length))
+      : clip.frames.length;
     try {
       const next = insertStudioAtlasAnimationFrame(animations, targetName, frameReference(frame, frames), sequencePosition);
       const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
-      setAnimations(next);
+      commitAnimations(next);
       setAnimationName(targetName);
-      setFramePosition(nextRange && nextRange.end >= nextRange.start ? nextRange.start + sequencePosition : globalPosition);
+      setFramePosition(nextRange && nextRange.end >= nextRange.start ? nextRange.start + sequencePosition : timeline.length);
       setPlaying(false);
       setMessage("");
     } catch (error) {
       setMessage(error.message || "تعذرت إضافة الإطار إلى الحركة.");
+    }
+  }
+
+  function addLibraryFrameAt(targetName, frameName, index) {
+    const frame = findAtlasFrame({ frame: frameName }, frames);
+    if (!frame) {
+      setMessage("الإطار المحدد لم يعد موجوداً في Atlas.");
+      return;
+    }
+    addFrameToAnimation(frame, targetName, index);
+  }
+
+  function copyAnimationFrame(sourceName, sourceIndex, targetName, targetIndex = null) {
+    const targetClip = animations[targetName];
+    if (!targetClip) return;
+    const insertionIndex = Number.isInteger(targetIndex)
+      ? Math.max(0, Math.min(targetIndex, targetClip.frames.length))
+      : targetClip.frames.length;
+    try {
+      const next = copyStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, insertionIndex);
+      const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
+      commitAnimations(next);
+      setAnimationName(targetName);
+      setFramePosition(nextRange?.start >= 0 ? nextRange.start + insertionIndex : 0);
+      setPlaying(false);
+      setMessage("");
+    } catch (error) {
+      setMessage(error.message || "تعذر نسخ الإطار إلى الحركة.");
+    }
+  }
+
+  function moveAnimationFrame(sourceName, sourceIndex, targetName) {
+    const targetClip = animations[targetName];
+    if (!targetClip) return;
+    const insertionIndex = targetClip.frames.length;
+    try {
+      const next = moveStudioAtlasAnimationFrame(animations, sourceName, sourceIndex, targetName, insertionIndex);
+      const nextRange = buildStudioAtlasAnimationRanges(next)[targetName];
+      commitAnimations(next);
+      setAnimationName(targetName);
+      setFramePosition(nextRange?.start >= 0 ? nextRange.start + insertionIndex : 0);
+      setPlaying(false);
+      setMessage("");
+    } catch (error) {
+      setMessage(error.message || "تعذر نقل الإطار إلى الحركة.");
     }
   }
 
@@ -589,7 +663,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       const next = removeStudioAtlasAnimationFrame(animations, name, index);
       const nextRanges = buildStudioAtlasAnimationRanges(next);
       const nextClip = next[name];
-      setAnimations(next);
+      commitAnimations(next);
       if (name === animationName) {
         const range = nextRanges[name];
         setFramePosition(nextClip.frames.length && range?.end >= range?.start
@@ -606,7 +680,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   function reorderAnimationFrame(name, fromIndex, toIndex) {
     try {
       const next = reorderStudioAtlasAnimationFrame(animations, name, fromIndex, toIndex);
-      setAnimations(next);
+      commitAnimations(next);
       const range = ranges[name];
       if (name === animationName && range?.end >= range?.start) setFramePosition(range.start + toIndex);
       setPlaying(false);
@@ -618,7 +692,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function updateAnimationFrameDuration(name, index, durationMs) {
     try {
-      setAnimations(updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs));
+      commitAnimations(updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs));
     } catch (error) {
       setMessage(error.message || "مدة الإطار غير صالحة.");
     }
@@ -626,7 +700,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function updateAnimationSettings(name, updates) {
     try {
-      setAnimations(updateStudioAtlasAnimationSettings(animations, name, updates));
+      commitAnimations(updateStudioAtlasAnimationSettings(animations, name, updates));
     } catch (error) {
       setMessage(error.message || "إعدادات الحركة غير صالحة.");
     }
