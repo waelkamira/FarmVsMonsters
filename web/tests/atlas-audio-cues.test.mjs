@@ -45,7 +45,7 @@ test("cue metadata preserves selected frame, loop, volume, playback rate, and va
   assert.deepEqual(metadata, [{
     state: "attack", frameIndex: 2, atMs: 250, loop: false,
     volume: 0.6, rate: 1.2, weight: 3, probability: 0.8,
-    priority: 8, cooldownMs: 120, durationMs: 700, group: "atlas-attack"
+    priority: 8, cooldownMs: 120, durationMs: 700, group: "atlas-attack-250"
   }]);
 });
 
