@@ -292,7 +292,7 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
   };
   return {
     /** Start an event. Actions at atMs<=0 fire immediately. Returns the number of scheduled actions. */
-    trigger(eventId, ctx = {}) {
+    trigger(eventId, ctx = {}, { onlyKind = null } = {}) {
       if (disposed) return 0;
       // An attack timeline must finish before another attack instance starts;
       // otherwise a short attack cooldown could continually cancel its delayed
@@ -301,7 +301,8 @@ export function createMonsterEventPlayer({ behavior, executors = {}, random = Ma
       // For other retriggered events, the newest state supersedes stale delayed
       // actions from the previous instance without cancelling other event types.
       pending = pending.filter((entry) => entry.action.eventId !== eventId);
-      const actions = planMonsterEvent(behavior, eventId, { random });
+      const plannedActions = planMonsterEvent(behavior, eventId, { random });
+      const actions = onlyKind ? plannedActions.filter((action) => action.kind === onlyKind) : plannedActions;
       let scheduled = 0;
       for (const action of actions) {
         if (action.atMs <= 0) { record({ at: clock, id: action.id, kind: action.kind, fired: run(action, ctx) }); continue; }
