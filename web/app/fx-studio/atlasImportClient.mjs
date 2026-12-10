@@ -365,10 +365,6 @@ export function groupAtlasFolderFiles(files) {
       if (!expectedMime || (actualMime && actualMime !== "application/octet-stream" && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
-    for (const state of AUDIO_STATES) {
-      const count = audioFiles.filter((entry) => entry.state === state).length;
-      if (count > 6) errors.push("الحالة " + state + " تجاوزت الحد الأقصى (6) من بدائل الصوت عند التوقيت نفسه.");
-    }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
