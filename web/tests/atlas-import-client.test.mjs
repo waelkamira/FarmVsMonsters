@@ -309,3 +309,25 @@ test("ZIP expansion rejects path traversal before extracting files", async () =>
     arrayBuffer: async () => archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength)
   }), /غير آمن/);
 });
+
+
+test("audio-only folders remain visible as invalid candidates instead of being silently ignored", () => {
+  const orphan = groupAtlasFolderFiles([
+    { ...folderFile("M004/audio/walk/steps.ogg"), type: "audio/ogg", size: 12 }
+  ]);
+  assert.equal(orphan.length, 1);
+  assert.equal(orphan[0].audioFiles.length, 1);
+  assert.equal(orphan[0].image, null);
+  assert.ok(orphan[0].errors.some((message) => message.includes("صورة")));
+});
+
+test("audio is rejected when multiple Atlas characters share the same parent folder", () => {
+  const make = (relativePath, type, size = 10) => ({ ...folderFile(relativePath), type, size });
+  const candidates = groupAtlasFolderFiles([
+    make("M004/one.png", "image/png"), make("M004/one.json", "application/json"),
+    make("M004/two.png", "image/png"), make("M004/two.json", "application/json"),
+    make("M004/audio/walk/steps.ogg", "audio/ogg")
+  ]);
+  assert.equal(candidates.length, 2);
+  assert.ok(candidates.every((candidate) => candidate.errors.some((message) => message.includes("عدة ملفات Atlas"))));
+});
