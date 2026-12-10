@@ -1008,7 +1008,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const hitPosition = combat && combat.hitFrame !== "" && Number.isInteger(Number(combat.hitFrame))
     ? Number(combat.hitFrame) : null;
   const hitPositionTimeMs = hitPosition == null
-    ? null : getStudioAtlasPositionTimeMs(rebuiltAnimations.attack, hitPosition, attackFps);
+    ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
 
   return <section className="fx-atlas-preview" aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
