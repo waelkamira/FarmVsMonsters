@@ -51,7 +51,7 @@ export function createStudioAtlasAnimation(animations, name, options = {}) {
     throw new TypeError("يجب اختيار إطار واحد على الأقل لإنشاء الحركة.");
   }
   const fps = Number(options.fps ?? 10);
-  if (!Number.isFinite(fps) || fps <= 0 || fps > 60) throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+  if (!Number.isFinite(fps) || fps <= 0 || fps > 60) throw new TypeError("FPS يجب أن يكون أكبر من 0 ولا يتجاوز 60.");
   const clip = {
     frames: [...options.frames],
     fps,
@@ -175,7 +175,7 @@ export function updateStudioAtlasAnimationSettings(animations, name, updates) {
   if (!isRecord(updates)) throw new TypeError("إعدادات الحركة غير صالحة.");
   const next = { ...clip, ...updates, frames: clip.frames };
   if (updates.fps != null && (!Number.isFinite(Number(updates.fps)) || Number(updates.fps) <= 0 || Number(updates.fps) > 60)) {
-    throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+    throw new TypeError("FPS يجب أن يكون أكبر من 0 ولا يتجاوز 60.");
   }
   if (updates.loop != null && typeof updates.loop !== "boolean") {
     throw new TypeError("قيمة loop يجب أن تكون منطقية.");
