@@ -5412,6 +5412,7 @@ export default class BattleScene extends Scene {
 
     for (const event of result.events) {
       if (event.type === "attack-start") {
+        this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true });
         this.recordStudioMonsterTestScenario(monster, "attack");
         continue;
       }
@@ -6569,10 +6570,13 @@ export default class BattleScene extends Scene {
     const atlasHurtReacted = atlasCombat && monster.hp > 0
       ? this.registerAtlasMonsterHurt(monster)
       : false;
-    if (!atlasCombat || atlasHurtReacted) {
-      if (!atlasCombat && !this.emitMonsterEvent(monster, "hurt").hasSound) this.playMonsterHitSound();
-      else if (atlasCombat) this.playMonsterHitSound();
-      if (!atlasCombat && amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) {
+    if (atlasCombat) {
+      const authoredHurt = this.emitMonsterEvent(monster, "hurt", { soundOnly: true });
+      if (atlasHurtReacted && !authoredHurt.hasSound) this.playMonsterHitSound();
+    } else {
+      const authoredHurt = this.emitMonsterEvent(monster, "hurt");
+      if (!authoredHurt.hasSound) this.playMonsterHitSound();
+      if (amount >= Math.max(1, Number(monster.maxHp) || 1) * 0.25) {
         this.emitMonsterEvent(monster, "hurt-heavy");
       }
     }
