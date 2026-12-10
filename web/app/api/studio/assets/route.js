@@ -83,7 +83,6 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const audioFiles=submittedAudioFiles;
  let audioStates=[];
  if(audioFiles.length){
-  if(type!=="monster")return NextResponse.json({error:"Automatic movement audio binding is currently supported for monsters only."},{status:400});
   if(audioFiles.length>16)return NextResponse.json({error:"A character bundle may contain at most 16 audio files."},{status:400});
   try{audioStates=JSON.parse(String(form.get("atlasAudioStates")||"[]"));}catch{return NextResponse.json({error:"Audio state mapping is invalid JSON."},{status:400});}
   const allowedStates=new Set(["walk","attack","hurt","death"]);
@@ -168,7 +167,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
 
  let monsterBehavior=null,monsterProductionProfile=existing?.monsterProductionProfile||null;
  const preservedAudioIds=new Set();
- if(audioUploads.length){
+ if(audioUploads.length && type==="monster"){
   const sourceBehavior=existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{};
   const baseBehavior={...sourceBehavior,attacks:Array.isArray(sourceBehavior.attacks)?sourceBehavior.attacks:[]};
   const events={...(baseBehavior.events||{})};
