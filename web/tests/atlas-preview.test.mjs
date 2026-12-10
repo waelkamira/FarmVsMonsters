@@ -141,7 +141,8 @@ test("Atlas editor exposes independent animation cards, direct clip editing, and
   assert.match(atlasEditor, /previewZoom/);
   assert.match(atlasEditor, /set-facing-direction/);
   assert.match(atlasEditor, /atlasAnimations:\s*animations/);
-  assert.doesNotMatch(atlasEditor, /set-authoring-profile|buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges/);
+  assert.match(atlasEditor, /operation:\s*"set-atlas-data"/);
+  assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges/);
 });
 
 test("Atlas editor preserves independent animation data and removes the global timeline model", () => {

@@ -132,30 +132,24 @@ export default function AtlasMultitrackTimeline({
   const [selectedCueIndex, setSelectedCueIndex] = useState(null);
   const [splitName, setSplitName] = useState("");
   const [eventDrag, setEventDrag] = useState(null);
-  const audioHistoryRef = useRef({ past: [], future: [] });
-  const [, refreshAudioHistory] = useState(0);
+  const [audioHistory, setAudioHistory] = useState({ past: [], future: [] });
   const commitAudioFiles = (nextFiles) => {
     const current = Array.isArray(audioFiles) ? audioFiles : [];
     if (JSON.stringify(current) === JSON.stringify(nextFiles)) return;
-    audioHistoryRef.current = { past: [...audioHistoryRef.current.past.slice(-49), current], future: [] };
+    setAudioHistory((history) => ({ past: [...history.past.slice(-49), current], future: [] }));
     onAudioFilesChange?.(nextFiles);
-    refreshAudioHistory((value) => value + 1);
   };
   const undoAudioFiles = () => {
-    const history = audioHistoryRef.current;
-    if (!history.past.length) return;
-    const previous = history.past[history.past.length - 1];
-    audioHistoryRef.current = { past: history.past.slice(0, -1), future: [...history.future, audioFiles] };
+    if (!audioHistory.past.length) return;
+    const previous = audioHistory.past[audioHistory.past.length - 1];
+    setAudioHistory((history) => ({ past: history.past.slice(0, -1), future: [...history.future, audioFiles] }));
     onAudioFilesChange?.(previous);
-    refreshAudioHistory((value) => value + 1);
   };
   const redoAudioFiles = () => {
-    const history = audioHistoryRef.current;
-    if (!history.future.length) return;
-    const next = history.future[history.future.length - 1];
-    audioHistoryRef.current = { past: [...history.past, audioFiles], future: history.future.slice(0, -1) };
+    if (!audioHistory.future.length) return;
+    const next = audioHistory.future[audioHistory.future.length - 1];
+    setAudioHistory((history) => ({ past: [...history.past, audioFiles], future: history.future.slice(0, -1) }));
     onAudioFilesChange?.(next);
-    refreshAudioHistory((value) => value + 1);
   };
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
     const frames = Array.isArray(clip?.frames) ? clip.frames : [];
@@ -203,8 +197,8 @@ export default function AtlasMultitrackTimeline({
       }}>تقسيم من الإطار المحدد</button>
       <button type="button" disabled={!history.past?.length} onClick={onUndo}>تراجع</button>
       <button type="button" disabled={!history.future?.length} onClick={onRedo}>إعادة</button>
-      <button type="button" disabled={!audioHistoryRef.current.past.length} onClick={undoAudioFiles}>تراجع الصوت</button>
-      <button type="button" disabled={!audioHistoryRef.current.future.length} onClick={redoAudioFiles}>إعادة الصوت</button>
+      <button type="button" disabled={!audioHistory.past.length} onClick={undoAudioFiles}>تراجع الصوت</button>
+      <button type="button" disabled={!audioHistory.future.length} onClick={redoAudioFiles}>إعادة الصوت</button>
       {rangeSelection && <>
         <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>
         <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation} onClick={() => {
