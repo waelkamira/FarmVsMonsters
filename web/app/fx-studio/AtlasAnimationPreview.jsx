@@ -206,6 +206,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     const audio = audioRef.current;
     if (audio && selectedAudio?.previewUrl) {
       audio.loop = true;
+      audio.playbackRate = speed;
       audio.currentTime = 0;
       audio.play().then(() => setAudioError("")).catch(() => {
         setAudioError("تعذر تشغيل الصوت تلقائياً؛ تحقق من صيغة الملف أو أعد الضغط على تشغيل الحركة.");
@@ -239,11 +240,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       return;
     }
     audio.loop = true;
+    audio.playbackRate = speed;
     audio.play().then(() => setAudioError("")).catch(() => {
       setAudioError("تعذر تشغيل الصوت تلقائياً؛ تحقق من صيغة الملف أو أعد الضغط على تشغيل الحركة.");
     });
     return () => audio.pause();
-  }, [playing, animationName, selectedAudio?.previewUrl]);
+  }, [playing, animationName, selectedAudio?.previewUrl, speed]);
 
   const selectedRange = ranges[animationName] || { start: 0, end: -1 };
   const selectedLength = Math.max(0, selectedRange.end - selectedRange.start + 1);
