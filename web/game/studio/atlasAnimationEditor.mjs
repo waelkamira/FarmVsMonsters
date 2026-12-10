@@ -97,7 +97,9 @@ export function insertStudioAtlasAnimationFrame(animations, name, reference, ind
   if (referenceName(reference) == null) throw new TypeError("مرجع إطار Atlas غير صالح.");
   clip.frames.splice(index, 0, reference);
   if (Array.isArray(clip.frameDurationsMs)) {
-    const duration = isRecord(reference) && Number.isFinite(reference.durationMs) ? reference.durationMs : null;
+    const duration = isRecord(reference) && Number.isFinite(reference.durationMs)
+      ? reference.durationMs
+      : Math.round(1000 / (Number(clip.fps) || 10));
     clip.frameDurationsMs.splice(index, 0, duration);
   }
   return { ...animations, [key]: clip };
