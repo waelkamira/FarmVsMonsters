@@ -391,7 +391,6 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
   form.set("atlasMetadata", candidate.metadata);
   if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
   if (candidate.audioFiles?.length) {
-    if (candidate.type !== "monster") throw new TypeError("الربط التلقائي لأصوات الحركة متاح حالياً للوحوش فقط.");
     form.set("atlasAudioStates", JSON.stringify(candidate.audioFiles.map(({ state }) => state)));
     for (const entry of candidate.audioFiles) form.append("atlasAudio", entry.file, entry.file.name);
   }
