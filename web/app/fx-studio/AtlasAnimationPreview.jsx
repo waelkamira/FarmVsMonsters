@@ -18,6 +18,7 @@ import {
   removeStudioAtlasAnimationFrame,
   renameStudioAtlasAnimation,
   reorderStudioAtlasAnimationFrame,
+  updateStudioAtlasAnimationFrameDuration,
   updateStudioAtlasAnimationSettings,
   validateStudioAtlasAnimationEditor
 } from "../../game/studio/atlasAnimationEditor.mjs";
@@ -133,7 +134,7 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1 }
 
 function AnimationCard({
   name, clip, frames, image, selected, selectedSequencePosition,
-  onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder, onSettings
+  onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder, onSettings, onDuration
 }) {
   const [renameValue, setRenameValue] = useState(name);
   useEffect(() => setRenameValue(name), [name]);
@@ -159,6 +160,13 @@ function AnimationCard({
           {frame ? <FrameCanvas image={image} frame={frame} selected={selected && selectedSequencePosition === index}
             onSelect={() => onSelectFrame(name, index)} />
             : <span className="fx-help fx-warning">مرجع مفقود: {frameReferenceName(reference) || "—"}</span>}
+          <label className="fx-atlas-frame-duration">مدة الإطار · ms
+            <input type="number" min="16" max="2000" step="1"
+              value={clip?.frameDurationsMs?.[index] ?? reference?.durationMs ?? reference?.duration ?? Math.min(2000, Math.max(16, Math.round(1000 / (Number(clip?.fps) || 10))))}
+              onChange={(event) => {
+                if (event.target.value !== "") onDuration(name, index, Number(event.target.value));
+              }} />
+          </label>
           <div className="fx-atlas-animation-card-frame-actions">
             <button type="button" disabled={index === 0} onClick={() => onReorder(name, index, index - 1)} aria-label={"تحريك الإطار " + (index + 1) + " للأعلى"}>↑</button>
             <button type="button" disabled={index === sequence.length - 1} onClick={() => onReorder(name, index, index + 1)} aria-label={"تحريك الإطار " + (index + 1) + " للأسفل"}>↓</button>
@@ -178,7 +186,7 @@ function AnimationCard({
 function AnimationCardsEditor({
   animations, frames, image, unusedFrames, selectedAnimation, selectedSequencePosition,
   onCreate, onSelectAnimation, onSelectFrame, onRename, onDelete, onInsert,
-  onRemove, onReorder, onSettings, onAddUnusedFrame
+  onRemove, onReorder, onSettings, onDuration, onAddUnusedFrame
 }) {
   const [newName, setNewName] = useState("");
   return <>
@@ -199,7 +207,7 @@ function AnimationCardsEditor({
           selected={name === selectedAnimation} selectedSequencePosition={selectedSequencePosition}
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
-          onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} />)}
+          onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration} />)}
         {Object.keys(animations).length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
     </section>
@@ -609,6 +617,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     }
   }
 
+  function updateAnimationFrameDuration(name, index, durationMs) {
+    try {
+      setAnimations(updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs));
+    } catch (error) {
+      setMessage(error.message || "مدة الإطار غير صالحة.");
+    }
+  }
+
   function updateAnimationSettings(name, updates) {
     try {
       setAnimations(updateStudioAtlasAnimationSettings(animations, name, updates));
@@ -811,7 +827,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
           : "لا توجد إطارات غير مصنفة لإضافتها.");
       }}
       onRemove={removeAnimationFrame} onReorder={reorderAnimationFrame}
-      onSettings={updateAnimationSettings} onAddUnusedFrame={(frame) => addUnusedFrame(frame)}
+      onSettings={updateAnimationSettings} onDuration={updateAnimationFrameDuration}
+      onAddUnusedFrame={(frame) => addUnusedFrame(frame)}
     />
 
     {!editorValidation.valid && <div className="fx-atlas-editor-warnings" role="alert">
