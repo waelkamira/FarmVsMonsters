@@ -1055,7 +1055,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         expectedRevision: Number(latestAsset.revision) || 1,
         atlasAnimations: animations,
         atlasCombat: combat,
-        ...(asset.type === "monster" ? { monsterBehavior } : {})
+        ...(asset.type === "monster" && (asset.monsterProductionProfile?.behavior || asset.monsterBehavior)
+          ? { monsterBehavior } : {})
       });
 
       if (Boolean(asset.flipX) !== flipX) {
