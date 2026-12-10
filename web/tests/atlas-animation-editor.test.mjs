@@ -16,7 +16,9 @@ import {
   recordStudioAtlasAnimationHistory,
   undoStudioAtlasAnimationHistory,
   redoStudioAtlasAnimationHistory,
-  validateStudioAtlasAnimationEditor
+  validateStudioAtlasAnimationEditor,
+  getStudioAtlasAnimationSuggestions,
+  inspectStudioAtlasAnimationReadiness
 } from "../game/studio/atlasAnimationEditor.mjs";
 
 const frames = [{ name: "idle-0" }, { name: "hit-0" }, { name: "tail-0" }, { name: "unused-0" }];
@@ -127,4 +129,45 @@ test("animation settings update without discarding opaque clip metadata", () => 
   assert.equal(updated.idle.loop, false);
   assert.deepEqual(updated.idle.vendorMeta, { keep: "yes" });
   assert.deepEqual(updated.attack, source.attack);
+});
+
+test("animation suggestions prioritize existing metadata and group only explicit trailing-number frame-name patterns", () => {
+  const atlasFrames = [
+    { name: "hero_walk_10" }, { name: "hero_walk_2" }, { name: "hero_walk_1" },
+    { name: "hero_attack_02" }, { name: "hero_attack_01" },
+    { name: "stand-alone" }, { name: "spark" }
+  ];
+  const animations = { walk: { frames: [{ frame: "hero_walk_1" }], fps: 10, loop: true } };
+  const suggestions = getStudioAtlasAnimationSuggestions(atlasFrames, animations);
+  assert.deepEqual(suggestions.map((entry) => entry.name), ["attack"]);
+  assert.deepEqual(suggestions[0].frames.map((entry) => entry.frame), ["hero_attack_01", "hero_attack_02"]);
+  assert.equal(suggestions[0].source, "frame-name-pattern");
+  assert.match(suggestions[0].explanation, /لم يُستخدم ترتيب الإطارات/);
+});
+
+test("animation suggestions never use physical atlas adjacency as evidence and ignore single unmatched frames", () => {
+  const suggestions = getStudioAtlasAnimationSuggestions([
+    { name: "walk_01" }, { name: "unrelated" }, { name: "walk_02" }, { name: "single_01" }
+  ], {});
+  assert.deepEqual(suggestions.map((entry) => entry.frames.map((frame) => frame.frame)), [
+    ["walk_01", "walk_02"]
+  ]);
+});
+
+test("readiness separates blocking errors from non-blocking unassigned-frame and source warnings", () => {
+  const report = inspectStudioAtlasAnimationReadiness(
+    [{ name: "idle_01" }, { name: "idle_02" }, { name: "unused" }],
+    { idle: { frames: [{ frame: "idle_01" }, { frame: "idle_02" }], fps: 10, loop: true } },
+    { sourceWarnings: ["Original metadata contains unsupported optional fields."] }
+  );
+  assert.equal(report.ready, true);
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.warnings.map((warning) => warning.code), ["unassigned-frames", "source-warning"]);
+  assert.equal(report.counts.unassignedFrames, 1);
+  const blocked = inspectStudioAtlasAnimationReadiness(
+    [{ name: "idle_01" }],
+    { idle: { frames: [{ frame: "missing" }], fps: 10, loop: true } }
+  );
+  assert.equal(blocked.ready, false);
+  assert.deepEqual(blocked.errors.map((error) => error.code), ["missing-frame"]);
 });
