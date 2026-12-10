@@ -155,8 +155,13 @@ test("Atlas multitrack timeline exposes a fit-to-view control without changing a
 test("Atlas timeline exposes editable monster event marker properties backed by monsterBehavior", () => {
   assert.match(atlasMultitrackTimeline, /خصائص علامة المؤثر/);
   assert.match(atlasMultitrackTimeline, /onEventStepChange\?\./);
+  assert.match(atlasMultitrackTimeline, /listEffects\(\{ appliesTo: "monster" \}\)/);
+  assert.match(atlasMultitrackTimeline, /selectedEventStep\.attackId/);
+  assert.match(atlasMultitrackTimeline, /onEventStepRemove\?\./);
   assert.match(atlasEditor, /function updateMonsterEventStep\(/);
+  assert.match(atlasEditor, /function removeMonsterEventStep\(/);
   assert.match(atlasEditor, /onEventStepChange=\{updateMonsterEventStep\}/);
+  assert.match(atlasEditor, /onEventStepRemove=\{removeMonsterEventStep\}/);
 });
 
 test("Atlas editor preserves independent animation data and removes the global timeline model", () => {
