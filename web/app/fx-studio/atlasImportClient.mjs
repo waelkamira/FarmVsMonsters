@@ -268,10 +268,14 @@ export async function expandAtlasZip(file, {
 }
 
 export function groupAtlasFolderFiles(files) {
+  const selectedFiles = Array.from(files || []);
+  if (selectedFiles.length > 500) throw new TypeError("الحد الأقصى 500 ملف في الحزمة.");
+  const selectedBytes = selectedFiles.reduce((sum, file) => sum + (Number(file?.size) || 0), 0);
+  if (selectedBytes > 64 * 1024 * 1024) throw new TypeError("الحجم الإجمالي للملفات يتجاوز 64 MB.");
   const groups = new Map();
   const audioByFolder = new Map();
   const unsupportedAudioByFolder = new Map();
-  for (const file of Array.from(files || [])) {
+  for (const file of selectedFiles) {
     const relative = String(file.webkitRelativePath || file.name).replace(/\\/g, "/");
     const parts = relative.split("/");
     const filename = parts.pop() || "";
