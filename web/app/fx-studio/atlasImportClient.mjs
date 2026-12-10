@@ -187,6 +187,7 @@ export async function expandAtlasZip(file, {
   }
   if (centralOffset + centralSize > eocd || centralOffset < 0) throw new TypeError("فهرس ZIP خارج حدود الملف.");
   const output = [];
+  const seenPaths = new Set();
   let cursor = centralOffset;
   let total = 0;
   for (let index = 0; index < entries; index += 1) {
@@ -214,6 +215,9 @@ export async function expandAtlasZip(file, {
     if (name.endsWith("/")) continue;
     const normalized = name.replace(/\\/g, "/");
     const segments = normalized.split("/");
+    const duplicateKey = normalized.toLowerCase();
+    if (seenPaths.has(duplicateKey)) throw new TypeError("مسار مكرر داخل ZIP: " + name);
+    seenPaths.add(duplicateKey);
     const unixMode = (madeBy >> 8) === 3 ? (externalAttributes >>> 16) & 0xf000 : 0;
     if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized) ||
         segments.some((part) => !part || part === "." || part === "..") || unixMode === 0xa000) {
