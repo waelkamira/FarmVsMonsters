@@ -160,7 +160,7 @@ test("Atlas timeline exposes editable monster event marker properties backed by 
   assert.match(atlasMultitrackTimeline, /selectedEventStep\.attackId/);
   assert.match(atlasMultitrackTimeline, /onEventStepRemove\?\./);
   assert.match(atlasTimelineCss, /\.fx-atlas-timeline-marker\.is-selected\{/);
-  assert.match(atlasTimelineCss, /\.fx-atlas-event-properties select\{/);
+  assert.match(atlasTimelineCss, /\.fx-atlas-event-properties input,\.fx-atlas-event-properties select\{/);
   assert.match(atlasEditor, /function updateMonsterEventStep\(/);
   assert.match(atlasEditor, /function removeMonsterEventStep\(/);
   assert.match(atlasEditor, /onEventStepChange=\{updateMonsterEventStep\}/);
