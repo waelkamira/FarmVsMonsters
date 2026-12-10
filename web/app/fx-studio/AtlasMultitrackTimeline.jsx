@@ -169,7 +169,10 @@ export default function AtlasMultitrackTimeline({
     ...lanes.flatMap((lane) => lane.cues.map((cue) => {
       const at = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
       return at + (Number(cue.durationMs) || 500);
-    })));
+    })),
+    ...Object.values(monsterBehavior?.events || {}).flatMap((entry) => (entry?.steps || [])
+      .filter((step) => step.kind === "fx" || step.kind === "projectile")
+      .map((step) => Math.max(0, Number(step.atMs) || 0) + 250)));
   const pixelsPerSecond = 90 * zoom;
   const width = Math.max(700, maxDuration / 1000 * pixelsPerSecond + 100);
   const ticks = Array.from({ length: Math.ceil(maxDuration / 1000) + 1 }, (_, i) => i);
