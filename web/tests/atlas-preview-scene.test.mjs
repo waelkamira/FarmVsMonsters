@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createStudioAtlasPreviewScene,
+  prepareStudioAtlasPreviewSource,
   registerStudioAtlasPreviewFrames,
   STUDIO_ATLAS_PREVIEW_SIZE
 } from "../game/studio/atlasPreviewScene.mjs";
@@ -32,6 +33,11 @@ function createFakeSceneHarness(scene) {
   scene.textures = {
     addImage(key, image) {
       assert.equal(image, fakeImage);
+      textures.set(key, texture);
+      return texture;
+    },
+    addCanvas(key, canvas) {
+      assert.equal(canvas.isFakeCanvas, true);
       textures.set(key, texture);
       return texture;
     },
@@ -88,20 +94,44 @@ const animations = {
 };
 const asset = { id: "M004", atlasFormat: "custom-trimmed-atlas-json", atlasFrameConfig: { fps: 10 }, atlasAnimations: animations };
 
-test("Phaser preview registers trimmed and rotated Atlas frames with logical source geometry", () => {
-  const texture = {
-    records: new Map(),
-    has(name) { return this.records.has(name); },
-    add(name, sourceIndex, x, y, width, height) {
-      const frame = { setTrim(...args) { this.trim = args; }, setRotation(value) { this.rotation = value; } };
-      this.records.set(name, { x, y, width, height, frame });
-      return frame;
+test("rotated TexturePacker frames are unpacked into a Phaser-compatible canvas without changing logical offsets", () => {
+  const calls = [];
+  const canvas = {
+    isFakeCanvas: true,
+    width: 0,
+    height: 0,
+    getContext() {
+      return {
+        clearRect(...args) { calls.push(["clearRect", ...args]); },
+        drawImage(...args) { calls.push(["drawImage", ...args]); },
+        save() { calls.push(["save"]); },
+        restore() { calls.push(["restore"]); },
+        translate(...args) { calls.push(["translate", ...args]); },
+        rotate(...args) { calls.push(["rotate", ...args]); }
+      };
     }
   };
-  assert.equal(registerStudioAtlasPreviewFrames(texture, frames), true);
-  assert.deepEqual(texture.records.get("0").frame.trim, [40, 50, 8, 6, 24, 36]);
-  assert.deepEqual(texture.records.get("rotated").frame.trim, [30, 24, 2, 3, 26, 18]);
-  assert.equal(texture.records.get("rotated").frame.rotation, 1);
+  const prepared = prepareStudioAtlasPreviewSource(fakeImage, frames, () => canvas);
+  assert.equal(prepared.source, canvas);
+  assert.deepEqual([canvas.width, canvas.height], [157, 128]);
+  assert.equal(prepared.frames[2].rotated, false);
+  assert.deepEqual(
+    [prepared.frames[2].x, prepared.frames[2].y, prepared.frames[2].width, prepared.frames[2].height,
+      prepared.frames[2].logicalWidth, prepared.frames[2].logicalHeight, prepared.frames[2].offsetX, prepared.frames[2].offsetY],
+    [129, 0, 26, 18, 30, 24, 2, 3]
+  );
+  assert.ok(calls.some((call) => call[0] === "rotate" && call[1] === -Math.PI / 2));
+  assert.ok(calls.some((call) => call[0] === "drawImage" && call[1] === fakeImage &&
+    call[2] === 54 && call[3] === 0 && call[4] === 18 && call[5] === 26 &&
+    call[8] === 18 && call[9] === 26));
+});
+
+test("non-rotated Atlas frames reuse the original image without creating a canvas", () => {
+  const prepared = prepareStudioAtlasPreviewSource(fakeImage, frames.slice(0, 2), () => {
+    throw new Error("Canvas should not be created for ordinary frames.");
+  });
+  assert.equal(prepared.source, fakeImage);
+  assert.equal(prepared.frames.length, 2);
 });
 
 test("Phaser preview uses Runtime animation definitions, controls playback, seek, speed, flip, and zoom", () => {
@@ -112,7 +142,13 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
     onReady: () => callbacks.ready++,
     onFrame: (name, index) => callbacks.frames.push([name, index]),
     onComplete: () => callbacks.completed++,
-    onError: (error) => callbacks.errors.push(error)
+    onError: (error) => callbacks.errors.push(error),
+    createCanvas: () => ({
+      isFakeCanvas: true, width: 0, height: 0,
+      getContext: () => ({
+        clearRect() {}, drawImage() {}, save() {}, restore() {}, translate() {}, rotate() {}
+      })
+    })
   });
   const scene = new PreviewScene();
   const harness = createFakeSceneHarness(scene);
@@ -122,6 +158,8 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.deepEqual(callbacks.errors, []);
   assert.equal(scene.sprite, harness.sprite);
   assert.equal(harness.animationDefinitions.size, 2);
+  assert.equal(scene.atlasFrames[2].rotated, false);
+  assert.deepEqual([scene.atlasFrames[2].width, scene.atlasFrames[2].height], [26, 18]);
   assert.equal(harness.animationDefinitions.get("studio-atlas-preview-animation-M004-walk").frames[0].duration, 80);
   assert.equal(harness.animationDefinitions.get("studio-atlas-preview-animation-M004-walk").repeat, -1);
   assert.equal(harness.animationDefinitions.get("studio-atlas-preview-animation-M004-attack").repeat, 0);
