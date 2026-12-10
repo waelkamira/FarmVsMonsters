@@ -228,3 +228,10 @@ test("Atlas assets register authored animations, use frame-accurate combat timin
   assert.ok(scene.includes("atlasDeathDurationMs + 500"));
   assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
 });
+
+
+test("Atlas combat routes attack and hurt audio through sound-only monster events", () => {
+  const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true })'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt", { soundOnly: true })'));
+});
