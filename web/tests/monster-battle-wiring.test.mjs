@@ -237,5 +237,6 @@ test("Atlas combat routes attack and hurt audio through sound-only monster event
   assert.ok(scene.includes("updateAtlasMonsterMovementEvent(monster, moving)"));
   assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, true)"));
   assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, false)"));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
 });
