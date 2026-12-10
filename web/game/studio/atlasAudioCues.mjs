@@ -238,6 +238,7 @@ export function resolveAtlasAudioPreviewCues({ asset = {}, animationName, audioF
     const id = String(entry?.id || entry?.assetId || entry?.key || entry?.file?.name || (animationName + "-" + atMs + "-" + index));
     return {
       ...entry,
+      sourceIndex: index,
       id: id + ":" + atMs + ":" + index,
       previewUrl: source,
       frameIndex,
@@ -251,8 +252,9 @@ export function resolveAtlasAudioPreviewCues({ asset = {}, animationName, audioF
   };
 
   if (Array.isArray(audioFiles) && audioFiles.length) {
-    return audioFiles.filter((entry) => String(entry.state || "").toLowerCase() === String(animationName || "").toLowerCase())
-      .map((entry, index) => makeCue(entry, index, entry.atMs ?? 0, entry.loop));
+    return audioFiles.map((entry, sourceIndex) => ({ entry, sourceIndex }))
+      .filter(({ entry }) => String(entry.state || "").toLowerCase() === String(animationName || "").toLowerCase())
+      .map(({ entry, sourceIndex }) => makeCue(entry, sourceIndex, entry.atMs ?? 0, entry.loop));
   }
 
   const catalogAudio = Array.isArray(asset?.atlasAudio) ? asset.atlasAudio : [];
