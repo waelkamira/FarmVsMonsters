@@ -23,7 +23,11 @@ function frameName(frame, index) {
 
 function cloneClip(clip) {
   if (!isRecord(clip)) throw new TypeError("تعريف الحركة غير صالح.");
-  return { ...clip, frames: Array.isArray(clip.frames) ? [...clip.frames] : [] };
+  return {
+    ...clip,
+    frames: Array.isArray(clip.frames) ? [...clip.frames] : [],
+    ...(Array.isArray(clip.frameDurationsMs) ? { frameDurationsMs: [...clip.frameDurationsMs] } : {})
+  };
 }
 
 function requireClip(animations, name) {
