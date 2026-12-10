@@ -101,7 +101,8 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
           state,
           assetId: audio.id,
           key: (asset.type === "monster" ? "studio-monster-sound-" : "studio-plant-sound-") + audio.id,
-          path: audio.path
+          path: audio.path,
+          ...(asset.atlasAudioCues?.find((cue) => cue?.assetId === audio.id) || audio.atlasAudioCue || {})
         };
       }).filter(Boolean)
     )
