@@ -17,7 +17,7 @@ import {createSkeletalRigProfile} from "../../../../game/studio/skeletalAnimatio
 import {createStudioMonsterProfile} from "../../../../game/studio/monsterProfiles.mjs";
 import {createSingleImageMonsterProfile,SINGLE_IMAGE_MONSTER_STATES} from "../../../../game/studio/singleImageMonsterProfile.mjs";
 import {createMonsterStatusEffectProfile} from "../../../../game/studio/monsterStatusEffects.mjs";
-import {normalizeMonsterBehavior,MONSTER_EVENT_IDS,MAX_SOUNDS_PER_STEP,MAX_STEPS_PER_EVENT} from "../../../../game/studio/monsterEventRuntime.mjs";
+import {normalizeMonsterBehavior,MAX_SOUNDS_PER_STEP,MAX_STEPS_PER_EVENT} from "../../../../game/studio/monsterEventRuntime.mjs";
 import {getAtlasAudioStates} from "../../../../game/studio/atlasAudioCues.mjs";
 import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios,createMonsterProductionConfig} from "../../../../game/studio/monsterLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
@@ -152,7 +152,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
 
  for(let index=0;index<audioCues.length;index+=1){
   const cue=audioCues[index],clip=parsed.animations?.[audioStates[index]];
-  if(cue?.frameIndex!=null&&type==="monster"&&(!clip?.frames?.length||Number(cue.frameIndex)>=clip.frames.length)){
+  if(cue?.frameIndex!=null&&type==="monster"&&clip?.frames?.length&&Number(cue.frameIndex)>=clip.frames.length){
    return NextResponse.json({error:"موضع الصوت خارج إطارات الحركة المحددة: "+String(audioFiles[index].name||"audio")},{status:400});
   }
   if(type==="plant"&&(Number(cue?.atMs)!==0||(Number(cue?.frameIndex)||0)>0)){
