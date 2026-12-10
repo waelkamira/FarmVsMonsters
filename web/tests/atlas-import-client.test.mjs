@@ -194,7 +194,8 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
     withAudio("M004/audio/walk/unsupported.flac", "audio/flac")
   ])[0];
   assert.equal(candidate.audioFiles.length, 5);
-  assert.ok(candidate.errors.some((message) => message.includes("الحد الأقصى (4)")));
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk"]);
+  assert.ok(candidate.errors.some((message) => message.includes("الحد الأقصى (4)")), candidate.errors.join(" | "));
   assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
 });
 
