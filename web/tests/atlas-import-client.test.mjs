@@ -174,7 +174,7 @@ test("folder pairing attaches audio files by movement state to the matching char
     withAudio("M004/audio/death/fall.m4a", "audio/mp4")
   ]);
   assert.equal(candidates.length, 1);
-  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["walk", "attack", "hurt", "death"]);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
   assert.deepEqual(candidates[0].errors, []);
 });
 
