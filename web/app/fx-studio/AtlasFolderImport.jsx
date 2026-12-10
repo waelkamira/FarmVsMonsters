@@ -49,7 +49,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           {entry.previewUrl ? <audio controls preload="none" src={entry.previewUrl} /> : <span className="fx-warning">تعذرت معاينة الصوت</span>}
         </label>)}
       </div>}
-      {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+      {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview previewMode="import" asset={{
           id: candidate.id,
