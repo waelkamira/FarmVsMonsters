@@ -91,7 +91,20 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
     stateAnimations: asset.stateAnimations || {},
     animationStates: Array.isArray(asset.animationStates) ? asset.animationStates : [],
     singleImageProfile: asset.singleImageProfile ? createSingleImageMonsterProfile(asset.singleImageProfile) : null,
-    monsterStatusEffects: asset.monsterStatusEffects || null
+    monsterStatusEffects: asset.monsterStatusEffects || null,
+    atlasAudio: Object.entries(asset.atlasAudioAssets || {}).flatMap(([state, ids]) =>
+      (Array.isArray(ids) ? ids : [ids]).map((id) => {
+        const audio = relatedAssets.find((item) => item?.id === id && item.type === "audio" &&
+          item.ownerAssetId === asset.id && item.ownerAudioState === state && item.status !== "archived");
+        if (!audio?.path) return null;
+        return {
+          state,
+          assetId: audio.id,
+          key: (asset.type === "monster" ? "studio-monster-sound-" : "studio-plant-sound-") + audio.id,
+          path: audio.path
+        };
+      }).filter(Boolean)
+    )
   };
   const behavior = asset.monsterProductionProfile?.behavior || asset.monsterBehavior;
   return asset.type === "monster"
