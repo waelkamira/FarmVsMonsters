@@ -3606,7 +3606,8 @@ export default class BattleScene extends Scene {
     });
   }
 
-  playStudioStaticPlantAttack(plant, artwork, onImpact, onComplete = null) {
+  playStudioStaticPlantAttack(plant, artwork, onImpact, onComplete = null, playAtlasAudio = true) {
+    if (playAtlasAudio) this.playAtlasCharacterAudio(plant?.studioPlant, "attack", plant);
     if (!artwork?.active) {
       onImpact?.();
       onComplete?.();
@@ -3937,7 +3938,7 @@ export default class BattleScene extends Scene {
           if (plant.alive && target?.alive && !this.gameOver) this.fireThornProjectile(plant, target);
         }, () => {
           plant.studioThrowing = false;
-        });
+        }, false);
       } else this.fireThornProjectile(plant, target);
       return;
     }
@@ -4054,7 +4055,8 @@ export default class BattleScene extends Scene {
           preX: 0.9, preY: 1.13, impactX: 1.16, impactY: 0.84, durationMs: 170
         });
       }
-      this.playThornSound();
+      const hasAtlasAttackAudio = Array.isArray(plant.studioPlant?.atlasAudio) && plant.studioPlant.atlasAudio.some((entry) => entry?.state === "attack");
+      if (!hasAtlasAttackAudio) this.playThornSound();
       return;
     }
   }
