@@ -145,6 +145,12 @@ test("Atlas editor exposes independent animation cards, direct clip editing, and
   assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges/);
 });
 
+test("Atlas multitrack timeline exposes a fit-to-view control without changing animation data", () => {
+  assert.match(atlasMultitrackTimeline, /ملاءمة العرض/);
+  assert.match(atlasMultitrackTimeline, /timelineScrollRef\.current\?\.clientWidth/);
+  assert.match(atlasMultitrackTimeline, /setZoom\(Math\.max\(0\.5, Math\.min\(3, fitScale\)\)\)/);
+});
+
 test("Atlas editor preserves independent animation data and removes the global timeline model", () => {
   assert.match(atlasEditor, /createStudioAtlasAnimation\(animations, key/);
   assert.match(atlasEditor, /renameStudioAtlasAnimation\(animations/);
