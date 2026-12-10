@@ -23,6 +23,9 @@ export function assetOwnedPaths(asset) {
     snapshot?.atlas?.jsonPath,
     snapshot?.atlas?.imagePath,
     snapshot?.audio?.path,
+    ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
+      .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
+        .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
     snapshot?.combat?.projectile?.path,
     ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
@@ -40,6 +43,9 @@ export function assetPathStillUsed(assets, assetPath) {
       snapshot?.atlas?.jsonPath,
       snapshot?.atlas?.imagePath,
       snapshot?.audio?.path,
+      ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
+        .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
+          .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
       snapshot?.combat?.projectile?.path,
       ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
