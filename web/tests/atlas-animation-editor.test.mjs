@@ -10,6 +10,7 @@ import {
   removeStudioAtlasAnimationFrame,
   renameStudioAtlasAnimation,
   reorderStudioAtlasAnimationFrame,
+  updateStudioAtlasAnimationFrameDuration,
   updateStudioAtlasAnimationSettings,
   validateStudioAtlasAnimationEditor
 } from "../game/studio/atlasAnimationEditor.mjs";
@@ -74,6 +75,14 @@ test("editor validation rejects empty/missing references but permits duplicate a
   });
   assert.equal(invalid.valid, false);
   assert.deepEqual(invalid.errors.map((error) => error.code), ["empty-animation", "missing-frame"]);
+});
+
+test("per-frame duration editing updates the runtime timing array without mutating the source clip", () => {
+  const updated = updateStudioAtlasAnimationFrameDuration(source, "attack", 1, 160);
+  assert.deepEqual(updated.attack.frameDurationsMs, [90, 160, 80]);
+  assert.equal(updated.attack.frames[1].durationMs, 160);
+  assert.deepEqual(source.attack.frameDurationsMs, [90, 120, 80]);
+  assert.throws(() => updateStudioAtlasAnimationFrameDuration(source, "attack", 1, 10), /16 و2000/);
 });
 
 test("editor preserves omitted loop fields accepted by the existing Atlas validator", () => {
