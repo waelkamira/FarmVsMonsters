@@ -234,6 +234,8 @@ test("Atlas combat routes attack and hurt audio through sound-only monster event
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true })'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt", { soundOnly: true })'));
-  assert.ok(scene.includes('if (monster.lastAtlasCombatMovementState !== "walk") this.emitMonsterEvent(monster, "walk")'));
+  assert.ok(scene.includes("updateAtlasMonsterMovementEvent(monster, moving)"));
+  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, true)"));
+  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, false)"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
 });
