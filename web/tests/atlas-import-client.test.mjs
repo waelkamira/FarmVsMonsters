@@ -209,7 +209,7 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
     withAudio("M004/audio/walk/e.ogg"),
     withAudio("M004/audio/walk/f.ogg"),
     withAudio("M004/audio/walk/g.ogg"),
-    withAudio("M004/audio/idle/idle.ogg"),
+    withAudio("M004/audio/dance/dance.ogg"),
     withAudio("M004/audio/walk/unsupported.flac", "audio/flac")
   ])[0];
   assert.equal(candidate.audioFiles.length, 7);
@@ -253,7 +253,7 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
       assert.deepEqual(submitted.values.get("atlasAudioStates"), JSON.stringify(["walk"]));
       assert.deepEqual(JSON.parse(submitted.values.get("atlasAudioCues")), [{
         state: "walk", frameIndex: 0, atMs: 0, loop: true, volume: 1, rate: 1,
-        weight: 1, probability: 1, priority: 5, cooldownMs: 0, durationMs: null, group: "atlas-walk"
+        weight: 1, probability: 1, priority: 5, cooldownMs: 0, durationMs: null, group: "atlas-walk-0"
       }]);
       assert.equal(submitted.appended.length, 1);
       assert.equal(submitted.appended[0].key, "atlasAudio");
