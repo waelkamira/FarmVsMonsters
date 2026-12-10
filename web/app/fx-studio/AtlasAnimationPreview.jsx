@@ -380,7 +380,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [busy, setBusy] = useState(false);
   const [revisionConflict, setRevisionConflict] = useState(false);
   const phaserHostRef = useRef(null);
-  const phaserGameRef = useRef(null);
   const phaserSceneRef = useRef(null);
   const latestPreviewRef = useRef(null);
   const [phaserReady, setPhaserReady] = useState(false);
@@ -562,7 +561,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         audio: { noAudio: true },
         scene: [PreviewScene]
       });
-      phaserGameRef.current = game;
       game.events.once("ready", () => {
         if (cancelled || !game) return;
         phaserSceneRef.current = game.scene.getScene("StudioAtlasPreviewScene");
@@ -585,7 +583,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     return () => {
       cancelled = true;
       phaserSceneRef.current = null;
-      phaserGameRef.current = null;
       game?.destroy(true);
     };
   }, [image, asset.id, asset.atlasFormat, frames]);
@@ -958,7 +955,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : phaserError ? <p role="alert">تعذر تشغيل معاينة Phaser: {phaserError}</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>جارٍ تجهيز معاينة Phaser…</span></div>}
+          {imageError ? <p role="alert">{imageError}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady || Boolean(phaserError)}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
       </div>
       <div className="fx-atlas-controls-column">
