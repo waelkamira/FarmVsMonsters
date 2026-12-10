@@ -998,6 +998,19 @@ async function setAtlasStudioData(id,body){
    });
   }catch(error){return NextResponse.json({error:error.message||"بيانات Atlas غير صالحة.",code:error.code||"INVALID_ATLAS_DATA"},{status:400});}
 
+  let behaviorFields={};
+  if(Object.hasOwn(body,"monsterBehavior")){
+   if(asset.type!=="monster")return NextResponse.json({error:"Monster event behavior can only be saved with a monster Atlas."},{status:400});
+   const knownSoundKeys=new Set([
+    ...(soundAssets.assets||[]).map(item=>item.key),
+    ...(effectSoundAssets.assets||[]).map(item=>item.key),
+    ...registry.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id)
+   ]);
+   try{
+    behaviorFields=updateStudioAuthoringProfile(asset,"monsterBehavior",body.monsterBehavior,registry.assets,knownSoundKeys);
+   }catch(error){return NextResponse.json({error:error.message||"إعدادات أحداث الوحش غير صالحة.",code:error.code||"INVALID_MONSTER_BEHAVIOR"},{status:400});}
+  }
+
   const now=new Date().toISOString();
   const atlasUserEdits={...(asset.atlasUserEdits||{})};
   if(!isDeepStrictEqual(asset.atlasAnimations??null,validated.atlasAnimations)){
@@ -1006,12 +1019,16 @@ async function setAtlasStudioData(id,body){
   if(!isDeepStrictEqual(asset.atlasCombat??null,validated.atlasCombat)){
    atlasUserEdits.atlasCombat={userEdited:true,updatedAt:now};
   }
+  const previousBehavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||null;
+  const nextBehavior=behaviorFields.monsterBehavior??null;
   const changed=!isDeepStrictEqual(asset.atlasAnimations??null,validated.atlasAnimations)||
-    !isDeepStrictEqual(asset.atlasCombat??null,validated.atlasCombat);
+    !isDeepStrictEqual(asset.atlasCombat??null,validated.atlasCombat)||
+    (Object.hasOwn(body,"monsterBehavior")&&!isDeepStrictEqual(previousBehavior,nextBehavior));
   if(!changed)return NextResponse.json({success:true,operation:"set-atlas-data",asset,message:"لم تتغير بيانات Atlas."});
 
   const record={
    ...asset,
+   ...behaviorFields,
    atlasAnimations:validated.atlasAnimations,
    ...(validated.atlasCombat?{atlasCombat:validated.atlasCombat}:{}),
    atlasUserEdits:Object.keys(atlasUserEdits).length?atlasUserEdits:undefined,
