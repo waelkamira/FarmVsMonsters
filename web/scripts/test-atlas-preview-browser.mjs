@@ -38,6 +38,11 @@ const html = `<!doctype html>
             frames: [{ frame: "red", durationMs: 80 }, { frame: "green", durationMs: 80 }],
             fps: 12,
             loop: true
+          },
+          attack: {
+            frames: [{ frame: "green", durationMs: 80 }, { frame: "red", durationMs: 120 }],
+            fps: 12,
+            loop: false
           }
         };
         const asset = {
@@ -89,20 +94,27 @@ const html = `<!doctype html>
               requestAnimationFrame(() => {
                 result.seekFrame = scene.sprite.frame.name;
                 scene.setPreview({
-                  animationName: "walk", playing: true, speed: 1, frameIndex: 1,
-                  flipX: false, zoom: 1, animations, seekToken: 2
+                  animationName: "attack", playing: false, speed: 1, frameIndex: 1,
+                  flipX: false, zoom: 1, animations, seekToken: 3
                 });
-                setTimeout(() => {
-                  result.playFrame = scene.sprite.frame.name;
-                  result.isPlaying = scene.sprite.anims.isPlaying;
+                requestAnimationFrame(() => {
+                  result.attackLocalFrame = scene.sprite.frame.name;
                   scene.setPreview({
-                    animationName: "walk", playing: false, speed: 1, frameIndex: 1,
+                    animationName: "walk", playing: true, speed: 1, frameIndex: 1,
                     flipX: false, zoom: 1, animations, seekToken: 2
                   });
-                  result.isPaused = scene.sprite.anims.isPaused;
-                  result.canvasSize = [game.canvas.width, game.canvas.height];
-                  result.done = true;
-                }, 240);
+                  setTimeout(() => {
+                    result.playFrame = scene.sprite.frame.name;
+                    result.isPlaying = scene.sprite.anims.isPlaying;
+                    scene.setPreview({
+                      animationName: "walk", playing: false, speed: 1, frameIndex: 1,
+                      flipX: false, zoom: 1, animations, seekToken: 2
+                    });
+                    result.isPaused = scene.sprite.anims.isPaused;
+                    result.canvasSize = [game.canvas.width, game.canvas.height];
+                    result.done = true;
+                  }, 240);
+                });
               });
             });
           } catch (error) {
@@ -170,6 +182,7 @@ try {
   assert.deepEqual(result.rotatedFrameSize, [16, 8]);
   assert.equal(result.initialFrame, "red", "Phaser did not select the first animation frame.");
   assert.equal(result.seekFrame, "green", "Phaser seeking did not select the requested frame.");
+  assert.equal(result.attackLocalFrame, "red", "A second animation did not use its own clip-local frame index.");
   assert.ok(result.frameEvents.length >= 2, "Phaser did not publish animation frame updates.");
   assert.equal(result.isPlaying, true, "Phaser Animation Manager did not enter the playing state.");
   assert.equal(result.isPaused, true, "Phaser Animation Manager did not pause.");

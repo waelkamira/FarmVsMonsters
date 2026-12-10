@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseAtlasImport, validateAtlasStudioData, getAtlasReimportConflicts, resolveAtlasReimportEdits } from "../game/studio/atlasImporter.mjs";
-import { buildStudioAtlasAnimationRanges, buildStudioAtlasAnimationTimeline, rebuildStudioAtlasAnimations } from "../game/studio/atlasPreview.mjs";
 import { createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 import { createMonsterProductionConfig, computeMonsterConfigHash } from "../game/studio/monsterLifecycle.mjs";
@@ -54,10 +53,14 @@ function savedMonster(parsed) {
 
 test("validated Atlas edits persist through a registry round trip and publish for Runtime", () => {
   const parsed = atlas();
-  const timeline = buildStudioAtlasAnimationTimeline(parsed.animations);
-  const ranges = buildStudioAtlasAnimationRanges(parsed.animations);
-  ranges.attack = { start: 1, end: 4 };
-  const editedAnimations = rebuildStudioAtlasAnimations(parsed.animations, ranges, timeline);
+  const editedAnimations = {
+    ...parsed.animations,
+    attack: {
+      ...parsed.animations.attack,
+      frames: [{ frame: "1" }, { frame: "1" }, { frame: "2" }, { frame: "1" }],
+      frameDurationsMs: [80, 80, 120, 60]
+    }
+  };
   const edits = validateAtlasStudioData({
     atlasFrames: parsed.frames,
     atlasAnimations: editedAnimations,
@@ -111,14 +114,13 @@ test("manual Atlas edits create a revision and restore with their ownership mark
   assert.equal(restored.atlasUserEdits, undefined);
 });
 
-test("Atlas scale and direction persist across reopen and restore without changing animation boundaries or hitFrame", () => {
+test("Atlas scale and direction persist across reopen and restore without changing independent animation sequences or hitFrame", () => {
   const parsed = atlas();
   const original = {
     ...savedMonster(parsed),
     monsterProfile: createStudioMonsterProfile(),
     flipX: false
   };
-  const originalRanges = buildStudioAtlasAnimationRanges(original.atlasAnimations);
   const edited = createStudioAssetRevision(original, {
     ...original,
     monsterProfile: createStudioMonsterProfile({
@@ -134,14 +136,12 @@ test("Atlas scale and direction persist across reopen and restore without changi
   assert.equal(reopened.monsterProfile.heightScale, 1.5);
   assert.equal(reopened.flipX, true);
   assert.deepEqual(reopened.atlasAnimations, original.atlasAnimations);
-  assert.deepEqual(buildStudioAtlasAnimationRanges(reopened.atlasAnimations), originalRanges);
   assert.equal(reopened.atlasCombat.hitFrame, original.atlasCombat.hitFrame);
 
   const restored = restoreStudioAssetRevision(reopened, 1);
   assert.equal(restored.monsterProfile.widthScale, 1);
   assert.equal(restored.flipX, false);
   assert.deepEqual(restored.atlasAnimations, original.atlasAnimations);
-  assert.deepEqual(buildStudioAtlasAnimationRanges(restored.atlasAnimations), originalRanges);
   assert.equal(restored.atlasCombat.hitFrame, original.atlasCombat.hitFrame);
 });
 
@@ -239,11 +239,11 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
   assert.match(route, /resolveAtlasReimportEdits\(existing,parsed,atlasEditResolution\)/);
 });
 
-test("Atlas animation editor saves the rebuilt data through the revision-checked PATCH operation", () => {
+test("Atlas animation editor saves independent card data through the revision-checked PATCH operation", () => {
   const editor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
   assert.match(editor, /operation:\s*"set-atlas-data"/);
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
-  assert.match(editor, /atlasAnimations:\s*rebuiltAnimations/);
+  assert.match(editor, /atlasAnimations:\s*animations/);
   assert.match(editor, /atlasCombat:\s*combat/);
   assert.doesNotMatch(editor, /operation:\s*"set-authoring-profile"/);
   assert.match(editor, /operation:\s*"set-facing-direction"/);
