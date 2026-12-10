@@ -122,7 +122,7 @@ test("Atlas editor selects and seeks within the selected clip-local frame sequen
   assert.match(atlasEditor, /const selectedClip = animations\[animationName\] \|\| null/);
   assert.match(atlasEditor, /const currentReference = selectedClip\?\.frames\?\.\[sequencePosition\]/);
   assert.match(atlasEditor, /stepClipPosition\(event\.key === "ArrowLeft" \? -1 : 1\)/);
-  assert.match(atlasEditor, /\(\(sequencePosition \+ Math\.trunc\(direction\)\) % selectedLength \+ selectedLength\) % selectedLength/);
+  assert.match(atlasEditor, /stepStudioAtlasAnimationPosition\(sequencePosition, direction, selectedLength\)/);
   assert.match(atlasEditor, /frameIndex: currentSequencePosition \?\? 0/);
   assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|timeline|ranges/);
   assert.doesNotMatch(atlasPreview, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|removeStudioAtlasAnimationRange|getStudioAtlasTimelineCoverage|setStudioAtlasAnimationBoundary|splitStudioAtlasAnimationRange|snapStudioAtlasTimelinePosition/);
