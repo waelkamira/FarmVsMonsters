@@ -19,6 +19,8 @@ export function createMonsterBattleEvents({ host = {}, random = Math.random, sou
     fx: (action, ctx) => typeof host.playEffect === "function" ? host.playEffect(action, ctx) : false,
     sound: (action, ctx) => {
       if (typeof host.playSound !== "function") return false;
+      const activeLoopKeys = ctx.monster ? loopingSounds.get(ctx.monster) : null;
+      if (action.loop && activeLoopKeys?.has(action.chosen.key)) return true;
       const played = host.playSound(action.chosen.key, {
         path: action.chosen.path, assetId: action.chosen.assetId, volume: action.chosen.volume,
         rate: action.chosen.rate, loop: action.loop, durationMs: action.durationMs,
