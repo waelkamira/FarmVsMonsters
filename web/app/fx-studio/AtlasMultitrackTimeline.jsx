@@ -119,7 +119,7 @@ function AudioWaveform({ src, label }) {
 
 export default function AtlasMultitrackTimeline({
   animations = {}, audioByAnimation = {}, atlasFrames = [], image = null, audioFiles = [], assetType = "monster",
-  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, onEventStepTimeChange, onEventStepChange, onEventStepRemove,
+  onAudioFilesChange, onHitFrameChange, monsterBehavior = null, eventHistory = { past: [], future: [] }, onUndoEvent, onRedoEvent, onEventStepTimeChange, onEventStepChange, onEventStepRemove,
   selectedAnimation, selectedPosition = 0, hitFrame = null,
   history = { past: [], future: [] },
   onSelectFrame, onSelectAnimation, onReorderFrame, onRemoveFrame, onSplitAnimation,
@@ -211,6 +211,8 @@ export default function AtlasMultitrackTimeline({
       <button type="button" disabled={!history.future?.length} onClick={onRedo}>إعادة</button>
       <button type="button" disabled={!audioHistory.past.length} onClick={undoAudioFiles}>تراجع الصوت</button>
       <button type="button" disabled={!audioHistory.future.length} onClick={redoAudioFiles}>إعادة الصوت</button>
+      <button type="button" disabled={!eventHistory.past?.length} onClick={onUndoEvent}>تراجع الحدث</button>
+      <button type="button" disabled={!eventHistory.future?.length} onClick={onRedoEvent}>إعادة الحدث</button>
       {rangeSelection && <>
         <span>النطاق المحدد: {rangeSelection.start + 1}–{rangeSelection.end + 1}</span>
         <button type="button" disabled={!selectedLane || rangeSelection.animationName !== selectedAnimation || rangeSelection.end - rangeSelection.start + 1 >= selectedLane.frames.length} onClick={() => {
