@@ -357,7 +357,7 @@ export function groupAtlasFolderFiles(files) {
     }
     for (const state of AUDIO_STATES) {
       const count = audioFiles.filter((entry) => entry.state === state).length;
-      if (count > 4) errors.push("الحالة " + state + " تتجاوز الحد الأقصى (4 ملفات صوتية).");
+      if (count > 4) errors.push("الحالة " + state + " تجاوزت الحد الأقصى (4) من ملفات الصوت.");
     }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
