@@ -10,6 +10,7 @@ import {
   getAtlasAudioValidationErrors,
   resolveAtlasAudioPreviewCues
 } from "../game/studio/atlasAudioCues.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const clip = {
   fps: 10,
@@ -78,6 +79,22 @@ test("preview cue resolution maps catalog event timing back to the exact animati
   assert.equal(cues[0].frameIndex, 2);
   assert.equal(cues[0].atMs, 250);
   assert.equal(cues[0].previewUrl, "/assets/audio/hit.ogg");
+});
+
+test("catalog records retain imported audio cue metadata for later preview and runtime adaptation", () => {
+  const plant = {
+    id: "cue-plant", type: "plant", name: "Cue Plant", path: "/assets/plants/cue-plant.webp",
+    atlasAudioAssets: { attack: ["cue-audio-1"] },
+    atlasAudioCues: [{ assetId: "cue-audio-1", state: "attack", frameIndex: 0, atMs: 0, loop: false, volume: 0.7 }]
+  };
+  const audio = {
+    id: "cue-audio-1", type: "audio", ownerAssetId: "cue-plant", ownerAudioState: "attack",
+    path: "/assets/audio/cue-plant.ogg", status: "draft"
+  };
+  const catalog = createStudioCatalogRecord(plant, [plant, audio]);
+  assert.equal(catalog.atlasAudio[0].assetId, "cue-audio-1");
+  assert.equal(catalog.atlasAudio[0].volume, 0.7);
+  assert.equal(catalog.atlasAudio[0].state, "attack");
 });
 
 test("audio cue player fires once at its configured animation frame and resets after a loop", () => {
