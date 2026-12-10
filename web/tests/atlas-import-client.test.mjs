@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
@@ -236,4 +236,76 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;
   }
+});
+
+
+function makeStoredZip(filename, payload) {
+  const name = Buffer.from(filename);
+  const data = Buffer.from(payload);
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  crc = (crc ^ 0xffffffff) >>> 0;
+  const local = Buffer.alloc(30 + name.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0, 6);
+  local.writeUInt16LE(0, 8);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(name.length, 26);
+  name.copy(local, 30);
+  const central = Buffer.alloc(46 + name.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0, 8);
+  central.writeUInt16LE(0, 10);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(name.length, 28);
+  central.writeUInt32LE(0, 42);
+  name.copy(central, 46);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(local.length + data.length, 16);
+  return Buffer.concat([local, name.length ? data : data, central, end]);
+}
+
+test("ZIP expansion extracts a stored file with a safe relative path and verifies CRC", async () => {
+  const OriginalFile = globalThis.File;
+  class MockFile extends Blob {
+    constructor(parts, name, options) { super(parts, options); this.name = name; }
+  }
+  globalThis.File = MockFile;
+  try {
+    const archive = makeStoredZip("M004/audio/walk/steps.ogg", Buffer.from("OggS-test"));
+    const extracted = await expandAtlasZip({
+      size: archive.length,
+      arrayBuffer: async () => archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength)
+    });
+    assert.equal(extracted.length, 1);
+    assert.equal(extracted[0].name, "steps.ogg");
+    assert.equal(extracted[0].webkitRelativePath, "ZIP/M004/audio/walk/steps.ogg");
+    assert.equal(extracted[0].type, "audio/ogg");
+    assert.equal(await extracted[0].text(), "OggS-test");
+  } finally {
+    if (OriginalFile === undefined) delete globalThis.File;
+    else globalThis.File = OriginalFile;
+  }
+});
+
+test("ZIP expansion rejects path traversal before extracting files", async () => {
+  const archive = makeStoredZip("../outside.png", Buffer.from("unsafe"));
+  await assert.rejects(expandAtlasZip({
+    size: archive.length,
+    arrayBuffer: async () => archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength)
+  }), /غير آمن/);
 });
