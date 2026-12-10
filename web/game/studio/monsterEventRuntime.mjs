@@ -64,7 +64,7 @@ function normalizeSoundStep(step, errors, label, known) {
     cooldownMs: num(step.cooldownMs, 0, 10000, 0),
     priority: Math.round(num(step.priority, 0, 10, 5)),
     group: typeof step.group === "string" && ID_PATTERN.test(step.group) ? step.group : null,
-    durationMs: step.durationMs == null ? (step.loop === true ? MAX_EVENT_DURATION_MS : null) : num(step.durationMs, 20, MAX_EVENT_DURATION_MS, 500)
+    durationMs: step.durationMs == null ? null : num(step.durationMs, 20, MAX_EVENT_DURATION_MS, 500)
   };
 }
 
