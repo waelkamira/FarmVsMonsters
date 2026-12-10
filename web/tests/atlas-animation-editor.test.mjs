@@ -87,6 +87,21 @@ test("manual Atlas start/end range replaces only the selected clip and preserves
   assert.deepEqual(source.attack.frames.map((entry) => entry.frame), ["hit-0", "tail-0", "hit-0"]);
 });
 
+test("manual range keeps an explicit per-reference duration ahead of the clip duration array", () => {
+  const timed = {
+    attack: {
+      frames: [{ frame: "hit-0", durationMs: 155 }],
+      frameDurationsMs: [100],
+      fps: 10,
+      loop: false
+    }
+  };
+  const ranged = setStudioAtlasAnimationFrameRange(timed, "attack", [{ name: "hit-0", index: 0 }], 0, 0);
+  assert.deepEqual(ranged.attack.frames, [{ frame: "hit-0" }]);
+  assert.deepEqual(ranged.attack.frameDurationsMs, [155]);
+  assert.deepEqual(timed.attack.frameDurationsMs, [100]);
+});
+
 test("manual Atlas ranges validate inclusive bounds and allow shared frames across animation states", () => {
   const atlasFrames = [
     { name: "idle-0", index: 0 },
