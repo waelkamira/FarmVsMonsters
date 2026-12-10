@@ -293,7 +293,7 @@ export function groupAtlasFolderFiles(files) {
     if (audioIndex >= 0) {
       const state = parts[audioIndex + 1]?.toLowerCase();
       const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
-      const supportedAudio = /\\.(mp3|wav|ogg|m4a)$/i.test(filename);
+      const supportedAudio = /\.(mp3|wav|ogg|m4a)$/i.test(filename);
       if (audioIndex === parts.length - 2 && AUDIO_STATES.has(state) && supportedAudio) {
         const entries = audioByFolder.get(folder) || [];
         entries.push({ state, file });
@@ -305,11 +305,11 @@ export function groupAtlasFolderFiles(files) {
       }
       continue;
     }
-    const animationMatch = lower.match(/^(.*?)(?:\\.animations|-animations)\\.json$/);
+    const animationMatch = lower.match(/^(.*?)(?:\.animations|-animations)\.json$/);
     if (animationMatch) addGroupFile(groups, groupKey(atlasPairStem(animationMatch[1])).toLowerCase(), "animations", file);
-    else if (/\\.(png|webp)$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "images", file);
-    else if (/\\.(jpe?g|gif)$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "unsupportedImages", file);
-    else if (/\\.json$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
+    else if (/\.(png|webp)$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "images", file);
+    else if (/\.(jpe?g|gif)$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "unsupportedImages", file);
+    else if (/\.json$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
   }
 
   const audioFolders = new Set([...audioByFolder.keys(), ...unsupportedAudioByFolder.keys()]);
