@@ -364,3 +364,24 @@ test("published monster catalog retains its complete combat profile for release 
   assert.equal(record.combat.hp, 220);
   assert.equal(record.combat.projectile.id, "cave-shot");
 });
+
+
+test("monster event audio is a protected dependency and its immutable file is included in release paths", () => {
+  const audio = {
+    id: "cave-walk-audio", type: "audio", name: "Cave Scout Walk",
+    path: "/assets/audio/cave-walk.ogg", status: "draft"
+  };
+  const monster = {
+    id: "cave-scout", type: "monster", name: "Cave Scout", path: "/assets/monsters/cave-scout.png",
+    monsterProductionProfile: { behavior: { events: {
+      walk: { enabled: true, steps: [{ kind: "sound", sounds: [
+        { key: "studio-monster-sound-cave-walk-audio", assetId: audio.id, path: audio.path }
+      ] }] }
+    } } }
+  };
+  const assets = [monster, audio];
+  assert.ok(getAssetDependents(assets, audio.id).some((item) => item.id === monster.id || item.assetId === monster.id));
+  assert.ok(getAssetReleasePaths(assets, monster).includes(audio.path));
+  assert.ok(sourceSyncScript.includes("sound?.assetId"));
+  assert.ok(sourceSyncScript.includes("sound?.path"));
+});
