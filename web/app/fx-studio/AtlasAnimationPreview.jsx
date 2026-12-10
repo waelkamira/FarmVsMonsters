@@ -1057,6 +1057,19 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         atlasCombat: combat
       });
 
+      if (asset.type === "monster") {
+        const previousBehavior = latestAsset.monsterProductionProfile?.behavior || latestAsset.monsterBehavior || { version: 2, attacks: [], events: {} };
+        if (JSON.stringify(previousBehavior) !== JSON.stringify(monsterBehavior)) {
+          await persist({
+            id: asset.id,
+            operation: "set-authoring-profile",
+            profileType: "monsterBehavior",
+            profile: monsterBehavior,
+            expectedRevision: Number(latestAsset.revision) || 1
+          });
+        }
+      }
+
       if (Boolean(asset.flipX) !== flipX) {
         await persist({
           id: asset.id,
@@ -1182,6 +1195,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       hitFrame={combat?.hitFrame} history={animationHistory}
       onAudioFilesChange={onAudioFilesChange}
       onHitFrameChange={(frame) => setCombat((current) => current ? { ...current, hitFrame: frame } : current)}
+      monsterBehavior={monsterBehavior}
+      onEventStepTimeChange={updateMonsterEventStepTime}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
