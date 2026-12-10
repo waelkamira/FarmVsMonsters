@@ -611,7 +611,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function updateAnimationSettings(name, updates) {
     try {
-      setAnimations((current) => updateStudioAtlasAnimationSettings(current, name, updates));
+      setAnimations(updateStudioAtlasAnimationSettings(animations, name, updates));
     } catch (error) {
       setMessage(error.message || "إعدادات الحركة غير صالحة.");
     }
