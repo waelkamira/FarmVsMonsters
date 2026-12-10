@@ -59,6 +59,24 @@ export function buildStudioAtlasAnimationRanges(atlasAnimations) {
   return ranges;
 }
 
+export function getStudioAtlasTimelineCoverage(ranges, timelineLength) {
+  if (!Number.isInteger(timelineLength) || timelineLength < 0) {
+    throw new RangeError("Atlas timeline length must be a non-negative integer.");
+  }
+  const coverage = Array(timelineLength).fill(0);
+  for (const range of Object.values(ranges || {})) {
+    if (!Number.isInteger(range?.start) || !Number.isInteger(range?.end) || range.end < range.start) continue;
+    const start = Math.max(0, range.start);
+    const end = Math.min(timelineLength - 1, range.end);
+    for (let position = start; position <= end; position += 1) coverage[position] += 1;
+  }
+  return {
+    overlapPositions: coverage.flatMap((count, position) => count > 1 ? [position] : []),
+    unassignedPositions: coverage.flatMap((count, position) => count === 0 ? [position] : []),
+    assignedPositions: coverage.flatMap((count, position) => count > 0 ? [position] : [])
+  };
+}
+
 export function normalizeStudioAtlasPreviewScale(value) {
   const scale = Number(value);
   if (!Number.isFinite(scale)) throw new RangeError("Atlas preview scale must be finite.");
