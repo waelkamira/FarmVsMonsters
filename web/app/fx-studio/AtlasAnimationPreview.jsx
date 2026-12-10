@@ -992,21 +992,22 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     </div>
 
     <AnimationCardsEditor
-      animations={animations} frames={frames} image={image} unusedFrames={unusedFrames}
+      animations={animations} frames={frames} image={image} frameUsage={frameUsage}
       selectedAnimation={animationName} selectedSequencePosition={currentSequencePosition}
+      history={animationHistory} onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
       onCreate={addAnimation}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onRename={renameAnimation} onDelete={deleteAnimation}
       onInsert={(name) => {
         selectAnimation(name, 0);
-        setMessage(unusedFrames.length
-          ? "اختر الإطار المطلوب من مكتبة الإطارات غير المصنفة أدناه."
-          : "لا توجد إطارات غير مصنفة لإضافتها.");
+        setMessage("اختر إطاراً من مكتبة Atlas أدناه أو اسحبه إلى بطاقة الحركة.");
       }}
       onRemove={removeAnimationFrame} onReorder={reorderAnimationFrame}
       onSettings={updateAnimationSettings} onDuration={updateAnimationFrameDuration}
-      onAddUnusedFrame={(frame) => addUnusedFrame(frame)}
+      onDropLibraryFrame={addLibraryFrameAt}
+      onCopy={copyAnimationFrame} onMove={moveAnimationFrame}
+      onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
     />
 
     {!editorValidation.valid && <div className="fx-atlas-editor-warnings" role="alert">
@@ -1064,20 +1065,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     </div>
     {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{message}</p>}
 
-    <div className="fx-atlas-all-frames-heading">
-      <b>جميع إطارات Atlas ({frames.length})</b>
-      <label>زووم جميع الإطارات · {Math.round(framesZoom * 100)}%
-        <input aria-label="زووم جميع إطارات Atlas" type="range" min="50" max="400" step="10"
-          value={Math.round(framesZoom * 100)} onChange={(event) => setFramesZoom(Number(event.target.value) / 100)} />
-      </label>
-    </div>
-    <div className="fx-atlas-frame-list" aria-label="جميع إطارات Atlas المستخرجة">
-      {frames.map((frame) => <FrameCanvas key={frame.name} image={image} frame={frame} zoom={framesZoom} selected={currentFrame?.name === frame.name} onSelect={() => {
-        const frameName = String(frame.name ?? frame.index ?? frames.indexOf(frame));
-        const position = timeline.findIndex((row) => frameReferenceName(row.reference) === frameName);
-        if (position >= 0) choosePosition(position);
-      }} />)}
-    </div>
     <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ التكبير يغيّر العرض فقط.</p>
   </section>;
 }
