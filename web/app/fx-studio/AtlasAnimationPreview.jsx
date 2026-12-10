@@ -448,12 +448,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }, []);
 
   useEffect(() => { sequencePositionRef.current = sequencePosition; }, [sequencePosition]);
-  function updateMonsterEventStepTime(eventId, stepIndex, atMs) {
+  function updateMonsterEventStep(eventId, stepIndex, patch) {
     setMonsterBehavior((current) => {
       const events = current?.events || {};
       const event = events[eventId];
-      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex]) return current;
-      const steps = event.steps.map((step, index) => index === stepIndex ? { ...step, atMs } : step);
+      if (!event || !Array.isArray(event.steps) || !event.steps[stepIndex] || !patch || typeof patch !== "object") return current;
+      const steps = event.steps.map((step, index) => index === stepIndex
+        ? { ...step, ...patch, ...(patch.offset ? { offset: { ...(step.offset || {}), ...patch.offset } } : {}) }
+        : step);
       return { ...current, version: 2, events: { ...events, [eventId]: { ...event, steps } } };
     });
   }
@@ -1185,7 +1187,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onAudioFilesChange={onAudioFilesChange}
       onHitFrameChange={(frame) => setCombat((current) => current ? { ...current, hitFrame: frame } : current)}
       monsterBehavior={monsterBehavior}
-      onEventStepTimeChange={updateMonsterEventStepTime}
+      onEventStepTimeChange={(eventId, stepIndex, atMs) => updateMonsterEventStep(eventId, stepIndex, { atMs })}
+      onEventStepChange={updateMonsterEventStep}
       onSelectAnimation={(name) => selectAnimation(name, 0)}
       onSelectFrame={(name, index) => selectAnimation(name, index)}
       onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
