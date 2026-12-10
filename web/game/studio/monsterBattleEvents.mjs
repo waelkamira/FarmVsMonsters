@@ -67,6 +67,7 @@ export function createMonsterBattleEvents({ host = {}, random = Math.random, sou
       for (const [monster, entry] of entries) {
         entry.player.update(deltaMs);
         if (monster.__eventsReleased === true || (monster.alive === false && entry.player.pendingCount === 0)) {
+          stopLoopingSounds(monster);
           entry.player.dispose();
           entries.delete(monster);
         }
