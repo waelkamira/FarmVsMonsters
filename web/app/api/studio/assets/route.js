@@ -165,7 +165,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const audioIdsByState={};
  if(audioFiles.length){
   for(let index=0;index<audioFiles.length;index+=1){
-   const file=audioFiles[index],state=audioStates[index];
+   const file=audioFiles[index],state=audioStates[index],cue=audioCues[index]||{};
    const extensionFromName="."+String(file.name||"").split(".").pop().toLowerCase();
    const mimeByExtension={".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
    const mimeAliases={"audio/x-wav":"audio/wav","audio/mp3":"audio/mpeg","audio/x-m4a":"audio/mp4"};
@@ -190,10 +190,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const audioRecord=createStudioAssetRevision(previous,{
     ...(previous||{}),id:audioId,type:"audio",name:name+" - "+state+(audioUploads.filter(item=>item.state===state).length?" "+(audioUploads.filter(item=>item.state===state).length+1):""),
     filename:String(file.name||audioId).slice(0,120),path:audioPath,category:"character-movement",
-    ownerAssetId:id,ownerAudioState:state,status:"draft",createdAt:previous?.createdAt||now,updatedAt:now,
+    ownerAssetId:id,ownerAudioState:state,atlasAudioCue:{...cue,state},status:"draft",createdAt:previous?.createdAt||now,updatedAt:now,
     releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null
    });
-   audioUploads.push({state,relative,bytes,record:audioRecord});
+   audioUploads.push({state,cue,relative,bytes,record:audioRecord});
    audioIdsByState[state]??=[];
    audioIdsByState[state].push(audioId);
   }
@@ -207,11 +207,12 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   const events={...(baseBehavior.events||{})};
   for(const [eventId,event] of Object.entries(events)){
    for(const step of Array.isArray(event?.steps)?event.steps:[]){
+    if(!String(step?.id||"").startsWith("atlas-audio-"+eventId+"-"))continue;
     for(const sound of Array.isArray(step?.sounds)?step.sounds:[]){
      if(!sound?.assetId)continue;
      const audioAsset=registry.assets.find(asset=>asset.id===sound.assetId&&asset.type==="audio");
-     const belongsToThisGeneratedStep=step.id==="atlas-audio-"+eventId&&audioAsset?.ownerAssetId===id&&audioAsset?.ownerAudioState===eventId;
-     if(!belongsToThisGeneratedStep)preservedAudioIds.add(sound.assetId);
+     const ownedByThisGeneratedCue=audioAsset?.ownerAssetId===id&&audioAsset?.ownerAudioState===eventId;
+     if(!ownedByThisGeneratedCue)preservedAudioIds.add(sound.assetId);
     }
    }
   }
@@ -219,29 +220,50 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const rawEvent=events[state];
    const existingEvent=rawEvent&&typeof rawEvent==="object"&&!Array.isArray(rawEvent)?rawEvent:{enabled:true,steps:[]};
    const priorSteps=Array.isArray(existingEvent.steps)?existingEvent.steps:[];
-   const priorAutoStep=priorSteps.find(step=>step?.id==="atlas-audio-"+state&&step?.kind==="sound")||null;
-   const previousSounds=Array.isArray(priorAutoStep?.sounds)?priorAutoStep.sounds:[];
-   const ownedStateAudioIds=new Set(registry.assets.filter(asset=>asset.type==="audio"&&asset.ownerAssetId===id&&asset.ownerAudioState===state).map(asset=>asset.id));
-   const manualSounds=previousSounds.filter(sound=>!ownedStateAudioIds.has(sound?.assetId));
-   for(const sound of manualSounds)if(sound?.assetId)preservedAudioIds.add(sound.assetId);
-   const steps=priorSteps.filter(step=>step?.id!=="atlas-audio-"+state);
-   const importedSounds=audioUploads.filter(item=>item.state===state).map((item,index)=>{
-    const previousSound=previousSounds.find(sound=>sound?.assetId===item.record.id)||previousSounds[index]||{};
-    return {
-     key:"studio-monster-sound-"+item.record.id,path:item.record.path,assetId:item.record.id,
-     weight:previousSound.weight??1,volume:previousSound.volume??1,rate:previousSound.rate??1,probability:previousSound.probability??1
-    };
-   });
-   const sounds=[...importedSounds,...manualSounds];
-   steps.push({
-    ...(priorAutoStep||{}),id:"atlas-audio-"+state,kind:"sound",
-    atMs:priorAutoStep?.atMs??0,sounds,
-    loop:priorAutoStep?.loop??(state==="walk"),
-    cooldownMs:priorAutoStep?.cooldownMs??(state==="walk"?0:250),
-    priority:priorAutoStep?.priority??(state==="death"?9:5),
-    group:priorAutoStep?.group??("atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state),
-    durationMs:Object.hasOwn(priorAutoStep||{},"durationMs")?priorAutoStep.durationMs:null
-   });
+   const generatedPrefix="atlas-audio-"+state+"-";
+   const priorGenerated=priorSteps.filter(step=>String(step?.id||"").startsWith(generatedPrefix)&&step?.kind==="sound");
+   const priorManualSounds=priorGenerated.flatMap(step=>(step.sounds||[]).filter(sound=>{
+    if(!sound?.assetId)return true;
+    const audioAsset=registry.assets.find(asset=>asset.id===sound.assetId&&asset.type==="audio");
+    const isOwned=audioAsset?.ownerAssetId===id&&audioAsset?.ownerAudioState===state;
+    if(isOwned)return false;
+    preservedAudioIds.add(sound.assetId);
+    return true;
+   }));
+   const steps=priorSteps.filter(step=>!String(step?.id||"").startsWith(generatedPrefix));
+   const grouped=new Map();
+   for(const item of audioUploads.filter(entry=>entry.state===state)){
+    const atMs=Math.max(0,Math.min(10000,Number(item.cue?.atMs)||0));
+    const key=String(atMs);
+    if(!grouped.has(key))grouped.set(key,[]);
+    grouped.get(key).push(item);
+   }
+   if(priorManualSounds.length){
+    if(!grouped.has("0"))grouped.set("0",[]);
+    grouped.get("0").push(...priorManualSounds.map(sound=>({manualSound:sound,cue:{}})));
+   }
+   let cueIndex=0;
+   for(const [atMsKey,items] of [...grouped.entries()].sort((a,b)=>Number(a[0])-Number(b[0]))){
+    const atMs=Number(atMsKey);
+    if(items.length>MAX_SOUNDS_PER_STEP)return NextResponse.json({error:"الحدث "+state+" عند "+atMs+" ms يحتوي أكثر من "+MAX_SOUNDS_PER_STEP+" بدائل صوت."},{status:400});
+    const cues=items.map((item,index)=>{
+     if(item.manualSound)return item.manualSound;
+     const cue=item.cue||{},record=item.record;
+     return {
+      key:"studio-monster-sound-"+record.id,path:record.path,assetId:record.id,
+      weight:cue.weight??1,volume:cue.volume??1,rate:cue.rate??1,probability:cue.probability??1
+     };
+    });
+    const firstCue=items.find(item=>!item.manualSound)?.cue||{};
+    steps.push({
+     id:generatedPrefix+(cueIndex++),kind:"sound",atMs,sounds:cues,
+     loop:firstCue.loop===true,
+     cooldownMs:firstCue.cooldownMs??(state==="walk"?0:250),
+     priority:firstCue.priority??(state==="death"?9:5),
+     group:firstCue.group||("atlas-"+createHash("sha256").update(id+":"+state+":"+atMs).digest("hex").slice(0,12)),
+     durationMs:firstCue.durationMs??null
+    });
+   }
    events[state]={...existingEvent,enabled:existingEvent.enabled!==false,steps};
   }
   const knownSoundKeys=new Set([
@@ -258,7 +280,6 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null
   };
  }
-
  const recordData={
   ...(existing||{}),id,type,name,filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
