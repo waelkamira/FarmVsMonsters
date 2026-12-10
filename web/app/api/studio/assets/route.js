@@ -169,7 +169,8 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  let monsterBehavior=null,monsterProductionProfile=existing?.monsterProductionProfile||null;
  const preservedAudioIds=new Set();
  if(audioUploads.length){
-  const baseBehavior=existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{};
+  const sourceBehavior=existing?.monsterProductionProfile?.behavior||existing?.monsterBehavior||{};
+  const baseBehavior={...sourceBehavior,attacks:Array.isArray(sourceBehavior.attacks)?sourceBehavior.attacks:[]};
   const events={...(baseBehavior.events||{})};
   for(const [eventId,event] of Object.entries(events)){
    for(const step of Array.isArray(event?.steps)?event.steps:[]){
