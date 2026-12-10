@@ -152,7 +152,7 @@ export default function AtlasMultitrackTimeline({
     if (!history.future.length) return;
     const next = history.future[history.future.length - 1];
     audioHistoryRef.current = { past: [...history.past, audioFiles], future: history.future.slice(0, -1) };
-    commitAudioFiles(next);
+    onAudioFilesChange?.(next);
     refreshAudioHistory((value) => value + 1);
   };
   const lanes = useMemo(() => Object.entries(animations).map(([name, clip], index) => {
@@ -348,7 +348,7 @@ export default function AtlasMultitrackTimeline({
           <label>الحركة / الحدث
             <select value={audioFiles[selectedCueIndex].state || selectedAnimation || ""} onChange={(event) => {
               const next = audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, state: event.target.value, frameIndex: 0, atMs: 0 } : entry);
-              onAudioFilesChange?.(next);
+              commitAudioFiles(next);
             }}>
               {Object.keys(animations).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
