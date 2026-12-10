@@ -57,7 +57,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
       />}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
