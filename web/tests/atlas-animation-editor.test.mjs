@@ -171,3 +171,10 @@ test("readiness separates blocking errors from non-blocking unassigned-frame and
   assert.equal(blocked.ready, false);
   assert.deepEqual(blocked.errors.map((error) => error.code), ["missing-frame"]);
 });
+
+test("frame library usage resolves legacy numeric references before suggesting unassigned frames", () => {
+  const atlasFrames = [{ name: "walk_01" }, { name: "walk_02" }, { name: "attack_01" }, { name: "attack_02" }];
+  const animations = { walk: { frames: [0, { index: 1 }], fps: 10 } };
+  const suggestions = getStudioAtlasAnimationSuggestions(atlasFrames, animations);
+  assert.deepEqual(suggestions.map((entry) => entry.name), ["attack"]);
+});
