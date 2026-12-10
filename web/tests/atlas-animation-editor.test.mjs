@@ -76,6 +76,11 @@ test("editor validation rejects empty/missing references but permits duplicate a
   assert.deepEqual(invalid.errors.map((error) => error.code), ["empty-animation", "missing-frame"]);
 });
 
+test("editor preserves omitted loop fields accepted by the existing Atlas validator", () => {
+  const legacyClip = { idle: { frames: [{ frame: "idle-0" }], fps: 10 } };
+  assert.equal(validateStudioAtlasAnimationEditor([{ name: "idle-0" }], legacyClip).valid, true);
+});
+
 test("editor accepts the positive FPS range supported by Custom Trimmed Atlas data", () => {
   const slow = createStudioAtlasAnimation({}, "slow", { frames: [{ frame: "idle-0" }], fps: 0.5, loop: false });
   assert.equal(slow.slow.fps, 0.5);
