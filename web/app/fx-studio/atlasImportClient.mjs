@@ -171,7 +171,8 @@ export async function expandAtlasZip(file, {
   }
   if (eocd < 0) throw new TypeError("بنية ZIP غير صالحة: لم يُعثر على سجل النهاية.");
   if (u16(eocd + 4) !== 0 || u16(eocd + 6) !== 0) throw new TypeError("ملفات ZIP متعددة الأقراص غير مدعومة.");
-  const entries = u16(eocd + 10);\n  if (u16(eocd + 8) !== entries) throw new TypeError("عدد سجلات ZIP على القرص غير متطابق.");
+  const entries = u16(eocd + 10);
+  if (u16(eocd + 8) !== entries) throw new TypeError("عدد سجلات ZIP على القرص غير متطابق.");
   const centralSize = u32(eocd + 12);
   const centralOffset = u32(eocd + 16);
   if (entries > maxEntries || entries === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff) {
