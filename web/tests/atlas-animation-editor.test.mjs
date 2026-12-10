@@ -178,3 +178,13 @@ test("frame library usage resolves legacy numeric references before suggesting u
   const suggestions = getStudioAtlasAnimationSuggestions(atlasFrames, animations);
   assert.deepEqual(suggestions.map((entry) => entry.name), ["attack"]);
 });
+
+test("editor readiness accepts legacy numeric and indexed frame references resolved through Atlas order", () => {
+  const report = inspectStudioAtlasAnimationReadiness(
+    [{ name: "idle_01" }, { name: "idle_02" }],
+    { idle: { frames: [0, { index: 1 }], fps: 10 } }
+  );
+  assert.equal(report.ready, true);
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.counts.unassignedFrames, 0);
+});
