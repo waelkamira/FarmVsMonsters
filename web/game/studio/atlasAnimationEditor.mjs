@@ -51,7 +51,7 @@ export function createStudioAtlasAnimation(animations, name, options = {}) {
     throw new TypeError("يجب اختيار إطار واحد على الأقل لإنشاء الحركة.");
   }
   const fps = Number(options.fps ?? 10);
-  if (!Number.isFinite(fps) || fps < 1 || fps > 60) throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+  if (!Number.isFinite(fps) || fps <= 0 || fps > 60) throw new TypeError("FPS يجب أن يكون أكبر من 0 ولا يتجاوز 60.");
   const clip = {
     frames: [...options.frames],
     fps,
@@ -103,7 +103,7 @@ export function insertStudioAtlasAnimationFrame(animations, name, reference, ind
   if (Array.isArray(clip.frameDurationsMs)) {
     const duration = isRecord(reference) && Number.isFinite(reference.durationMs)
       ? reference.durationMs
-      : Math.round(1000 / (Number(clip.fps) || 10));
+      : Math.min(2000, Math.max(16, Math.round(1000 / (Number(clip.fps) || 10))));
     clip.frameDurationsMs.splice(index, 0, duration);
   }
   return { ...animations, [key]: clip };
@@ -169,13 +169,39 @@ export function moveStudioAtlasAnimationFrame(animations, sourceName, sourceInde
   return result;
 }
 
+export function updateStudioAtlasAnimationFrameDuration(animations, name, index, durationMs) {
+  const key = animationName(name);
+  const clip = requireClip(animations, key);
+  if (!Number.isInteger(index) || index < 0 || index >= clip.frames.length) {
+    throw new RangeError("موضع الإطار المراد تعديل مدته خارج تسلسل الحركة.");
+  }
+  const duration = Number(durationMs);
+  if (!Number.isFinite(duration) || duration < 16 || duration > 2000) {
+    throw new TypeError("مدة الإطار يجب أن تكون بين 16 و2000 مللي ثانية.");
+  }
+  const defaultDuration = Math.min(2000, Math.max(16, Math.round(1000 / (Number(clip.fps) || 10))));
+  const durations = Array.isArray(clip.frameDurationsMs)
+    ? [...clip.frameDurationsMs]
+    : clip.frames.map((reference) => {
+      const existing = isRecord(reference) ? Number(reference.durationMs ?? reference.duration) : Number.NaN;
+      return Number.isFinite(existing) ? existing : defaultDuration;
+    });
+  durations[index] = duration;
+  clip.frameDurationsMs = durations;
+  const reference = clip.frames[index];
+  if (isRecord(reference)) {
+    clip.frames[index] = { ...reference, durationMs: duration };
+  }
+  return { ...animations, [key]: clip };
+}
+
 export function updateStudioAtlasAnimationSettings(animations, name, updates) {
   const key = animationName(name);
   const clip = requireClip(animations, key);
   if (!isRecord(updates)) throw new TypeError("إعدادات الحركة غير صالحة.");
   const next = { ...clip, ...updates, frames: clip.frames };
-  if (updates.fps != null && (!Number.isFinite(Number(updates.fps)) || Number(updates.fps) < 1 || Number(updates.fps) > 60)) {
-    throw new TypeError("FPS يجب أن يكون بين 1 و60.");
+  if (updates.fps != null && (!Number.isFinite(Number(updates.fps)) || Number(updates.fps) <= 0 || Number(updates.fps) > 60)) {
+    throw new TypeError("FPS يجب أن يكون أكبر من 0 ولا يتجاوز 60.");
   }
   if (updates.loop != null && typeof updates.loop !== "boolean") {
     throw new TypeError("قيمة loop يجب أن تكون منطقية.");
@@ -210,10 +236,10 @@ export function validateStudioAtlasAnimationEditor(atlasFrames, animations) {
         errors.push({ code: "missing-frame", animationName: name, position: index, frame });
       }
     });
-    if (!Number.isFinite(Number(clip.fps)) || Number(clip.fps) < 1 || Number(clip.fps) > 60) {
+    if (!Number.isFinite(Number(clip.fps)) || Number(clip.fps) <= 0 || Number(clip.fps) > 60) {
       errors.push({ code: "invalid-fps", animationName: name });
     }
-    if (typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
+    if (Object.hasOwn(clip, "loop") && typeof clip.loop !== "boolean") errors.push({ code: "invalid-loop", animationName: name });
   }
   return { valid: errors.length === 0, errors };
 }

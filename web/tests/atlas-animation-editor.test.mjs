@@ -10,6 +10,7 @@ import {
   removeStudioAtlasAnimationFrame,
   renameStudioAtlasAnimation,
   reorderStudioAtlasAnimationFrame,
+  updateStudioAtlasAnimationFrameDuration,
   updateStudioAtlasAnimationSettings,
   validateStudioAtlasAnimationEditor
 } from "../game/studio/atlasAnimationEditor.mjs";
@@ -74,6 +75,25 @@ test("editor validation rejects empty/missing references but permits duplicate a
   });
   assert.equal(invalid.valid, false);
   assert.deepEqual(invalid.errors.map((error) => error.code), ["empty-animation", "missing-frame"]);
+});
+
+test("per-frame duration editing updates the runtime timing array without mutating the source clip", () => {
+  const updated = updateStudioAtlasAnimationFrameDuration(source, "attack", 1, 160);
+  assert.deepEqual(updated.attack.frameDurationsMs, [90, 160, 80]);
+  assert.equal(updated.attack.frames[1].durationMs, 160);
+  assert.deepEqual(source.attack.frameDurationsMs, [90, 120, 80]);
+  assert.throws(() => updateStudioAtlasAnimationFrameDuration(source, "attack", 1, 10), /16 و2000/);
+});
+
+test("editor preserves omitted loop fields accepted by the existing Atlas validator", () => {
+  const legacyClip = { idle: { frames: [{ frame: "idle-0" }], fps: 10 } };
+  assert.equal(validateStudioAtlasAnimationEditor([{ name: "idle-0" }], legacyClip).valid, true);
+});
+
+test("editor accepts the positive FPS range supported by Custom Trimmed Atlas data", () => {
+  const slow = createStudioAtlasAnimation({}, "slow", { frames: [{ frame: "idle-0" }], fps: 0.5, loop: false });
+  assert.equal(slow.slow.fps, 0.5);
+  assert.equal(validateStudioAtlasAnimationEditor([{ name: "idle-0" }], slow).valid, true);
 });
 
 test("animation settings update without discarding opaque clip metadata", () => {
