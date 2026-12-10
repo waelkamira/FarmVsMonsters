@@ -136,6 +136,7 @@ test("reviewed animation-card drafts are sent with the original Atlas files for 
   class MockFormData {
     values = new Map();
     set(key, value) { this.values.set(key, value); }
+    get(key) { return this.values.get(key); }
   }
   globalThis.FormData = MockFormData;
   let submitted;
