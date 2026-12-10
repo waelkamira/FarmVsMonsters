@@ -300,6 +300,20 @@ export function groupAtlasFolderFiles(files) {
     else if (/\\.json$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
   }
 
+  const audioFolders = new Set([...audioByFolder.keys(), ...unsupportedAudioByFolder.keys()]);
+  const folderForGroup = (group) => group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
+  for (const folder of audioFolders) {
+    if (![...groups.values()].some((group) => folderForGroup(group) === folder)) {
+      const key = folder ? folder + "/audio-only" : "audio-only";
+      groups.set(key, { key, images: [], metadata: [], animations: [], unsupportedImages: [] });
+    }
+  }
+  const groupCountsByFolder = new Map();
+  for (const group of groups.values()) {
+    const folder = folderForGroup(group);
+    groupCountsByFolder.set(folder, (groupCountsByFolder.get(folder) || 0) + 1);
+  }
+
   return [...groups.values()].map((group) => {
     const image = group.images[0] || null;
     const metadata = group.metadata[0] || null;
@@ -313,7 +327,11 @@ export function groupAtlasFolderFiles(files) {
     if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
     const id = normalizeAtlasId(group.key);
     const folder = group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
-    const audioFiles = audioByFolder.get(folder) || [];
+    const audioFiles = [...(audioByFolder.get(folder) || [])]
+      .sort((a, b) => a.state.localeCompare(b.state) || a.file.name.localeCompare(b.file.name));
+    if (audioFiles.length && groupCountsByFolder.get(folder) > 1) {
+      errors.push("توجد عدة ملفات Atlas في مجلد الشخصية نفسه؛ لا يمكن تحديد الشخصية المالكة للأصوات تلقائياً.");
+    }
     for (const unsupported of unsupportedAudioByFolder.get(folder) || []) errors.push("ملف صوت غير مدعوم أو موضوع في مجلد حالة غير صحيح: " + unsupported);
     if (audioFiles.length > 16) errors.push("الحد الأقصى 16 ملف صوتي للشخصية.");
     const audioCounts = new Map();
