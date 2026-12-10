@@ -170,7 +170,7 @@ function AnimationCard({
     </div>
     <footer className="fx-atlas-animation-card-footer">
       <button type="button" onClick={onSelect}>اختيار ومعاينة الحركة</button>
-      <button type="button" onClick={() => onInsert(name)}>إضافة إطار من المكتبة</button>
+      <button type="button" onClick={() => onInsert(name)}>تحديد الحركة للإضافة من المكتبة</button>
     </footer>
   </article>;
 }
