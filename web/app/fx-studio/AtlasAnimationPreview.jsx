@@ -179,12 +179,10 @@ function AnimationCard({
   }).filter((index) => Number.isInteger(index) && index >= 0);
   const currentStart = sequenceAtlasIndexes.length ? Math.min(...sequenceAtlasIndexes) : 0;
   const currentEnd = sequenceAtlasIndexes.length ? Math.max(...sequenceAtlasIndexes) : currentStart;
-  const [rangeStart, setRangeStart] = useState(String(currentStart));
-  const [rangeEnd, setRangeEnd] = useState(String(currentEnd));
-  useEffect(() => {
-    setRangeStart(String(currentStart));
-    setRangeEnd(String(currentEnd));
-  }, [name, clip?.frames, frames]);
+  const rangeSignature = name + ":" + sequenceAtlasIndexes.join(",");
+  const [rangeDraft, setRangeDraft] = useState(null);
+  const rangeStart = rangeDraft?.signature === rangeSignature ? rangeDraft.start : String(currentStart);
+  const rangeEnd = rangeDraft?.signature === rangeSignature ? rangeDraft.end : String(currentEnd);
 
   function handleDrop(event, index) {
     event.preventDefault();
@@ -227,11 +225,11 @@ function AnimationCard({
     <div className="fx-atlas-frame-range-controls" aria-label={"نطاق إطارات الحركة " + name}>
       <label>إطار البداية (رقم Atlas)
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames)))}
-          step="1" value={rangeStart} onChange={(event) => setRangeStart(event.target.value)} />
+          step="1" value={rangeStart} onChange={(event) => setRangeDraft({ signature: rangeSignature, start: event.target.value, end: rangeEnd })} />
       </label>
       <label>إطار النهاية (رقم Atlas)
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames)))}
-          step="1" value={rangeEnd} onChange={(event) => setRangeEnd(event.target.value)} />
+          step="1" value={rangeEnd} onChange={(event) => setRangeDraft({ signature: rangeSignature, start: rangeStart, end: event.target.value })} />
       </label>
       <button type="button" disabled={!/^\d+$/.test(rangeStart) || !/^\d+$/.test(rangeEnd) ||
         Number(rangeStart) > Number(rangeEnd) || !frames.some((frame, index) => atlasFrameIndex(frame, frames) === Number(rangeStart)) ||
