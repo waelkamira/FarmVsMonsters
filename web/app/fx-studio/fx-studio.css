@@ -114,7 +114,7 @@
 .fx-frame-save-button{min-height:38px;padding:8px 18px;border:1px solid #e8c879;border-radius:9px;background:linear-gradient(135deg,#f0d48d,#c18a45);color:#261b0e;font:inherit;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .fx-frame-save-button:hover{filter:brightness(1.08)}
 @media(max-width:620px){.fx-workflow-strip{position:static}.fx-workflow-strip>a{padding:8px}.fx-workflow-strip>a span{font-size:11px}}
-\n
+
 /* Atlas multi-track animation editor */
 .fx-atlas-multitrack{display:grid;gap:12px;padding:18px;border:1px solid rgba(220,190,125,.24);border-radius:15px;background:linear-gradient(145deg,rgba(18,34,25,.96),rgba(10,20,16,.96));color:#eee6d0;min-width:0}
 .fx-atlas-multitrack-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
