@@ -2178,8 +2178,16 @@ export default class BattleScene extends Scene {
     const group = String(selected.group || ("atlas-" + state));
     const cooldownMs = Math.max(0, Math.min(10000, Number(selected.cooldownMs ?? (state === "walk" ? 0 : 250)) || 0));
     const now = Number(this.time?.now) || Date.now();
-    if (!this.atlasAudioCueCooldowns) this.atlasAudioCueCooldowns = new Map();
-    const lastPlayed = this.atlasAudioCueCooldowns.get(group);
+    if (!this.atlasAudioCueCooldowns) this.atlasAudioCueCooldowns = new WeakMap();
+    if (!this.atlasAudioCueCooldownFallback) this.atlasAudioCueCooldownFallback = new Map();
+    const cooldowns = owner && typeof owner === "object"
+      ? (this.atlasAudioCueCooldowns.get(owner) || (() => {
+        const created = new Map();
+        this.atlasAudioCueCooldowns.set(owner, created);
+        return created;
+      })())
+      : this.atlasAudioCueCooldownFallback;
+    const lastPlayed = cooldowns.get(group);
     if (cooldownMs > 0 && lastPlayed != null && now - lastPlayed < cooldownMs) return false;
     const volume = Math.max(0, Math.min(1, Number(selected.volume ?? 1)));
     const rate = Math.max(0.5, Math.min(2, Number(selected.rate ?? 1)));
@@ -2188,7 +2196,7 @@ export default class BattleScene extends Scene {
       selected.key, (Number(this.effectsVolume) || 0) * volume, rate, loop,
       selected.durationMs ?? null, owner
     );
-    if (played) this.atlasAudioCueCooldowns.set(group, now);
+    if (played) cooldowns.set(group, now);
     return played;
   }
 
