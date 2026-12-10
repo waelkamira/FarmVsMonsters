@@ -26,6 +26,12 @@ function frameDuration(reference, animation, position) {
   return Number.isFinite(duration) && duration > 0 ? duration : null;
 }
 
+export function normalizeStudioAtlasPreviewScale(value) {
+  const scale = Number(value);
+  if (!Number.isFinite(scale)) throw new RangeError("Atlas preview scale must be finite.");
+  return Math.round(Math.max(0.5, Math.min(2, scale)) * 100) / 100;
+}
+
 export function getStudioAtlasPositionTimeMs(animation, position, fps = 10) {
   if (!Number.isInteger(position) || position < 0 || !Array.isArray(animation?.frames) ||
       position >= animation.frames.length || !Number.isFinite(Number(fps)) || Number(fps) <= 0) return null;
@@ -125,9 +131,8 @@ export function getStudioAtlasPreviewFrame(asset) {
 
   for (const name of preferred) {
     const reference = animations[name]?.frames?.[0];
-    const value = frameReferenceValue(reference);
-    if (value == null) continue;
-    const frame = frames.find((entry, index) => String(entry?.name ?? index) === value || String(entry?.index ?? index) === value);
+    const frame = resolveAnimationFrame(reference, frames);
+    if (!frame) continue;
     if (frame) return frame;
   }
 
@@ -145,12 +150,11 @@ export function getStudioAtlasPreviewAnimation(asset, requestedState) {
   const animation = animations[name];
   const frames = (asset.atlasFrames || []).map((frame, index) => ({ frame, index }));
   const sequence = animation.frames.map((reference, position) => {
-    const value = frameReferenceValue(reference);
-    const match = frames.find(({ frame, index }) => String(frame?.name ?? index) === value || String(frame?.index ?? index) === value);
-    if (!match) return null;
+    const frame = resolveAnimationFrame(reference, asset.atlasFrames || []);
+    if (!frame) return null;
     const durationMs = Number(reference?.durationMs ?? reference?.duration ?? animation.frameDurationsMs?.[position]);
     return {
-      frame: match.frame,
+      frame,
       ...(Number.isFinite(durationMs) && durationMs > 0 ? { durationMs } : {})
     };
   });
