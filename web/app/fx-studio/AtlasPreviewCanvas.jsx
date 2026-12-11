@@ -42,11 +42,12 @@ export default function AtlasPreviewCanvas({
 
     let raf = 0;
     let disposed = false;
+    const initial = latestRef.current;
     let lastTime = 0;
     let elapsed = 0;
-    let position = Math.max(0, Number(frameIndex) || 0);
-    let lastSeekToken = seekToken;
-    let lastAnimationName = animationName;
+    let position = Math.max(0, Number(initial?.frameIndex) || 0);
+    let lastSeekToken = initial?.seekToken;
+    let lastAnimationName = initial?.animationName;
     let cssWidth = 0;
     let cssHeight = 0;
 
