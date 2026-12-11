@@ -115,7 +115,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
- assert.match(manager,/requestStageEncounterSave\(config,sha\)/);
+ assert.match(manager,/requestStageEncounterSave\\(configToSave,sha\\)/);
  assert.match(manager,/needsRemoteVerification/);
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
