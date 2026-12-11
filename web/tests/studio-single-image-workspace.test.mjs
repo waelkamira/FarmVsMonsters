@@ -127,7 +127,10 @@ test("single-image monster library and preview render the first packed Atlas fra
  assert.match(page,/<StudioAssetThumbnail asset=\{asset\} src=\{asset\.previewUrl\|\|asset\.path\}/);
  assert.match(page,/atlasFormat=\{selected\?\.atlasFormat\|\|""\} atlasFrames=\{selected\?\.atlasFrames\|\|\[\]\}/);
  assert.match(page,/const hasPackedAtlasFrames=Boolean\(atlasFormat&&Array\.isArray\(atlasFrames\)&&atlasFrames\.length>0\)/);
- assert.match(page,/firstAtlasFrameKey=hasPackedAtlasFrames\?JSON\.stringify\(atlasFrames\[0\]\):""/);\n assert.match(page,/const firstAtlasFrame=JSON\.parse\(firstAtlasFrameKey\)/);\n assert.match(page,/drawStudioAtlasThumbnailFrame\(context,image,firstAtlasFrame,\{width:512,height:512\}\)/);\n assert.match(page,/\},\[rawPreviewSrc,cropBaseSheet,rows,columns,firstAtlasFrameKey\]\)/);
+ assert.match(page,/firstAtlasFrameKey=hasPackedAtlasFrames\?JSON\.stringify\(atlasFrames\[0\]\):""/);
+ assert.match(page,/const firstAtlasFrame=JSON\.parse\(firstAtlasFrameKey\)/);
+ assert.match(page,/drawStudioAtlasThumbnailFrame\(context,image,firstAtlasFrame,\{width:512,height:512\}\)/);
+ assert.match(page,/\},\[rawPreviewSrc,cropBaseSheet,rows,columns,firstAtlasFrameKey\]\)/);
  assert.match(page,/context\.drawImage\(image,0,0,frameWidth,frameHeight,0,0,frameWidth,frameHeight\)/);
  assert.match(page,/spriteSheet=\{!basePreview&&Boolean\(selected\?\.spriteSheet\)\}/);
 });
