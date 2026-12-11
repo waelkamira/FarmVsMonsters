@@ -1362,6 +1362,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onSetFrameRange={applyAnimationFrameRange}
     />
 
+{false && (
     <AtlasMultitrackTimeline
       animations={animations} audioByAnimation={audioByAnimation} atlasFrames={frames} image={image} audioFiles={audioFiles} assetType={asset.type}
       selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
@@ -1382,6 +1383,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
     />
 
+    )}
+
+{false && (
     <AnimationCardsEditor
       animations={animations} frames={frames} image={image} frameUsage={frameUsage}
       selectedAnimation={animationName} selectedSequencePosition={currentSequencePosition}
@@ -1402,6 +1406,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       suggestions={animationSuggestions}
       onApplySuggestion={(suggestion) => addAnimation(suggestion.name, suggestion.frames)}
     />
+
+    )}
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
       <div><strong>فحص جاهزية الحركات</strong>
