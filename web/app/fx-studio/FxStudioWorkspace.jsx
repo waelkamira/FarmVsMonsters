@@ -7,6 +7,7 @@ import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import EffectPicker from "../studio/EffectPicker.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import TypeSpecificAuthoring from "./TypeSpecificAuthoring.jsx";
+import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
 
@@ -19,12 +20,14 @@ const defaultMonster = { baseArchetype: "standard", hpMultiplier: 1, speedMultip
 function CharacterThumb({ asset }) {
   const src = asset.previewUrl || asset.path;
   if (!src) return <span aria-hidden="true">🎭</span>;
+  if (asset.atlasFormat && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length > 0) {
+    return <StudioAssetThumbnail asset={asset} src={src} alt={asset.name || asset.id} className="fx-asset-thumb-frame" />;
+  }
   const count = Math.max(1, Number(asset.frameCount) || 1);
   const grid = asset.spriteSheet === false ? { rows: 1, columns: 1 } : resolveSpriteThumbnailGrid(count, asset.rows, asset.columns);
   return <span className="fx-asset-thumb-frame" role="img" aria-label={asset.name || asset.id}
     style={{ backgroundImage: 'url("' + src + '")', backgroundSize: (grid.columns * 100) + "% " + (grid.rows * 100) + "%" }} />;
 }
-
 /** Draws the whole sheet with the chosen grid; unused cells in the last row are crossed out. */
 function SheetGridPreview({ file, rows, columns, frameCount }) {
   const canvasRef = useRef(null);
