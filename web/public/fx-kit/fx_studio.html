@@ -38,7 +38,7 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 #modal[hidden]{display:none}.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(720px,100%)}
 #ta{width:100%;height:50vh;font-family:ui-monospace,Consolas,monospace;font-size:12px;direction:ltr;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
 #err{display:none;color:#b3261e;padding:8px 12px}
-.timeline-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:12px}.timeline-controls input[type=number]{width:76px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}.timeline-controls button{padding:6px 10px}.walk-sequence{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;padding:7px;border-top:1px solid var(--line);background:var(--bg);border-radius:8px}.walk-frame{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:var(--card);font-size:11px}.walk-frame input{margin:0}.walk-frame button{padding:2px 6px;font-size:11px}.walk-sequence-help{flex-basis:100%;color:var(--muted);font-size:11px;line-height:1.45}
+.timeline-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:12px}.timeline-controls input[type=number]{width:76px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}.timeline-controls button{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -46,7 +46,7 @@ summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;b
 <h1>استديو المؤثرات والحركة</h1>
 <select id="unitSel" aria-label="الوحدة"></select>
 <label id="frameControls" class="note" hidden>الإطار <button id="framePrev" type="button" class="mini" aria-label="الإطار السابق">‹</button> <select id="frameSel" aria-label="إطار الحركة"></select> <button id="frameNext" type="button" class="mini" aria-label="الإطار التالي">›</button></label>
-<div id="timelineControls" class="timeline-controls" hidden><label>مدة الإطار <input id="frameDuration" type="number" min="20" max="2000" step="10" value="100"> ms</label><button id="applyFrameDuration" type="button">تطبيق على الكل</button><button id="timelinePlay" type="button" class="primary">▶ تشغيل الحركة</button><label><input id="timelineLoop" type="checkbox" checked> تكرار</label><div id="walkSequence" class="walk-sequence" aria-label="إطارات دورة المشي"></div><p class="walk-sequence-help">حدد الإطارات التي تحتوي على خطوات المشي فقط، ثم استخدم السهمين لترتيب تسلسل القدمين. استبعد إطارات الهجوم والإصابة والوقوف حتى لا تدخل في دورة المشي.</p></div>
+<div id="timelineControls" class="timeline-controls" hidden><label>مدة الإطار <input id="frameDuration" type="number" min="20" max="2000" step="10" value="100"> ms</label><button id="applyFrameDuration" type="button">تطبيق على الكل</button><button id="timelinePlay" type="button" class="primary">▶ تشغيل الحركة</button><label><input id="timelineLoop" type="checkbox" checked> تكرار</label></div>
 <label class="note">فتح ملفات (atlas.webp + atlas.json + units.json)</label><input type="file" id="files" multiple accept="image/*,.json">
 <button id="bImp">استيراد إعدادات</button><button class="primary" id="bExp">تصدير الإعدادات</button>
 </header>
@@ -1168,7 +1168,9 @@ function __boot() {
   const ensureTimeline = (profile) => { if (!profile.timeline || typeof profile.timeline !== "object") profile.timeline = {}; if (!profile.timeline.frameDurations || typeof profile.timeline.frameDurations !== "object") profile.timeline.frameDurations = {}; const validFrames = new Set(FRAME_OPTIONS.map((frame) => frame.id)); profile.timeline.frameOrder = Array.isArray(profile.timeline.frameOrder) ? profile.timeline.frameOrder.filter((id) => validFrames.has(id)) : []; for (const frame of FRAME_OPTIONS) if (!profile.timeline.frameOrder.includes(frame.id)) profile.timeline.frameOrder.push(frame.id); profile.timeline.walkFrames = Array.isArray(profile.timeline.walkFrames) ? profile.timeline.walkFrames.filter((id, i, all) => validFrames.has(id) && all.indexOf(id) === i) : []; if (typeof profile.timeline.defaultDurationMs !== "number") profile.timeline.defaultDurationMs = 100; if (typeof profile.timeline.loop !== "boolean") profile.timeline.loop = true; return profile.timeline; };
   const getWalkFrames = () => { const timeline = ensureTimeline(unit.profile); return timeline.walkFrames.map((id) => FRAME_OPTIONS.find((frame) => frame.id === id)).filter(Boolean); };
   const renderWalkSequence = () => {
-    const root = $("#walkSequence"), timeline = ensureTimeline(unit.profile), selected = new Set(timeline.walkFrames);
+    const root = $("#walkSequence");
+    if (!root) return;
+    const timeline = ensureTimeline(unit.profile), selected = new Set(timeline.walkFrames);
     root.innerHTML = "";
     const ordered = [...timeline.walkFrames, ...FRAME_OPTIONS.map((f) => f.id).filter((id) => !selected.has(id))];
     for (const id of ordered) {

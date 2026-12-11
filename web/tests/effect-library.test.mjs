@@ -180,7 +180,7 @@ test("FX Studio previews saved effects on the uploaded character at its saved an
   const renderer = fs.readFileSync("game/vfx/effects/effectPreview.mjs", "utf8");
   assert.match(picker, /CharacterEffectPreview/);
   assert.match(picker, /showCharacterPreview && selected.length > 0 && !saving/);
-  assert.match(fs.readFileSync("app/fx-studio/FxStudioWorkspace.jsx", "utf8"), /showCharacterPreview/);
+  assert.doesNotMatch(fs.readFileSync("app/fx-studio/FxStudioWorkspace.jsx", "utf8"), /EffectPicker|showCharacterPreview/, "FX Studio no longer exposes the per-character image/audio effect picker");
   assert.match(preview, /effectAnchors/);
   assert.match(preview, /createEffectPreview/);
   assert.match(renderer, /effectOrigin/);
