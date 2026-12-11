@@ -245,6 +245,7 @@ test("Import Atlas preview stays inside a bounded page and compact Phaser stage"
   assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
   assert.match(atlasImportPanel, /previewMode="import"/);
   assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:1120px;min-width:0;margin:12px auto;padding:12px;overflow:hidden\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;aspect-ratio:16\/9!important;object-fit:contain!important;background:#263b2b!important\}/);
   assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(200px,28vh,280px\);min-height:200px;max-height:280px\}/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host\{width:100%;height:100%;min-width:0;min-height:0;max-height:100%;overflow:hidden\}/);
   assert.match(atlasEditor, /height: "100%", minWidth: 0, minHeight: 0/);
