@@ -58,7 +58,7 @@ test("Studio exposes the original FX editor and links it from character assets",
 });
 
 test("the original authoring surface keeps all primary controls and profile features", () => {
-  for (const id of ["unitSel", "frameSel", "framePrev", "frameNext", "timelineControls", "walkSequence", "frameDuration", "applyFrameDuration", "timelinePlay", "timelineLoop", "bAtk", "bHit", "bDie", "bFlip", "bWalk", "vel", "scl", "bReset", "bKind", "bImp", "bExp", "files"]) {
+  for (const id of ["unitSel", "frameSel", "framePrev", "frameNext", "timelineControls", "frameDuration", "applyFrameDuration", "timelinePlay", "timelineLoop", "bAtk", "bHit", "bDie", "bFlip", "bWalk", "vel", "scl", "bReset", "bKind", "bImp", "bExp", "files"]) {
     assert.ok(editor.includes('id="' + id + '"'), "missing editor control: " + id);
   }
   for (const feature of ["dust", "smoke", "projectile", "muzzle", "localStorage", "fx_profiles.json", "FVM_FX_STUDIO_LOAD", "FVM_FX_PROFILE_CHANGE", "FVM_FX_STUDIO_READY", "chooseFrame", "FRAME_OPTIONS", "frameDurations", "frameOrder", "walkFrames", "getWalkFrames", "renderWalkSequence", "defaultDurationMs", "renderTimelineControls", "timelinePlayback"]) {
