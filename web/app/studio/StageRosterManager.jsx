@@ -10,8 +10,9 @@ import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRo
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
-const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
+const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
+const createDefaultStageSettings=()=>({monsters:[],plants:[],background:BUILTIN_BACKGROUNDS[0].path,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 function assetImage(asset){return asset?.previewUrl||asset?.path||"";}
 function AssetImage({asset,kind,large=false}) {
@@ -103,7 +104,7 @@ export default function StageRosterManager({kind}){
  }
  function updateEntries(next){
   markPending();
-  updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
+  updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||createDefaultStageSettings()),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
  }
  function add(){
   if(!selectedId)return;
@@ -111,7 +112,7 @@ export default function StageRosterManager({kind}){
   if(!isMonster){
    markPending();
    updateDraft(current=>{
-    const currentStage=current.stages?.[String(stage)]||{monsters:[],plants:[]};
+    const currentStage=current.stages?.[String(stage)]||createDefaultStageSettings();
     const currentPlants=currentStage.plants||[];
     const nextPlants=addStagePlantOnce(currentPlants,newEntry);
     if(nextPlants===currentPlants)return current;
@@ -129,7 +130,7 @@ export default function StageRosterManager({kind}){
   setMessage("تم نسخ المجموعة كمجموعة مستقلة.");
  }
  function patch(index,changes){updateEntries(entries.map((entry,i)=>i===index?{...entry,...changes}:entry));}
- function updateStageSettings(changes){markPending();updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),...changes,published:false}}}));}
+ function updateStageSettings(changes){markPending();updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||createDefaultStageSettings()),...changes,published:false}}}));}
  function remove(index){updateEntries(entries.filter((_,i)=>i!==index));}
  async function persistConfig(){
   if(needsRemoteVerification)throw Object.assign(new Error("Reload remote stage settings before retrying this save."),{code:STUDIO_WRITE_UNVERIFIED});
