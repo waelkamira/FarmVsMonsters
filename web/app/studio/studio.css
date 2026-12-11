@@ -729,3 +729,9 @@
 .fx-studio-frame-status span[data-state="error"]{color:#ffb6a9}
 .fx-studio-workspace-frame{display:block;width:100%;height:calc(100vh - 245px);min-height:680px;border:1px solid rgba(220,190,125,.22);border-radius:14px;background:#f4f1ea}
 @media(max-width:700px){.fx-studio-frame-status{align-items:flex-start;flex-direction:column}.fx-studio-workspace-frame{height:calc(100vh - 320px);min-height:760px;border-radius:10px}}
+/* Atlas thumbnails render the first packed frame on a canvas, not the entire atlas image. */
+.studio-atlas-first-frame{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.studio-atlas-thumb-fallback{display:grid;place-items:center;min-width:40px;min-height:40px;background:#302b1e;color:#c9bd9e}
+.studio-thumb-atlas{width:58px;height:58px;flex:0 0 58px}
+.stage-roster-atlas-first-frame{width:100%;height:100%}
+.studio-detail-art.studio-atlas-first-frame{width:100%;height:100%;max-width:100%;max-height:280px}
