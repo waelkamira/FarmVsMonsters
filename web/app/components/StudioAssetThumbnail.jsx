@@ -24,7 +24,8 @@ export default function StudioAssetThumbnail({ asset, src, alt = "", className =
     image.src = src;
     return () => { active = false; image.onload = null; image.onerror = null; };
   }, [src, firstFrame]);
-  if (firstFrame && !failed) {
+  if (firstFrame && failed) return <span className={"studio-atlas-thumb-fallback " + className} role={decorative ? undefined : "img"} aria-label={decorative ? undefined : alt || asset?.name || asset?.id}>🖼️</span>;
+  if (firstFrame) {
     return <canvas ref={canvasRef} className={"studio-atlas-first-frame " + className}
       role={decorative ? undefined : "img"} aria-label={decorative ? undefined : alt || asset?.name || asset?.id}
       aria-hidden={decorative ? true : undefined} />;
