@@ -424,3 +424,7 @@
  .fx-atlas-unified-range-name{grid-column:1/-1}
  .fx-atlas-unified-range-row>button:last-child{grid-column:1/-1}
 }
+
+/* Atlas preview: keep repeat playback control compact beside transport buttons. */
+.fx-atlas-player-controls .fx-atlas-repeat-control{display:flex;align-items:center;gap:6px;grid-template-columns:none;margin:0;white-space:nowrap}
+.fx-atlas-player-controls .fx-atlas-repeat-control input{width:auto;min-width:16px;min-height:16px;margin:0;accent-color:#e8bd59}
