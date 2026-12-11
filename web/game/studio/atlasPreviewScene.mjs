@@ -234,8 +234,9 @@ export function createStudioAtlasPreviewScene(Phaser, {
       this.sprite.setFlipX(Boolean(flipX));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
       const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
-      if (this.sprite.anims.currentAnim) this.sprite.anims.currentAnim.repeat = shouldRepeat ? -1 : 0;
-      this.sprite.anims.repeatCounter = shouldRepeat ? -1 : 0;
+      // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
+      // Writing -1 directly to repeatCounter makes the animation complete instead.
+      this.sprite.anims.setRepeat(shouldRepeat ? -1 : 0);
       this.cameras.main.centerOn(WIDTH / 2, HEIGHT * 0.58);
       this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
       if (seekToken !== this.lastSeekToken) {
