@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
@@ -191,17 +191,36 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
             : item));
           continue;
         }
+        const uploadCandidate = {
+          ...candidate,
+          parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
+          animationDraftEdited: candidate.editedAnimations != null
+        };
         try {
-          const result = await uploadAtlasFiles({
-            ...candidate,
-            parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
-            animationDraftEdited: candidate.editedAnimations != null
-          }, replaceExisting, resolution);
+          const result = await uploadAtlasFiles(uploadCandidate, replaceExisting, resolution);
           importedIds.current.add(result.asset?.id || candidate.id);
           setCandidates((current) => current.map((item) => item.key === candidate.key
             ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
             : item));
         } catch (error) {
+          if (isAtlasExistingAssetConfirmationRequired(error) && !replaceExisting) {
+            if (!window.confirm("المعرّف " + error.asset.id + " موجود بالفعل في سجل Studio. هل تريد إنشاء إصدار Atlas جديد مع الحفاظ على تعديلات Studio؟")) {
+              setCandidates((current) => current.map((item) => item.key === candidate.key
+                ? { ...item, pendingConflict: null, result: { ok: false, message: "تم إلغاء إعادة الاستيراد؛ لم تتغير الشخصية الموجودة." } }
+                : item));
+              continue;
+            }
+            try {
+              const result = await uploadAtlasFiles(uploadCandidate, true, resolution);
+              importedIds.current.add(result.asset?.id || candidate.id);
+              setCandidates((current) => current.map((item) => item.key === candidate.key
+                ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة جديدة مع الحفاظ على تعديلات Studio." } }
+                : item));
+              continue;
+            } catch (retryError) {
+              error = retryError;
+            }
+          }
           if (isAtlasReimportConflict(error)) {
             waitingForDecision = true;
             setCandidates((current) => current.map((item) => item.key === candidate.key
