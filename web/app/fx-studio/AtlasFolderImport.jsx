@@ -341,7 +341,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         {candidates.map((candidate) => <FolderCandidate
           key={candidate.key}
           candidate={candidate}
-          defaultPreviewOpen={Boolean(candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
+          defaultPreviewOpen={false}
           existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
