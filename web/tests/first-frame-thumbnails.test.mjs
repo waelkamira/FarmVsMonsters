@@ -8,6 +8,7 @@ const thumbnail = read("../app/components/SpriteThumbnail.jsx");
 const atlasThumbnail = read("../app/components/StudioAssetThumbnail.jsx");
 const fxWorkspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
 const studioPage = read("../app/studio/page.js");
+const globalStyles = read("../app/globals.css");
 const gamePage = read("../app/game/page.js");
 const stageSelectPage = read("../app/stage/1/select/page.js");
 const assetRoute = read("../app/api/studio/assets/route.js");
@@ -48,6 +49,14 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
   assert.match(gamePage, /atlasFrames: asset\.atlasFrames/);
   assert.match(stageSelectPage, /<StudioAssetThumbnail asset=\{plant\}/);
   assert.match(stageSelectPage, /atlasFrames: plant\.atlasFrames/);
+});
+
+test("Studio uses white thumbnail backings and keeps navigation in the global bar", () => {
+  assert.doesNotMatch(studioPage, /className="studio-head-actions"/);
+  assert.match(studioPage, /className="studio-head"/);
+  assert.match(globalStyles, /\.studio-route-layout \[class\*="thumb"\]/);
+  assert.match(globalStyles, /\.fx-standalone \[class\*="thumb"\]/);
+  assert.match(globalStyles, /background-color: #fff !important/);
 });
 
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {
