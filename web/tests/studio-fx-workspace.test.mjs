@@ -19,7 +19,7 @@ const profilesData = readFileSync(new URL("../public/fx-kit/data/fx_profiles.jso
 const sourceProfilesData = readFileSync(new URL("../game/fxkit/data/fx_profiles.json", import.meta.url), "utf8");
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
-  assert.ok(navigation.includes('href="/fx-studio"'));
+  assert.ok(navigation.includes('href: "/fx-studio"'));
   assert.ok(page.includes("redirect(\"/fx-studio\""));
   assert.ok(standalonePage.includes("FxStudioWorkspace"));
   assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
