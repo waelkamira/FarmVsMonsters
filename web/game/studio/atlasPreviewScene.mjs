@@ -231,7 +231,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       this.sprite.setFlipX(Boolean(flipX));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
-      this.cameras.main.setZoom(Math.max(0.5, Math.min(2, Number(zoom) || 1)));
+      this.cameras.main.centerOn(WIDTH / 2, HEIGHT * 0.58);
+      this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
       if (seekToken !== this.lastSeekToken) {
         const boundedIndex = Math.max(0, Math.min(clip.frames.length - 1, Number(frameIndex) || 0));
         this.sprite.anims.setProgress(clip.frames.length <= 1 ? 0 : boundedIndex / (clip.frames.length - 1));

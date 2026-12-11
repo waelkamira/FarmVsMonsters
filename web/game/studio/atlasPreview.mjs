@@ -29,7 +29,7 @@ function frameDuration(reference, animation, position) {
 export function normalizeStudioAtlasPreviewScale(value) {
   const scale = Number(value);
   if (!Number.isFinite(scale)) throw new RangeError("Atlas preview scale must be finite.");
-  return Math.round(Math.max(0.5, Math.min(2, scale)) * 100) / 100;
+  return Math.round(Math.max(0.5, Math.min(4, scale)) * 100) / 100;
 }
 
 export function getStudioAtlasPositionTimeMs(animation, position, fps = 10) {

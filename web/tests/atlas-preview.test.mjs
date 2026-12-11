@@ -66,9 +66,10 @@ test("animation cue time sums per-frame durations before falling back to FPS", (
   assert.equal(getStudioAtlasPositionTimeMs({ frames: [{ frame: "a" }, { frame: "b" }] }, 1, 12), 1000 / 12);
 });
 
-test("Atlas preview scale is bounded to 50–200 percent", () => {
+test("Atlas preview scale is bounded to 50–400 percent", () => {
   assert.equal(normalizeStudioAtlasPreviewScale(0.1), 0.5);
-  assert.equal(normalizeStudioAtlasPreviewScale(2.4), 2);
+  assert.equal(normalizeStudioAtlasPreviewScale(2.4), 2.4);
+  assert.equal(normalizeStudioAtlasPreviewScale(4.5), 4);
   assert.equal(normalizeStudioAtlasPreviewScale(1.237), 1.24);
   assert.throws(() => normalizeStudioAtlasPreviewScale(Number.NaN), /finite/);
 });

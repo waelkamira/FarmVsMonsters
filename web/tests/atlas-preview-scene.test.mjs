@@ -53,7 +53,7 @@ function createFakeSceneHarness(scene) {
   };
   const emitted = [];
   scene.events = { emit: (...args) => emitted.push(args) };
-  scene.cameras = { main: { zoom: 1, setBackgroundColor() {}, setZoom(value) { this.zoom = value; } } };
+  scene.cameras = { main: { zoom: 1, center: null, setBackgroundColor() {}, centerOn(x, y) { this.center = { x, y }; }, setZoom(value) { this.zoom = value; } } };
   const sprite = {
     flipX: false, scale: 1, destroyed: false, listeners: new Map(),
     anims: {
@@ -187,6 +187,7 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.sprite.anims.timeScale, 2);
   assert.equal(harness.sprite.flipX, true);
   assert.equal(scene.cameras.main.zoom, 1.5);
+  assert.deepEqual(scene.cameras.main.center, { x: 480, y: 313.2 });
   assert.equal(harness.sprite.anims.isPaused, true);
 
   scene.setPreview({ animationName: "walk", playing: true, speed: 0.5, frameIndex: 1, flipX: false, zoom: 1, animations, seekToken: 1 });
