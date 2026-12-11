@@ -14,7 +14,7 @@ function conflict(message) {
 }
 
 async function acquireExclusiveLock(lockPath, staleLockMs, message, options = {}) {
-  const waitMs = Number.isFinite(options.lockWaitMs) ? Math.max(0, options.lockWaitMs) : 15_000;
+  const waitMs = Number.isFinite(options.lockWaitMs) ? Math.max(0, options.lockWaitMs) : 0;
   const deadline = Date.now() + waitMs;
 
   while (true) {
@@ -113,7 +113,7 @@ export async function withLocalStudioStateLock(operation, options = {}) {
   const lockPath = options.lockPath || path.join(process.cwd(), "game/data/.studio-state.lock");
   const message = options.conflictMessage || "بيانات Studio المحلية قيد التعديل من عملية أخرى. أعد المحاولة بعد انتهاء العملية الحالية.";
   await mkdir(path.dirname(lockPath), { recursive: true });
-  const lockHandle = await acquireExclusiveLock(lockPath, staleLockDuration(options), message, options);
+  const lockHandle = await acquireExclusiveLock(lockPath, staleLockDuration(options), message, { ...options, lockWaitMs: options.lockWaitMs ?? 15_000 });
   try {
     await writeLockMetadata(lockHandle);
     return await operation();
