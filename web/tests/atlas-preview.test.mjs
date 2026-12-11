@@ -356,3 +356,25 @@ test("Canvas Atlas preview restores rotated packed frames and rejects out-of-bou
   assert.ok(Math.abs(transform[2] - expectedTop) < 0.2);
   assert.throws(() => drawStudioAtlasCanvasFrame(context, image, { ...frame, x: 120 }, { width: 400, height: 240 }), /source image bounds/);
 });
+
+test("Canvas Atlas preview keeps a stable character scale across frames with different logical dimensions", () => {
+  const makeContext = (calls) => ({
+    save() {}, restore() {}, setTransform() {}, fillRect() {}, beginPath() {}, ellipse() {}, fill() {},
+    drawImage(...args) { calls.push(args); }, translate() {}, scale() {}, rotate() {}
+  });
+  const image = { naturalWidth: 512, naturalHeight: 256 };
+  const bounds = { width: 200, height: 160 };
+  const firstCalls = [];
+  const secondCalls = [];
+  drawStudioAtlasCanvasFrame(makeContext(firstCalls), image,
+    { x: 0, y: 0, width: 40, height: 60, logicalWidth: 100, logicalHeight: 120 },
+    { width: 760, height: 280 }, { fitBounds: bounds });
+  drawStudioAtlasCanvasFrame(makeContext(secondCalls), image,
+    { x: 50, y: 0, width: 30, height: 45, logicalWidth: 80, logicalHeight: 90 },
+    { width: 760, height: 280 }, { fitBounds: bounds });
+  const firstScale = firstCalls[0][8] / 40;
+  const secondScale = secondCalls[0][8] / 30;
+  assert.ok(Math.abs(firstScale - secondScale) < 0.0001);
+  assert.match(atlasCanvasPreview, /getLogicalBounds\(frames\)/);
+  assert.match(atlasCanvasPreview, /fitBounds: current\.fitBounds/);
+});
