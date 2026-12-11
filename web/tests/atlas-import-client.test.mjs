@@ -1,11 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, snapshotAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
   return { name: filename, webkitRelativePath: "Characters/" + relativePath };
 }
+
+test("folder selection snapshots FileList before the input is reset", () => {
+  const selected = [{ name: "atlas.webp" }, { name: "atlas.json" }];
+  const liveFileList = {
+    0: selected[0],
+    1: selected[1],
+    length: selected.length,
+    item(index) { return this[index] || null; }
+  };
+  const snapshot = snapshotAtlasFolderFiles(liveFileList);
+  liveFileList.length = 0;
+  delete liveFileList[0];
+  delete liveFileList[1];
+  assert.deepEqual(snapshot, selected);
+});
 
 test("folder pairing uses exact base names, relative directories, and optional animation files", () => {
   const candidates = groupAtlasFolderFiles([
