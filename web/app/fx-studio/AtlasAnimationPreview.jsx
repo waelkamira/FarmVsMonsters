@@ -529,6 +529,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     flipX: Boolean(asset.flipX)
   }));
   const [playing, setPlaying] = useState(false);
+  const [repeatPlayback, setRepeatPlayback] = useState(() => initialAnimations[initialAnimationName]?.loop === true);
+  const playbackCompletedRef = useRef(false);
   const [speed, setSpeed] = useState(1);
   const [audioError, setAudioError] = useState("");
   const audioElementsRef = useRef(new Map());
@@ -605,7 +607,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function startPlayback() {
-    audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
+    const restartFromBeginning = playbackCompletedRef.current || (currentSequencePosition != null && currentSequencePosition >= selectedLength - 1);
+    const startPosition = restartFromBeginning ? 0 : (currentSequencePosition ?? 0);
+    if (restartFromBeginning) {
+      sequencePositionRef.current = 0;
+      setSequencePosition(0);
+      setSeekToken((value) => value + 1);
+    }
+    playbackCompletedRef.current = false;
+    audioCuePlayerRef.current?.start(animationName, startPosition, selectedAudioCues, speed);
     setAudioError("");
     setPlaying(true);
   }
@@ -639,8 +649,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   ])), [audioAsset, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
+    latestPreviewRef.current = { animations, animationName, playing, repeatPlayback, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, repeatPlayback, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
@@ -769,6 +779,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         },
         onComplete: () => {
           if (!cancelled) {
+            playbackCompletedRef.current = true;
             audioCuePlayerRef.current?.pause({ reset: true });
             setPlaying(false);
           }
@@ -823,12 +834,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       playing,
       speed,
       frameIndex: currentSequencePosition ?? 0,
+      repeat: repeatPlayback,
       flipX,
       zoom: previewZoom,
       animations,
       seekToken
     });
-  }, [animationName, playing, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
+  }, [animationName, playing, repeatPlayback, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -884,8 +896,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function selectAnimation(name, sequencePosition = 0) {
+    playbackCompletedRef.current = false;
     stopPlayback(true);
     setAnimationName(name);
+    setRepeatPlayback(animations[name]?.loop === true);
     const length = animations[name]?.frames?.length || 0;
     const nextPosition = length > 0 ? Math.max(0, Math.min(sequencePosition, length - 1)) : 0;
     setSequencePosition(nextPosition);
@@ -894,6 +908,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function seekToPosition(position) {
+    playbackCompletedRef.current = false;
     stopPlayback(true);
     const nextPosition = selectedLength > 0 ? Math.max(0, Math.min(position, selectedLength - 1)) : 0;
     setSequencePosition(nextPosition);
@@ -923,6 +938,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       });
       commitAnimations(next);
       setAnimationName(key);
+      setRepeatPlayback(false);
       setSequencePosition(0);
       sequencePositionRef.current = 0;
       setPlaying(false);
@@ -1292,6 +1308,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
+        <AtlasFrameStripEditor
+          animations={animations} frames={frames} image={image}
+          selectedAnimation={animationName}
+          onSelectAnimation={(name) => selectAnimation(name, 0)}
+          onSelectFrame={(name, index) => selectAnimation(name, index)}
+          onSetFrameRange={applyAnimationFrameRange}
+        />
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
@@ -1320,6 +1343,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             stepClipPosition(1);
           }}>خطوة للأمام</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(0); }}>إيقاف وإرجاع للبداية</button>
+          <label className="fx-atlas-repeat-control"><input type="checkbox" checked={repeatPlayback} onChange={(event) => setRepeatPlayback(event.target.checked)} /> تكرار الحركة</label>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
           setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
         }}>تعيين hitFrame للإطار الحالي</button>
@@ -1353,13 +1377,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       </div>
     </div>
 
-    <AtlasFrameStripEditor
-      animations={animations} frames={frames} image={image}
-      selectedAnimation={animationName}
-      onSelectAnimation={(name) => selectAnimation(name, 0)}
-      onSelectFrame={(name, index) => selectAnimation(name, index)}
-      onSetFrameRange={applyAnimationFrameRange}
-    />
+
 
 
 

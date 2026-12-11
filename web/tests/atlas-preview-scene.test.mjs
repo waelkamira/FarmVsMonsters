@@ -57,9 +57,10 @@ function createFakeSceneHarness(scene) {
   const sprite = {
     flipX: false, scale: 1, destroyed: false, listeners: new Map(),
     anims: {
-      currentAnim: null, isPlaying: false, isPaused: false, timeScale: 1, progress: null,
+      currentAnim: null, isPlaying: false, isPaused: false, timeScale: 1, progress: null, repeatCounter: 0, repeat: 0,
       stop() { this.isPlaying = false; this.isPaused = false; },
       setProgress(value) { this.progress = value; },
+      setRepeat(value) { this.repeat = value; this.repeatCounter = value === -1 ? Number.MAX_VALUE : value; },
       pause() { this.isPaused = true; this.isPlaying = false; },
       resume() { this.isPaused = false; this.isPlaying = true; }
     },
@@ -181,7 +182,7 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.animationDefinitions.get("studio-atlas-preview-animation-M004-attack").repeat, 0);
   assert.deepEqual(STUDIO_ATLAS_PREVIEW_SIZE, { width: 960, height: 540 });
 
-  scene.setPreview({ animationName: "walk", playing: false, speed: 2, frameIndex: 1, flipX: true, zoom: 1.5, animations, seekToken: 1 });
+  scene.setPreview({ animationName: "walk", playing: false, repeat: false, speed: 2, frameIndex: 1, flipX: true, zoom: 1.5, animations, seekToken: 1 });
   assert.equal(harness.sprite.anims.currentAnim.key, "studio-atlas-preview-animation-M004-walk");
   assert.equal(harness.sprite.anims.progress, 1);
   assert.equal(harness.sprite.anims.timeScale, 2);
@@ -190,16 +191,20 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.deepEqual(scene.cameras.main.center, { x: 480, y: 313.2 });
   assert.equal(harness.sprite.anims.isPaused, true);
 
-  scene.setPreview({ animationName: "walk", playing: true, speed: 0.5, frameIndex: 1, flipX: false, zoom: 1, animations, seekToken: 1 });
+  scene.setPreview({ animationName: "walk", playing: true, repeat: true, speed: 0.5, frameIndex: 1, flipX: false, zoom: 1, animations, seekToken: 1 });
   assert.equal(harness.sprite.anims.timeScale, 0.5);
   assert.equal(harness.sprite.anims.isPlaying, true);
+  assert.equal(harness.sprite.anims.repeat, -1);
+  assert.equal(harness.sprite.anims.repeatCounter, Number.MAX_VALUE);
   assert.equal(harness.sprite.flipX, false);
   assert.equal(scene.cameras.main.zoom, 1);
 
   const changedAnimations = { ...animations, walk: { ...animations.walk, fps: 18 } };
-  scene.setPreview({ animationName: "walk", playing: false, speed: 1, frameIndex: 0, animations: changedAnimations, seekToken: 2 });
+  scene.setPreview({ animationName: "walk", playing: false, repeat: false, speed: 1, frameIndex: 0, animations: changedAnimations, seekToken: 2 });
   assert.equal(harness.animationDefinitions.get("studio-atlas-preview-animation-M004-walk").frameRate, 18);
   assert.equal(harness.sprite.anims.progress, 0);
+  assert.equal(harness.sprite.anims.repeat, 0);
+  assert.equal(harness.sprite.anims.repeatCounter, 0);
   assert.equal(harness.sprite.anims.isPaused, true);
 
   harness.sprite.listeners.get("animationupdate")({ key: "walk" }, { index: 1 });

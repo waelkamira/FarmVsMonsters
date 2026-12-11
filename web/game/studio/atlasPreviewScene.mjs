@@ -211,7 +211,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
     }
 
-    setPreview({ animationName, playing, speed = 1, frameIndex = 0, flipX = false, zoom = 1, animations, seekToken = 0 }) {
+    setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, animations, seekToken = 0 }) {
       if (!this.sprite) return;
       if (animations && animations !== this.animationsData) {
         this.registerAnimations(animations);
@@ -224,6 +224,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       const key = this.keyPrefix + "-" + animationName;
       if (this.animationName !== animationName || this.sprite.anims.currentAnim?.key !== key) {
+        // Clear a paused state before changing clips; Phaser may carry it across stop()/play().
+        if (this.sprite.anims.isPaused) this.sprite.anims.resume();
         this.sprite.anims.stop();
         this.sprite.play(key);
         this.animationName = animationName;
@@ -231,6 +233,10 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       this.sprite.setFlipX(Boolean(flipX));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
+      const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
+      // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
+      // Writing -1 directly to repeatCounter makes the animation complete instead.
+      this.sprite.anims.setRepeat(shouldRepeat ? -1 : 0);
       this.cameras.main.centerOn(WIDTH / 2, HEIGHT * 0.58);
       this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
       if (seekToken !== this.lastSeekToken) {
@@ -240,7 +246,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       if (playing) {
         if (this.sprite.anims.isPaused) this.sprite.anims.resume();
-        else if (!this.sprite.anims.isPlaying) this.sprite.play(key);
+        // Phaser can retain a paused state after switching clips; verify resume actually started it.
+        if (!this.sprite.anims.isPlaying) this.sprite.play(key);
       } else {
         this.sprite.anims.pause();
       }

@@ -154,61 +154,11 @@ test("Atlas multitrack timeline exposes a fit-to-view control without changing a
   assert.match(atlasMultitrackTimeline, /setZoom\(Math\.max\(0\.5, Math\.min\(3, fitScale\)\)\)/);
 });
 
-test("Atlas timeline supports explicit frame selection and trims clips to the selected range", () => {
-  assert.match(atlasMultitrackTimeline, /تحديد إطار/);
-  assert.match(atlasMultitrackTimeline, /قص الحركة إلى النطاق/);
-  assert.match(atlasMultitrackTimeline, /onTrimRange\?\./);
-  assert.match(atlasEditor, /function trimAnimationRange\(/);
-  assert.match(atlasEditor, /onTrimRange=\{trimAnimationRange\}/);
-});
-
-test("Atlas timeline exposes editable monster event marker properties backed by monsterBehavior", () => {
-  assert.match(atlasMultitrackTimeline, /خصائص علامة المؤثر/);
-  assert.match(atlasMultitrackTimeline, /onEventStepChange\?\./);
-  assert.match(atlasMultitrackTimeline, /listEffects\(\{ appliesTo: "monster" \}\)/);
-  assert.match(atlasMultitrackTimeline, /selectedEventStep\.attackId/);
-  assert.match(atlasMultitrackTimeline, /onEventStepRemove\?\./);
-  assert.match(atlasTimelineCss, /\.fx-atlas-timeline-marker\.is-selected\{/);
-  assert.match(atlasTimelineCss, /\.fx-atlas-event-properties input,\.fx-atlas-event-properties select\{/);
-  assert.match(atlasEditor, /function updateMonsterEventStep\(/);
-  assert.match(atlasEditor, /function removeMonsterEventStep\(/);
-  assert.match(atlasEditor, /onEventStepChange=\{updateMonsterEventStep\}/);
-  assert.match(atlasEditor, /onEventStepRemove=\{removeMonsterEventStep\}/);
-});
-
 test("Atlas event marker pointer drag commits the latest pointer position", () => {
   assert.match(atlasMultitrackTimeline, /const eventDragRef = useRef\(null\)/);
   assert.match(atlasMultitrackTimeline, /eventDragRef\.current = nextDrag/);
   assert.match(atlasMultitrackTimeline, /const current = eventDragRef\.current;[\s\S]*?onEventStepTimeChange\?\.\(lane\.name, stepIndex, current\.atMs\)/);
   assert.match(atlasMultitrackTimeline, /eventDragRef\.current = null;[\s\S]*?setEventDrag\(null\)/);
-});
-
-test("Atlas monster event marker edits have an independent bounded undo and redo history", () => {
-  assert.match(atlasEditor, /const \[monsterBehaviorHistory, setMonsterBehaviorHistory\]/);
-  assert.match(atlasEditor, /function commitMonsterBehavior\(/);
-  assert.match(atlasEditor, /past: \[\.\.\.history\.past\.slice\(-49\), monsterBehavior\]/);
-  assert.match(atlasEditor, /function undoMonsterBehaviorEdit\(/);
-  assert.match(atlasEditor, /function redoMonsterBehaviorEdit\(/);
-  assert.match(atlasEditor, /onUndoEvent=\{undoMonsterBehaviorEdit\}/);
-  assert.match(atlasEditor, /onRedoEvent=\{redoMonsterBehaviorEdit\}/);
-  assert.match(atlasMultitrackTimeline, /تراجع الحدث/);
-  assert.match(atlasMultitrackTimeline, /إعادة الحدث/);
-  assert.match(atlasMultitrackTimeline, /eventHistory\.past\?\.length/);
-  assert.match(atlasMultitrackTimeline, /eventHistory\.future\?\.length/);
-});
-
-test("Atlas editor preserves independent animation data and removes the global timeline model", () => {
-  assert.match(atlasEditor, /createStudioAtlasAnimation\(animations, key/);
-  assert.match(atlasEditor, /renameStudioAtlasAnimation\(animations/);
-  assert.match(atlasEditor, /deleteStudioAtlasAnimation\(animations/);
-  assert.match(atlasEditor, /insertStudioAtlasAnimationFrame\(/);
-  assert.match(atlasEditor, /removeStudioAtlasAnimationFrame\(/);
-  assert.match(atlasEditor, /reorderStudioAtlasAnimationFrame\(/);
-  assert.match(atlasEditor, /onCopy=\{copyAnimationFrame\}/);
-  assert.match(atlasEditor, /onMove=\{moveAnimationFrame\}/);
-  assert.match(atlasEditor, /onUndo=\{undoAnimationEdit\}/);
-  assert.match(atlasEditor, /onRedo=\{redoAnimationEdit\}/);
-  assert.doesNotMatch(atlasEditor, /fx-atlas-clip-lanes|beginClipLaneScrub|beginBoundaryDrag|timeline|ranges/);
 });
 
 test("Import Atlas preview restores rotated TexturePacker frames and mirrors the rendered character", () => {
@@ -293,48 +243,23 @@ test("Atlas main preview is driven by Phaser Runtime while Canvas remains limite
   assert.match(atlasCss, /\.fx-atlas-phaser-host canvas/);
 });
 
-test("Atlas editor renders a searchable all-frame library with drag/drop, transfer controls, and undo/redo", () => {
-  assert.match(atlasEditor, /className="fx-atlas-animation-cards"/);
-  assert.match(atlasEditor, /className="fx-atlas-animation-card-frames"/);
-  assert.match(atlasEditor, /onReorder=\{reorderAnimationFrame\}/);
-  assert.match(atlasEditor, /onRemove=\{removeAnimationFrame\}/);
-  assert.match(atlasEditor, /onSettings=\{updateAnimationSettings\}/);
-  assert.match(atlasEditor, /onDuration=\{updateAnimationFrameDuration\}/);
-  assert.match(atlasEditor, /className="fx-atlas-frame-duration"/);
-  assert.match(atlasEditor, /className="fx-atlas-frame-library"/);
-  assert.match(atlasEditor, /className="fx-atlas-library-grid"/);
-  assert.match(atlasEditor, /type="search"/);
-  assert.match(atlasEditor, /Math\.round\(libraryZoom \* 100\)/);
-  assert.match(atlasEditor, /draggable/);
-  assert.match(atlasEditor, /onCopy=\{copyAnimationFrame\}/);
-  assert.match(atlasEditor, /onMove=\{moveAnimationFrame\}/);
-  assert.match(atlasEditor, /onUndo=\{undoAnimationEdit\}/);
-  assert.match(atlasEditor, /onRedo=\{redoAnimationEdit\}/);
-  assert.match(atlasEditor, /recordStudioAtlasAnimationHistory/);
-  assert.match(atlasEditor, /undoStudioAtlasAnimationHistory/);
-  assert.match(atlasEditor, /redoStudioAtlasAnimationHistory/);
-  assert.doesNotMatch(atlasEditor, /fx-atlas-unused-frames|fx-atlas-all-frames-heading|framesZoom/);
-  assert.match(atlasCss, /\.fx-atlas-frame-library\{/);
-  assert.match(atlasCss, /\.fx-atlas-library-grid\{/);
-  assert.match(atlasCss, /\.fx-atlas-drop-hint\{/);
-  assert.match(atlasCss, /\.fx-atlas-history-controls\{/);
-  assert.match(atlasCss, /@media\(max-width:760px\)/);
+test("Import Atlas keeps the unified frame strip while hiding the removed legacy editors", () => {
+  assert.doesNotMatch(atlasEditor, /<AtlasMultitrackTimeline/);
+  assert.doesNotMatch(atlasEditor, /<AnimationCardsEditor/);
+  assert.match(atlasEditor, /<AtlasFrameStripEditor/);
+  assert.match(atlasEditor, /onSetFrameRange=\{applyAnimationFrameRange\}/);
 });
 
-test("Atlas import preview exposes explicit animation suggestions and separates readiness warnings from blocking errors", () => {
-  assert.match(atlasEditor, /getStudioAtlasAnimationSuggestions\(frames, animations\)/);
-  assert.match(atlasEditor, /inspectStudioAtlasAnimationReadiness\(frames, animations, \{ sourceWarnings \}\)/);
-  assert.match(atlasEditor, /اقتراحات تلقائية قابلة للمراجعة/);
-  assert.match(atlasEditor, /إنشاء بطاقة من الاقتراح/);
-  assert.match(atlasEditor, /أخطاء تمنع الحفظ/);
-  assert.match(atlasEditor, /تحذيرات مراجعة غير مانعة/);
-  assert.match(atlasImportPanel, /sourceWarnings=\{validation\.parsed\.warnings \|\| \[\]\}/);
-  assert.match(atlasFolderImport, /sourceWarnings=\{candidate\.validation\.parsed\.warnings \|\| \[\]\}/);
-  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
-  assert.match(atlasImportPanel, /animationDraftEdited: editedAnimations !== null/);
-  assert.match(atlasEditor, /onApplySuggestion=\{\(suggestion\) => addAnimation\(suggestion\.name, suggestion\.frames\)\}/);
-  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
-  assert.match(atlasAnimationEditor, /لم يُستخدم ترتيب الإطارات داخل صورة Atlas كدليل/);
-  assert.match(atlasCss, /\.fx-atlas-animation-suggestions/);
-  assert.match(atlasCss, /\.fx-atlas-readiness/);
+test("Atlas frame strip sits immediately below the preview and playback supports repeat and reliable restart", () => {
+  const stage = atlasEditor.indexOf('className={"fx-atlas-stage"');
+  const strip = atlasEditor.indexOf("<AtlasFrameStripEditor");
+  const controls = atlasEditor.indexOf('className="fx-atlas-controls-column"');
+  assert.ok(stage >= 0 && strip > stage && controls > strip);
+  assert.match(atlasEditor, /className="fx-atlas-repeat-control"/);
+  assert.match(atlasEditor, /checked=\{repeatPlayback\}/);
+  assert.match(atlasEditor, /playbackCompletedRef\.current/);
+  assert.match(atlasPreviewScene, /repeat, speed = 1/);
+  assert.match(atlasPreviewScene, /const shouldRepeat = repeat == null \? clip\.loop === true : Boolean\(repeat\)/);
+  assert.match(atlasPreviewScene, /setRepeat\(shouldRepeat \? -1 : 0\)/);
+  assert.match(atlasPreviewScene, /if \(this\.sprite\.anims\.isPaused\) this\.sprite\.anims\.resume\(\);[\s\S]*?if \(!this\.sprite\.anims\.isPlaying\) this\.sprite\.play\(key\)/);
 });
