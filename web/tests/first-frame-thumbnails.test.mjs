@@ -11,6 +11,8 @@ const stageSelect = read("../app/stage/1/select/page.js");
 const detail = read("../app/studio/assets/[id]/page.js");
 const studio = read("../app/studio/page.js");
 const roster = read("../app/studio/StageRosterManager.jsx");
+const fxWorkspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
+const typeSpecificAuthoring = read("../app/fx-studio/TypeSpecificAuthoring.jsx");
 const battle = read("../game/scenes/BattleScene.js");
 const plantCatalog = JSON.parse(read("../public/assets/studio-plant-catalog.json"));
 const monsterCatalog = JSON.parse(read("../public/assets/studio-monster-catalog.json"));
@@ -29,6 +31,15 @@ test("Studio thumbnails crop frame zero from one canonical source image", () => 
   assert.deepEqual(resolveSpriteThumbnailGrid(9, 3, 3), { rows: 3, columns: 3 });
   assert.deepEqual(resolveSpriteThumbnailGrid(1, 1, 1), { rows: 1, columns: 1 });
   assert.deepEqual(resolveSpriteThumbnailGrid(81, 9, 9), { rows: 9, columns: 9 });
+});
+
+test("first-frame thumbnails infer sprite grids when legacy metadata omits frameCount", () => {
+  assert.match(fxWorkspace, /Number\(asset\.frameCount\) \|\| rows \* columns/);
+  assert.match(fxWorkspace, /backgroundPosition: "left top"/);
+  assert.match(fxWorkspace, /backgroundRepeat: "no-repeat"/);
+  assert.match(game, /frameCount=\{plant\.frameCount\}/);
+  assert.doesNotMatch(game, /frameCount=\{plant\.frameCount \|\| 1\}/);
+  assert.match(typeSpecificAuthoring, /Number\(asset\.frameCount\) \|\| rows \* columns/);
 });
 
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {
