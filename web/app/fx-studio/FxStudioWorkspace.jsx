@@ -294,7 +294,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
             {selected.cutoutRigProfile && <span className="fx-single-image-badge">Cutout Rig · حركات مراجعة منفصلة</span>}
             {selected.singleImageProfile?.mode==="single-image" && <span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span>}
           </div>
-          <section id="fx-step-2" className="fx-motion-step"><div className="fx-editor-instructions"><b>الخطوة 02 · الحركة والمعاينة</b><p>ابدأ باختيار الإطارات وترتيب دورة المشي، ثم اضبط السرعة والاتجاه والغبار والدخان ونقاط الهجوم. اختبر الوقوف والمشي والهجوم والإصابة والموت قبل الانتقال للخطوة التالية.</p></div>
+          <section id="fx-step-2" className="fx-motion-step"><div className="fx-editor-instructions"><b>الخطوة 02 · الحركة والمعاينة</b><p>اضبط إعدادات الحركة والاتجاه والغبار والدخان داخل محرر FX، ثم اختبر المعاينة واحفظ التعديلات.</p></div>
           {selected.atlasFormat && Array.isArray(selected.atlasFrames) && selected.atlasFrames.length > 0 && <AtlasAnimationPreview
             key={selected.id + "-atlas-" + (selected.revision || 1)}
             asset={selected}
@@ -303,7 +303,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
           </section>
           <section id="fx-step-3" className="fx-publish-panel">
-            <div><small>الخطوة 05</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والمؤثرات المتبقية من زر «حفظ الآن» في شريط محرر الحركة، ثم جهّز الشخصية للاختبار واطلب اعتمادها عند اكتمالها.</p></div>
+            <div><small>الخطوة 03</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والمؤثرات المتبقية من زر «حفظ الآن» في شريط محرر الحركة، ثم جهّز الشخصية للاختبار واطلب اعتمادها عند اكتمالها.</p></div>
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
               {selected.status === "testing" && !selected.releaseRequest?.scope && <button type="button" disabled={busy} onClick={() => assetAction("request-publish")}>طلب اعتماد الشخصية محلياً</button>}
