@@ -24,6 +24,10 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(standalonePage.includes("FxStudioWorkspace"));
   assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
   assert.ok(frame.includes('src="/fx-kit/fx_studio.html"'));
+  assert.ok(frame.includes('data.type === "FVM_FX_STUDIO_RESIZE"'), "the host must resize the iframe to the editor full document height");
+  assert.ok(editor.includes('type: "FVM_FX_STUDIO_RESIZE"'), "the embedded editor must report its full content height");
+  assert.ok(editor.includes("new ResizeObserver(scheduleReport)"), "the host height must track dynamic editor content");
+  assert.ok(editor.includes("#panel{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:visible}"), "the editor controls must not create a nested vertical scrollbar");
   assert.ok(frame.includes("const totalFrames = usesAtlasFrames"));
   assert.ok(frame.includes("import { getStudioAtlasPreviewFrame } from \"../../../game/studio/atlasPreview.mjs\""));
   assert.ok(frame.includes("const preferredAtlasFrame = usesAtlasFrames ? getStudioAtlasPreviewFrame(asset) : null"));
