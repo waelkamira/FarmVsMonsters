@@ -5,6 +5,11 @@ import { resolvePlantSpriteMetadata, resolveSpriteThumbnailGrid, resolveThumbnai
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const thumbnail = read("../app/components/SpriteThumbnail.jsx");
+const atlasThumbnail = read("../app/components/StudioAssetThumbnail.jsx");
+const fxWorkspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
+const studioPage = read("../app/studio/page.js");
+const gamePage = read("../app/game/page.js");
+const stageSelectPage = read("../app/stage/1/select/page.js");
 const assetRoute = read("../app/api/studio/assets/route.js");
 const game = read("../app/game/page.js");
 const stageSelect = read("../app/stage/1/select/page.js");
@@ -29,6 +34,20 @@ test("Studio thumbnails crop frame zero from one canonical source image", () => 
   assert.deepEqual(resolveSpriteThumbnailGrid(9, 3, 3), { rows: 3, columns: 3 });
   assert.deepEqual(resolveSpriteThumbnailGrid(1, 1, 1), { rows: 1, columns: 1 });
   assert.deepEqual(resolveSpriteThumbnailGrid(81, 9, 9), { rows: 9, columns: 9 });
+});
+
+
+test("Atlas thumbnails use the first packed frame across Studio asset surfaces", () => {
+  assert.match(atlasThumbnail, /const firstFrame = frames\[0\]/);
+  assert.match(atlasThumbnail, /drawStudioAtlasThumbnailFrame/);
+  assert.match(studioPage, /<StudioAssetThumbnail asset=\{a\}/);
+  assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.match(detail, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.match(gamePage, /<StudioAssetThumbnail asset=\{plant\}/);
+  assert.match(gamePage, /atlasFrames: asset\.atlasFrames/);
+  assert.match(stageSelectPage, /<StudioAssetThumbnail asset=\{plant\}/);
+  assert.match(stageSelectPage, /atlasFrames: plant\.atlasFrames/);
 });
 
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {

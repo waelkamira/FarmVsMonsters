@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
+import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
@@ -37,7 +38,7 @@ function AssetImage({asset,kind,large=false}) {
  }
  const showImage=Boolean(src&&!failed);
  return <div className={"stage-roster-image"+(large?" is-large":"")}>
-  {showImage?(spriteSheet?<><img className="stage-roster-image-probe" src={src} alt="" aria-hidden="true" onError={handleImageError}/><div role="img" aria-label={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-first-frame" style={{backgroundImage:"url("+JSON.stringify(src)+")",backgroundSize:(columns*100)+"% "+(rows*100)+"%",backgroundPosition:"left top"}}/></>:<img src={src} alt={asset?.name||asset?.id||"صورة الأصل"} loading="lazy" onError={handleImageError}/>):<span aria-hidden="true">{kind==="monster"?"👾":"🌱"}</span>}
+  {showImage?(asset?.atlasFormat&&Array.isArray(asset.atlasFrames)&&asset.atlasFrames.length>0?<StudioAssetThumbnail asset={asset} src={src} fallbackSrc={fallbackSrc} alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-atlas-first-frame"/>:spriteSheet?<><img className="stage-roster-image-probe" src={src} alt="" aria-hidden="true" onError={handleImageError}/><div role="img" aria-label={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-first-frame" style={{backgroundImage:"url("+JSON.stringify(src)+")",backgroundSize:(columns*100)+"% "+(rows*100)+"%",backgroundPosition:"left top"}}/></>:<img src={src} alt={asset?.name||asset?.id||"صورة الأصل"} loading="lazy" onError={handleImageError}/>):<span aria-hidden="true">{kind==="monster"?"👾":"🌱"}</span>}
  </div>;
 }
 export default function StageRosterManager({kind}){

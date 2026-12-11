@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StudioAssetThumbnail from "../../../components/StudioAssetThumbnail.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../../LocaleProvider";
@@ -77,6 +78,8 @@ export default function StageOneSeedSelectionPage() {
           : plant.combat?.mode === "contact" ? "مدافع بضرر تلامسي" : "مهاجم قريب",
         cost: plant.combat?.energyCost ?? 60,
         image: plant.path,
+        atlasFormat: plant.atlasFormat,
+        atlasFrames: plant.atlasFrames,
         spriteSheet: Boolean(plant.spriteSheet),
         rows: Number(plant.rows)||1,
         columns: Number(plant.columns)||1,
@@ -207,7 +210,7 @@ export default function StageOneSeedSelectionPage() {
                     ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
-                  {(plant.spriteSheet && Number(plant.frameCount)>1) ? <span aria-hidden="true" className="seed-select-first-frame" style={{backgroundImage:"url("+JSON.stringify(plant.image)+")",backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%",backgroundPosition:"left top"}}/> : <img src={plant.image} alt="" />}
+                  {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0 ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-select-atlas-first-frame" decorative /> : (plant.spriteSheet && Number(plant.frameCount)>1) ? <span aria-hidden="true" className="seed-select-first-frame" style={{backgroundImage:"url("+JSON.stringify(plant.image)+")",backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%",backgroundPosition:"left top"}}/> : <img src={plant.image} alt="" />}
                 </span>
                 <strong>{ar ? plant.ar : plant.name}</strong>
                 <small>{ar ? plant.roleAr : plant.role}</small>
