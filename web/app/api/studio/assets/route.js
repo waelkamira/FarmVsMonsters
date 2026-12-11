@@ -55,6 +55,10 @@ const ASSET_AUDIT_PATH="web/public/assets/asset-audit.json";
 const previewCache=new Map();
 let localRegistryMutationTail=Promise.resolve();
 function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
+function withStudioRegistryWriteLock(operation){
+ if(getStudioStorageDriver()==="local")return withLocalRegistryLock(operation);
+ return Promise.resolve().then(operation).catch(error=>NextResponse.json({error:error.message||"تعذر حفظ تعديلات Studio في GitHub.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));
+}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
 function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
 function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
@@ -1086,13 +1090,13 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
- if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
+ if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(operation==="set-authoring-profile")return withLocalRegistryLock(()=>setAssetAuthoringProfile(id,body.profileType,body.profile,body.expectedRevision));
- if(operation==="set-atlas-data")return withLocalRegistryLock(()=>setAtlasStudioData(id,body));
+ if(operation==="set-atlas-data")return withStudioRegistryWriteLock(()=>setAtlasStudioData(id,body));
  if(operation==="approve-cutout-animation"){
   if(!canWriteStudioStorage())return NextResponse.json({error:"اعتماد حركات Cutout متاح من بيئة التطوير المحلية فقط."},{status:403});
   const animationId=String(body.animationId||"");
