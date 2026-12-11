@@ -6,10 +6,14 @@ function resourceIdFor(entry) {
   return (entry.type === "audio" ? "audio:" : "texture:") + entry.key;
 }
 
-function resourceSignature(entry) {
+function resolveAssetUrl(entry, basePath) {
+  return entry.url?.startsWith("/") ? entry.url : basePath + String(entry.url || "");
+}
+
+function resourceSignature(entry, basePath) {
   return JSON.stringify({
     type: entry.type || "image",
-    url: entry.url,
+    url: resolveAssetUrl(entry, basePath),
     frameConfig: entry.type === "spritesheet" ? entry.frameConfig : null
   });
 }
@@ -237,7 +241,7 @@ export class PhaserAssetManager {
       // first group's texture/audio under the wrong URL or loader type.
       for (const entry of entries) {
         const shared = this.sharedResources.get(resourceIdFor(entry));
-        if (shared && shared.signature !== resourceSignature(entry)) {
+        if (shared && shared.signature !== resourceSignature(entry, this.basePath)) {
           throw new Error(
             `Conflicting asset definition for key "${entry.key}" in group "${groupName}": ` +
             "the key is already registered with a different type, URL, or frame configuration"
@@ -297,7 +301,7 @@ export class PhaserAssetManager {
           resource = {
             key: entry.key,
             type: entry.type || "image",
-            signature: resourceSignature(entry),
+            signature: resourceSignature(entry, this.basePath),
             references: 0,
             owned: loadedByManager.some((item) => item.key === entry.key && (item.type || "image") === (entry.type || "image"))
           };
@@ -313,7 +317,7 @@ export class PhaserAssetManager {
   }
 
   queueEntry(loader, entry) {
-    const url = entry.url?.startsWith("/") ? entry.url : this.basePath + String(entry.url || "");
+    const url = resolveAssetUrl(entry, this.basePath);
     switch (entry.type) {
       case "audio":
         loader.audio(entry.key, url);
