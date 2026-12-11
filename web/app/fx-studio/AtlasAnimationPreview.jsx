@@ -168,7 +168,7 @@ function readAtlasDragPayload(event) {
 function AnimationCard({
   name, clip, frames, image, animationNames, selected, selectedSequencePosition,
   onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder,
-  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove, onSetFrameRange, frameZoom
+  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove, frameZoom
 }) {
   const [renameValue, setRenameValue] = useState(name);
   const [transferTarget, setTransferTarget] = useState("");
@@ -358,7 +358,7 @@ function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, o
 function AnimationCardsEditor({
   animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
   history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
-  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration, onSetFrameRange,
+  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
   onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame,
   suggestions = [], onApplySuggestion
 }) {
@@ -423,7 +423,6 @@ function AnimationCardsEditor({
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
           onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
-          onSetFrameRange={onSetFrameRange}
           onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove} frameZoom={animationZoom} />)}
         {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
@@ -1397,7 +1396,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       }}
       onRemove={removeAnimationFrame} onReorder={reorderAnimationFrame}
       onSettings={updateAnimationSettings} onDuration={updateAnimationFrameDuration}
-      onSetFrameRange={applyAnimationFrameRange}
       onDropLibraryFrame={addLibraryFrameAt}
       onCopy={copyAnimationFrame} onMove={moveAnimationFrame}
       onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
