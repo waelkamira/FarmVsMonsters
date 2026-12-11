@@ -237,7 +237,7 @@ function AnimationCard({
         onClick={() => onSetFrameRange(name, Number(rangeStart), Number(rangeEnd))}>تطبيق نطاق الإطارات</button>
       <small>النطاق شامل للبداية والنهاية، ويُرتّب حسب أرقام الأطلس. يمكن لأكثر من حركة استخدام الإطار نفسه.</small>
     </div>
-    <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+    <div className="fx-atlas-animation-card-frames" style={{ "--atlas-animation-zoom": frameZoom }} aria-label={"إطارات الحركة " + name}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       {sequence.map((reference, index) => {
         const frame = findAtlasFrame(reference, frames);
