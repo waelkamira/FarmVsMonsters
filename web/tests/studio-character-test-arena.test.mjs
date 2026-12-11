@@ -7,10 +7,10 @@ const read = (path) => readFile(fileURLToPath(new URL(path, import.meta.url)), "
 
 test("Studio test arena is shared by plant and monster authoring and remains session-bound", async () => {
   const component = await read("../app/fx-studio/CharacterTestArena.jsx");
-  const authoring = await read("../app/fx-studio/TypeSpecificAuthoring.jsx");
   const page = await read("../app/game/page.js");
   const battle = await read("../game/scenes/BattleScene.js");
-  assert.match(authoring, /<CharacterTestArena asset=\{asset\} \/>/);
+  const workspace = await read("../app/fx-studio/FxStudioWorkspace.jsx");
+  assert.match(workspace, /<CharacterTestArena asset=\{selected\} \/>/);
   assert.match(component, /studioTestType:asset\.type/);
   assert.match(component, /studioTestId:asset\.id/);
   assert.match(component, /type:"farm-studio-test-command"/);
