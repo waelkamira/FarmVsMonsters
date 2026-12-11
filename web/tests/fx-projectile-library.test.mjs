@@ -37,9 +37,8 @@ test("FX Studio preview loads the linked projectile into its Phaser atlas and mu
   assert.match(editor, /next\.projectile\.source = \"sheet\"/);
 });
 
-test("FX Studio binds projectile and effect library controls to the selected character", () => {
-  assert.match(workspace, /FxProjectileLibrary/);
-  assert.match(workspace, /EffectPicker/);
+test("FX Studio hides the reusable projectile and character effect libraries while runtime loadouts remain supported", () => {
+  assert.doesNotMatch(workspace, /FxProjectileLibrary|EffectPicker/);
   assert.match(component, /operation:"set-projectile-loadout"/);
   assert.match(route, /set-projectile-loadout/);
   assert.match(component, /onPointerMove/);
