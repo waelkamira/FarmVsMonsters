@@ -375,6 +375,8 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
       assert.equal(submitted.appended[0].key, "atlasAudio");
       assert.equal(submitted.appended[0].value, audioFile);
     }
+    await uploadAtlasFiles({ type: "monster", id: "m004", name: "M004", image: { name: "m004.webp" }, metadata: { name: "m004.json" } }, false, null, true);
+    assert.equal(submitted.values.get("restoreDeletedAtlas"), "true");
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;
