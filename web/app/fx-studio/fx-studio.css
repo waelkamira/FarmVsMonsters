@@ -5,7 +5,7 @@
 .fx-standalone-head p{max-width:760px;margin:0;color:#bdc5b2;font-size:13px;line-height:1.8}
 .fx-standalone-head nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .fx-standalone-head nav a,.fx-standalone-head nav button{padding:9px 12px;border:1px solid rgba(220,190,125,.25);border-radius:9px;background:rgba(255,255,255,.05);color:#e9dfc5;text-decoration:none;font:inherit;font-size:12px;cursor:pointer}
-.fx-workflow-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
+.fx-workflow-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
 .fx-workflow-strip>div{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid rgba(220,190,125,.17);border-radius:11px;background:rgba(255,255,255,.035)}
 .fx-workflow-strip b{display:grid;place-items:center;width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:#405b37;color:#f5e7c6;font-size:12px}
 .fx-workflow-strip span{font-size:12px;font-weight:800;color:#d9dfc9}
