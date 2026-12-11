@@ -1,7 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { drawStudioAtlasPreviewFrame } from "../../game/studio/atlasPreviewRenderer.mjs";
+
+
+function getLogicalBounds(frames) {
+  return (Array.isArray(frames) ? frames : []).reduce((bounds, frame) => {
+    const packed = frame?.frame && typeof frame.frame === "object" ? frame.frame : frame || {};
+    const packedWidth = Number(packed.w ?? packed.width ?? frame?.width);
+    const packedHeight = Number(packed.h ?? packed.height ?? frame?.height);
+    const width = Number(frame?.logicalWidth ?? frame?.sourceSize?.w ?? frame?.sourceSize?.width ??
+      (frame?.rotated === true ? packedHeight : packedWidth));
+    const height = Number(frame?.logicalHeight ?? frame?.sourceSize?.h ?? frame?.sourceSize?.height ??
+      (frame?.rotated === true ? packedWidth : packedHeight));
+    return {
+      width: Number.isFinite(width) && width > 0 ? Math.max(bounds.width, width) : bounds.width,
+      height: Number.isFinite(height) && height > 0 ? Math.max(bounds.height, height) : bounds.height
+    };
+  }, { width: 1, height: 1 });
+}
 
 function resolveFrame(reference, frames) {
   const raw = reference && typeof reference === "object"
@@ -27,10 +44,11 @@ export default function AtlasPreviewCanvas({
   frameIndex = 0, seekToken = 0, flipX = false, zoom = 1,
   onFrame, onComplete, onError
 }) {
+  const fitBounds = useMemo(() => getLogicalBounds(frames), [frames]);
   const canvasRef = useRef(null);
   const latestRef = useRef(null);
   latestRef.current = {
-    image, frames, animations, animationName, playing, repeat, speed,
+    image, frames, animations, animationName, playing, repeat, speed, fitBounds,
     frameIndex, seekToken, flipX, zoom, onFrame, onComplete, onError
   };
 
@@ -63,7 +81,7 @@ export default function AtlasPreviewCanvas({
       try {
         if (frame) {
           drawStudioAtlasPreviewFrame(context, current.image, frame, {
-            width, height, zoom: current.zoom, flipX: current.flipX
+            width, height, zoom: current.zoom, flipX: current.flipX, fitBounds: current.fitBounds
           });
         } else {
           context.fillStyle = "#263b2b";
