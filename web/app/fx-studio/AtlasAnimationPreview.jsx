@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
-import AtlasMultitrackTimeline from "./AtlasMultitrackTimeline.jsx";
 
 import {
   getStudioAtlasAnimationWarnings,
@@ -1362,52 +1361,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onSetFrameRange={applyAnimationFrameRange}
     />
 
-{false && (
-    <AtlasMultitrackTimeline
-      animations={animations} audioByAnimation={audioByAnimation} atlasFrames={frames} image={image} audioFiles={audioFiles} assetType={asset.type}
-      selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
-      hitFrame={combat?.hitFrame} history={animationHistory}
-      onAudioFilesChange={onAudioFilesChange}
-      onHitFrameChange={(frame) => setCombat((current) => current ? { ...current, hitFrame: frame } : current)}
-      monsterBehavior={monsterBehavior} eventHistory={monsterBehaviorHistory}
-      onUndoEvent={undoMonsterBehaviorEdit} onRedoEvent={redoMonsterBehaviorEdit}
-      onEventStepTimeChange={(eventId, stepIndex, atMs) => updateMonsterEventStep(eventId, stepIndex, { atMs })}
-      onEventStepChange={updateMonsterEventStep}
-      onEventStepRemove={removeMonsterEventStep}
-      onSelectAnimation={(name) => selectAnimation(name, 0)}
-      onSelectFrame={(name, index) => selectAnimation(name, index)}
-      onReorderFrame={reorderAnimationFrame} onRemoveFrame={removeAnimationFrame}
-      onSplitAnimation={splitAnimationAt}
-      onDuplicateRange={duplicateAnimationRange} onRemoveRange={removeAnimationRange} onTrimRange={trimAnimationRange}
-      onDuplicateFrame={copyAnimationFrame} onDurationChange={updateAnimationFrameDuration}
-      onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
-    />
 
-    )}
 
-{false && (
-    <AnimationCardsEditor
-      animations={animations} frames={frames} image={image} frameUsage={frameUsage}
-      selectedAnimation={animationName} selectedSequencePosition={currentSequencePosition}
-      history={animationHistory} onUndo={undoAnimationEdit} onRedo={redoAnimationEdit}
-      onCreate={addAnimation}
-      onSelectAnimation={(name) => selectAnimation(name, 0)}
-      onSelectFrame={(name, index) => selectAnimation(name, index)}
-      onRename={renameAnimation} onDelete={deleteAnimation}
-      onInsert={(name) => {
-        selectAnimation(name, 0);
-        setMessage("اختر إطاراً من مكتبة Atlas أدناه أو اسحبه إلى بطاقة الحركة.");
-      }}
-      onRemove={removeAnimationFrame} onReorder={reorderAnimationFrame}
-      onSettings={updateAnimationSettings} onDuration={updateAnimationFrameDuration}
-      onDropLibraryFrame={addLibraryFrameAt}
-      onCopy={copyAnimationFrame} onMove={moveAnimationFrame}
-      onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
-      suggestions={animationSuggestions}
-      onApplySuggestion={(suggestion) => addAnimation(suggestion.name, suggestion.frames)}
-    />
 
-    )}
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
       <div><strong>فحص جاهزية الحركات</strong>
