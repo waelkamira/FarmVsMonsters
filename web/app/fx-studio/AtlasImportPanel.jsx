@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
@@ -70,8 +70,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     return () => { active = false; };
   }, [image, metadata, animations]);
 
-  async function performAtlasImport(atlasEditResolution = null) {
-    const replaceExisting = existingIds.has(id.trim());
+  async function performAtlasImport(atlasEditResolution = null, confirmExisting = false) {
+    const replaceExisting = confirmExisting || existingIds.has(id.trim());
     if (!validation.valid || !image || !metadata || audioErrors.length) return;
     if (replaceExisting && !atlasEditResolution &&
         !window.confirm("سيُحفظ إصدار جديد من Atlas. تظل إعدادات FX والقتال وتاريخ Studio محفوظة في سجل الإصدارات. هل تريد المتابعة؟")) return;
@@ -102,7 +102,14 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }
       await onImported(result.asset?.id || id.trim());
     } catch (error) {
-      if (isAtlasReimportConflict(error)) {
+      if (isAtlasExistingAssetConfirmationRequired(error) && !replaceExisting) {
+        if (window.confirm("المعرّف " + error.asset.id + " موجود بالفعل في سجل Studio. هل تريد إنشاء إصدار Atlas جديد مع الحفاظ على تعديلات Studio؟")) {
+          await performAtlasImport(atlasEditResolution, true);
+        } else {
+          setPendingConflict(null);
+          setMessage("أُلغي الاستيراد؛ لم يتم تغيير الشخصية الموجودة.");
+        }
+      } else if (isAtlasReimportConflict(error)) {
         setPendingConflict(error);
         setMessage("");
       } else {
