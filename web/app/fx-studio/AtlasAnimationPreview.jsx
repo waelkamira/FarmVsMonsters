@@ -168,21 +168,11 @@ function readAtlasDragPayload(event) {
 function AnimationCard({
   name, clip, frames, image, animationNames, selected, selectedSequencePosition,
   onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder,
-  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove, onSetFrameRange, frameZoom
+  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove, frameZoom
 }) {
   const [renameValue, setRenameValue] = useState(name);
   const [transferTarget, setTransferTarget] = useState("");
   const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
-  const sequenceAtlasIndexes = sequence.map((reference) => {
-    const frame = findAtlasFrame(reference, frames);
-    return frame ? atlasFrameIndex(frame, frames) : null;
-  }).filter((index) => Number.isInteger(index) && index >= 0);
-  const currentStart = sequenceAtlasIndexes.length ? Math.min(...sequenceAtlasIndexes) : 0;
-  const currentEnd = sequenceAtlasIndexes.length ? Math.max(...sequenceAtlasIndexes) : currentStart;
-  const rangeSignature = name + ":" + sequenceAtlasIndexes.join(",");
-  const [rangeDraft, setRangeDraft] = useState(null);
-  const rangeStart = rangeDraft?.signature === rangeSignature ? rangeDraft.start : String(currentStart);
-  const rangeEnd = rangeDraft?.signature === rangeSignature ? rangeDraft.end : String(currentEnd);
 
   function handleDrop(event, index) {
     event.preventDefault();
@@ -221,21 +211,6 @@ function AnimationCard({
             <option key={candidate} value={candidate}>{candidate}</option>)}
         </select>
       </label>
-    </div>
-    <div className="fx-atlas-frame-range-controls" aria-label={"نطاق إطارات الحركة " + name}>
-      <label>إطار البداية (رقم Atlas)
-        <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames)))}
-          step="1" value={rangeStart} onChange={(event) => setRangeDraft({ signature: rangeSignature, start: event.target.value, end: rangeEnd })} />
-      </label>
-      <label>إطار النهاية (رقم Atlas)
-        <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames)))}
-          step="1" value={rangeEnd} onChange={(event) => setRangeDraft({ signature: rangeSignature, start: rangeStart, end: event.target.value })} />
-      </label>
-      <button type="button" disabled={!/^\d+$/.test(rangeStart) || !/^\d+$/.test(rangeEnd) ||
-        Number(rangeStart) > Number(rangeEnd) || !frames.some((frame, index) => atlasFrameIndex(frame, frames) === Number(rangeStart)) ||
-        !frames.some((frame, index) => atlasFrameIndex(frame, frames) === Number(rangeEnd))}
-        onClick={() => onSetFrameRange(name, Number(rangeStart), Number(rangeEnd))}>تطبيق نطاق الإطارات</button>
-      <small>النطاق شامل للبداية والنهاية، ويُرتّب حسب أرقام الأطلس. يمكن لأكثر من حركة استخدام الإطار نفسه.</small>
     </div>
     <div className="fx-atlas-animation-card-frames" style={{ "--atlas-animation-zoom": frameZoom }} aria-label={"إطارات الحركة " + name}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
@@ -277,10 +252,113 @@ function AnimationCard({
   </article>;
 }
 
+
+function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, onSelectAnimation, onSelectFrame, onSetFrameRange }) {
+  const [zoom, setZoom] = useState(0.7);
+  const [drafts, setDrafts] = useState({});
+  const maxPosition = Math.max(0, frames.length - 1);
+  const toAtlasIndex = (position) => frames[position] ? atlasFrameIndex(frames[position], frames) : 0;
+  const getRange = (name) => {
+    const sequence = Array.isArray(animations[name]?.frames) ? animations[name].frames : [];
+    const positions = sequence.map((reference) => frames.findIndex((frame) => findAtlasFrame(reference, frames) === frame))
+      .filter((position) => position >= 0);
+    const start = positions.length ? Math.min(...positions) : 0;
+    const end = positions.length ? Math.max(...positions) : start;
+    const draft = drafts[name];
+    return draft || { start: toAtlasIndex(start), end: toAtlasIndex(end), startPosition: start, endPosition: end };
+  };
+  const selectedRange = getRange(selectedAnimation);
+  const updatePosition = (name, edge, position) => {
+    const current = getRange(name);
+    const nextPosition = Math.max(0, Math.min(maxPosition, Number(position) || 0));
+    const otherPosition = edge === "start" ? current.endPosition : current.startPosition;
+    const bounded = edge === "start" ? Math.min(nextPosition, otherPosition) : Math.max(nextPosition, otherPosition);
+    const startPosition = edge === "start" ? bounded : current.startPosition;
+    const endPosition = edge === "end" ? bounded : current.endPosition;
+    setDrafts((value) => ({ ...value, [name]: {
+      startPosition, endPosition, start: toAtlasIndex(startPosition), end: toAtlasIndex(endPosition)
+    }}));
+  };
+  const updateNumber = (name, edge, value) => {
+    const target = Number(value);
+    const position = frames.findIndex((frame, index) => atlasFrameIndex(frame, frames) === target);
+    if (value === "" || !Number.isInteger(target) || position < 0) {
+      setDrafts((current) => ({ ...current, [name]: { ...getRange(name), [edge]: value } }));
+      return;
+    }
+    updatePosition(name, edge, position);
+  };
+  const names = Object.keys(animations);
+  return <section className="fx-atlas-unified-strip" aria-label="شريط إطارات Atlas الكامل">
+    <header className="fx-atlas-unified-strip-heading">
+      <div><h4>إطارات Atlas بالكامل</h4><small>شريط واحد لجميع إطارات الصورة الأصلية؛ اختر الحركة ثم اسحب مقابض المسطرة لتحديد نطاقها.</small></div>
+      <label>زووم الإطارات · {Math.round(zoom * 100)}%
+        <input type="range" min="35" max="250" step="5" value={Math.round(zoom * 100)}
+          onChange={(event) => setZoom(Number(event.target.value) / 100)} />
+      </label>
+    </header>
+    <div className="fx-atlas-unified-frame-strip" style={{ "--atlas-unified-zoom": zoom }}>
+      {frames.map((frame, position) => {
+        const sequencePosition = (animations[selectedAnimation]?.frames || [])
+          .findIndex((reference) => findAtlasFrame(reference, frames) === frame);
+        return <div className="fx-atlas-unified-frame" key={String(frame.name ?? frame.index ?? position)}>
+          <FrameCanvas image={image} frame={frame} zoom={zoom} selected={sequencePosition >= 0}
+            onSelect={() => { if (sequencePosition >= 0) onSelectFrame(selectedAnimation, sequencePosition); }} />
+          <small>{atlasFrameIndex(frame, frames)}</small>
+        </div>;
+      })}
+      {!frames.length && <p>لا توجد إطارات لعرضها.</p>}
+    </div>
+    <div className="fx-atlas-ruler-panel">
+      <div className="fx-atlas-ruler-label"><strong>المسطرة القابلة للسحب</strong><span>{selectedAnimation || "—"} · {selectedRange.start} – {selectedRange.end}</span></div>
+      <div className="fx-atlas-ruler-track">
+        <div className="fx-atlas-ruler-selected" style={{
+          left: (selectedRange.startPosition / Math.max(1, maxPosition)) * 100 + "%",
+          width: ((selectedRange.endPosition - selectedRange.startPosition) / Math.max(1, maxPosition)) * 100 + "%"
+        }} />
+        <input aria-label="موضع بداية النطاق على المسطرة" type="range" min="0" max={maxPosition}
+          value={selectedRange.startPosition} onChange={(event) => updatePosition(selectedAnimation, "start", event.target.value)} />
+        <input aria-label="موضع نهاية النطاق على المسطرة" type="range" min="0" max={maxPosition}
+          value={selectedRange.endPosition} onChange={(event) => updatePosition(selectedAnimation, "end", event.target.value)} />
+      </div>
+      <div className="fx-atlas-ruler-ticks"><span>0</span><span>{toAtlasIndex(Math.floor(maxPosition / 2))}</span><span>{toAtlasIndex(maxPosition)}</span></div>
+    </div>
+    <div className="fx-atlas-unified-range-list">
+      <div className="fx-atlas-unified-range-title"><strong>بداية ونهاية كل حركة</strong><small>الأرقام هي أرقام الإطارات الفعلية في Atlas (شاملة البداية والنهاية).</small></div>
+      {names.map((name) => {
+        const range = getRange(name);
+        const valid = Number.isInteger(Number(range.start)) && Number.isInteger(Number(range.end)) &&
+          frames.some((frame) => atlasFrameIndex(frame, frames) === Number(range.start)) &&
+          frames.some((frame) => atlasFrameIndex(frame, frames) === Number(range.end)) &&
+          Number(range.start) <= Number(range.end);
+        return <div className={"fx-atlas-unified-range-row" + (name === selectedAnimation ? " is-selected" : "")} key={name}>
+          <button type="button" className="fx-atlas-unified-range-name" onClick={() => onSelectAnimation(name)}>{name}</button>
+          <label>البداية
+            <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
+              step="1" value={range.start} onFocus={() => onSelectAnimation(name)}
+              onChange={(event) => updateNumber(name, "start", event.target.value)} />
+          </label>
+          <label>النهاية
+            <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
+              step="1" value={range.end} onFocus={() => onSelectAnimation(name)}
+              onChange={(event) => updateNumber(name, "end", event.target.value)} />
+          </label>
+          <button type="button" disabled={!valid} onClick={() => {
+            onSetFrameRange(name, Number(range.start), Number(range.end));
+            setDrafts((current) => { const next = { ...current }; delete next[name]; return next; });
+            onSelectAnimation(name);
+          }}>تطبيق النطاق</button>
+        </div>;
+      })}
+      {!names.length && <p>أنشئ حركة أولاً لتحديد نطاقها.</p>}
+    </div>
+  </section>;
+}
+
 function AnimationCardsEditor({
   animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
   history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
-  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration, onSetFrameRange,
+  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
   onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame,
   suggestions = [], onApplySuggestion
 }) {
@@ -345,7 +423,6 @@ function AnimationCardsEditor({
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
           onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
-          onSetFrameRange={onSetFrameRange}
           onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove} frameZoom={animationZoom} />)}
         {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
@@ -1277,6 +1354,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       </div>
     </div>
 
+    <AtlasFrameStripEditor
+      animations={animations} frames={frames} image={image}
+      selectedAnimation={animationName}
+      onSelectAnimation={(name) => selectAnimation(name, 0)}
+      onSelectFrame={(name, index) => selectAnimation(name, index)}
+      onSetFrameRange={applyAnimationFrameRange}
+    />
+
     <AtlasMultitrackTimeline
       animations={animations} audioByAnimation={audioByAnimation} atlasFrames={frames} image={image} audioFiles={audioFiles} assetType={asset.type}
       selectedAnimation={animationName} selectedPosition={currentSequencePosition ?? 0}
@@ -1311,7 +1396,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       }}
       onRemove={removeAnimationFrame} onReorder={reorderAnimationFrame}
       onSettings={updateAnimationSettings} onDuration={updateAnimationFrameDuration}
-      onSetFrameRange={applyAnimationFrameRange}
       onDropLibraryFrame={addLibraryFrameAt}
       onCopy={copyAnimationFrame} onMove={moveAnimationFrame}
       onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
