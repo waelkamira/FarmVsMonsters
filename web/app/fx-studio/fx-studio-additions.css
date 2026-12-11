@@ -320,3 +320,66 @@
 .fx-atlas-animation-card-frame .fx-atlas-frame canvas{max-width:none;max-height:none}
 .fx-atlas-animation-card-frames{--atlas-animation-zoom:1}
 @media(max-width:600px){.fx-atlas-animation-zoom{grid-template-columns:1fr;min-width:100%}}
+
+
+/* Import Atlas: enforce readable contrast across inherited Studio themes. */
+.fx-atlas-import,
+.fx-atlas-preview,
+.fx-atlas-folder-import,
+.fx-atlas-folder-list,
+.fx-atlas-animation-cards,
+.fx-atlas-frame-library,
+.fx-atlas-combat-editor,
+.fx-atlas-readiness,
+.fx-atlas-audio-cue-editor {
+  color: #e8f1e8;
+}
+.fx-atlas-import,
+.fx-atlas-preview {
+  background-color: #111d18;
+}
+.fx-atlas-preview {
+  border-color: #385344;
+}
+.fx-atlas-preview :is(h1,h2,h3,h4,h5,strong,b,label,small,p,span,legend,summary) {
+  color: inherit;
+}
+.fx-atlas-preview :is(input:not([type="range"]):not([type="checkbox"]),select,textarea),
+.fx-atlas-import :is(input:not([type="range"]):not([type="checkbox"]),select,textarea) {
+  color: #f0f7f0 !important;
+  background-color: #202f27 !important;
+  border: 1px solid #587362 !important;
+  color-scheme: dark;
+}
+.fx-atlas-preview :is(input,select,textarea)::placeholder,
+.fx-atlas-import :is(input,select,textarea)::placeholder {
+  color: #b8c9bc !important;
+  opacity: 1;
+}
+.fx-atlas-preview select option,
+.fx-atlas-import select option {
+  color: #f0f7f0;
+  background: #202f27;
+}
+.fx-atlas-preview button,
+.fx-atlas-import button {
+  color: #f3f8f2;
+}
+.fx-atlas-preview button:not(.fx-atlas-animation-card-title),
+.fx-atlas-import button {
+  border-color: #587362;
+}
+.fx-atlas-animation-card,
+.fx-atlas-library-item,
+.fx-atlas-audio-cue-row,
+.fx-atlas-animation-suggestions,
+.fx-atlas-readiness,
+.fx-atlas-frame-range-controls {
+  color: #e8f1e8;
+}
+.fx-atlas-animation-card-title {
+  color: #e8f1e8 !important;
+}
+.fx-atlas-phaser-status {
+  color: #e8f4e8 !important;
+}
