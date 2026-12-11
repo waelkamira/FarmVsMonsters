@@ -25,6 +25,14 @@ const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx
 const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
 
+test("folder import validates progressively and limits rendered candidate cards", () => {
+  assert.match(atlasFolderImport, /setScanProgress\(\{ completed, total: inspected\.length \}\)/);
+  assert.match(atlasFolderImport, /const visibleCandidates = candidates\.slice\(0, visibleCount\)/);
+  assert.match(atlasFolderImport, /visibleCandidates\.map\(\(candidate\)/);
+  assert.match(atlasFolderImport, /setVisibleCount\(\(count\) => Math\.min\(count \+ 12, candidates\.length\)\)/);
+  assert.match(atlasFolderImport, /disabled=\{disabled\} onChange=\{scanFolder\}/);
+});
+
 test("Atlas preview selects the first idle frame and falls back to the first Atlas frame", () => {
   const frames = [{ name: "0", index: 0 }, { name: "8", index: 1 }, { name: "12", index: 2 }];
   assert.equal(getStudioAtlasPreviewFrame({
