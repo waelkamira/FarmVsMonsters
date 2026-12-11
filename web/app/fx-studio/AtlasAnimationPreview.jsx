@@ -168,7 +168,7 @@ function readAtlasDragPayload(event) {
 function AnimationCard({
   name, clip, frames, image, animationNames, selected, selectedSequencePosition,
   onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder,
-  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove, onSetFrameRange
+  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove, onSetFrameRange, frameZoom
 }) {
   const [renameValue, setRenameValue] = useState(name);
   const [transferTarget, setTransferTarget] = useState("");
@@ -237,7 +237,7 @@ function AnimationCard({
         onClick={() => onSetFrameRange(name, Number(rangeStart), Number(rangeEnd))}>تطبيق نطاق الإطارات</button>
       <small>النطاق شامل للبداية والنهاية، ويُرتّب حسب أرقام الأطلس. يمكن لأكثر من حركة استخدام الإطار نفسه.</small>
     </div>
-    <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+    <div className="fx-atlas-animation-card-frames" style={{ "--atlas-animation-zoom": frameZoom }} aria-label={"إطارات الحركة " + name}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       {sequence.map((reference, index) => {
         const frame = findAtlasFrame(reference, frames);
@@ -249,7 +249,7 @@ function AnimationCard({
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => handleDrop(event, index)}>
           {frame ? <FrameCanvas image={image} frame={frame} selected={selected && selectedSequencePosition === index}
-            onSelect={() => onSelectFrame(name, index)} />
+            onSelect={() => onSelectFrame(name, index)} zoom={frameZoom} />
             : <span className="fx-help fx-warning">مرجع مفقود: {frameReferenceName(reference) || "—"}</span>}
           <label className="fx-atlas-frame-duration">مدة الإطار · ms
             <input type="number" min="16" max="2000" step="1"
@@ -288,6 +288,7 @@ function AnimationCardsEditor({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [libraryZoom, setLibraryZoom] = useState(1);
+  const [animationZoom, setAnimationZoom] = useState(1);
   const animationNames = Object.keys(animations);
   const filteredFrames = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -313,6 +314,10 @@ function AnimationCardsEditor({
           <button type="button" disabled={!history.past.length} onClick={onUndo}>تراجع</button>
           <button type="button" disabled={!history.future.length} onClick={onRedo}>إعادة</button>
           <span>{animationNames.length} حركة</span>
+          <label className="fx-atlas-animation-zoom">زووم إطارات الحركات · {Math.round(animationZoom * 100)}%
+            <input type="range" min="50" max="300" step="10" value={Math.round(animationZoom * 100)}
+              onChange={(event) => setAnimationZoom(Number(event.target.value) / 100)} />
+          </label>
         </div>
       </div>
       <div className="fx-atlas-animation-create">
@@ -341,7 +346,7 @@ function AnimationCardsEditor({
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
           onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
           onSetFrameRange={onSetFrameRange}
-          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove} />)}
+          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove} frameZoom={animationZoom} />)}
         {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
     </section>

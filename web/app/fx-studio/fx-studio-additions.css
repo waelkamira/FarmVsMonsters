@@ -310,3 +310,13 @@
 .fx-atlas-library-item .fx-atlas-frame{width:100%;max-width:100%;min-width:0;min-height:calc(130px * var(--atlas-library-zoom,1));}
 .fx-atlas-library-item .fx-atlas-frame canvas{width:auto;height:auto;max-width:100%;max-height:none;}
 @media(max-width:760px){.fx-atlas-library-grid{grid-template-columns:repeat(auto-fill,minmax(calc(118px * var(--atlas-library-zoom,1)),1fr));}}
+
+
+/* Animation cards: independent zoom for frame previews, without changing game asset scale. */
+.fx-atlas-animation-zoom{display:grid;grid-template-columns:auto minmax(140px,220px);align-items:center;gap:8px;min-width:min(100%,300px);font-size:.82rem}
+.fx-atlas-animation-zoom input[type=range]{width:100%;accent-color:#64d8b4}
+.fx-atlas-animation-card-frame{flex-basis:calc(132px * var(--atlas-animation-zoom,1));}
+.fx-atlas-animation-card-frame .fx-atlas-frame{width:100%;min-height:calc(128px * var(--atlas-animation-zoom,1));}
+.fx-atlas-animation-card-frame .fx-atlas-frame canvas{max-width:none;max-height:none}
+.fx-atlas-animation-card-frames{--atlas-animation-zoom:1}
+@media(max-width:600px){.fx-atlas-animation-zoom{grid-template-columns:1fr;min-width:100%}}
