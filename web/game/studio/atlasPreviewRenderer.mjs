@@ -31,14 +31,16 @@ export function drawStudioAtlasPreviewFrame(context, image, frame, viewport, opt
   const width = Math.max(1, Number(viewport.width) || 1);
   const height = Math.max(1, Number(viewport.height) || 1);
   const zoom = Math.max(0.5, Math.min(4, Number(options.zoom) || 1));
-  const fit = Math.min((width * 0.72) / geometry.logicalWidth, (height * 0.76) / geometry.logicalHeight);
+  const fitWidth = Number(options.fitBounds?.width) > 0 ? Number(options.fitBounds.width) : geometry.logicalWidth;
+  const fitHeight = Number(options.fitBounds?.height) > 0 ? Number(options.fitBounds.height) : geometry.logicalHeight;
+  const fit = Math.min((width * 0.72) / fitWidth, (height * 0.76) / fitHeight);
   const scale = Math.max(0.01, fit * zoom);
   const drawWidth = geometry.sourceWidth * scale;
   const drawHeight = geometry.sourceHeight * scale;
   const logicalWidth = geometry.logicalWidth * scale;
   const logicalHeight = geometry.logicalHeight * scale;
-  const left = (width - logicalWidth) / 2 + geometry.offsetX * scale;
-  const top = height * 0.82 - logicalHeight + geometry.offsetY * scale;
+  const left = (width - fitWidth * scale) / 2 + geometry.offsetX * scale;
+  const top = height * 0.82 - fitHeight * scale + geometry.offsetY * scale;
 
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
