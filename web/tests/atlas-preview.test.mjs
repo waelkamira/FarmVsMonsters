@@ -370,10 +370,10 @@ test("Canvas Atlas preview keeps a stable character scale across frames with dif
     { x: 0, y: 0, width: 40, height: 60, logicalWidth: 100, logicalHeight: 120 },
     { width: 760, height: 280 }, { fitBounds: bounds });
   drawStudioAtlasCanvasFrame(makeContext(secondCalls), image,
-    { x: 50, y: 0, width: 30, height: 45, logicalWidth: 80, logicalHeight: 90 },
+    { x: 50, y: 0, width: 30, height: 30, logicalWidth: 80, logicalHeight: 90 },
     { width: 760, height: 280 }, { fitBounds: bounds });
-  const firstScale = firstCalls[0][8] / 40;
-  const secondScale = secondCalls[0][8] / 30;
+  const firstScale = firstCalls[0][7] / 40;
+  const secondScale = secondCalls[0][7] / 30;
   assert.ok(Math.abs(firstScale - secondScale) < 0.0001);
   assert.match(atlasCanvasPreview, /getLogicalBounds\(frames\)/);
   assert.match(atlasCanvasPreview, /fitBounds: current\.fitBounds/);
