@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   drawStudioAtlasPreviewFrame,
+  drawStudioAtlasThumbnailFrame,
   getStudioAtlasAnimationWarnings,
   getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewAnimation,
@@ -119,6 +120,29 @@ test("Canvas thumbnails align cropped frames in a shared logical box", () => {
   };
   assert.equal(drawStudioAtlasPreviewFrame(context, image, frame, { width: 40, height: 40 }), true);
   assert.deepEqual(calls[1], ["drawImage", image, 8, 12, 10, 14, 12, 23, 10, 14]);
+});
+
+
+test("Atlas library thumbnail renderer draws the first packed frame and restores rotated frames", () => {
+  const calls = [];
+  const context = {
+    canvas: {},
+    clearRect(...args) { calls.push(["clearRect", ...args]); },
+    save() { calls.push(["save"]); },
+    restore() { calls.push(["restore"]); },
+    translate(...args) { calls.push(["translate", ...args]); },
+    rotate(...args) { calls.push(["rotate", ...args]); },
+    drawImage(...args) { calls.push(["drawImage", ...args]); }
+  };
+  const image = { naturalWidth: 128, naturalHeight: 128 };
+  const firstFrame = {
+    name: "idle_000", x: 10, y: 12, width: 20, height: 30, rotated: true,
+    logicalWidth: 30, logicalHeight: 20, offsetX: 4, offsetY: 2
+  };
+  assert.equal(drawStudioAtlasThumbnailFrame(context, image, firstFrame, { width: 96, height: 96 }), true);
+  assert.ok(calls.some(([name, angle]) => name === "rotate" && angle === -Math.PI / 2));
+  assert.ok(calls.some(([name]) => name === "drawImage"));
+  assert.equal(drawStudioAtlasThumbnailFrame(context, image, { ...firstFrame, x: 120 }, { width: 96, height: 96 }), false);
 });
 
 test("Atlas editor selects and seeks within the selected clip-local frame sequence", () => {
