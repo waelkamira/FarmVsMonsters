@@ -115,7 +115,7 @@ test("the Studio exposes the picker and the library without touching gameplay st
   const navigation = fs.readFileSync("app/studio/StudioNavigation.jsx", "utf8");
   assert.match(detail, /InteractionWorkbench/);
   assert.match(fs.readFileSync("app/studio/InteractionWorkbench.jsx", "utf8"), /EffectPicker/);
-  assert.match(navigation, /href="\/studio\/effects"/);
+  assert.match(navigation, /href: "\/studio\/effects"/);
   // الواجهة تحفظ عبر عملية مخصصة فقط، ولا تلمس combat أو monsterProfile.
   const picker = fs.readFileSync("app/studio/EffectPicker.jsx", "utf8");
   assert.match(picker, /operation: "set-effects"/);
