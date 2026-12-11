@@ -127,6 +127,8 @@ export default function GamePage() {
             return asset ? {
               id: entry.id,
               image: asset.path || "",
+              atlasFormat: asset.atlasFormat,
+              atlasFrames: asset.atlasFrames,
               rows: asset.rows || 1,
               columns: asset.columns || 1,
               frameCount: asset.frameCount || (Number(asset.rows || 1) * Number(asset.columns || 1)),
