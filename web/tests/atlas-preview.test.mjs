@@ -229,15 +229,15 @@ test("Phaser Atlas preview fits the largest logical frame without changing sourc
 });
 
 test("Import Atlas preview stays compact and lets Phaser control its own aspect ratio", () => {
-  assert.match(atlasEditor, /parent: phaserHostRef\\.current/);
-  assert.match(atlasEditor, /width: previewModule\\.STUDIO_ATLAS_PREVIEW_SIZE\\.width/);
-  assert.match(atlasEditor, /height: previewModule\\.STUDIO_ATLAS_PREVIEW_SIZE\\.height/);
-  assert.match(atlasEditor, /scale: \\{ mode: Phaser\\.Scale\\.FIT, autoCenter: Phaser\\.Scale\\.CENTER_BOTH \\}/);
-  assert.match(atlasCss, /\\.fx-atlas-preview--import\\{box-sizing:border-box;width:100%;max-width:760px/);
-  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-stage--import\\{box-sizing:border-box;width:100%;height:190px;min-height:180px;max-height:190px/);
-  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-stage--import \\.fx-atlas-phaser-host canvas\\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important/);
-  assert.doesNotMatch(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-stage--import \\.fx-atlas-phaser-host canvas\\{[^}]*aspect-ratio:16\\/9/);
-  assert.doesNotMatch(atlasEditor, /canvas\\.width = 1200;\\s*canvas\\.height = 675;/);
+  assert.match(atlasEditor, /parent: phaserHostRef\.current/);
+  assert.match(atlasEditor, /width: previewModule\.STUDIO_ATLAS_PREVIEW_SIZE\.width/);
+  assert.match(atlasEditor, /height: previewModule\.STUDIO_ATLAS_PREVIEW_SIZE\.height/);
+  assert.match(atlasEditor, /scale: \{ mode: Phaser\.Scale\.FIT, autoCenter: Phaser\.Scale\.CENTER_BOTH \}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:760px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{box-sizing:border-box;width:100%;height:190px;min-height:180px;max-height:190px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{[^}]*aspect-ratio:16\/9/);
+  assert.doesNotMatch(atlasEditor, /canvas\.width = 1200;\s*canvas\.height = 675;/);
 });
 
 test("Import Atlas preview stays inside a bounded page and compact Phaser stage", () => {
