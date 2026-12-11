@@ -187,6 +187,7 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.sprite.anims.timeScale, 2);
   assert.equal(harness.sprite.flipX, true);
   assert.equal(scene.cameras.main.zoom, 1.5);
+  assert.deepEqual(scene.cameras.main.center, { x: 480, y: 313.2 });
   assert.equal(harness.sprite.anims.isPaused, true);
 
   scene.setPreview({ animationName: "walk", playing: true, speed: 0.5, frameIndex: 1, flipX: false, zoom: 1, animations, seekToken: 1 });
