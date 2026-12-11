@@ -113,7 +113,7 @@ export async function withLocalStudioStateLock(operation, options = {}) {
   const lockPath = options.lockPath || path.join(process.cwd(), "game/data/.studio-state.lock");
   const message = options.conflictMessage || "بيانات Studio المحلية قيد التعديل من عملية أخرى. أعد المحاولة بعد انتهاء العملية الحالية.";
   await mkdir(path.dirname(lockPath), { recursive: true });
-  const lockHandle = await acquireExclusiveLock(lockPath, staleLockDuration(options), message);
+  const lockHandle = await acquireExclusiveLock(lockPath, staleLockDuration(options), message, options);
   try {
     await writeLockMetadata(lockHandle);
     return await operation();
