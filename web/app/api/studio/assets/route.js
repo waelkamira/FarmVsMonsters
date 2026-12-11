@@ -224,6 +224,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const audioId="atlas-"+ownerHash+"-"+state+"-"+variationIndex+"-"+contentHash;
    const audioTombstone=findAssetDeletionTombstone(registry,audioId);
    if(audioTombstone?.releaseRequest)return NextResponse.json({error:"ملف الصوت مرتبط بحذف إنتاجي معتمد ولا يمكن استعادته عبر استيراد Atlas.",code:"ATLAS_ASSET_PRODUCTION_DELETION_LOCKED",asset:{id:audioId,type:"audio"}},{status:409});
+   if(audioTombstone?.type&&audioTombstone.type!=="audio")return NextResponse.json({error:"معرّف الصوت المولّد محجوز في سجل حذف سابق لنوع أصل آخر.",code:"ATLAS_AUDIO_ASSET_ID_CONFLICT",asset:{id:audioId,type:audioTombstone.type}},{status:409});
    if(audioTombstone&&!restoreDeletedAtlas)return NextResponse.json({error:"أحد ملفات الصوت له سجل حذف محلي سابق. أكّد استعادة حزمة Atlas لإعادة ربطه.",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id:audioId,type:"audio"}},{status:409});
    const audioExtension=ext(mime),relative=createImmutableAssetPath("audio",audioId,audioExtension,bytes);
    const audioPath="/assets/"+relative;
