@@ -243,7 +243,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       if (playing) {
         if (this.sprite.anims.isPaused) this.sprite.anims.resume();
-        else if (!this.sprite.anims.isPlaying) this.sprite.play(key);
+        // Phaser can retain a paused state after switching clips; verify resume actually started it.
+        if (!this.sprite.anims.isPlaying) this.sprite.play(key);
       } else {
         this.sprite.anims.pause();
       }
