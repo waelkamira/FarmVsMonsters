@@ -45,9 +45,9 @@ function ImageInspector({ asset }) {
   const sheetCanvasRef = useRef(null);
   const [dimensions, setDimensions] = useState(null);
   const [frame, setFrame] = useState(0);
-  const count = asset.spriteSheet === false ? 1 : Math.max(1, Number(asset.frameCount) || 1);
   const rows = asset.spriteSheet === false ? 1 : Math.max(1, Number(asset.rows) || 1);
-  const columns = asset.spriteSheet === false ? 1 : Math.max(1, Number(asset.columns) || count);
+  const columns = asset.spriteSheet === false ? 1 : Math.max(1, Number(asset.columns) || 1);
+  const count = asset.spriteSheet === false ? 1 : Math.max(1, Number(asset.frameCount) || rows * columns);
   const isSheet = asset.spriteSheet !== false && (asset.spriteSheet === true || rows * columns > 1 || count > 1);
   const selectedFrame = Math.min(frame, count - 1);
 
