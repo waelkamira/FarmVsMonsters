@@ -100,7 +100,7 @@ const html = `<!doctype html>
                 requestAnimationFrame(() => {
                   result.attackLocalFrame = scene.sprite.frame.name;
                   scene.setPreview({
-                    animationName: "walk", playing: true, speed: 1, frameIndex: 1,
+                    animationName: "walk", playing: true, speed: 1, frameIndex: 0,
                     flipX: false, zoom: 1, animations, seekToken: 2
                   });
                   setTimeout(() => {
