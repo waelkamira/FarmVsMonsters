@@ -10,6 +10,10 @@ function atlasPairStem(filename) {
   return atlasFileStem(filename).replace(/\s*\(\d+\)$/, "");
 }
 
+export function snapshotAtlasFolderFiles(fileList) {
+  return Array.from(fileList || []);
+}
+
 export function normalizeAtlasId(value) {
   return atlasFileStem(value).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
