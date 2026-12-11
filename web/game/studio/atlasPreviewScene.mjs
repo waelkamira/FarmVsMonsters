@@ -211,7 +211,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
     }
 
-    setPreview({ animationName, playing, repeat = false, speed = 1, frameIndex = 0, flipX = false, zoom = 1, animations, seekToken = 0 }) {
+    setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, animations, seekToken = 0 }) {
       if (!this.sprite) return;
       if (animations && animations !== this.animationsData) {
         this.registerAnimations(animations);
@@ -231,8 +231,9 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       this.sprite.setFlipX(Boolean(flipX));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
-      if (this.sprite.anims.currentAnim) this.sprite.anims.currentAnim.repeat = repeat ? -1 : 0;
-      this.sprite.anims.repeatCounter = repeat ? -1 : 0;
+      const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
+      if (this.sprite.anims.currentAnim) this.sprite.anims.currentAnim.repeat = shouldRepeat ? -1 : 0;
+      this.sprite.anims.repeatCounter = shouldRepeat ? -1 : 0;
       this.cameras.main.centerOn(WIDTH / 2, HEIGHT * 0.58);
       this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
       if (seekToken !== this.lastSeekToken) {
