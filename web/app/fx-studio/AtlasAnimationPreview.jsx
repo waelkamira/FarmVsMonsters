@@ -483,9 +483,30 @@ function describeWarning(warning) {
   return warning.code;
 }
 
+const DEFAULT_ATLAS_COMBAT = Object.freeze({
+  facing: "right",
+  walkSpeed: 40,
+  range: 190,
+  damage: 25,
+  cooldownMs: 2400,
+  hurtImmunityMs: 500
+});
+
+function defaultAtlasHitFrame(animations) {
+  const attackLength = Array.isArray(animations?.attack?.frames)
+    ? animations.attack.frames.length
+    : 0;
+  // Place the default impact around 60% into the attack, bounded to its sequence.
+  return attackLength > 0 ? Math.min(attackLength - 1, Math.floor(attackLength * 0.6)) : 0;
+}
+
 function initialCombat(asset) {
-  if (asset.atlasCombat) return { ...asset.atlasCombat };
-  return null;
+  if (!asset.atlasCombat) return null;
+  return {
+    ...DEFAULT_ATLAS_COMBAT,
+    hitFrame: defaultAtlasHitFrame(asset.atlasAnimations),
+    ...asset.atlasCombat
+  };
 }
 
 export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange, onAudioFilesChange }) {
@@ -1189,13 +1210,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function createCombat() {
     setCombat({
-      facing: "right",
-      walkSpeed: "",
-      range: "",
-      damage: "",
-      hitFrame: currentAttackPosition ?? "",
-      cooldownMs: 2400,
-      hurtImmunityMs: 500
+      ...DEFAULT_ATLAS_COMBAT,
+      hitFrame: defaultAtlasHitFrame(animations)
     });
     setMessage("");
   }
