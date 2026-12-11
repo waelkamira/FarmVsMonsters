@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { useEffect, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
@@ -25,7 +25,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
-      ? <Image src={candidate.imagePreviewUrl} alt="" width={84} height={84} unoptimized />
+      ? <StudioAssetThumbnail asset={{ name: candidate.name, id: candidate.id, atlasFrames: candidate.validation?.parsed?.frames }} src={candidate.imagePreviewUrl} alt={candidate.name || candidate.id} className="fx-atlas-folder-thumb" />
       : <div className="fx-atlas-folder-placeholder">?</div>}
     <div className="fx-atlas-folder-details">
       <strong>{candidate.name || candidate.id}</strong>
