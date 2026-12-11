@@ -1217,6 +1217,21 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   async function saveEdits() {
+    // Import previews are drafts that do not exist in the Studio registry yet.
+    // Persist edits into the reviewed candidate instead of PATCHing a nonexistent asset.
+    if (previewMode === "import") {
+      if (!editorValidation.valid) {
+        setMessage("لا يمكن اعتماد التعديلات: أصلح الحركات الفارغة أو مراجع الإطارات المفقودة أولاً.");
+        return;
+      }
+      if (invalidHitFrame) {
+        setMessage("لا يمكن اعتماد التعديلات: موضع hitFrame يجب أن يكون ضمن تسلسل attack الجديد (0-based).");
+        return;
+      }
+      onAnimationsChange?.(JSON.parse(JSON.stringify(animations)));
+      setMessage("تم تطبيق تعديلات الحركات على مسودة الاستيراد؛ ستُحفظ مع الشخصية عند الضغط على استيراد الشخصيات التي تمت مراجعتها.");
+      return;
+    }
     if (!editorValidation.valid) {
       setMessage("لا يمكن الحفظ: أصلح الحركات الفارغة أو مراجع الإطارات المفقودة أولاً.");
       return;
