@@ -28,7 +28,8 @@ export default function StudioAssetThumbnail({ asset, src, alt = "", className =
   if (firstFrame) {
     return <canvas ref={canvasRef} className={"studio-atlas-first-frame " + className}
       role={decorative ? undefined : "img"} aria-label={decorative ? undefined : alt || asset?.name || asset?.id}
-      aria-hidden={decorative ? true : undefined} />;
+      aria-hidden={decorative ? true : undefined}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />;
   }
   return <SpriteThumbnail src={src} rows={asset?.spriteSheet ? asset.rows : 1}
     columns={asset?.spriteSheet ? asset.columns : 1}
