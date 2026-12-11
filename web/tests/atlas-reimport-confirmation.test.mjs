@@ -22,6 +22,11 @@ test("folder import handles one conflict at a time for the matching candidate", 
   assert.match(folder, /void importValidCandidates\(index \+ 1\)/);
 });
 
+test("resuming a folder import rechecks the candidate review flag before every upload", () => {
+  assert.ok(folder.includes("if (candidate.reviewed !== true) {"));
+  assert.ok(folder.includes("أعد اختبارها وراجعها قبل الاستيراد"));
+});
+
 test("the decision dialog explains conflicts, revision creation, and offers both explicit choices", () => {
   assert.match(dialog, /if \(!conflict\) return null/);
   assert.match(dialog, /سيُنشأ إصدار جديد قبل تطبيق بيانات الاستيراد/);

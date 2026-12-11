@@ -181,6 +181,12 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       for (let index = startIndex; index < candidates.length; index += 1) {
         const candidate = candidates[index];
         if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok) continue;
+        if (candidate.reviewed !== true) {
+          setCandidates((current) => current.map((item) => item.key === candidate.key
+            ? { ...item, pendingConflict: null, result: { ok: false, message: "تم تعديل هذه الشخصية بعد المراجعة. أعد اختبارها وراجعها قبل الاستيراد." } }
+            : item));
+          continue;
+        }
         const resolution = index === startIndex ? firstResolution : null;
         const replaceExisting = candidate.existing === true;
         if (replaceExisting && !resolution && !window.confirm(
