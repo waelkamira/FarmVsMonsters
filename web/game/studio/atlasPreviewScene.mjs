@@ -224,6 +224,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
       const key = this.keyPrefix + "-" + animationName;
       if (this.animationName !== animationName || this.sprite.anims.currentAnim?.key !== key) {
+        // Clear a paused state before changing clips; Phaser may carry it across stop()/play().
+        if (this.sprite.anims.isPaused) this.sprite.anims.resume();
         this.sprite.anims.stop();
         this.sprite.play(key);
         this.animationName = animationName;
