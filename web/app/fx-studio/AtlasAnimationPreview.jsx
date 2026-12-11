@@ -367,7 +367,7 @@ function AnimationCardsEditor({
           </select>
         </label>
       </div>
-      <div className="fx-atlas-library-grid">
+      <div className="fx-atlas-library-grid" style={{ "--atlas-library-zoom": libraryZoom }}>
         {filteredFrames.map((frame) => {
           const originalIndex = frames.indexOf(frame);
           const key = String(frame.name ?? frame.index ?? originalIndex);
@@ -1215,7 +1215,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
-            <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
+            <input type="range" min="50" max="400" step="1" value={Math.max(50, Math.min(400, Math.round(previewZoom * 100)))}
               onChange={(event) => setPreviewScale(Number(event.target.value) / 100)} />
           </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>
