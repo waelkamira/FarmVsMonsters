@@ -47,10 +47,12 @@ export default function AtlasPreviewCanvas({
   const fitBounds = useMemo(() => getLogicalBounds(frames), [frames]);
   const canvasRef = useRef(null);
   const latestRef = useRef(null);
-  latestRef.current = {
-    image, frames, animations, animationName, playing, repeat, speed, fitBounds,
-    frameIndex, seekToken, flipX, zoom, onFrame, onComplete, onError
-  };
+  useEffect(() => {
+    latestRef.current = {
+      image, frames, animations, animationName, playing, repeat, speed, fitBounds,
+      frameIndex, seekToken, flipX, zoom, onFrame, onComplete, onError
+    };
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
