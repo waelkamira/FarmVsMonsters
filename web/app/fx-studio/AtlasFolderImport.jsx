@@ -182,7 +182,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         const candidate = candidates[index];
         if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok) continue;
         const resolution = index === startIndex ? firstResolution : null;
-        const replaceExisting = existingIds.has(candidate.id);
+        const replaceExisting = candidate.existing === true;
         if (replaceExisting && !resolution && !window.confirm(
           "المعرّف " + candidate.id + " موجود. سيُحفظ إصدار Atlas جديد مع الإبقاء على إعدادات Studio وتاريخ الإصدارات. هل تريد المتابعة؟"
         )) {
