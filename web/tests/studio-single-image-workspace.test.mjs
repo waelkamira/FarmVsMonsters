@@ -125,7 +125,7 @@ test("projectile timeline editor selects a real enabled projectile attack and bl
 test("single-image monster library and preview render only the first frame of legacy sprite sheets",()=>{
  assert.match(page,/import SpriteThumbnail from "\.\.\/\.\.\/components\/SpriteThumbnail\.jsx"/);
  assert.match(page,/<SpriteThumbnail src=\{asset\.previewUrl\|\|asset\.path\}/);
- assert.match(page,/cropBaseSheet=Boolean\\(spriteSheet&&rawPreviewSrc===src&&\\(Number\\(frameCount\\)>1\\|\\|Number\\(rows\\)\\*Number\\(columns\\)>1\\)\\)/);
+ assert.ok(page.includes("cropBaseSheet=Boolean(spriteSheet&&rawPreviewSrc===src&&(Number(frameCount)>1||Number(rows)*Number(columns)>1))"));
  assert.match(page,/context\.drawImage\(image,0,0,frameWidth,frameHeight,0,0,frameWidth,frameHeight\)/);
  assert.match(page,/spriteSheet=\{!basePreview&&Boolean\(selected\?\.spriteSheet\)\}/);
 });
