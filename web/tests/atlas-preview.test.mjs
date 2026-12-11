@@ -228,26 +228,29 @@ test("Phaser Atlas preview fits the largest logical frame without changing sourc
   assert.match(atlasEditor, /zoom: previewZoom/);
 });
 
-test("Import Atlas Phaser canvas scales responsively inside the actual stage without a fixed bitmap", () => {
+test("Import Atlas preview stays compact and lets Phaser control its own aspect ratio", () => {
   assert.match(atlasEditor, /parent: phaserHostRef\.current/);
   assert.match(atlasEditor, /width: previewModule\.STUDIO_ATLAS_PREVIEW_SIZE\.width/);
   assert.match(atlasEditor, /height: previewModule\.STUDIO_ATLAS_PREVIEW_SIZE\.height/);
   assert.match(atlasEditor, /scale: \{ mode: Phaser\.Scale\.FIT, autoCenter: Phaser\.Scale\.CENTER_BOTH \}/);
-  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:760px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{box-sizing:border-box;width:100%;height:190px;min-height:180px;max-height:190px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{[^}]*aspect-ratio:16\/9/);
   assert.doesNotMatch(atlasEditor, /canvas\.width = 1200;\s*canvas\.height = 675;/);
 });
 
 test("Import Atlas preview stays inside a bounded page and compact Phaser stage", () => {
   assert.match(atlasImportPage, /className="fx-standalone fx-atlas-import-page"/);
-  assert.match(atlasCss, /\.fx-atlas-import-page\{box-sizing:border-box;width:100%;max-width:1280px;margin-inline:auto;overflow-x:clip\}/);
+  assert.match(atlasCss, /\.fx-atlas-import-page\{box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto;overflow-x:clip\}/);
   assert.match(atlasEditor, /fx-atlas-preview--import/);
   assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
   assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
   assert.match(atlasImportPanel, /previewMode="import"/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:1120px;min-width:0;margin:12px auto;padding:12px;overflow:hidden\}/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;aspect-ratio:16\/9!important;object-fit:contain!important;background:#263b2b!important\}/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(200px,28vh,280px\);min-height:200px;max-height:280px\}/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host\{width:100%;height:100%;min-width:0;min-height:0;max-height:100%;overflow:hidden\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:760px;min-width:0;margin:8px auto;padding:8px;overflow:hidden\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;background:#263b2b!important\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{box-sizing:border-box;width:100%;height:190px;min-height:180px;max-height:190px;padding:4px;overflow:hidden\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host\{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;overflow:hidden\}/);
   assert.match(atlasEditor, /height: "100%", minWidth: 0, minHeight: 0/);
   assert.doesNotMatch(atlasEditor, /height: "min\(34vh, 320px\)"/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
