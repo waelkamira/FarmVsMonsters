@@ -346,5 +346,12 @@ test("Canvas Atlas preview restores rotated packed frames and rejects out-of-bou
   const frame = { x: 8, y: 12, width: 20, height: 30, rotated: true, logicalWidth: 30, logicalHeight: 20 };
   assert.equal(drawStudioAtlasPreviewFrame(context, image, frame, { width: 400, height: 240 }), true);
   assert.ok(calls.some(([name, angle]) => name === "rotate" && angle === -Math.PI / 2));
+  const fit = Math.min((400 * 0.72) / 30, (240 * 0.76) / 20);
+  const scale = fit;
+  const expectedLeft = (400 - 30 * scale) / 2;
+  const expectedTop = 240 * 0.82 - 20 * scale;
+  const transform = calls.find(([name]) => name === "translate");
+  assert.ok(Math.abs(transform[1] - (expectedLeft + 30 * scale)) < 0.2);
+  assert.ok(Math.abs(transform[2] - expectedTop) < 0.2);
   assert.throws(() => drawStudioAtlasPreviewFrame(context, image, { ...frame, x: 120 }, { width: 400, height: 240 }), /source image bounds/);
 });
