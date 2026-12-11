@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
+import CharacterTestArena from "./CharacterTestArena.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
@@ -302,6 +303,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           />}
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
           </section>
+          <CharacterTestArena asset={selected} />
           <section id="fx-step-3" className="fx-publish-panel">
             <div><small>الخطوة 03</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والمؤثرات المتبقية من زر «حفظ الآن» في شريط محرر الحركة، ثم جهّز الشخصية للاختبار واطلب اعتمادها عند اكتمالها.</p></div>
             <div className="fx-publish-actions">
