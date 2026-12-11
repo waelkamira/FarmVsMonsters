@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
@@ -44,7 +44,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           <li key={state.name}>{state.name}: {state.sequenceLength} موضعاً</li>
         )}</ul>
       </div>}
-      {existing && <p className="fx-help fx-warning">المعرّف موجود؛ ستلزم موافقة مستقلة لحفظ إصدار جديد.</p>}
+      {existing && <p className="fx-help fx-warning">المعرّف موجود في المكتبة. تم تثبيت نوع الشخصية على النوع المسجل ({candidate.type === "monster" ? "وحش" : "نبات"}) لمنع تعارض 409؛ ستلزم موافقة مستقلة لحفظ إصدار جديد.</p>}
       {candidate.result && <p className={candidate.result.ok ? "fx-help" : "fx-help fx-warning"} role="status">{displayText(candidate.result.message, "اكتملت العملية دون رسالة نصية.")}</p>}
       <AtlasReimportConflictDialog
         conflict={candidate.pendingConflict}
@@ -53,7 +53,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
         onCancel={() => onCancelConflict(candidate.key)}
       />
       {candidate.validation.valid && <label>نوع الشخصية
-        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}>
+        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || existing}>
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
       </label>}
@@ -100,7 +100,6 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const [message, setMessage] = useState("");
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
-  const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok).length;
   const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing;
@@ -132,7 +131,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       for (const candidate of grouped) idCounts.set(candidate.id, (idCounts.get(candidate.id) || 0) + 1);
       const inspected = [];
       for (const candidate of grouped) {
-        candidate.type = defaultType;
+        const existingAsset = (assets || []).find((asset) => asset.id === candidate.id);
+        candidate.type = existingAsset?.type || defaultType;
         if (idCounts.get(candidate.id) > 1) candidate.errors.push("المعرّف الناتج مكرر داخل المجلد.");
         if (candidate.errors.length) candidate.validation = { valid: false, message: candidate.errors.join(" ") };
         else {
@@ -142,7 +142,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         candidate.audioErrors = candidate.validation.valid
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
-        if (existingIds.has(candidate.id)) candidate.existing = true;
+        if (existingAsset) candidate.existing = true;
         inspected.push(candidate);
       }
       setCandidates(inspected);

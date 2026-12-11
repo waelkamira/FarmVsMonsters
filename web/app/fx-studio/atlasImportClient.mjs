@@ -422,6 +422,7 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
     throw Object.assign(new Error(result.error || "تعذر استيراد Atlas."), {
       code: result.code,
       details: result.details,
+      asset: result.asset,
       conflicts: result.conflicts,
       choices: result.choices,
       status: response.status

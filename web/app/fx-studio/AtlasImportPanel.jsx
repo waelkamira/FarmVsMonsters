@@ -32,6 +32,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [pendingConflict, setPendingConflict] = useState(null);
+  const existingAsset = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()) || null, [assets, id]);
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
@@ -71,6 +72,11 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }, [image, metadata, animations]);
 
   async function performAtlasImport(atlasEditResolution = null, confirmExisting = false) {
+    if (existingAsset && existingAsset.type !== type) {
+      setType(existingAsset.type);
+      setMessage("هذا المعرّف مسجل كـ " + (existingAsset.type === "monster" ? "وحش" : "نبات") + ". تم تصحيح النوع؛ اضغط الاستيراد مرة أخرى للمتابعة.");
+      return;
+    }
     const replaceExisting = confirmExisting || existingIds.has(id.trim());
     if (!validation.valid || !image || !metadata || audioErrors.length) return;
     if (replaceExisting && !confirmExisting && !atlasEditResolution &&
@@ -130,7 +136,12 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     const next = event.target.files?.[0] || null;
     setImage(next);
     setImagePreviewUrl(next ? URL.createObjectURL(next) : "");
-    if (next && !id) setId(normalizeAtlasId(next.name));
+    if (next && !id) {
+      const nextId = normalizeAtlasId(next.name);
+      setId(nextId);
+      const match = (assets || []).find((asset) => asset.id === nextId);
+      if (match) setType(match.type);
+    }
     if (next && !name) setName(atlasFileStem(next.name).replace(/[-_]+/g, " "));
     setMessage("");
   }
@@ -168,8 +179,14 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     <p className="fx-help">يدعم TexturePacker وPhaser وJSON الشبكة الصريحة وAtlas المقتطع من extract_atlas_small.py؛ تُقرأ الإحداثيات والإزاحات الفعلية دون افتراض شبكة موحّدة.</p>
     <form className="fx-upload-form" onSubmit={importAtlas}>
       <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+      {existingAsset && <p className="fx-help fx-warning">هذا المعرّف مسجل كـ {existingAsset.type === "monster" ? "وحش" : "نبات"}؛ تم ضبط النوع تلقائياً لمنع تعارض إعادة الاستيراد.</p>}
       <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
-      <label>المعرّف البرمجي<input value={id} onChange={(event) => setId(event.target.value.toLowerCase())} maxLength={64} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
+      <label>المعرّف البرمجي<input value={id} onChange={(event) => {
+        const nextId = event.target.value.toLowerCase();
+        setId(nextId);
+        const match = (assets || []).find((asset) => asset.id === nextId);
+        if (match) setType(match.type);
+      }} maxLength={64} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
       {duplicate && <p className="fx-help fx-warning" role="alert">هذا المعرّف موجود. يلزم تأكيد صريح؛ سيُنشأ إصدار جديد وتُحفظ إعدادات FX والقتال الحالية في سجل الإصدارات.</p>}
       <label className="fx-file-drop" htmlFor="fx-atlas-image"><strong>＋ اختر صورة Atlas</strong><span>{image ? image.name : "PNG أو WebP · حتى 8 MB"}</span><input id="fx-atlas-image" type="file" accept=".png,.webp,image/png,image/webp" onChange={chooseImage} required /></label>
       <label className="fx-file-drop" htmlFor="fx-atlas-json"><strong>＋ اختر JSON المطابق</strong><span>{metadata ? metadata.name : "TexturePacker أو Phaser Atlas أو frameWidth/frameHeight"}</span><input id="fx-atlas-json" type="file" accept=".json,application/json" onChange={(event) => { setMetadata(event.target.files?.[0] || null); setMessage(""); }} required /></label>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, open, readFile, rm } from "node:fs/promises";
+import { mkdtemp, open, readFile, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { readLocalJsonSnapshot, writeLocalJsonAtomically, withLocalStudioStateLock } from "../game/studio/localJsonStore.mjs";
@@ -63,13 +63,25 @@ test("concurrent local JSON writes from one snapshot cannot silently overwrite e
   });
 });
 
-test("shared Studio state lock rejects a second process while a mutation is active", async () => {
+test("shared Studio state lock waits for an active mutation and proceeds after it releases", async () => {
+  await withTempJson(async ({ directory }) => {
+    const lockPath = path.join(directory, ".studio-state.lock");
+    const lock = await open(lockPath, "wx");
+    const waiting = withLocalStudioStateLock(async () => "acquired", { lockPath, lockWaitMs: 500 });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    await lock.close();
+    await unlink(lockPath);
+    assert.equal(await waiting, "acquired");
+  });
+});
+
+test("shared Studio state lock still reports a conflict after its bounded wait expires", async () => {
   await withTempJson(async ({ directory }) => {
     const lockPath = path.join(directory, ".studio-state.lock");
     const lock = await open(lockPath, "wx");
     try {
       await assert.rejects(
-        withLocalStudioStateLock(async () => "should not run", { lockPath }),
+        withLocalStudioStateLock(async () => "should not run", { lockPath, lockWaitMs: 30 }),
         (error) => error.code === "STUDIO_WRITE_CONFLICT"
       );
     } finally {
