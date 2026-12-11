@@ -100,7 +100,6 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const [message, setMessage] = useState("");
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
-  const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok).length;
   const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing;
