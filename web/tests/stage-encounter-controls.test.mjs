@@ -21,6 +21,8 @@ test("stage roster controls default to one and keep hiding separate from asset d
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
  assert.match(manager,/count:quantity/);
+ assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
+ assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
  assert.match(manager,/entry\.enabled===false/);
  assert.match(manager,/التحكم هنا خاص بالمرحلة المحددة/);
  assert.match(manager,/spawnIntervalMs/);
