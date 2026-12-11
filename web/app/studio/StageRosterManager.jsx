@@ -10,8 +10,9 @@ import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRo
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
-const EMPTY={version:1,stages:{"1":{monsters:[],plants:[]}}};
+const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
+const createDefaultStageSettings=()=>({monsters:[],plants:[],background:BUILTIN_BACKGROUNDS[0].path,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 function assetImage(asset){return asset?.previewUrl||asset?.path||"";}
 function AssetImage({asset,kind,large=false}) {
@@ -103,15 +104,15 @@ export default function StageRosterManager({kind}){
  }
  function updateEntries(next){
   markPending();
-  updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
+  updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||createDefaultStageSettings()),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
  }
  function add(){
   if(!selectedId)return;
-  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{}),id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true};
+  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true}),id:selectedId,count:quantity,enabled:true};
   if(!isMonster){
    markPending();
    updateDraft(current=>{
-    const currentStage=current.stages?.[String(stage)]||{monsters:[],plants:[]};
+    const currentStage=current.stages?.[String(stage)]||createDefaultStageSettings();
     const currentPlants=currentStage.plants||[];
     const nextPlants=addStagePlantOnce(currentPlants,newEntry);
     if(nextPlants===currentPlants)return current;
@@ -129,13 +130,20 @@ export default function StageRosterManager({kind}){
   setMessage("تم نسخ المجموعة كمجموعة مستقلة.");
  }
  function patch(index,changes){updateEntries(entries.map((entry,i)=>i===index?{...entry,...changes}:entry));}
- function updateStageSettings(changes){markPending();updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||{monsters:[],plants:[]}),...changes,published:false}}}));}
+ function updateStageSettings(changes){markPending();updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||createDefaultStageSettings()),...changes,published:false}}}));}
  function remove(index){updateEntries(entries.filter((_,i)=>i!==index));}
  async function persistConfig(){
   if(needsRemoteVerification)throw Object.assign(new Error("Reload remote stage settings before retrying this save."),{code:STUDIO_WRITE_UNVERIFIED});
   setSaveState(storage==="github"?"syncing":"pending");
   try{
-   const data=await requestStageEncounterSave(config,sha);
+   // Older UI drafts may contain the plant-only visibility flags accidentally added to monster groups.
+   // Strip only these two known UI artifacts before validation; all other unknown fields remain rejected.
+   const configToSave={...config,stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
+    ...stageConfig,
+    monsters:(stageConfig.monsters||[]).map(({visible,unlocked,...monster})=>monster)
+   }]))};
+   if(configToSave!==config)setConfig(configToSave);
+   const data=await requestStageEncounterSave(configToSave,sha);
    setConfig(data.config);setSha(data.sha||null);setSaveState(data.storage==="github"?"synced":"saved");
    unverifiedDraft.current=null;setNeedsRemoteVerification(false);
    return true;

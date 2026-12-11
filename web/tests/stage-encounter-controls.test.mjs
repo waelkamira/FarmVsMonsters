@@ -21,6 +21,10 @@ test("stage roster controls default to one and keep hiding separate from asset d
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
  assert.match(manager,/count:quantity/);
+ assert.match(manager,/createDefaultStageSettings=\(\)=>\(\{monsters:\[\],plants:\[\],background:BUILTIN_BACKGROUNDS\[0\]\.path,published:false\}\)/);
+ assert.match(manager,/background:"\/assets\/backgrounds\/farm-battlefield-clean\.svg"/);
+ assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
+ assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
  assert.match(manager,/entry\.enabled===false/);
  assert.match(manager,/التحكم هنا خاص بالمرحلة المحددة/);
  assert.match(manager,/spawnIntervalMs/);
@@ -111,7 +115,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
- assert.match(manager,/requestStageEncounterSave\(config,sha\)/);
+ assert.match(manager,/requestStageEncounterSave\(configToSave,sha\)/);
  assert.match(manager,/needsRemoteVerification/);
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
