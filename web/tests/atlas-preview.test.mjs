@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { drawStudioAtlasPreviewFrame } from "../game/studio/atlasPreviewRenderer.mjs";
+import { drawStudioAtlasPreviewFrame as drawStudioAtlasCanvasFrame } from "../game/studio/atlasPreviewRenderer.mjs";
 import {
   drawStudioAtlasPreviewFrame,
   drawStudioAtlasThumbnailFrame,
@@ -327,7 +327,7 @@ test("Canvas Atlas preview draws trimmed frames centered in a viewport without c
   };
   const image = { naturalWidth: 512, naturalHeight: 256 };
   const frame = { x: 10, y: 20, width: 40, height: 60, logicalWidth: 100, logicalHeight: 120, offsetX: 20, offsetY: 15 };
-  assert.equal(drawStudioAtlasPreviewFrame(context, image, frame, { width: 760, height: 280 }), true);
+  assert.equal(drawStudioAtlasCanvasFrame(context, image, frame, { width: 760, height: 280 }), true);
   const draw = calls.find(([name]) => name === "drawImage");
   assert.deepEqual(draw.slice(1, 6), [image, 10, 20, 40, 60]);
   assert.ok(Math.abs(draw[6] - 326.8) < 0.2);
@@ -345,7 +345,7 @@ test("Canvas Atlas preview restores rotated packed frames and rejects out-of-bou
   };
   const image = { naturalWidth: 128, naturalHeight: 128 };
   const frame = { x: 8, y: 12, width: 20, height: 30, rotated: true, logicalWidth: 30, logicalHeight: 20 };
-  assert.equal(drawStudioAtlasPreviewFrame(context, image, frame, { width: 400, height: 240 }), true);
+  assert.equal(drawStudioAtlasCanvasFrame(context, image, frame, { width: 400, height: 240 }), true);
   assert.ok(calls.some(([name, angle]) => name === "rotate" && angle === -Math.PI / 2));
   const fit = Math.min((400 * 0.72) / 30, (240 * 0.76) / 20);
   const scale = fit;
@@ -354,5 +354,5 @@ test("Canvas Atlas preview restores rotated packed frames and rejects out-of-bou
   const transform = calls.find(([name]) => name === "translate");
   assert.ok(Math.abs(transform[1] - (expectedLeft + 30 * scale)) < 0.2);
   assert.ok(Math.abs(transform[2] - expectedTop) < 0.2);
-  assert.throws(() => drawStudioAtlasPreviewFrame(context, image, { ...frame, x: 120 }, { width: 400, height: 240 }), /source image bounds/);
+  assert.throws(() => drawStudioAtlasCanvasFrame(context, image, { ...frame, x: 120 }, { width: 400, height: 240 }), /source image bounds/);
 });
