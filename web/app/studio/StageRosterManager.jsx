@@ -107,7 +107,7 @@ export default function StageRosterManager({kind}){
  }
  function add(){
   if(!selectedId)return;
-  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{}),id:selectedId,count:quantity,enabled:true,visible:true,unlocked:true};
+  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true}),id:selectedId,count:quantity,enabled:true};
   if(!isMonster){
    markPending();
    updateDraft(current=>{
@@ -135,7 +135,14 @@ export default function StageRosterManager({kind}){
   if(needsRemoteVerification)throw Object.assign(new Error("Reload remote stage settings before retrying this save."),{code:STUDIO_WRITE_UNVERIFIED});
   setSaveState(storage==="github"?"syncing":"pending");
   try{
-   const data=await requestStageEncounterSave(config,sha);
+   // Older UI drafts may contain the plant-only visibility flags accidentally added to monster groups.
+   // Strip only these two known UI artifacts before validation; all other unknown fields remain rejected.
+   const configToSave={...config,stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
+    ...stageConfig,
+    monsters:(stageConfig.monsters||[]).map(({visible,unlocked,...monster})=>monster)
+   }]))};
+   if(configToSave!==config)setConfig(configToSave);
+   const data=await requestStageEncounterSave(configToSave,sha);
    setConfig(data.config);setSha(data.sha||null);setSaveState(data.storage==="github"?"synced":"saved");
    unverifiedDraft.current=null;setNeedsRemoteVerification(false);
    return true;
