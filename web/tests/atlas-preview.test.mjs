@@ -235,6 +235,7 @@ test("Import Atlas preview uses a responsive canvas viewport without a forced as
   assert.match(atlasEditor, /<AtlasPreviewCanvas/);
   assert.doesNotMatch(atlasEditor, /import\("phaser"\)|createStudioAtlasPreviewScene/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{height:280px;min-height:240px;max-height:280px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-source\{grid-template-columns:minmax\(0,1fr\)!important/);
   assert.match(atlasCss, /\.fx-atlas-stage \.fx-atlas-preview-canvas\{display:block!important;width:100%!important;height:100%!important/);
   assert.match(atlasCss, /aspect-ratio:auto!important/);
 });
