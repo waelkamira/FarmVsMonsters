@@ -303,3 +303,10 @@
 .fx-atlas-readiness-error{color:#f0a2a2}
 .fx-atlas-readiness ul{padding-inline-start:18px;list-style:disc;font-size:.8rem;opacity:.85}
 @media(max-width:600px){.fx-atlas-animation-suggestions li{align-items:stretch;flex-direction:column}.fx-atlas-animation-suggestions li button{width:100%}}
+
+
+/* Import Atlas zoom: let the library grid grow with its independent zoom level. */
+.fx-atlas-library-grid{grid-template-columns:repeat(auto-fill,minmax(calc(142px * var(--atlas-library-zoom,1)),1fr));}
+.fx-atlas-library-item .fx-atlas-frame{width:100%;max-width:100%;min-width:0;min-height:calc(130px * var(--atlas-library-zoom,1));}
+.fx-atlas-library-item .fx-atlas-frame canvas{width:auto;height:auto;max-width:100%;max-height:none;}
+@media(max-width:760px){.fx-atlas-library-grid{grid-template-columns:repeat(auto-fill,minmax(calc(118px * var(--atlas-library-zoom,1)),1fr));}}
