@@ -82,7 +82,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(!["plant","monster"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants and monsters."},{status:400});
  if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
  const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
- if(existing&&!replaceExisting)return NextResponse.json({error:"An asset with this ID already exists. Confirm re-import to preserve its Studio edits in a new revision."},{status:409});
+ if(existing&&!replaceExisting)return NextResponse.json({error:"An asset with this ID already exists. Confirm re-import to preserve its Studio edits in a new revision.",code:"ATLAS_REIMPORT_CONFIRMATION_REQUIRED",asset:{id:existing.id,type:existing.type,name:existing.name,revision:existing.revision||1}},{status:409});
  if(existing&&existing.type!==type)return NextResponse.json({error:"The existing asset type cannot be changed during Atlas re-import."},{status:409});
  if(!existing&&registry.assets.some(asset=>asset.id===id))return NextResponse.json({error:"An asset with this ID already exists."},{status:409});
  if(replaceExisting&&!existing)return NextResponse.json({error:"The asset selected for Atlas re-import does not exist."},{status:404});

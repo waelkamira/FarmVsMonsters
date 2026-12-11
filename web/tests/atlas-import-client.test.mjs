@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
@@ -58,6 +58,24 @@ test("folder pairing reports duplicate files and unsupported image pairs indepen
   const unsupported = candidates.find((candidate) => candidate.key === "two/portrait");
   assert.match(duplicate.validation.message, /عدة صور/);
   assert.match(unsupported.validation.message, /ليست PNG أو WebP/);
+});
+
+test("stale asset lists receive an explicit re-import confirmation instead of a generic 409", () => {
+  assert.equal(isAtlasExistingAssetConfirmationRequired({
+    status: 409,
+    code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
+    asset: { id: "m004" }
+  }), true);
+  assert.equal(isAtlasExistingAssetConfirmationRequired({
+    status: 409,
+    code: "STUDIO_WRITE_CONFLICT",
+    asset: { id: "m004" }
+  }), false);
+  assert.equal(isAtlasExistingAssetConfirmationRequired({
+    status: 409,
+    code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
+    asset: {}
+  }), false);
 });
 
 test("browser MessageEvent failures are converted to safe Atlas validation text", () => {

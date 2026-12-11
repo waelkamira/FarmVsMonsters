@@ -58,6 +58,11 @@ export function isAtlasReimportConflict(error) {
     Array.isArray(error.conflicts) && error.conflicts.length > 0;
 }
 
+export function isAtlasExistingAssetConfirmationRequired(error) {
+  return error?.status === 409 && error?.code === "ATLAS_REIMPORT_CONFIRMATION_REQUIRED" &&
+    typeof error?.asset?.id === "string" && Boolean(error.asset.id);
+}
+
 export async function validateAtlasFiles(image, metadata, animations = null) {
   if (!image || !metadata) return { valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." };
   if (![image, metadata, ...(animations ? [animations] : [])].every((file) => file.size > 0 && file.size <= STUDIO_MAX_UPLOAD_BYTES)) {
