@@ -4,9 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
-import EffectPicker from "../studio/EffectPicker.jsx";
-import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
-import TypeSpecificAuthoring from "./TypeSpecificAuthoring.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
@@ -72,7 +69,6 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [token, setToken] = useState("");
   const [assets, setAssets] = useState([]);
-  const [registryAssets, setRegistryAssets] = useState([]);
   const [selectedId, setSelectedId] = useState(initialAssetId);
   const [storage, setStorage] = useState("");
   const [type, setType] = useState("plant");
@@ -96,7 +92,6 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     if (!response.ok) throw new Error(data.error || "تعذر تحميل مكتبة الشخصيات.");
     const registry = data.assets || [];
     const list = registry.filter((asset) => ["plant", "monster"].includes(asset.type));
-    setRegistryAssets(registry);
     setAssets(list);
     setSelectedId((current) => {
       const nextId = preferredId || current;
@@ -238,7 +233,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     try {
       const response = await fetch("/api/studio/session", { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("تعذر إنهاء جلسة Studio.");
-      setAuthenticated(false); setAssets([]); setRegistryAssets([]); setSelectedId(""); setMessage("تم تسجيل الخروج.");
+      setAuthenticated(false); setAssets([]); setSelectedId(""); setMessage("تم تسجيل الخروج.");
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
@@ -256,7 +251,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
     </header>
 
     <nav className="fx-workflow-strip" aria-label="خطوات العمل">
-      {["اختيار الشخصية","الحركة والمعاينة","القذيفة","المؤثرات","الحفظ والاختبار"].map((step, index) => <a key={step} href={"#fx-step-" + (index + 1)}><b>{String(index + 1).padStart(2,"0")}</b><span>{step}</span></a>)}
+      {[["اختيار الشخصية","fx-step-1"],["الحركة والمعاينة","fx-step-2"],["الحفظ والاختبار","fx-step-3"]].map(([step, target], index) => <a key={step} href={"#" + target}><b>{String(index + 1).padStart(2,"0")}</b><span>{step}</span></a>)}
     </nav>
 
     <div className="fx-workspace-grid">
@@ -296,7 +291,8 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           <div className="fx-selected-character">
             <div><small>CHARACTER WORKSPACE</small><h2>{selected.name || selected.id}</h2><p>{typeNames[selected.type]} · {selected.id} · {statusNames[selected.status] || selected.status} · revision {selected.revision || 1}</p></div>
             <span data-status={selected.status}>{statusNames[selected.status] || selected.status}</span>
-            {selected.cutoutRigProfile ? <span className="fx-single-image-badge">Cutout Rig · حركات مراجعة منفصلة</span> : selected.singleImageProfile?.mode==="single-image" ? <span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span> : <Link className="fx-rig-link" href={"/fx-studio/rig?asset=" + encodeURIComponent(selected.id)}>محرر العظام والحركة (Rig) ↗</Link>}
+            {selected.cutoutRigProfile && <span className="fx-single-image-badge">Cutout Rig · حركات مراجعة منفصلة</span>}
+            {selected.singleImageProfile?.mode==="single-image" && <span className="fx-single-image-badge">نظام الصورة الواحدة · لا يحتاج Rig</span>}
           </div>
           <section id="fx-step-2" className="fx-motion-step"><div className="fx-editor-instructions"><b>الخطوة 02 · الحركة والمعاينة</b><p>ابدأ باختيار الإطارات وترتيب دورة المشي، ثم اضبط السرعة والاتجاه والغبار والدخان ونقاط الهجوم. اختبر الوقوف والمشي والهجوم والإصابة والموت قبل الانتقال للخطوة التالية.</p></div>
           {selected.atlasFormat && Array.isArray(selected.atlasFrames) && selected.atlasFrames.length > 0 && <AtlasAnimationPreview
@@ -306,14 +302,8 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
           />}
           <FxStudioFrame key={selected.id + "-" + (selected.fxProfile?.updatedAt || selected.updatedAt || "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.assetId || "no-projectile") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.x ?? "") + "-" + (selected.fxProfile?.profile?.projectileAttachment?.anchor?.y ?? "")} assetId={selected.id}/>
           </section>
-          <section id="fx-step-3" className="fx-projectile-step"><div className="fx-editor-instructions"><b>الخطوة 03 · القذيفة</b><p>اربط صورة القذيفة بالشخصية واضبط نقطة خروجها وحجمها واتجاهها، ثم احفظ إعداداتها.</p></div><FxProjectileLibrary key={selected.id} asset={selected} onSaved={() => refresh(selected.id)}/></section>
-          <section id="fx-step-4" className="fx-effect-library-step"><div><small>الخطوة 04 · مكتبة التأثيرات</small><h2>تأثيرات الشخصية من المكتبة</h2><p>اختر تأثيرات الإطلاق والإصابة والضرر والظهور والموت، واضبط نقاط ارتكازها على جسم الشخصية.</p></div><EffectPicker key={selected.id} asset={selected} onSaved={() => refresh(selected.id)} showCharacterPreview/></section>
-          <section className="fx-profile-step">
-            <div className="fx-editor-instructions"><b>تحرير الإعدادات الخاصة بنوع الأصل</b><p>كل قسم يحفظ الحقول التي يملكها فقط، مع فحص النوع والمراجع والإصدار على الخادم.</p></div>
-            <TypeSpecificAuthoring asset={selected} assets={registryAssets} onSaved={() => refresh(selected.id).catch((error) => setMessage(error.message || "تعذّر تحديث حالة الأصل."))} onRefreshAssets={() => refresh(selected.id)} readOnly={storage === "github" || selected.status === "archived" || !selected.path || (!selected.path.startsWith("/assets/") && !selected.previewUrl?.startsWith("/api/studio/assets?preview="))} />
-          </section>
-          <section id="fx-step-5" className="fx-publish-panel">
-            <div><small>الخطوة 05</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والغبار والدخان من زر «حفظ الآن» في شريط محرر الحركة. أما القذيفة ومكتبة التأثيرات فاحفظ كل قسم من زر الحفظ الموجود داخله. بعد التأكد من اكتمال الحفظ في الأقسام الثلاثة، جهّز الشخصية للاختبار ثم أرسل طلب الاعتماد عند اكتمالها.</p></div>
+          <section id="fx-step-3" className="fx-publish-panel">
+            <div><small>الخطوة 05</small><h3>الحفظ والاختبار والاعتماد</h3><p>احفظ تعديلات الحركة والمؤثرات المتبقية من زر «حفظ الآن» في شريط محرر الحركة، ثم جهّز الشخصية للاختبار واطلب اعتمادها عند اكتمالها.</p></div>
             <div className="fx-publish-actions">
               {selected.status === "draft" && <button type="button" disabled={busy || !selected.path} onClick={() => assetAction("prepare-test")}>تجهيز للاختبار</button>}
               {selected.status === "testing" && !selected.releaseRequest?.scope && <button type="button" disabled={busy} onClick={() => assetAction("request-publish")}>طلب اعتماد الشخصية محلياً</button>}
@@ -324,7 +314,7 @@ export default function FxStudioWorkspace({ initialAssetId = "" }) {
               {busy && <span>جارٍ تنفيذ العملية…</span>}
             </div>
           </section>
-        </> : <div className="fx-editor-empty"><span>✦</span><h2>ابدأ برفع شخصية</h2><p>بعد رفع الشخصية ستظهر هنا مساحة تحرير مستقلة للحركة والمؤثرات والمعاينة والنشر.</p></div>}
+        </> : <div className="fx-editor-empty"><span>✦</span><h2>ابدأ برفع شخصية</h2><p>بعد رفع الشخصية ستظهر هنا مساحة تحرير الحركة والمعاينة والحفظ والاختبار.</p></div>}
       </section>
     </div>
     {message && <p className="fx-global-message" role="status" aria-live="polite">{message}</p>}
