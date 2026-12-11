@@ -1,7 +1,6 @@
 "use client";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
-import SpriteThumbnail from "../../components/SpriteThumbnail.jsx";
 import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 import {drawStudioAtlasThumbnailFrame} from "../../../game/studio/atlasPreview.mjs";
 import {createFullSpriteMotionController,getFullSpriteMotionDefaults} from "../../../game/studio/fullSpriteMotion.mjs";
@@ -70,17 +69,21 @@ function MotionPreview({src,statusSources,profile,stateDefinitions,selectedState
   const image=new window.Image();
   image.onload=()=>{
    if(!active)return;
-   const gridColumns=Math.max(1,Math.floor(Number(columns)||1));
-   const gridRows=Math.max(1,Math.floor(Number(rows)||1));
-   const frameWidth=Math.floor(image.naturalWidth/gridColumns);
-   const frameHeight=Math.floor(image.naturalHeight/gridRows);
-   if(frameWidth<1||frameHeight<1)return;
    const canvas=document.createElement("canvas");
-   canvas.width=frameWidth;canvas.height=frameHeight;
    const context=canvas.getContext("2d");
    if(!context)return;
-   context.imageSmoothingEnabled=false;
-   context.drawImage(image,0,0,frameWidth,frameHeight,0,0,frameWidth,frameHeight);
+   if(hasPackedAtlasFrames){
+    if(!drawStudioAtlasThumbnailFrame(context,image,atlasFrames[0],{width:512,height:512}))return;
+   }else{
+    const gridColumns=Math.max(1,Math.floor(Number(columns)||1));
+    const gridRows=Math.max(1,Math.floor(Number(rows)||1));
+    const frameWidth=Math.floor(image.naturalWidth/gridColumns);
+    const frameHeight=Math.floor(image.naturalHeight/gridRows);
+    if(frameWidth<1||frameHeight<1)return;
+    canvas.width=frameWidth;canvas.height=frameHeight;
+    context.imageSmoothingEnabled=false;
+    context.drawImage(image,0,0,frameWidth,frameHeight,0,0,frameWidth,frameHeight);
+   }
    setFirstFrameResult({source:rawPreviewSrc,data:canvas.toDataURL("image/png")});
   };
   image.src=rawPreviewSrc;
