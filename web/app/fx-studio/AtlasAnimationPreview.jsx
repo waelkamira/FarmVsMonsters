@@ -631,6 +631,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const flipX = currentPreviewSettings.flipX;
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
+  useEffect(() => {
+    setRepeatPlayback(selectedClip?.loop === true);
+  }, [animationName, selectedClip?.loop]);
   const audioAsset = useMemo(() => ({
     atlasAudio: asset.atlasAudio,
     monsterProductionProfile: asset.monsterProductionProfile,
@@ -907,6 +910,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function seekToPosition(position) {
+    playbackCompletedRef.current = false;
     stopPlayback(true);
     const nextPosition = selectedLength > 0 ? Math.max(0, Math.min(position, selectedLength - 1)) : 0;
     setSequencePosition(nextPosition);
@@ -1340,6 +1344,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             stepClipPosition(1);
           }}>خطوة للأمام</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(0); }}>إيقاف وإرجاع للبداية</button>
+          <label className="fx-atlas-repeat-control"><input type="checkbox" checked={repeatPlayback} onChange={(event) => setRepeatPlayback(event.target.checked)} /> تكرار الحركة</label>
         <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
           setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
         }}>تعيين hitFrame للإطار الحالي</button>
