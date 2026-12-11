@@ -45,6 +45,7 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
   assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(detail, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(gamePage, /<StudioAssetThumbnail asset=\{plant\}/);
+  assert.match(gamePage, /atlasFrames: asset\.atlasFrames/);
   assert.match(stageSelectPage, /<StudioAssetThumbnail asset=\{plant\}/);
   assert.match(stageSelectPage, /atlasFrames: plant\.atlasFrames/);
 });
