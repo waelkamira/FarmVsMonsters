@@ -7,6 +7,7 @@ const standalonePage = readFileSync(new URL("../app/fx-studio/page.js", import.m
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const frame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+const navigation = readFileSync(new URL("../app/studio/StudioNavigation.jsx", import.meta.url), "utf8");
 const assetPage = readFileSync(new URL("../app/studio/assets/[id]/page.js", import.meta.url), "utf8");
 const editor = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
@@ -18,7 +19,7 @@ const profilesData = readFileSync(new URL("../public/fx-kit/data/fx_profiles.jso
 const sourceProfilesData = readFileSync(new URL("../game/fxkit/data/fx_profiles.json", import.meta.url), "utf8");
 
 test("Studio exposes the original FX editor and links it from character assets", () => {
-  assert.ok(studio.includes('href="/fx-studio"'));
+  assert.ok(navigation.includes('href="/fx-studio"'));
   assert.ok(page.includes("redirect(\"/fx-studio\""));
   assert.ok(standalonePage.includes("FxStudioWorkspace"));
   assert.ok(workspace.includes("اختيار أو رفع الشخصية"));
