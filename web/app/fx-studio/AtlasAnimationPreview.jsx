@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
+import AtlasPreviewCanvas from "./AtlasPreviewCanvas.jsx";
 
 import {
   getStudioAtlasAnimationWarnings,
@@ -511,11 +512,6 @@ function initialCombat(asset) {
 
 export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange, onAudioFilesChange }) {
   const source = asset.previewUrl || asset.path;
-  const previewAsset = useMemo(() => ({
-    id: asset.id,
-    atlasFormat: asset.atlasFormat,
-    atlasFrameConfig: asset.atlasFrameConfig
-  }), [asset.id, asset.atlasFormat, asset.atlasFrameConfig]);
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
   const preferredFrame = getStudioAtlasPreviewFrame(asset);
@@ -560,11 +556,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [revisionConflict, setRevisionConflict] = useState(false);
-  const phaserHostRef = useRef(null);
-  const phaserSceneRef = useRef(null);
-  const latestPreviewRef = useRef(null);
-  const [phaserReady, setPhaserReady] = useState(false);
-  const [phaserError, setPhaserError] = useState("");
   const [seekToken, setSeekToken] = useState(0);
   const sequencePositionRef = useRef(sequencePosition);
   useEffect(() => {
@@ -670,10 +661,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   ])), [audioAsset, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, repeatPlayback, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, repeatPlayback, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
-
-  useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
   }, [animationName, selectedAudioCues]);
 
@@ -768,100 +755,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       }
     };
   }, [asset.previewUrl, asset.path, asset.atlasFormat]);
-
-  useEffect(() => {
-    if (!image || !phaserHostRef.current) return undefined;
-    let cancelled = false;
-    let game = null;
-    setPhaserReady(false);
-    setPhaserError("");
-    setImageError("");
-    Promise.all([import("phaser"), import("../../game/studio/atlasPreviewScene.mjs")]).then(([phaserModule, previewModule]) => {
-      if (cancelled || !phaserHostRef.current) return;
-      const Phaser = phaserModule.default || phaserModule;
-      const PreviewScene = previewModule.createStudioAtlasPreviewScene(Phaser, {
-        asset: previewAsset,
-        image,
-        atlasFrames: frames,
-        initialAnimations: latestPreviewRef.current.animations,
-        onReady: () => { if (!cancelled) setPhaserReady(true); },
-        onFrame: (name, index) => {
-          if (cancelled) return;
-          const latest = latestPreviewRef.current;
-          if (!latest || latest.animationName !== name) return;
-          const clipLength = latest.animations?.[name]?.frames?.length || 0;
-          if (clipLength < 1) return;
-          const nextPosition = Math.max(0, Math.min(index, clipLength - 1));
-          if (sequencePositionRef.current !== nextPosition) {
-            sequencePositionRef.current = nextPosition;
-            setSequencePosition(nextPosition);
-          }
-          audioCuePlayerRef.current?.onFrame(name, index, latest.audioCues || [], latest.speed);
-        },
-        onComplete: () => {
-          if (!cancelled) {
-            playbackCompletedRef.current = true;
-            audioCuePlayerRef.current?.pause({ reset: true });
-            setPlaying(false);
-          }
-        },
-        onError: (error) => {
-          if (!cancelled) {
-            setPhaserError(displayMessage(error, "تعذر تجهيز معاينة Phaser."));
-            setPhaserReady(false);
-          }
-        }
-      });
-      game = new Phaser.Game({
-        type: Phaser.AUTO,
-        parent: phaserHostRef.current,
-        width: previewModule.STUDIO_ATLAS_PREVIEW_SIZE.width,
-        height: previewModule.STUDIO_ATLAS_PREVIEW_SIZE.height,
-        backgroundColor: "#263b2b",
-        render: { antialias: true, pixelArt: false, roundPixels: false },
-        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-        audio: { noAudio: true },
-        scene: [PreviewScene]
-      });
-      game.events.once("ready", () => {
-        if (cancelled || !game) return;
-        phaserSceneRef.current = game.scene.getScene("StudioAtlasPreviewScene");
-        const latest = latestPreviewRef.current;
-        if (phaserSceneRef.current && latest) {
-          phaserSceneRef.current.setPreview({
-            ...latest,
-            frameIndex: latest.sequencePosition
-          });
-        }
-      });
-    }).catch((error) => {
-      if (!cancelled) {
-        setPhaserError(displayMessage(error, "تعذر تحميل محرك Phaser لمعاينة Atlas."));
-        setPhaserReady(false);
-      }
-    });
-    return () => {
-      cancelled = true;
-      phaserSceneRef.current = null;
-      game?.destroy(true);
-    };
-  }, [image, previewAsset, frames]);
-
-  useEffect(() => {
-    const scene = phaserSceneRef.current;
-    if (!scene?.sys?.isActive?.()) return;
-    scene.setPreview({
-      animationName,
-      playing,
-      speed,
-      frameIndex: currentSequencePosition ?? 0,
-      repeat: repeatPlayback,
-      flipX,
-      zoom: previewZoom,
-      animations,
-      seekToken
-    });
-  }, [animationName, playing, repeatPlayback, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -1337,7 +1230,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" style={previewMode === "import" ? { width: "100%", height: "100%", minWidth: 0, minHeight: 0, maxHeight: "100%", overflow: "hidden" } : undefined} aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <AtlasPreviewCanvas image={image} frames={frames} animations={animations} animationName={animationName} playing={playing} repeat={repeatPlayback} speed={speed} frameIndex={currentSequencePosition ?? 0} seekToken={seekToken} flipX={flipX} zoom={previewZoom} onFrame={(index) => { if (sequencePositionRef.current !== index) { sequencePositionRef.current = index; setSequencePosition(index); } audioCuePlayerRef.current?.onFrame(animationName, index, selectedAudioCues || [], speed); }} onComplete={() => { playbackCompletedRef.current = true; audioCuePlayerRef.current?.pause({ reset: true }); setPlaying(false); }} onError={(error) => setImageError(displayMessage(error, "تعذر رسم إطار Atlas."))} />}
         </div>
         <AtlasFrameStripEditor
           animations={animations} frames={frames} image={image}
