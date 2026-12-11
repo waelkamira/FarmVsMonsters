@@ -21,7 +21,7 @@ function CharacterThumb({ asset }) {
   const src = asset.previewUrl || asset.path;
   if (!src) return <span aria-hidden="true">🎭</span>;
   if (asset.atlasFormat && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length > 0) {
-    return <StudioAssetThumbnail asset={asset} src={src} alt={asset.name || asset.id} className="fx-asset-thumb-frame" />;
+    return <StudioAssetThumbnail asset={asset} src={src} fallbackSrc={asset.previewUrl && asset.previewUrl !== asset.path ? asset.path : ""} alt={asset.name || asset.id} className="fx-asset-thumb-frame" />;
   }
   const count = Math.max(1, Number(asset.frameCount) || 1);
   const grid = asset.spriteSheet === false ? { rows: 1, columns: 1 } : resolveSpriteThumbnailGrid(count, asset.rows, asset.columns);
