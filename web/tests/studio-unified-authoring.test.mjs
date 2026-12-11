@@ -21,8 +21,8 @@ test("the existing registry fixtures contain both supported character types", ()
   assert.ok(workspace.includes('filter((asset) => ["plant", "monster"].includes(asset.type)'));
   assert.ok(workspace.includes("assetFilter"));
   assert.ok(workspace.includes("const registry = data.assets || []"));
-  assert.ok(workspace.includes("setRegistryAssets(registry)"));
-  assert.ok(workspace.includes("assets={registryAssets}"));
+  assert.ok(!workspace.includes("TypeSpecificAuthoring"), "type-specific profile editor is intentionally absent from FX Studio");
+  assert.ok(!workspace.includes("registryAssets"), "the removed authoring panels no longer need a full registry copy");
 });
 
 test("plant profile edits own only combat or animation fields", () => {
