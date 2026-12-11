@@ -11,8 +11,8 @@ const read=path=>readFileSync(resolve(root,path),"utf8");
 
 test("Studio exposes dedicated stage monster and plant management screens",()=>{
  const studio=read("app/studio/page.js");
- assert.match(studio,/\/studio\/stages\/monsters/);
- assert.match(studio,/\/studio\/stages\/plants/);
+ assert.match(navigation,/href="\/studio\/stages\/monsters"/);
+ assert.match(navigation,/href="\/studio\/stages\/plants"/);
  assert.match(read("app/studio/stages/monsters/page.js"),/kind="monster"/);
  assert.match(read("app/studio/stages/plants/page.js"),/kind="plant"/);
 });
