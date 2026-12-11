@@ -59,13 +59,19 @@ export default function AtlasPreviewCanvas({
       const frame = reference == null ? null : resolveFrame(reference, current.frames);
       const width = Math.max(1, canvas.width);
       const height = Math.max(1, canvas.height);
-      if (frame) {
-        drawStudioAtlasPreviewFrame(context, current.image, frame, {
-          width, height, zoom: current.zoom, flipX: current.flipX
-        });
-      } else {
+      try {
+        if (frame) {
+          drawStudioAtlasPreviewFrame(context, current.image, frame, {
+            width, height, zoom: current.zoom, flipX: current.flipX
+          });
+        } else {
+          context.fillStyle = "#263b2b";
+          context.fillRect(0, 0, width, height);
+        }
+      } catch (error) {
         context.fillStyle = "#263b2b";
         context.fillRect(0, 0, width, height);
+        current.onError?.(error);
       }
     };
 
