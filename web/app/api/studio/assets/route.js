@@ -8,7 +8,7 @@ import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESE
 import {createStudioPlantCombatProfile} from "../../../../game/studio/plantProfiles.mjs";
 import {assertExpectedContentSha} from "../../../../game/studio/registryConcurrency.mjs";
 import {createImmutableAssetPath} from "../../../../game/studio/immutableAssetPath.mjs";
-import {resolveStudioReleaseAsset,applyProductionDeletionTombstones,findAssetDeletionTombstone,transitionStudioAssetStatus} from "../../../../game/studio/releaseLifecycle.mjs";
+import {resolveStudioReleaseAsset,applyProductionDeletionTombstones,findAssetDeletionTombstone,restoreDeletedAssetTombstones,transitionStudioAssetStatus} from "../../../../game/studio/releaseLifecycle.mjs";
 import {cloneStudioAsset,createStudioAssetRevision,restoreStudioAssetRevision} from "../../../../game/studio/assetVersions.mjs";
 import {getAssetDependents} from "../../../../game/studio/assetDependencies.mjs";
 import {getStageAssetReferences} from "../../../../game/studio/stageMonsterReferences.mjs";
@@ -86,7 +86,13 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(existing&&existing.type!==type)return NextResponse.json({error:"هذا المعرّف مستخدم لشخصية من نوع مختلف ("+existing.type+"). اختر النوع نفسه أو معرّفاً جديداً؛ لا يمكن تحويل نبات إلى وحش أو العكس أثناء إعادة الاستيراد.",code:"ATLAS_ASSET_TYPE_MISMATCH",asset:{id:existing.id,type:existing.type}},{status:409});
  if(!existing&&registry.assets.some(asset=>asset.id===id))return NextResponse.json({error:"يوجد أصل بهذا المعرّف في سجل Studio، لكن تعذر تحميله كأصل قابل لإعادة الاستيراد. حدّث مكتبة Studio ثم أعد المحاولة.",code:"ATLAS_ASSET_REGISTRY_CONFLICT"},{status:409});
  if(replaceExisting&&!existing)return NextResponse.json({error:"The asset selected for Atlas re-import does not exist."},{status:404});
- if((registry.deletedAssetIds||[]).some(entry=>(typeof entry==="string"?entry:entry?.id)===id))return NextResponse.json({error:"هذا المعرّف له سجل حذف سابق. استعد الشخصية من Studio أولاً أو استخدم معرّفاً جديداً؛ لن يتم تجاوز سجل الحذف تلقائياً.",code:"ATLAS_ASSET_DELETION_TOMBSTONE",asset:{id}},{status:409});
+ const restoreDeletedAtlas=String(form.get("restoreDeletedAtlas")||"false")==="true";
+ const deletionTombstone=findAssetDeletionTombstone(registry,id);
+ if(deletionTombstone){
+  if(deletionTombstone.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد؛ لا يمكن استعادته عبر استيراد Atlas المحلي.",code:"ATLAS_ASSET_PRODUCTION_DELETION_LOCKED",asset:{id,type:deletionTombstone.type}},{status:409});
+  if(deletionTombstone.type&&deletionTombstone.type!==type)return NextResponse.json({error:"نوع الشخصية لا يطابق نوع سجل الحذف السابق.",code:"ATLAS_ASSET_TYPE_MISMATCH",asset:{id,type:deletionTombstone.type}},{status:409});
+  if(!restoreDeletedAtlas)return NextResponse.json({error:"هذا المعرّف محذوف محلياً. هل تريد استعادة الشخصية من ملفات Atlas الحالية مع الاحتفاظ بسجل الحذف؟",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id,type}},{status:409});
+ }else if(restoreDeletedAtlas)return NextResponse.json({error:"لم يعد سجل الحذف موجوداً. حدّث المكتبة وأعد المحاولة دون خيار الاستعادة.",code:"ATLAS_DELETION_TOMBSTONE_NOT_FOUND",asset:{id}},{status:409});
  if(!image||typeof image.arrayBuffer!=="function"||image.size<1||!metadataFile||typeof metadataFile.arrayBuffer!=="function"||metadataFile.size<1)return NextResponse.json({error:"Choose both an Atlas image and its JSON metadata."},{status:400});
  if(image.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(image.type))return NextResponse.json({error:"Atlas images must be PNG or WebP up to 8 MB."},{status:415});
  const isJsonFile=(file)=>file&&file.size<=STUDIO_MAX_UPLOAD_BYTES&&/\.json$/i.test(String(file.name||""))&&(!file.type||["application/json","text/json"].includes(file.type));
@@ -216,6 +222,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const ownerHash=createHash("sha256").update(id).digest("hex").slice(0,12);
    const contentHash=createHash("sha256").update(bytes).digest("hex").slice(0,12);
    const audioId="atlas-"+ownerHash+"-"+state+"-"+variationIndex+"-"+contentHash;
+   const audioTombstone=findAssetDeletionTombstone(registry,audioId);
+   if(audioTombstone?.releaseRequest)return NextResponse.json({error:"ملف الصوت مرتبط بحذف إنتاجي معتمد ولا يمكن استعادته عبر استيراد Atlas.",code:"ATLAS_ASSET_PRODUCTION_DELETION_LOCKED",asset:{id:audioId,type:"audio"}},{status:409});
+   if(audioTombstone?.type&&audioTombstone.type!=="audio")return NextResponse.json({error:"معرّف الصوت المولّد محجوز في سجل حذف سابق لنوع أصل آخر.",code:"ATLAS_AUDIO_ASSET_ID_CONFLICT",asset:{id:audioId,type:audioTombstone.type}},{status:409});
+   if(audioTombstone&&!restoreDeletedAtlas)return NextResponse.json({error:"أحد ملفات الصوت له سجل حذف محلي سابق. أكّد استعادة حزمة Atlas لإعادة ربطه.",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id:audioId,type:"audio"}},{status:409});
    const audioExtension=ext(mime),relative=createImmutableAssetPath("audio",audioId,audioExtension,bytes);
    const audioPath="/assets/"+relative;
    const collision=registry.assets.find(asset=>asset.id===audioId&&asset.type!=="audio");
@@ -349,7 +359,13 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const replacedAudioIds=new Set([...activeAudioIds,...archivedAudioRecords.map(asset=>asset.id)]);
  const nextAssets=registry.assets.filter(asset=>!replacedAudioIds.has(asset.id));
  nextAssets.push(...audioUploads.map(item=>item.record),...archivedAudioRecords);
- const next={...registry,version:registry.version||1,assets:existing?nextAssets.map(asset=>asset.id===id?record:asset):[...nextAssets,record]};
+ let next={...registry,version:registry.version||1,assets:existing?nextAssets.map(asset=>asset.id===id?record:asset):[...nextAssets,record]};
+ const restoredTombstoneIds=[id,...audioUploads.map(item=>item.record.id)].filter(assetId=>findAssetDeletionTombstone(registry,assetId));
+ if(restoredTombstoneIds.length){
+  if(!restoreDeletedAtlas)return NextResponse.json({error:"توجد سجلات حذف محلية ضمن هذه الحزمة؛ أكّد الاستعادة قبل الحفظ.",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id}},{status:409});
+  try{next=restoreDeletedAssetTombstones(next,restoredTombstoneIds,now);}
+  catch(error){return NextResponse.json({error:error.message,code:error.code||"ATLAS_RESTORE_FAILED"},{status:409});}
+ }
  const transactionPaths=[
   path.join(process.cwd(),"public/assets",imageRelative),path.join(process.cwd(),"public/assets",metadataRelative),
   ...(animationRelative?[path.join(process.cwd(),"public/assets",animationRelative)]:[]),
@@ -760,7 +776,7 @@ export async function POST(req,{expectedType=null}={}){
  const driver="local";let old,registrySha;
  try{const snapshot=await localRegistrySnapshot();old=snapshot.registry;registrySha=snapshot.sha;}catch(error){return NextResponse.json({error:error.message},{status:502});}
   const deletionTombstone=findAssetDeletionTombstone(old,id);
-  if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد ولا يمكن إحياؤه تلقائياً."},{status:409});
+  if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد؛ لا يمكن استعادته عبر استيراد Atlas المحلي. يجب إنشاء إصدار إنتاجي جديد بمسار المراجعة.",code:"ATLAS_ASSET_PRODUCTION_DELETION_LOCKED",asset:{id,type:deletionTombstone.type}},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  const preservesAtlas=Boolean(existing?.atlasFormat&&Array.isArray(existing.atlasFrames)&&existing.atlasFrames.length);
  if(preservesAtlas&&hasFile)return NextResponse.json({error:"استبدال صورة Atlas يجب أن يتم من مسار إعادة استيراد Atlas حتى لا تنفصل بيانات الإطارات عن الصورة."},{status:409});

@@ -66,6 +66,34 @@ export function findAssetDeletionTombstone(registry, assetId) {
   return typeof entry === "string" ? { id: entry } : entry || null;
 }
 
+
+export function restoreDeletedAssetTombstones(registry, assetIds, restoredAt = new Date().toISOString(), restoredBy = "atlas-import") {
+  const ids = new Set((Array.isArray(assetIds) ? assetIds : []).filter((id) => typeof id === "string" && id));
+  if (!ids.size) return registry;
+  const deletedAssetIds = Array.isArray(registry?.deletedAssetIds) ? registry.deletedAssetIds : [];
+  const matching = deletedAssetIds.filter((entry) => ids.has(typeof entry === "string" ? entry : entry?.id));
+  const productionLocked = matching.find((entry) => typeof entry === "object" && entry?.releaseRequest);
+  if (productionLocked) {
+    const error = new Error("A production deletion request cannot be restored through local Atlas import.");
+    error.code = "ATLAS_ASSET_PRODUCTION_DELETION_LOCKED";
+    throw error;
+  }
+  const restored = matching.map((entry) => ({
+    ...(typeof entry === "string" ? { id: entry } : entry),
+    restoredAt,
+    restoredBy,
+    restorationSource: "atlas-import"
+  }));
+  return {
+    ...registry,
+    deletedAssetIds: deletedAssetIds.filter((entry) => !ids.has(typeof entry === "string" ? entry : entry?.id)),
+    restoredAssetIds: [
+      ...(Array.isArray(registry?.restoredAssetIds) ? registry.restoredAssetIds : []),
+      ...restored
+    ]
+  };
+}
+
 export function transitionStudioAssetStatus(asset, operation, timestamp = new Date().toISOString()) {
   if (operation === "archive") {
     if (asset.status === "archived") return asset;

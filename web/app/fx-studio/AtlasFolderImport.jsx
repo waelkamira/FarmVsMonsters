@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
+import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
@@ -225,6 +225,24 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
               continue;
             } catch (retryError) {
               error = retryError;
+            }
+          }
+          if (isAtlasDeletionRestoreConfirmationRequired(error)) {
+            if (!window.confirm("الشخصية أو أحد أصواتها محذوف محلياً. هل تريد استعادة معرّفها من ملفات Atlas الحالية؟ سيُحفظ سجل الحذف في سجل الاستعادات، ولن يُسمح بهذا المسار إذا كان الحذف إنتاجياً معتمداً.")) {
+              setCandidates((current) => current.map((item) => item.key === candidate.key
+                ? { ...item, pendingConflict: null, result: { ok: false, message: "تم إلغاء الاستعادة؛ لم تتغير سجلات الحذف." } }
+                : item));
+              continue;
+            }
+            try {
+              const result = await uploadAtlasFiles(uploadCandidate, replaceExisting, resolution, true);
+              importedIds.current.add(result.asset?.id || candidate.id);
+              setCandidates((current) => current.map((item) => item.key === candidate.key
+                ? { ...item, pendingConflict: null, result: { ok: true, message: "تمت استعادة الشخصية كمسودة مع الاحتفاظ بسجل الحذف السابق." } }
+                : item));
+              continue;
+            } catch (restoreError) {
+              error = restoreError;
             }
           }
           if (isAtlasReimportConflict(error)) {

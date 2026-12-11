@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStudioReleaseBranchName, resolveStudioReleaseAsset, applyProductionDeletionTombstones, findAssetDeletionTombstone, transitionStudioAssetStatus } from "../game/studio/releaseLifecycle.mjs";
+import { createStudioReleaseBranchName, resolveStudioReleaseAsset, applyProductionDeletionTombstones, findAssetDeletionTombstone, restoreDeletedAssetTombstones, transitionStudioAssetStatus } from "../game/studio/releaseLifecycle.mjs";
 
 const asset = { id: "test-plant", status: "testing", releaseRequest: { number: 123, url: "https://github.com/example/repo/pull/123", branch: "studio/release/test-plant-abcdef12" } };
 
@@ -34,6 +34,24 @@ test("production tombstones reliably finalize Studio state after a deletion PR i
   assert.equal(findAssetDeletionTombstone({ deletedAssetIds: [{ id: "oak", releaseRequest: { number: 321 } }] }, "oak").releaseRequest.number, 321);
   assert.equal(findAssetDeletionTombstone({ deletedAssetIds: ["oak"] }, "oak").id, "oak");
   assert.equal(findAssetDeletionTombstone({ deletedAssetIds: [] }, "oak"), null);
+});
+
+
+test("restores locally deleted Atlas assets while preserving the deletion audit trail", () => {
+  const registry = { assets: [], deletedAssetIds: [{ id: "m004-2-atlas", type: "monster", deletedAt: "2026-12-11T08:38:59.860Z" }] };
+  const restored = restoreDeletedAssetTombstones(registry, ["m004-2-atlas"], "2026-12-11T12:00:00.000Z");
+  assert.deepEqual(restored.deletedAssetIds, []);
+  assert.equal(restored.restoredAssetIds[0].id, "m004-2-atlas");
+  assert.equal(restored.restoredAssetIds[0].deletedAt, "2026-12-11T08:38:59.860Z");
+  assert.equal(restored.restoredAssetIds[0].restoredAt, "2026-12-11T12:00:00.000Z");
+  assert.deepEqual(registry.deletedAssetIds, [{ id: "m004-2-atlas", type: "monster", deletedAt: "2026-12-11T08:38:59.860Z" }]);
+});
+
+test("never restores an Atlas ID with a production deletion request", () => {
+  assert.throws(
+    () => restoreDeletedAssetTombstones({ deletedAssetIds: [{ id: "published-monster", releaseRequest: { number: 77, state: "merged" } }] }, ["published-monster"]),
+    (error) => error.code === "ATLAS_ASSET_PRODUCTION_DELETION_LOCKED"
+  );
 });
 
 test("returns a closed unmerged release request to testing", () => {

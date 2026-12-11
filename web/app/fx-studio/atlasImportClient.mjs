@@ -58,6 +58,10 @@ export function isAtlasReimportConflict(error) {
     Array.isArray(error.conflicts) && error.conflicts.length > 0;
 }
 
+export function isAtlasDeletionRestoreConfirmationRequired(error) {
+  return error?.status === 409 && error?.code === "ATLAS_ASSET_DELETION_TOMBSTONE" && error?.canRestore === true;
+}
+
 export function isAtlasExistingAssetConfirmationRequired(error) {
   return error?.status === 409 && error?.code === "ATLAS_REIMPORT_CONFIRMATION_REQUIRED" &&
     typeof error?.asset?.id === "string" && Boolean(error.asset.id);
@@ -381,7 +385,7 @@ export function groupAtlasFolderFiles(files) {
   });
 }
 
-export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null) {
+export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null, restoreDeletedAtlas = false) {
   if (atlasEditResolution != null && !["keep", "apply"].includes(atlasEditResolution)) {
     throw new TypeError('atlasEditResolution must be "keep" or "apply".');
   }
@@ -390,6 +394,7 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
   form.set("id", candidate.id.trim());
   form.set("name", candidate.name.trim() || candidate.id.trim());
   form.set("replaceAtlas", String(replaceExisting));
+  if (restoreDeletedAtlas) form.set("restoreDeletedAtlas", "true");
   form.set("atlasImage", candidate.image);
   form.set("atlasMetadata", candidate.metadata);
   if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
@@ -423,6 +428,7 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
       code: result.code,
       details: result.details,
       asset: result.asset,
+      canRestore: result.canRestore,
       conflicts: result.conflicts,
       choices: result.choices,
       status: response.status
