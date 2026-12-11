@@ -98,6 +98,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [scanProgress, setScanProgress] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(12);
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok).length;
@@ -112,11 +114,23 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   async function inspectFiles(files) {
     for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
     imagePreviewUrls.current.clear();
-    if (!files?.length) { setCandidates([]); return; }
+    setVisibleCount(12);
+    if (!files?.length) {
+      setCandidates([]);
+      setScanProgress(null);
+      return;
+    }
     setScanning(true);
     setMessage("");
+    setCandidates([]);
+    setScanProgress({ completed: 0, total: 0 });
     try {
       const grouped = groupAtlasFolderFiles(files);
+      if (!grouped.length) {
+        setScanProgress(null);
+        setMessage("لم يتم العثور على ملفات Atlas قابلة للفحص داخل المجلد المحدد.");
+        return;
+      }
       for (const candidate of grouped) {
         if (candidate.image) {
           candidate.imagePreviewUrl = URL.createObjectURL(candidate.image);
@@ -129,25 +143,37 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       }
       const idCounts = new Map();
       for (const candidate of grouped) idCounts.set(candidate.id, (idCounts.get(candidate.id) || 0) + 1);
-      const inspected = [];
-      for (const candidate of grouped) {
+      const inspected = grouped.map((candidate) => {
         const existingAsset = (assets || []).find((asset) => asset.id === candidate.id);
         candidate.type = existingAsset?.type || defaultType;
         if (idCounts.get(candidate.id) > 1) candidate.errors.push("المعرّف الناتج مكرر داخل المجلد.");
         if (candidate.errors.length) candidate.validation = { valid: false, message: candidate.errors.join(" ") };
-        else {
+        else candidate.validation = { valid: false, message: "بانتظار التحقق من ملفات هذه الشخصية…" };
+        candidate.audioErrors = [];
+        if (existingAsset) candidate.existing = true;
+        return candidate;
+      });
+      setCandidates(inspected.slice());
+      setScanProgress({ completed: 0, total: inspected.length });
+
+      // Validate sequentially in small UI batches: the browser stays responsive,
+      // and the user can see each result instead of a blank page until the last file.
+      for (let index = 0; index < inspected.length; index += 1) {
+        const candidate = inspected[index];
+        if (!candidate.errors.length) {
           try { candidate.validation = await validateAtlasFiles(candidate.image, candidate.metadata, candidate.animations); }
           catch (error) { candidate.validation = atlasValidationFailure(error); }
         }
         candidate.audioErrors = candidate.validation.valid
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
-        if (existingAsset) candidate.existing = true;
-        inspected.push(candidate);
+        const completed = index + 1;
+        setScanProgress({ completed, total: inspected.length });
+        if (completed % 4 === 0 || completed === inspected.length) setCandidates(inspected.slice());
       }
-      setCandidates(inspected);
     } catch (error) {
       setCandidates([]);
+      setScanProgress(null);
       setMessage(displayText(error, "تعذر قراءة الحزمة."));
     } finally { setScanning(false); }
   }
@@ -323,22 +349,24 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     } : candidate));
   }
 
+  const visibleCandidates = candidates.slice(0, visibleCount);
+
   return <section className="fx-atlas-folder-import" aria-labelledby="fx-atlas-folder-title">
     <div className="fx-panel-heading"><div><small>استيراد متعدد</small><h3 id="fx-atlas-folder-title">Import Character Folder</h3></div></div>
     <p className="fx-help">اختر مجلداً كاملاً أو ZIP. تُطابق ملفات Atlas حسب الاسم والمسار. توضع الأصوات داخل audio/{"{event}"}/ أو مباشرة داخل audio مع لاحقة اسم الحدث؛ أحداث الوحوش تشمل حالات Runtime مثل spawn وprojectile-impact وstatus-burn، أما النباتات فتدعم walk وattack وhurt وdeath.</p>
     <label className="fx-file-drop" htmlFor="fx-atlas-folder">
       <strong>＋ اختر مجلد الشخصيات</strong><span>سيظهر فحص مستقل لكل زوج قبل الاستيراد.</span>
-      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.mp3,.wav,.ogg,.m4a,audio/*" multiple webkitdirectory="" directory="" onChange={scanFolder} />
+      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.mp3,.wav,.ogg,.m4a,audio/*" multiple webkitdirectory="" directory="" disabled={disabled} onChange={scanFolder} />
     </label>
     <label className="fx-file-drop" htmlFor="fx-atlas-zip">
       <strong>＋ اختر حزمة ZIP</strong><span>حتى 500 ملف، و64 MB إجمالي بعد فك الضغط، و8 MB لكل ملف.</span>
-      <input id="fx-atlas-zip" type="file" accept=".zip,application/zip" onChange={scanZip} />
+      <input id="fx-atlas-zip" type="file" accept=".zip,application/zip" disabled={disabled} onChange={scanZip} />
     </label>
-    {scanning && <p className="fx-help" role="status">جارٍ فحص الملفات وفك الحزمة…</p>}
+    {scanning && <div className="fx-atlas-scan-progress" role="status" aria-live="polite"><p className="fx-help">جارٍ فحص ملفات الشخصيات: {scanProgress?.completed || 0} من {scanProgress?.total || "—"}</p>{scanProgress?.total > 0 && <progress max={scanProgress.total} value={scanProgress.completed} />}</div>}
     {candidates.length > 0 && <>
       <p className="fx-help">تظهر معاينة مستقلة لكل شخصية صالحة، بما فيها تشغيل الحركات وفحص الإطارات وتجربة ملفات الصوت. راجع واختبر كل شخصية ثم أكد ذلك قبل الاستيراد.</p>
       <div className="fx-atlas-folder-list" aria-label="معاينة واختبار جميع شخصيات الحزمة">
-        {candidates.map((candidate) => <FolderCandidate
+        {visibleCandidates.map((candidate) => <FolderCandidate
           key={candidate.key}
           candidate={candidate}
           defaultPreviewOpen={false}
@@ -352,7 +380,9 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onCancelConflict={cancelCandidateConflict}
         />)}
       </div>
-      <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict)} onClick={() => importValidCandidates()}>
+      {visibleCount < candidates.length && <button type="button" className="fx-atlas-folder-show-more" onClick={() => setVisibleCount((count) => Math.min(count + 12, candidates.length))}>عرض 12 شخصية أخرى ({candidates.length - visibleCount} متبقية)</button>}
+      <p className="fx-help">المعروض {visibleCandidates.length} من أصل {candidates.length} شخصية؛ تُحتسب جميع الشخصيات في مراجعة الاستيراد.</p>
+      <button type="button" disabled={disabled || scanning || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict)} onClick={() => importValidCandidates()}>
         {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
       </button>
     </>}
