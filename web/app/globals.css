@@ -2760,3 +2760,33 @@ body {
 @media(max-width:700px) {
   .game-shell-battle-only { padding:0; }
 }
+
+/* Studio artwork thumbnails use a neutral white backing for consistent visibility. */
+.studio-route-layout [class*="thumb"],
+.studio-route-layout .studio-detail-art,
+.studio-route-layout .studio-atlas-first-frame,
+.studio-route-layout .stage-roster-asset img,
+.studio-route-layout .stage-roster-background-preview img,
+.studio-route-layout .stage-roster-picker img,
+.studio-route-layout .studio-detail-media img,
+.studio-shell [class*="thumb"],
+.studio-shell .studio-detail-art,
+.studio-shell .studio-atlas-first-frame,
+.fx-standalone [class*="thumb"],
+.fx-standalone .studio-atlas-first-frame,
+.fx-standalone .fx-atlas-frame canvas {
+  background-color: #fff !important;
+}
+.studio-route-layout [class*="thumb"] img,
+.studio-route-layout [class*="thumb"] canvas,
+.studio-shell [class*="thumb"] img,
+.studio-shell [class*="thumb"] canvas,
+.fx-standalone [class*="thumb"] img,
+.fx-standalone [class*="thumb"] canvas {
+  background-color: #fff !important;
+}
+.studio-route-layout .studio-thumb-fallback,
+.studio-shell .studio-thumb-fallback,
+.fx-standalone .studio-atlas-thumb-fallback {
+  color: #514a3e;
+}
