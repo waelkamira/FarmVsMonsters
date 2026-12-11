@@ -78,6 +78,44 @@ test("stale asset lists receive an explicit re-import confirmation instead of a 
   }), false);
 });
 
+test("Atlas upload preserves the existing asset payload so stale-list re-import confirmation is recognized", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData {
+    values = new Map();
+    set(key, value) { this.values.set(key, value); }
+    get(key) { return this.values.get(key); }
+  }
+  globalThis.FormData = MockFormData;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 409,
+    json: async () => ({
+      error: "المعرّف موجود بالفعل.",
+      code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
+      asset: { id: "m004", type: "monster", revision: 3 }
+    })
+  });
+  try {
+    await assert.rejects(
+      uploadAtlasFiles({
+        type: "monster", id: "m004", name: "M004",
+        image: { name: "m004.webp" }, metadata: { name: "m004.json" }
+      }),
+      (error) => {
+        assert.equal(error.status, 409);
+        assert.equal(error.code, "ATLAS_REIMPORT_CONFIRMATION_REQUIRED");
+        assert.deepEqual(error.asset, { id: "m004", type: "monster", revision: 3 });
+        assert.equal(isAtlasExistingAssetConfirmationRequired(error), true);
+        return true;
+      }
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
+
 test("browser MessageEvent failures are converted to safe Atlas validation text", () => {
   const event = new MessageEvent("message", { data: { reason: "worker failed" } });
   const validation = atlasValidationFailure(event);
