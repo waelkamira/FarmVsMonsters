@@ -338,3 +338,16 @@ test("Atlas import preview exposes explicit animation suggestions and separates 
   assert.match(atlasCss, /\.fx-atlas-animation-suggestions/);
   assert.match(atlasCss, /\.fx-atlas-readiness/);
 });
+
+
+test("Atlas frame strip sits immediately below the preview and playback supports repeat and reliable restart", () => {
+  const stage = atlasEditor.indexOf('className={"fx-atlas-stage"');
+  const strip = atlasEditor.indexOf("<AtlasFrameStripEditor");
+  const controls = atlasEditor.indexOf('className="fx-atlas-controls-column"');
+  assert.ok(stage >= 0 && strip > stage && controls > strip);
+  assert.match(atlasEditor, /className="fx-atlas-repeat-control"/);
+  assert.match(atlasEditor, /checked=\{repeatPlayback\}/);
+  assert.match(atlasEditor, /playbackCompletedRef\.current/);
+  assert.match(atlasPreviewScene, /repeat = false/);
+  assert.match(atlasPreviewScene, /repeatCounter = repeat \? -1 : 0/);
+});
