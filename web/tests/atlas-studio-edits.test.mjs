@@ -232,7 +232,10 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
   assert.match(route, /validateAtlasStudioData\(/);
   assert.match(route, /createStudioAssetRevision\(asset,record\)/);
   assert.match(route, /Number\(body\.expectedRevision\)!==Number\(asset\.revision\|\|1\)/);
-  assert.match(route, /saveLocalRegistry\(registry,snapshot\.sha\)/);
+  assert.match(route, /studioRegistryWriteSnapshot\(\)/);
+  assert.match(route, /snapshot\.save\(registry\)/);
+  assert.match(route, /githubPut\(REGISTRY_PATH/);
+  assert.match(route, /withStudioRegistryWriteLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
   assert.match(route, /withLocalRegistryLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
   assert.match(route, /ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED/);
   assert.match(route, /atlasEditResolution/);
