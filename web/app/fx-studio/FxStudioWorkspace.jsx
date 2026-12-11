@@ -19,10 +19,13 @@ const defaultMonster = { baseArchetype: "standard", hpMultiplier: 1, speedMultip
 function CharacterThumb({ asset }) {
   const src = asset.previewUrl || asset.path;
   if (!src) return <span aria-hidden="true">🎭</span>;
-  const count = Math.max(1, Number(asset.frameCount) || 1);
-  const grid = asset.spriteSheet === false ? { rows: 1, columns: 1 } : resolveSpriteThumbnailGrid(count, asset.rows, asset.columns);
+  const rows = Math.max(1, Number(asset.rows) || 1);
+  const columns = Math.max(1, Number(asset.columns) || 1);
+  // Legacy assets may omit frameCount but still declare their sprite-sheet grid.
+  const count = Math.max(1, Number(asset.frameCount) || rows * columns);
+  const grid = asset.spriteSheet === false ? { rows: 1, columns: 1 } : resolveSpriteThumbnailGrid(count, rows, columns);
   return <span className="fx-asset-thumb-frame" role="img" aria-label={asset.name || asset.id}
-    style={{ backgroundImage: 'url("' + src + '")', backgroundSize: (grid.columns * 100) + "% " + (grid.rows * 100) + "%" }} />;
+    style={{ backgroundImage: 'url("' + src + '")', backgroundSize: (grid.columns * 100) + "% " + (grid.rows * 100) + "%", backgroundPosition: "left top", backgroundRepeat: "no-repeat" }} />;
 }
 
 /** Draws the whole sheet with the chosen grid; unused cells in the last row are crossed out. */
