@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
@@ -325,6 +325,13 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk", "walk", "walk"]);
   assert.ok(!candidate.errors.some((message) => message.includes("الحد الأقصى")));
   assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
+});
+
+
+test("only local deletion tombstones request an explicit Atlas restore confirmation", () => {
+  assert.equal(isAtlasDeletionRestoreConfirmationRequired({ status: 409, code: "ATLAS_ASSET_DELETION_TOMBSTONE", canRestore: true }), true);
+  assert.equal(isAtlasDeletionRestoreConfirmationRequired({ status: 409, code: "ATLAS_ASSET_PRODUCTION_DELETION_LOCKED", canRestore: true }), false);
+  assert.equal(isAtlasDeletionRestoreConfirmationRequired({ status: 409, code: "ATLAS_ASSET_DELETION_TOMBSTONE" }), false);
 });
 
 test("ZIP expansion rejects malformed archives before extracting content", async () => {
