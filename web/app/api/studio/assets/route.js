@@ -537,6 +537,24 @@ const localRegistryPath=()=>path.join(process.cwd(),"game/data/studioAssetRegist
 async function localRegistrySnapshot(){return readLocalRegistrySnapshot(localRegistryPath());}
 async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
+async function studioRegistryWriteSnapshot(){
+ const driver=getStudioStorageDriver();
+ if(driver==="local"){
+  const snapshot=await localRegistrySnapshot();
+  return {registry:snapshot.registry,storage:"local",save:(registry)=>saveLocalRegistry(registry,snapshot.sha)};
+ }
+ const token=process.env.STUDIO_GITHUB_TOKEN,branch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
+ if(!token)throw new Error("STUDIO_GITHUB_TOKEN is required to save Studio changes.");
+ const document=await githubGetDocument(REGISTRY_PATH,token,branch);
+ if(!document)throw new Error("لم يتم العثور على سجل أصول Studio في فرع الحفظ.");
+ let registry;
+ try{registry=JSON.parse(document.content);}catch{throw new Error("سجل أصول Studio في GitHub ليس JSON صالحاً.");}
+ if(!registry||!Array.isArray(registry.assets))throw new Error("سجل أصول Studio في GitHub غير صالح.");
+ return {
+  registry,storage:"github",
+  save:(nextRegistry)=>githubPut(REGISTRY_PATH,Buffer.from(JSON.stringify(nextRegistry,null,2),"utf8"),"studio: save Atlas editor changes",token,branch,document.sha)
+ };
+}
 function addMonsterAttackProjectilePreviewUrls(asset,github=getStudioStorageDriver()==="github"){
  if(asset?.type!=="monster")return asset;
  const withPreviews=behavior=>behavior&&typeof behavior==="object"?{
@@ -975,11 +993,10 @@ export async function POST(req,{expectedType=null}={}){
  });
 }
 async function setAtlasStudioData(id,body){
- if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات Atlas متاح من بيئة التطوير المحلية فقط."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!Object.hasOwn(body,"atlasAnimations")||!Object.hasOwn(body,"atlasCombat"))return NextResponse.json({error:"يجب إرسال atlasAnimations وatlasCombat معاً؛ استخدم null لمسح إعدادات القتال."},{status:400});
  try{
-  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
+  const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
   if(!asset.atlasFormat||!Array.isArray(asset.atlasFrames)||!asset.atlasFrames.length)return NextResponse.json({error:"الأصل المحدد لا يحتوي بيانات Atlas قابلة للتحرير."},{status:400});
@@ -1039,8 +1056,8 @@ async function setAtlasStudioData(id,body){
   let updated=createStudioAssetRevision(asset,record);
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
-  await saveLocalRegistry(registry,snapshot.sha);
-  return NextResponse.json({success:true,operation:"set-atlas-data",asset:updated,storage:"local",message:"تم حفظ إعدادات Atlas يدوياً في إصدار جديد من المسودة."});
+  await snapshot.save(registry);
+  return NextResponse.json({success:true,operation:"set-atlas-data",asset:updated,storage:snapshot.storage,message:"تم حفظ إعدادات Atlas يدوياً في إصدار جديد من المسودة."});
  }catch(error){
   return NextResponse.json({error:error.message||"تعذر حفظ إعدادات Atlas.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});
  }
