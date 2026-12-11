@@ -428,6 +428,7 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
       code: result.code,
       details: result.details,
       asset: result.asset,
+      canRestore: result.canRestore,
       conflicts: result.conflicts,
       choices: result.choices,
       status: response.status
