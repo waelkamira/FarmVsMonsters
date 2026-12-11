@@ -24,6 +24,7 @@ const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene
 const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
+const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 
 test("folder import validates progressively and limits rendered candidate cards", () => {
   assert.match(atlasFolderImport, /setScanProgress\(\{ completed, total: inspected\.length \}\)/);
@@ -236,15 +237,20 @@ test("Import Atlas Phaser canvas scales responsively inside the actual stage wit
   assert.doesNotMatch(atlasEditor, /canvas\.width = 1200;\s*canvas\.height = 675;/);
 });
 
-test("Import Atlas Phaser stage sizing remains scoped to the import workflow", () => {
+test("Import Atlas preview stays inside a bounded page and compact Phaser stage", () => {
+  assert.match(atlasImportPage, /className="fx-standalone fx-atlas-import-page"/);
+  assert.match(atlasCss, /\.fx-atlas-import-page\{box-sizing:border-box;width:100%;max-width:1280px;margin-inline:auto;overflow-x:clip\}/);
+  assert.match(atlasEditor, /fx-atlas-preview--import/);
   assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
   assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
   assert.match(atlasImportPanel, /previewMode="import"/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
-  assert.match(atlasEditor, /minHeight: 0, maxHeight: "100%"/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:1120px;min-width:0;margin:12px auto;padding:12px;overflow:hidden\}/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(200px,28vh,280px\);min-height:200px;max-height:280px\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-phaser-host\{width:100%;height:100%;min-width:0;min-height:0;max-height:100%;overflow:hidden\}/);
   assert.match(atlasEditor, /height: "100%", minWidth: 0, minHeight: 0/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import \.fx-atlas-phaser-host\{min-height:390px\}/);
-  assert.doesNotMatch(atlasCss, /\.fx-atlas-stage\{height:clamp\(420px,70vh,760px\)/);
+  assert.doesNotMatch(atlasEditor, /height: "min\(34vh, 320px\)"/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-stage--import \.fx-atlas-phaser-host\{min-height:390px\}/);
 });
 
 test("Atlas preview and all extracted frames expose independent zoom sliders", () => {
