@@ -54,7 +54,7 @@ export function drawStudioAtlasPreviewFrame(context, image, frame, viewport, opt
     context.scale(-1, 1);
   }
   if (geometry.rotated) {
-    context.translate(left, top + drawHeight);
+    context.translate(left + drawWidth, top);
     context.rotate(-Math.PI / 2);
     context.drawImage(image, geometry.x, geometry.y, geometry.width, geometry.height,
       0, 0, drawHeight, drawWidth);
