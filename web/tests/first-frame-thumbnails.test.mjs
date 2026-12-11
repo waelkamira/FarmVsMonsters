@@ -38,6 +38,12 @@ test("Studio thumbnails crop frame zero from one canonical source image", () => 
 });
 
 
+test("Studio image thumbnails fill their frame while retaining white backing", () => {
+  assert.match(globalStyles, /\.studio-route-layout \.studio-thumb[\s\S]*?object-fit:cover !important/);
+  assert.match(globalStyles, /\.studio-shell \[class\*="thumb"\] > img[\s\S]*?object-fit:cover !important/);
+  assert.match(globalStyles, /background-color:#fff !important/);
+});
+
 test("Atlas thumbnails use the first packed frame across Studio asset surfaces", () => {
   assert.match(atlasThumbnail, /const firstFrame = frames\[0\]/);
   assert.match(atlasThumbnail, /drawStudioAtlasThumbnailFrame/);
