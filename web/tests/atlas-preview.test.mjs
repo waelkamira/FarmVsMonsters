@@ -245,6 +245,14 @@ test("Atlas preview and all extracted frames expose independent zoom sliders", (
   assert.match(atlasEditor, /zoom=\{libraryZoom\}/);
 });
 
+test("Atlas all-frames strip thumbnails crop transparent trim margins without changing logical preview sizing", () => {
+  assert.match(atlasEditor, /cropToSprite = false/);
+  assert.match(atlasEditor, /displayWidth = cropToSprite \? sourceWidth : logicalWidth/);
+  assert.match(atlasEditor, /displayHeight = cropToSprite \? sourceHeight : logicalHeight/);
+  assert.match(atlasEditor, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, frame, canvas\.width, canvas\.height, 1, false, true\)/);
+  assert.match(atlasEditor, /canvas\.width = Math\.max\(1, Math\.round\(110 \* zoom\)\)/);
+});
+
 test("Atlas main preview is driven by Phaser Runtime while Canvas remains limited to thumbnails", () => {
   assert.match(atlasEditor, /import\("phaser"\)/);
   assert.match(atlasEditor, /createStudioAtlasPreviewScene\(Phaser/);
