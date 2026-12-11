@@ -460,3 +460,10 @@
 @media(max-width:700px){
   .fx-atlas-preview--import .fx-atlas-stage--import{height:230px;min-height:210px;max-height:230px}
 }
+
+.fx-atlas-preview--import .fx-atlas-source{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+.fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 280px auto;min-width:0}
+.fx-atlas-preview--import .fx-atlas-controls-column{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));align-items:start}
+@media(max-width:700px){
+  .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 230px auto}
+}
