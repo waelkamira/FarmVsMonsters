@@ -263,3 +263,12 @@ test("Atlas frame strip sits immediately below the preview and playback supports
   assert.match(atlasPreviewScene, /setRepeat\(shouldRepeat \? -1 : 0\)/);
   assert.match(atlasPreviewScene, /if \(this\.sprite\.anims\.isPaused\) this\.sprite\.anims\.resume\(\);[\s\S]*?if \(!this\.sprite\.anims\.isPlaying\) this\.sprite\.play\(key\)/);
 });
+test("import preview save commits to the reviewed draft without PATCHing a not-yet-created asset", () => {
+  const importSave = atlasEditor.indexOf('if (previewMode === "import")');
+  const networkSave = atlasEditor.indexOf('method: "PATCH"', importSave);
+  assert.ok(importSave >= 0, "import mode must have a local draft-save path");
+  assert.ok(atlasEditor.indexOf("onAnimationsChange?.(JSON.parse(JSON.stringify(animations)))", importSave) < networkSave,
+    "import preview must update the candidate before any network PATCH path");
+  assert.ok(atlasEditor.indexOf("return;", importSave) < networkSave,
+    "import preview save must return before the registry PATCH path");
+});
