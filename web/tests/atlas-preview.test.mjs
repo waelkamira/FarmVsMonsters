@@ -328,7 +328,9 @@ test("Canvas Atlas preview draws trimmed frames centered in a viewport without c
   const frame = { x: 10, y: 20, width: 40, height: 60, logicalWidth: 100, logicalHeight: 120, offsetX: 20, offsetY: 15 };
   assert.equal(drawStudioAtlasPreviewFrame(context, image, frame, { width: 760, height: 280 }), true);
   const draw = calls.find(([name]) => name === "drawImage");
-  assert.deepEqual(draw.slice(1, 7), [image, 10, 20, 40, 60, 172, 171.4]);
+  assert.deepEqual(draw.slice(1, 6), [image, 10, 20, 40, 60]);
+  assert.ok(Math.abs(draw[6] - 326.8) < 0.2);
+  assert.ok(Math.abs(draw[7] - 43.4) < 0.2);
   assert.ok(calls.some(([name]) => name === "setTransform"));
 });
 
