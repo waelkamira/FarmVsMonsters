@@ -42,7 +42,7 @@ function displayMessage(value, fallback = "") {
   return fallback;
 }
 
-function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false) {
+function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeScale = 1, flipX = false, cropToSprite = false) {
   if (!context || !image || !frame) throw new TypeError("Atlas preview is missing its drawing context, image, or frame.");
   const source = frame.spriteSourceSize || {};
   const logical = frame.sourceSize || {};
@@ -67,13 +67,16 @@ function drawAtlasFrame(context, image, frame, canvasWidth, canvasHeight, sizeSc
   // Restore their original orientation before placing them in the logical frame box.
   const sourceWidth = rotated ? frameHeight : frameWidth;
   const sourceHeight = rotated ? frameWidth : frameHeight;
-  // Reserve breathing room so tall/wide characters remain fully visible at 100% zoom.
-  const fitScale = Math.min((canvasWidth * 0.88) / logicalWidth, (canvasHeight * 0.88) / logicalHeight);
+  // Inspection thumbnails crop transparent trim margins; game and main preview
+  // retain the full logical canvas and offsets.
+  const displayWidth = cropToSprite ? sourceWidth : logicalWidth;
+  const displayHeight = cropToSprite ? sourceHeight : logicalHeight;
+  const fitScale = Math.min((canvasWidth * 0.88) / displayWidth, (canvasHeight * 0.88) / displayHeight);
   const scale = fitScale * sizeScale;
-  const width = logicalWidth * scale;
-  const height = logicalHeight * scale;
-  const offsetX = Number(frame.offsetX ?? source.x ?? 0) || 0;
-  const offsetY = Number(frame.offsetY ?? source.y ?? 0) || 0;
+  const width = displayWidth * scale;
+  const height = displayHeight * scale;
+  const offsetX = cropToSprite ? 0 : (Number(frame.offsetX ?? source.x ?? 0) || 0);
+  const offsetY = cropToSprite ? 0 : (Number(frame.offsetY ?? source.y ?? 0) || 0);
   if (offsetX < 0 || offsetY < 0 || offsetX + sourceWidth > logicalWidth || offsetY + sourceHeight > logicalHeight) {
     throw new RangeError("Atlas frame trim offsets exceed its logical source dimensions.");
   }
@@ -140,12 +143,9 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1 }
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image || !frame) return;
-    const logicalWidth = Number(frame.logicalWidth) || frame.width;
-    const logicalHeight = Number(frame.logicalHeight) || frame.height;
-    const scale = Math.min((110 * zoom) / logicalWidth, (92 * zoom) / logicalHeight);
-    canvas.width = Math.max(1, Math.round(logicalWidth * scale));
-    canvas.height = Math.max(1, Math.round(logicalHeight * scale));
-    drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height);
+    canvas.width = Math.max(1, Math.round(110 * zoom));
+    canvas.height = Math.max(1, Math.round(92 * zoom));
+    drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height, 1, false, true);
   }, [image, frame, zoom]);
   return <button type="button" className={"fx-atlas-frame" + (selected ? " is-active" : "")} style={{ "--atlas-frame-zoom": zoom }} onClick={onSelect} title={frame.name}>
     <canvas ref={canvasRef} aria-hidden="true" />
