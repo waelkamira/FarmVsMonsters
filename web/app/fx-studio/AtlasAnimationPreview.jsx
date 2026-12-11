@@ -631,9 +631,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const flipX = currentPreviewSettings.flipX;
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
-  useEffect(() => {
-    setRepeatPlayback(selectedClip?.loop === true);
-  }, [animationName, selectedClip?.loop]);
   const audioAsset = useMemo(() => ({
     atlasAudio: asset.atlasAudio,
     monsterProductionProfile: asset.monsterProductionProfile,
@@ -902,6 +899,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     playbackCompletedRef.current = false;
     stopPlayback(true);
     setAnimationName(name);
+    setRepeatPlayback(animations[name]?.loop === true);
     const length = animations[name]?.frames?.length || 0;
     const nextPosition = length > 0 ? Math.max(0, Math.min(sequencePosition, length - 1)) : 0;
     setSequencePosition(nextPosition);
@@ -940,6 +938,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       });
       commitAnimations(next);
       setAnimationName(key);
+      setRepeatPlayback(false);
       setSequencePosition(0);
       sequencePositionRef.current = 0;
       setPlaying(false);
