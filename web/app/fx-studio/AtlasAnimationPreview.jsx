@@ -1292,6 +1292,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
+        <AtlasFrameStripEditor
+          animations={animations} frames={frames} image={image}
+          selectedAnimation={animationName}
+          onSelectAnimation={(name) => selectAnimation(name, 0)}
+          onSelectFrame={(name, index) => selectAnimation(name, index)}
+          onSetFrameRange={applyAnimationFrameRange}
+        />
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
@@ -1353,13 +1360,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       </div>
     </div>
 
-    <AtlasFrameStripEditor
-      animations={animations} frames={frames} image={image}
-      selectedAnimation={animationName}
-      onSelectAnimation={(name) => selectAnimation(name, 0)}
-      onSelectFrame={(name, index) => selectAnimation(name, index)}
-      onSetFrameRange={applyAnimationFrameRange}
-    />
+
 
 
 
