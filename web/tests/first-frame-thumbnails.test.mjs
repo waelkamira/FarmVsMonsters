@@ -44,6 +44,9 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
   assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(detail, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.match(gamePage, /<StudioAssetThumbnail asset=\{plant\}/);
+  assert.match(stageSelectPage, /<StudioAssetThumbnail asset=\{plant\}/);
+  assert.match(stageSelectPage, /atlasFrames: plant\.atlasFrames/);
 });
 
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {
