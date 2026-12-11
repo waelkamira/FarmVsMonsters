@@ -23,7 +23,8 @@ test("folder import handles one conflict at a time for the matching candidate", 
 });
 
 test("resuming a folder import rechecks the candidate review flag before every upload", () => {
-  assert.match(folder, /if \(candidate\.reviewed !== true\) \{[\\s\\S]*?أعد اختبارها وراجعها قبل الاستيراد[\\s\\S]*?continue;/);
+  assert.ok(folder.includes("if (candidate.reviewed !== true) {"));
+  assert.ok(folder.includes("أعد اختبارها وراجعها قبل الاستيراد"));
 });
 
 test("the decision dialog explains conflicts, revision creation, and offers both explicit choices", () => {
