@@ -22,8 +22,7 @@ button.mini{min-height:30px;padding:3px 9px;font-size:.82rem}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
 .sl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
 .sl input[type=range]{width:140px}
-#panel{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 90px);overflow:auto}
-@media (max-width:900px){#panel{max-height:none}}
+#panel{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:visible}
 details{border-bottom:1px solid var(--line)}details:last-child{border-bottom:0}
 summary{cursor:pointer;padding:11px 14px;font-weight:600;position:sticky;top:0;background:var(--card);z-index:1}
 .box{padding:4px 14px 12px}
@@ -1267,6 +1266,37 @@ function __boot() {
   if (typeof Phaser !== "undefined") return go();
   var s = document.createElement("script"); s.src = "/api/fx-kit/phaser"; s.onload = go;
   s.onerror = function(){ document.getElementById("err").style.display = "block"; }; document.head.appendChild(s);
+})();
+</script>
+<script>
+/* Expand the embedded editor to its full content height; the host page owns vertical scrolling. */
+(function () {
+  let lastHeight = 0;
+  let scheduled = false;
+  const reportHeight = () => {
+    scheduled = false;
+    const height = Math.ceil(Math.max(document.documentElement?.scrollHeight || 0, document.body?.scrollHeight || 0, document.documentElement?.offsetHeight || 0, document.body?.offsetHeight || 0) + 8);
+    if (!Number.isFinite(height) || height < 1 || Math.abs(height - lastHeight) < 3) return;
+    lastHeight = height;
+    if (window.parent !== window) window.parent.postMessage({ type: "FVM_FX_STUDIO_RESIZE", height }, window.location.origin);
+  };
+  const scheduleReport = () => { if (scheduled) return; scheduled = true; requestAnimationFrame(reportHeight); };
+  if (typeof ResizeObserver !== "undefined" && document.body) {
+    const observer = new ResizeObserver(scheduleReport);
+    observer.observe(document.body);
+    const panel = document.getElementById("panel");
+    if (panel) observer.observe(panel);
+  }
+  if (typeof MutationObserver !== "undefined" && document.body) {
+    const mutations = new MutationObserver(scheduleReport);
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+  window.addEventListener("load", scheduleReport);
+  window.addEventListener("resize", scheduleReport);
+  window.addEventListener("message", (event) => { if (event.origin === window.location.origin && event.data?.type === "FVM_FX_STUDIO_PING") scheduleReport(); });
+  scheduleReport();
+  setTimeout(scheduleReport, 250);
+  setTimeout(scheduleReport, 1000);
 })();
 </script>
 </body>

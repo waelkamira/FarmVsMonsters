@@ -196,3 +196,9 @@
 .fx-atlas-event-properties button.is-danger{border-color:#87564b;color:#ffd2c7}
 .fx-atlas-event-properties>small{flex:1 1 100%;line-height:1.6}
 @media(max-width:700px){.fx-atlas-event-properties label{flex:1 1 140px}.fx-atlas-event-properties input,.fx-atlas-event-properties select{max-width:none}}
+
+
+/* FX Studio is a full-page workspace: no nested, viewport-capped editor window. */
+.fx-editor-column .fx-studio-workspace-frame{height:1100px;min-height:900px;max-height:none;overflow:hidden}
+@media(max-width:620px){.fx-editor-column .fx-studio-workspace-frame{height:1100px;min-height:900px}}
+.fx-studio-frame-shell{min-width:0;overflow:visible}

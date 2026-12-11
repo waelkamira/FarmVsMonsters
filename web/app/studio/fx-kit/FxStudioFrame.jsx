@@ -58,6 +58,14 @@ export default function FxStudioFrame({ assetId = "" }) {
     const onMessage = async (event) => {
       if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
       const data = event.data || {};
+      if (data.type === "FVM_FX_STUDIO_RESIZE") {
+        const height = Number(data.height);
+        if (frame && Number.isFinite(height)) {
+          const nextHeight = Math.max(900, Math.min(20000, Math.ceil(height)));
+          if (Math.abs((Number.parseInt(frame.style.height, 10) || 0) - nextHeight) > 2) frame.style.height = nextHeight + "px";
+        }
+        return;
+      }
       if (data.type === "FVM_FX_STUDIO_READY") {
         if (assetId) loadAssetRef.current?.();
         else setMessage("وضع العرض التجريبي: اختر أصلاً من مكتبة Studio لربط المحرر به وحفظ إعداداته.");
