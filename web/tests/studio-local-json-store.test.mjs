@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, open, readFile, rm } from "node:fs/promises";
+import { mkdtemp, open, readFile, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { readLocalJsonSnapshot, writeLocalJsonAtomically, withLocalStudioStateLock } from "../game/studio/localJsonStore.mjs";
@@ -70,6 +70,7 @@ test("shared Studio state lock waits for an active mutation and proceeds after i
     const waiting = withLocalStudioStateLock(async () => "acquired", { lockPath, lockWaitMs: 500 });
     await new Promise((resolve) => setTimeout(resolve, 40));
     await lock.close();
+    await unlink(lockPath);
     assert.equal(await waiting, "acquired");
   });
 });
