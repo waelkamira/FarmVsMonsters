@@ -398,6 +398,40 @@ test("rejects conflicting texture definitions across groups sharing one Phaser G
 });
 
 
+test("rejects shared keys when relative URLs resolve differently across scene base paths", async () => {
+  const game = {};
+  const textures = {
+    keys: new Set(),
+    exists(key) { return this.keys.has(key); },
+    remove(key) { this.keys.delete(key); }
+  };
+  const firstScene = createScene(game, textures);
+  const secondScene = createScene(game, textures);
+  const manifest = {
+    groups: { shared: [{ key: "shared-relative", url: "plants/leaf.png", type: "image" }] }
+  };
+  const firstManager = new PhaserAssetManager(firstScene, { manifest, basePath: "/assets/" });
+  const secondManager = new PhaserAssetManager(secondScene, { manifest, basePath: "/legacy-assets/" });
+
+  await firstManager.loadGroup("shared");
+  await assert.rejects(
+    secondManager.loadGroup("shared"),
+    /Conflicting asset definition.*different type, URL, or frame configuration/
+  );
+
+  assert.deepEqual(firstScene.load.queue, []);
+  assert.equal(firstScene.load.startCount, 1);
+  assert.equal(secondScene.load.startCount, 0);
+  assert.equal(textures.exists("shared-relative"), true);
+  assert.deepEqual(secondManager.getStats().activeGroups, []);
+
+  firstManager.releaseGroup("shared");
+  assert.equal(textures.exists("shared-relative"), false);
+  firstManager.destroy();
+  secondManager.destroy();
+});
+
+
 test("destroy with unload false preserves ownership for a later scene release", async () => {
   const game = {};
   const textures = {
