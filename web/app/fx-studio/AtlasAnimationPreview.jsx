@@ -529,6 +529,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     flipX: Boolean(asset.flipX)
   }));
   const [playing, setPlaying] = useState(false);
+  const [repeatPlayback, setRepeatPlayback] = useState(() => initialAnimations[initialAnimationName]?.loop === true);
+  const playbackCompletedRef = useRef(false);
   const [speed, setSpeed] = useState(1);
   const [audioError, setAudioError] = useState("");
   const audioElementsRef = useRef(new Map());
@@ -605,7 +607,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function startPlayback() {
-    audioCuePlayerRef.current?.start(animationName, currentSequencePosition ?? 0, selectedAudioCues, speed);
+    const restartFromBeginning = playbackCompletedRef.current || (currentSequencePosition != null && currentSequencePosition >= selectedLength - 1);
+    const startPosition = restartFromBeginning ? 0 : (currentSequencePosition ?? 0);
+    if (restartFromBeginning) {
+      sequencePositionRef.current = 0;
+      setSequencePosition(0);
+      setSeekToken((value) => value + 1);
+    }
+    playbackCompletedRef.current = false;
+    audioCuePlayerRef.current?.start(animationName, startPosition, selectedAudioCues, speed);
     setAudioError("");
     setPlaying(true);
   }
@@ -639,8 +649,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   ])), [audioAsset, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
+    latestPreviewRef.current = { animations, animationName, playing, repeatPlayback, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, repeatPlayback, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
@@ -769,6 +779,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         },
         onComplete: () => {
           if (!cancelled) {
+            playbackCompletedRef.current = true;
             audioCuePlayerRef.current?.pause({ reset: true });
             setPlaying(false);
           }
@@ -823,12 +834,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       playing,
       speed,
       frameIndex: currentSequencePosition ?? 0,
+      repeat: repeatPlayback,
       flipX,
       zoom: previewZoom,
       animations,
       seekToken
     });
-  }, [animationName, playing, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
+  }, [animationName, playing, repeatPlayback, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -884,6 +896,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }
 
   function selectAnimation(name, sequencePosition = 0) {
+    playbackCompletedRef.current = false;
     stopPlayback(true);
     setAnimationName(name);
     const length = animations[name]?.frames?.length || 0;
