@@ -173,10 +173,6 @@ function AnimationCard({
   const [renameValue, setRenameValue] = useState(name);
   const [transferTarget, setTransferTarget] = useState("");
   const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
-  const sequenceAtlasIndexes = sequence.map((reference) => {
-    const frame = findAtlasFrame(reference, frames);
-    return frame ? atlasFrameIndex(frame, frames) : null;
-  }).filter((index) => Number.isInteger(index) && index >= 0);
 
   function handleDrop(event, index) {
     event.preventDefault();
@@ -302,15 +298,15 @@ function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, o
       </label>
     </header>
     <div className="fx-atlas-unified-frame-strip" style={{ "--atlas-unified-zoom": zoom }}>
-      {frames.map((frame, position) => <div className="fx-atlas-unified-frame" key={String(frame.name ?? frame.index ?? position)}>
-        <button type="button" onClick={() => onSelectFrame(selectedAnimation, Math.max(0,
-          (animations[selectedAnimation]?.frames || []).findIndex((reference) => findAtlasFrame(reference, frames) === frame)))}
-          title={"إطار Atlas " + atlasFrameIndex(frame, frames)}>
-          <FrameCanvas image={image} frame={frame} zoom={zoom} selected={false} onSelect={() => onSelectFrame(selectedAnimation,
-            Math.max(0, (animations[selectedAnimation]?.frames || []).findIndex((reference) => findAtlasFrame(reference, frames) === frame)))} />
-        </button>
-        <small>{atlasFrameIndex(frame, frames)}</small>
-      </div>)}
+      {frames.map((frame, position) => {
+        const sequencePosition = (animations[selectedAnimation]?.frames || [])
+          .findIndex((reference) => findAtlasFrame(reference, frames) === frame);
+        return <div className="fx-atlas-unified-frame" key={String(frame.name ?? frame.index ?? position)}>
+          <FrameCanvas image={image} frame={frame} zoom={zoom} selected={sequencePosition >= 0}
+            onSelect={() => { if (sequencePosition >= 0) onSelectFrame(selectedAnimation, sequencePosition); }} />
+          <small>{atlasFrameIndex(frame, frames)}</small>
+        </div>;
+      })}
       {!frames.length && <p>لا توجد إطارات لعرضها.</p>}
     </div>
     <div className="fx-atlas-ruler-panel">
