@@ -122,10 +122,12 @@ test("projectile timeline editor selects a real enabled projectile attack and bl
 });
 
 
-test("single-image monster library and preview render only the first frame of legacy sprite sheets",()=>{
- assert.match(page,/import SpriteThumbnail from "\.\.\/\.\.\/components\/SpriteThumbnail\.jsx"/);
- assert.match(page,/<SpriteThumbnail src=\{asset\.previewUrl\|\|asset\.path\}/);
- assert.ok(page.includes("cropBaseSheet=Boolean(spriteSheet&&rawPreviewSrc===src&&(Number(frameCount)>1||Number(rows)*Number(columns)>1))"));
+test("single-image monster library and preview render the first packed Atlas frame as well as legacy grid sheets",()=>{
+ assert.match(page,/import StudioAssetThumbnail from "\.\.\/\.\.\/components\/StudioAssetThumbnail\.jsx"/);
+ assert.match(page,/<StudioAssetThumbnail asset=\{asset\} src=\{asset\.previewUrl\|\|asset\.path\}/);
+ assert.match(page,/atlasFormat=\{selected\?\.atlasFormat\|\|""\} atlasFrames=\{selected\?\.atlasFrames\|\|\[\]\}/);
+ assert.match(page,/const hasPackedAtlasFrames=Boolean\(atlasFormat&&Array\.isArray\(atlasFrames\)&&atlasFrames\.length>0\)/);
+ assert.match(page,/drawStudioAtlasThumbnailFrame\(context,image,atlasFrames\[0\],\{width:512,height:512\}\)/);
  assert.match(page,/context\.drawImage\(image,0,0,frameWidth,frameHeight,0,0,frameWidth,frameHeight\)/);
  assert.match(page,/spriteSheet=\{!basePreview&&Boolean\(selected\?\.spriteSheet\)\}/);
 });
