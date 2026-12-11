@@ -2790,3 +2790,25 @@ body {
 .fx-standalone .studio-atlas-thumb-fallback {
   color: #514a3e;
 }
+
+/* Studio thumbnails fill their allotted frame instead of leaving empty letterbox bands. */
+.studio-route-layout .studio-thumb,
+.studio-shell .studio-thumb,
+.studio-route-layout [class*="thumb"] > img,
+.studio-shell [class*="thumb"] > img,
+.fx-standalone [class*="thumb"] > img,
+.studio-route-layout .studio-detail-media > img,
+.studio-shell .studio-detail-media > img {
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  object-fit:cover !important;
+  object-position:center;
+  background-color:#fff !important;
+}
+.studio-route-layout .studio-thumb-sprite,
+.studio-shell .studio-thumb-sprite {
+  background-size:cover !important;
+  background-position:center !important;
+}
