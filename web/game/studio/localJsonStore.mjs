@@ -13,49 +13,51 @@ function conflict(message) {
   return error;
 }
 
-async function acquireExclusiveLock(lockPath, staleLockMs, message) {
-  try {
-    return await open(lockPath, "wx");
-  } catch (error) {
-    if (error.code !== "EEXIST") throw error;
-  }
+async function acquireExclusiveLock(lockPath, staleLockMs, message, options = {}) {
+  const waitMs = Number.isFinite(options.lockWaitMs) ? Math.max(0, options.lockWaitMs) : 15_000;
+  const deadline = Date.now() + waitMs;
 
-  const lockStat = await stat(lockPath).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
-  if (lockStat && Date.now() - lockStat.mtimeMs > staleLockMs) {
-    let ownerPid = null;
+  while (true) {
     try {
-      ownerPid = Number(JSON.parse(await readFile(lockPath, "utf8")).pid);
-    } catch {
-      // A malformed old lock can be reclaimed after the stale threshold.
+      return await open(lockPath, "wx");
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
     }
-    let ownerAlive = false;
-    if (Number.isInteger(ownerPid) && ownerPid > 0) {
+
+    const lockStat = await stat(lockPath).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
+    if (lockStat && Date.now() - lockStat.mtimeMs > staleLockMs) {
+      let ownerPid = null;
       try {
-        process.kill(ownerPid, 0);
-        ownerAlive = true;
-      } catch (error) {
-        ownerAlive = error.code !== "ESRCH";
+        ownerPid = Number(JSON.parse(await readFile(lockPath, "utf8")).pid);
+      } catch {
+        // A malformed old lock can be reclaimed after the stale threshold.
       }
-    }
-    if (!ownerAlive) {
-      const stalePath = lockPath + ".stale-" + randomUUID();
-      try {
-        await rename(lockPath, stalePath);
-        await unlink(stalePath).catch(() => {});
+      let ownerAlive = false;
+      if (Number.isInteger(ownerPid) && ownerPid > 0) {
         try {
-          return await open(lockPath, "wx");
+          process.kill(ownerPid, 0);
+          ownerAlive = true;
         } catch (error) {
-          if (error.code !== "EEXIST") throw error;
+          ownerAlive = error.code !== "ESRCH";
         }
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
+      }
+      if (!ownerAlive) {
+        const stalePath = lockPath + ".stale-" + randomUUID();
+        try {
+          await rename(lockPath, stalePath);
+          await unlink(stalePath).catch(() => {});
+          continue;
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+        }
       }
     }
+
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw conflict(message);
+    await new Promise((resolve) => setTimeout(resolve, Math.min(50, remaining)));
   }
-
-  throw conflict(message);
 }
-
 async function writeLockMetadata(handle) {
   await handle.writeFile(JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }));
   await handle.sync();
@@ -84,7 +86,7 @@ export async function writeLocalJsonAtomically(targetPath, value, expectedSha, o
   const message = options.conflictMessage || "تغيرت بيانات Studio المحلية أثناء الحفظ. أعد تحميل الصفحة ثم حاول مجدداً.";
   await mkdir(path.dirname(targetPath), { recursive: true });
 
-  const lockHandle = await acquireExclusiveLock(lockPath, staleLockDuration(options), message);
+  const lockHandle = await acquireExclusiveLock(lockPath, staleLockDuration(options), message, options);
   const temporaryPath = targetPath + ".tmp-" + randomUUID();
   try {
     await writeLockMetadata(lockHandle);
