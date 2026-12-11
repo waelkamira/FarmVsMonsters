@@ -138,7 +138,9 @@ export default function StageRosterManager({kind}){
   try{
    // Older UI drafts may contain the plant-only visibility flags accidentally added to monster groups.
    // Strip only these two known UI artifacts before validation; all other unknown fields remain rejected.
-   const configToSave={...config,stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
+   // GET includes transport metadata (sha, storage, sourceBranch, localPlaytest) at the root.
+   // Rebuild the persisted document explicitly so only schema fields reach the strict API validator.
+   const configToSave={version:config.version,stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
     ...stageConfig,
     monsters:(stageConfig.monsters||[]).map(({visible,unlocked,...monster})=>monster)
    }]))};
