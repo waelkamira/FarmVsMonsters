@@ -1337,7 +1337,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")} style={previewMode === "import" ? { height: "min(34vh, 320px)", minHeight: "220px", maxHeight: "320px", overflow: "hidden" } : undefined}>
-          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" style={previewMode === "import" ? { maxHeight: "100%", overflow: "hidden" } : undefined} aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" style={previewMode === "import" ? { width: "100%", height: "100%", minWidth: 0, minHeight: 0, maxHeight: "100%", overflow: "hidden" } : undefined} aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
         <AtlasFrameStripEditor
           animations={animations} frames={frames} image={image}
