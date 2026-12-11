@@ -162,7 +162,7 @@ test("Atlas editor selects and seeks within the selected clip-local frame sequen
   assert.match(atlasEditor, /const currentReference = selectedClip\?\.frames\?\.\[sequencePosition\]/);
   assert.match(atlasEditor, /stepClipPosition\(event\.key === "ArrowLeft" \? -1 : 1\)/);
   assert.match(atlasEditor, /stepStudioAtlasAnimationPosition\(sequencePosition, direction, selectedLength\)/);
-  assert.match(atlasEditor, /frameIndex: currentSequencePosition \?\? 0/);
+  assert.match(atlasEditor, /frameIndex=\{currentSequencePosition \?\? 0\}/);
   assert.doesNotMatch(atlasEditor, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|timeline|ranges/);
   assert.doesNotMatch(atlasPreview, /buildStudioAtlasAnimationTimeline|buildStudioAtlasAnimationRanges|rebuildStudioAtlasAnimations|moveStudioAtlasTimelinePosition|removeStudioAtlasAnimationRange|getStudioAtlasTimelineCoverage|setStudioAtlasAnimationBoundary|splitStudioAtlasAnimationRange|snapStudioAtlasTimelinePosition/);
   assert.doesNotMatch(atlasCss, /fx-atlas-timeline|fx-atlas-range|fx-atlas-clip-lane|fx-atlas-split-name|fx-atlas-playhead|fx-atlas-coverage-status/);
@@ -223,7 +223,9 @@ test("selected Atlas characters use the real animation preview and preserve orig
 });
 
 test("Canvas Atlas preview fits each logical frame inside its measured viewport", () => {
-  assert.match(atlasCanvasRenderer, /fit = Math\.min\(\(width \* 0\.72\) \/ geometry\.logicalWidth, \(height \* 0\.76\) \/ geometry\.logicalHeight\)/);
+  assert.match(atlasCanvasRenderer, /fitWidth = Number\(options\.fitBounds\?\.width\)/);
+  assert.match(atlasCanvasRenderer, /fitHeight = Number\(options\.fitBounds\?\.height\)/);
+  assert.match(atlasCanvasRenderer, /fit = Math\.min\(\(width \* 0\.72\) \/ fitWidth, \(height \* 0\.76\) \/ fitHeight\)/);
   assert.match(atlasCanvasRenderer, /logicalWidth = Number\(frame\?\.logicalWidth/);
   assert.match(atlasCanvasRenderer, /offsetX/);
   assert.match(atlasCanvasRenderer, /rotated/);
