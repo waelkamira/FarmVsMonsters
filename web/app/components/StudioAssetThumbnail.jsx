@@ -6,21 +6,21 @@ import { drawStudioAtlasThumbnailFrame } from "../../game/studio/atlasPreview.mj
 
 export default function StudioAssetThumbnail({ asset, src, alt = "", className = "", decorative = false }) {
   const canvasRef = useRef(null);
-  const [failed, setFailed] = useState(false);
+  const [failedSource, setFailedSource] = useState("");
+  const failed = failedSource === src;
   const frames = Array.isArray(asset?.atlasFrames) ? asset.atlasFrames : [];
   const firstFrame = frames[0] || null;
   useEffect(() => {
     let active = true;
-    setFailed(false);
     const canvas = canvasRef.current;
     if (!src || !firstFrame || !canvas) return () => { active = false; };
     const image = new window.Image();
     image.onload = () => {
       if (!active) return;
       const rendered = drawStudioAtlasThumbnailFrame(canvas.getContext("2d"), image, firstFrame, { width: 96, height: 96 });
-      if (!rendered) setFailed(true);
+      if (!rendered) setFailedSource(src);
     };
-    image.onerror = () => { if (active) setFailed(true); };
+    image.onerror = () => { if (active) setFailedSource(src); };
     image.src = src;
     return () => { active = false; image.onload = null; image.onerror = null; };
   }, [src, firstFrame]);
