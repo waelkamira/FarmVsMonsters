@@ -11,6 +11,7 @@ import {
 } from "../../game/rules/seedLoadout.mjs";
 import { useLocale } from "../LocaleProvider";
 import SpriteThumbnail from "../components/SpriteThumbnail.jsx";
+import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
 
 const PLANT_PACKETS = [];
@@ -224,7 +225,7 @@ export default function GamePage() {
             aria-label={`${arabic ? plant.ar : plant.en}: ${isSelected ? t("Selected") : t("Not selected")}`}
           >
             <span className="seed-choice-check">{!isUnlocked ? "🔒" : isSelected ? "✓" : "+"}</span>
-            <span className="seed-choice-art"><SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative /></span>
+            <span className="seed-choice-art">{plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0 ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative /> : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative />}</span>
             <strong>{arabic ? plant.ar : plant.en}</strong>
             <small>{arabic ? plant.roleAr : plant.roleEn}</small>
             <span className="seed-choice-cost">🍄 {plant.cost}</span>
