@@ -50,7 +50,7 @@ test("Studio exposes the original FX editor and links it from character assets",
   assert.ok(workspace.includes('selected.releaseRequest?.scope === "local-release-center"'), "local release confirmation must survive a page reload");
   assert.match(workspace, /selected\.fxProfile\?\.updatedAt \|\| selected\.updatedAt/, "saved FX profile revisions must reload the live preview frame");
   assert.ok(workspace.includes("prepare-test"));
-  for (const step of ["fx-step-1","fx-step-2","fx-step-3","fx-step-4","fx-step-5"]) assert.ok(workspace.includes(step), "missing numbered workflow step: " + step);
+  for (const step of ["fx-step-1","fx-step-2","fx-step-3"]) assert.ok(workspace.includes(step), "missing numbered workflow step: " + step);
   assert.ok(workspace.includes("الحركة والمعاينة"));
   assert.ok(frame.includes("حفظ الآن"), "manual save button must be visible beside the autosave status");
   assert.ok(frame.includes("queue.flush()"), "manual save must flush pending profile changes immediately");
@@ -61,6 +61,14 @@ test("the original authoring surface keeps all primary controls and profile feat
   for (const id of ["unitSel", "frameSel", "framePrev", "frameNext", "timelineControls", "frameDuration", "applyFrameDuration", "timelinePlay", "timelineLoop", "bAtk", "bHit", "bDie", "bFlip", "bWalk", "vel", "scl", "bReset", "bKind", "bImp", "bExp", "files"]) {
     assert.ok(editor.includes('id="' + id + '"'), "missing editor control: " + id);
   }
+  assert.ok(!editor.includes('id="walkSequence"'), "walk-frame selection UI must be removed");
+  assert.ok(!editor.includes("حدد الإطارات التي تحتوي على خطوات المشي فقط"), "walk-frame instructions must be removed");
+  assert.ok(!workspace.includes("FxProjectileLibrary"), "reusable projectile library must be removed from FX Studio");
+  assert.ok(!workspace.includes("EffectPicker"), "character image/audio effect picker must be removed from FX Studio");
+  assert.ok(!workspace.includes("TypeSpecificAuthoring"), "type-specific authoring panels must be removed from FX Studio");
+  assert.ok(!workspace.includes("/fx-studio/rig"), "FX Studio must not link to the Rig editor");
+  assert.ok(!workspace.includes("حالات حركة الشخصية"), "character movement states panel must be removed");
+  assert.ok(!workspace.includes("أحداث وسلوك الهجوم"), "monster attack behavior panel must be removed");
   for (const feature of ["dust", "smoke", "projectile", "muzzle", "localStorage", "fx_profiles.json", "FVM_FX_STUDIO_LOAD", "FVM_FX_PROFILE_CHANGE", "FVM_FX_STUDIO_READY", "chooseFrame", "FRAME_OPTIONS", "frameDurations", "frameOrder", "walkFrames", "getWalkFrames", "renderWalkSequence", "defaultDurationMs", "renderTimelineControls", "timelinePlayback"]) {
     assert.ok(editor.toLowerCase().includes(feature.toLowerCase()), "missing FX Studio feature: " + feature);
   for (const feature of ["WEAPON_PRESETS", "رجل يحمل قاذفاً", "رجل يحمل سوطاً", "رجل يحمل عصاً", "رجل معه نقيفة", "رامٍ بالقوس", "محارب بالسيف", "ساحر اللهب", "حامل درع"]) assert.ok(editor.includes(feature), "missing ready weapon/character template: " + feature);
