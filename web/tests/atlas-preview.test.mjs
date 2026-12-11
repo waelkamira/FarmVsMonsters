@@ -232,8 +232,11 @@ test("Import Atlas Phaser stage sizing remains scoped to the import workflow", (
   assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
   assert.match(atlasEditor, /className="fx-atlas-phaser-host"/);
   assert.match(atlasImportPanel, /previewMode="import"/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\);min-height:420px\}/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import \.fx-atlas-phaser-host\{min-height:390px\}/);
+  assert.match(atlasEditor, /height: "min\(34vh, 320px\)"/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import\{box-sizing:border-box;max-height:320px\}/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import \.fx-atlas-phaser-host\{box-sizing:border-box;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden\}/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-stage--import\{height:clamp\(420px,70vh,760px\)/);
+  assert.doesNotMatch(atlasCss, /\.fx-atlas-stage--import \.fx-atlas-phaser-host\{min-height:390px\}/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-stage\{height:clamp\(420px,70vh,760px\)/);
 });
 
