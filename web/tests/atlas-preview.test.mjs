@@ -260,6 +260,6 @@ test("Atlas frame strip sits immediately below the preview and playback supports
   assert.match(atlasEditor, /playbackCompletedRef\.current/);
   assert.match(atlasPreviewScene, /repeat, speed = 1/);
   assert.match(atlasPreviewScene, /const shouldRepeat = repeat == null \? clip\.loop === true : Boolean\(repeat\)/);
-  assert.match(atlasPreviewScene, /repeatCounter = shouldRepeat \? -1 : 0/);
+  assert.match(atlasPreviewScene, /setRepeat\(shouldRepeat \? -1 : 0\)/);
   assert.match(atlasPreviewScene, /if \(this\.sprite\.anims\.isPaused\) this\.sprite\.anims\.resume\(\);[\s\S]*?if \(!this\.sprite\.anims\.isPlaying\) this\.sprite\.play\(key\)/);
 });
