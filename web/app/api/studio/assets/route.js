@@ -54,7 +54,7 @@ const PUBLISHED_BACKGROUND_CATALOG_PATH="web/public/assets/studio-background-cat
 const ASSET_AUDIT_PATH="web/public/assets/asset-audit.json";
 const previewCache=new Map();
 let localRegistryMutationTail=Promise.resolve();
-function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
+function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل.",code:error.code||"STUDIO_WRITE_FAILED"},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
 function withStudioRegistryWriteLock(operation){
  if(getStudioStorageDriver()==="local")return withLocalRegistryLock(operation);
  return Promise.resolve().then(operation).catch(error=>NextResponse.json({error:error.message||"تعذر حفظ تعديلات Studio في GitHub.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));
@@ -83,10 +83,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
  const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
  if(existing&&!replaceExisting)return NextResponse.json({error:"An asset with this ID already exists. Confirm re-import to preserve its Studio edits in a new revision.",code:"ATLAS_REIMPORT_CONFIRMATION_REQUIRED",asset:{id:existing.id,type:existing.type,name:existing.name,revision:existing.revision||1}},{status:409});
- if(existing&&existing.type!==type)return NextResponse.json({error:"The existing asset type cannot be changed during Atlas re-import."},{status:409});
- if(!existing&&registry.assets.some(asset=>asset.id===id))return NextResponse.json({error:"An asset with this ID already exists."},{status:409});
+ if(existing&&existing.type!==type)return NextResponse.json({error:"هذا المعرّف مستخدم لشخصية من نوع مختلف ("+existing.type+"). اختر النوع نفسه أو معرّفاً جديداً؛ لا يمكن تحويل نبات إلى وحش أو العكس أثناء إعادة الاستيراد.",code:"ATLAS_ASSET_TYPE_MISMATCH",asset:{id:existing.id,type:existing.type}},{status:409});
+ if(!existing&&registry.assets.some(asset=>asset.id===id))return NextResponse.json({error:"يوجد أصل بهذا المعرّف في سجل Studio، لكن تعذر تحميله كأصل قابل لإعادة الاستيراد. حدّث مكتبة Studio ثم أعد المحاولة.",code:"ATLAS_ASSET_REGISTRY_CONFLICT"},{status:409});
  if(replaceExisting&&!existing)return NextResponse.json({error:"The asset selected for Atlas re-import does not exist."},{status:404});
- if((registry.deletedAssetIds||[]).some(entry=>(typeof entry==="string"?entry:entry?.id)===id))return NextResponse.json({error:"This ID has a deletion record. Restore it from Studio before importing again."},{status:409});
+ if((registry.deletedAssetIds||[]).some(entry=>(typeof entry==="string"?entry:entry?.id)===id))return NextResponse.json({error:"هذا المعرّف له سجل حذف سابق. استعد الشخصية من Studio أولاً أو استخدم معرّفاً جديداً؛ لن يتم تجاوز سجل الحذف تلقائياً.",code:"ATLAS_ASSET_DELETION_TOMBSTONE",asset:{id}},{status:409});
  if(!image||typeof image.arrayBuffer!=="function"||image.size<1||!metadataFile||typeof metadataFile.arrayBuffer!=="function"||metadataFile.size<1)return NextResponse.json({error:"Choose both an Atlas image and its JSON metadata."},{status:400});
  if(image.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(image.type))return NextResponse.json({error:"Atlas images must be PNG or WebP up to 8 MB."},{status:415});
  const isJsonFile=(file)=>file&&file.size<=STUDIO_MAX_UPLOAD_BYTES&&/\.json$/i.test(String(file.name||""))&&(!file.type||["application/json","text/json"].includes(file.type));
@@ -219,9 +219,9 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    const audioExtension=ext(mime),relative=createImmutableAssetPath("audio",audioId,audioExtension,bytes);
    const audioPath="/assets/"+relative;
    const collision=registry.assets.find(asset=>asset.id===audioId&&asset.type!=="audio");
-   if(collision)return NextResponse.json({error:"Generated audio asset ID conflicts with an existing non-audio asset: "+audioId},{status:409});
+   if(collision)return NextResponse.json({error:"تعارض معرّف ملف الصوت المولّد مع أصل غير صوتي: "+audioId,code:"ATLAS_AUDIO_ASSET_ID_CONFLICT",asset:{id:audioId}},{status:409});
    const previous=registry.assets.find(asset=>asset.id===audioId&&asset.type==="audio")||null;
-   if(previous&&previous.ownerAssetId!==id)return NextResponse.json({error:"Generated audio asset ID is already owned by another character."},{status:409});
+   if(previous&&previous.ownerAssetId!==id)return NextResponse.json({error:"معرّف الصوت المولّد مرتبط بشخصية أخرى ولا يمكن نقله تلقائياً.",code:"ATLAS_AUDIO_ASSET_OWNER_CONFLICT",asset:{id:audioId,ownerAssetId:previous.ownerAssetId}},{status:409});
    const audioRecord=createStudioAssetRevision(previous,{
     ...(previous||{}),id:audioId,type:"audio",name:name+" - "+state+(audioUploads.filter(item=>item.state===state).length?" "+(audioUploads.filter(item=>item.state===state).length+1):""),
     filename:String(file.name||audioId).slice(0,120),path:audioPath,category:"character-movement",
@@ -766,7 +766,7 @@ export async function POST(req,{expectedType=null}={}){
  if(preservesAtlas&&hasFile)return NextResponse.json({error:"استبدال صورة Atlas يجب أن يتم من مسار إعادة استيراد Atlas حتى لا تنفصل بيانات الإطارات عن الصورة."},{status:409});
  if(form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata")){
   try{return await saveAtlasImport(form,old,registrySha,id,type,existing);}
-  catch(error){return NextResponse.json({error:error.message||"Atlas import failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+  catch(error){return NextResponse.json({error:error.message||"Atlas import failed.",code:error.code||"ATLAS_IMPORT_FAILED",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
  }
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
  let singleImageProfile=null;
