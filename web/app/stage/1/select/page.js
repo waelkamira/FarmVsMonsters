@@ -78,6 +78,8 @@ export default function StageOneSeedSelectionPage() {
           : plant.combat?.mode === "contact" ? "مدافع بضرر تلامسي" : "مهاجم قريب",
         cost: plant.combat?.energyCost ?? 60,
         image: plant.path,
+        atlasFormat: plant.atlasFormat,
+        atlasFrames: plant.atlasFrames,
         spriteSheet: Boolean(plant.spriteSheet),
         rows: Number(plant.rows)||1,
         columns: Number(plant.columns)||1,
