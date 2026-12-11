@@ -2,7 +2,7 @@
 
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { useEffect, useRef, useState } from "react";
-import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired } from "./atlasImportClient.mjs";
+import { groupAtlasFolderFiles, snapshotAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
@@ -153,8 +153,10 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   }
 
   async function scanFolder(event) {
-    const files = event.target.files;
-    event.target.value = "";
+    // FileList can be cleared when the input value is reset. Snapshot it first.
+    const files = snapshotAtlasFolderFiles(event.currentTarget.files);
+    event.currentTarget.value = "";
+    if (!files.length) return;
     await inspectFiles(files);
   }
 
