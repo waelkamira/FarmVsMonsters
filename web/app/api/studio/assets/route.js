@@ -55,6 +55,10 @@ const ASSET_AUDIT_PATH="web/public/assets/asset-audit.json";
 const previewCache=new Map();
 let localRegistryMutationTail=Promise.resolve();
 function withLocalRegistryLock(operation){const run=()=>withLocalStudioStateLock(operation).catch(error=>NextResponse.json({error:error.message||"بيانات Studio المحلية قيد التعديل."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));const result=localRegistryMutationTail.then(run,run);localRegistryMutationTail=result.catch(()=>{});return result;}
+function withStudioRegistryWriteLock(operation){
+ if(getStudioStorageDriver()==="local")return withLocalRegistryLock(operation);
+ return Promise.resolve().then(operation).catch(error=>NextResponse.json({error:error.message||"تعذر حفظ تعديلات Studio في GitHub.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));
+}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
 function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
 function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
@@ -537,6 +541,24 @@ const localRegistryPath=()=>path.join(process.cwd(),"game/data/studioAssetRegist
 async function localRegistrySnapshot(){return readLocalRegistrySnapshot(localRegistryPath());}
 async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
+async function studioRegistryWriteSnapshot(){
+ const driver=getStudioStorageDriver();
+ if(driver==="local"){
+  const snapshot=await localRegistrySnapshot();
+  return {registry:snapshot.registry,storage:"local",save:(registry)=>saveLocalRegistry(registry,snapshot.sha)};
+ }
+ const token=process.env.STUDIO_GITHUB_TOKEN,branch=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
+ if(!token)throw new Error("STUDIO_GITHUB_TOKEN is required to save Studio changes.");
+ const document=await githubGetDocument(REGISTRY_PATH,token,branch);
+ if(!document)throw new Error("لم يتم العثور على سجل أصول Studio في فرع الحفظ.");
+ let registry;
+ try{registry=JSON.parse(document.content);}catch{throw new Error("سجل أصول Studio في GitHub ليس JSON صالحاً.");}
+ if(!registry||!Array.isArray(registry.assets))throw new Error("سجل أصول Studio في GitHub غير صالح.");
+ return {
+  registry,storage:"github",
+  save:(nextRegistry)=>githubPut(REGISTRY_PATH,Buffer.from(JSON.stringify(nextRegistry,null,2),"utf8"),"studio: save Atlas editor changes",token,branch,document.sha)
+ };
+}
 function addMonsterAttackProjectilePreviewUrls(asset,github=getStudioStorageDriver()==="github"){
  if(asset?.type!=="monster")return asset;
  const withPreviews=behavior=>behavior&&typeof behavior==="object"?{
@@ -975,11 +997,10 @@ export async function POST(req,{expectedType=null}={}){
  });
 }
 async function setAtlasStudioData(id,body){
- if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات Atlas متاح من بيئة التطوير المحلية فقط."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!Object.hasOwn(body,"atlasAnimations")||!Object.hasOwn(body,"atlasCombat"))return NextResponse.json({error:"يجب إرسال atlasAnimations وatlasCombat معاً؛ استخدم null لمسح إعدادات القتال."},{status:400});
  try{
-  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
+  const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
   if(!asset.atlasFormat||!Array.isArray(asset.atlasFrames)||!asset.atlasFrames.length)return NextResponse.json({error:"الأصل المحدد لا يحتوي بيانات Atlas قابلة للتحرير."},{status:400});
@@ -1039,8 +1060,8 @@ async function setAtlasStudioData(id,body){
   let updated=createStudioAssetRevision(asset,record);
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
-  await saveLocalRegistry(registry,snapshot.sha);
-  return NextResponse.json({success:true,operation:"set-atlas-data",asset:updated,storage:"local",message:"تم حفظ إعدادات Atlas يدوياً في إصدار جديد من المسودة."});
+  await snapshot.save(registry);
+  return NextResponse.json({success:true,operation:"set-atlas-data",asset:updated,storage:snapshot.storage,message:"تم حفظ إعدادات Atlas يدوياً في إصدار جديد من المسودة."});
  }catch(error){
   return NextResponse.json({error:error.message||"تعذر حفظ إعدادات Atlas.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});
  }
@@ -1069,13 +1090,13 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
- if(operation==="set-facing-direction")return withLocalRegistryLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
+ if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(operation==="set-authoring-profile")return withLocalRegistryLock(()=>setAssetAuthoringProfile(id,body.profileType,body.profile,body.expectedRevision));
- if(operation==="set-atlas-data")return withLocalRegistryLock(()=>setAtlasStudioData(id,body));
+ if(operation==="set-atlas-data")return withStudioRegistryWriteLock(()=>setAtlasStudioData(id,body));
  if(operation==="approve-cutout-animation"){
   if(!canWriteStudioStorage())return NextResponse.json({error:"اعتماد حركات Cutout متاح من بيئة التطوير المحلية فقط."},{status:403});
   const animationId=String(body.animationId||"");
@@ -1460,10 +1481,9 @@ async function setAssetEffects(id,requested){
 
 // Persist the character's horizontal facing direction as part of its Studio revision.
 async function setAssetFacingDirection(id,requested,expectedRevision){
- if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ اتجاه الشخصية متاح من بيئة التطوير المحلية فقط؛ احفظه محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id)||typeof requested!=="boolean")return NextResponse.json({error:"اتجاه الشخصية أو معرّف الأصل غير صالح."},{status:400});
  try{
-  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha;
+  const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry;
   const index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
@@ -1475,8 +1495,8 @@ async function setAssetFacingDirection(id,requested,expectedRevision){
   let updated=createStudioAssetRevision(asset,{...asset,flipX:requested,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
-  await saveLocalRegistry(registry,registrySha);
-  return NextResponse.json({success:true,operation:"set-facing-direction",asset:updated,message:requested?"تم حفظ اتجاه الشخصية نحو اليسار.":"تم حفظ اتجاه الشخصية نحو اليمين."});
+  await snapshot.save(registry);
+  return NextResponse.json({success:true,operation:"set-facing-direction",asset:updated,storage:snapshot.storage,message:requested?"تم حفظ اتجاه الشخصية نحو اليسار.":"تم حفظ اتجاه الشخصية نحو اليمين."});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ اتجاه الشخصية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
