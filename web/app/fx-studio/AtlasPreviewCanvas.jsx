@@ -138,14 +138,15 @@ export default function AtlasPreviewCanvas({
 
     const start = () => {
       const current = latestRef.current;
+      const clipLength = current.animations?.[current.animationName]?.frames?.length || 0;
       if (current.animationName !== lastAnimationName) {
         lastAnimationName = current.animationName;
-        position = Math.max(0, Number(current.frameIndex) || 0);
+        position = Math.max(0, Math.min(Number(current.frameIndex) || 0, Math.max(0, clipLength - 1)));
         elapsed = 0;
         lastTime = 0;
       } else if (current.seekToken !== lastSeekToken) {
         lastSeekToken = current.seekToken;
-        position = Math.max(0, Number(current.frameIndex) || 0);
+        position = Math.max(0, Math.min(Number(current.frameIndex) || 0, Math.max(0, clipLength - 1)));
         elapsed = 0;
         lastTime = 0;
       }
