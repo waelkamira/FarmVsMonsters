@@ -137,7 +137,7 @@ test("Atlas library thumbnail renderer draws the first packed frame and restores
   const image = { naturalWidth: 128, naturalHeight: 128 };
   const firstFrame = {
     name: "idle_000", x: 10, y: 12, width: 20, height: 30, rotated: true,
-    logicalWidth: 30, logicalHeight: 20, offsetX: 4, offsetY: 2
+    logicalWidth: 40, logicalHeight: 30, offsetX: 4, offsetY: 2
   };
   assert.equal(drawStudioAtlasThumbnailFrame(context, image, firstFrame, { width: 96, height: 96 }), true);
   assert.ok(calls.some(([name, angle]) => name === "rotate" && angle === -Math.PI / 2));
