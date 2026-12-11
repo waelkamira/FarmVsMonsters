@@ -163,7 +163,7 @@ export default function AtlasPreviewCanvas({
       window.cancelAnimationFrame(syncRaf);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [image, frames, animations, animationName, playing, repeat, speed, seekToken, flipX, zoom, frameIndex]);
+  }, [image, frames, animations, animationName, playing, repeat, speed, seekToken, flipX, zoom]);
 
   return <canvas ref={canvasRef} className="fx-atlas-preview-canvas" role="img"
     aria-label={"معاينة الحركة " + (animationName || "المحددة")} />;
