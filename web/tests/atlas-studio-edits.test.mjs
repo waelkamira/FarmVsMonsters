@@ -236,7 +236,7 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
   assert.match(route, /snapshot\.save\(registry\)/);
   assert.match(route, /githubPut\(REGISTRY_PATH/);
   assert.match(route, /withStudioRegistryWriteLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
-  assert.match(route, /withLocalRegistryLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
+  assert.match(route, /if\(getStudioStorageDriver\(\)==="local"\)return withLocalRegistryLock\(operation\)/);
   assert.match(route, /ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED/);
   assert.match(route, /atlasEditResolution/);
   assert.match(route, /resolveAtlasReimportEdits\(existing,parsed,atlasEditResolution\)/);
