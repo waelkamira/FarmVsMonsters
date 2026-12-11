@@ -125,10 +125,7 @@
  .fx-atlas-player-controls label{grid-column:1/-1;margin:0}
 }
 
-/* Import Atlas: provide a taller stage and keep the complete logical character centered. */
-.fx-atlas-stage--import{height:clamp(420px,70vh,760px);min-height:420px}
-.fx-atlas-stage--import canvas{object-fit:contain;object-position:center}
-@media(max-width:700px){.fx-atlas-stage--import{height:clamp(340px,58vh,560px);min-height:340px}}
+/* Import mode height is controlled by the component's compact inline stage size. */
 
 
 .fx-atlas-frame{flex-basis:calc(112px * var(--atlas-frame-zoom,1));width:calc(112px * var(--atlas-frame-zoom,1));max-width:none;min-height:calc(136px * var(--atlas-frame-zoom,1));overflow:visible}
@@ -254,7 +251,7 @@
 .fx-atlas-phaser-host canvas{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16/9;object-fit:contain}
 .fx-atlas-phaser-status{position:absolute;z-index:2;inset:auto 12px 12px;padding:6px 10px;border-radius:7px;background:rgba(12,24,16,.72);color:#e8f4e8;font-size:.82rem;pointer-events:none}
 .fx-atlas-stage .fx-atlas-phaser-host{min-height:300px}
-.fx-atlas-stage--import .fx-atlas-phaser-host{min-height:390px}
+
 .fx-atlas-phaser-host canvas{image-rendering:auto}
 
 /* Shared Atlas audio cue editor for single imports, folders, and ZIP packages. */
@@ -431,3 +428,8 @@
 .fx-asset-thumb-frame.studio-atlas-first-frame{width:100%;height:100%;min-height:40px;object-fit:contain}
 .fx-atlas-folder-thumb{flex:0 0 84px;width:84px;height:84px;object-fit:contain;border-radius:8px;background:#34433c}
 .studio-atlas-thumb-fallback.fx-atlas-folder-thumb{display:grid;place-items:center}
+
+
+/* Keep the Phaser host inside the compact import stage; never let its intrinsic minimum enlarge the preview. */
+.fx-atlas-stage--import{box-sizing:border-box;max-height:320px}
+.fx-atlas-stage--import .fx-atlas-phaser-host{box-sizing:border-box;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden}
