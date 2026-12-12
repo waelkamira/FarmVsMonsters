@@ -74,3 +74,17 @@ test("Atlas library zoom scales both the frame cards and their thumbnail canvas"
   assert.match(atlasCss, /flex-basis:calc\(clamp\(142px,15vw,184px\) \* var\(--atlas-library-zoom,1\)\)/);
   assert.match(atlasCss, /max-height:calc\(94px \* var\(--atlas-library-zoom,1\)\)!important/);
 });
+
+
+test("Every-animation range editor uses Atlas library positions, shows a visual interval, and reports unapplied edits", () => {
+  const range = preview.slice(preview.indexOf("function AnimationRangeRow("), preview.indexOf("function AnimationCardsEditor("));
+  assert.match(range, /frames\.indexOf\(frame\)/);
+  assert.match(range, /frames\[startNumber - 1\]/);
+  assert.match(range, /onApply\(name, firstIndex, lastIndex\)/);
+  assert.match(range, /fx-atlas-import-range-track-selection/);
+  assert.match(range, /تعديلات غير مطبقة/);
+  assert.match(range, /النطاق المطبق/);
+  assert.match(range, /fx-atlas-import-range-count/);
+  assert.match(atlasCss, /fx-atlas-import-range-track-selection/);
+  assert.match(atlasCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
