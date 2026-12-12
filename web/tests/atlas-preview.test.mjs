@@ -249,10 +249,12 @@ test("Atlas preview and all extracted frames expose independent zoom sliders", (
 });
 
 test("Atlas character size is independent from camera zoom and persists per asset", () => {
-  assert.match(atlasEditor, /حجم الشخصية داخل المعاينة/);
+  assert.match(atlasEditor, /حجم الشخصية/);
   assert.match(atlasEditor, /characterScale=\{characterScale\}/);
   assert.match(atlasEditor, /atlasDisplayScale:\s*characterScale/);
-  assert.match(atlasImportEditor, /حجم الشخصية داخل المعاينة/);
+  assert.match(atlasEditor, /aria-label="تكبير حجم الشخصية"/);
+  assert.match(atlasEditor, /aria-label="تصغير حجم الشخصية"/);
+  assert.match(atlasImportEditor, /حجم الشخصية/);
   assert.match(atlasImportEditor, /onDisplayScaleChange/);
   assert.match(atlasPreviewStage, /characterScale:\s*current\.characterScale/);
   assert.match(atlasPreviewScene, /fitScale \* characterScale/);
