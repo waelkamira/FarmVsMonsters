@@ -471,3 +471,5 @@
 .fx-atlas-audio-cue-track small{position:relative;z-index:1;font-size:11px;opacity:.85}
 .fx-atlas-audio-cue-repeat{display:flex;align-items:center;gap:6px}
 .fx-atlas-audio-cue-repeat>span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(110,155,101,.24);font-size:17px;font-weight:700}
+
+.fx-atlas-audio-repeat-indicator{position:absolute;inset-inline-end:5px;top:3px;z-index:2;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(22,76,48,.9);color:#e6f4d8;font-size:16px;line-height:1}
