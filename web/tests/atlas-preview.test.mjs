@@ -282,14 +282,11 @@ test("Import Atlas shows preview first, then animation cards containing the full
   assert.match(atlasImportEditor, /className="fx-atlas-player-controls"/);
 });
 
-test("import preview save commits to the reviewed draft without PATCHing a not-yet-created asset", () => {
-  const importSave = atlasImportEditor.indexOf('if (previewMode === "import")');
-  const networkSave = atlasImportEditor.indexOf('method: "PATCH"', importSave);
-  assert.ok(importSave >= 0, "import mode must have a local draft-save path");
-  assert.ok(atlasImportEditor.indexOf("onAnimationsChange?.(JSON.parse(JSON.stringify(animations)))", importSave) < networkSave,
-    "import preview must update the candidate before any network PATCH path");
-  assert.ok(atlasImportEditor.indexOf("return;", importSave) < networkSave,
-    "import preview save must return before the registry PATCH path");
+test("Import preview publishes animation edits to the pending candidate", () => {
+  assert.match(atlasImportEditor, /onAnimationsChange/);
+  assert.match(atlasImportEditor, /onAnimationsChange\?\.\(next\)/);
+  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
+  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
 });
 
 test("Import Atlas preview no longer inherits the later compact-stage override chain", () => {
