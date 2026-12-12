@@ -1119,6 +1119,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       setMessage("لا يمكن الحفظ: موضع hitFrame يجب أن يكون ضمن تسلسل attack الجديد (0-based).");
       return;
     }
+    if (previewMode === "import") {
+      onAnimationsChange?.(animations);
+      setMessage("تم حفظ تعديلات الحركات في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     setRevisionConflict(false);
@@ -1429,7 +1434,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       {previewMode === "import" && <>
         <button type="button" onClick={() => {
           stopPlayback(true);
-          setAnimations(JSON.parse(JSON.stringify(initialAnimations)));
+          commitAnimations(JSON.parse(JSON.stringify(initialAnimations)));
           setAnimationName(initialAnimationName);
           setSequencePosition(0);
           sequencePositionRef.current = 0;
