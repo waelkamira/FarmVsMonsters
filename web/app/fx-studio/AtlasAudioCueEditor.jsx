@@ -30,7 +30,7 @@ export default function AtlasAudioCueEditor({
     {files.map((entry, index) => {
       const clip = animations?.[entry.state];
       const selectedFrame = frameIndexFor(entry, clip);
-      const atMs = type === "plant" ? 0 : clip?.frames?.length
+      const atMs = clip?.frames?.length
         ? getAtlasAnimationFrameStartMs(clip, selectedFrame, clip.fps || 10)
         : Math.max(0, Number(entry.atMs) || 0);
       const name = entry.file?.name || entry.name || entry.assetId || entry.key || "صوت " + (index + 1);
@@ -50,7 +50,7 @@ export default function AtlasAudioCueEditor({
             {states.map((state) => <option key={state} value={state}>{state}</option>)}
           </select>
         </label>
-        {type === "monster" && clip?.frames?.length > 0 ? <label>موضع الصوت داخل الحركة
+        {clip?.frames?.length > 0 ? <label>موضع الصوت داخل الحركة
           <select value={selectedFrame} disabled={disabled} onChange={(event) => {
             const frameIndex = Number(event.target.value);
             update(index, { frameIndex, atMs: getAtlasAnimationFrameStartMs(clip, frameIndex, clip.fps || 10) });
@@ -59,13 +59,18 @@ export default function AtlasAudioCueEditor({
               إطار {frameIndex + 1} · {getAtlasAnimationFrameStartMs(clip, frameIndex, clip.fps || 10)} ms
             </option>)}
           </select>
-        </label> : type === "monster" ? <label>توقيت الحدث · ms
+        </label> : <label>توقيت الحدث · ms
           <input type="number" min="0" max="10000" step="1" value={entry.atMs ?? 0} disabled={disabled}
             onChange={(event) => update(index, { atMs: Math.max(0, Math.min(10000, Number(event.target.value) || 0)), frameIndex: 0 })} />
-        </label> : <p className="fx-atlas-audio-cue-start">يعمل عند بداية الحركة (0 ms)؛ Runtime النباتات لا يدعم توقيتاً داخلياً بعد.</p>}
+        </label>}
+        <div className="fx-atlas-audio-cue-track" aria-label={"مسار الصوت ضمن الحركة " + (entry.state || "")}>
+          <div className="fx-atlas-audio-cue-track-fill" />
+          <span className="fx-atlas-audio-cue-track-marker" style={{ left: (clip?.frames?.length ? selectedFrame / clip.frames.length : 0) * 100 + "%" }} title={"بداية الصوت عند الإطار " + (selectedFrame + 1)} />
+          <small>بداية الصوت: إطار {selectedFrame + 1} من {clip?.frames?.length || 1}</small>
+        </div>
         <div className="fx-atlas-audio-cue-options">
-          <label><input type="checkbox" checked={entry.loop ?? entry.state === "walk"} disabled={disabled}
-            onChange={(event) => update(index, { loop: event.target.checked })} /> تكرار الصوت</label>
+          <label className="fx-atlas-audio-cue-repeat"><input type="checkbox" checked={entry.loop ?? entry.state === "walk"} disabled={disabled}
+            onChange={(event) => update(index, { loop: event.target.checked })} /> <span aria-hidden="true">↻</span> تكرار الصوت على امتداد الحركة</label>
           <label>مستوى الصوت
             <input type="range" min="0" max="1" step="0.05" value={entry.volume ?? 1} disabled={disabled}
               onChange={(event) => update(index, { volume: Number(event.target.value) })} />
