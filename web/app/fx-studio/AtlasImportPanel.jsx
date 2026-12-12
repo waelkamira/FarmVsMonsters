@@ -35,6 +35,13 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
+  const [gameScalePercent, setGameScalePercent] = useState(100);
+
+  useEffect(() => {
+    const existing = (assets || []).find((asset) => asset.id === id.trim());
+    const savedScale = Number(existing?.combat?.sizePercent);
+    setGameScalePercent(Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100);
+  }, [id, assets]);
   const audioPreviewUrls = useRef(new Set());
 
   useEffect(() => () => {
@@ -79,7 +86,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     setMessage(atlasEditResolution ? "جارٍ تطبيق قرار التعارض والحفظ كمسودة…" : "جارٍ التحقق والحفظ كمسودة…");
     try {
       const result = await uploadAtlasFiles({
-        type, id, name, image, metadata, animations, audioFiles,
+        type, id, name, image, metadata, animations, audioFiles, gameScalePercent,
         parsedAnimations: effectiveAnimations,
         animationDraftEdited: editedAnimations !== null,
         validation
