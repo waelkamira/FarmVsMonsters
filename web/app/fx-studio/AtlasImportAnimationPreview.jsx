@@ -358,6 +358,7 @@ function AnimationCard({
           }}>
           <AudioWaveform source={entry.previewUrl || entry.path || ""} />
           <span className="fx-atlas-animation-audio-playhead" style={{ left: position + "%" }} />
+          <button type="button" className="fx-atlas-audio-repeat-indicator" aria-label="تبديل تكرار الصوت" aria-pressed={entry.loop === true} onClick={(event) => { event.stopPropagation(); onAudioCueChange?.(cueIndex, { loop: entry.loop !== true }); }}>↻</button>
           <small>اسحب الموجة لتحديد إطار بدء الصوت</small>
         </div>
         </div>
@@ -366,6 +367,8 @@ function AnimationCard({
           <label><input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioCueChange?.(cueIndex, { loop: event.target.checked })} /> ↻ تكرار حتى نهاية الحركة</label>
           <label>الصوت <input aria-label="مستوى الصوت" type="range" min="0" max="1" step="0.05" value={entry.volume ?? 1}
             onChange={(event) => onAudioCueChange?.(cueIndex, { volume: Number(event.target.value) })} /></label>
+          <label>مدة الصوت · ms <input aria-label="مدة الصوت بالمللي ثانية" type="number" min="20" max="10000" step="10" value={entry.durationMs ?? ""} placeholder="كامل الحركة"
+            onChange={(event) => onAudioCueChange?.(cueIndex, { durationMs: event.target.value === "" ? null : Math.max(20, Math.min(10000, Number(event.target.value) || 20)) })} /></label>
           <button type="button" className="fx-atlas-danger-button" onClick={() => onAudioCueRemove?.(cueIndex)}>حذف</button>
         </div>
       </div>;
