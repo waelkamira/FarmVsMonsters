@@ -25,7 +25,8 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(preview, /حجم النبتة أو الوحش داخل اللعبة/);
   assert.match(preview, /gameScalePercent = 100/);
   assert.match(preview, /type="range" min="25" max="200"/);
-  assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={(value) => { setGameScalePercent(value); setGameScaleEdited(true); }}"));
+  assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent}"));
+  assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
