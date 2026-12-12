@@ -218,7 +218,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrames: validation.parsed.frames,
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
-      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} />}
+      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
