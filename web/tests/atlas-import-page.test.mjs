@@ -7,6 +7,7 @@ const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx",
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
@@ -33,4 +34,14 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
+});
+
+
+test("Import Atlas provides one clear range editor for every animation, not only the selected tab", () => {
+  assert.ok(preview.includes("fx-atlas-import-all-ranges"));
+  assert.ok(preview.includes("Object.entries(animations).map(([name, clip])"));
+  assert.ok(preview.includes('aria-label={"بداية حركة " + name}'));
+  assert.ok(preview.includes('aria-label={"نهاية حركة " + name}'));
+  assert.ok(preview.includes("onApply(name, startNumber - 1, endNumber - 1)"));
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-all-ranges-grid"));
 });
