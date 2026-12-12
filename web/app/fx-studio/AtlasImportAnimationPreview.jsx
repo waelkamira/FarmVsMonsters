@@ -27,7 +27,8 @@ import {
   validateStudioAtlasAnimationEditor,
   getStudioAtlasAnimationSuggestions,
   inspectStudioAtlasAnimationReadiness,
-  stepStudioAtlasAnimationPosition
+  stepStudioAtlasAnimationPosition,
+  setStudioAtlasAnimationFrameRange
 } from "../../game/studio/atlasAnimationEditor.mjs";
 
 function displayMessage(value, fallback = "") {
@@ -166,11 +167,24 @@ function readAtlasDragPayload(event) {
 function AnimationCard({
   name, clip, frames, image, animationNames, selected, selectedSequencePosition,
   onSelect, onSelectFrame, onRename, onDelete, onInsert, onRemove, onReorder,
-  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove
+  onSettings, onDuration, onDropLibraryFrame, onCopy, onMove,
+  importMode = false, onRange
 }) {
   const [renameValue, setRenameValue] = useState(name);
   const [transferTarget, setTransferTarget] = useState("");
   const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
+  const selectedAtlasIndices = sequence.map((reference) => {
+    const frame = findAtlasFrame(reference, frames);
+    return frame ? atlasFrameIndex(frame, frames) : null;
+  }).filter(Number.isInteger);
+  const currentRangeStart = selectedAtlasIndices.length ? Math.min(...selectedAtlasIndices) : 0;
+  const currentRangeEnd = selectedAtlasIndices.length ? Math.max(...selectedAtlasIndices) : 0;
+  const [rangeStart, setRangeStart] = useState(currentRangeStart);
+  const [rangeEnd, setRangeEnd] = useState(currentRangeEnd);
+  useEffect(() => {
+    setRangeStart(currentRangeStart);
+    setRangeEnd(currentRangeEnd);
+  }, [name, currentRangeStart, currentRangeEnd]);
 
   function handleDrop(event, index) {
     event.preventDefault();
@@ -210,6 +224,20 @@ function AnimationCard({
         </select>
       </label>
     </div>
+    {importMode && <div className="fx-atlas-animation-range" aria-label={"نطاق إطارات الحركة " + name}>
+      <strong>نطاق الحركة على Atlas</strong>
+      <label>إطار البداية (0-based)
+        <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames) >= 0 ? atlasFrameIndex(frame, frames) : index))}
+          value={rangeStart} onChange={(event) => setRangeStart(event.target.value === "" ? "" : Number(event.target.value))} />
+      </label>
+      <label>إطار النهاية (0-based)
+        <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames) >= 0 ? atlasFrameIndex(frame, frames) : index))}
+          value={rangeEnd} onChange={(event) => setRangeEnd(event.target.value === "" ? "" : Number(event.target.value))} />
+      </label>
+      <button type="button" disabled={!frames.length || rangeStart === "" || rangeEnd === "" || !Number.isInteger(Number(rangeStart)) || !Number.isInteger(Number(rangeEnd)) || Number(rangeStart) < 0 || Number(rangeEnd) < Number(rangeStart)}
+        onClick={() => onRange?.(name, Number(rangeStart), Number(rangeEnd))}>تطبيق النطاق الشامل</button>
+      <small>سيتم استخدام جميع إطارات Atlas من البداية إلى النهاية، مع الحفاظ على مدد الإطارات المطابقة. لا تتغير الحركات الأخرى.</small>
+    </div>}
     <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       {sequence.map((reference, index) => {
@@ -255,7 +283,7 @@ function AnimationCardsEditor({
   history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
   onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
   onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame,
-  suggestions = [], onApplySuggestion
+  suggestions = [], onApplySuggestion, importMode = false, onRange
 }) {
   const [newName, setNewName] = useState("");
   const [search, setSearch] = useState("");
@@ -313,7 +341,8 @@ function AnimationCardsEditor({
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
           onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
-          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove} />)}
+          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove}
+          importMode={importMode} onRange={onRange} />)}
         {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
     </section>
@@ -1113,6 +1142,21 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
       suggestions={animationSuggestions}
       onApplySuggestion={(suggestion) => addAnimation(suggestion.name, suggestion.frames)}
+      importMode={previewMode === "import"}
+      onRange={(name, start, end) => {
+        try {
+          const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
+          commitAnimations(next);
+          if (name === animationName) {
+            setSequencePosition(0);
+            sequencePositionRef.current = 0;
+            setSeekToken((value) => value + 1);
+          }
+          setMessage("");
+        } catch (error) {
+          setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة."));
+        }
+      }}
     />
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
