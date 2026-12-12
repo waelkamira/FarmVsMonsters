@@ -433,111 +433,27 @@
 .studio-atlas-thumb-fallback.fx-atlas-folder-thumb{display:grid;place-items:center}
 
 
-/* Atlas Import page: keep the editor and its preview compact on desktop and mobile. */
+
+/* Atlas preview rebuilt around the Phaser game viewport. */
 .fx-atlas-import-page{box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto;overflow-x:clip}
 .fx-atlas-import-page>*{box-sizing:border-box;min-width:0;max-width:100%}
 .fx-atlas-import-page .fx-atlas-import,.fx-atlas-import-page .fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-folder-list{min-width:0;max-width:100%}
-.fx-atlas-preview--import{box-sizing:border-box;width:100%;max-width:760px;min-width:0;margin:8px auto;padding:8px;overflow:hidden}
-.fx-atlas-preview--import .fx-atlas-source,.fx-atlas-preview--import .fx-atlas-preview-column,.fx-atlas-preview--import .fx-atlas-controls-column{width:100%;max-width:100%;min-width:0}
-.fx-atlas-preview--import .fx-atlas-preview-column{gap:5px}
-.fx-atlas-preview--import .fx-atlas-stage--import{box-sizing:border-box;width:100%;height:190px;min-height:180px;max-height:190px;padding:4px;overflow:hidden}
-.fx-atlas-preview--import .fx-atlas-stage--import .fx-atlas-phaser-host{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;overflow:hidden}
-.fx-atlas-preview--import .fx-atlas-stage--import .fx-atlas-phaser-host canvas{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;background:#263b2b!important}
+.fx-atlas-preview--import{box-sizing:border-box;width:100%;max-width:680px;min-width:0;margin:8px auto;padding:8px;overflow:hidden}
+.fx-atlas-preview--import .fx-atlas-source{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;min-width:0;gap:8px}
+.fx-atlas-preview--import .fx-atlas-preview-column,.fx-atlas-preview--import .fx-atlas-controls-column{width:100%;max-width:100%;min-width:0}
+.fx-atlas-stage{box-sizing:border-box;width:100%;max-width:100%;height:clamp(220px,36vh,360px);min-height:220px;max-height:360px;min-width:0;margin:0 auto;padding:0;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 50% 85%,#88a86e 0%,#688854 42%,#465e43 100%)}
+.fx-atlas-stage--import{width:100%;max-width:640px;height:220px;min-height:220px;max-height:220px}
+.fx-atlas-phaser-host{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;overflow:hidden}
+.fx-atlas-phaser-host canvas{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;image-rendering:auto}
+.fx-atlas-phaser-loading{position:absolute;inset:0;display:grid;place-items:center;color:#e4efdc;font-size:12px;pointer-events:none}
+.fx-atlas-preview--import .fx-atlas-preview-column{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 220px auto;gap:5px;min-height:0}
+.fx-atlas-preview--import .fx-atlas-stage--import{height:220px;min-height:220px;max-height:220px}
+.fx-atlas-preview--import .fx-atlas-controls-column{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));align-items:start;min-height:0}
 .fx-atlas-preview--import .fx-atlas-unified-frame-strip{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
 .fx-atlas-preview--import .fx-atlas-unified-strip,.fx-atlas-preview--import .fx-atlas-ruler-panel,.fx-atlas-preview--import .fx-atlas-unified-range-list{min-width:0;max-width:100%}
 @media(max-width:700px){
-  .fx-atlas-import-page{padding-inline:12px}
-  .fx-atlas-preview--import{padding:7px}
-  .fx-atlas-preview--import .fx-atlas-stage--import{height:180px;min-height:170px;max-height:180px}
-}
-
-
-/* Rebuilt Atlas preview: the canvas is the viewport, not a nested game canvas. */
-.fx-atlas-stage{box-sizing:border-box;min-width:0;max-width:100%;display:grid;place-items:stretch;overflow:hidden}
-.fx-atlas-stage .fx-atlas-preview-canvas{display:block!important;width:100%!important;height:100%!important;min-width:0;min-height:0;max-width:100%!important;max-height:100%!important;aspect-ratio:auto!important;object-fit:fill!important;background:#263b2b;image-rendering:auto}
-.fx-atlas-preview--import .fx-atlas-stage--import{height:280px;min-height:240px;max-height:280px;padding:4px;overflow:hidden}
-.fx-atlas-preview--import .fx-atlas-stage--import .fx-atlas-preview-canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important}
-@media(max-width:700px){
-  .fx-atlas-preview--import .fx-atlas-stage--import{height:230px;min-height:210px;max-height:230px}
-}
-
-.fx-atlas-preview--import .fx-atlas-source{grid-template-columns:minmax(0,1fr)!important;gap:8px}
-.fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 280px auto;min-width:0}
-.fx-atlas-preview--import .fx-atlas-controls-column{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));align-items:start}
-@media(max-width:700px){
-  .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 230px auto}
-}
-
-
-/* Final Import Atlas bounds: override every legacy workspace sizing rule. */
-.fx-atlas-preview--import{
-  box-sizing:border-box!important;
-  display:block!important;
-  width:100%!important;
-  max-width:680px!important;
-  min-width:0!important;
-  margin:8px auto!important;
-  overflow:hidden!important;
-}
-.fx-atlas-preview--import .fx-atlas-source{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  gap:8px!important;
-}
-.fx-atlas-preview--import .fx-atlas-preview-column{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto 180px auto!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-  gap:5px!important;
-}
-.fx-atlas-preview--import .fx-atlas-stage--import{
-  box-sizing:border-box!important;
-  display:block!important;
-  width:100%!important;
-  max-width:640px!important;
-  height:180px!important;
-  min-height:180px!important;
-  max-height:180px!important;
-  min-width:0!important;
-  margin-inline:auto!important;
-  padding:0!important;
-  overflow:hidden!important;
-  aspect-ratio:auto!important;
-}
-.fx-atlas-preview--import .fx-atlas-stage--import>.fx-atlas-preview-canvas{
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-  max-width:100%!important;
-  max-height:100%!important;
-  aspect-ratio:auto!important;
-  object-fit:fill!important;
-}
-.fx-atlas-preview--import .fx-atlas-controls-column{
-  display:grid!important;
-  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-}
-@media(max-width:700px){
-  .fx-atlas-preview--import{padding:7px!important}
-  .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 160px auto!important}
-  .fx-atlas-preview--import .fx-atlas-stage--import{
-    width:100%!important;
-    max-width:100%!important;
-    height:160px!important;
-    min-height:160px!important;
-    max-height:160px!important;
-  }
+ .fx-atlas-import-page{padding-inline:12px}
+ .fx-atlas-preview--import{padding:7px}
+ .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 190px auto}
+ .fx-atlas-preview--import .fx-atlas-stage--import{height:190px;min-height:190px;max-height:190px}
 }
