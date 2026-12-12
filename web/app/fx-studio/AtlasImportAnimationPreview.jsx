@@ -1265,6 +1265,29 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       </div>
     </div>
 
+    {previewMode === "import" && <AtlasMultitrackTimeline
+      animations={animations}
+      audioByAnimation={timelineAudioByAnimation}
+      atlasFrames={frames}
+      image={image}
+      audioFiles={timelineAudioFiles}
+      assetType={asset.type}
+      onAudioFilesChange={(nextFiles) => onAudioFilesChange?.(nextFiles)}
+      onHitFrameChange={(nextHitFrame) => setCombat((current) => current ? { ...current, hitFrame: nextHitFrame } : current)}
+      monsterBehavior={asset.monsterBehavior || asset.behavior || null}
+      selectedAnimation={animationName}
+      selectedPosition={currentSequencePosition ?? 0}
+      hitFrame={combat?.hitFrame ?? null}
+      history={animationHistory}
+      onSelectFrame={(name, position) => selectAnimation(name, position)}
+      onSelectAnimation={(name) => selectAnimation(name, 0)}
+      onReorderFrame={reorderAnimationFrame}
+      onRemoveFrame={removeAnimationFrame}
+      onDuplicateFrame={copyAnimationFrame}
+      onDurationChange={updateAnimationFrameDuration}
+      onUndo={undoAnimationEdit}
+      onRedo={redoAnimationEdit}
+    />}
     <AnimationCardsEditor
       animations={animations} frames={frames} image={image} frameUsage={frameUsage}
       selectedAnimation={animationName} selectedSequencePosition={currentSequencePosition}
