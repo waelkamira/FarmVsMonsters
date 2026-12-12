@@ -67,3 +67,10 @@ test("Import Atlas frame library is a horizontal readable strip and audio lane s
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-row button\s*\{[^}]*background:#168d58/s);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-library-filters input/);
 });
+
+
+test("Atlas library zoom scales both the frame cards and their thumbnail canvas", () => {
+  assert.match(preview, /className="fx-atlas-library-item" key=\{key\} style=\{\{ "--atlas-library-zoom": libraryZoom \}\}/);
+  assert.match(atlasCss, /flex-basis:calc\(clamp\(142px,15vw,184px\) \* var\(--atlas-library-zoom,1\)\)/);
+  assert.match(atlasCss, /max-height:calc\(94px \* var\(--atlas-library-zoom,1\)\)!important/);
+});
