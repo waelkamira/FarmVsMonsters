@@ -50,6 +50,21 @@ test("cue metadata preserves selected frame, loop, volume, playback rate, and va
   }]);
 });
 
+test("plant audio cues preserve the exact authored frame and allow frame-based timing", () => {
+  const cue = { state: "attack", frameIndex: 2, atMs: 250, loop: true, file: { name: "plant-attack.ogg", type: "audio/ogg", size: 12 } };
+  assert.equal(getAtlasAnimationFrameStartMs(clip, cue.frameIndex), 250);
+  assert.equal(buildAtlasAudioCueMetadata([cue], "plant", { attack: clip })[0].atMs, 250);
+  assert.deepEqual(getAtlasAudioValidationErrors("plant", [cue], { attack: clip }), []);
+  const resolved = resolveAtlasAudioPreviewCues({
+    asset: { type: "plant", atlasFrameConfig: { fps: 10 } },
+    animationName: "attack",
+    audioFiles: [{ ...cue, previewUrl: "/audio/plant-attack.ogg" }],
+    animations: { attack: clip }
+  });
+  assert.equal(resolved[0].frameIndex, 2);
+  assert.equal(resolved[0].loop, true);
+});
+
 test("audio validation rejects unsupported states, invalid files, and too many alternatives at one cue", () => {
   const entries = Array.from({ length: 7 }, (_, index) => ({
     state: "attack", frameIndex: 1, atMs: 100,
