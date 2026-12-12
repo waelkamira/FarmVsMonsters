@@ -295,3 +295,17 @@ test("Import Atlas preview no longer inherits the later compact-stage override c
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16\/9;object-fit:contain\}/);
   assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds/);
 });
+
+
+test("Import Atlas places the complete frame library under the preview and applies inclusive per-animation frame ranges", () => {
+  assert.match(atlasImportEditor, /setStudioAtlasAnimationFrameRange/);
+  assert.match(atlasImportEditor, /إطار البداية \(0-based\)/);
+  assert.match(atlasImportEditor, /إطار النهاية \(0-based\)/);
+  assert.match(atlasImportEditor, /تطبيق النطاق الشامل/);
+  assert.match(atlasImportEditor, /importMode=\{previewMode === "import"\}/);
+  assert.match(atlasImportEditor, /onRange=\{\(name, start, end\) =>/);
+  assert.match(atlasImportCss, /\.fx-atlas-frame-library\{order:2/);
+  assert.match(atlasImportCss, /\.fx-atlas-animation-cards\{order:3/);
+  assert.match(atlasImportCss, /\.fx-atlas-library-grid\{max-height:none;overflow:visible\}/);
+  assert.match(atlasImportCss, /\.fx-atlas-preview>\.fx-atlas-readiness\{order:4\}/);
+});
