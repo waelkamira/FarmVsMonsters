@@ -341,3 +341,14 @@ test("Import Atlas matches the focused animation and audio-track reference layou
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card-frames\{display:flex;flex-wrap:nowrap/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-row/);
 });
+
+
+test("Import Atlas mounts the data-driven multitrack editor in import mode", () => {
+  assert.match(atlasImportEditor, /import AtlasMultitrackTimeline from "\.\/AtlasMultitrackTimeline\.jsx"/);
+  assert.match(atlasImportEditor, /previewMode === "import" && <AtlasMultitrackTimeline/);
+  assert.match(atlasImportEditor, /audioByAnimation=\{timelineAudioByAnimation\}/);
+  assert.match(atlasImportEditor, /onReorderFrame=\{reorderAnimationFrame\}/);
+  assert.match(atlasImportEditor, /onDurationChange=\{updateAnimationFrameDuration\}/);
+  assert.match(atlasCss, /reference-matched dark animation workstation/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-timeline-lane/);
+});

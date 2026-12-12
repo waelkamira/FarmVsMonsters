@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import AtlasMultitrackTimeline from "./AtlasMultitrackTimeline.jsx";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 
 import {
@@ -1157,6 +1158,16 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     ? Number(combat.hitFrame) : null;
   const hitPositionTimeMs = hitPosition == null
     ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
+
+  const timelineAudioFiles = (Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES).map((entry, sourceIndex) => ({
+    ...entry,
+    sourceIndex,
+    previewUrl: entry.previewUrl || entry.path || ""
+  }));
+  const timelineAudioByAnimation = Object.fromEntries(names.map((name) => [
+    name,
+    timelineAudioFiles.filter((entry) => String(entry.state || "").toLowerCase() === String(name).toLowerCase())
+  ]));
 
   return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
