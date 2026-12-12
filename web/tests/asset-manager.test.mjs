@@ -459,3 +459,37 @@ test("destroy with unload false preserves ownership for a later scene release", 
   assert.equal(textures.exists("retained-ui"), false);
   nextManager.destroy();
 });
+
+
+test("claims ownership when reloading a retained externally-owned cache key", async () => {
+  const game = {};
+  const textures = {
+    keys: new Set(["external-ui"]),
+    exists(key) { return this.keys.has(key); },
+    remove(key) { this.keys.delete(key); }
+  };
+  const manifest = {
+    groups: { shared: [{ key: "external-ui", url: "/assets/ui/external.png", type: "image" }] }
+  };
+  const firstScene = createScene(game, textures);
+  const firstManager = new PhaserAssetManager(firstScene, { manifest });
+
+  const externalResult = await firstManager.loadGroup("shared");
+  assert.deepEqual(externalResult, { group: "shared", loaded: 0, skipped: 1 });
+  firstManager.destroy({ unload: false });
+  assert.equal(textures.exists("external-ui"), true);
+
+  // The external owner removes its cache entry while no manager references it.
+  textures.remove("external-ui");
+
+  const nextScene = createScene(game, textures);
+  const nextManager = new PhaserAssetManager(nextScene, { manifest });
+  const reloadResult = await nextManager.loadGroup("shared");
+  assert.deepEqual(reloadResult, { group: "shared", loaded: 1, skipped: 0 });
+  assert.equal(textures.exists("external-ui"), true);
+
+  nextManager.releaseGroup("shared");
+  assert.equal(textures.exists("external-ui"), false);
+  firstManager.destroy();
+  nextManager.destroy();
+});
