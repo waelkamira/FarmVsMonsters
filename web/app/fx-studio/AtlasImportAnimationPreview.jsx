@@ -1043,7 +1043,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     }
     try {
       await onSaved?.(asset.id);
-      setMessage("تم حفظ الحركات والاتجاه بإصدار Studio جديد؛ التكبير بصري ولا يُحفظ ضمن حجم الشخصية.");
+      setMessage("تم حفظ الحركات والاتجاه وحجم الشخصية في إصدار Studio جديد.");
     } catch (refreshError) {
       setMessage("تم الحفظ، لكن تعذر تحديث بيانات الأصل المعروضة: " + (refreshError.message || "خطأ غير معروف."));
     } finally {
