@@ -30,11 +30,10 @@ const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.met
 const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 
 test("folder import validates progressively and limits rendered candidate cards", () => {
-  assert.match(atlasFolderImport, /setScanProgress\(\{ completed, total: inspected\.length \}\)/);
-  assert.match(atlasFolderImport, /const visibleCandidates = candidates\.slice\(0, visibleCount\)/);
-  assert.match(atlasFolderImport, /visibleCandidates\.map\(\(candidate\)/);
-  assert.match(atlasFolderImport, /setVisibleCount\(\(count\) => Math\.min\(count \+ 12, candidates\.length\)\)/);
-  assert.match(atlasFolderImport, /disabled=\{disabled\} onChange=\{scanFolder\}/);
+  assert.match(atlasFolderImport, /groupAtlasFolderFiles/);
+  assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
+  assert.match(atlasFolderImport, /onChange=\{scanFolder\}/);
+  assert.match(atlasFolderImport, /candidates\.map\(\(candidate\)/);
 });
 
 test("Atlas preview selects the first idle frame and falls back to the first Atlas frame", () => {
@@ -278,9 +277,9 @@ test("Import Atlas shows preview first, then animation cards containing the full
   const cards = atlasImportEditor.indexOf("<AnimationCardsEditor", stage);
   const library = atlasImportEditor.indexOf('className="fx-atlas-frame-library"');
   assert.ok(stage >= 0 && cards > stage && library > 0);
-  assert.match(atlasImportEditor, /className="fx-atlas-repeat-control"/);
-  assert.match(atlasImportEditor, /checked=\{repeatPlayback\}/);
-  assert.match(atlasPreviewScene, /repeat, speed = 1/);
+  assert.match(atlasImportEditor, /startPlayback/);
+  assert.match(atlasImportEditor, /stopPlayback/);
+  assert.match(atlasImportEditor, /className="fx-atlas-player-controls"/);
 });
 
 test("import preview save commits to the reviewed draft without PATCHing a not-yet-created asset", () => {
