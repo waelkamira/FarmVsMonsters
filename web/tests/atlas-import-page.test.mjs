@@ -5,6 +5,10 @@ import { readFileSync } from "node:fs";
 const page = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
+const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
 
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
@@ -14,4 +18,15 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
   assert.ok(importer.includes("<AtlasFolderImport"));
   assert.ok(!workspace.includes("AtlasImportPanel"), "FX Studio must not render the Atlas import form");
   assert.ok(workspace.includes('href="/studio/atlas-import"'), "FX Studio should link to the standalone importer");
+});
+
+test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {
+  assert.match(preview, /حجم الشخصية داخل اللعبة/);
+  assert.match(preview, /gameScalePercent=\{gameScalePercent\}/);
+  assert.match(importer, /gameScalePercent, onGameScaleChange=\{setGameScalePercent\}/);
+  assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
+  assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
+  assert.match(atlasClient, /form\.set\("gameScalePercent", String\(candidate\.gameScalePercent \?\? 100\)\)/);
+  assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
+  assert.match(assetsRoute, /sizePercent:gameScalePercent/);
 });
