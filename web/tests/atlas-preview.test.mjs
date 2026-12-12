@@ -380,3 +380,17 @@ test("Canvas Atlas preview keeps a stable character scale across frames with dif
   assert.match(atlasCanvasPreview, /getLogicalBounds\(frames\)/);
   assert.match(atlasCanvasPreview, /fitBounds: current\.fitBounds/);
 });
+
+
+test("Import Atlas preview has hard component-level bounds after legacy Studio CSS", () => {
+  assert.match(atlasEditor, /maxWidth: "680px"/);
+  assert.match(atlasEditor, /height: "180px", minHeight: "180px", maxHeight: "180px"/);
+  const hardBounds = atlasCss.lastIndexOf("/* Final Import Atlas bounds: override every legacy workspace sizing rule. */");
+  assert.ok(hardBounds >= 0, "final Import Atlas bounds must follow legacy sizing rules");
+  const finalRules = atlasCss.slice(hardBounds);
+  assert.match(finalRules, /max-width:680px!important/);
+  assert.match(finalRules, /height:180px!important/);
+  assert.match(finalRules, /max-height:180px!important/);
+  assert.match(finalRules, /grid-template-rows:auto 180px auto!important/);
+  assert.match(finalRules, /@media\(max-width:700px\)[\s\S]*?height:160px!important/);
+});
