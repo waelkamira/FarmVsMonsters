@@ -1271,6 +1271,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </select>
         </label>
         {previewMode === "import" && <div className="fx-atlas-import-motion-settings">
+          <div className="fx-atlas-import-motion-heading"><strong>إعدادات الحركة الحالية</strong><span aria-hidden="true">🏃</span></div>
           <div><strong>إجمالي الإطارات</strong><b>{selectedLength}</b></div>
           <label>سرعة الحركة
             <select value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
