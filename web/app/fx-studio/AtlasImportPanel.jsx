@@ -28,6 +28,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [animations, setAnimations] = useState(null);
   const [validation, setValidation] = useState({ valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." });
   const [editedAnimations, setEditedAnimations] = useState(null);
+  const [atlasDisplayScale, setAtlasDisplayScale] = useState(1);
   const effectiveAnimations = editedAnimations ?? validation.parsed?.animations ?? {};
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
@@ -81,6 +82,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       const result = await uploadAtlasFiles({
         type, id, name, image, metadata, animations, audioFiles,
         parsedAnimations: effectiveAnimations,
+        atlasDisplayScale,
         animationDraftEdited: editedAnimations !== null,
         validation
       }, replaceExisting, atlasEditResolution);
@@ -91,6 +93,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       setMetadata(null);
       setAnimations(null);
       setEditedAnimations(null);
+      setAtlasDisplayScale(1);
       for (const url of audioPreviewUrls.current) URL.revokeObjectURL(url);
       audioPreviewUrls.current.clear();
       setAudioFiles([]);
@@ -206,8 +209,9 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFormat: validation.parsed.format,
         atlasFrames: validation.parsed.frames,
         atlasFrameConfig: validation.parsed.frameConfig,
-        atlasAnimations: effectiveAnimations
-      }} onAnimationsChange={setEditedAnimations} />}
+        atlasAnimations: effectiveAnimations,
+        atlasDisplayScale
+      }} onAnimationsChange={setEditedAnimations} onDisplayScaleChange={setAtlasDisplayScale} />}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
