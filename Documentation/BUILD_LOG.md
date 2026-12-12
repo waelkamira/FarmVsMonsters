@@ -1086,3 +1086,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The loader and signature now share one URL resolver, keeping cache identity aligned with the actual request.
 - Added a two-scene regression test proving the conflicting base-path definition is rejected before the second loader starts and the first scene retains its texture.
 - GitHub Actions run 48469254043 completed successfully for the retained-cache ownership change (tests, lint, production build). Validation of this follow-up change is pending its own workflow; no Chrome runtime verification is claimed.
+
+
+## 2026-12-12 — Reclaim asset ownership after external cache eviction
+
+- Fixed a retained-cache edge case in PhaserAssetManager: a zero-reference record could preserve `owned: false` after an externally-owned cache entry was removed, even when a later manager had to load that same key itself.
+- When a group actually queues and loads an entry represented by an existing shared record, ownership now transfers to the manager-managed lifecycle. Existing references and signature checks remain unchanged.
+- Added a two-scene regression test: observe an external texture, retain its zero-reference record, simulate external cache eviction, reload through the manager, then verify the final release removes the newly manager-owned texture.
+- Commits: `4d0f62b2bd959242e798f5a0e83ca0777f76f540` (fix), `c4b77da87a4af1d4b1c2934d62f71fd0b6d3d75a` (test).
+- Validation: GitHub Actions for the new test/fix must complete before this change is considered CI-verified. No local npm run or Chrome runtime test is claimed.
