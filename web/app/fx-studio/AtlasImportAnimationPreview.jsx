@@ -278,7 +278,7 @@ function AnimationCard({
         onClick={() => { onRange?.(name, Number(rangeStart), Number(rangeEnd)); setRangeStartDraft(null); setRangeEndDraft(null); }}>تطبيق النطاق الشامل</button>
       <small>سيتم استخدام جميع إطارات Atlas من البداية إلى النهاية، مع الحفاظ على مدد الإطارات المطابقة. لا تتغير الحركات الأخرى.</small>
     </div>}
-    <div ref={frameStripRef} className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+    <div ref={frameStripRef} className="fx-atlas-animation-card-frames" style={{ "--atlas-frame-count": Math.max(1, sequence.length) }} aria-label={"إطارات الحركة " + name}
       onScroll={(event) => { if (audioTrackViewportRef.current && audioTrackViewportRef.current.scrollLeft !== event.currentTarget.scrollLeft) audioTrackViewportRef.current.scrollLeft = event.currentTarget.scrollLeft; }}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       <div className="fx-atlas-import-frame-ruler" aria-hidden="true">
