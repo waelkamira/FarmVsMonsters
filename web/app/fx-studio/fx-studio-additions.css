@@ -457,3 +457,9 @@
  .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto auto auto}
  .fx-atlas-preview--import .fx-atlas-stage--import{width:min(100%,480px);height:auto;min-height:0;max-height:none;aspect-ratio:16/9}
 }
+
+
+/* Import Atlas: this is a gameplay-size setting, not another preview zoom control. */
+.fx-atlas-game-size-control{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:2px;padding:9px 11px;border:1px solid rgba(100,216,180,.32);border-radius:9px;background:linear-gradient(120deg,#15352e,#1c2926);color:#e8f4e8}
+.fx-atlas-game-size-control input[type=range]{width:100%;accent-color:#8fce78}
+.fx-atlas-game-size-control small{color:#c3d6c1;font-size:11px;line-height:1.45}
