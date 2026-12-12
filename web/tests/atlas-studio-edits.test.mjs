@@ -232,9 +232,13 @@ test("asset PATCH validates, versions, and atomically saves Atlas edits; re-impo
   assert.match(route, /validateAtlasStudioData\(/);
   assert.match(route, /createStudioAssetRevision\(asset,record\)/);
   assert.match(route, /Number\(body\.expectedRevision\)!==Number\(asset\.revision\|\|1\)/);
-  assert.match(route, /saveLocalRegistry\(registry,snapshot\.sha\)/);
-  assert.match(route, /withLocalRegistryLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
+  assert.match(route, /studioRegistryWriteSnapshot\(\)/);
+  assert.match(route, /snapshot\.save\(registry\)/);
+  assert.match(route, /githubPut\(REGISTRY_PATH/);
+  assert.match(route, /withStudioRegistryWriteLock\(\(\)=>setAtlasStudioData\(id,body\)\)/);
+  assert.match(route, /if\(getStudioStorageDriver\(\)==="local"\)return withLocalRegistryLock\(operation\)/);
   assert.match(route, /ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED/);
+  assert.match(route, /ATLAS_REIMPORT_CONFIRMATION_REQUIRED/);
   assert.match(route, /atlasEditResolution/);
   assert.match(route, /resolveAtlasReimportEdits\(existing,parsed,atlasEditResolution\)/);
 });
@@ -245,6 +249,7 @@ test("Atlas animation editor saves independent card data through the revision-ch
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
   assert.match(editor, /atlasAnimations:\s*animations/);
   assert.match(editor, /atlasCombat:\s*combat/);
+  assert.match(editor, /operation:\s*"set-atlas-data"/);
   assert.doesNotMatch(editor, /operation:\s*"set-authoring-profile"/);
   assert.match(editor, /operation:\s*"set-facing-direction"/);
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
