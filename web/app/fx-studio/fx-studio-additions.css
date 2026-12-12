@@ -876,3 +876,15 @@
   .fx-atlas-preview--import .fx-atlas-import-range-row{grid-template-columns:minmax(0,1fr) minmax(72px,.7fr) minmax(72px,.7fr)}
   .fx-atlas-preview--import .fx-atlas-import-range-row>button{grid-column:1/-1}
 }
+
+/* Keep the Atlas library zoom control proportional instead of clipping enlarged frames. */
+.fx-atlas-preview--import .fx-atlas-library-item{
+  flex-basis:calc(clamp(142px,15vw,184px) * var(--atlas-library-zoom,1));
+}
+.fx-atlas-preview--import .fx-atlas-library-item .fx-atlas-frame{
+  min-height:calc(126px * var(--atlas-library-zoom,1));
+}
+.fx-atlas-preview--import .fx-atlas-library-item .fx-atlas-frame canvas{
+  max-width:100%!important;
+  max-height:calc(94px * var(--atlas-library-zoom,1))!important;
+}
