@@ -34,3 +34,13 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
 });
+
+
+test("Import Atlas provides one clear range editor for every animation, not only the selected tab", () => {
+  assert.match(preview, /fx-atlas-import-all-ranges/);
+  assert.match(preview, /Object\\.entries\\(animations\\)\\.map\\(\\(\\[name, clip\\]\\)/);
+  assert.match(preview, /aria-label=\\{\\\"بداية حركة \\" \\+ name\\}/);
+  assert.match(preview, /aria-label=\\{\\\"نهاية حركة \\" \\+ name\\}/);
+  assert.match(preview, /onApply\\(name, startNumber - 1, endNumber - 1\\)/);
+  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-import-all-ranges-grid/);
+});
