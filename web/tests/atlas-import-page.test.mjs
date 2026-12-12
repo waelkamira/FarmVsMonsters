@@ -57,3 +57,13 @@ test("Import Atlas applies a page-wide readable palette to every section and con
   assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-save-row/);
   assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-stage/);
 });
+
+
+test("Import Atlas frame library is a horizontal readable strip and audio lane spans the editor", () => {
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-library-grid\s*\{[^}]*display:flex;flex-flow:row nowrap/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-library-item\s*\{[^}]*flex:0 0 clamp/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-row\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-track-viewport\s*\{[^}]*width:100%/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-row button\s*\{[^}]*background:#168d58/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-library-filters input/);
+});
