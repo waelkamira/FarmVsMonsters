@@ -254,3 +254,31 @@ test("Atlas animation editor saves independent card data through the revision-ch
   assert.match(editor, /operation:\s*"set-facing-direction"/);
   assert.match(editor, /expectedRevision:\s*Number\(latestAsset\.revision\)\s*\|\|\s*1/);
 });
+
+test("gameplay character size survives asset revisions, catalog publication, and monster config hashing", () => {
+  const existing = {
+    id: "scaled-monster",
+    type: "monster",
+    path: "/assets/monsters/scaled-monster.webp",
+    status: "draft",
+    revision: 1,
+    versions: [],
+    combat: { mode: "melee", sizePercent: 120 },
+    monsterProfile: createStudioMonsterProfile({})
+  };
+  const updated = createStudioAssetRevision(existing, {
+    ...existing,
+    combat: { ...existing.combat, sizePercent: 165 },
+    updatedAt: "2026-12-12T10:00:00.000Z"
+  });
+  const catalog = createStudioCatalogRecord(updated);
+  assert.equal(catalog.combat.sizePercent, 165);
+  assert.equal(createMonsterProductionConfig(updated).combat.sizePercent, 165);
+  const baselineHash = computeMonsterConfigHash(createMonsterProductionConfig({
+    ...updated,
+    combat: { ...updated.combat, sizePercent: 100 }
+  }));
+  assert.notEqual(computeMonsterConfigHash(createMonsterProductionConfig(updated)), baselineHash);
+  const restored = restoreStudioAssetRevision(updated, 1, "2026-12-12T11:00:00.000Z");
+  assert.equal(restored.combat.sizePercent, 120);
+});
