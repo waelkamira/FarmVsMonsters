@@ -139,6 +139,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       this.animationName = "";
       this.lastSeekToken = -1;
       this.sprite = null;
+      this.characterScale = 1;
     }
 
     create() {
@@ -191,8 +192,9 @@ export function createStudioAtlasPreviewScene(Phaser, {
         Number(frame.logicalWidth ?? frame.sourceSize?.w ?? frame.width) || 1));
       const logicalHeight = Math.max(1, ...this.atlasFrames.map((frame) =>
         Number(frame.logicalHeight ?? frame.sourceSize?.h ?? frame.height) || 1));
-      const scale = Math.min(300 / logicalWidth, 330 / logicalHeight);
-      this.sprite.setScale(scale);
+      const fitScale = Math.min(300 / logicalWidth, 330 / logicalHeight);
+      const characterScale = Math.max(0.5, Math.min(4, Number(this.characterScale) || 1));
+      this.sprite.setScale(fitScale * characterScale);
     }
 
     registerAnimations(animations) {
@@ -212,7 +214,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
     }
 
-    setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, animations, seekToken = 0 }) {
+    setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, characterScale = 1, animations, seekToken = 0 }) {
       if (!this.sprite) return;
       if (animations && animations !== this.animationsData) {
         this.registerAnimations(animations);
@@ -232,6 +234,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
         this.animationName = animationName;
         this.lastSeekToken = -1;
       }
+      this.characterScale = Math.max(0.5, Math.min(4, Number(characterScale) || 1));
+      this.fitSprite();
       this.sprite.setFlipX(Boolean(flipX));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
       const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);

@@ -79,6 +79,8 @@ function serializeAtlasAudioAssets(assets,asset){
 async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const config=STUDIO_ASSET_TYPES[type],image=form.get("atlasImage"),metadataFile=form.get("atlasMetadata"),animationFile=form.get("atlasAnimationMetadata");
  const name=String(form.get("name")||id).trim().slice(0,80)||id;
+ const atlasDisplayScale=Number(form.get("atlasDisplayScale")??existing?.atlasDisplayScale??1);
+ if(!Number.isFinite(atlasDisplayScale)||atlasDisplayScale<0.5||atlasDisplayScale>4)return NextResponse.json({error:"حجم الشخصية في المعاينة يجب أن يكون بين 50% و400%."},{status:400});
  if(!["plant","monster"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants and monsters."},{status:400});
  if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
  const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
@@ -330,7 +332,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   ...(existing||{}),id,type,name,filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
   atlasAnimations:resolvedAtlasEdits.atlasAnimations,atlasCombat:resolvedAtlasEdits.atlasCombat||undefined,
-  atlasUserEdits:resolvedAtlasEdits.atlasUserEdits,
+  atlasDisplayScale,atlasUserEdits:resolvedAtlasEdits.atlasUserEdits,
   atlasWarnings:[...(parsed.warnings||[]),...(type==="monster"&&!parsed.atlasCombat?["No combat block was provided; BattleScene will use legacy monster behavior."]:[])],
   atlasMetadataPath,atlasAnimationMetadataPath:animationRelative?"/assets/"+animationRelative:undefined,
   animationProfile:existing?.animationProfile||createStudioAnimationProfile({},frameCount),
@@ -1015,6 +1017,7 @@ export async function POST(req,{expectedType=null}={}){
 async function setAtlasStudioData(id,body){
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!Object.hasOwn(body,"atlasAnimations")||!Object.hasOwn(body,"atlasCombat"))return NextResponse.json({error:"يجب إرسال atlasAnimations وatlasCombat معاً؛ استخدم null لمسح إعدادات القتال."},{status:400});
+ if(Object.hasOwn(body,"atlasDisplayScale")&&(!Number.isFinite(Number(body.atlasDisplayScale))||Number(body.atlasDisplayScale)<0.5||Number(body.atlasDisplayScale)>4))return NextResponse.json({error:"حجم الشخصية في المعاينة يجب أن يكون بين 50% و400%."},{status:400});
  try{
   const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
@@ -1058,8 +1061,10 @@ async function setAtlasStudioData(id,body){
   }
   const previousBehavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||null;
   const nextBehavior=behaviorFields.monsterBehavior??null;
+  const nextDisplayScale=Object.hasOwn(body,"atlasDisplayScale")?Number(body.atlasDisplayScale):Number(asset.atlasDisplayScale)||1;
   const changed=!isDeepStrictEqual(asset.atlasAnimations??null,validated.atlasAnimations)||
     !isDeepStrictEqual(asset.atlasCombat??null,validated.atlasCombat)||
+    !isDeepStrictEqual(Number(asset.atlasDisplayScale)||1,nextDisplayScale)||
     (Object.hasOwn(body,"monsterBehavior")&&!isDeepStrictEqual(previousBehavior,nextBehavior));
   if(!changed)return NextResponse.json({success:true,operation:"set-atlas-data",asset,message:"لم تتغير بيانات Atlas."});
 
@@ -1067,6 +1072,7 @@ async function setAtlasStudioData(id,body){
    ...asset,
    ...behaviorFields,
    atlasAnimations:validated.atlasAnimations,
+   atlasDisplayScale:nextDisplayScale,
    ...(validated.atlasCombat?{atlasCombat:validated.atlasCombat}:{}),
    atlasUserEdits:Object.keys(atlasUserEdits).length?atlasUserEdits:undefined,
    status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,

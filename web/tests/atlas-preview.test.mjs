@@ -24,6 +24,8 @@ const atlasTimelineCss = readFileSync(new URL("../app/fx-studio/fx-studio.css", 
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 const atlasPreviewStage = readFileSync(new URL("../app/fx-studio/AtlasPreviewStage.jsx", import.meta.url), "utf8");
+const atlasImportClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+const atlasAssetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
@@ -244,6 +246,20 @@ test("Atlas preview and all extracted frames expose independent zoom sliders", (
   assert.match(atlasEditor, /زووم المكتبة/);
   assert.match(atlasEditor, /setLibraryZoom\(Number\(event\.target\.value\) \/ 100\)/);
   assert.match(atlasEditor, /zoom=\{libraryZoom\}/);
+});
+
+test("Atlas character size is independent from camera zoom and persists per asset", () => {
+  assert.match(atlasEditor, /حجم الشخصية/);
+  assert.match(atlasEditor, /characterScale=\{characterScale\}/);
+  assert.match(atlasEditor, /atlasDisplayScale:\s*characterScale/);
+  assert.match(atlasEditor, /aria-label="تكبير حجم الشخصية"/);
+  assert.match(atlasEditor, /aria-label="تصغير حجم الشخصية"/);
+  assert.match(atlasImportEditor, /حجم الشخصية/);
+  assert.match(atlasImportEditor, /onDisplayScaleChange/);
+  assert.match(atlasPreviewStage, /characterScale:\s*current\.characterScale/);
+  assert.match(atlasPreviewScene, /fitScale \* characterScale/);
+  assert.match(atlasImportClient, /atlasDisplayScale/);
+  assert.match(atlasAssetsRoute, /atlasDisplayScale/);
 });
 
 test("Atlas all-frames strip thumbnails crop transparent trim margins without changing logical preview sizing", () => {
