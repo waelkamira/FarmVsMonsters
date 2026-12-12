@@ -21,7 +21,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -80,7 +80,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
+        }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
@@ -145,6 +145,9 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         candidate.audioErrors = candidate.validation.valid
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
+        const savedScale = Number(existingAsset?.combat?.sizePercent);
+        candidate.gameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : null;
+        candidate.gameScaleEdited = false;
         if (existingAsset) candidate.existing = true;
         inspected.push(candidate);
       }
@@ -340,6 +343,16 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     } : candidate));
   }
 
+  function changeGameScale(key, value) {
+    const gameScalePercent = Math.max(25, Math.min(200, Math.round(Number(value) || 100)));
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      gameScalePercent,
+      gameScaleEdited: true,
+      reviewed: false
+    } : candidate));
+  }
+
   function changeAudioFiles(key, audioFiles) {
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
@@ -373,6 +386,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onTypeChange={changeType}
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
+          onGameScaleChange={changeGameScale}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}

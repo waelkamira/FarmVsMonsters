@@ -326,6 +326,9 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null
   };
  }
+ const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
+ if(!Number.isInteger(gameScalePercent)||gameScalePercent<25||gameScalePercent>200)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 25% و200%.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ const atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
  const recordData={
   ...(existing||{}),id,type,name,filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
@@ -334,7 +337,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   atlasWarnings:[...(parsed.warnings||[]),...(type==="monster"&&!parsed.atlasCombat?["No combat block was provided; BattleScene will use legacy monster behavior."]:[])],
   atlasMetadataPath,atlasAnimationMetadataPath:animationRelative?"/assets/"+animationRelative:undefined,
   animationProfile:existing?.animationProfile||createStudioAnimationProfile({},frameCount),
-  combat:existing?.combat||createStudioPlantCombatProfile({behavior:"melee"}),
+  combat:atlasCombatProfile,
   ...(type==="monster"?{monsterProfile:existing?.monsterProfile||createStudioMonsterProfile({})}:{}),
   ...(type==="monster"&&monsterBehavior?{monsterBehavior,monsterProductionProfile}:{}),
   ...(type==="monster"&&existing?.monsterProductionProfile&&!monsterBehavior?{

@@ -184,7 +184,9 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.animationDefinitions.get("studio-atlas-preview-animation-M004-attack").repeat, 0);
   assert.deepEqual(STUDIO_ATLAS_PREVIEW_SIZE, { width: 960, height: 540 });
 
-  scene.setPreview({ animationName: "walk", playing: false, repeat: false, speed: 2, frameIndex: 1, flipX: true, zoom: 1.5, animations, seekToken: 1 });
+  const fittedScale = harness.sprite.scale;
+  scene.setPreview({ animationName: "walk", playing: false, repeat: false, speed: 2, frameIndex: 1, flipX: true, zoom: 1.5, characterScale: 1.5, animations, seekToken: 1 });
+  assert.equal(harness.sprite.scale, fittedScale * 1.5, "gameplay size scales the character independently from camera zoom");
   assert.equal(harness.sprite.anims.currentAnim.key, "studio-atlas-preview-animation-M004-walk");
   assert.equal(harness.sprite.anims.progress, 1);
   assert.equal(harness.sprite.anims.timeScale, 2);
@@ -194,6 +196,7 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.sprite.anims.isPaused, true);
 
   scene.setPreview({ animationName: "walk", playing: true, repeat: true, speed: 0.5, frameIndex: 1, flipX: false, zoom: 1, animations, seekToken: 1 });
+  assert.equal(harness.sprite.scale, fittedScale, "default gameplay size restores the fitted preview scale");
   assert.equal(harness.sprite.anims.timeScale, 0.5);
   assert.equal(harness.sprite.anims.isPlaying, true);
   assert.equal(harness.sprite.anims.repeat, -1);
