@@ -301,7 +301,7 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.match(atlasImportEditor, /setStudioAtlasAnimationFrameRange/);
   assert.match(atlasImportEditor, /إطار البداية \(0-based\)/);
   assert.match(atlasImportEditor, /إطار النهاية \(0-based\)/);
-  assert.match(atlasImportCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range\{[\s\S]*?display:flex!important/);
+  assert.match(atlasImportCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range\{\s*display:flex!important/);
   assert.doesNotMatch(atlasImportCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range,[\s\S]*?display:none!important/);
   assert.match(atlasImportEditor, /تطبيق النطاق الشامل/);
   assert.match(atlasImportEditor, /importMode=\{previewMode === "import"\}/);
