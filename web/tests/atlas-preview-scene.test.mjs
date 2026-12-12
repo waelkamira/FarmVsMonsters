@@ -64,7 +64,7 @@ function createFakeSceneHarness(scene) {
       pause() { this.isPaused = true; this.isPlaying = false; },
       resume() { this.isPaused = false; this.isPlaying = true; }
     },
-    setOrigin() { return this; },
+    setOrigin(x, y) { this.origin = { x, y }; return this; },
     setScale(value) { this.scale = value; return this; },
     setFlipX(value) { this.flipX = value; return this; },
     on(name, callback) { this.listeners.set(name, callback); return this; },
@@ -173,6 +173,8 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(callbacks.ready, 1);
   assert.deepEqual(callbacks.errors, []);
   assert.equal(scene.sprite, harness.sprite);
+  assert.deepEqual(harness.sprite.position, { x: STUDIO_ATLAS_PREVIEW_SIZE.width / 2, y: STUDIO_ATLAS_PREVIEW_SIZE.height / 2 });
+  assert.deepEqual(harness.sprite.origin, { x: 0.5, y: 0.5 });
   assert.deepEqual(harness.frameRecords.get("0").trim, [40, 50, 8, 6, 24, 36]);
   assert.equal(harness.animationDefinitions.size, 2);
   assert.equal(scene.atlasFrames[2].rotated, false);
@@ -188,7 +190,7 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.sprite.anims.timeScale, 2);
   assert.equal(harness.sprite.flipX, true);
   assert.equal(scene.cameras.main.zoom, 1.5);
-  assert.deepEqual(scene.cameras.main.center, { x: 480, y: 313.2 });
+  assert.deepEqual(scene.cameras.main.center, { x: 480, y: 270 });
   assert.equal(harness.sprite.anims.isPaused, true);
 
   scene.setPreview({ animationName: "walk", playing: true, repeat: true, speed: 0.5, frameIndex: 1, flipX: false, zoom: 1, animations, seekToken: 1 });

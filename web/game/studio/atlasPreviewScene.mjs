@@ -168,8 +168,9 @@ export function createStudioAtlasPreviewScene(Phaser, {
         const firstReference = this.animationsData[firstName].frames[0];
         const firstFrameName = getFrameName(firstReference);
         if (!texture.has(firstFrameName)) throw new TypeError("Atlas animation references missing frame " + firstFrameName + ".");
-        this.sprite = this.add.sprite(WIDTH / 2, HEIGHT * 0.86, this.textureKey, firstFrameName)
-          .setOrigin(0.5, 1);
+        // Keep the frame origin and camera focal point aligned so zoom is centered.
+        this.sprite = this.add.sprite(WIDTH / 2, HEIGHT / 2, this.textureKey, firstFrameName)
+          .setOrigin(0.5, 0.5);
         this.fitSprite();
         this.sprite.on("animationupdate", (animation, animationFrame) => {
           const index = Number(animationFrame?.index);
@@ -237,7 +238,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
       // Writing -1 directly to repeatCounter makes the animation complete instead.
       this.sprite.anims.setRepeat(shouldRepeat ? -1 : 0);
-      this.cameras.main.centerOn(WIDTH / 2, HEIGHT * 0.58);
+      this.cameras.main.centerOn(WIDTH / 2, HEIGHT / 2);
       this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
       if (seekToken !== this.lastSeekToken) {
         const boundedIndex = Math.max(0, Math.min(clip.frames.length - 1, Number(frameIndex) || 0));
