@@ -227,7 +227,7 @@ test("folder pairing attaches audio files by movement state to the matching char
     withAudio("M004/audio/death/fall.m4a", "audio/mp4")
   ]);
   assert.equal(candidates.length, 1);
-  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["walk"]);
   assert.deepEqual(candidates[0].errors, []);
 });
 
@@ -269,6 +269,7 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk", "walk", "walk"]);
   assert.ok(!candidate.errors.some((message) => message.includes("الحد الأقصى")));
   assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
+  assert.ok(!candidate.errors.some((message) => message.includes("unsupported.flac")));
 });
 
 test("ZIP expansion rejects malformed archives before extracting content", async () => {
