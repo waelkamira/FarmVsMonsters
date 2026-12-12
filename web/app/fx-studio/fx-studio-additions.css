@@ -557,3 +557,12 @@
 
 .fx-atlas-preview--import .fx-atlas-audio-repeat-indicator{appearance:none;display:grid;place-items:center;position:absolute;inset-inline-end:5px;top:3px;z-index:3;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#168d58;color:#fff;font-size:19px;cursor:pointer}
 .fx-atlas-preview--import .fx-atlas-animation-audio-actions input[type=number]{width:88px;min-width:88px;padding:5px}
+
+.fx-atlas-preview--import .fx-atlas-controls-column>label:has(select){display:none}
+.fx-atlas-import-motion-settings{display:grid;gap:12px;padding:10px 0;border-top:1px solid #dce2ed;color:#172033}
+.fx-atlas-import-motion-settings>div{display:flex;align-items:center;justify-content:space-between}
+.fx-atlas-import-motion-settings>div>b{font-size:1.15rem}
+.fx-atlas-import-motion-settings>label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#172033}
+.fx-atlas-import-motion-settings>label select{min-width:110px}
+.fx-atlas-import-motion-settings>label input[type=checkbox]{width:20px;height:20px;accent-color:#24b96c}
+.fx-atlas-preview--import .fx-atlas-animation-card-settings{display:none!important}
