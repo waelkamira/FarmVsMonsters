@@ -341,3 +341,16 @@
 .fx-atlas-import-page .fx-atlas-preview>.fx-atlas-editor-warnings{order:6}
 .fx-atlas-import-page .fx-atlas-preview>.fx-atlas-save-row{order:7}
 .fx-atlas-import-page .fx-atlas-preview>p.fx-help{order:8}
+
+/* Import review uses one complete Atlas library plus compact range rows, not duplicate per-clip thumbnails. */
+.fx-atlas-import-page .fx-atlas-animation-card-settings,
+.fx-atlas-import-page .fx-atlas-animation-card-frames,
+.fx-atlas-import-page .fx-atlas-animation-card-footer{display:none!important}
+.fx-atlas-import-page .fx-atlas-animation-card{grid-template-columns:minmax(130px,.55fr) minmax(0,1.45fr);align-items:start}
+.fx-atlas-import-page .fx-atlas-animation-card-header{grid-column:1;justify-content:flex-start}
+.fx-atlas-import-page .fx-atlas-animation-range{grid-column:2;grid-template-columns:repeat(2,minmax(90px,140px)) minmax(140px,auto)}
+@media(max-width:700px){
+ .fx-atlas-import-page .fx-atlas-animation-card{grid-template-columns:minmax(0,1fr)}
+ .fx-atlas-import-page .fx-atlas-animation-card-header,
+ .fx-atlas-import-page .fx-atlas-animation-range{grid-column:1}
+}
