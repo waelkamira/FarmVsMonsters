@@ -10,10 +10,6 @@ function atlasPairStem(filename) {
   return atlasFileStem(filename).replace(/\s*\(\d+\)$/, "");
 }
 
-export function snapshotAtlasFolderFiles(fileList) {
-  return Array.from(fileList || []);
-}
-
 export function normalizeAtlasId(value) {
   return atlasFileStem(value).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
@@ -60,15 +56,6 @@ export function atlasValidationFailure(error) {
 export function isAtlasReimportConflict(error) {
   return error?.code === "ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED" &&
     Array.isArray(error.conflicts) && error.conflicts.length > 0;
-}
-
-export function isAtlasDeletionRestoreConfirmationRequired(error) {
-  return error?.status === 409 && error?.code === "ATLAS_ASSET_DELETION_TOMBSTONE" && error?.canRestore === true;
-}
-
-export function isAtlasExistingAssetConfirmationRequired(error) {
-  return error?.status === 409 && error?.code === "ATLAS_REIMPORT_CONFIRMATION_REQUIRED" &&
-    typeof error?.asset?.id === "string" && Boolean(error.asset.id);
 }
 
 export async function validateAtlasFiles(image, metadata, animations = null) {
@@ -389,7 +376,7 @@ export function groupAtlasFolderFiles(files) {
   });
 }
 
-export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null, restoreDeletedAtlas = false) {
+export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null) {
   if (atlasEditResolution != null && !["keep", "apply"].includes(atlasEditResolution)) {
     throw new TypeError('atlasEditResolution must be "keep" or "apply".');
   }
@@ -398,7 +385,6 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
   form.set("id", candidate.id.trim());
   form.set("name", candidate.name.trim() || candidate.id.trim());
   form.set("replaceAtlas", String(replaceExisting));
-  if (restoreDeletedAtlas) form.set("restoreDeletedAtlas", "true");
   form.set("atlasImage", candidate.image);
   form.set("atlasMetadata", candidate.metadata);
   if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
@@ -431,8 +417,6 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
     throw Object.assign(new Error(result.error || "تعذر استيراد Atlas."), {
       code: result.code,
       details: result.details,
-      asset: result.asset,
-      canRestore: result.canRestore,
       conflicts: result.conflicts,
       choices: result.choices,
       status: response.status

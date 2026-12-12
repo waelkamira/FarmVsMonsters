@@ -12,6 +12,8 @@ import {
 } from "../game/studio/atlasPreview.mjs";
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasImportEditor = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasImportCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const atlasMultitrackTimeline = readFileSync(new URL("../app/fx-studio/AtlasMultitrackTimeline.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
@@ -27,12 +29,11 @@ const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", i
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
 const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 
-test("folder import validates progressively and limits rendered candidate cards", () => {
-  assert.match(atlasFolderImport, /setScanProgress\(\{ completed, total: inspected\.length \}\)/);
-  assert.match(atlasFolderImport, /const visibleCandidates = candidates\.slice\(0, visibleCount\)/);
-  assert.match(atlasFolderImport, /visibleCandidates\.map\(\(candidate\)/);
-  assert.match(atlasFolderImport, /setVisibleCount\(\(count\) => Math\.min\(count \+ 12, candidates\.length\)\)/);
-  assert.match(atlasFolderImport, /disabled=\{disabled\} onChange=\{scanFolder\}/);
+test("folder import groups candidate files and renders each character preview", () => {
+  assert.match(atlasFolderImport, /groupAtlasFolderFiles/);
+  assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
+  assert.match(atlasFolderImport, /onChange=\{scanFolder\}/);
+  assert.match(atlasFolderImport, /candidates\.map\(\(candidate\)/);
 });
 
 test("Atlas preview selects the first idle frame and falls back to the first Atlas frame", () => {
@@ -220,26 +221,21 @@ test("selected Atlas characters use the real animation preview and preserve orig
   assert.match(fxKit, /cfg\.width = logicalWidth; cfg\.height = logicalHeight/);
 });
 
-test("Import Atlas preview uses a bounded Phaser viewport and lets Phaser preserve its aspect ratio", () => {
-  assert.match(atlasEditor, /<AtlasPreviewStage/);
-  assert.match(atlasPreviewStage, /createStudioAtlasPreviewScene/);
-  assert.match(atlasPreviewStage, /Phaser\.Scale\.FIT/);
-  assert.match(atlasPreviewStage, /autoCenter: Phaser\.Scale\.CENTER_BOTH/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import\{width:min\(100%,480px\);max-width:100%;height:auto;aspect-ratio:16\/9/);
-  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important/);
+test("Import Atlas uses the pre-timeline Phaser preview and independent animation cards", () => {
+  assert.match(atlasImportEditor, /Promise\.all\(\[import\("phaser"\), import\("\.\.\/\.\.\/game\/studio\/atlasPreviewScene\.mjs"\)\]\)/);
+  assert.match(atlasImportEditor, /className="fx-atlas-phaser-host"/);
+  assert.match(atlasImportEditor, /<AnimationCardsEditor/);
+  assert.match(atlasImportEditor, /className="fx-atlas-frame-library"/);
+  assert.doesNotMatch(atlasImportEditor, /AtlasPreviewStage|AtlasMultitrackTimeline|AtlasFrameStripEditor|fx-atlas-unified/);
+  assert.match(atlasImportPanel, /AtlasImportAnimationPreview/);
+  assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
 });
 
-test("Import Atlas preview stays inside a bounded page and compact Phaser stage", () => {
+test("Import Atlas page scopes the restored pre-timeline layout without changing FX Studio styles", () => {
   assert.match(atlasImportPage, /className="fx-standalone fx-atlas-import-page"/);
-  assert.match(atlasCss, /\.fx-atlas-import-page\{box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto;overflow-x:clip\}/);
-  assert.match(atlasEditor, /fx-atlas-preview--import/);
-  assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
-  assert.match(atlasEditor, /<AtlasPreviewStage/);
-  assert.match(atlasImportPanel, /previewMode="import"/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:680px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{width:min\(100%,480px\);height:auto;min-height:0;max-height:270px;aspect-ratio:16\/9/);
-  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas/);
-  assert.match(atlasPreviewStage, /sceneRef\.current/);
+  assert.match(atlasImportPage, /atlas-import-legacy\.css/);
+  assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview/);
+  assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-frame-library/);
 });
 
 test("Atlas preview and all extracted frames expose independent zoom sliders", () => {
@@ -270,39 +266,32 @@ test("Atlas main preview delegates playback, seeking, trim, and animation timing
   assert.match(atlasPreviewScene, /this\.sprite\.anims\.setProgress/);
 });
 
-test("Import Atlas keeps the unified frame strip while hiding the removed legacy editors", () => {
-  assert.doesNotMatch(atlasEditor, /<AtlasMultitrackTimeline/);
-  assert.doesNotMatch(atlasEditor, /<AnimationCardsEditor/);
-  assert.match(atlasEditor, /<AtlasFrameStripEditor/);
-  assert.match(atlasEditor, /onSetFrameRange=\{applyAnimationFrameRange\}/);
+test("Import Atlas restores independent animation cards and the Atlas frame library", () => {
+  assert.match(atlasImportEditor, /<AnimationCardsEditor/);
+  assert.match(atlasImportEditor, /className="fx-atlas-frame-library"/);
+  assert.doesNotMatch(atlasImportEditor, /<AtlasFrameStripEditor|<AtlasMultitrackTimeline|fx-atlas-unified-frame-strip/);
 });
 
-test("Atlas frame strip sits immediately below the preview and playback supports repeat and reliable restart", () => {
-  const stage = atlasEditor.indexOf('className={"fx-atlas-stage"');
-  const strip = atlasEditor.indexOf("<AtlasFrameStripEditor");
-  const controls = atlasEditor.indexOf('className="fx-atlas-controls-column"');
-  assert.ok(stage >= 0 && strip > stage && controls > strip);
-  assert.match(atlasEditor, /className="fx-atlas-repeat-control"/);
-  assert.match(atlasEditor, /checked=\{repeatPlayback\}/);
-  assert.match(atlasEditor, /playbackCompletedRef\.current/);
-  assert.match(atlasPreviewScene, /repeat, speed = 1/);
-  assert.match(atlasPreviewScene, /const shouldRepeat = repeat == null \? clip\.loop === true : Boolean\(repeat\)/);
-  assert.match(atlasPreviewScene, /setRepeat\(shouldRepeat \? -1 : 0\)/);
-  assert.match(atlasPreviewScene, /if \(this\.sprite\.anims\.isPaused\) this\.sprite\.anims\.resume\(\);[\s\S]*?if \(!this\.sprite\.anims\.isPlaying\) this\.sprite\.play\(key\)/);
-});
-test("import preview save commits to the reviewed draft without PATCHing a not-yet-created asset", () => {
-  const importSave = atlasEditor.indexOf('if (previewMode === "import")');
-  const networkSave = atlasEditor.indexOf('method: "PATCH"', importSave);
-  assert.ok(importSave >= 0, "import mode must have a local draft-save path");
-  assert.ok(atlasEditor.indexOf("onAnimationsChange?.(JSON.parse(JSON.stringify(animations)))", importSave) < networkSave,
-    "import preview must update the candidate before any network PATCH path");
-  assert.ok(atlasEditor.indexOf("return;", importSave) < networkSave,
-    "import preview save must return before the registry PATCH path");
+test("Import Atlas shows preview first, then animation cards containing the full frame library", () => {
+  const stage = atlasImportEditor.indexOf('className={"fx-atlas-stage"');
+  const cards = atlasImportEditor.indexOf("<AnimationCardsEditor", stage);
+  const library = atlasImportEditor.indexOf('className="fx-atlas-frame-library"');
+  assert.ok(stage >= 0 && cards > stage && library > 0);
+  assert.match(atlasImportEditor, /startPlayback/);
+  assert.match(atlasImportEditor, /stopPlayback/);
+  assert.match(atlasImportEditor, /className="fx-atlas-player-controls"/);
 });
 
-test("Import Atlas preview is bounded by one compact stage with no accumulated CSS override chain", () => {
-  assert.match(atlasEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:680px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-preview-column\{display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto auto auto/);
-  assert.doesNotMatch(atlasCss, /Final Import Atlas bounds|Rebuilt Atlas preview: the canvas is the viewport/);
+test("Import preview publishes animation edits to the pending candidate", () => {
+  assert.match(atlasImportEditor, /onAnimationsChange/);
+  assert.match(atlasImportEditor, /onAnimationsChange\?\.\(next\)/);
+  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
+  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
+});
+
+test("Import Atlas preview no longer inherits the later compact-stage override chain", () => {
+  assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
+  assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview/);
+  assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16\/9;object-fit:contain\}/);
+  assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds/);
 });

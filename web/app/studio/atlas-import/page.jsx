@@ -6,6 +6,7 @@ import AtlasImportPanel from "../../fx-studio/AtlasImportPanel.jsx";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
 import "../../fx-studio/fx-studio-additions.css";
+import "./atlas-import-legacy.css";
 
 export default function AtlasImportPage() {
   const [checking, setChecking] = useState(true);

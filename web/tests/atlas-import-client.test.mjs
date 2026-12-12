@@ -1,26 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, snapshotAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasDeletionRestoreConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
   return { name: filename, webkitRelativePath: "Characters/" + relativePath };
 }
-
-test("folder selection snapshots FileList before the input is reset", () => {
-  const selected = [{ name: "atlas.webp" }, { name: "atlas.json" }];
-  const liveFileList = {
-    0: selected[0],
-    1: selected[1],
-    length: selected.length,
-    item(index) { return this[index] || null; }
-  };
-  const snapshot = snapshotAtlasFolderFiles(liveFileList);
-  liveFileList.length = 0;
-  delete liveFileList[0];
-  delete liveFileList[1];
-  assert.deepEqual(snapshot, selected);
-});
 
 test("folder pairing uses exact base names, relative directories, and optional animation files", () => {
   const candidates = groupAtlasFolderFiles([
@@ -73,62 +58,6 @@ test("folder pairing reports duplicate files and unsupported image pairs indepen
   const unsupported = candidates.find((candidate) => candidate.key === "two/portrait");
   assert.match(duplicate.validation.message, /عدة صور/);
   assert.match(unsupported.validation.message, /ليست PNG أو WebP/);
-});
-
-test("stale asset lists receive an explicit re-import confirmation instead of a generic 409", () => {
-  assert.equal(isAtlasExistingAssetConfirmationRequired({
-    status: 409,
-    code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
-    asset: { id: "m004" }
-  }), true);
-  assert.equal(isAtlasExistingAssetConfirmationRequired({
-    status: 409,
-    code: "STUDIO_WRITE_CONFLICT",
-    asset: { id: "m004" }
-  }), false);
-  assert.equal(isAtlasExistingAssetConfirmationRequired({
-    status: 409,
-    code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
-    asset: {}
-  }), false);
-});
-
-test("Atlas upload preserves the existing asset payload so stale-list re-import confirmation is recognized", async () => {
-  const previousFetch = globalThis.fetch;
-  const previousFormData = globalThis.FormData;
-  class MockFormData {
-    values = new Map();
-    set(key, value) { this.values.set(key, value); }
-    get(key) { return this.values.get(key); }
-  }
-  globalThis.FormData = MockFormData;
-  globalThis.fetch = async () => ({
-    ok: false,
-    status: 409,
-    json: async () => ({
-      error: "المعرّف موجود بالفعل.",
-      code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
-      asset: { id: "m004", type: "monster", revision: 3 }
-    })
-  });
-  try {
-    await assert.rejects(
-      uploadAtlasFiles({
-        type: "monster", id: "m004", name: "M004",
-        image: { name: "m004.webp" }, metadata: { name: "m004.json" }
-      }),
-      (error) => {
-        assert.equal(error.status, 409);
-        assert.equal(error.code, "ATLAS_REIMPORT_CONFIRMATION_REQUIRED");
-        assert.deepEqual(error.asset, { id: "m004", type: "monster", revision: 3 });
-        assert.equal(isAtlasExistingAssetConfirmationRequired(error), true);
-        return true;
-      }
-    );
-  } finally {
-    globalThis.fetch = previousFetch;
-    globalThis.FormData = previousFormData;
-  }
 });
 
 test("browser MessageEvent failures are converted to safe Atlas validation text", () => {
@@ -342,13 +271,6 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
   assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
 });
 
-
-test("only local deletion tombstones request an explicit Atlas restore confirmation", () => {
-  assert.equal(isAtlasDeletionRestoreConfirmationRequired({ status: 409, code: "ATLAS_ASSET_DELETION_TOMBSTONE", canRestore: true }), true);
-  assert.equal(isAtlasDeletionRestoreConfirmationRequired({ status: 409, code: "ATLAS_ASSET_PRODUCTION_DELETION_LOCKED", canRestore: true }), false);
-  assert.equal(isAtlasDeletionRestoreConfirmationRequired({ status: 409, code: "ATLAS_ASSET_DELETION_TOMBSTONE" }), false);
-});
-
 test("ZIP expansion rejects malformed archives before extracting content", async () => {
   const { expandAtlasZip } = await import("../app/fx-studio/atlasImportClient.mjs");
   await assert.rejects(expandAtlasZip({
@@ -390,8 +312,6 @@ test("Atlas upload includes movement audio and its state mapping", async () => {
       assert.equal(submitted.appended[0].key, "atlasAudio");
       assert.equal(submitted.appended[0].value, audioFile);
     }
-    await uploadAtlasFiles({ type: "monster", id: "m004", name: "M004", image: { name: "m004.webp" }, metadata: { name: "m004.json" } }, false, null, true);
-    assert.equal(submitted.values.get("restoreDeletedAtlas"), "true");
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;
