@@ -1234,11 +1234,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <AtlasPreviewStage asset={asset} image={image} frames={frames} animations={animations} animationName={animationName} playing={playing} repeat={repeatPlayback} speed={speed} frameIndex={currentSequencePosition ?? 0} seekToken={seekToken} flipX={flipX} zoom={previewZoom} characterScale={characterScale} onFrame={(name, index) => { if (sequencePositionRef.current !== index) { sequencePositionRef.current = index; setSequencePosition(index); } audioCuePlayerRef.current?.onFrame(name, index, selectedAudioCues || [], speed); }} onComplete={() => { playbackCompletedRef.current = true; audioCuePlayerRef.current?.pause({ reset: true }); setPlaying(false); }} onError={(error) => setImageError(displayMessage(error, "تعذر تشغيل معاينة Phaser."))} />}
         </div>
-        {(asset.type === "monster" || asset.type === "plant") && <label className="fx-atlas-character-size" style={{ display: "grid", gap: "6px", margin: "10px 0 14px" }}>
-          <span>حجم الشخصية داخل المعاينة · {Math.round(characterScale * 100)}%</span>
-          <input type="range" min="50" max="400" step="5" value={Math.round(characterScale * 100)}
-            onChange={(event) => setCharacterScale(normalizeStudioAtlasPreviewScale(Number(event.target.value) / 100))} />
-        </label>}
+        {(asset.type === "monster" || asset.type === "plant") && <div className="fx-atlas-character-size" style={{ display: "flex", alignItems: "center", gap: "8px", margin: "10px 0 14px" }}>
+          <strong>حجم الشخصية · {Math.round(characterScale * 100)}%</strong>
+          <button type="button" aria-label="تكبير حجم الشخصية" disabled={characterScale >= 4}
+            onClick={() => setCharacterScale(normalizeStudioAtlasPreviewScale(characterScale + 0.1))}>تكبير +</button>
+          <button type="button" aria-label="تصغير حجم الشخصية" disabled={characterScale <= 0.5}
+            onClick={() => setCharacterScale(normalizeStudioAtlasPreviewScale(characterScale - 0.1))}>تصغير −</button>
+        </div>}
         <AtlasFrameStripEditor
           animations={animations} frames={frames} image={image}
           selectedAnimation={animationName}
