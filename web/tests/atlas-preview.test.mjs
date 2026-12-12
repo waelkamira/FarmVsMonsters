@@ -337,8 +337,8 @@ test("Import Atlas matches the focused animation and audio-track reference layou
   assert.match(atlasImportEditor, /frameStripRef\.current\.scrollLeft = event\.currentTarget\.scrollLeft/);
   assert.match(atlasImportEditor, /onAudioCueChange\?\.\(cueIndex, \{ loop: entry\.loop !== true \}\)/);
   assert.match(atlasImportEditor, /مدة الصوت · ms/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-source\{display:grid;grid-template-columns:minmax\(0,3fr\) minmax\(270px,\.95fr\)/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card-frames\{display:flex;flex-wrap:nowrap/);
+  assert.match(atlasCss, \/\.fx-atlas-preview--import \.fx-atlas-source\\{\\s*display:grid;grid-template-columns:minmax\\(0,3fr\\) minmax\\(270px,\\.98fr\\)\//);
+  assert.match(atlasCss, \/\.fx-atlas-preview--import \.fx-atlas-animation-card-frames\\{\\s*display:grid;grid-template-columns:repeat\\(var\\(--atlas-frame-count\\),92px\\)/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-row/);
 });
 
@@ -351,7 +351,7 @@ test("Import Atlas exposes the Arabic reference transport and audio frame bounds
   assert.match(atlasImportEditor, /audioEndFrameIndex/);
   assert.match(atlasImportEditor, /إضافة صوت جديد/);
   assert.match(atlasImportEditor, /إعادة تعيين/);
-  assert.match(atlasCss, /Exact Arabic Atlas import reference/);
-  assert.match(atlasCss, /linear-gradient\(180deg,#198d4e,#08753c\)/);
+  assert.match(atlasCss, \/\.fx-atlas-preview--import \.fx-atlas-import-motion-heading\{\/);
+  assert.match(atlasCss, \/linear-gradient\\(180deg,#299b58 0%,#08713c 100%\\)\//);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-track/);
 });
