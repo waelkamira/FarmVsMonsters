@@ -29,7 +29,7 @@ const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", i
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
 const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 
-test("folder import validates progressively and limits rendered candidate cards", () => {
+test("folder import groups candidate files and renders each character preview", () => {
   assert.match(atlasFolderImport, /groupAtlasFolderFiles/);
   assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
   assert.match(atlasFolderImport, /onChange=\{scanFolder\}/);
