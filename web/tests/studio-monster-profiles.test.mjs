@@ -41,6 +41,14 @@ test("applies custom combat multipliers without mutating the base profile", () =
   assert.equal(base.hp, 100);
 });
 
+test("monster gameplay size percentage scales the full character in Runtime", () => {
+  const base = { hp: 100, speed: 20, plantDamage: 10, attackIntervalMs: 1000, widthScale: 1, heightScale: 1 };
+  const custom = createStudioMonsterProfile({ widthScale: 1.2, heightScale: 0.9 });
+  const runtime = resolveStudioMonsterRuntimeProfile(base, custom, { sizePercent: 150 });
+  assert.equal(runtime.widthScale, 1.8);
+  assert.equal(runtime.heightScale, 1.35);
+});
+
 test("weighted spawn selection respects first wave and zero-weight disabled monsters", () => {
   const monsters = [
     { id: "early", monsterProfile: createStudioMonsterProfile({ spawnWeight: 2, firstWave: 1 }) },
