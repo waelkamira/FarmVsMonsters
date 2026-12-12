@@ -431,30 +431,76 @@ function AnimationCard({
 
 
 function AnimationRangeRow({ name, clip, frames, onApply }) {
-  const atlasIndices = (Array.isArray(clip?.frames) ? clip.frames : [])
+  const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
+  const atlasIndices = sequence
     .map((reference) => findAtlasFrame(reference, frames))
     .filter(Boolean)
     .map((frame) => atlasFrameIndex(frame, frames))
     .filter(Number.isInteger);
-  const currentStart = atlasIndices.length ? Math.min(...atlasIndices) : 0;
-  const currentEnd = atlasIndices.length ? Math.max(...atlasIndices) : Math.max(0, frames.length - 1);
-  const [start, setStart] = useState(String(currentStart + 1));
-  const [end, setEnd] = useState(String(currentEnd + 1));
+  const availableIndices = frames.map((frame) => atlasFrameIndex(frame, frames))
+    .filter(Number.isInteger).sort((left, right) => left - right);
+  const uniqueFrameNumbers = new Set(availableIndices).size === availableIndices.length;
+  const minFrameNumber = availableIndices.length ? availableIndices[0] + 1 : 1;
+  const maxFrameNumber = availableIndices.length ? availableIndices[availableIndices.length - 1] + 1 : 0;
+  const currentStart = atlasIndices.length ? Math.min(...atlasIndices) + 1 : minFrameNumber;
+  const currentEnd = atlasIndices.length ? Math.max(...atlasIndices) + 1 : minFrameNumber;
+  const [start, setStart] = useState(String(currentStart));
+  const [end, setEnd] = useState(String(currentEnd));
   const startNumber = Number(start);
   const endNumber = Number(end);
-  const valid = frames.length > 0 && start.trim() !== "" && end.trim() !== "" &&
+  const startIndex = startNumber - 1;
+  const endIndex = endNumber - 1;
+  const valid = frames.length > 0 && uniqueFrameNumbers && start.trim() !== "" && end.trim() !== "" &&
     Number.isInteger(startNumber) && Number.isInteger(endNumber) &&
-    startNumber >= 1 && endNumber >= startNumber && endNumber <= frames.length;
+    startNumber >= minFrameNumber && endNumber <= maxFrameNumber && endNumber >= startNumber &&
+    availableIndices.includes(startIndex) && availableIndices.includes(endIndex);
+  const rangeStart = valid ? startNumber : currentStart;
+  const rangeEnd = valid ? endNumber : currentEnd;
   const labels = { idle: "الخمول", walk: "المشي", run: "الجري", attack: "الهجوم", hurt: "الضرر", death: "الموت" };
-  return <div className="fx-atlas-import-range-row">
-    <div className="fx-atlas-import-range-name"><strong>{labels[name] || name}</strong><small>{atlasIndices.length} إطار مستخدم حالياً</small></div>
-    <label>البداية<input aria-label={"بداية حركة " + name} type="number" min="1" max={frames.length} value={start}
-      onChange={(event) => setStart(event.target.value)} /></label>
-    <label>النهاية<input aria-label={"نهاية حركة " + name} type="number" min="1" max={frames.length} value={end}
-      onChange={(event) => setEnd(event.target.value)} /></label>
-    <button type="button" disabled={!valid} onClick={() => onApply(name, startNumber - 1, endNumber - 1)}>تطبيق</button>
-    <small className="fx-atlas-import-range-current">النطاق الحالي: {atlasIndices.length ? (currentStart + 1) + "–" + (currentEnd + 1) : "غير محدد"}</small>
-  </div>;
+  const selectedCount = valid ? availableIndices.filter((index) => index >= startIndex && index <= endIndex).length : 0;
+  const currentCount = atlasIndices.length;
+  const expectedCurrent = availableIndices.filter((index) => index >= currentStart - 1 && index <= currentEnd - 1);
+  const actualCurrent = [...atlasIndices].sort((left, right) => left - right);
+  const applied = currentCount > 0 && actualCurrent.length === expectedCurrent.length &&
+    actualCurrent.every((index, position) => index === expectedCurrent[position]) &&
+    start === String(currentStart) && end === String(currentEnd);
+  const indexSpan = Math.max(1, maxFrameNumber - minFrameNumber + 1);
+  const startPercent = ((rangeStart - minFrameNumber) / indexSpan) * 100;
+  const widthPercent = (Math.max(1, rangeEnd - rangeStart + 1) / indexSpan) * 100;
+  return <article className={"fx-atlas-import-range-row" + (applied ? " is-applied" : "")} data-animation={name}>
+    <header className="fx-atlas-import-range-row-heading">
+      <div className="fx-atlas-import-range-name">
+        <strong>{labels[name] || name}</strong>
+        <small>{currentCount ? currentCount + " إطار مطبق" : "لم يُحدد نطاق لهذه الحركة بعد"}</small>
+      </div>
+      <span className="fx-atlas-import-range-status">{applied ? "النطاق محفوظ في المحرر" : "تعديلات غير مطبقة"}</span>
+    </header>
+    <div className="fx-atlas-import-range-fields">
+      <label>إطار البداية
+        <input aria-label={"بداية حركة " + name} type="number" inputMode="numeric" min={minFrameNumber} max={maxFrameNumber} value={start}
+          onChange={(event) => setStart(event.target.value)} />
+      </label>
+      <span className="fx-atlas-import-range-separator">إلى</span>
+      <label>إطار النهاية
+        <input aria-label={"نهاية حركة " + name} type="number" inputMode="numeric" min={minFrameNumber} max={maxFrameNumber} value={end}
+          onChange={(event) => setEnd(event.target.value)} />
+      </label>
+      <div className="fx-atlas-import-range-count"><strong>{valid ? selectedCount : "—"}</strong><small>إطار في الحركة</small></div>
+      <button type="button" disabled={!valid || applied} onClick={() => onApply(name, startIndex, endIndex)}>تطبيق النطاق</button>
+    </div>
+    <div className="fx-atlas-import-range-track-wrap">
+      <div className="fx-atlas-import-range-track" role="img" aria-label={"النطاق المحدد للحركة " + name}>
+        <span className="fx-atlas-import-range-track-selection" style={{ left: startPercent + "%", width: widthPercent + "%" }} />
+        <i style={{ left: startPercent + "%" }} />
+        <i style={{ left: (startPercent + widthPercent) + "%" }} />
+      </div>
+      <div className="fx-atlas-import-range-track-labels"><span>{minFrameNumber}</span><span>{maxFrameNumber} رقم إطار في الأطلس</span></div>
+    </div>
+    <footer className="fx-atlas-import-range-row-footer">
+      <span>النطاق المطبق: {currentCount ? currentStart + " – " + currentEnd : "لا يوجد"}</span>
+      <span>{valid ? "سيتم استخدام أرقام الإطارات " + startNumber + " إلى " + endNumber : "اختر رقمَي إطار موجودَين في الأطلس، وتأكد أن البداية لا تتجاوز النهاية."}</span>
+    </footer>
+  </article>;
 }
 
 function AnimationCardsEditor({
@@ -521,7 +567,7 @@ function AnimationCardsEditor({
         </div>
         <div className="fx-atlas-import-all-ranges-grid">
           {Object.entries(animations).map(([name, clip]) =>
-            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "")} name={name} clip={clip} frames={frames} onApply={onRange} />
+            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "") + ":" + frames.map((frame, index) => frameReferenceName(frame) ?? index).join("|")} name={name} clip={clip} frames={frames} onApply={onRange} />
           )}
         </div>
       </section>}

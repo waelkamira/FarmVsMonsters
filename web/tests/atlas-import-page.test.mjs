@@ -42,7 +42,10 @@ test("Import Atlas provides one clear range editor for every animation, not only
   assert.ok(preview.includes("Object.entries(animations).map(([name, clip])"));
   assert.ok(preview.includes('aria-label={"بداية حركة " + name}'));
   assert.ok(preview.includes('aria-label={"نهاية حركة " + name}'));
-  assert.ok(preview.includes("onApply(name, startNumber - 1, endNumber - 1)"));
+  assert.ok(preview.includes("const startIndex = startNumber - 1"));
+  assert.ok(preview.includes("availableIndices.includes(startIndex)"));
+  assert.ok(preview.includes("uniqueFrameNumbers"));
+  assert.ok(preview.includes("onApply(name, startIndex, endIndex)"));
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-all-ranges-grid"));
 });
 
@@ -73,4 +76,22 @@ test("Atlas library zoom scales both the frame cards and their thumbnail canvas"
   assert.match(preview, /className="fx-atlas-library-item" key=\{key\} style=\{\{ "--atlas-library-zoom": libraryZoom \}\}/);
   assert.match(atlasCss, /flex-basis:calc\(clamp\(142px,15vw,184px\) \* var\(--atlas-library-zoom,1\)\)/);
   assert.match(atlasCss, /max-height:calc\(94px \* var\(--atlas-library-zoom,1\)\)!important/);
+});
+
+
+test("Every-animation range editor uses Atlas library positions, shows a visual interval, and reports unapplied edits", () => {
+  const range = preview.slice(preview.indexOf("function AnimationRangeRow("), preview.indexOf("function AnimationCardsEditor("));
+  assert.match(range, /findAtlasFrame\(reference, frames\)/);
+  assert.match(range, /atlasFrameIndex\(frame, frames\)/);
+  assert.match(range, /const startIndex = startNumber - 1/);
+  assert.match(range, /const endIndex = endNumber - 1/);
+  assert.match(range, /availableIndices\.includes\(startIndex\)/);
+  assert.match(range, /availableIndices\.includes\(endIndex\)/);
+  assert.match(range, /onApply\(name, startIndex, endIndex\)/);
+  assert.match(range, /fx-atlas-import-range-track-selection/);
+  assert.match(range, /تعديلات غير مطبقة/);
+  assert.match(range, /النطاق المطبق/);
+  assert.match(range, /fx-atlas-import-range-count/);
+  assert.match(atlasCss, /fx-atlas-import-range-track-selection/);
+  assert.match(atlasCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
