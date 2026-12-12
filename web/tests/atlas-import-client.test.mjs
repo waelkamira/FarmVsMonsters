@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../game/studio/atlasAudioCues.mjs";
 
 function folderFile(relativePath) {
@@ -59,6 +59,35 @@ test("folder pairing reports duplicate files and unsupported image pairs indepen
   const unsupported = candidates.find((candidate) => candidate.key === "two/portrait");
   assert.match(duplicate.validation.message, /عدة صور/);
   assert.match(unsupported.validation.message, /ليست PNG أو WebP/);
+});
+
+test("stale folder asset lists preserve server asset details for explicit re-import confirmation", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData { set() {} }
+  globalThis.FormData = MockFormData;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 409,
+    json: async () => ({
+      error: "المعرّف موجود بالفعل.",
+      code: "ATLAS_REIMPORT_CONFIRMATION_REQUIRED",
+      asset: { id: "m004", type: "monster", revision: 3 }
+    })
+  });
+  try {
+    await assert.rejects(uploadAtlasFiles({
+      type: "monster", id: "m004", name: "M004", image: {}, metadata: {}
+    }), (error) => {
+      assert.equal(error.status, 409);
+      assert.deepEqual(error.asset, { id: "m004", type: "monster", revision: 3 });
+      assert.equal(isAtlasExistingAssetConfirmationRequired(error), true);
+      return true;
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
 });
 
 test("browser MessageEvent failures are converted to safe Atlas validation text", () => {
