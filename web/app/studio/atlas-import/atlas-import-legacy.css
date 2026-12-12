@@ -335,3 +335,9 @@
 .fx-atlas-import-page .fx-atlas-animation-range input{width:100%;min-width:0}
 .fx-atlas-import-page .fx-atlas-animation-range>small{grid-column:1/-1;opacity:.76;line-height:1.45}
 @media(max-width:600px){.fx-atlas-import-page .fx-atlas-animation-range{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-atlas-import-page .fx-atlas-animation-range>button{grid-column:1/-1}}
+
+.fx-atlas-import-page .fx-atlas-preview>.fx-atlas-readiness{order:4}
+.fx-atlas-import-page .fx-atlas-preview>.fx-atlas-combat-editor{order:5}
+.fx-atlas-import-page .fx-atlas-preview>.fx-atlas-editor-warnings{order:6}
+.fx-atlas-import-page .fx-atlas-preview>.fx-atlas-save-row{order:7}
+.fx-atlas-import-page .fx-atlas-preview>p.fx-help{order:8}
