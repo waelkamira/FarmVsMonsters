@@ -354,3 +354,43 @@
  .fx-atlas-import-page .fx-atlas-animation-card-header,
  .fx-atlas-import-page .fx-atlas-animation-range{grid-column:1}
 }
+
+
+/* Import Atlas frame library: a single horizontal strip with its own scrollbar. */
+.fx-atlas-import-page .fx-atlas-library-grid{
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:stretch;
+  gap:10px;
+  width:100%;
+  max-width:100%;
+  max-height:none;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:4px 2px 12px;
+  scrollbar-gutter:stable;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.fx-atlas-import-page .fx-atlas-library-item{
+  display:flex;
+  flex:0 0 auto;
+  width:max-content;
+  min-width:0;
+  align-self:stretch;
+}
+.fx-atlas-import-page .fx-atlas-library-item .fx-atlas-frame{
+  display:grid;
+  flex:0 0 auto;
+  width:calc(112px * var(--atlas-frame-zoom,1));
+  max-width:none;
+  min-width:calc(112px * var(--atlas-frame-zoom,1));
+  min-height:136px;
+}
+.fx-atlas-import-page .fx-atlas-library-item .fx-atlas-frame canvas{
+  max-width:none;
+}
+.fx-atlas-import-page .fx-atlas-library-grid>p{
+  flex:0 0 100%;
+  white-space:normal;
+}
