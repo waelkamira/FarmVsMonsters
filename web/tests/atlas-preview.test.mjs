@@ -225,7 +225,7 @@ test("Import Atlas preview uses a bounded Phaser viewport and lets Phaser preser
   assert.match(atlasPreviewStage, /createStudioAtlasPreviewScene/);
   assert.match(atlasPreviewStage, /Phaser\.Scale\.FIT/);
   assert.match(atlasPreviewStage, /autoCenter: Phaser\.Scale\.CENTER_BOTH/);
-  assert.match(atlasCss, /\.fx-atlas-stage--import\{width:100%;max-width:640px;height:220px;min-height:220px;max-height:220px/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import\{width:min\(100%,480px\);max-width:100%;height:auto;aspect-ratio:16\/9/);
   assert.match(atlasCss, /\.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important/);
 });
 
@@ -237,7 +237,7 @@ test("Import Atlas preview stays inside a bounded page and compact Phaser stage"
   assert.match(atlasEditor, /<AtlasPreviewStage/);
   assert.match(atlasImportPanel, /previewMode="import"/);
   assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:680px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{height:220px;min-height:220px;max-height:220px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{width:min\(100%,480px\);height:auto;min-height:0;max-height:270px;aspect-ratio:16\/9/);
   assert.match(atlasCss, /\.fx-atlas-phaser-host canvas/);
   assert.match(atlasPreviewStage, /sceneRef\.current/);
 });
@@ -303,6 +303,6 @@ test("import preview save commits to the reviewed draft without PATCHing a not-y
 test("Import Atlas preview is bounded by one compact stage with no accumulated CSS override chain", () => {
   assert.match(atlasEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
   assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:680px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-preview-column\{display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto 220px auto/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-preview-column\{display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto auto auto/);
   assert.doesNotMatch(atlasCss, /Final Import Atlas bounds|Rebuilt Atlas preview: the canvas is the viewport/);
 });
