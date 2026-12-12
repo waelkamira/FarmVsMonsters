@@ -406,7 +406,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -503,8 +503,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }), [audioAsset, animationName, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, sequencePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
@@ -689,10 +689,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       frameIndex: currentSequencePosition ?? 0,
       flipX,
       zoom: previewZoom,
+      characterScale: previewMode === "import" ? Math.max(0.25, Math.min(2, Number(gameScalePercent) / 100 || 1)) : 1,
       animations,
       seekToken
     });
-  }, [animationName, playing, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
+  }, [animationName, playing, speed, flipX, previewZoom, gameScalePercent, previewMode, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -1060,6 +1061,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
+        {previewMode === "import" && <label className="fx-atlas-game-size-control">
+          **حجم الشخصية داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%**
+          <input type="range" min="25" max="200" step="1" value={Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}
+            onChange={(event) => onGameScaleChange?.(Number(event.target.value))} />
+          <small>هذا يغيّر حجم النبتة أو الوحش في ساحة اللعب ويحفظه مع بيانات الشخصية، ولا يغيّر ملفات Atlas.</small>
+        </label>}
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
