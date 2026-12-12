@@ -414,8 +414,8 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
     throw new Error("تعذر قراءة استجابة خادم Studio لاستيراد Atlas.");
   }
   if (!response.ok) {
-    throw Object.assign(new Error(result.error || "تعذر استيراد Atlas."), {
-      code: result.code,
+    throw Object.assign(new Error(response.status === 401 ? "انتهت جلسة Studio أو لم تعد صالحة. سجّل الدخول مجدداً لمتابعة الاستيراد." : (result.error || "تعذر استيراد Atlas.")), {
+      code: response.status === 401 ? "STUDIO_SESSION_EXPIRED" : result.code,
       details: result.details,
       conflicts: result.conflicts,
       choices: result.choices,

@@ -167,6 +167,35 @@ test("reviewed animation-card drafts are sent with the original Atlas files for 
   }
 });
 
+test("Atlas upload classifies a 401 as an expired Studio session without losing the response status", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData { set() {} }
+  globalThis.FormData = MockFormData;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ error: "Unauthorized." })
+  });
+  try {
+    await assert.rejects(
+      uploadAtlasFiles({
+        type: "monster", id: "hero", name: "Hero",
+        image: {}, metadata: {}, animations: null
+      }),
+      (error) => {
+        assert.equal(error.status, 401);
+        assert.equal(error.code, "STUDIO_SESSION_EXPIRED");
+        assert.match(error.message, /انتهت جلسة Studio/);
+        return true;
+      }
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
+
 test("ordinary Atlas upload failures remain visible and are not treated as edit conflicts", async () => {
   const previousFetch = globalThis.fetch;
   const previousFormData = globalThis.FormData;

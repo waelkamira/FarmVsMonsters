@@ -96,12 +96,16 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionToken, setSessionToken] = useState("");
+  const [sessionLoginBusy, setSessionLoginBusy] = useState(false);
+  const [pendingImportIndex, setPendingImportIndex] = useState(null);
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok).length;
   const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && candidate.reviewed !== true).length;
-  const disabled = busy || scanning || importing;
+  const disabled = busy || scanning || importing || sessionLoginBusy;
 
   useEffect(() => () => {
     for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
@@ -200,6 +204,13 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
             ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
             : item));
         } catch (error) {
+          if (error?.status === 401 || error?.code === "STUDIO_SESSION_EXPIRED") {
+            waitingForDecision = true;
+            setPendingImportIndex(index);
+            setSessionExpired(true);
+            setMessage("انتهت جلسة Studio أو لم تعد صالحة. سجّل الدخول مجدداً؛ ستبقى الملفات والمراجعات ونتائج الشخصيات السابقة محفوظة، ثم سيُستكمل الاستيراد من هذه الشخصية.");
+            break;
+          }
           if (isAtlasReimportConflict(error)) {
             waitingForDecision = true;
             setCandidates((current) => current.map((item) => item.key === candidate.key
@@ -232,6 +243,33 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       setMessage(displayText(error, "تعذر إكمال استيراد المجلد."));
     } finally {
       setImporting(false);
+    }
+  }
+
+  async function reconnectAndResume(event) {
+    event.preventDefault();
+    if (!sessionToken.trim() || sessionLoginBusy) return;
+    setSessionLoginBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/studio/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: sessionToken })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذر تسجيل الدخول إلى Studio.");
+      const resumeIndex = Number.isInteger(pendingImportIndex) ? pendingImportIndex : 0;
+      setSessionToken("");
+      setSessionExpired(false);
+      setPendingImportIndex(null);
+      setMessage("تم تجديد جلسة Studio؛ جارٍ استكمال الاستيراد من الشخصية المتوقفة…");
+      await importValidCandidates(resumeIndex);
+    } catch (error) {
+      setMessage(displayText(error, "تعذر تجديد جلسة Studio. لم تُفقد ملفات الاستيراد."));
+    } finally {
+      setSessionLoginBusy(false);
     }
   }
 
@@ -305,9 +343,17 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onCancelConflict={cancelCandidateConflict}
         />)}
       </div>
-      <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict)} onClick={() => importValidCandidates()}>
+      <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>
         {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
       </button>
+      {sessionExpired && <form className="fx-atlas-session-reconnect" onSubmit={reconnectAndResume} role="group" aria-label="تجديد جلسة Studio ومتابعة الاستيراد">
+        <strong>انتهت جلسة Studio</strong>
+        <p className="fx-help">أدخل رمز Studio نفسه. لن نعيد فحص الملفات ولن نفقد تعديلات الحركات أو الأصوات؛ سيُستكمل الاستيراد من الشخصية التي توقفت عندها العملية.</p>
+        <label>رمز الدخول إلى Studio
+          <input type="password" autoComplete="current-password" value={sessionToken} onChange={(event) => setSessionToken(event.target.value)} disabled={sessionLoginBusy} required />
+        </label>
+        <button type="submit" disabled={sessionLoginBusy || !sessionToken.trim()}>{sessionLoginBusy ? "جارٍ تسجيل الدخول والمتابعة…" : "تسجيل الدخول ومتابعة الاستيراد"}</button>
+      </form>}
     </>}
     {message && <p className="fx-help" role="status">{displayText(message, "حدث خطأ أثناء الاستيراد.")}</p>}
   </section>;
