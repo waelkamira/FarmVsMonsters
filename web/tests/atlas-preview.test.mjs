@@ -317,3 +317,17 @@ test("Import Atlas frame library is a single horizontally scrollable row", () =>
   assert.match(atlasImportCss, /\.fx-atlas-library-item\{[\s\S]*?flex:0 0 auto/);
   assert.match(atlasImportCss, /\.fx-atlas-library-item \.fx-atlas-frame\{[\s\S]*?width:calc\(112px \* var\(--atlas-frame-zoom,1\)\)/);
 });
+
+
+test("Import Atlas character size control scales the sprite, sits below the stage, and persists per asset locally", () => {
+  assert.match(atlasPreviewScene, /characterScale = 1/);
+  assert.match(atlasPreviewScene, /this\.baseSpriteScale = scale/);
+  assert.match(atlasPreviewScene, /this\.sprite\.setScale\(\(this\.baseSpriteScale \|\| 1\) \* boundedCharacterScale\)/);
+  assert.match(atlasImportEditor, /ATLAS_PREVIEW_SIZE_STORAGE_PREFIX/);
+  assert.match(atlasImportEditor, /localStorage\.getItem/);
+  assert.match(atlasImportEditor, /localStorage\.setItem/);
+  assert.match(atlasImportEditor, /حجم \{asset\.type === "monster" \? "الوحش" : "النبتة"\}/);
+  assert.match(atlasImportEditor, /className="fx-atlas-character-size-control"/);
+  assert.doesNotMatch(atlasImportEditor, /زووم شاشة المعاينة|previewZoom|setPreviewScale/);
+  assert.match(atlasImportEditor, /characterScale,/);
+});
