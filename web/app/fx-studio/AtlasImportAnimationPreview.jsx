@@ -406,6 +406,13 @@ function AnimationCardsEditor({
   ).length;
 
   return <>
+    {importMode && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
+      {animationNames.map((name) => <button type="button" key={name} className={name === selectedAnimation ? "is-active" : ""}
+        aria-pressed={name === selectedAnimation} onClick={() => onSelectAnimation(name)}>
+        {name === "walk" || name === "run" ? "🏃" : name === "attack" ? "⚔" : name === "hurt" ? "🛡" : name === "death" ? "☠" : "◉"}
+        {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
+      </button>)}
+    </nav>}
     <section className="fx-atlas-animation-cards" aria-label="بطاقات الحركات">
       <div className="fx-atlas-animation-cards-heading">
         <div><h4>الحركات</h4><small>كل حركة قائمة إطارات مستقلة. اسحب الإطارات لإعادة ترتيبها أو إضافتها، واستخدم النسخ/النقل لنقل المراجع بين الحركات.</small></div>
@@ -434,7 +441,7 @@ function AnimationCardsEditor({
         </li>)}</ul>
       </section>}
       <div className="fx-atlas-animation-cards-list">
-        {Object.entries(animations).map(([name, clip]) => <AnimationCard key={name}
+        {Object.entries(animations).filter(([name]) => !importMode || name === selectedAnimation).map(([name, clip]) => <AnimationCard key={name}
           name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
           selected={name === selectedAnimation} selectedSequencePosition={selectedSequencePosition}
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
@@ -1152,7 +1159,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const hitPositionTimeMs = hitPosition == null
     ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
 
-  return <section className="fx-atlas-preview" aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
+  return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
       <div><small>المعاينة بالحجم الكامل</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
