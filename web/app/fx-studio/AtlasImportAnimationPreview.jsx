@@ -221,6 +221,8 @@ function AnimationCard({
   const currentRangeEnd = selectedAtlasIndices.length ? Math.max(...selectedAtlasIndices) : 0;
   const [rangeStartDraft, setRangeStartDraft] = useState(null);
   const [rangeEndDraft, setRangeEndDraft] = useState(null);
+  const frameStripRef = useRef(null);
+  const audioTrackViewportRef = useRef(null);
   const rangeStart = rangeStartDraft ?? currentRangeStart;
   const rangeEnd = rangeEndDraft ?? currentRangeEnd;
 
@@ -276,7 +278,8 @@ function AnimationCard({
         onClick={() => { onRange?.(name, Number(rangeStart), Number(rangeEnd)); setRangeStartDraft(null); setRangeEndDraft(null); }}>تطبيق النطاق الشامل</button>
       <small>سيتم استخدام جميع إطارات Atlas من البداية إلى النهاية، مع الحفاظ على مدد الإطارات المطابقة. لا تتغير الحركات الأخرى.</small>
     </div>}
-    <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+    <div ref={frameStripRef} className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+      onScroll={(event) => { if (audioTrackViewportRef.current && audioTrackViewportRef.current.scrollLeft !== event.currentTarget.scrollLeft) audioTrackViewportRef.current.scrollLeft = event.currentTarget.scrollLeft; }}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       {sequence.map((reference, index) => {
         const frame = findAtlasFrame(reference, frames);
@@ -333,8 +336,8 @@ function AnimationCard({
           <strong title={cueName}>{cueName}</strong>
           <small>{frameCount ? `إطار ${frameIndex + 1} / ${frameCount}` : "لا توجد إطارات"}</small>
         </div>
-        <div className="fx-atlas-animation-audio-track-viewport">
-        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * 132) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
+        <div ref={audioTrackViewportRef} className="fx-atlas-animation-audio-track-viewport" onScroll={(event) => { if (frameStripRef.current && frameStripRef.current.scrollLeft !== event.currentTarget.scrollLeft) frameStripRef.current.scrollLeft = event.currentTarget.scrollLeft; }}>
+        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * (importMode ? 92 : 132)) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
           role="slider" tabIndex={frameCount ? 0 : -1}
           aria-label={`موضع صوت ${cueName} في حركة ${name}`}
           aria-valuemin={0} aria-valuemax={Math.max(0, frameCount - 1)} aria-valuenow={frameIndex}
@@ -406,13 +409,6 @@ function AnimationCardsEditor({
   ).length;
 
   return <>
-    {importMode && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
-      {animationNames.map((name) => <button type="button" key={name} className={name === selectedAnimation ? "is-active" : ""}
-        aria-pressed={name === selectedAnimation} onClick={() => onSelectAnimation(name)}>
-        {name === "walk" || name === "run" ? "🏃" : name === "attack" ? "⚔" : name === "hurt" ? "🛡" : name === "death" ? "☠" : "◉"}
-        {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
-      </button>)}
-    </nav>}
     <section className="fx-atlas-animation-cards" aria-label="بطاقات الحركات">
       <div className="fx-atlas-animation-cards-heading">
         <div><h4>الحركات</h4><small>كل حركة قائمة إطارات مستقلة. اسحب الإطارات لإعادة ترتيبها أو إضافتها، واستخدم النسخ/النقل لنقل المراجع بين الحركات.</small></div>
@@ -1164,6 +1160,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div><small>المعاينة بالحجم الكامل</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
     </div>
+    {previewMode === "import" && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
+      {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
+        aria-pressed={name === animationName} onClick={() => selectAnimation(name, 0)}>
+        {name === "walk" || name === "run" ? "🏃" : name === "attack" ? "⚔" : name === "hurt" ? "🛡" : name === "death" ? "☠" : "◉"}
+        {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
+      </button>)}
+    </nav>}
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
