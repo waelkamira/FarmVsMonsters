@@ -45,3 +45,15 @@ test("Import Atlas provides one clear range editor for every animation, not only
   assert.ok(preview.includes("onApply(name, startNumber - 1, endNumber - 1)"));
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-all-ranges-grid"));
 });
+
+
+test("Import Atlas applies a page-wide readable palette to every section and control", () => {
+  const pageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
+  assert.match(pageCss, /\.fx-atlas-import-page\.fx-standalone/);
+  assert.match(pageCss, /\.fx-atlas-import-page input:not\(\[type="checkbox"\]\)/);
+  assert.match(pageCss, /\.fx-atlas-import-page \.fx-file-drop/);
+  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-animation-cards/);
+  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-audio-cue-editor/);
+  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-save-row/);
+  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-stage/);
+});
