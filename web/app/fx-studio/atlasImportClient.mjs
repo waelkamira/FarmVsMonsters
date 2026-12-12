@@ -58,6 +58,11 @@ export function isAtlasReimportConflict(error) {
     Array.isArray(error.conflicts) && error.conflicts.length > 0;
 }
 
+export function isAtlasExistingAssetConfirmationRequired(error) {
+  return error?.code === "ATLAS_REIMPORT_CONFIRMATION_REQUIRED" &&
+    typeof error.asset?.id === "string" && error.asset.id.length > 0;
+}
+
 export async function validateAtlasFiles(image, metadata, animations = null) {
   if (!image || !metadata) return { valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." };
   if (![image, metadata, ...(animations ? [animations] : [])].every((file) => file.size > 0 && file.size <= STUDIO_MAX_UPLOAD_BYTES)) {
@@ -417,6 +422,7 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
     throw Object.assign(new Error(response.status === 401 ? "انتهت جلسة Studio أو لم تعد صالحة. سجّل الدخول مجدداً لمتابعة الاستيراد." : (result.error || "تعذر استيراد Atlas.")), {
       code: response.status === 401 ? "STUDIO_SESSION_EXPIRED" : result.code,
       details: result.details,
+      asset: result.asset,
       conflicts: result.conflicts,
       choices: result.choices,
       status: response.status
