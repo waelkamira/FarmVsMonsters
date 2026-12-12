@@ -134,7 +134,7 @@ test("re-import conflict responses retain choices and post the explicit keep or 
   globalThis.FormData = MockFormData;
   const submitted = [];
   globalThis.fetch = async (_url, options) => {
-    submitted.push(options.body.get("atlasEditResolution"));
+    submitted.push({ decision: options.body.get("atlasEditResolution"), gameScalePercent: options.body.get("gameScalePercent") });
     return {
       ok: false,
       status: 409,
@@ -147,7 +147,7 @@ test("re-import conflict responses retain choices and post the explicit keep or 
     };
   };
   const candidate = {
-    type: "monster", id: "hero", name: "Hero",
+    type: "monster", id: "hero", name: "Hero", gameScalePercent: 145,
     image: { name: "hero.webp" }, metadata: { name: "hero.json" }, animations: null
   };
 
@@ -161,7 +161,10 @@ test("re-import conflict responses retain choices and post the explicit keep or 
         return true;
       });
     }
-    assert.deepEqual(submitted, ["keep", "apply"]);
+    assert.deepEqual(submitted, [
+      { decision: "keep", gameScalePercent: "145" },
+      { decision: "apply", gameScalePercent: "145" }
+    ]);
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;
