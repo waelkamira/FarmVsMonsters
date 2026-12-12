@@ -444,7 +444,7 @@
 .fx-atlas-stage{box-sizing:border-box;width:100%;max-width:100%;height:clamp(220px,36vh,360px);min-height:220px;max-height:360px;min-width:0;margin:0 auto;padding:0;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 50% 85%,#88a86e 0%,#688854 42%,#465e43 100%)}
 .fx-atlas-stage--import{width:100%;max-width:640px;height:220px;min-height:220px;max-height:220px}
 .fx-atlas-phaser-host{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;overflow:hidden}
-.fx-atlas-phaser-host canvas{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;image-rendering:auto}
+.fx-atlas-phaser-host canvas{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;aspect-ratio:auto!important;object-fit:contain!important;image-rendering:auto}
 .fx-atlas-phaser-loading{position:absolute;inset:0;display:grid;place-items:center;color:#e4efdc;font-size:12px;pointer-events:none}
 .fx-atlas-preview--import .fx-atlas-preview-column{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 220px auto;gap:5px;min-height:0}
 .fx-atlas-preview--import .fx-atlas-stage--import{height:220px;min-height:220px;max-height:220px}
