@@ -446,3 +446,175 @@
 .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-frame-duration input{
   color:#17233b!important;background:#fff!important;border-color:#aebed4!important;
 }
+
+
+/* Import Atlas: page-wide accessible palette.
+   Keep the preview stage green, but make every form, editor panel, label and
+   editable control readable regardless of the inherited FX Studio theme. */
+.fx-atlas-import-page.fx-standalone{
+  color:#17243a!important;
+  background:linear-gradient(145deg,#eef3f9 0%,#e7eef6 52%,#f5f7fb 100%)!important;
+}
+.fx-atlas-import-page .fx-standalone-head{
+  border-bottom:1px solid #cbd6e4!important;
+}
+.fx-atlas-import-page .fx-standalone-head small,
+.fx-atlas-import-page .fx-panel-heading small,
+.fx-atlas-import-page .fx-selected-character small,
+.fx-atlas-import-page .fx-publish-panel small{color:#356b4b!important}
+.fx-atlas-import-page .fx-standalone-head h1,
+.fx-atlas-import-page .fx-panel-heading h2,
+.fx-atlas-import-page .fx-panel-heading h3,
+.fx-atlas-import-page .fx-login h2,
+.fx-atlas-import-page .fx-atlas-import h2,
+.fx-atlas-import-page h3,
+.fx-atlas-import-page h4,
+.fx-atlas-import-page h5{color:#172b45!important}
+.fx-atlas-import-page .fx-standalone-head p,
+.fx-atlas-import-page .fx-login p,
+.fx-atlas-import-page .fx-help,
+.fx-atlas-import-page .fx-panel-heading>span{color:#465a73!important}
+.fx-atlas-import-page .fx-standalone-head nav a,
+.fx-atlas-import-page .fx-standalone-head nav button{
+  color:#24435f!important;background:#fff!important;border:1px solid #b9c9dc!important;
+}
+.fx-atlas-import-page .fx-panel,
+.fx-atlas-import-page .fx-atlas-import,
+.fx-atlas-import-page .fx-atlas-folder-import,
+.fx-atlas-import-page .fx-login,
+.fx-atlas-import-page .fx-atlas-validation-details,
+.fx-atlas-import-page .fx-atlas-review-check,
+.fx-atlas-import-page .fx-atlas-readiness,
+.fx-atlas-import-page .fx-atlas-editor-warnings{
+  color:#17243a!important;background:#fff!important;border-color:#c8d4e2!important;
+  box-shadow:0 8px 24px rgba(27,48,75,.08);
+}
+.fx-atlas-import-page .fx-upload-form label,
+.fx-atlas-import-page .fx-login label,
+.fx-atlas-import-page .fx-atlas-folder-import label,
+.fx-atlas-import-page .fx-atlas-preview label,
+.fx-atlas-import-page .fx-atlas-preview--import label,
+.fx-atlas-import-page .fx-atlas-animation-cards label,
+.fx-atlas-import-page .fx-atlas-frame-library label,
+.fx-atlas-import-page .fx-atlas-audio-cue-editor label{
+  color:#263b56!important;
+}
+.fx-atlas-import-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.fx-atlas-import-page select,
+.fx-atlas-import-page textarea{
+  color:#17243a!important;background:#fff!important;border:1px solid #9fb1c8!important;
+  caret-color:#17243a!important;box-shadow:inset 0 1px 2px rgba(20,40,65,.06);
+}
+.fx-atlas-import-page input::placeholder,
+.fx-atlas-import-page textarea::placeholder{color:#687b93!important;opacity:1!important}
+.fx-atlas-import-page select option{color:#17243a!important;background:#fff!important}
+.fx-atlas-import-page input[type="file"]{color:#263b56!important}
+.fx-atlas-import-page input[type="file"]::file-selector-button{
+  color:#173b2a!important;background:#e6f2e9!important;border:1px solid #9dbda5!important;
+  border-radius:6px;padding:5px 9px;margin-inline-end:8px;cursor:pointer;
+}
+.fx-atlas-import-page input[type="checkbox"],
+.fx-atlas-import-page input[type="radio"]{accent-color:#16834d}
+.fx-atlas-import-page input[type="range"]{accent-color:#16834d}
+.fx-atlas-import-page .fx-file-drop{
+  color:#24405d!important;background:#f3f7fc!important;border:1px dashed #91a8c2!important;
+}
+.fx-atlas-import-page .fx-file-drop strong{color:#17633d!important}
+.fx-atlas-import-page .fx-file-drop span{color:#536982!important}
+.fx-atlas-import-page button:not(.fx-atlas-frame):not(.fx-atlas-animation-card-title){
+  color:#fff!important;background:#176b43!important;border:1px solid #105735!important;
+}
+.fx-atlas-import-page button:disabled{opacity:.48!important}
+.fx-atlas-import-page .fx-warning,
+.fx-atlas-import-page [role="alert"]{color:#9a3412!important}
+.fx-atlas-import-page .fx-global-message{color:#fff!important;background:#244b36!important}
+.fx-atlas-import-page .fx-atlas-preview{
+  color:#17243a!important;background:#fff!important;border-color:#c8d4e2!important;
+}
+.fx-atlas-import-page .fx-atlas-preview-heading,
+.fx-atlas-import-page .fx-atlas-preview-heading :is(h3,p,small,strong,span){color:#243b56!important}
+.fx-atlas-import-page .fx-atlas-controls-column,
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column{
+  color:#17243a!important;background:#f1f5fa!important;border:1px solid #c4d1e0!important;
+}
+.fx-atlas-import-page .fx-atlas-controls-column :is(label,p,small,strong,span,h4,h5,div){
+  color:#263b56;
+}
+.fx-atlas-import-page .fx-atlas-controls-column :is(input:not([type="checkbox"]):not([type="range"]),select,textarea){
+  color:#17243a!important;background:#fff!important;border:1px solid #9fb1c8!important;
+}
+.fx-atlas-import-page .fx-atlas-import-motion-settings,
+.fx-atlas-import-page .fx-atlas-import-game-size,
+.fx-atlas-import-page .fx-atlas-appearance-controls,
+.fx-atlas-import-page .fx-atlas-game-size-control{
+  color:#243b56!important;background:#eaf1f8!important;border:1px solid #c2d1e1!important;
+}
+.fx-atlas-import-page .fx-atlas-import-motion-settings :is(strong,b,span,small,label),
+.fx-atlas-import-page .fx-atlas-appearance-controls :is(label,strong,small),
+.fx-atlas-import-page .fx-atlas-game-size-control :is(strong,small){color:#263b56!important}
+.fx-atlas-import-page .fx-atlas-animation-cards,
+.fx-atlas-import-page .fx-atlas-frame-library,
+.fx-atlas-import-page .fx-atlas-combat-editor,
+.fx-atlas-import-page .fx-atlas-audio-cue-editor{
+  color:#17243a!important;background:#f7f9fc!important;border:1px solid #c8d4e2!important;
+}
+.fx-atlas-import-page .fx-atlas-animation-cards :is(h4,h5,strong,label,small,p,span),
+.fx-atlas-import-page .fx-atlas-frame-library :is(h4,h5,strong,label,small,p,span),
+.fx-atlas-import-page .fx-atlas-combat-editor :is(h4,h5,strong,label,small,p,span),
+.fx-atlas-import-page .fx-atlas-audio-cue-editor :is(h4,h5,strong,label,small,p,span){
+  color:#263b56!important;
+}
+.fx-atlas-import-page .fx-atlas-animation-card,
+.fx-atlas-import-page .fx-atlas-library-item,
+.fx-atlas-import-page .fx-atlas-audio-cue-row{
+  color:#17243a!important;background:#fff!important;border:1px solid #c5d2e1!important;
+}
+.fx-atlas-import-page .fx-atlas-animation-card-title{color:#17633d!important}
+.fx-atlas-import-page .fx-atlas-animation-card-header>span,
+.fx-atlas-import-page .fx-atlas-library-item>small{color:#526780!important;opacity:1!important}
+.fx-atlas-import-page .fx-atlas-animation-range,
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-range{
+  color:#17243a!important;background:#edf3f9!important;border:1px solid #c2d0df!important;
+}
+.fx-atlas-import-page .fx-atlas-animation-range :is(strong,label,small){color:#344a65!important}
+.fx-atlas-import-page .fx-atlas-animation-range input{
+  color:#17243a!important;background:#fff!important;border:1px solid #9fb1c8!important;
+}
+.fx-atlas-import-page .fx-atlas-frame-duration{color:#344a65!important;opacity:1!important}
+.fx-atlas-import-page .fx-atlas-frame-duration input{
+  color:#17243a!important;background:#fff!important;border:1px solid #9fb1c8!important;
+}
+.fx-atlas-import-page .fx-atlas-audio-cue-row :is(label,strong,small,span,p){color:#263b56!important}
+.fx-atlas-import-page .fx-atlas-audio-cue-row audio{filter:none}
+.fx-atlas-import-page .fx-atlas-audio-cue-options label:first-child{color:#263b56!important}
+.fx-atlas-import-page .fx-atlas-readiness-ok{color:#17633d!important}
+.fx-atlas-import-page .fx-atlas-readiness-error{color:#9a3412!important}
+.fx-atlas-import-page .fx-atlas-save-row{border-top-color:#c8d4e2!important}
+.fx-atlas-import-page .fx-atlas-save-row>span{color:#465a73!important;opacity:1!important}
+.fx-atlas-import-page .fx-atlas-import-save{background:#16834d!important;border-color:#116b40!important}
+.fx-atlas-import-page .fx-atlas-import-reset{background:#64748b!important;border-color:#475569!important}
+.fx-atlas-import-page .fx-atlas-add-audio-button{background:#1769aa!important;border-color:#14558a!important}
+.fx-atlas-import-page .fx-atlas-stage,
+.fx-atlas-import-page .fx-atlas-stage .fx-atlas-phaser-host{color:#f5f0e5!important}
+.fx-atlas-import-page .fx-atlas-stage .fx-atlas-phaser-status{color:#f5f0e5!important}
+.fx-atlas-import-page .fx-atlas-frame{
+  color:#f5f0e5!important;background:#263a30!important;border-color:#91aa98!important;
+}
+.fx-atlas-import-page .fx-atlas-frame span,
+.fx-atlas-import-page .fx-atlas-frame small,
+.fx-atlas-import-page .fx-atlas-frame b{color:#f5f0e5!important}
+.fx-atlas-import-page .fx-atlas-folder-item{
+  color:#17243a!important;background:#fff!important;border-color:#c8d4e2!important;
+}
+.fx-atlas-import-page .fx-atlas-folder-item :is(strong,small,span,p,label){color:#263b56!important}
+.fx-atlas-import-page .fx-atlas-conflict-dialog{
+  color:#17243a!important;background:#fff!important;border-color:#c8d4e2!important;
+}
+.fx-atlas-import-page .fx-atlas-conflict-dialog :is(h3,p,li,strong,span){color:#263b56!important}
+.fx-atlas-import-page .fx-atlas-session-reconnect{
+  color:#17243a!important;background:#fff!important;border:1px solid #c8d4e2!important;
+}
+.fx-atlas-import-page .fx-atlas-session-reconnect :is(strong,p,label){color:#263b56!important}
+@media(forced-colors:active){
+  .fx-atlas-import-page :is(input,select,textarea,button){forced-color-adjust:auto}
+}
