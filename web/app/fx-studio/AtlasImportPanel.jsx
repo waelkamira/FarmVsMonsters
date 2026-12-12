@@ -35,15 +35,12 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
-  const [gameScalePercent, setGameScalePercent] = useState(100);
-  const [gameScaleEdited, setGameScaleEdited] = useState(false);
-
-  useEffect(() => {
-    const existing = (assets || []).find((asset) => asset.id === id.trim());
-    const savedScale = Number(existing?.combat?.sizePercent);
-    setGameScalePercent(Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100);
-    setGameScaleEdited(false);
-  }, [id, assets]);
+  const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
+  const savedScale = Number(existingAssetForId?.combat?.sizePercent);
+  const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100;
+  const [gameScaleSelection, setGameScaleSelection] = useState(null);
+  const gameScaleEdited = gameScaleSelection?.id === id.trim() && Number.isFinite(gameScaleSelection.value);
+  const gameScalePercent = gameScaleEdited ? gameScaleSelection.value : defaultGameScalePercent;
   const audioPreviewUrls = useRef(new Set());
 
   useEffect(() => () => {
@@ -79,6 +76,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     return () => { active = false; };
   }, [image, metadata, animations]);
 
+  function changeGameScalePercent(value) {
+    setGameScaleSelection({ id: id.trim(), value: Math.max(25, Math.min(200, Math.round(Number(value) || 100))) });
+  }
+
   async function performAtlasImport(atlasEditResolution = null) {
     const replaceExisting = existingIds.has(id.trim());
     if (!validation.valid || !image || !metadata || audioErrors.length) return;
@@ -104,6 +105,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       audioPreviewUrls.current.clear();
       setAudioFiles([]);
       setId("");
+      setGameScaleSelection(null);
       setName("");
       for (const inputId of ["fx-atlas-image", "fx-atlas-json", "fx-atlas-animations", "fx-atlas-audio"]) {
         const input = document.getElementById(inputId);
@@ -216,7 +218,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrames: validation.parsed.frames,
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
-      }} gameScalePercent={gameScalePercent} onGameScaleChange={(value) => { setGameScalePercent(value); setGameScaleEdited(true); }} onAnimationsChange={setEditedAnimations} />}
+      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} />}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
