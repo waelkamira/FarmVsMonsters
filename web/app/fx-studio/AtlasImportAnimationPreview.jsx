@@ -603,12 +603,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     behavior: asset.behavior,
     atlasFrameConfig: asset.atlasFrameConfig
   }), [asset.atlasAudio, asset.monsterProductionProfile, asset.monsterBehavior, asset.behavior, asset.atlasFrameConfig]);
-  const selectedAudioCues = useMemo(() => resolveAtlasAudioPreviewCues({
+  const selectedAudioCues = resolveAtlasAudioPreviewCues({
     asset: audioAsset,
     animationName,
     audioFiles: Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES,
     animations
-  }), [audioAsset, animationName, audioFiles, animations]);
+  });
 
   useEffect(() => {
     latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, characterScale: previewMode === "import" ? Math.max(0.25, Math.min(2, Number(gameScalePercent) / 100 || 1)) : 1, sequencePosition, seekToken, audioCues: selectedAudioCues };
