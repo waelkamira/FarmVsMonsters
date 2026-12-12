@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { drawStudioAtlasPreviewFrame as drawStudioAtlasCanvasFrame } from "../game/studio/atlasPreviewRenderer.mjs";
 import {
   drawStudioAtlasPreviewFrame,
   drawStudioAtlasThumbnailFrame,
@@ -13,8 +12,6 @@ import {
 } from "../game/studio/atlasPreview.mjs";
 
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
-const atlasCanvasPreview = readFileSync(new URL("../app/fx-studio/AtlasPreviewCanvas.jsx", import.meta.url), "utf8");
-const atlasCanvasRenderer = readFileSync(new URL("../game/studio/atlasPreviewRenderer.mjs", import.meta.url), "utf8");
 const atlasMultitrackTimeline = readFileSync(new URL("../app/fx-studio/AtlasMultitrackTimeline.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
@@ -24,6 +21,7 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const atlasTimelineCss = readFileSync(new URL("../app/fx-studio/fx-studio.css", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
+const atlasPreviewStage = readFileSync(new URL("../app/fx-studio/AtlasPreviewStage.jsx", import.meta.url), "utf8");
 const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
@@ -222,37 +220,26 @@ test("selected Atlas characters use the real animation preview and preserve orig
   assert.match(fxKit, /cfg\.width = logicalWidth; cfg\.height = logicalHeight/);
 });
 
-test("Canvas Atlas preview fits each logical frame inside its measured viewport", () => {
-  assert.match(atlasCanvasRenderer, /fitWidth = Number\(options\.fitBounds\?\.width\)/);
-  assert.match(atlasCanvasRenderer, /fitHeight = Number\(options\.fitBounds\?\.height\)/);
-  assert.match(atlasCanvasRenderer, /fit = Math\.min\(\(width \* 0\.72\) \/ fitWidth, \(height \* 0\.76\) \/ fitHeight\)/);
-  assert.match(atlasCanvasRenderer, /logicalWidth = Number\(frame\?\.logicalWidth/);
-  assert.match(atlasCanvasRenderer, /offsetX/);
-  assert.match(atlasCanvasRenderer, /rotated/);
-  assert.match(atlasCanvasRenderer, /options\.zoom/);
-  assert.match(atlasEditor, /<AtlasPreviewCanvas/);
+test("Import Atlas preview uses a bounded Phaser viewport and lets Phaser preserve its aspect ratio", () => {
+  assert.match(atlasEditor, /<AtlasPreviewStage/);
+  assert.match(atlasPreviewStage, /createStudioAtlasPreviewScene/);
+  assert.match(atlasPreviewStage, /Phaser\.Scale\.FIT/);
+  assert.match(atlasPreviewStage, /autoCenter: Phaser\.Scale\.CENTER_BOTH/);
+  assert.match(atlasCss, /\.fx-atlas-stage--import\{width:min\(100%,480px\);max-width:100%;height:auto;aspect-ratio:16\/9/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas\{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important/);
 });
 
-test("Import Atlas preview uses a responsive canvas viewport without a forced aspect ratio", () => {
-  assert.match(atlasEditor, /<AtlasPreviewCanvas/);
-  assert.doesNotMatch(atlasEditor, /import\("phaser"\)|createStudioAtlasPreviewScene/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{height:280px;min-height:240px;max-height:280px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-source\{grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.match(atlasCss, /\.fx-atlas-stage \.fx-atlas-preview-canvas\{display:block!important;width:100%!important;height:100%!important/);
-  assert.match(atlasCss, /aspect-ratio:auto!important/);
-});
-
-test("Import Atlas preview stays inside a bounded page and compact canvas stage", () => {
+test("Import Atlas preview stays inside a bounded page and compact Phaser stage", () => {
   assert.match(atlasImportPage, /className="fx-standalone fx-atlas-import-page"/);
   assert.match(atlasCss, /\.fx-atlas-import-page\{box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto;overflow-x:clip\}/);
   assert.match(atlasEditor, /fx-atlas-preview--import/);
   assert.match(atlasEditor, /previewMode === "import" \? " fx-atlas-stage--import"/);
-  assert.match(atlasEditor, /<AtlasPreviewCanvas/);
+  assert.match(atlasEditor, /<AtlasPreviewStage/);
   assert.match(atlasImportPanel, /previewMode="import"/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:760px;min-width:0;margin:8px auto;padding:8px;overflow:hidden\}/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{height:280px;min-height:240px;max-height:280px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import \.fx-atlas-preview-canvas/);
-  assert.doesNotMatch(atlasEditor, /phaserHostRef|phaserSceneRef|phaserReady|phaserError/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:680px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\{width:min\(100%,480px\);height:auto;min-height:0;max-height:270px;aspect-ratio:16\/9/);
+  assert.match(atlasCss, /\.fx-atlas-phaser-host canvas/);
+  assert.match(atlasPreviewStage, /sceneRef\.current/);
 });
 
 test("Atlas preview and all extracted frames expose independent zoom sliders", () => {
@@ -271,18 +258,16 @@ test("Atlas all-frames strip thumbnails crop transparent trim margins without ch
   assert.match(atlasEditor, /canvas\.width = Math\.max\(1, Math\.round\(110 \* zoom\)\)/);
 });
 
-test("Atlas main preview uses an isolated Canvas renderer with a stable playback clock", () => {
-  assert.match(atlasEditor, /import AtlasPreviewCanvas from "\.\/AtlasPreviewCanvas\.jsx"/);
-  assert.match(atlasEditor, /<AtlasPreviewCanvas/);
-  assert.match(atlasCanvasPreview, /ResizeObserver/);
-  assert.match(atlasCanvasPreview, /requestAnimationFrame/);
-  assert.match(atlasCanvasPreview, /cancelAnimationFrame/);
-  assert.match(atlasCanvasPreview, /frameDuration\(clip, reference, position, current\.speed\)/);
-  assert.match(atlasCanvasPreview, /current\.onComplete\?\.\(\)/);
-  assert.doesNotMatch(atlasCanvasPreview, /import\("phaser"\)|Phaser\.Game/);
-  assert.match(atlasCanvasRenderer, /context\.drawImage/);
-  assert.match(atlasCanvasRenderer, /context\.rotate\(-Math\.PI \/ 2\)/);
-  assert.match(atlasCanvasRenderer, /context\.setTransform\(1, 0, 0, 1, 0, 0\)/);
+test("Atlas main preview delegates playback, seeking, trim, and animation timing to the Phaser Runtime", () => {
+  assert.match(atlasEditor, /import AtlasPreviewStage from "\.\/AtlasPreviewStage\.jsx"/);
+  assert.match(atlasEditor, /<AtlasPreviewStage/);
+  assert.match(atlasPreviewStage, /new Phaser\.Game/);
+  assert.match(atlasPreviewStage, /scene\.setPreview/);
+  assert.match(atlasPreviewStage, /game\.destroy\(true\)/);
+  assert.match(atlasPreviewScene, /createStudioAtlasAnimationDefinition/);
+  assert.match(atlasPreviewScene, /registerStudioTrimmedAtlasFrames/);
+  assert.match(atlasPreviewScene, /this\.sprite\.anims\.timeScale/);
+  assert.match(atlasPreviewScene, /this\.sprite\.anims\.setProgress/);
 });
 
 test("Import Atlas keeps the unified frame strip while hiding the removed legacy editors", () => {
@@ -315,82 +300,9 @@ test("import preview save commits to the reviewed draft without PATCHing a not-y
     "import preview save must return before the registry PATCH path");
 });
 
-test("Canvas Atlas preview draws trimmed frames centered in a viewport without changing source geometry", () => {
-  const calls = [];
-  const context = {
-    save() { calls.push(["save"]); }, restore() { calls.push(["restore"]); },
-    setTransform(...args) { calls.push(["setTransform", ...args]); },
-    fillRect(...args) { calls.push(["fillRect", ...args]); },
-    beginPath() {}, ellipse(...args) { calls.push(["ellipse", ...args]); }, fill() {},
-    drawImage(...args) { calls.push(["drawImage", ...args]); },
-    translate(...args) { calls.push(["translate", ...args]); },
-    scale(...args) { calls.push(["scale", ...args]); },
-    rotate(...args) { calls.push(["rotate", ...args]); }
-  };
-  const image = { naturalWidth: 512, naturalHeight: 256 };
-  const frame = { x: 10, y: 20, width: 40, height: 60, logicalWidth: 100, logicalHeight: 120, offsetX: 20, offsetY: 15 };
-  assert.equal(drawStudioAtlasCanvasFrame(context, image, frame, { width: 760, height: 280 }), true);
-  const draw = calls.find(([name]) => name === "drawImage");
-  assert.deepEqual(draw.slice(1, 6), [image, 10, 20, 40, 60]);
-  assert.ok(Math.abs(draw[6] - 326.8) < 0.2);
-  assert.ok(Math.abs(draw[7] - 43.4) < 0.2);
-  assert.ok(calls.some(([name]) => name === "setTransform"));
-});
-
-test("Canvas Atlas preview restores rotated packed frames and rejects out-of-bounds metadata", () => {
-  const calls = [];
-  const context = {
-    save() {}, restore() {}, setTransform() {}, fillRect() {}, beginPath() {}, ellipse() {}, fill() {},
-    drawImage(...args) { calls.push(["drawImage", ...args]); },
-    translate(...args) { calls.push(["translate", ...args]); },
-    scale() {}, rotate(...args) { calls.push(["rotate", ...args]); }
-  };
-  const image = { naturalWidth: 128, naturalHeight: 128 };
-  const frame = { x: 8, y: 12, width: 20, height: 30, rotated: true, logicalWidth: 30, logicalHeight: 20 };
-  assert.equal(drawStudioAtlasCanvasFrame(context, image, frame, { width: 400, height: 240 }), true);
-  assert.ok(calls.some(([name, angle]) => name === "rotate" && angle === -Math.PI / 2));
-  const fit = Math.min((400 * 0.72) / 30, (240 * 0.76) / 20);
-  const scale = fit;
-  const expectedLeft = (400 - 30 * scale) / 2;
-  const expectedTop = 240 * 0.82 - 20 * scale;
-  const transform = calls.find(([name]) => name === "translate");
-  assert.ok(Math.abs(transform[1] - (expectedLeft + 30 * scale)) < 0.2);
-  assert.ok(Math.abs(transform[2] - expectedTop) < 0.2);
-  assert.throws(() => drawStudioAtlasCanvasFrame(context, image, { ...frame, x: 120 }, { width: 400, height: 240 }), /source image bounds/);
-});
-
-test("Canvas Atlas preview keeps a stable character scale across frames with different logical dimensions", () => {
-  const makeContext = (calls) => ({
-    save() {}, restore() {}, setTransform() {}, fillRect() {}, beginPath() {}, ellipse() {}, fill() {},
-    drawImage(...args) { calls.push(args); }, translate() {}, scale() {}, rotate() {}
-  });
-  const image = { naturalWidth: 512, naturalHeight: 256 };
-  const bounds = { width: 200, height: 160 };
-  const firstCalls = [];
-  const secondCalls = [];
-  drawStudioAtlasCanvasFrame(makeContext(firstCalls), image,
-    { x: 0, y: 0, width: 40, height: 60, logicalWidth: 100, logicalHeight: 120 },
-    { width: 760, height: 280 }, { fitBounds: bounds });
-  drawStudioAtlasCanvasFrame(makeContext(secondCalls), image,
-    { x: 50, y: 0, width: 30, height: 30, logicalWidth: 80, logicalHeight: 90 },
-    { width: 760, height: 280 }, { fitBounds: bounds });
-  const firstScale = firstCalls[0][7] / 40;
-  const secondScale = secondCalls[0][7] / 30;
-  assert.ok(Math.abs(firstScale - secondScale) < 0.0001);
-  assert.match(atlasCanvasPreview, /getLogicalBounds\(frames\)/);
-  assert.match(atlasCanvasPreview, /fitBounds: current\.fitBounds/);
-});
-
-
-test("Import Atlas preview has hard component-level bounds after legacy Studio CSS", () => {
-  assert.match(atlasEditor, /maxWidth: "680px"/);
-  assert.match(atlasEditor, /height: "180px", minHeight: "180px", maxHeight: "180px"/);
-  const hardBounds = atlasCss.lastIndexOf("/* Final Import Atlas bounds: override every legacy workspace sizing rule. */");
-  assert.ok(hardBounds >= 0, "final Import Atlas bounds must follow legacy sizing rules");
-  const finalRules = atlasCss.slice(hardBounds);
-  assert.match(finalRules, /max-width:680px!important/);
-  assert.match(finalRules, /height:180px!important/);
-  assert.match(finalRules, /max-height:180px!important/);
-  assert.match(finalRules, /grid-template-rows:auto 180px auto!important/);
-  assert.match(finalRules, /@media\(max-width:700px\)[\s\S]*?height:160px!important/);
+test("Import Atlas preview is bounded by one compact stage with no accumulated CSS override chain", () => {
+  assert.match(atlasEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import\{box-sizing:border-box;width:100%;max-width:680px/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-preview-column\{display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto auto auto/);
+  assert.doesNotMatch(atlasCss, /Final Import Atlas bounds|Rebuilt Atlas preview: the canvas is the viewport/);
 });

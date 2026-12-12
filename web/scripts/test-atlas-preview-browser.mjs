@@ -16,7 +16,7 @@ const html = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas Phaser browser integration</title></head>
 <body>
-  <div id="stage" style="width:960px;height:540px"></div>
+  <div id="stage" style="width:480px;height:270px;overflow:hidden"></div>
   <script src="/phaser.js"></script>
   <script type="module">
     const result = window.previewTest = { ready: false, frameEvents: [], error: null, done: false };
@@ -70,7 +70,7 @@ const html = `<!doctype html>
           width: 960,
           height: 540,
           backgroundColor: "#263b2b",
-          scale: { mode: window.Phaser.Scale.NONE },
+          scale: { mode: window.Phaser.Scale.FIT, autoCenter: window.Phaser.Scale.CENTER_BOTH },
           audio: { noAudio: true },
           scene: [PreviewScene]
         });
@@ -112,6 +112,8 @@ const html = `<!doctype html>
                     });
                     result.isPaused = scene.sprite.anims.isPaused;
                     result.canvasSize = [game.canvas.width, game.canvas.height];
+                    const canvasRect = game.canvas.getBoundingClientRect();
+                    result.canvasClientSize = [Math.round(canvasRect.width), Math.round(canvasRect.height)];
                     result.done = true;
                   }, 240);
                 });
@@ -187,8 +189,9 @@ try {
   assert.equal(result.isPlaying, true, "Phaser Animation Manager did not enter the playing state.");
   assert.equal(result.isPaused, true, "Phaser Animation Manager did not pause.");
   assert.deepEqual(result.canvasSize, [960, 540]);
+  assert.deepEqual(result.canvasClientSize, [480, 270], "Phaser FIT did not keep its 16:9 canvas inside the bounded preview host.");
   assert.deepEqual(pageErrors, [], "Browser reported an uncaught page error.");
-  process.stdout.write("Atlas Phaser browser integration passed: frame registration, rotated frame normalization, seek, playback, pause, and canvas sizing.\n");
+  process.stdout.write("Atlas Phaser browser integration passed: frame registration, rotated frame normalization, seek, playback, pause, and bounded 16:9 canvas fitting.\n");
 } finally {
   await browser?.close();
   await new Promise((resolveClose) => server.close(resolveClose));
