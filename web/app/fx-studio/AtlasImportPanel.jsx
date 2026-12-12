@@ -131,7 +131,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   function chooseAudioFiles(event) {
     const selected = Array.from(event.target.files || []);
     event.target.value = "";
-    const oggFiles = selected.filter((file) => /\\.ogg$/i.test(file.name));
+    const oggFiles = selected.filter((file) => /\.ogg$/i.test(file.name));
     for (const url of audioPreviewUrls.current) URL.revokeObjectURL(url);
     audioPreviewUrls.current.clear();
     const states = getAtlasAudioStates(type);
