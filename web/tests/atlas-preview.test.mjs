@@ -328,3 +328,16 @@ test("Import Atlas renders draggable audio tracks directly beneath each animatio
   assert.match(preview, /onAudioFilesChange/);
   assert.match(preview, /تكرار حتى نهاية الحركة/);
 });
+
+
+test("Import Atlas matches the focused animation and audio-track reference layout", () => {
+  assert.match(atlasImportEditor, /fx-atlas-import-animation-tabs/);
+  assert.match(atlasImportEditor, /filter\(\(\[name\]\) => !importMode \|\| name === selectedAnimation\)/);
+  assert.match(atlasImportEditor, /audioTrackViewportRef/);
+  assert.match(atlasImportEditor, /frameStripRef\.current\.scrollLeft = event\.currentTarget\.scrollLeft/);
+  assert.match(atlasImportEditor, /onAudioCueChange\?\.\(cueIndex, \{ loop: entry\.loop !== true \}\)/);
+  assert.match(atlasImportEditor, /مدة الصوت · ms/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-source\{display:grid;grid-template-columns:minmax\(0,3fr\) minmax\(270px,\.95fr\)/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card-frames\{display:flex;flex-wrap:nowrap/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-row/);
+});

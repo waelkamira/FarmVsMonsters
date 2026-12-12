@@ -221,6 +221,8 @@ function AnimationCard({
   const currentRangeEnd = selectedAtlasIndices.length ? Math.max(...selectedAtlasIndices) : 0;
   const [rangeStartDraft, setRangeStartDraft] = useState(null);
   const [rangeEndDraft, setRangeEndDraft] = useState(null);
+  const frameStripRef = useRef(null);
+  const audioTrackViewportRef = useRef(null);
   const rangeStart = rangeStartDraft ?? currentRangeStart;
   const rangeEnd = rangeEndDraft ?? currentRangeEnd;
 
@@ -276,7 +278,8 @@ function AnimationCard({
         onClick={() => { onRange?.(name, Number(rangeStart), Number(rangeEnd)); setRangeStartDraft(null); setRangeEndDraft(null); }}>تطبيق النطاق الشامل</button>
       <small>سيتم استخدام جميع إطارات Atlas من البداية إلى النهاية، مع الحفاظ على مدد الإطارات المطابقة. لا تتغير الحركات الأخرى.</small>
     </div>}
-    <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+    <div ref={frameStripRef} className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
+      onScroll={(event) => { if (audioTrackViewportRef.current && audioTrackViewportRef.current.scrollLeft !== event.currentTarget.scrollLeft) audioTrackViewportRef.current.scrollLeft = event.currentTarget.scrollLeft; }}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
       {sequence.map((reference, index) => {
         const frame = findAtlasFrame(reference, frames);
@@ -333,8 +336,8 @@ function AnimationCard({
           <strong title={cueName}>{cueName}</strong>
           <small>{frameCount ? `إطار ${frameIndex + 1} / ${frameCount}` : "لا توجد إطارات"}</small>
         </div>
-        <div className="fx-atlas-animation-audio-track-viewport">
-        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * 132) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
+        <div ref={audioTrackViewportRef} className="fx-atlas-animation-audio-track-viewport" onScroll={(event) => { if (frameStripRef.current && frameStripRef.current.scrollLeft !== event.currentTarget.scrollLeft) frameStripRef.current.scrollLeft = event.currentTarget.scrollLeft; }}>
+        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * (importMode ? 92 : 132)) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
           role="slider" tabIndex={frameCount ? 0 : -1}
           aria-label={`موضع صوت ${cueName} في حركة ${name}`}
           aria-valuemin={0} aria-valuemax={Math.max(0, frameCount - 1)} aria-valuenow={frameIndex}
@@ -355,6 +358,7 @@ function AnimationCard({
           }}>
           <AudioWaveform source={entry.previewUrl || entry.path || ""} />
           <span className="fx-atlas-animation-audio-playhead" style={{ left: position + "%" }} />
+          <button type="button" className="fx-atlas-audio-repeat-indicator" aria-label="تبديل تكرار الصوت" aria-pressed={entry.loop === true} onClick={(event) => { event.stopPropagation(); onAudioCueChange?.(cueIndex, { loop: entry.loop !== true }); }}>↻</button>
           <small>اسحب الموجة لتحديد إطار بدء الصوت</small>
         </div>
         </div>
@@ -363,6 +367,8 @@ function AnimationCard({
           <label><input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioCueChange?.(cueIndex, { loop: event.target.checked })} /> ↻ تكرار حتى نهاية الحركة</label>
           <label>الصوت <input aria-label="مستوى الصوت" type="range" min="0" max="1" step="0.05" value={entry.volume ?? 1}
             onChange={(event) => onAudioCueChange?.(cueIndex, { volume: Number(event.target.value) })} /></label>
+          <label>مدة الصوت · ms <input aria-label="مدة الصوت بالمللي ثانية" type="number" min="20" max="10000" step="10" value={entry.durationMs ?? ""} placeholder="كامل الحركة"
+            onChange={(event) => onAudioCueChange?.(cueIndex, { durationMs: event.target.value === "" ? null : Math.max(20, Math.min(10000, Number(event.target.value) || 20)) })} /></label>
           <button type="button" className="fx-atlas-danger-button" onClick={() => onAudioCueRemove?.(cueIndex)}>حذف</button>
         </div>
       </div>;
@@ -434,7 +440,7 @@ function AnimationCardsEditor({
         </li>)}</ul>
       </section>}
       <div className="fx-atlas-animation-cards-list">
-        {Object.entries(animations).map(([name, clip]) => <AnimationCard key={name}
+        {Object.entries(animations).filter(([name]) => !importMode || name === selectedAnimation).map(([name, clip]) => <AnimationCard key={name}
           name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
           selected={name === selectedAnimation} selectedSequencePosition={selectedSequencePosition}
           onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
@@ -597,12 +603,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     behavior: asset.behavior,
     atlasFrameConfig: asset.atlasFrameConfig
   }), [asset.atlasAudio, asset.monsterProductionProfile, asset.monsterBehavior, asset.behavior, asset.atlasFrameConfig]);
-  const selectedAudioCues = useMemo(() => resolveAtlasAudioPreviewCues({
+  const selectedAudioCues = resolveAtlasAudioPreviewCues({
     asset: audioAsset,
     animationName,
     audioFiles: Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES,
     animations
-  }), [audioAsset, animationName, audioFiles, animations]);
+  });
 
   useEffect(() => {
     latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, characterScale: previewMode === "import" ? Math.max(0.25, Math.min(2, Number(gameScalePercent) / 100 || 1)) : 1, sequencePosition, seekToken, audioCues: selectedAudioCues };
@@ -1152,11 +1158,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const hitPositionTimeMs = hitPosition == null
     ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
 
-  return <section className="fx-atlas-preview" aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
+  return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
       <div><small>المعاينة بالحجم الكامل</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
     </div>
+    {previewMode === "import" && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
+      {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
+        aria-pressed={name === animationName} onClick={() => selectAnimation(name, 0)}>
+        {name === "walk" || name === "run" ? "🏃" : name === "attack" ? "⚔" : name === "hurt" ? "🛡" : name === "death" ? "☠" : "◉"}
+        {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
+      </button>)}
+    </nav>}
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
@@ -1188,6 +1201,17 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             {names.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
+        {previewMode === "import" && <div className="fx-atlas-import-motion-settings">
+          <div><strong>إجمالي الإطارات</strong><b>{selectedLength}</b></div>
+          <label>سرعة الحركة
+            <select value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
+              onChange={(event) => updateAnimationSettings(animationName, { fps: Number(event.target.value) })}>
+              {[6,8,10,12,15,18,24,30].map((fps) => <option key={fps} value={fps}>{fps} FPS</option>)}
+            </select>
+          </label>
+          <label><input type="checkbox" checked={selectedClip?.loop === true}
+            onChange={(event) => updateAnimationSettings(animationName, { loop: event.target.checked })}/> تكرار الحركة</label>
+        </div>}
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
