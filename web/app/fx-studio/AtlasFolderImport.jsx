@@ -21,7 +21,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onDisplayScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -79,8 +79,10 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasFormat: candidate.validation.parsed.format,
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
-          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
+          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
+          atlasDisplayScale: candidate.atlasDisplayScale ?? 1
+        }} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)}
+          onDisplayScaleChange={(scale) => onDisplayScaleChange(candidate.key, scale)} />}
       </details>}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
@@ -136,6 +138,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       for (const candidate of grouped) {
         const existingAsset = (assets || []).find((asset) => asset.id === candidate.id);
         candidate.type = existingAsset?.type || defaultType;
+        candidate.atlasDisplayScale = Number(existingAsset?.atlasDisplayScale) || 1;
         if (idCounts.get(candidate.id) > 1) candidate.errors.push("المعرّف الناتج مكرر داخل المجلد.");
         if (candidate.errors.length) candidate.validation = { valid: false, message: candidate.errors.join(" ") };
         else {
@@ -153,6 +156,12 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       setCandidates([]);
       setMessage(displayText(error, "تعذر قراءة الحزمة."));
     } finally { setScanning(false); }
+  }
+
+  function updateCandidateDisplayScale(key, scale) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key
+      ? { ...candidate, atlasDisplayScale: scale }
+      : candidate));
   }
 
   async function scanFolder(event) {
@@ -373,6 +382,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onTypeChange={changeType}
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
+          onDisplayScaleChange={updateCandidateDisplayScale}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
