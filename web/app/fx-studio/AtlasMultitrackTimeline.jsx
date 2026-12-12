@@ -415,16 +415,15 @@ export default function AtlasMultitrackTimeline({
             </select>
           </label>
           <label>موضع الإطار
-            <select disabled={assetType !== "monster"} value={Math.max(0, Math.min((animations[audioFiles[selectedCueIndex].state]?.frames?.length || 1) - 1, Number(audioFiles[selectedCueIndex].frameIndex) || 0))}
+            <select value={Math.max(0, Math.min((animations[audioFiles[selectedCueIndex].state]?.frames?.length || 1) - 1, Number(audioFiles[selectedCueIndex].frameIndex) || 0))}
               onChange={(event) => {
                 const state = audioFiles[selectedCueIndex].state || selectedAnimation;
                 const frameIndex = Number(event.target.value);
                 const atMs = getAtlasAnimationFrameStartMs(animations[state], frameIndex);
                 commitAudioFiles(audioFiles.map((entry, index) => index === selectedCueIndex ? { ...entry, frameIndex, atMs } : entry));
               }}>
-              {(assetType === "monster" ? (animations[audioFiles[selectedCueIndex].state]?.frames || []) : [null]).map((_, index) => <option key={index} value={index}>Frame {index + 1}</option>)}
+              {(animations[audioFiles[selectedCueIndex].state]?.frames || []).map((_, index) => <option key={index} value={index}>Frame {index + 1}</option>)}
             </select>
-            {assetType !== "monster" && <small>أصوات النباتات تعمل عند بداية الحركة فقط وفق Runtime الحالي.</small>}
           </label>
           <label>مستوى الصوت
             <input type="range" min="0" max="1" step="0.05" value={audioFiles[selectedCueIndex].volume ?? 1}
