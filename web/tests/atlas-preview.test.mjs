@@ -347,6 +347,8 @@ test("Import Atlas exposes the Arabic reference transport and audio frame bounds
   assert.match(atlasImportEditor, /fx-atlas-import-preview-toolbar/);
   assert.match(atlasImportEditor, /aria-label="إطار بداية الصوت"/);
   assert.match(atlasImportEditor, /aria-label="إطار نهاية الصوت"/);
+  assert.match(atlasImportEditor, /fx-atlas-import-frame-ruler/);
+  assert.match(atlasImportEditor, /audioEndFrameIndex/);
   assert.match(atlasImportEditor, /إضافة صوت جديد/);
   assert.match(atlasImportEditor, /إعادة تعيين/);
   assert.match(atlasCss, /Exact Arabic Atlas import reference/);

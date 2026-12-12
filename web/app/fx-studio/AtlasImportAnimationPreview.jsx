@@ -281,6 +281,9 @@ function AnimationCard({
     <div ref={frameStripRef} className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
       onScroll={(event) => { if (audioTrackViewportRef.current && audioTrackViewportRef.current.scrollLeft !== event.currentTarget.scrollLeft) audioTrackViewportRef.current.scrollLeft = event.currentTarget.scrollLeft; }}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleDrop(event, sequence.length)}>
+      <div className="fx-atlas-import-frame-ruler" aria-hidden="true">
+        {sequence.map((_, index) => <span key={"ruler-" + name + "-" + index}>{index === 0 || (index + 1) % 4 === 0 ? index + 1 : ""}</span>)}
+      </div>
       {sequence.map((reference, index) => {
         const frame = findAtlasFrame(reference, frames);
         return <div className="fx-atlas-animation-card-frame" key={name + ":" + index + ":" + frameReferenceName(reference)}
@@ -290,6 +293,7 @@ function AnimationCard({
           }}
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => handleDrop(event, index)}>
+          <small className="fx-atlas-import-frame-index">{index + 1}</small>
           {frame ? <FrameCanvas image={image} frame={frame} selected={selected && selectedSequencePosition === index}
             onSelect={() => onSelectFrame(name, index)} />
             : <span className="fx-help fx-warning">مرجع مفقود: {frameReferenceName(reference) || "—"}</span>}
@@ -318,6 +322,19 @@ function AnimationCard({
       const frameIndex = Math.max(0, Math.min(Math.max(0, frameCount - 1), Number(entry.frameIndex) || 0));
       const position = frameCount > 1 ? (frameIndex / (frameCount - 1)) * 100 : 0;
       const cueName = entry.file?.name || entry.name || entry.assetId || entry.key || "صوت الحركة";
+      let derivedEndFrameIndex = Math.max(0, frameCount - 1);
+      if (entry.durationMs != null && Number.isFinite(Number(entry.durationMs))) {
+        let elapsedDuration = 0;
+        for (let frame = frameIndex; frame < frameCount; frame += 1) {
+          const reference = sequence[frame];
+          const duration = Number(clip?.frameDurationsMs?.[frame] ?? reference?.durationMs ?? reference?.duration ?? 1000 / (Number(clip?.fps) || 10));
+          elapsedDuration += Number.isFinite(duration) && duration > 0 ? duration : 1000 / (Number(clip?.fps) || 10);
+          derivedEndFrameIndex = frame;
+          if (elapsedDuration >= Number(entry.durationMs)) break;
+        }
+      }
+      const audioEndFrameIndex = Math.max(frameIndex, Math.min(Math.max(frameIndex, frameCount - 1),
+        Number.isInteger(Number(entry.endFrameIndex)) ? Number(entry.endFrameIndex) : derivedEndFrameIndex));
       const moveCue = (event) => {
         if (!frameCount || !onAudioCueChange) return;
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -381,7 +398,7 @@ function AnimationCard({
           </label>
           <label>نهاية الصوت · إطار
             <input aria-label="إطار نهاية الصوت" type="number" min={frameIndex + 1} max={Math.max(frameIndex + 1, frameCount)}
-              value={Math.max(frameIndex + 1, Math.min(frameCount, Number.isInteger(Number(entry.endFrameIndex)) ? Number(entry.endFrameIndex) + 1 : frameCount))}
+              value={audioEndFrameIndex + 1}
               onChange={(event) => {
                 if (event.target.value === "") return;
                 const endFrame = Math.max(frameIndex, Math.min(frameCount - 1, Math.trunc(Number(event.target.value) || frameCount) - 1));

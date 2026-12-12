@@ -673,3 +673,14 @@
   .fx-atlas-preview--import .fx-atlas-import-preview-toolbar{align-items:flex-start;flex-direction:column}
   .fx-atlas-preview--import .fx-atlas-animation-audio-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+.fx-atlas-preview--import .fx-atlas-frame-library{display:none!important}
+.fx-atlas-preview--import .fx-atlas-animation-card-frames{position:relative;display:flex;align-items:flex-start;padding-top:25px}
+.fx-atlas-preview--import .fx-atlas-import-frame-ruler{position:absolute;top:0;left:0;z-index:2;display:flex;gap:5px;height:22px;pointer-events:none}
+.fx-atlas-preview--import .fx-atlas-import-frame-ruler span{display:block;flex:0 0 92px;width:92px;text-align:center;color:#202b45;font-size:.72rem;font-weight:700}
+.fx-atlas-preview--import .fx-atlas-animation-card-frame{position:relative}
+.fx-atlas-preview--import .fx-atlas-import-frame-index{position:absolute;top:0;left:50%;z-index:2;transform:translateX(-50%);padding:1px 5px;border-radius:4px;background:#dfe8ff;color:#263553;font-size:.62rem;font-weight:700}
+.fx-atlas-preview--import .fx-atlas-frame-duration{display:none!important}
+.fx-atlas-preview--import .fx-atlas-animation-audio-row{margin-top:0}
+.fx-atlas-preview--import .fx-atlas-animation-audio-track-viewport{scrollbar-width:thin}
