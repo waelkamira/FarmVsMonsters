@@ -13,14 +13,15 @@ export default function AtlasPreviewStage({
 }) {
   const hostRef = useRef(null);
   const sceneRef = useRef(null);
-  const gameRef = useRef(null);
   const latestRef = useRef(null);
   const [ready, setReady] = useState(false);
 
-  latestRef.current = {
-    asset, image, frames, animations, animationName, playing, repeat, speed,
-    frameIndex, seekToken, flipX, zoom, onFrame, onComplete, onError
-  };
+  useEffect(() => {
+    latestRef.current = {
+      asset, image, frames, animations, animationName, playing, repeat, speed,
+      frameIndex, seekToken, flipX, zoom, onFrame, onComplete, onError
+    };
+  });
 
   useEffect(() => {
     if (!image || !Array.isArray(frames) || frames.length === 0 || !hostRef.current) return undefined;
@@ -55,9 +56,9 @@ export default function AtlasPreviewStage({
 
     const start = async () => {
       try {
-        const module = await import("phaser");
+        const phaserModule = await import("phaser");
         if (disposed) return;
-        const Phaser = module.default || module;
+        const Phaser = phaserModule.default || phaserModule;
         const PreviewScene = createStudioAtlasPreviewScene(Phaser, {
           asset,
           image,
@@ -95,7 +96,6 @@ export default function AtlasPreviewStage({
           },
           scene: [PreviewScene]
         });
-        gameRef.current = game;
       } catch (error) {
         reportError(error);
       }
@@ -108,7 +108,6 @@ export default function AtlasPreviewStage({
     return () => {
       disposed = true;
       sceneRef.current = null;
-      gameRef.current = null;
       if (game && typeof game.destroy === "function") game.destroy(true);
     };
   }, [asset?.id, asset?.atlasFormat, image, frames]);
