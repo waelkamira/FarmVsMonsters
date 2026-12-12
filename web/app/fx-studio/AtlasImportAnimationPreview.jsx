@@ -179,12 +179,10 @@ function AnimationCard({
   }).filter(Number.isInteger);
   const currentRangeStart = selectedAtlasIndices.length ? Math.min(...selectedAtlasIndices) : 0;
   const currentRangeEnd = selectedAtlasIndices.length ? Math.max(...selectedAtlasIndices) : 0;
-  const [rangeStart, setRangeStart] = useState(currentRangeStart);
-  const [rangeEnd, setRangeEnd] = useState(currentRangeEnd);
-  useEffect(() => {
-    setRangeStart(currentRangeStart);
-    setRangeEnd(currentRangeEnd);
-  }, [name, currentRangeStart, currentRangeEnd]);
+  const [rangeStartDraft, setRangeStartDraft] = useState(null);
+  const [rangeEndDraft, setRangeEndDraft] = useState(null);
+  const rangeStart = rangeStartDraft ?? currentRangeStart;
+  const rangeEnd = rangeEndDraft ?? currentRangeEnd;
 
   function handleDrop(event, index) {
     event.preventDefault();
@@ -228,14 +226,14 @@ function AnimationCard({
       <strong>نطاق الحركة على Atlas</strong>
       <label>إطار البداية (0-based)
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames) >= 0 ? atlasFrameIndex(frame, frames) : index))}
-          value={rangeStart} onChange={(event) => setRangeStart(event.target.value === "" ? "" : Number(event.target.value))} />
+          value={rangeStart} onChange={(event) => setRangeStartDraft(event.target.value === "" ? "" : Number(event.target.value))} />
       </label>
       <label>إطار النهاية (0-based)
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames) >= 0 ? atlasFrameIndex(frame, frames) : index))}
-          value={rangeEnd} onChange={(event) => setRangeEnd(event.target.value === "" ? "" : Number(event.target.value))} />
+          value={rangeEnd} onChange={(event) => setRangeEndDraft(event.target.value === "" ? "" : Number(event.target.value))} />
       </label>
       <button type="button" disabled={!frames.length || rangeStart === "" || rangeEnd === "" || !Number.isInteger(Number(rangeStart)) || !Number.isInteger(Number(rangeEnd)) || Number(rangeStart) < 0 || Number(rangeEnd) < Number(rangeStart)}
-        onClick={() => onRange?.(name, Number(rangeStart), Number(rangeEnd))}>تطبيق النطاق الشامل</button>
+        onClick={() => { onRange?.(name, Number(rangeStart), Number(rangeEnd)); setRangeStartDraft(null); setRangeEndDraft(null); }}>تطبيق النطاق الشامل</button>
       <small>سيتم استخدام جميع إطارات Atlas من البداية إلى النهاية، مع الحفاظ على مدد الإطارات المطابقة. لا تتغير الحركات الأخرى.</small>
     </div>}
     <div className="fx-atlas-animation-card-frames" aria-label={"إطارات الحركة " + name}
