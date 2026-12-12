@@ -411,7 +411,9 @@ const ATLAS_PREVIEW_SIZE_STORAGE_PREFIX = "farm-vs-monsters:atlas-preview-charac
 function readStoredAtlasCharacterScale(assetId) {
   if (typeof window === "undefined") return 1;
   try {
-    const stored = Number(window.localStorage.getItem(ATLAS_PREVIEW_SIZE_STORAGE_PREFIX + assetId));
+    const raw = window.localStorage.getItem(ATLAS_PREVIEW_SIZE_STORAGE_PREFIX + assetId);
+    if (raw == null || raw === "") return 1;
+    const stored = Number(raw);
     return Number.isFinite(stored) ? normalizeStudioAtlasPreviewScale(Math.max(0.5, Math.min(2, stored))) : 1;
   } catch {
     return 1;
