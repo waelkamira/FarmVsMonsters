@@ -440,7 +440,6 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
     .filter((position) => position >= 0);
   const currentStart = atlasPositions.length ? Math.min(...atlasPositions) + 1 : 1;
   const currentEnd = atlasPositions.length ? Math.max(...atlasPositions) + 1 : 1;
-  const frameSignature = sequence.map(frameReferenceName).join("|");
   const [start, setStart] = useState(String(currentStart));
   const [end, setEnd] = useState(String(currentEnd));
   const startNumber = Number(start);
@@ -453,7 +452,9 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
   const labels = { idle: "الخمول", walk: "المشي", run: "الجري", attack: "الهجوم", hurt: "الضرر", death: "الموت" };
   const selectedCount = valid ? endNumber - startNumber + 1 : 0;
   const currentCount = atlasPositions.length;
-  const applied = currentCount > 0 && start === String(currentStart) && end === String(currentEnd);
+  const applied = currentCount > 0 && atlasPositions.length === currentEnd - currentStart + 1 &&
+    atlasPositions.every((position, index) => position === currentStart - 1 + index) &&
+    start === String(currentStart) && end === String(currentEnd);
   const startPercent = frames.length ? ((rangeStart - 1) / frames.length) * 100 : 0;
   const widthPercent = frames.length ? (Math.max(1, rangeEnd - rangeStart + 1) / frames.length) * 100 : 0;
   return <article className={"fx-atlas-import-range-row" + (applied ? " is-applied" : "")} data-animation={name}>
