@@ -341,3 +341,17 @@ test("Import Atlas matches the focused animation and audio-track reference layou
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card-frames\{display:flex;flex-wrap:nowrap/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-row/);
 });
+
+
+test("Import Atlas exposes the Arabic reference transport and audio frame bounds", () => {
+  assert.match(atlasImportEditor, /fx-atlas-import-preview-toolbar/);
+  assert.match(atlasImportEditor, /aria-label="إطار بداية الصوت"/);
+  assert.match(atlasImportEditor, /aria-label="إطار نهاية الصوت"/);
+  assert.match(atlasImportEditor, /fx-atlas-import-frame-ruler/);
+  assert.match(atlasImportEditor, /audioEndFrameIndex/);
+  assert.match(atlasImportEditor, /إضافة صوت جديد/);
+  assert.match(atlasImportEditor, /إعادة تعيين/);
+  assert.match(atlasCss, /Exact Arabic Atlas import reference/);
+  assert.match(atlasCss, /linear-gradient\(180deg,#198d4e,#08753c\)/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-track/);
+});
