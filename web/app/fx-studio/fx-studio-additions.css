@@ -684,3 +684,8 @@
 .fx-atlas-preview--import .fx-atlas-frame-duration{display:none!important}
 .fx-atlas-preview--import .fx-atlas-animation-audio-row{margin-top:0}
 .fx-atlas-preview--import .fx-atlas-animation-audio-track-viewport{scrollbar-width:thin}
+
+.fx-atlas-preview--import .fx-atlas-import-audio-loop-setting{display:flex!important;align-items:center;justify-content:flex-start!important;gap:12px;padding:12px;border-top:1px solid #dce2ed}
+.fx-atlas-preview--import .fx-atlas-import-audio-loop-setting input{width:20px;height:20px;accent-color:#24bd70}
+.fx-atlas-preview--import .fx-atlas-import-audio-loop-setting span{display:grid;gap:3px}
+.fx-atlas-preview--import .fx-atlas-import-audio-loop-setting small{color:#69748c!important}

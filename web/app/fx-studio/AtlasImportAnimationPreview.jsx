@@ -1272,8 +1272,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
               {[6,8,10,12,15,18,24,30].map((fps) => <option key={fps} value={fps}>{fps} FPS</option>)}
             </select>
           </label>
-          <label><input type="checkbox" checked={selectedClip?.loop === true}
-            onChange={(event) => updateAnimationSettings(animationName, { loop: event.target.checked })}/> تكرار الحركة</label>
+          <label className="fx-atlas-import-audio-loop-setting">
+            <input type="checkbox" checked={(Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES).some((entry) => String(entry.state || "").toLowerCase() === String(animationName).toLowerCase() && entry.loop === true)}
+              onChange={(event) => onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry) =>
+                String(entry.state || "").toLowerCase() === String(animationName).toLowerCase()
+                  ? { ...entry, loop: event.target.checked } : entry))}/>
+            <span><strong>تكرار الصوت</strong><small>تكرار طوال الحركة</small></span>
+          </label>
         </div>}
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
