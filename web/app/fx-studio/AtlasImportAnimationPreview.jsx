@@ -439,6 +439,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
     .filter(Number.isInteger);
   const availableIndices = frames.map((frame) => atlasFrameIndex(frame, frames))
     .filter(Number.isInteger).sort((left, right) => left - right);
+  const uniqueFrameNumbers = new Set(availableIndices).size === availableIndices.length;
   const minFrameNumber = availableIndices.length ? availableIndices[0] + 1 : 1;
   const maxFrameNumber = availableIndices.length ? availableIndices[availableIndices.length - 1] + 1 : 0;
   const currentStart = atlasIndices.length ? Math.min(...atlasIndices) + 1 : minFrameNumber;
@@ -449,7 +450,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
   const endNumber = Number(end);
   const startIndex = startNumber - 1;
   const endIndex = endNumber - 1;
-  const valid = frames.length > 0 && start.trim() !== "" && end.trim() !== "" &&
+  const valid = frames.length > 0 && uniqueFrameNumbers && start.trim() !== "" && end.trim() !== "" &&
     Number.isInteger(startNumber) && Number.isInteger(endNumber) &&
     startNumber >= minFrameNumber && endNumber <= maxFrameNumber && endNumber >= startNumber &&
     availableIndices.includes(startIndex) && availableIndices.includes(endIndex);
