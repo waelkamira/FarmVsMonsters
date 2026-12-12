@@ -429,6 +429,38 @@ function AnimationCard({
   </article>;
 }
 
+
+function AnimationRangeRow({ name, clip, frames, onApply }) {
+  const atlasIndices = (Array.isArray(clip?.frames) ? clip.frames : [])
+    .map((reference) => findAtlasFrame(reference, frames))
+    .filter(Boolean)
+    .map((frame) => atlasFrameIndex(frame, frames))
+    .filter(Number.isInteger);
+  const currentStart = atlasIndices.length ? Math.min(...atlasIndices) : 0;
+  const currentEnd = atlasIndices.length ? Math.max(...atlasIndices) : Math.max(0, frames.length - 1);
+  const [start, setStart] = useState(String(currentStart + 1));
+  const [end, setEnd] = useState(String(currentEnd + 1));
+  useEffect(() => {
+    setStart(String(currentStart + 1));
+    setEnd(String(currentEnd + 1));
+  }, [name, currentStart, currentEnd]);
+  const startNumber = Number(start);
+  const endNumber = Number(end);
+  const valid = frames.length > 0 && start.trim() !== "" && end.trim() !== "" &&
+    Number.isInteger(startNumber) && Number.isInteger(endNumber) &&
+    startNumber >= 1 && endNumber >= startNumber && endNumber <= frames.length;
+  const labels = { idle: "الخمول", walk: "المشي", run: "الجري", attack: "الهجوم", hurt: "الضرر", death: "الموت" };
+  return <div className="fx-atlas-import-range-row">
+    <div className="fx-atlas-import-range-name"><strong>{labels[name] || name}</strong><small>{atlasIndices.length} إطار مستخدم حالياً</small></div>
+    <label>البداية<input aria-label={"بداية حركة " + name} type="number" min="1" max={frames.length} value={start}
+      onChange={(event) => setStart(event.target.value)} /></label>
+    <label>النهاية<input aria-label={"نهاية حركة " + name} type="number" min="1" max={frames.length} value={end}
+      onChange={(event) => setEnd(event.target.value)} /></label>
+    <button type="button" disabled={!valid} onClick={() => onApply(name, startNumber - 1, endNumber - 1)}>تطبيق</button>
+    <small className="fx-atlas-import-range-current">النطاق الحالي: {atlasIndices.length ? (currentStart + 1) + "–" + (currentEnd + 1) : "غير محدد"}</small>
+  </div>;
+}
+
 function AnimationCardsEditor({
   animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
   history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
@@ -486,6 +518,17 @@ function AnimationCardsEditor({
           <button type="button" onClick={() => onApplySuggestion?.(suggestion)}>إنشاء بطاقة من الاقتراح</button>
         </li>)}</ul>
       </section>}
+      {importMode && <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
+        <div className="fx-atlas-import-all-ranges-heading">
+          <div><h4>بداية ونهاية كل حركة</h4><p>اضبط نطاق كل حركة من صورة Atlas كاملة. الأرقام تبدأ من 1، ويمكنك تعديل كل الحركات من هنا دون التنقل بينها.</p></div>
+          <span>{animationNames.length} حركات</span>
+        </div>
+        <div className="fx-atlas-import-all-ranges-grid">
+          {Object.entries(animations).map(([name, clip]) =>
+            <AnimationRangeRow key={name} name={name} clip={clip} frames={frames} onApply={onRange} />
+          )}
+        </div>
+      </section>}
       <div className="fx-atlas-animation-cards-list">
         {Object.entries(animations).filter(([name]) => !importMode || name === selectedAnimation).map(([name, clip]) => <AnimationCard key={name}
           name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
@@ -494,7 +537,7 @@ function AnimationCardsEditor({
           onRename={onRename} onDelete={onDelete} onInsert={onInsert}
           onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
           onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove}
-          importMode={importMode} onRange={onRange}
+          importMode={false} onRange={onRange}
           audioFiles={audioFiles} onAudioCueChange={onAudioCueChange} onAudioCueRemove={onAudioCueRemove} />)}
         {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
