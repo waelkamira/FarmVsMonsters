@@ -701,3 +701,29 @@
 .fx-atlas-preview--import .fx-atlas-import-game-size summary{cursor:pointer;font-size:.78rem;font-weight:700}
 .fx-atlas-preview--import .fx-atlas-import-game-size input{display:block;width:100%;margin-top:8px;accent-color:#24b96c}
 .fx-atlas-preview--import .fx-atlas-import-game-size small{display:block;margin-top:6px;color:#66718a}
+
+
+/* The reference is LTR in its timeline geometry while Arabic labels remain RTL. */
+.fx-atlas-preview--import .fx-atlas-preview-heading{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-import-heading-title{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-import-heading-title>div{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-source{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-preview-column,.fx-atlas-preview--import .fx-atlas-controls-column{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-import-animation-tabs{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-import-animation-tabs button{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-import-preview-toolbar{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-import-transport,.fx-atlas-preview--import .fx-atlas-import-zoom{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-import-transport span{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-animation-card-frames{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-animation-card-frame{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-animation-audio-row{grid-template-columns:180px minmax(0,1fr);align-items:center;direction:ltr}
+.fx-atlas-preview--import .fx-atlas-animation-audio-label{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-animation-audio-track-viewport{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-animation-audio-track{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-animation-audio-actions{grid-column:1/-1;direction:ltr}
+.fx-atlas-preview--import .fx-atlas-animation-audio-actions label{direction:rtl}
+.fx-atlas-preview--import .fx-atlas-save-row{direction:ltr}
+.fx-atlas-preview--import .fx-atlas-save-row button{direction:rtl}
+@media(max-width:620px){
+ .fx-atlas-preview--import .fx-atlas-animation-audio-row{grid-template-columns:minmax(0,1fr)}
+}
