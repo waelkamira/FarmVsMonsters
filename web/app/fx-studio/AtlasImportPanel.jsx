@@ -131,11 +131,12 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   function chooseAudioFiles(event) {
     const selected = Array.from(event.target.files || []);
     event.target.value = "";
+    const oggFiles = selected.filter((file) => /\\.ogg$/i.test(file.name));
     for (const url of audioPreviewUrls.current) URL.revokeObjectURL(url);
     audioPreviewUrls.current.clear();
     const states = getAtlasAudioStates(type);
     const fallbackState = states.includes("attack") ? "attack" : states[0];
-    const next = selected.map((file) => {
+    const next = oggFiles.map((file) => {
       const stem = file.name.replace(/\\.[^.]+$/, "").toLowerCase();
       const state = states.find((candidate) => new RegExp("(?:^|[._ -])" + candidate + "$").test(stem)) || fallbackState;
       const previewUrl = URL.createObjectURL(file);
@@ -143,7 +144,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       return { file, state, frameIndex: 0, atMs: 0, loop: state === "walk", previewUrl };
     });
     setAudioFiles(next);
-    setMessage("");
+    setMessage(selected.length === oggFiles.length ? "" : "تم تجاهل الملفات غير المنتهية بـ .ogg؛ تُقبل ملفات OGG فقط.");
   }
 
   function removeAudioFile(index) {
