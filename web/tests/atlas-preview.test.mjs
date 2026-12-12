@@ -307,5 +307,6 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.match(atlasImportCss, /\.fx-atlas-frame-library\{order:2/);
   assert.match(atlasImportCss, /\.fx-atlas-animation-cards\{order:3/);
   assert.match(atlasImportCss, /\.fx-atlas-library-grid\{max-height:none;overflow:visible\}/);
+  assert.match(atlasImportCss, /\.fx-atlas-animation-card-settings,[\s\S]*?\.fx-atlas-animation-card-frames,[\s\S]*?\.fx-atlas-animation-card-footer\{display:none!important\}/);
   assert.match(atlasImportCss, /\.fx-atlas-preview>\.fx-atlas-readiness\{order:4\}/);
 });
