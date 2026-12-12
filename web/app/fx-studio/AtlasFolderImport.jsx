@@ -348,6 +348,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
       gameScalePercent,
+      gameScaleEdited: true,
       reviewed: false
     } : candidate));
   }
