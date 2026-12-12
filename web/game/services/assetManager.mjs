@@ -297,15 +297,23 @@ export class PhaserAssetManager {
       for (const entry of entries) {
         const resourceId = resourceIdFor(entry);
         let resource = this.sharedResources.get(resourceId);
+        const loadedHere = loadedByManager.some((item) =>
+          item.key === entry.key && (item.type || "image") === (entry.type || "image")
+        );
         if (!resource) {
           resource = {
             key: entry.key,
             type: entry.type || "image",
             signature: resourceSignature(entry, this.basePath),
             references: 0,
-            owned: loadedByManager.some((item) => item.key === entry.key && (item.type || "image") === (entry.type || "image"))
+            owned: loadedHere
           };
           this.sharedResources.set(resourceId, resource);
+        } else if (loadedHere) {
+          // A retained zero-reference record may outlive an externally-owned
+          // cache entry. If that entry was removed and this manager loads it
+          // again, ownership transfers to the manager that performed the load.
+          resource.owned = true;
         }
         resource.references += 1;
         this.localResources.set(resourceId, (this.localResources.get(resourceId) || 0) + 1);
