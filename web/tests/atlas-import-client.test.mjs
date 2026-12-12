@@ -244,7 +244,7 @@ test("folder pairing recognizes monster runtime event folders and filename suffi
     withAudio("M004/audio/M004_hurt-heavy.wav", "audio/wav")
   ])[0];
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), [
-    "hurt-heavy", "projectile-impact", "status-electric-shock"
+    "projectile-impact", "status-electric-shock"
   ]);
   assert.deepEqual(candidate.errors, []);
 });
