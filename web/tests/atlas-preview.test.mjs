@@ -295,5 +295,5 @@ test("import preview save commits to the reviewed draft without PATCHing a not-y
 test("Import Atlas preview no longer inherits the later compact-stage override chain", () => {
   assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview/);
-  assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds|fx-atlas-phaser-host canvas/);
+  assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16\/9;object-fit:contain\}/);\n  assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds/);
 });
