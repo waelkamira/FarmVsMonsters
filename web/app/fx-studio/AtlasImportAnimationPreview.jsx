@@ -406,6 +406,27 @@ function initialCombat(asset) {
   return null;
 }
 
+const ATLAS_PREVIEW_SIZE_STORAGE_PREFIX = "farm-vs-monsters:atlas-preview-character-size:";
+
+function readStoredAtlasCharacterScale(assetId) {
+  if (typeof window === "undefined") return 1;
+  try {
+    const stored = Number(window.localStorage.getItem(ATLAS_PREVIEW_SIZE_STORAGE_PREFIX + assetId));
+    return Number.isFinite(stored) ? normalizeStudioAtlasPreviewScale(Math.max(0.5, Math.min(2, stored))) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+function writeStoredAtlasCharacterScale(assetId, scale) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ATLAS_PREVIEW_SIZE_STORAGE_PREFIX + assetId, String(scale));
+  } catch {
+    // Preview sizing remains usable when browser storage is unavailable.
+  }
+}
+
 export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
@@ -436,7 +457,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [animationName, setAnimationName] = useState(() => initialAnimationName);
   const [sequencePosition, setSequencePosition] = useState(() => initialSequencePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
-  const [previewZoom, setPreviewZoom] = useState(1);
+  const [characterScaleSettings, setCharacterScaleSettings] = useState(() => ({
+    assetId: asset.id,
+    value: readStoredAtlasCharacterScale(asset.id)
+  }));
+  const characterScale = characterScaleSettings.assetId === asset.id
+    ? characterScaleSettings.value
+    : readStoredAtlasCharacterScale(asset.id);
   const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
   const [previewSettings, setPreviewSettings] = useState(() => ({
     revisionKey: `${asset.id}:${asset.revision || 1}`,
@@ -503,8 +530,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }), [audioAsset, animationName, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, characterScale, sequencePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, speed, flipX, characterScale, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
@@ -558,8 +585,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     frame.x + frame.width > image.width || frame.y + frame.height > image.height
   ) : [];
 
-  function setPreviewScale(scale) {
-    setPreviewZoom(normalizeStudioAtlasPreviewScale(scale));
+  function setCharacterPreviewScale(scale) {
+    const next = normalizeStudioAtlasPreviewScale(Math.max(0.5, Math.min(2, Number(scale) || 1)));
+    setCharacterScaleSettings({ assetId: asset.id, value: next });
+    writeStoredAtlasCharacterScale(asset.id, next);
   }
 
   function togglePreviewDirection() {
@@ -688,11 +717,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       speed,
       frameIndex: currentSequencePosition ?? 0,
       flipX,
-      zoom: previewZoom,
+      characterScale,
       animations,
       seekToken
     });
-  }, [animationName, playing, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
+  }, [animationName, playing, speed, flipX, characterScale, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -1034,7 +1063,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     }
     try {
       await onSaved?.(asset.id);
-      setMessage("تم حفظ الحركات والاتجاه بإصدار Studio جديد؛ التكبير بصري ولا يُحفظ ضمن حجم الشخصية.");
+      setMessage("تم حفظ الحركات والاتجاه بإصدار Studio جديد؛ حجم المعاينة محفوظ محلياً لكل شخصية ولا يغيّر حجمها داخل اللعبة.");
     } catch (refreshError) {
       setMessage("تم الحفظ، لكن تعذر تحديث بيانات الأصل المعروضة: " + (refreshError.message || "خطأ غير معروف."));
     } finally {
@@ -1060,13 +1089,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
+        {(asset.type === "monster" || asset.type === "plant") && <label className="fx-atlas-character-size-control">
+          حجم {asset.type === "monster" ? "الوحش" : "النبتة"} · {Math.round(characterScale * 100)}%
+          <input type="range" min="50" max="200" step="1" value={Math.round(characterScale * 100)}
+            onChange={(event) => setCharacterPreviewScale(Number(event.target.value) / 100)} />
+          <small>يحفظ هذا الحجم لهذه الشخصية على هذا المتصفح، ولا يغيّر أبعادها داخل اللعبة.</small>
+        </label>}
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
-          <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
-            <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
-              onChange={(event) => setPreviewScale(Number(event.target.value) / 100)} />
-          </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>
             {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
           </button>}
