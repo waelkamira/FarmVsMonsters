@@ -540,6 +540,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   )));
   const [monsterBehaviorHistory, setMonsterBehaviorHistory] = useState({ past: [], future: [] });
   const [previewZoom, setPreviewZoom] = useState(1);
+  const [characterScale, setCharacterScale] = useState(() => normalizeStudioAtlasPreviewScale(asset.atlasDisplayScale ?? 1));
   const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
   const [previewSettings, setPreviewSettings] = useState(() => ({
     revisionKey: `${asset.id}:${asset.revision || 1}`,
@@ -1170,6 +1171,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         expectedRevision: Number(latestAsset.revision) || 1,
         atlasAnimations: animations,
         atlasCombat: combat,
+        atlasDisplayScale: characterScale,
         ...(asset.type === "monster" && (asset.monsterProductionProfile?.behavior || asset.monsterBehavior)
           ? { monsterBehavior } : {})
       });
@@ -1206,7 +1208,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     }
     try {
       await onSaved?.(asset.id);
-      setMessage("تم حفظ الحركات والاتجاه بإصدار Studio جديد؛ التكبير بصري ولا يُحفظ ضمن حجم الشخصية.");
+      setMessage("تم حفظ الحركات والاتجاه وحجم الشخصية في إصدار Studio جديد.");
     } catch (refreshError) {
       setMessage("تم الحفظ، لكن تعذر تحديث بيانات الأصل المعروضة: " + (refreshError.message || "خطأ غير معروف."));
     } finally {
@@ -1230,8 +1232,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <AtlasPreviewStage asset={asset} image={image} frames={frames} animations={animations} animationName={animationName} playing={playing} repeat={repeatPlayback} speed={speed} frameIndex={currentSequencePosition ?? 0} seekToken={seekToken} flipX={flipX} zoom={previewZoom} onFrame={(name, index) => { if (sequencePositionRef.current !== index) { sequencePositionRef.current = index; setSequencePosition(index); } audioCuePlayerRef.current?.onFrame(name, index, selectedAudioCues || [], speed); }} onComplete={() => { playbackCompletedRef.current = true; audioCuePlayerRef.current?.pause({ reset: true }); setPlaying(false); }} onError={(error) => setImageError(displayMessage(error, "تعذر تشغيل معاينة Phaser."))} />}
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <AtlasPreviewStage asset={asset} image={image} frames={frames} animations={animations} animationName={animationName} playing={playing} repeat={repeatPlayback} speed={speed} frameIndex={currentSequencePosition ?? 0} seekToken={seekToken} flipX={flipX} zoom={previewZoom} characterScale={characterScale} onFrame={(name, index) => { if (sequencePositionRef.current !== index) { sequencePositionRef.current = index; setSequencePosition(index); } audioCuePlayerRef.current?.onFrame(name, index, selectedAudioCues || [], speed); }} onComplete={() => { playbackCompletedRef.current = true; audioCuePlayerRef.current?.pause({ reset: true }); setPlaying(false); }} onError={(error) => setImageError(displayMessage(error, "تعذر تشغيل معاينة Phaser."))} />}
         </div>
+        {(asset.type === "monster" || asset.type === "plant") && <label className="fx-atlas-character-size" style={{ display: "grid", gap: "6px", margin: "10px 0 14px" }}>
+          <span>حجم الشخصية داخل المعاينة · {Math.round(characterScale * 100)}%</span>
+          <input type="range" min="50" max="400" step="5" value={Math.round(characterScale * 100)}
+            onChange={(event) => setCharacterScale(normalizeStudioAtlasPreviewScale(Number(event.target.value) / 100))} />
+        </label>}
         <AtlasFrameStripEditor
           animations={animations} frames={frames} image={image}
           selectedAnimation={animationName}
@@ -1377,6 +1384,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     </div>
     {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{displayMessage(message, "حدث خطأ أثناء معاينة Atlas أو حفظها.")}</p>}
 
-    <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ التكبير يغيّر العرض فقط.</p>
+    <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ زووم الشاشة يغيّر مساحة العرض، بينما حجم الشخصية مستقل ومحفوظ ضمن إعدادات الأصل.</p>
   </section>;
 }
