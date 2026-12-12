@@ -435,7 +435,7 @@
 
 
 /* Atlas preview rebuilt around the Phaser game viewport. */
-.fx-atlas-import-page{box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto;overflow-x:clip}
+.fx-atlas-import-page{box-sizing:border-box;width:100%;max-width:none;margin-inline:auto;overflow-x:clip}
 .fx-atlas-import-page>*{box-sizing:border-box;min-width:0;max-width:100%}
 .fx-atlas-import-page .fx-atlas-import,.fx-atlas-import-page .fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-folder-list{min-width:0;max-width:100%}
 .fx-atlas-preview--import{box-sizing:border-box;width:100%;max-width:680px;min-width:0;margin:8px auto;padding:8px;overflow:hidden}
