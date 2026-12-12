@@ -1,6 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { validateCapabilityEvidence } from "../game/studio/capabilityEvidence.mjs";
 import { STUDIO_PLANT_BEHAVIORS } from "../game/studio/plantProfiles.mjs";
 import { EFFECT_LIBRARY, EFFECT_SHAPES, EFFECT_TRIGGERS } from "../game/vfx/effects/effectLibrary.mjs";
 import { MONSTER_EVENT_IDS, MONSTER_MOTION_STATES, MONSTER_STEP_KINDS } from "../game/studio/monsterEventRuntime.mjs";
@@ -96,13 +98,26 @@ export function renderCapabilities() {
   return JSON.stringify(buildCapabilities(), null, 2) + "\n";
 }
 
+export function normalizeGeneratedText(text) {
+  return String(text).replace(/\r\n/g, "\n");
+}
+
 async function main() {
   const expected = renderCapabilities();
+  const registry = buildCapabilities();
+  const evidence = validateCapabilityEvidence(registry, {
+    fileExists: (relative) => existsSync(resolve(ROOT, relative))
+  });
+  if (!evidence.ok) {
+    throw new Error("Invalid capability evidence promotion:\n" + evidence.problems.map((problem) =>
+      (problem.id ? problem.id + ": " : "") + problem.code + ": " + problem.message
+    ).join("\n"));
+  }
   if (process.argv.includes("--check")) {
     let actual;
     try { actual = await readFile(OUTPUT, "utf8"); }
     catch { throw new Error("capabilities.json is missing; run npm run capabilities:build."); }
-    if (actual !== expected) throw new Error("capabilities.json is stale; run npm run capabilities:build and commit the generated file.");
+    if (normalizeGeneratedText(actual) !== normalizeGeneratedText(expected)) throw new Error("capabilities.json is stale; run npm run capabilities:build and commit the generated file.");
     process.stdout.write("Capability registry is up to date.\n");
     return;
   }
