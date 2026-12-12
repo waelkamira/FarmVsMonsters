@@ -28,7 +28,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={(value) => { setGameScalePercent(value); setGameScaleEdited(true); }}"));
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
-  assert.match(atlasClient, /form\.set\("gameScalePercent", String\(candidate\.gameScalePercent \?\? 100\)\)/);
+  assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
