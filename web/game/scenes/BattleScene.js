@@ -2163,7 +2163,7 @@ export default class BattleScene extends Scene {
   playAtlasCharacterAudio(asset, state, owner = null) {
     const choices = (Array.isArray(asset?.atlasAudio) ? asset.atlasAudio : []).filter((entry) =>
       entry?.state === state && typeof entry.key === "string" &&
-      entry.key.startsWith("studio-plant-sound-") && this.cache.audio.exists(entry.key)
+      (entry.key.startsWith("studio-plant-sound-") || entry.key.startsWith("studio-monster-sound-")) && this.cache.audio.exists(entry.key)
     );
     if (!choices.length) return false;
     const eligible = choices.filter((entry) => Math.random() < Math.max(0, Math.min(1, Number(entry.probability ?? 1))));
@@ -5253,6 +5253,9 @@ export default class BattleScene extends Scene {
       moving: requestedState === "walk" || requestedState === "run"
     });
     if (!resolvedState) return false;
+    if (kind === "monster" && currentState !== resolvedState) {
+      this.playAtlasCharacterAudio(asset, resolvedState, view);
+    }
 
     const textureKey = asset.stateAnimationTextureKeys[resolvedState];
     const state = states.get(resolvedState) || {};
