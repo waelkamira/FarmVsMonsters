@@ -53,7 +53,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
         onCancel={() => onCancelConflict(candidate.key)}
       />
       {candidate.validation.valid && <label>نوع الشخصية
-        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}>
+        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || existing}>
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
       </label>}
@@ -185,7 +185,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         const candidate = candidates[index];
         if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok || candidate.reviewed !== true) continue;
         const resolution = index === startIndex ? firstResolution : null;
-        const replaceExisting = existingIds.has(candidate.id);
+        const replaceExisting = candidate.existing === true || existingIds.has(candidate.id);
         if (replaceExisting && !resolution && !window.confirm(
           "المعرّف " + candidate.id + " موجود. سيُحفظ إصدار Atlas جديد مع الإبقاء على إعدادات Studio وتاريخ الإصدارات. هل تريد المتابعة؟"
         )) {
