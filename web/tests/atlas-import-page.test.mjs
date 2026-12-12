@@ -9,6 +9,7 @@ const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.
 const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
@@ -24,10 +25,11 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(preview, /حجم الشخصية داخل اللعبة/);
   assert.match(preview, /gameScalePercent = 100/);
   assert.match(preview, /type="range" min="25" max="200"/);
-  assert.match(importer, /gameScalePercent, onGameScaleChange=\{setGameScalePercent\}/);
+  assert.match(importer, /gameScalePercent=\{gameScalePercent\} onGameScaleChange=\{setGameScalePercent\}/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
   assert.match(atlasClient, /form\.set\("gameScalePercent", String\(candidate\.gameScalePercent \?\? 100\)\)/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
+  assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
 });
