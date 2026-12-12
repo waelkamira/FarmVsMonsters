@@ -8,7 +8,7 @@ const GAME_HEIGHT = 540;
 
 export default function AtlasPreviewStage({
   asset, image, frames, animations, animationName, playing, repeat, speed = 1,
-  frameIndex = 0, seekToken = 0, flipX = false, zoom = 1,
+  frameIndex = 0, seekToken = 0, flipX = false, zoom = 1, characterScale = 1,
   onFrame, onComplete, onError
 }) {
   const hostRef = useRef(null);
@@ -19,7 +19,7 @@ export default function AtlasPreviewStage({
   useEffect(() => {
     latestRef.current = {
       asset, image, frames, animations, animationName, playing, repeat, speed,
-      frameIndex, seekToken, flipX, zoom, onFrame, onComplete, onError
+      frameIndex, seekToken, flipX, zoom, characterScale, onFrame, onComplete, onError
     };
   });
 
@@ -47,6 +47,7 @@ export default function AtlasPreviewStage({
           seekToken: current.seekToken,
           flipX: current.flipX,
           zoom: current.zoom,
+          characterScale: current.characterScale,
           animations: current.animations
         });
       } catch (error) {
@@ -127,13 +128,14 @@ export default function AtlasPreviewStage({
           seekToken: current.seekToken,
           flipX: current.flipX,
           zoom: current.zoom,
+          characterScale: current.characterScale,
           animations: current.animations
         });
       } catch (error) {
         current.onError?.(error);
       }
     }
-  }, [ready, animations, animationName, playing, repeat, speed, frameIndex, seekToken, flipX, zoom]);
+  }, [ready, animations, animationName, playing, repeat, speed, frameIndex, seekToken, flipX, zoom, characterScale]);
 
   return <div ref={hostRef} className="fx-atlas-phaser-host"
     role="img" aria-label={"معاينة Phaser للحركة " + (animationName || "المحددة")}>
