@@ -499,7 +499,7 @@ export default function AtlasMultitrackTimeline({
         </aside>}
         {lanes.flatMap((lane) => lane.cues.map((cue, cueIndex) => {
           const atMs = Number(cue.atMs) || getAtlasAnimationFrameStartMs(lane.clip, Number(cue.frameIndex) || 0);
-          const duration = Math.max(80, Number(cue.durationMs) || 500);
+          const duration = cue.loop === true ? Math.max(80, lane.total - atMs) : Math.max(80, Number(cue.durationMs) || 500);
           const label = cue.file?.name || cue.name || cue.id || "audio";
           return <div className="fx-atlas-timeline-audio-lane" key={lane.name + ":audio:" + (cue.id || cueIndex)}>
             <div className="fx-atlas-timeline-track-label" dir="rtl"><i/>♪ {lane.name}<small>{label}</small></div>
@@ -529,7 +529,7 @@ export default function AtlasMultitrackTimeline({
                 }}
                 title={label + " · " + Math.round(atMs) + "ms · اسحب لنقل الصوت إلى حركة أو إطار آخر"}
                 onClick={() => { onSelectFrame?.(lane.name, Number(cue.frameIndex) || 0); if (Number.isInteger(cue.sourceIndex)) setSelectedCueIndex(cue.sourceIndex); }}>
-                <AudioWaveform src={cue.previewUrl} label={label}/><span>♪ {label}</span><small>{Math.round(atMs)}ms</small>
+                <AudioWaveform src={cue.previewUrl} label={label}/><span>♪ {label}</span>{cue.loop === true && <b className="fx-atlas-audio-repeat-indicator" title="يتكرر الصوت حتى نهاية الحركة">↻</b>}<small>{Math.round(atMs)}ms</small>
               </button>
               {lane.name === selectedAnimation && <span className="fx-atlas-timeline-playhead" style={{ left: playheadMs / 1000 * pixelsPerSecond }}/>}
             </div>
