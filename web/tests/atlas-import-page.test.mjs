@@ -42,7 +42,9 @@ test("Import Atlas provides one clear range editor for every animation, not only
   assert.ok(preview.includes("Object.entries(animations).map(([name, clip])"));
   assert.ok(preview.includes('aria-label={"بداية حركة " + name}'));
   assert.ok(preview.includes('aria-label={"نهاية حركة " + name}'));
-  assert.ok(preview.includes("onApply(name, startNumber - 1, endNumber - 1)"));
+  assert.ok(preview.includes("const firstFrame = frames[startNumber - 1]"));
+  assert.ok(preview.includes("const firstIndex = atlasFrameIndex(firstFrame, frames)"));
+  assert.ok(preview.includes("onApply(name, firstIndex, lastIndex)"));
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-all-ranges-grid"));
 });
 
