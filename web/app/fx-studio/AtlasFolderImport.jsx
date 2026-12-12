@@ -80,7 +80,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
+        }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
@@ -384,6 +384,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onTypeChange={changeType}
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
+          onGameScaleChange={changeGameScale}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
