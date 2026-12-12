@@ -554,3 +554,6 @@
  .fx-atlas-preview--import .fx-atlas-animation-range{grid-template-columns:repeat(2,minmax(0,1fr))}
  .fx-atlas-preview--import .fx-atlas-animation-range>strong,.fx-atlas-preview--import .fx-atlas-animation-range>small{grid-column:1/-1}
 }
+
+.fx-atlas-preview--import .fx-atlas-audio-repeat-indicator{appearance:none;display:grid;place-items:center;position:absolute;inset-inline-end:5px;top:3px;z-index:3;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#168d58;color:#fff;font-size:19px;cursor:pointer}
+.fx-atlas-preview--import .fx-atlas-animation-audio-actions input[type=number]{width:88px;min-width:88px;padding:5px}
