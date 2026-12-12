@@ -1069,11 +1069,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
-        {(asset.type === "monster" || asset.type === "plant") && <label className="fx-atlas-character-size" style={{ display: "grid", gap: "6px", margin: "10px 0 14px" }}>
-          <span>حجم الشخصية داخل المعاينة · {Math.round(characterScale * 100)}%</span>
-          <input type="range" min="50" max="400" step="5" value={Math.round(characterScale * 100)}
-            onChange={(event) => setCharacterDisplayScale(Number(event.target.value) / 100)} />
-        </label>}
+        {(asset.type === "monster" || asset.type === "plant") && <div className="fx-atlas-character-size" style={{ display: "flex", alignItems: "center", gap: "8px", margin: "10px 0 14px" }}>
+          <strong>حجم الشخصية · {Math.round(characterScale * 100)}%</strong>
+          <button type="button" aria-label="تكبير حجم الشخصية" disabled={characterScale >= 4}
+            onClick={() => setCharacterDisplayScale(characterScale + 0.1)}>تكبير +</button>
+          <button type="button" aria-label="تصغير حجم الشخصية" disabled={characterScale <= 0.5}
+            onClick={() => setCharacterDisplayScale(characterScale - 0.1)}>تصغير −</button>
+        </div>}
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
@@ -1241,6 +1243,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     </div>
     {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{displayMessage(message, "حدث خطأ أثناء معاينة Atlas أو حفظها.")}</p>}
 
-    <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ التكبير يغيّر العرض فقط.</p>
+    <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ زووم الشاشة يغيّر مساحة العرض، بينما أزرار حجم الشخصية تغيّر مقياس الوحش أو النبتة وتحفظه ضمن بيانات الأصل.</p>
   </section>;
 }
