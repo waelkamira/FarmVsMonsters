@@ -109,7 +109,6 @@ export default function AtlasPreviewStage({
       disposed = true;
       sceneRef.current = null;
       gameRef.current = null;
-      setReady(false);
       if (game && typeof game.destroy === "function") game.destroy(true);
     };
   }, [asset?.id, asset?.atlasFormat, image, frames]);
