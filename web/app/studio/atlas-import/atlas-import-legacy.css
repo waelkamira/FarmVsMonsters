@@ -394,3 +394,8 @@
   flex:0 0 100%;
   white-space:normal;
 }
+
+/* Import Atlas: character-size control belongs directly under the preview stage. */
+.fx-atlas-import-page .fx-atlas-character-size-control{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 12px;border:1px solid rgba(100,216,180,.28);border-radius:10px;background:linear-gradient(120deg,#15352e,#1c2926);font-weight:600}
+.fx-atlas-import-page .fx-atlas-character-size-control input[type=range]{width:100%;accent-color:#64d8b4}
+.fx-atlas-import-page .fx-atlas-character-size-control small{font-weight:400;color:#c1d5ca}
