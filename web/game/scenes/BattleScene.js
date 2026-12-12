@@ -2163,7 +2163,7 @@ export default class BattleScene extends Scene {
   playAtlasCharacterAudio(asset, state, owner = null) {
     const choices = (Array.isArray(asset?.atlasAudio) ? asset.atlasAudio : []).filter((entry) =>
       entry?.state === state && typeof entry.key === "string" &&
-      entry.key.startsWith("studio-plant-sound-") && this.cache.audio.exists(entry.key)
+      (entry.key.startsWith("studio-plant-sound-") || entry.key.startsWith("studio-monster-sound-")) && this.cache.audio.exists(entry.key)
     );
     if (!choices.length) return false;
     const eligible = choices.filter((entry) => Math.random() < Math.max(0, Math.min(1, Number(entry.probability ?? 1))));
@@ -2193,10 +2193,27 @@ export default class BattleScene extends Scene {
     const volume = Math.max(0, Math.min(1, Number(selected.volume ?? 1)));
     const rate = Math.max(0.5, Math.min(2, Number(selected.rate ?? 1)));
     const loop = selected.loop ?? (state === "walk");
-    const played = this.playAuthoredSfx(
-      selected.key, (Number(this.effectsVolume) || 0) * volume, rate, loop,
-      selected.durationMs ?? null, owner
-    );
+    const clip = asset?.atlasAnimations?.[state] || asset?.animations?.[state] || null;
+    const frames = Array.isArray(clip?.frames) ? clip.frames : [];
+    const fps = Number(clip?.fps ?? asset?.atlasFrameConfig?.fps) || 10;
+    const motionDurationMs = frames.reduce((sum, frame, index) => {
+      const duration = Number(frame?.durationMs ?? clip?.frameDurationsMs?.[index] ?? frame?.duration ?? clip?.frameDurationMs);
+      return sum + (Number.isFinite(duration) && duration > 0 ? duration : 1000 / fps);
+    }, 0);
+    const atMs = Math.max(0, Number(selected.atMs) || 0);
+    const play = () => {
+      const played = this.playAuthoredSfx(
+        selected.key, (Number(this.effectsVolume) || 0) * volume, rate, loop,
+        selected.durationMs ?? null, owner
+      );
+      if (played && loop && motionDurationMs > atMs) {
+        this.time.delayedCall(motionDurationMs - atMs, () => this.stopAuthoredSfx(selected.key, owner));
+      }
+      return played;
+    };
+    const played = atMs > 0 && this.time?.delayedCall
+      ? (this.time.delayedCall(atMs, play), true)
+      : play();
     if (played) cooldowns.set(group, now);
     return played;
   }
@@ -5236,6 +5253,9 @@ export default class BattleScene extends Scene {
       moving: requestedState === "walk" || requestedState === "run"
     });
     if (!resolvedState) return false;
+    if (kind === "monster" && currentState !== resolvedState) {
+      this.playAtlasCharacterAudio(asset, resolvedState, view);
+    }
 
     const textureKey = asset.stateAnimationTextureKeys[resolvedState];
     const state = states.get(resolvedState) || {};
