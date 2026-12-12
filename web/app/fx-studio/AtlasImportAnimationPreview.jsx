@@ -125,6 +125,46 @@ function findAtlasFrame(reference, frames) {
   ) || null;
 }
 
+function AudioWaveform({ source }) {
+  const [bars, setBars] = useState([]);
+  useEffect(() => {
+    let active = true;
+    let context = null;
+    async function decode() {
+      if (!source || typeof window === "undefined") { setBars([]); return; }
+      const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextConstructor) { setBars([]); return; }
+      try {
+        const response = await fetch(source);
+        if (!response.ok) throw new Error("تعذر قراءة ملف الصوت لرسم الموجة.");
+        const data = await response.arrayBuffer();
+        context = new AudioContextConstructor();
+        const decoded = await context.decodeAudioData(data);
+        const peaks = Array.from({ length: 64 }, (_, bucket) => {
+          const start = Math.floor(bucket * decoded.length / 64);
+          const end = Math.max(start + 1, Math.floor((bucket + 1) * decoded.length / 64));
+          let peak = 0;
+          for (let channel = 0; channel < decoded.numberOfChannels; channel += 1) {
+            const samples = decoded.getChannelData(channel);
+            for (let sample = start; sample < end; sample += 1) peak = Math.max(peak, Math.abs(samples[sample] || 0));
+          }
+          return Math.max(4, Math.round(peak * 100));
+        });
+        if (active) setBars(peaks);
+      } catch {
+        if (active) setBars([]);
+      } finally {
+        if (context && context.state !== "closed") context.close().catch(() => {});
+      }
+    }
+    decode();
+    return () => { active = false; };
+  }, [source]);
+  return <div className="fx-atlas-animation-audio-waveform" aria-hidden="true">
+    {bars.map((height, index) => <i key={index} style={{ height: height + "%" }} />)}
+  </div>;
+}
+
 function atlasFrameIndex(frame, frames) {
   const declared = Number(frame?.index);
   return frame?.index != null && Number.isInteger(declared) ? declared : frames.indexOf(frame);
@@ -288,7 +328,6 @@ function AnimationCard({
         }
         onAudioCueChange(cueIndex, { frameIndex: nextFrame, atMs: Math.round(atMs * 1000) / 1000 });
       };
-      const bars = Array.from({ length: 64 }, (_, bar) => 18 + ((bar * 37 + cueName.length * 13 + cueIndex * 11) % 72));
       return <div className="fx-atlas-animation-audio-row" key={entry.id || entry.assetId || entry.key || cueName + cueIndex}>
         <div className="fx-atlas-animation-audio-label">
           <strong title={cueName}>{cueName}</strong>
@@ -314,15 +353,13 @@ function AnimationCard({
             }
             onAudioCueChange?.(cueIndex, { frameIndex: next, atMs: Math.round(atMs * 1000) / 1000 });
           }}>
-          <div className="fx-atlas-animation-audio-waveform" aria-hidden="true">
-            {bars.map((height, bar) => <i key={bar} style={{ height: height + "%" }} />)}
-          </div>
+          <AudioWaveform source={entry.previewUrl || entry.path || ""} />
           <span className="fx-atlas-animation-audio-playhead" style={{ left: position + "%" }} />
           <small>اسحب الموجة لتحديد إطار بدء الصوت</small>
         </div>
         </div>
         <div className="fx-atlas-animation-audio-actions">
-          {entry.previewUrl || entry.path ? <audio controls preload="none" src={entry.previewUrl || entry.path} /> : null}
+          {entry.previewUrl || entry.path ? <audio controls preload="none" loop={entry.loop === true} src={entry.previewUrl || entry.path} ref={(element) => { if (element) element.volume = Math.max(0, Math.min(1, Number(entry.volume ?? 1))); }} /> : null}
           <label><input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioCueChange?.(cueIndex, { loop: event.target.checked })} /> ↻ تكرار حتى نهاية الحركة</label>
           <label>الصوت <input aria-label="مستوى الصوت" type="range" min="0" max="1" step="0.05" value={entry.volume ?? 1}
             onChange={(event) => onAudioCueChange?.(cueIndex, { volume: Number(event.target.value) })} /></label>
