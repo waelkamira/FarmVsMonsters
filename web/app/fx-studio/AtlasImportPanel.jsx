@@ -36,11 +36,13 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
   const [gameScalePercent, setGameScalePercent] = useState(100);
+  const [gameScaleEdited, setGameScaleEdited] = useState(false);
 
   useEffect(() => {
     const existing = (assets || []).find((asset) => asset.id === id.trim());
     const savedScale = Number(existing?.combat?.sizePercent);
     setGameScalePercent(Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100);
+    setGameScaleEdited(false);
   }, [id, assets]);
   const audioPreviewUrls = useRef(new Set());
 
@@ -86,7 +88,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     setMessage(atlasEditResolution ? "جارٍ تطبيق قرار التعارض والحفظ كمسودة…" : "جارٍ التحقق والحفظ كمسودة…");
     try {
       const result = await uploadAtlasFiles({
-        type, id, name, image, metadata, animations, audioFiles, gameScalePercent,
+        type, id, name, image, metadata, animations, audioFiles, gameScalePercent, gameScaleEdited,
         parsedAnimations: effectiveAnimations,
         animationDraftEdited: editedAnimations !== null,
         validation
@@ -214,7 +216,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrames: validation.parsed.frames,
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
-      }} gameScalePercent={gameScalePercent} onGameScaleChange={setGameScalePercent} onAnimationsChange={setEditedAnimations} />}
+      }} gameScalePercent={gameScalePercent} onGameScaleChange={(value) => { setGameScalePercent(value); setGameScaleEdited(true); }} onAnimationsChange={setEditedAnimations} />}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
