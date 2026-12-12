@@ -310,3 +310,10 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.match(atlasImportCss, /\.fx-atlas-animation-card-settings,[\s\S]*?\.fx-atlas-animation-card-frames,[\s\S]*?\.fx-atlas-animation-card-footer\{display:none!important\}/);
   assert.match(atlasImportCss, /\.fx-atlas-preview>\.fx-atlas-readiness\{order:4\}/);
 });
+
+
+test("Import Atlas frame library is a single horizontally scrollable row", () => {
+  assert.match(atlasImportCss, /\.fx-atlas-library-grid\{[\s\S]*?display:flex;[\s\S]*?flex-flow:row nowrap;[\s\S]*?overflow-x:auto;[\s\S]*?overflow-y:hidden/);
+  assert.match(atlasImportCss, /\.fx-atlas-library-item\{[\s\S]*?flex:0 0 auto/);
+  assert.match(atlasImportCss, /\.fx-atlas-library-item \.fx-atlas-frame\{[\s\S]*?width:calc\(112px \* var\(--atlas-frame-zoom,1\)\)/);
+});
