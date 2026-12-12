@@ -139,6 +139,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       this.animationName = "";
       this.lastSeekToken = -1;
       this.sprite = null;
+      this.fitScale = 1;
     }
 
     create() {
@@ -192,6 +193,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       const logicalHeight = Math.max(1, ...this.atlasFrames.map((frame) =>
         Number(frame.logicalHeight ?? frame.sourceSize?.h ?? frame.height) || 1));
       const scale = Math.min(300 / logicalWidth, 330 / logicalHeight);
+      this.fitScale = scale;
       this.sprite.setScale(scale);
     }
 
@@ -212,7 +214,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       }
     }
 
-    setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, animations, seekToken = 0 }) {
+    setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, characterScale = 1, animations, seekToken = 0 }) {
       if (!this.sprite) return;
       if (animations && animations !== this.animationsData) {
         this.registerAnimations(animations);
@@ -233,6 +235,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
         this.lastSeekToken = -1;
       }
       this.sprite.setFlipX(Boolean(flipX));
+      this.sprite.setScale(this.fitScale * Math.max(0.25, Math.min(2, Number(characterScale) || 1)));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
       const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
       // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
