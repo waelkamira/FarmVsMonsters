@@ -1201,6 +1201,17 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
             {names.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
+        {previewMode === "import" && <div className="fx-atlas-import-motion-settings">
+          <div><strong>إجمالي الإطارات</strong><b>{selectedLength}</b></div>
+          <label>سرعة الحركة
+            <select value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
+              onChange={(event) => updateAnimationSettings(animationName, { fps: Number(event.target.value) })}>
+              {[6,8,10,12,15,18,24,30].map((fps) => <option key={fps} value={fps}>{fps} FPS</option>)}
+            </select>
+          </label>
+          <label><input type="checkbox" checked={selectedClip?.loop === true}
+            onChange={(event) => updateAnimationSettings(animationName, { loop: event.target.checked })}/> تكرار الحركة</label>
+        </div>}
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
