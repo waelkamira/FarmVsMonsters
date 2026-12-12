@@ -294,7 +294,8 @@ function AnimationCard({
           <strong title={cueName}>{cueName}</strong>
           <small>{frameCount ? `إطار ${frameIndex + 1} / ${frameCount}` : "لا توجد إطارات"}</small>
         </div>
-        <div className="fx-atlas-animation-audio-track"
+        <div className="fx-atlas-animation-audio-track-viewport">
+        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * 132) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
           role="slider" tabIndex={frameCount ? 0 : -1}
           aria-label={`موضع صوت ${cueName} في حركة ${name}`}
           aria-valuemin={0} aria-valuemax={Math.max(0, frameCount - 1)} aria-valuenow={frameIndex}
@@ -318,6 +319,7 @@ function AnimationCard({
           </div>
           <span className="fx-atlas-animation-audio-playhead" style={{ left: position + "%" }} />
           <small>اسحب الموجة لتحديد إطار بدء الصوت</small>
+        </div>
         </div>
         <div className="fx-atlas-animation-audio-actions">
           {entry.previewUrl || entry.path ? <audio controls preload="none" src={entry.previewUrl || entry.path} /> : null}
