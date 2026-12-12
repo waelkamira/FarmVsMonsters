@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { getAtlasAudioValidationErrors } from "../game/studio/atlasAudioCues.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
@@ -278,6 +279,17 @@ test("ZIP expansion rejects malformed archives before extracting content", async
     size: 22,
     arrayBuffer: async () => new Uint8Array(22).buffer
   }), /ZIP/);
+});
+
+test("Atlas audio validation accepts OGG and rejects MP3, WAV, and M4A", () => {
+  const valid = { state: "walk", file: { name: "walk.ogg", type: "audio/ogg", size: 12 } };
+  assert.deepEqual(getAtlasAudioValidationErrors("monster", [valid]), []);
+  for (const [name, type] of [["walk.mp3", "audio/mpeg"], ["walk.wav", "audio/wav"], ["walk.m4a", "audio/mp4"]]) {
+    const errors = getAtlasAudioValidationErrors("monster", [{
+      state: "walk", file: { name, type, size: 12 }
+    }]);
+    assert.ok(errors.some((error) => error.includes("صيغة ملف الصوت غير مدعومة")));
+  }
 });
 
 test("Atlas upload includes movement audio and its state mapping", async () => {
