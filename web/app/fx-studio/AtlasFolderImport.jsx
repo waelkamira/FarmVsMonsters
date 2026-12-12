@@ -146,7 +146,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
         const savedScale = Number(existingAsset?.combat?.sizePercent);
-        candidate.gameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100;
+        candidate.gameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : null;
+        candidate.gameScaleEdited = false;
         if (existingAsset) candidate.existing = true;
         inspected.push(candidate);
       }
