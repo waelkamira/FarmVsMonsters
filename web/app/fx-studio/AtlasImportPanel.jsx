@@ -35,6 +35,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
+  const [previewVisible, setPreviewVisible] = useState(true);
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
   const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100;
@@ -133,6 +134,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   function chooseImage(event) {
     const next = event.target.files?.[0] || null;
     setImage(next);
+    setPreviewVisible(true);
     setImagePreviewUrl(next ? URL.createObjectURL(next) : "");
     if (next && !id) setId(normalizeAtlasId(next.name));
     if (next && !name) setName(atlasFileStem(next.name).replace(/[-_]+/g, " "));
@@ -208,7 +210,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         )}</ul>}
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
-      {validation.valid && imagePreviewUrl && validation.parsed && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
+      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
         type,
         name: name || id || image?.name,
@@ -219,6 +221,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
       }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
+      {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}

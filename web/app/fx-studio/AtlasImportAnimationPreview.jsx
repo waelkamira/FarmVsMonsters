@@ -354,7 +354,7 @@ function AnimationCard({
           <small>{frameCount ? `إطار ${frameIndex + 1} / ${frameCount}` : "لا توجد إطارات"}</small>
         </div>
         <div ref={audioTrackViewportRef} className="fx-atlas-animation-audio-track-viewport" onScroll={(event) => { if (frameStripRef.current && frameStripRef.current.scrollLeft !== event.currentTarget.scrollLeft) frameStripRef.current.scrollLeft = event.currentTarget.scrollLeft; }}>
-        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * (importMode ? 92 : 132)) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
+        <div className="fx-atlas-animation-audio-track" style={{ width: Math.max(240, frameCount * (importMode ? 97 : 132)) + "px", "--atlas-audio-frame-count": Math.max(1, frameCount) }}
           role="slider" tabIndex={frameCount ? 0 : -1}
           aria-label={`موضع صوت ${cueName} في حركة ${name}`}
           aria-valuemin={0} aria-valuemax={Math.max(0, frameCount - 1)} aria-valuenow={frameIndex}
@@ -561,7 +561,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1212,8 +1212,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
-      <div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3></div>
-      <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
+      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3></div></div>
+      {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
+        : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
     </div>
     {previewMode === "import" && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
       {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
