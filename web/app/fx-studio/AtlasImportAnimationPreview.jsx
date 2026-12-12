@@ -364,6 +364,36 @@ function AnimationCard({
         </div>
         <div className="fx-atlas-animation-audio-actions">
           {entry.previewUrl || entry.path ? <audio controls preload="none" loop={entry.loop === true} src={entry.previewUrl || entry.path} ref={(element) => { if (element) element.volume = Math.max(0, Math.min(1, Number(entry.volume ?? 1))); }} /> : null}
+          <label>بداية الصوت · إطار
+            <input aria-label="إطار بداية الصوت" type="number" min="1" max={Math.max(1, frameCount)}
+              value={frameIndex + 1}
+              onChange={(event) => {
+                if (event.target.value === "") return;
+                const nextFrame = Math.max(0, Math.min(frameCount - 1, Math.trunc(Number(event.target.value) || 1) - 1));
+                let atMs = 0;
+                for (let frame = 0; frame < nextFrame; frame += 1) {
+                  const reference = sequence[frame];
+                  const duration = Number(clip?.frameDurationsMs?.[frame] ?? reference?.durationMs ?? reference?.duration ?? 1000 / (Number(clip?.fps) || 10));
+                  atMs += Number.isFinite(duration) && duration > 0 ? duration : 1000 / (Number(clip?.fps) || 10);
+                }
+                onAudioCueChange?.(cueIndex, { frameIndex: nextFrame, atMs: Math.round(atMs * 1000) / 1000 });
+              }} />
+          </label>
+          <label>نهاية الصوت · إطار
+            <input aria-label="إطار نهاية الصوت" type="number" min={frameIndex + 1} max={Math.max(frameIndex + 1, frameCount)}
+              value={Math.max(frameIndex + 1, Math.min(frameCount, Number.isInteger(Number(entry.endFrameIndex)) ? Number(entry.endFrameIndex) + 1 : frameCount))}
+              onChange={(event) => {
+                if (event.target.value === "") return;
+                const endFrame = Math.max(frameIndex, Math.min(frameCount - 1, Math.trunc(Number(event.target.value) || frameCount) - 1));
+                let durationMs = 0;
+                for (let frame = frameIndex; frame <= endFrame; frame += 1) {
+                  const reference = sequence[frame];
+                  const duration = Number(clip?.frameDurationsMs?.[frame] ?? reference?.durationMs ?? reference?.duration ?? 1000 / (Number(clip?.fps) || 10));
+                  durationMs += Number.isFinite(duration) && duration > 0 ? duration : 1000 / (Number(clip?.fps) || 10);
+                }
+                onAudioCueChange?.(cueIndex, { endFrameIndex: endFrame, durationMs: Math.max(20, Math.round(durationMs)) });
+              }} />
+          </label>
           <label><input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioCueChange?.(cueIndex, { loop: event.target.checked })} /> ↻ تكرار حتى نهاية الحركة</label>
           <label>الصوت <input aria-label="مستوى الصوت" type="range" min="0" max="1" step="0.05" value={entry.volume ?? 1}
             onChange={(event) => onAudioCueChange?.(cueIndex, { volume: Number(event.target.value) })} /></label>
@@ -1160,7 +1190,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
-      <div><small>المعاينة بالحجم الكامل</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
+      <div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3></div>
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
     </div>
     {previewMode === "import" && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
@@ -1176,6 +1206,22 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
+        {previewMode === "import" && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
+          <div className="fx-atlas-import-transport">
+            <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
+              onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "Ⅱ" : "▶"}</button>
+            <button type="button" disabled={selectedLength < 1} aria-label="إيقاف الحركة" onClick={() => { stopPlayback(true); seekToPosition(0); }}>■</button>
+            <button type="button" disabled={selectedLength < 1} aria-label="إعادة الحركة" aria-pressed={selectedClip?.loop === true}
+              onClick={() => updateAnimationSettings(animationName, { loop: selectedClip?.loop !== true })}>↻</button>
+            <span>الإطار: <b>{currentSequencePosition == null ? 0 : currentSequencePosition + 1} / {selectedLength}</b></span>
+          </div>
+          <div className="fx-atlas-import-zoom">
+            <button type="button" aria-label="تصغير المعاينة" onClick={() => setPreviewScale(Math.max(0.5, Math.round((previewZoom - 0.1) * 100) / 100))}>−</button>
+            <b>{Math.round(previewZoom * 100)}%</b>
+            <button type="button" aria-label="تكبير المعاينة" onClick={() => setPreviewScale(Math.min(2, Math.round((previewZoom + 0.1) * 100) / 100))}>＋</button>
+            <button type="button" aria-label="ملء الشاشة" onClick={() => phaserHostRef.current?.requestFullscreen?.()}>⛶</button>
+          </div>
+        </div>}
         {previewMode === "import" && <label className="fx-atlas-game-size-control">
           <strong>حجم النبتة أو الوحش داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%</strong>
           <input type="range" min="25" max="200" step="1" value={Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}
@@ -1358,6 +1404,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
     <div className="fx-atlas-save-row">
       <span>سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير.</span>
+      {previewMode === "import" && <>
+        <button type="button" onClick={() => {
+          stopPlayback(true);
+          setAnimations(JSON.parse(JSON.stringify(initialAnimations)));
+          setAnimationName(initialAnimationName);
+          setSequencePosition(0);
+          sequencePositionRef.current = 0;
+          setSeekToken((value) => value + 1);
+          setMessage("تمت إعادة الحركات إلى بيانات Atlas الأصلية؛ لم تُحذف ملفات الصوت.");
+        }}>إعادة تعيين</button>
+        <button type="button" className="fx-atlas-add-audio-button" onClick={() => document.getElementById("fx-atlas-audio")?.click()}>♫ إضافة صوت جديد</button>
+      </>}
       <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
