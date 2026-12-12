@@ -390,6 +390,7 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
   form.set("id", candidate.id.trim());
   form.set("name", candidate.name.trim() || candidate.id.trim());
   form.set("replaceAtlas", String(replaceExisting));
+  form.set("gameScalePercent", String(candidate.gameScalePercent ?? 100));
   form.set("atlasImage", candidate.image);
   form.set("atlasMetadata", candidate.metadata);
   if (candidate.animations) form.set("atlasAnimationMetadata", candidate.animations);
