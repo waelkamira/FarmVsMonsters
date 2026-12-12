@@ -727,3 +727,8 @@
 @media(max-width:620px){
  .fx-atlas-preview--import .fx-atlas-animation-audio-row{grid-template-columns:minmax(0,1fr)}
 }
+
+.fx-atlas-preview--import .fx-atlas-animation-audio-playhead:before{
+  content:"";position:absolute;top:0;left:-6px;width:0;height:0;
+  border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #20b86a
+}

@@ -375,7 +375,7 @@ function AnimationCard({
           }}>
           <AudioWaveform source={entry.previewUrl || entry.path || ""} />
           <span className="fx-atlas-animation-audio-playhead" style={{ left: position + "%" }} />
-          <button type="button" className="fx-atlas-audio-repeat-indicator" aria-label="تبديل تكرار الصوت" aria-pressed={entry.loop === true} onClick={(event) => { event.stopPropagation(); onAudioCueChange?.(cueIndex, { loop: entry.loop !== true }); }}>↻</button>
+          <button type="button" className="fx-atlas-audio-repeat-indicator" aria-label="تبديل تكرار الصوت" aria-pressed={entry.loop === true} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onAudioCueChange?.(cueIndex, { loop: entry.loop !== true }); }}>↻</button>
           <small>اسحب الموجة لتحديد إطار بدء الصوت</small>
         </div>
         </div>
