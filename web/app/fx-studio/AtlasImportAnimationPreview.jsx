@@ -406,13 +406,14 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange }) {
+export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, sourceWarnings = [], onAnimationsChange, onDisplayScaleChange }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
     atlasFormat: asset.atlasFormat,
-    atlasFrameConfig: asset.atlasFrameConfig
-  }), [asset.id, asset.atlasFormat, asset.atlasFrameConfig]);
+    atlasFrameConfig: asset.atlasFrameConfig,
+    atlasDisplayScale: asset.atlasDisplayScale ?? 1
+  }), [asset.id, asset.atlasFormat, asset.atlasFrameConfig, asset.atlasDisplayScale]);
   const frames = useMemo(() => Array.isArray(asset.atlasFrames) ? asset.atlasFrames : [], [asset.atlasFrames]);
   const initialAnimations = asset.atlasAnimations || {};
   const preferredFrame = getStudioAtlasPreviewFrame(asset);
@@ -437,6 +438,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const [sequencePosition, setSequencePosition] = useState(() => initialSequencePosition);
   const [combat, setCombat] = useState(() => initialCombat(asset));
   const [previewZoom, setPreviewZoom] = useState(1);
+  const [characterScale, setCharacterScale] = useState(() => normalizeStudioAtlasPreviewScale(asset.atlasDisplayScale ?? 1));
   const [animationHistory, setAnimationHistory] = useState({ past: [], future: [] });
   const [previewSettings, setPreviewSettings] = useState(() => ({
     revisionKey: `${asset.id}:${asset.revision || 1}`,
@@ -503,8 +505,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   }), [audioAsset, animationName, audioFiles, animations]);
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, audioCues: selectedAudioCues };
-  }, [animations, animationName, playing, speed, flipX, previewZoom, sequencePosition, seekToken, selectedAudioCues]);
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, characterScale, sequencePosition, seekToken, audioCues: selectedAudioCues };
+  }, [animations, animationName, playing, speed, flipX, previewZoom, characterScale, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
     audioCuePlayerRef.current?.pause({ reset: true });
@@ -560,6 +562,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
 
   function setPreviewScale(scale) {
     setPreviewZoom(normalizeStudioAtlasPreviewScale(scale));
+  }
+
+  function setCharacterDisplayScale(scale) {
+    const next = normalizeStudioAtlasPreviewScale(scale);
+    setCharacterScale(next);
+    onDisplayScaleChange?.(next);
   }
 
   function togglePreviewDirection() {
@@ -689,10 +697,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
       frameIndex: currentSequencePosition ?? 0,
       flipX,
       zoom: previewZoom,
+      characterScale,
       animations,
       seekToken
     });
-  }, [animationName, playing, speed, flipX, previewZoom, animations, seekToken, currentSequencePosition]);
+  }, [animationName, playing, speed, flipX, previewZoom, characterScale, animations, seekToken, currentSequencePosition]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
@@ -1060,6 +1069,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
+        {(asset.type === "monster" || asset.type === "plant") && <label className="fx-atlas-character-size" style={{ display: "grid", gap: "6px", margin: "10px 0 14px" }}>
+          <span>حجم الشخصية داخل المعاينة · {Math.round(characterScale * 100)}%</span>
+          <input type="range" min="50" max="400" step="5" value={Math.round(characterScale * 100)}
+            onChange={(event) => setCharacterDisplayScale(Number(event.target.value) / 100)} />
+        </label>}
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
