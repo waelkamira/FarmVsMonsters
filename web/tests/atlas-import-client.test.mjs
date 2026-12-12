@@ -147,7 +147,7 @@ test("re-import conflict responses retain choices and post the explicit keep or 
     };
   };
   const candidate = {
-    type: "monster", id: "hero", name: "Hero", gameScalePercent: 145,
+    type: "monster", id: "hero", name: "Hero", gameScalePercent: 145, gameScaleEdited: true,
     image: { name: "hero.webp" }, metadata: { name: "hero.json" }, animations: null
   };
 
