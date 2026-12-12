@@ -357,3 +357,10 @@ test("Import Atlas exposes the Arabic reference transport and audio frame bounds
   assert.match(atlasCss, /linear-gradient\(180deg,#299b58 0%,#08713c 100%\)/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-track/);
 });
+
+test("Import Atlas light control surfaces always pair white fields with readable dark text", () => {
+  assert.match(atlasImportCss, /fx-atlas-preview--import \.fx-atlas-controls-column\{[\s\S]*?color:#17233b!important[\s\S]*?background:#f4f7fd!important/);
+  assert.match(atlasImportCss, /fx-atlas-controls-column :is\(input:not\(\[type="checkbox"\]\):not\(\[type="range"\]\),select,textarea\)[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
+  assert.match(atlasImportCss, /fx-atlas-animation-range input\{[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
+  assert.match(atlasImportCss, /fx-atlas-animation-audio-actions input\[type="number"\][\s\S]*?color:#17233b!important/);
+});

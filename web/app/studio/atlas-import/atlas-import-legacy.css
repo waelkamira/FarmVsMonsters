@@ -394,3 +394,55 @@
   flex:0 0 100%;
   white-space:normal;
 }
+
+/* Import Atlas readability: light controls must always use dark, high-contrast text. */
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column{
+  color:#17233b!important;
+  background:#f4f7fd!important;
+  border:1px solid #cbd7e8!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column :is(label,p,small,strong,span,h4,h5){
+  color:#263956!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column :is(input:not([type="checkbox"]):not([type="range"]),select,textarea){
+  color:#17233b!important;
+  background:#fff!important;
+  border:1px solid #aebed4!important;
+  caret-color:#17233b;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column :is(input,select,textarea)::placeholder{
+  color:#64748b!important;opacity:1;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column option{
+  color:#17233b;background:#fff;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column button{
+  color:#fff!important;background:#16834d;border:1px solid #116b40;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-range{
+  color:#17233b!important;background:#f4f7fd!important;border-color:#cbd7e8!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-range :is(strong,label,small){
+  color:#354663!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-range input{
+  color:#17233b!important;background:#fff!important;border:1px solid #aebed4!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-range button{
+  color:#fff!important;background:#16834d!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio-actions{
+  color:#17233b!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio-actions :is(label,small,span){
+  color:#263956!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio-actions input[type="number"]{
+  color:#17233b!important;background:#fff!important;border-color:#aebed4!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-frame-duration{
+  color:#43516c!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-frame-duration input{
+  color:#17233b!important;background:#fff!important;border-color:#aebed4!important;
+}
