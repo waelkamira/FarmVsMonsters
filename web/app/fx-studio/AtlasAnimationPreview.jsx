@@ -1221,7 +1221,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const hitPositionTimeMs = hitPosition == null
     ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
 
-  return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
+  return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} style={previewMode === "import" ? { width: "100%", maxWidth: "680px", minWidth: 0, marginInline: "auto", overflow: "hidden" } : undefined} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
       <div><small>المعاينة بالحجم الكامل</small><h3>محرر حركات Atlas ومعاينتها</h3></div>
       <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>
@@ -1229,7 +1229,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
         <b>معاينة الشخصية</b>
-        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
+        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")} style={previewMode === "import" ? { boxSizing: "border-box", display: "block", width: "100%", maxWidth: "640px", height: "180px", minHeight: "180px", maxHeight: "180px", minWidth: 0, padding: 0, marginInline: "auto", overflow: "hidden", aspectRatio: "auto" } : undefined}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <AtlasPreviewCanvas image={image} frames={frames} animations={animations} animationName={animationName} playing={playing} repeat={repeatPlayback} speed={speed} frameIndex={currentSequencePosition ?? 0} seekToken={seekToken} flipX={flipX} zoom={previewZoom} onFrame={(index) => { if (sequencePositionRef.current !== index) { sequencePositionRef.current = index; setSequencePosition(index); } audioCuePlayerRef.current?.onFrame(animationName, index, selectedAudioCues || [], speed); }} onComplete={() => { playbackCompletedRef.current = true; audioCuePlayerRef.current?.pause({ reset: true }); setPlaying(false); }} onError={(error) => setImageError(displayMessage(error, "تعذر رسم إطار Atlas."))} />}
         </div>
         <AtlasFrameStripEditor
