@@ -35,6 +35,7 @@ export function getAtlasAnimationFrameIndexAtMs(animation, atMs, fallbackFps = 1
 }
 
 export function getAtlasAudioCueAtMs(entry, animations, type = "plant", fallbackFps = 10) {
+  if (type !== "plant" && type !== "monster") return 0;
   const clip = animations?.[entry?.state];
   if (Number.isInteger(Number(entry?.frameIndex)) && clip?.frames?.length) {
     return getAtlasAnimationFrameStartMs(clip, Number(entry.frameIndex), fallbackFps);
