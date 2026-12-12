@@ -440,10 +440,6 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
   const currentEnd = atlasIndices.length ? Math.max(...atlasIndices) : Math.max(0, frames.length - 1);
   const [start, setStart] = useState(String(currentStart + 1));
   const [end, setEnd] = useState(String(currentEnd + 1));
-  useEffect(() => {
-    setStart(String(currentStart + 1));
-    setEnd(String(currentEnd + 1));
-  }, [name, currentStart, currentEnd]);
   const startNumber = Number(start);
   const endNumber = Number(end);
   const valid = frames.length > 0 && start.trim() !== "" && end.trim() !== "" &&
@@ -525,7 +521,7 @@ function AnimationCardsEditor({
         </div>
         <div className="fx-atlas-import-all-ranges-grid">
           {Object.entries(animations).map(([name, clip]) =>
-            <AnimationRangeRow key={name} name={name} clip={clip} frames={frames} onApply={onRange} />
+            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "")} name={name} clip={clip} frames={frames} onApply={onRange} />
           )}
         </div>
       </section>}
