@@ -281,7 +281,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     <p className="fx-help">اختر مجلداً كاملاً أو ZIP. تُطابق ملفات Atlas حسب الاسم والمسار. توضع الأصوات داخل audio/{"{event}"}/ أو مباشرة داخل audio مع لاحقة اسم الحدث؛ أحداث الوحوش تشمل حالات Runtime مثل spawn وprojectile-impact وstatus-burn، أما النباتات فتدعم walk وattack وhurt وdeath.</p>
     <label className="fx-file-drop" htmlFor="fx-atlas-folder">
       <strong>＋ اختر مجلد الشخصيات</strong><span>سيظهر فحص مستقل لكل زوج قبل الاستيراد.</span>
-      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.mp3,.wav,.ogg,.m4a,audio/*" multiple webkitdirectory="" directory="" onChange={scanFolder} />
+      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.ogg,audio/ogg" multiple webkitdirectory="" directory="" onChange={scanFolder} />
     </label>
     <label className="fx-file-drop" htmlFor="fx-atlas-zip">
       <strong>＋ اختر حزمة ZIP</strong><span>حتى 500 ملف، و64 MB إجمالي بعد فك الضغط، و8 MB لكل ملف.</span>

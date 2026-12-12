@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { getAtlasAudioValidationErrors } from "../game/studio/atlasAudioCues.mjs";
 
 function folderFile(relativePath) {
   const filename = relativePath.split("/").pop();
@@ -227,7 +228,7 @@ test("folder pairing attaches audio files by movement state to the matching char
     withAudio("M004/audio/death/fall.m4a", "audio/mp4")
   ]);
   assert.equal(candidates.length, 1);
-  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["walk"]);
   assert.deepEqual(candidates[0].errors, []);
 });
 
@@ -243,7 +244,7 @@ test("folder pairing recognizes monster runtime event folders and filename suffi
     withAudio("M004/audio/M004_hurt-heavy.wav", "audio/wav")
   ])[0];
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), [
-    "hurt-heavy", "projectile-impact", "status-electric-shock"
+    "projectile-impact", "status-electric-shock"
   ]);
   assert.deepEqual(candidate.errors, []);
 });
@@ -269,6 +270,7 @@ test("folder pairing rejects unsupported or misplaced audio and excessive variat
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk", "walk", "walk", "walk", "walk", "walk", "walk"]);
   assert.ok(!candidate.errors.some((message) => message.includes("الحد الأقصى")));
   assert.ok(candidate.errors.some((message) => message.includes("غير مدعوم")));
+  assert.ok(!candidate.errors.some((message) => message.includes("unsupported.flac")));
 });
 
 test("ZIP expansion rejects malformed archives before extracting content", async () => {
@@ -277,6 +279,17 @@ test("ZIP expansion rejects malformed archives before extracting content", async
     size: 22,
     arrayBuffer: async () => new Uint8Array(22).buffer
   }), /ZIP/);
+});
+
+test("Atlas audio validation accepts OGG and rejects MP3, WAV, and M4A", () => {
+  const valid = { state: "walk", file: { name: "walk.ogg", type: "audio/ogg", size: 12 } };
+  assert.deepEqual(getAtlasAudioValidationErrors("monster", [valid]), []);
+  for (const [name, type] of [["walk.mp3", "audio/mpeg"], ["walk.wav", "audio/wav"], ["walk.m4a", "audio/mp4"]]) {
+    const errors = getAtlasAudioValidationErrors("monster", [{
+      state: "walk", file: { name, type, size: 12 }
+    }]);
+    assert.ok(errors.some((error) => error.includes("صيغة ملف الصوت غير مدعومة")));
+  }
 });
 
 test("Atlas upload includes movement audio and its state mapping", async () => {

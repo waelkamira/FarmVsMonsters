@@ -145,12 +145,10 @@ function addGroupFile(groups, key, kind, file) {
   groups.set(key, group);
 }
 
-const AUDIO_MIME_BY_EXTENSION = Object.freeze({
-  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
-});
+const AUDIO_MIME_BY_EXTENSION = Object.freeze({ ogg: "audio/ogg" });
 const AUDIO_STATES = new Set([...getAtlasAudioStates("plant"), ...getAtlasAudioStates("monster")]);
 const AUDIO_STATE_PATTERN = [...AUDIO_STATES].sort((a, b) => b.length - a.length).join("|");
-const AUDIO_MIME_ALIASES = Object.freeze({ "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg", "audio/x-m4a": "audio/mp4" });
+const AUDIO_MIME_ALIASES = Object.freeze({ "application/octet-stream": "audio/ogg" });
 const ZIP_CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let value = 0; value < 256; value += 1) {
@@ -272,7 +270,7 @@ export async function expandAtlasZip(file, {
     if (content.length !== uncompressedSize) throw new TypeError("حجم الملف بعد فك الضغط غير مطابق: " + name);
     if (zipCrc32(content) !== expectedCrc) throw new TypeError("فشل التحقق من سلامة الملف داخل ZIP: " + name);
     const extension = name.split(".").pop().toLowerCase();
-    const mime = ({ png: "image/png", webp: "image/webp", json: "application/json", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" })[extension] || "application/octet-stream";
+    const mime = ({ png: "image/png", webp: "image/webp", json: "application/json", ogg: "audio/ogg" })[extension] || "application/octet-stream";
     const extracted = new File([content], segments[segments.length - 1], { type: mime });
     Object.defineProperty(extracted, "webkitRelativePath", { value: "ZIP/" + normalized });
     output.push(extracted);
@@ -301,7 +299,9 @@ export function groupAtlasFolderFiles(files) {
     if (audioIndex >= 0) {
       const stateFolder = parts[audioIndex + 1]?.toLowerCase();
       const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
-      const supportedAudio = /\.(mp3|wav|ogg|m4a)$/i.test(filename);
+      // Audio imports intentionally accept OGG only; other formats are ignored.
+      if (!/\.ogg$/i.test(filename)) continue;
+      const supportedAudio = true;
       const directAudioFile = audioIndex === parts.length - 1;
       const filenameState = filename.match(new RegExp("(?:^|[._ -])(" + AUDIO_STATE_PATTERN + ")(?=\\.[^.]+$)", "i"))?.[1]?.toLowerCase();
       const state = directAudioFile ? filenameState : stateFolder;

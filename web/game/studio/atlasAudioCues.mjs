@@ -76,10 +76,8 @@ export function getAtlasAudioValidationErrors(type, audioFiles, animations = {})
     const file = entry?.file;
     if (file) {
       const extension = String(file.name || "").split(".").pop().toLowerCase();
-      const mimeByExtension = { mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" };
-      const mimeAliases = { "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg", "audio/x-m4a": "audio/mp4" };
-      const expectedMime = mimeByExtension[extension];
-      const actualMime = mimeAliases[file.type] || file.type;
+      const expectedMime = extension === "ogg" ? "audio/ogg" : null;
+      const actualMime = file.type;
       if (!expectedMime || (actualMime && actualMime !== "application/octet-stream" && actualMime !== expectedMime)) {
         errors.push(file.name + ": صيغة ملف الصوت غير مدعومة أو لا تطابق امتداده.");
       }
