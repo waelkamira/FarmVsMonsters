@@ -467,3 +467,77 @@
 @media(max-width:700px){
   .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 230px auto}
 }
+
+
+/* Final Import Atlas bounds: override every legacy workspace sizing rule. */
+.fx-atlas-preview--import{
+  box-sizing:border-box!important;
+  display:block!important;
+  width:100%!important;
+  max-width:680px!important;
+  min-width:0!important;
+  margin:8px auto!important;
+  overflow:hidden!important;
+}
+.fx-atlas-preview--import .fx-atlas-source{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:8px!important;
+}
+.fx-atlas-preview--import .fx-atlas-preview-column{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto 180px auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  gap:5px!important;
+}
+.fx-atlas-preview--import .fx-atlas-stage--import{
+  box-sizing:border-box!important;
+  display:block!important;
+  width:100%!important;
+  max-width:640px!important;
+  height:180px!important;
+  min-height:180px!important;
+  max-height:180px!important;
+  min-width:0!important;
+  margin-inline:auto!important;
+  padding:0!important;
+  overflow:hidden!important;
+  aspect-ratio:auto!important;
+}
+.fx-atlas-preview--import .fx-atlas-stage--import>.fx-atlas-preview-canvas{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  aspect-ratio:auto!important;
+  object-fit:fill!important;
+}
+.fx-atlas-preview--import .fx-atlas-controls-column{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+}
+@media(max-width:700px){
+  .fx-atlas-preview--import{padding:7px!important}
+  .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto 160px auto!important}
+  .fx-atlas-preview--import .fx-atlas-stage--import{
+    width:100%!important;
+    max-width:100%!important;
+    height:160px!important;
+    min-height:160px!important;
+    max-height:160px!important;
+  }
+}
