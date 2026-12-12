@@ -565,7 +565,7 @@ function AnimationCardsEditor({
           const originalIndex = frames.indexOf(frame);
           const key = String(frame.name ?? frame.index ?? originalIndex);
           const usedBy = frameUsage[key] || [];
-          return <div className="fx-atlas-library-item" key={key} draggable
+          return <div className="fx-atlas-library-item" key={key} style={{ "--atlas-library-zoom": libraryZoom }} draggable
             onDragStart={(event) => {
               event.dataTransfer.effectAllowed = "copy";
               event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-library-frame", frameName: key }));
