@@ -177,7 +177,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
         });
         this.sprite.on("animationcomplete", () => onComplete?.(this.animationName));
         this.events.emit("atlas-preview-ready");
-        onReady?.();
+        onReady?.(this);
       } catch (error) {
         onError?.(error);
         this.events.emit("atlas-preview-error", error);
