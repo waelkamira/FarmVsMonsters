@@ -21,7 +21,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -145,6 +145,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         candidate.audioErrors = candidate.validation.valid
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
+        const savedScale = Number(existingAsset?.combat?.sizePercent);
+        candidate.gameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100;
         if (existingAsset) candidate.existing = true;
         inspected.push(candidate);
       }
@@ -337,6 +339,15 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       editedAnimations: animations,
       reviewed: false,
       audioErrors: getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, animations)
+    } : candidate));
+  }
+
+  function changeGameScale(key, value) {
+    const gameScalePercent = Math.max(25, Math.min(200, Math.round(Number(value) || 100)));
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      gameScalePercent,
+      reviewed: false
     } : candidate));
   }
 
