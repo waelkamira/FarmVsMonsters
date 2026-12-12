@@ -473,3 +473,24 @@
 .fx-atlas-audio-cue-repeat>span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(110,155,101,.24);font-size:17px;font-weight:700}
 
 .fx-atlas-audio-repeat-indicator{position:absolute;inset-inline-end:5px;top:3px;z-index:2;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(22,76,48,.9);color:#e6f4d8;font-size:16px;line-height:1}
+
+
+/* Import Atlas: each animation owns its sound lane immediately beneath its frame strip. */
+.fx-atlas-animation-audio-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;padding:8px;border:1px solid #45664e;border-radius:9px;background:#102019;color:#edf7ed}
+.fx-atlas-animation-audio-label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.fx-atlas-animation-audio-label strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem}
+.fx-atlas-animation-audio-label small{flex:0 0 auto;color:#b9d1bd;font-size:.72rem}
+.fx-atlas-animation-audio-track-viewport{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+.fx-atlas-animation-audio-track{position:relative;display:flex;align-items:center;min-width:240px;height:44px;overflow:hidden;border:1px solid #456b50;border-radius:6px;background:repeating-linear-gradient(90deg,rgba(139,190,126,.2) 0,rgba(139,190,126,.2) 1px,transparent 1px,transparent calc(100% / var(--atlas-audio-frame-count, 12))),linear-gradient(90deg,#183d2a,#1b4930);cursor:ew-resize;touch-action:pan-y;outline-offset:2px}
+.fx-atlas-animation-audio-waveform{position:absolute;inset:5px 7px;display:flex;align-items:center;justify-content:space-between;gap:2px;pointer-events:none;opacity:.95}
+.fx-atlas-animation-audio-waveform i{display:block;flex:1;min-width:1px;border-radius:2px;background:#91d58b;box-shadow:0 0 4px rgba(145,213,139,.25)}
+.fx-atlas-animation-audio-track>small{position:relative;z-index:1;margin-inline:auto;padding:2px 6px;border-radius:4px;background:rgba(7,22,13,.68);color:#eaf6e8;font-size:.68rem;pointer-events:none}
+.fx-atlas-animation-audio-playhead{position:absolute;top:0;bottom:0;z-index:2;width:3px;transform:translateX(-50%);background:#ffd46e;box-shadow:0 0 0 2px rgba(255,212,110,.2);pointer-events:none}
+.fx-atlas-animation-audio-actions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.76rem}
+.fx-atlas-animation-audio-actions audio{width:min(280px,100%);height:30px}
+.fx-atlas-animation-audio-actions label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.fx-atlas-animation-audio-actions input[type=range]{width:100px;accent-color:#91d58b}
+.fx-atlas-animation-audio-actions button{margin-inline-start:auto}
+.fx-atlas-animation-audio-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border:1px dashed #4a7055;border-radius:8px;color:#c5dbc7;font-size:.78rem}
+.fx-atlas-animation-audio-empty small{opacity:.8}
+@media(max-width:620px){.fx-atlas-animation-audio-actions{grid-column:1}.fx-atlas-animation-audio-actions button{margin-inline-start:0}}

@@ -317,3 +317,14 @@ test("Import Atlas frame library is a single horizontally scrollable row", () =>
   assert.match(atlasImportCss, /\.fx-atlas-library-item\{[\s\S]*?flex:0 0 auto/);
   assert.match(atlasImportCss, /\.fx-atlas-library-item \.fx-atlas-frame\{[\s\S]*?width:calc\(112px \* var\(--atlas-frame-zoom,1\)\)/);
 });
+
+test("Import Atlas renders draggable audio tracks directly beneath each animation frame strip", () => {
+  const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  assert.match(preview, /fx-atlas-animation-audio-row/);
+  assert.match(preview, /fx-atlas-animation-audio-track/);
+  assert.match(preview, /onPointerDown/);
+  assert.match(preview, /onPointerMove/);
+  assert.match(preview, /onAudioCueChange/);
+  assert.match(preview, /onAudioFilesChange/);
+  assert.match(preview, /تكرار حتى نهاية الحركة/);
+});
