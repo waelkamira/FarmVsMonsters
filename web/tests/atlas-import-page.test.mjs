@@ -22,7 +22,8 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
 
 test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {
   assert.match(preview, /حجم الشخصية داخل اللعبة/);
-  assert.match(preview, /gameScalePercent=\{gameScalePercent\}/);
+  assert.match(preview, /gameScalePercent = 100/);
+  assert.match(preview, /type="range" min="25" max="200"/);
   assert.match(importer, /gameScalePercent, onGameScaleChange=\{setGameScalePercent\}/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
