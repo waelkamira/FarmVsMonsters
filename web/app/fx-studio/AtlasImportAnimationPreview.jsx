@@ -1286,6 +1286,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <span><strong>تكرار الصوت</strong><small>تكرار طوال الحركة</small></span>
           </label>
         </div>}
+        {previewMode === "import" && <details className="fx-atlas-import-game-size">
+          <summary>حجم الشخصية داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%</summary>
+          <input type="range" min="25" max="200" step="1" value={Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}
+            onChange={(event) => onGameScaleChange?.(Number(event.target.value))}/>
+          <small>هذا الإعداد يغيّر حجم الشخصية في ساحة اللعب فقط، ولا يتأثر بزووم المعاينة.</small>
+        </details>}
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
@@ -1432,8 +1438,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
     <div className="fx-atlas-save-row">
       <span>سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير.</span>
-      {previewMode === "import" && <>
-        <button type="button" onClick={() => {
+      {previewMode === "import" ? <>
+        <button type="button" className="fx-atlas-import-save" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>✓ حفظ التغييرات</button>
+        <button type="button" className="fx-atlas-import-reset" onClick={() => {
           stopPlayback(true);
           commitAnimations(JSON.parse(JSON.stringify(initialAnimations)));
           setAnimationName(initialAnimationName);
@@ -1441,10 +1448,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           sequencePositionRef.current = 0;
           setSeekToken((value) => value + 1);
           setMessage("تمت إعادة الحركات إلى بيانات Atlas الأصلية؛ لم تُحذف ملفات الصوت.");
-        }}>إعادة تعيين</button>
+        }}>↻ إعادة تعيين</button>
         <button type="button" className="fx-atlas-add-audio-button" onClick={() => document.getElementById("fx-atlas-audio")?.click()}>♫ إضافة صوت جديد</button>
-      </>}
-      <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>
+      </> : <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
     {message && <p className="fx-help" role={revisionConflict ? "alert" : "status"}>{displayMessage(message, "حدث خطأ أثناء معاينة Atlas أو حفظها.")}</p>}
