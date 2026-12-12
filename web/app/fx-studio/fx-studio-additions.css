@@ -557,10 +557,31 @@
 }
 .fx-atlas-preview--import .fx-atlas-animation-card-header,
 .fx-atlas-preview--import .fx-atlas-animation-card-settings,
-.fx-atlas-preview--import .fx-atlas-animation-range,
 .fx-atlas-preview--import .fx-atlas-animation-card-footer,
 .fx-atlas-preview--import .fx-atlas-animation-card-frame-actions,
 .fx-atlas-preview--import .fx-atlas-drop-hint{display:none!important}
+.fx-atlas-preview--import .fx-atlas-animation-range{
+  display:flex!important;align-items:end;gap:12px;flex-wrap:wrap;
+  margin:12px 0 0;padding:12px 14px;border:1px solid #cbd8ec;
+  border-bottom:0;border-radius:10px 10px 0 0;background:#f4f7fd;color:#17223c;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>strong{
+  flex:1 0 100%;font-size:14px;color:#1c3155;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>label{
+  display:grid;gap:5px;min-width:120px;color:#354663;font-size:13px;font-weight:700;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range input{
+  width:120px;max-width:100%;padding:8px 10px;border:1px solid #bdcbe0;
+  border-radius:7px;background:#fff;color:#17223c;font:inherit;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range button{
+  min-height:36px;padding:7px 12px;border:0;border-radius:7px;
+  background:#168d58;color:#fff;font-weight:700;cursor:pointer;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range small{
+  flex:1 0 100%;color:#52627c;font-size:12px;line-height:1.5;
+}
 .fx-atlas-preview--import .fx-atlas-animation-card-frames{
   display:grid;grid-template-columns:repeat(var(--atlas-frame-count),92px);
   grid-auto-rows:auto;align-items:start;gap:5px;width:100%;min-width:0;
