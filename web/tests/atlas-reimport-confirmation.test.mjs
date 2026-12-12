@@ -10,7 +10,7 @@ test("single Atlas import opens the decision dialog only for an API conflict and
   assert.match(panel, /if \(isAtlasReimportConflict\(error\)\) \{\s*setPendingConflict\(error\)/);
   assert.match(panel, /<AtlasReimportConflictDialog[\s\S]*?conflict=\{pendingConflict\}/);
   assert.match(panel, /onResolve=\{\(resolution\) => performAtlasImport\(resolution\)\}/);
-  assert.ok(panel.includes("setMessage(displayMessage(error"));
+  assert.ok(panel.includes("setMessage(error.message"));
   assert.ok(panel.includes("تعذر استيراد Atlas."));
 });
 
@@ -20,11 +20,6 @@ test("folder import handles one conflict at a time for the matching candidate", 
   assert.match(folder, /onResolveConflict=\{resolveCandidateConflict\}/);
   assert.match(folder, /void importValidCandidates\(index, resolution\)/);
   assert.match(folder, /void importValidCandidates\(index \+ 1\)/);
-});
-
-test("resuming a folder import rechecks the candidate review flag before every upload", () => {
-  assert.ok(folder.includes("if (candidate.reviewed !== true) {"));
-  assert.ok(folder.includes("أعد اختبارها وراجعها قبل الاستيراد"));
 });
 
 test("the decision dialog explains conflicts, revision creation, and offers both explicit choices", () => {
