@@ -29,6 +29,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [validation, setValidation] = useState({ valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." });
   const [editedAnimations, setEditedAnimations] = useState(null);
   const [atlasDisplayScale, setAtlasDisplayScale] = useState(1);
+  useEffect(() => {
+    const existingAsset = (assets || []).find((asset) => asset.id === id.trim());
+    setAtlasDisplayScale(Number(existingAsset?.atlasDisplayScale) || 1);
+  }, [assets, id]);
   const effectiveAnimations = editedAnimations ?? validation.parsed?.animations ?? {};
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
