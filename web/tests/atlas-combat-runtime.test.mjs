@@ -108,7 +108,7 @@ test("keeps an attack and its original target instead of restarting or retargeti
   assert.equal(result.events.filter((event) => event.type === "attack-start").length, 0);
 });
 
-test("immediately selects the next living target when the locked target dies", () => {
+test("releases a defeated Atlas target immediately and preserves the zombie attack interval", () => {
   const state = createAtlasCombatState();
   const locked = beginAttack(state);
   const other = { alive: true };
@@ -118,22 +118,33 @@ test("immediately selects the next living target when the locked target dies", (
   });
   assert.equal(result.events.filter((event) => event.type === "hit").length, 0);
   assert.equal(result.events.filter((event) => event.type === "target-defeated").length, 1);
-  assert.equal(result.events.filter((event) => event.type === "attack-start").length, 1);
-  assert.equal(state.lockedTarget, other);
-  assert.equal(state.state, "ATTACK");
-  const hit = advanceAtlasCombat(state, {
-    config, deltaMs: 167, target: other, distance: 20, attackFrameCount: frameCount
+  assert.equal(result.events.filter((event) => event.type === "attack-start").length, 0);
+  assert.equal(state.lockedTarget, null);
+  assert.equal(state.state, "RECOVER");
+  assert.equal(state.cooldownRemainingMs, config.cooldownMs - 200);
+  advanceAtlasCombat(state, {
+    config, deltaMs: config.cooldownMs - 201, target: other, distance: 20, attackFrameCount: frameCount
   });
-  assert.equal(hit.events.filter((event) => event.type === "hit").length, 1);
+  assert.equal(state.state, "RECOVER");
+  advanceAtlasCombat(state, {
+    config, deltaMs: 1, target: other, distance: 20, attackFrameCount: frameCount
+  });
+  assert.equal(state.state, "WALK");
+  const restarted = advanceAtlasCombat(state, {
+    config, deltaMs: 0, target: other, distance: 20, attackFrameCount: frameCount
+  });
+  assert.equal(restarted.state, "ATTACK");
+  assert.equal(state.lockedTarget, other);
 });
 
-test("starts its cooldown only after the attack animation finishes", () => {
+test("attack cooldown starts with the attack and overlaps its animation", () => {
   const state = createAtlasCombatState();
   const target = beginAttack(state);
+  assert.equal(state.cooldownRemainingMs, config.cooldownMs);
   advanceAtlasCombat(state, { config, deltaMs: 334, target, distance: 100, attackFrameCount: frameCount });
   assert.equal(state.state, "RECOVER");
-  assert.equal(state.cooldownRemainingMs, config.cooldownMs);
-  advanceAtlasCombat(state, { config, deltaMs: config.cooldownMs - 1, target, distance: 100, attackFrameCount: frameCount });
+  assert.equal(state.cooldownRemainingMs, config.cooldownMs - 334);
+  advanceAtlasCombat(state, { config, deltaMs: config.cooldownMs - 335, target, distance: 100, attackFrameCount: frameCount });
   assert.equal(state.state, "RECOVER");
   advanceAtlasCombat(state, { config, deltaMs: 1, target, distance: 100, attackFrameCount: frameCount });
   assert.equal(state.state, "WALK");
