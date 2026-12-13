@@ -8,6 +8,8 @@ import {
   resolvePlantUproot,
   resolveEnergyPickup,
   applyHitPointsDamage,
+  calculateLaneCombatReach,
+  calculateLaneCombatDistance,
   resolveMonsterLaneStep,
   resolveMonsterFreezeStep,
   resolveProjectileLaneStep,
@@ -24,6 +26,23 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
 const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
+
+test("shared combat geometry measures the gap between rendered body edges", () => {
+  assert.equal(calculateLaneCombatReach({
+    attackerHalfWidthPx: 20, targetHalfWidthPx: 30, lanePixelStep: 2, clearancePx: 10
+  }), 30);
+  assert.equal(calculateLaneCombatDistance({
+    attackerLocalX: 100, targetLocalX: 50, direction: -1,
+    attackerHalfWidthPx: 20, targetHalfWidthPx: 30, lanePixelStep: 2
+  }), 25);
+  assert.equal(calculateLaneCombatDistance({
+    attackerLocalX: 100, targetLocalX: 50, direction: -1,
+    attackerHalfWidthPx: 40, targetHalfWidthPx: 40, lanePixelStep: 2
+  }), 0);
+  assert.throws(() => calculateLaneCombatReach({
+    attackerHalfWidthPx: -1, targetHalfWidthPx: 10, lanePixelStep: 1
+  }), /INVALID_LANE_COMBAT_REACH/);
+});
 
 test("Studio plant placement creates an authoritative record using only its supplied combat profile", () => {
   const result = resolvePlantPlacement({
