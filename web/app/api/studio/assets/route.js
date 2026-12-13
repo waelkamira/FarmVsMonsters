@@ -1623,6 +1623,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
    const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
    const linked=registry.assets.find(item=>item.id===requestedCombat.projectile?.id&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));
    if(!linked)return NextResponse.json({error:"القذيفة المختارة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
+   if(requested.projectileAttachment?.assetId!==linked.id)return NextResponse.json({error:"يجب أن يشير ربط FX وإعدادات القتال إلى القذيفة نفسها."},{status:400});
    linkedProjectileForProfile=linked;
    try{
     const normalized=createStudioPlantCombatProfile({...requestedCombat,behavior:"projectile",projectile:{...requestedCombat.projectile,id:linked.id,path:linked.path,filename:linked.name||linked.id,managed:true,frameCount:linked.frameCount||1,rows:linked.rows||1,columns:linked.columns||1}});
@@ -1656,6 +1657,16 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
     const projectileAsset=registry.assets[projectileIndex],projectileNow=new Date().toISOString();
     updatedProjectile=createStudioAssetRevision(projectileAsset,{...projectileAsset,projectileProfile:requestedProjectileProfile,effects:requestedProjectileProfile.effects,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:projectileNow});
     registry.assets[projectileIndex]=updatedProjectile;
+    for(let dependentIndex=0;dependentIndex<registry.assets.length;dependentIndex++){
+     const dependent=registry.assets[dependentIndex];
+     if(dependent.id===id||dependent.id===linkedProjectileForProfile.id||!["plant","monster"].includes(dependent.type))continue;
+     const usesSharedProjectile=dependent.combat?.projectile?.id===linkedProjectileForProfile.id||dependent.fxProfile?.profile?.projectileAttachment?.assetId===linkedProjectileForProfile.id;
+     if(!usesSharedProjectile)continue;
+     const dependentNow=new Date().toISOString();
+     let dependentDraft=createStudioAssetRevision(dependent,{...dependent,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:dependentNow});
+     dependentDraft=invalidateMonsterLifecycleAfterFxChange(dependent,dependentDraft);
+     registry.assets[dependentIndex]=dependentDraft;
+    }
    }else if(projectileIndex>=0)updatedProjectile=registry.assets[projectileIndex];
   }
   await saveLocalRegistry(registry,registrySha);
