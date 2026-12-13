@@ -108,7 +108,7 @@ test("keeps an attack and its original target instead of restarting or retargeti
   assert.equal(result.events.filter((event) => event.type === "attack-start").length, 0);
 });
 
-test("does not redirect a hit when the locked target dies before the hit position", () => {
+test("releases a defeated Atlas target immediately and preserves the zombie attack interval", () => {
   const state = createAtlasCombatState();
   const locked = beginAttack(state);
   const other = { alive: true };
@@ -117,22 +117,34 @@ test("does not redirect a hit when the locked target dies before the hit positio
     config, deltaMs: 200, target: other, distance: 20, attackFrameCount: frameCount
   });
   assert.equal(result.events.filter((event) => event.type === "hit").length, 0);
-  assert.equal(state.lockedTarget, locked);
-  assert.equal(state.state, "ATTACK");
-  const finished = advanceAtlasCombat(state, {
-    config, deltaMs: 200, target: other, distance: 20, attackFrameCount: frameCount
+  assert.equal(result.events.filter((event) => event.type === "target-defeated").length, 1);
+  assert.equal(result.events.filter((event) => event.type === "attack-start").length, 0);
+  assert.equal(state.lockedTarget, null);
+  assert.equal(state.state, "RECOVER");
+  assert.equal(state.cooldownRemainingMs, config.cooldownMs - 200);
+  advanceAtlasCombat(state, {
+    config, deltaMs: config.cooldownMs - 201, target: other, distance: 20, attackFrameCount: frameCount
   });
-  assert.equal(finished.state, "RECOVER");
-  assert.equal(finished.events.some((event) => event.type === "hit"), false);
+  assert.equal(state.state, "RECOVER");
+  advanceAtlasCombat(state, {
+    config, deltaMs: 1, target: other, distance: 20, attackFrameCount: frameCount
+  });
+  assert.equal(state.state, "WALK");
+  const restarted = advanceAtlasCombat(state, {
+    config, deltaMs: 0, target: other, distance: 20, attackFrameCount: frameCount
+  });
+  assert.equal(restarted.state, "ATTACK");
+  assert.equal(state.lockedTarget, other);
 });
 
-test("starts its cooldown only after the attack animation finishes", () => {
+test("attack cooldown starts with the attack and overlaps its animation", () => {
   const state = createAtlasCombatState();
   const target = beginAttack(state);
+  assert.equal(state.cooldownRemainingMs, config.cooldownMs);
   advanceAtlasCombat(state, { config, deltaMs: 334, target, distance: 100, attackFrameCount: frameCount });
   assert.equal(state.state, "RECOVER");
-  assert.equal(state.cooldownRemainingMs, config.cooldownMs);
-  advanceAtlasCombat(state, { config, deltaMs: config.cooldownMs - 1, target, distance: 100, attackFrameCount: frameCount });
+  assert.equal(state.cooldownRemainingMs, config.cooldownMs - 334);
+  advanceAtlasCombat(state, { config, deltaMs: config.cooldownMs - 335, target, distance: 100, attackFrameCount: frameCount });
   assert.equal(state.state, "RECOVER");
   advanceAtlasCombat(state, { config, deltaMs: 1, target, distance: 100, attackFrameCount: frameCount });
   assert.equal(state.state, "WALK");
@@ -188,6 +200,21 @@ test("selects the nearest living plant ahead in the configured lane and facing",
   assert.equal(selectAtlasCombatTarget({
     plants: [{ plant: near, localX: 80 }], row: 2, monsterLocalX: 100, facing: "right"
   }), null);
+});
+
+test("Atlas target selection prefers the nearest rendered body edge over the nearest center", () => {
+  const centerNear = { id: "center-near", row: 2, alive: true };
+  const edgeNear = { id: "edge-near", row: 2, alive: true };
+  const selected = selectAtlasCombatTarget({
+    plants: [
+      { plant: centerNear, localX: 80, combatDistance: 24 },
+      { plant: edgeNear, localX: 20, combatDistance: 8 }
+    ],
+    row: 2,
+    monsterLocalX: 100,
+    facing: "left"
+  });
+  assert.equal(selected, edgeNear);
 });
 
 test("projectile-style and melee-style atlases use the same validated combat and hit path", () => {
