@@ -1210,3 +1210,56 @@
 .fx-atlas-preview--import .fx-atlas-library-item .fx-atlas-frame canvas{
   max-height:calc(132px * var(--atlas-library-zoom,1))!important;
 }
+
+/* Keep the gameplay scale control visible below the Atlas preview, including when the preview is collapsed. */
+.fx-atlas-import-page .fx-atlas-game-size-control--panel{
+  display:grid!important;
+  gap:10px;
+  width:100%;
+  margin:14px 0 0;
+  padding:16px;
+  border:1px solid #b9c9dc;
+  border-radius:12px;
+  background:linear-gradient(180deg,#f5f9ff,#fff);
+  color:#1b304c;
+  box-sizing:border-box;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-heading{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 14px;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-heading output{
+  font-size:1.35rem;
+  font-weight:800;
+  color:#147a49;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel input[type="range"]{
+  width:100%;
+  min-height:30px;
+  accent-color:#168d58;
+  cursor:pointer;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-ruler{
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:3px;
+  color:#53657c;
+  font-size:11px;
+  text-align:center;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-ruler>span{
+  display:grid;
+  justify-items:center;
+  gap:4px;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-ruler i{
+  width:1px;
+  height:8px;
+  background:#8194aa;
+}
+.fx-atlas-import-page .fx-atlas-game-size-control--panel>small{
+  color:#52657c;
+  line-height:1.5;
+}
