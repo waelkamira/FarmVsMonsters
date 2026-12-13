@@ -82,6 +82,23 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
         }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
+      {candidate.imagePreviewUrl && <label className="fx-atlas-game-size-control fx-atlas-game-size-control--panel" aria-label={"حجم " + (candidate.type === "monster" ? "الوحش" : "النبتة") + " داخل اللعبة"}>
+        <span className="fx-atlas-game-size-heading">
+          <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
+          <output>{(Math.max(100, Math.min(1000, Number(candidate.gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
+          <small>{Math.round(Math.max(100, Math.min(1000, Number(candidate.gameScalePercent) || 100)))}%</small>
+        </span>
+        <input type="range" min="100" max="1000" step="1"
+          value={Math.round(Math.max(100, Math.min(1000, Number(candidate.gameScalePercent) || 100)))}
+          aria-label="مضاعف حجم النبات أو الوحش في اللعبة"
+          aria-valuetext={(Math.max(100, Math.min(1000, Number(candidate.gameScalePercent) || 100)) / 100).toFixed(2) + "×"}
+          disabled={disabled}
+          onChange={(event) => onGameScaleChange(candidate.key, Number(event.target.value))} />
+        <span className="fx-atlas-game-size-ruler" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <span key={value}><i />{value}×</span>)}
+        </span>
+        <small>من 1× إلى 10×. يغيّر الحجم الفعلي لهذه الشخصية في ساحة اللعب عند استيرادها.</small>
+      </label>}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
