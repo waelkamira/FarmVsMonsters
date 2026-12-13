@@ -407,30 +407,6 @@ test("Atlas-linked monster projectile stays shared while character audio remains
   assert.ok(plan.sharedFilesToKeep.some((item) => item.path === projectile.path));
 });
 
-test("Atlas-linked monster projectile stays shared while character audio remains owned", () => {
-  const monster = {
-    id: "atlas-monster", type: "monster", name: "Atlas Monster", path: "/assets/monsters/atlas-monster.png",
-    atlasMetadataPath: "/assets/monsters/atlas-monster.json",
-    atlasAudioAssets: { attack: ["atlas-monster-attack"] },
-    fxProfile: { profile: { projectileAttachment: { assetId: "shared-monster-shot", anchor: { x: .7, y: .4 }, effects: ["explosion"] } } },
-    combat: { mode: "projectile", projectile: { id: "shared-monster-shot", path: "/assets/projectiles/shared-monster-shot.png", managed: true, ownership: "shared" } }
-  };
-  const audio = { id: "atlas-monster-attack", type: "audio", ownerAssetId: monster.id, path: "/assets/audio/atlas-monster-attack.ogg" };
-  const projectile = { id: "shared-monster-shot", type: "monsterProjectile", path: "/assets/projectiles/shared-monster-shot.png" };
-  const assets = [monster, audio, projectile];
-  const report = buildAssetDependencyReport(assets, monster.id);
-  assert.ok(report.dependencies.some((item) => item.targetId === projectile.id && item.ownership === "shared"));
-  assert.ok(report.dependencies.some((item) => item.targetId === audio.id && item.ownership === "owned"));
-  const plan = planDeletion(monster.id, { assets, stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] });
-  assert.ok(plan.entityIdsInDeletionClosure.includes(audio.id));
-  assert.ok(!plan.entityIdsInDeletionClosure.includes(projectile.id));
-  assert.ok(plan.filesToDelete.includes(monster.path));
-  assert.ok(plan.filesToDelete.includes(monster.atlasMetadataPath));
-  assert.ok(plan.filesToDelete.includes(audio.path));
-  assert.ok(!plan.filesToDelete.includes(projectile.path));
-  assert.ok(plan.sharedFilesToKeep.some((item) => item.path === projectile.path));
-});
-
 test("published monster catalog retains its complete combat profile for release review", () => {
   const record = createStudioCatalogRecord({
     id: "cave-scout", type: "monster", name: "Cave Scout", path: "/assets/monsters/cave-scout.png",
