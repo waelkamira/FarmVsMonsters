@@ -866,6 +866,8 @@
 
 
 /* Import Atlas: precise 1×–10× gameplay character-size ruler, independent of preview zoom. */
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column>.fx-atlas-game-size-control{grid-column:1/-1;align-self:stretch;min-width:0;}
+
 .fx-atlas-import-page .fx-atlas-game-size-control{
   display:grid;grid-template-columns:minmax(0,1fr);gap:9px;width:100%;margin:10px 0 12px;
   padding:13px 16px;border:1px solid #b9cde0;border-radius:12px;
