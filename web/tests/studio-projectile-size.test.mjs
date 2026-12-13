@@ -16,7 +16,7 @@ test("projectile display size is a bounded percentage with a backward-compatible
 test("Studio saves, reloads, previews, and preserves projectile size", async () => {
   const [page, editor, api, workbench, combatForm] = await Promise.all([
     read("../app/studio/page.js"),
-    read("../app/studio/ProjectileTrajectoryEditor.jsx"),
+    read("../app/fx-studio/ProjectileTrajectoryEditor.jsx"),
     read("../app/api/studio/assets/route.js"),
     read("../app/studio/CharacterStateWorkbench.jsx"),
     read("../app/fx-studio/assetFormData.js")
