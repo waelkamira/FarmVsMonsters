@@ -106,7 +106,7 @@ test("player selection reads Studio-published and testing catalogs without built
 
 test("Studio detail and stage roster continue to preview uploaded images and sprite sheets", () => {
   assert.match(detail, /<SpriteThumbnail src=\{mediaUrl\}/);
-  assert.match(detail, /asset\.type !== "audio" && asset\.spriteSheet === true && mediaFrameCount > 1/);
+  assert.match(detail, /asset\.type !== "audio" && asset\.spriteSheet !== false && mediaFrameCount > 1/);
   assert.match(studio, /studio-live-preview-sprite/);
   assert.match(studio, /setAnimationPlaying/);
   assert.match(roster, /stage-roster-first-frame/);
