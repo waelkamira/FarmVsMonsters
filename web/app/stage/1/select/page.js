@@ -145,7 +145,7 @@ export default function StageOneSeedSelectionPage() {
       return;
     }
     if (selected.length >= MAX_SEEDS) {
-      setNotice(ar ? "يمكنك تجهيز ٧ نباتات فقط في هذه المعركة." : "You can bring only 7 plants into this battle.");
+      setNotice(ar ? "يمكنك تجهيز ٦ نباتات فقط في هذه المعركة." : "You can bring only 6 plants into this battle.");
       return;
     }
     setSelected([...selected, plant.id]);
