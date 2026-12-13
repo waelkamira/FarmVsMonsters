@@ -6261,8 +6261,9 @@ export default class BattleScene extends Scene {
     const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
     const sprite = this.add.sprite(launchPoint.x, launchPoint.y, textureKey, hasFrames ? 0 : undefined)
       .setDisplaySize(width, height)
-      .setDepth(16 + launchPoint.y / 1000);
-    if (hasFrames) sprite.play(animationKey);
+      .setDepth(16 + launchPoint.y / 1000)
+      .setVisible(!projectileConfig.projectileBaked);
+    if (hasFrames && !projectileConfig.projectileBaked) sprite.play(animationKey);
     const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects.slice(0, 4) : Array.isArray(projectileConfig?.effects) ? projectileConfig.effects.slice(0, 4) : [];
     this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
     const combat = asset?.combat || {};
