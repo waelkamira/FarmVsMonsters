@@ -85,6 +85,7 @@ export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing, mo
     attackerLocalX: monsterLocalX,
     attackerHalfWidth: monsterHalfWidth,
     targetLocalX: (candidate) => candidate.localX,
+    targetRow: (candidate) => candidate.plant?.row,
     targetHalfWidth: (candidate) => Math.max(0, Number(candidate.halfWidth) || 0),
     direction: facing === "right" ? 1 : -1,
     isValid: (candidate) => Boolean(candidate.plant?.alive)
