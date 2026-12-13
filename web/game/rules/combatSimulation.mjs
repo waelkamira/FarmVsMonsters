@@ -149,6 +149,7 @@ export function resolveCombatRange({
 export function selectNearestLaneTarget({
   targets, row, attackerLocalX, attackerHalfWidth = 0,
   targetLocalX = (target) => target?.localX,
+  targetRow = (target) => target?.row,
   targetHalfWidth = () => 0,
   maxRange = Infinity,
   direction = 0,
@@ -158,13 +159,13 @@ export function selectNearestLaneTarget({
       !Number.isFinite(attackerHalfWidth) || attackerHalfWidth < 0 ||
       !(maxRange === Infinity || (Number.isFinite(maxRange) && maxRange >= 0)) ||
       ![-1, 0, 1].includes(direction) || typeof targetLocalX !== "function" ||
-      typeof targetHalfWidth !== "function" || typeof isValid !== "function") {
+      typeof targetRow !== "function" || typeof targetHalfWidth !== "function" || typeof isValid !== "function") {
     throw new RangeError("INVALID_LANE_TARGET_QUERY");
   }
   let nearest = null;
   let nearestDistance = Infinity;
   for (const target of targets) {
-    if (!target || target.row !== row || !isValid(target)) continue;
+    if (!target || targetRow(target) !== row || !isValid(target)) continue;
     const localX = targetLocalX(target);
     const halfWidth = targetHalfWidth(target);
     if (!Number.isFinite(localX) || !Number.isFinite(halfWidth) || halfWidth < 0) continue;
