@@ -26,9 +26,10 @@ test("stores all projectile tuning values on projectile plant profiles", () => {
 });
 
 test("persists the explicit baked-projectile flag in combat profiles", () => {
-  const profile = createStudioPlantCombatProfile({ behavior: "projectile", projectileBaked: true });
+  const projectile = { id: "baked-shot", path: "/assets/projectiles/shared/baked-shot.png", managed: true };
+  const profile = createStudioPlantCombatProfile({ behavior: "projectile", projectile, projectileBaked: true });
   assert.equal(profile.projectileBaked, true);
-  assert.equal(createStudioPlantCombatProfile({ behavior: "projectile" }).projectileBaked, false);
+  assert.equal(createStudioPlantCombatProfile({ behavior: "projectile", projectile }).projectileBaked, false);
 });
 
 test("retains projectile tuning values without attaching a projectile to other behaviors", () => {
