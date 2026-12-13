@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 
 export default function CutoutPackageImportPage() {
   const [file, setFile] = useState(null);
@@ -63,7 +64,7 @@ export default function CutoutPackageImportPage() {
         <button type="submit" disabled={busy || !file}>{busy ? "جارٍ الاستيراد…" : "فحص الحزمة واستيراد الوحش"}</button>
       </form>
       {message && <p className="cutout-import-message" role="status">{message}</p>}
-      {asset && <div className="cutout-import-result"><img src={asset.previewUrl || asset.path} alt={asset.name || asset.id}/><div><b>{asset.externalId || asset.id}</b><span>{asset.revision > 1 ? "تم تحديث الحزمة مع حفظ الإصدار السابق" : "أضيف إلى مكتبة الوحوش كمسودة"}</span><span>الحركات المتاحة: {(asset.cutoutRigProfile?.reviewedAnimations || ["walk"]).join("، ")}</span><span>حالات تحتاج للمراجعة: {(asset.cutoutRigProfile?.needsReview || []).join("، ") || "لا توجد"}</span>{asset.status === "draft" && <button type="button" onClick={prepareTest} disabled={busy}>تجهيز للاختبار المحلي</button>}</div></div>}
+      {asset && <div className="cutout-import-result"><StudioAssetThumbnail asset={asset} src={asset.previewUrl || asset.path} alt={asset.name || asset.id} className="cutout-import-result-thumb"/><div><b>{asset.externalId || asset.id}</b><span>{asset.revision > 1 ? "تم تحديث الحزمة مع حفظ الإصدار السابق" : "أضيف إلى مكتبة الوحوش كمسودة"}</span><span>الحركات المتاحة: {(asset.cutoutRigProfile?.reviewedAnimations || ["walk"]).join("، ")}</span><span>حالات تحتاج للمراجعة: {(asset.cutoutRigProfile?.needsReview || []).join("، ") || "لا توجد"}</span>{asset.status === "draft" && <button type="button" onClick={prepareTest} disabled={busy}>تجهيز للاختبار المحلي</button>}</div></div>}
       <p className="cutout-import-note">لا يتم استبدال أصل موجود عند تكرار المعرّف. لا ينفذ المستورد أي JavaScript من ملفات الحزمة، ولا يفعّل حركات غير مراجعة.</p>
     </section>
     <style jsx>{`
