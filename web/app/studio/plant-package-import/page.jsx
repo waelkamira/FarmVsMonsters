@@ -43,7 +43,7 @@ export default function PlantPackageImportPage() {
         <button type="submit" disabled={busy || !file}>{busy ? "جارٍ الاستيراد…" : "فحص الحزمة واستيراد النبات"}</button>
       </form>
       {message && <p className="plant-import-message" role="status">{message}</p>}
-      {asset && <div className="plant-import-result"><StudioAssetThumbnail asset={asset} src={asset.previewUrl || asset.path} alt={asset.name || asset.id} className="plant-import-result-thumb"/><div><b>{asset.name || asset.id}</b><span>المعرّف: {asset.id}</span><span>الإطارات: {asset.frameCount} · الشبكة: {asset.rows} × {asset.columns}</span><span>سلوك القتال: {asset.combat?.mode || "—"}</span><span>الحالة: مسودة — لم يتم النشر</span></div></div>}
+      {asset && <div className="plant-import-result"><StudioAssetThumbnail asset={asset} src={asset.previewUrl || asset.path} alt={asset.name || asset.id} className="plant-import-result-thumb" thumbnailFit="contain"/><div><b>{asset.name || asset.id}</b><span>المعرّف: {asset.id}</span><span>الإطارات: {asset.frameCount} · الشبكة: {asset.rows} × {asset.columns}</span><span>سلوك القتال: {asset.combat?.mode || "—"}</span><span>الحالة: مسودة — لم يتم النشر</span></div></div>}
       <p className="plant-import-note">الحزمة لا تنفّذ أي JavaScript. تُحفظ الصورة في مسار immutable، وتُسجل نسخة سابقة عند الاستبدال. يمكن تضمين صورة القذيفة داخل الحزمة، أو ربط قذيفة موجودة في مكتبة Studio. تُحفظ صورة القذيفة كملف مرفق بسجل النبات وتُستخدم تلقائياً معه؛ ولا تظهر كأصل مستقل قابل للاختيار في المكتبة. لا تُشغّل ملفات JavaScript المرفقة.</p>
     </section>
     <style jsx>{`
