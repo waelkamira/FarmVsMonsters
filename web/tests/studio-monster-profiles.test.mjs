@@ -93,7 +93,6 @@ test("normalizes monster projectile settings into a single runtime contract", ()
   assert.equal(runtime.attackRange, 260);
   assert.equal(runtime.projectileSpeed, 720);
   assert.equal(runtime.projectileCollisionRadius, 18);
-  assert.equal(runtime.projectileBaked, true);
   assert.equal(runtime.projectileTrajectoryType, "bezier");
   const projectile = normalizeStudioMonsterProjectile({ combat, fxProfile: { profile: { projectileAttachment: { assetId: "legacy-shot", path: "/assets/projectiles/legacy.png" } } } });
   assert.equal(projectile.assetId, "monster-shot");
@@ -103,6 +102,7 @@ test("normalizes monster projectile settings into a single runtime contract", ()
   assert.equal(projectile.targetOffsetX, 12);
   assert.equal(projectile.targetOffsetY, -8);
   assert.equal(projectile.collisionRadius, 18);
+  assert.equal(projectile.projectileBaked, true);
 });
 
 test("supports a managed single-image monster projectile without an FX attachment", () => {
