@@ -206,8 +206,8 @@ export default function StageOneSeedSelectionPage() {
                           ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative />
                           : <img src={plant.image} alt="" />}
                       </span>
-                      <span className="seed-select-tray-name">{ar ? plant.ar : plant.name}</span>
-                      <button type="button" className="seed-select-tray-remove" onClick={() => togglePlant(plant)} aria-label={ar ? "إزالة " + plant.ar : "Remove " + plant.name}>×</button>
+                      <span className="seed-select-tray-cost">🍄 {plant.cost}</span>
+                      <button type="button" className="seed-select-tray-remove" onClick={() => togglePlant(plant)} aria-label={ar ? "إزالة النبتة" : "Remove plant"}>×</button>
                     </>
                   ) : <span className="seed-select-tray-empty">＋</span>}
                 </div>
@@ -244,11 +244,7 @@ export default function StageOneSeedSelectionPage() {
                 >
                   {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0 ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-select-atlas-first-frame" decorative /> : (plant.spriteSheet && Number(plant.frameCount)>1) ? <span aria-hidden="true" className="seed-select-first-frame" style={{backgroundImage:"url("+JSON.stringify(plant.image)+")",backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%",backgroundPosition:"left top"}}/> : <img src={plant.image} alt="" />}
                 </span>
-                <strong>{ar ? plant.ar : plant.name}</strong>
-                <small>{ar ? plant.roleAr : plant.role}</small>
                 <span className="seed-select-cost">🍄 {plant.cost}</span>
-                {plant.required && !studioPlaytest && !stagePlantsConfigured && <em>{ar ? "أساسي" : "REQUIRED"}</em>}{plant.testing && <em className="seed-select-testing">{ar ? "اختبار محلي" : "LOCAL TEST"}</em>}
-                {!unlocked && <em className="seed-select-locked-label">{ar ? "مقفلة" : "LOCKED"}</em>}
               </button>
             );
           })}
