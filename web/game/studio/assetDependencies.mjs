@@ -169,7 +169,7 @@ function collectFileUses(assets) {
       }
       const projectile = snapshot.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
-      const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile"));
+      const managed = projectile?.managed === true || (projectile?.managed !== false && (managedTarget?.type === "projectile" || managedTarget?.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile")));
       if (!managed) add(asset, "projectile", projectile?.path);
     }
   }
