@@ -35,6 +35,7 @@ export function normalizeStudioMonsterProjectile(asset) {
     managed:Boolean(managed?.managed),
     speed:Math.max(0,Math.min(1200,Number.isFinite(Number(combat?.projectileSpeed))?Number(combat.projectileSpeed):Number.isFinite(Number(unified?.speed))?Number(unified.speed):460)),
     sizePercent:Math.max(25,Math.min(200,Number(combat?.projectileSizePercent)||Number(unified?.sizePercent)||100)),
+    projectileBaked:Boolean(combat?.projectileBaked),
     trajectoryType:String(combat?.projectileTrajectoryType||unified?.trajectoryType||"straight"),
     curveX:Number(combat?.projectileCurveX)||0,
     curveY:Number(combat?.projectileCurveY)||0,
