@@ -404,7 +404,6 @@ export default function GamePage() {
       }
       @media(max-width:360px){.seed-selected-slot{min-height:62px}.seed-selected-slot-art{width:34px;height:34px}.seed-packet-grid-reference{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(prefers-reduced-motion:reduce){.seed-choice-card-reference,.seed-back-button,.seed-selection-footer-reference .seed-start-button-clay{transition:none}}
-    `}
       .seed-choice-card-reference{min-height:0!important;padding:8px 6px!important;gap:5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
       .seed-choice-card-reference .seed-choice-art{width:100%;height:62px!important;min-height:62px!important;display:grid;place-items:center;overflow:hidden}
       .seed-choice-card-reference .seed-choice-art-media{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
@@ -413,6 +412,6 @@ export default function GamePage() {
       .seed-selected-slot-art{width:42px!important;height:42px!important}
       .seed-selected-slot-art img,.seed-selected-slot-art .seed-choice-art-media{width:100%;height:100%;object-fit:contain}
       @media(max-width:600px){.seed-choice-card-reference .seed-choice-art{height:54px!important;min-height:54px!important}.seed-choice-card-reference{padding:6px 4px!important}.seed-selected-slot-art{width:34px!important;height:34px!important}}
-</style>
+    `}</style>
   </main>;
 }
