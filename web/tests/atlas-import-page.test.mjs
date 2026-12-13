@@ -124,6 +124,7 @@ test("Import Atlas resolves frame usage against the same frame resolver used by 
   assert.match(preview, /const key = String\(resolved\.name \?\? resolved\.index \?\? index\)/);
   assert.match(preview, /frames\.length - unassignedCount/);
   assert.match(preview, /frameNumber=\{originalIndex \+ 1\}/);
+  assert.match(preview, /type="range" min="50" max="200" step="10"/);
 });
 
 test("Import Atlas preview and frame library use balanced responsive columns and a fixed horizontal thumbnail viewport", () => {
