@@ -52,7 +52,6 @@ test("Import Atlas provides one clear range editor for every animation, not only
 
 
 test("Import Atlas applies a page-wide readable palette to every section and control", () => {
-  const pageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
   assert.match(importPageCss, /\.fx-atlas-import-page\.fx-standalone/);
   assert.match(importPageCss, /\.fx-atlas-import-page input:not\(\[type="checkbox"\]\)/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-file-drop/);
