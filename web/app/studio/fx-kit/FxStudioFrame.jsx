@@ -231,7 +231,10 @@ export default function FxStudioFrame({ assetId = "" }) {
         };
         const profile = asset.fxProfile?.profile ? structuredClone(asset.fxProfile.profile) : null;
         if (profile && projectileFrame) {
-          profile.projectile = { ...(profile.projectile || {}), source: "sheet", frame: projectileFrame };
+          profile.projectile = { ...(projectileAsset?.projectileProfile?.projectile || profile.projectile || {}), source: "sheet", frame: projectileFrame };
+          if (Array.isArray(projectileAsset?.projectileProfile?.effects)) {
+            profile.projectileAttachment = { ...(profile.projectileAttachment || {}), effects: projectileAsset.projectileProfile.effects };
+          }
           profile.muzzle = { x: Math.round(width * anchor.x), y: Math.round(height * anchor.y) };
         }
         frameRef.current?.contentWindow?.postMessage({
