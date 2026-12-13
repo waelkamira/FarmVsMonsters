@@ -1,3 +1,5 @@
+import { resolveCombatRange } from "../rules/combatSimulation.mjs";
+
 export const ATLAS_COMBAT_STATES = Object.freeze(["WALK", "ATTACK", "RECOVER", "HURT", "DEATH"]);
 
 const COMBAT_FIELDS = new Set(["facing", "walkSpeed", "range", "damage", "hitFrame", "cooldownMs", "hurtImmunityMs"]);
@@ -74,7 +76,7 @@ export function createAtlasCombatState() {
   };
 }
 
-export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing } = {}) {
+export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing, monsterHalfWidth = 0 } = {}) {
   if (!Array.isArray(plants) || !Number.isInteger(row) || !Number.isFinite(monsterLocalX) ||
       (facing !== "left" && facing !== "right")) return null;
   const direction = facing === "right" ? 1 : -1;
@@ -82,10 +84,17 @@ export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing } =
   let nearestDistance = Infinity;
   for (const candidate of plants) {
     if (!candidate?.plant?.alive || candidate.plant.row !== row || !Number.isFinite(candidate.localX)) continue;
-    const distance = (candidate.localX - monsterLocalX) * direction;
-    if (distance < 0 || distance >= nearestDistance) continue;
+    const centerDistance = (candidate.localX - monsterLocalX) * direction;
+    if (centerDistance < 0) continue;
+    const range = resolveCombatRange({
+      attackerLocalX: monsterLocalX,
+      targetLocalX: candidate.localX,
+      attackerHalfWidth: monsterHalfWidth,
+      targetHalfWidth: Math.max(0, Number(candidate.halfWidth) || 0)
+    });
+    if (range.edgeDistance >= nearestDistance) continue;
     nearest = candidate.plant;
-    nearestDistance = distance;
+    nearestDistance = range.edgeDistance;
   }
   return nearest;
 }
@@ -167,6 +176,19 @@ export function advanceAtlasCombat(state, {
   const attackDurations = validFrameDurations(sequenceLength, attackFrameDurationsMs);
   const validHurtDurations = validFrameDurations(hurtFrameCount, hurtFrameDurationsMs);
   if (state.state === "DEATH") return { state: state.state, events, movement };
+
+  // A locked target is valid only for the lifetime of that target. If it dies
+  // or leaves the lane during an attack, cancel the pending hit immediately;
+  // the next update can acquire the next nearest valid target.
+  if (state.state === "ATTACK" && !targetIsAlive(state.lockedTarget)) {
+    const attackId = state.attackId;
+    state.state = "WALK";
+    state.stateElapsedMs = 0;
+    state.lockedTarget = null;
+    state.hitFired = false;
+    events.push({ type: "target-lost", attackId });
+    return { state: state.state, events, movement };
+  }
 
   if (state.state === "WALK") {
     state.cooldownRemainingMs = Math.max(0, state.cooldownRemainingMs - deltaMs);

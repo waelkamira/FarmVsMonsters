@@ -108,7 +108,7 @@ test("keeps an attack and its original target instead of restarting or retargeti
   assert.equal(result.events.filter((event) => event.type === "attack-start").length, 0);
 });
 
-test("does not redirect a hit when the locked target dies before the hit position", () => {
+test("cancels the attack immediately when its locked target dies so the next target can be acquired", () => {
   const state = createAtlasCombatState();
   const locked = beginAttack(state);
   const other = { alive: true };
@@ -116,14 +116,15 @@ test("does not redirect a hit when the locked target dies before the hit positio
   const result = advanceAtlasCombat(state, {
     config, deltaMs: 200, target: other, distance: 20, attackFrameCount: frameCount
   });
-  assert.equal(result.events.filter((event) => event.type === "hit").length, 0);
-  assert.equal(state.lockedTarget, locked);
-  assert.equal(state.state, "ATTACK");
-  const finished = advanceAtlasCombat(state, {
-    config, deltaMs: 200, target: other, distance: 20, attackFrameCount: frameCount
+  assert.equal(result.events.some((event) => event.type === "hit"), false);
+  assert.deepEqual(result.events.map((event) => event.type), ["target-lost"]);
+  assert.equal(state.lockedTarget, null);
+  assert.equal(state.state, "WALK");
+  const reacquired = advanceAtlasCombat(state, {
+    config, deltaMs: 0, target: other, distance: 20, attackFrameCount: frameCount
   });
-  assert.equal(finished.state, "RECOVER");
-  assert.equal(finished.events.some((event) => event.type === "hit"), false);
+  assert.equal(reacquired.state, "ATTACK");
+  assert.equal(reacquired.events.some((event) => event.type === "attack-start"), true);
 });
 
 test("starts its cooldown only after the attack animation finishes", () => {
@@ -174,6 +175,19 @@ test("death makes the state machine inert", () => {
   assert.equal(result.state, "DEATH");
   assert.deepEqual(result.events, []);
   assert.equal(result.movement, 0);
+});
+
+test("Atlas target selection chooses the nearest visible body edge for different-sized actors", () => {
+  const nearCenter = { id: "near-center", row: 2, alive: true };
+  const nearEdge = { id: "near-edge", row: 2, alive: true };
+  const selected = selectAtlasCombatTarget({
+    plants: [
+      { plant: nearCenter, localX: 70, halfWidth: 4 },
+      { plant: nearEdge, localX: 78, halfWidth: 24 }
+    ],
+    row: 2, monsterLocalX: 100, monsterHalfWidth: 8, facing: "left"
+  });
+  assert.equal(selected, nearEdge);
 });
 
 test("selects the nearest living plant ahead in the configured lane and facing", () => {

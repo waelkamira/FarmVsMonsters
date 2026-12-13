@@ -73,6 +73,7 @@ import {
   calculateStatusEffectDamage,
   selectLaneBlocker,
   selectFarmerMeleeTarget,
+  resolveCombatRange,
   advanceCooldown,
   resolveBiteAttack,
   resolveMonsterMovementEffectsStep,
@@ -3784,14 +3785,23 @@ export default class BattleScene extends Scene {
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
+      const plantLanePixelStep = Math.max(0.01, Math.abs(
+        this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
+      ));
+      const plantHalfWidth = (plant.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep;
+      const targetEdgeDistance = (monster) => resolveCombatRange({
+        attackerLocalX: plantLaneX,
+        targetLocalX: monster.localX,
+        attackerHalfWidth: plantHalfWidth,
+        targetHalfWidth: (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep
+      }).edgeDistance;
       const target = this.monsters
         .filter((monster) => monster.alive && !monster.charmed && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
-          monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
-          // Start firing the instant the monster crosses the lawn's far/right edge.
-          // Keep targeting only monsters ahead of this plant in the same lane.
+          targetEdgeDistance(monster) <= (studioProfile?.range ?? GRID_WIDTH) &&
+          // Target only living enemies ahead of this plant in the same lane.
           monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
-        .sort((a, b) => a.localX - b.localX)[0];
+        .sort((a, b) => targetEdgeDistance(a) - targetEdgeDistance(b))[0];
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
@@ -5455,12 +5465,18 @@ export default class BattleScene extends Scene {
     const hurtAnimation = monster.studioMonster.atlasAnimations?.hurt || monster.studioMonster.atlasAnimations?.hit;
     const hurtFrameCount = hurtAnimation?.frames?.length || 1;
     const hurtFrameDurationsMs = getAtlasFrameDurationsMs(hurtAnimation, config.fps);
-    const direction = config.facing === "right" ? 1 : -1;
+    const monsterLanePixelStep = Math.max(0.01, Math.abs(
+      this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
+    ));
+    const monsterHalfWidth = (monster.view?.getBounds?.().width || 0) * 0.5 / monsterLanePixelStep;
     const livingPlants = this.plants.map((plant) => ({
       plant,
       localX: plant.alive && plant.row === monster.row && plant.view?.active
         ? this.worldToLane(plant).localX
-        : null
+        : null,
+      halfWidth: plant.alive && plant.row === monster.row && plant.view?.active
+        ? plant.view.getBounds().width * 0.5 / monsterLanePixelStep
+        : 0
     }));
     const target = state.state === "ATTACK"
       ? state.lockedTarget
@@ -5468,10 +5484,16 @@ export default class BattleScene extends Scene {
         plants: livingPlants,
         row: monster.row,
         monsterLocalX: monster.localX,
-        facing: config.facing
+        facing: config.facing,
+        monsterHalfWidth
       });
     const targetPoint = target?.view?.active ? this.worldToLane(target) : null;
-    const distance = targetPoint ? (targetPoint.localX - monster.localX) * direction : Infinity;
+    const distance = targetPoint ? resolveCombatRange({
+      attackerLocalX: monster.localX,
+      targetLocalX: targetPoint.localX,
+      attackerHalfWidth: monsterHalfWidth,
+      targetHalfWidth: target.view.getBounds().width * 0.5 / monsterLanePixelStep
+    }).edgeDistance : Infinity;
     const previousState = state.state;
     const result = advanceAtlasCombat(state, {
       config,
@@ -5713,12 +5735,23 @@ export default class BattleScene extends Scene {
           monster.jumpElapsed = 0;
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
+        const charmedRange = Math.max(28, Number(monster.combatProfile?.attackRange) || 75);
+        const charmedLanePixelStep = Math.max(0.01, Math.abs(
+          this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
+        ));
+        const charmedHalfWidth = (monster.view?.getBounds?.().width || 0) * 0.5 / charmedLanePixelStep;
+        const charmedTargetHalfWidth = (other) => (other.view?.getBounds?.().width || 0) * 0.5 / charmedLanePixelStep;
+        const charmedTargetDistance = (other) => resolveCombatRange({
+          attackerLocalX: monster.localX,
+          targetLocalX: other.localX,
+          attackerHalfWidth: charmedHalfWidth,
+          targetHalfWidth: charmedTargetHalfWidth(other)
+        }).edgeDistance;
         const charmedTarget = this.monsters
           .filter((other) => other.alive && !other.charmed && other !== monster &&
             other.row === monster.row && other.localX > monster.localX)
-          .sort((a, b) => a.localX - b.localX)[0];
-        const charmedRange = Math.max(28, Number(monster.combatProfile?.attackRange) || 75);
-        const distanceToTarget = charmedTarget ? charmedTarget.localX - monster.localX : Infinity;
+          .sort((a, b) => charmedTargetDistance(a) - charmedTargetDistance(b))[0];
+        const distanceToTarget = charmedTarget ? charmedTargetDistance(charmedTarget) : Infinity;
         if (charmedTarget && distanceToTarget <= charmedRange) {
           if (monster.attackCooldown <= 0 && statusModifiers.attackMultiplier > 0) {
             const baseDamage = Math.max(1, Number(monster.plantDamage) || Number(monster.combatProfile?.damage) || 10);
@@ -5736,7 +5769,10 @@ export default class BattleScene extends Scene {
             if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-idle");
           }
         } else if (charmedTarget && statusModifiers.speedMultiplier > 0) {
-          const desiredLocalX = Math.max(monster.localX, charmedTarget.localX - charmedRange);
+          const desiredLocalX = Math.max(
+            monster.localX,
+            charmedTarget.localX - charmedRange - charmedHalfWidth - charmedTargetHalfWidth(charmedTarget)
+          );
           const step = Math.min(Math.max(0, desiredLocalX - monster.localX), monster.speed * statusModifiers.speedMultiplier * dt);
           this.updateAtlasMonsterMovementEvent(monster, step > 0);
           monster.localX = Math.min(desiredLocalX, monster.localX + step);
@@ -5760,39 +5796,48 @@ export default class BattleScene extends Scene {
       const monsterHalfWidth = monster.monster01Sprite
         ? monster.monster01Sprite.width * monster.monster01Sprite.scaleX * monster.view.scaleX * 0.5
         : monster.view.getBounds().width * 0.5;
-      const widestBlockingPlantHalfWidth = this.plants.reduce((widest, plant) => {
-        if (!plant.alive || plant.row !== monster.row || !plant.view?.active) return widest;
-        return Math.max(widest, plant.view.getBounds().width * 0.5);
-      }, 0);
-      // Include a plant that the monster has just crossed by a few pixels.
-      // Without this overlap allowance, the strict "plant ahead" query drops
-      // the blocker and the monster walks straight through it.
+      // Convert rendered body widths into lane-local units before target
+      // selection, so the nearest blocker is chosen by visible edge distance.
+      const lanePixelStep = Math.max(0.01, Math.abs(
+        this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
+      ));
+      const monsterHalfWidthLane = monsterHalfWidth / lanePixelStep;
+      const lanePlants = this.plants.map((plant) => ({
+        plant,
+        localX: plant.alive && plant.row === monster.row && plant.view?.active
+          ? this.worldToLane(plant).localX
+          : null,
+        halfWidth: plant.alive && plant.row === monster.row && plant.view?.active
+          ? plant.view.getBounds().width * 0.5 / lanePixelStep
+          : 0
+      }));
+      const widestBlockingPlantHalfWidth = lanePlants.reduce((widest, candidate) =>
+        candidate.plant.alive && candidate.plant.row === monster.row &&
+        (candidate.plant.studioPlant?.combat?.mode === "blocker" || candidate.plant.studioPlant?.combat?.blocksMonsters === true)
+          ? Math.max(widest, candidate.halfWidth)
+          : widest, 0);
+      // Keep recently overlapped blockers eligible while rejecting plants well behind the monster.
       const blocker = monster.testArenaSuppressAttacks ? null : selectLaneBlocker({
-        plants: this.plants.map((plant) => ({
-          plant,
-          localX: plant.alive && plant.row === monster.row
-            ? this.worldToLane(plant).localX
-            : null
-        })),
+        plants: lanePlants,
         row: monster.row,
         monsterLocalX: monster.localX,
-        maxOvershoot: monsterHalfWidth + widestBlockingPlantHalfWidth + 10
+        monsterHalfWidth: monsterHalfWidthLane,
+        maxOvershoot: monsterHalfWidthLane + widestBlockingPlantHalfWidth + 10 / lanePixelStep
       });
       const blockerLocalX = blocker ? this.worldToLane(blocker).localX : -Infinity;
-      // Calculate a real visual clearance from both rendered bounds, then
-      // convert screen pixels back into this lane's local movement units.
-      const lanePixelStep = blocker
-        ? Math.abs(this.monsterLanePoint(blockerLocalX + 1, monster.row).x -
-          this.monsterLanePoint(blockerLocalX, monster.row).x)
-        : 1;
       const plantHalfWidth = blocker ? blocker.view.getBounds().width * 0.5 : 0;
-      const biteReach = blocker
-        ? (monsterHalfWidth + plantHalfWidth + 10) / Math.max(0.01, lanePixelStep)
-        : 0;
+      const biteRange = blocker ? resolveCombatRange({
+        attackerLocalX: monster.localX,
+        targetLocalX: blockerLocalX,
+        attackerHalfWidth: monsterHalfWidth / Math.max(0.01, lanePixelStep),
+        targetHalfWidth: plantHalfWidth / Math.max(0.01, lanePixelStep),
+        range: 10 / Math.max(0.01, lanePixelStep)
+      }) : null;
+      const biteReach = biteRange?.centerReach ?? 0;
       const configuredAttacks = monster.studioMonster?.monsterBehavior?.attacks || [];
       const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false) ||
         (configuredAttacks.length ? null : { damageMultiplier: 1, cooldownMs: monster.attackInterval });
-      const withinBiteRange = Boolean(blocker && activeMeleeAttack && monster.localX - blockerLocalX <= biteReach);
+      const withinBiteRange = Boolean(blocker && activeMeleeAttack && biteRange?.withinRange);
       const monsterAttachment = monster.studioMonster?.fxProfile?.profile?.projectileAttachment;
       const monsterProjectileKey = monster.studioMonster?.fxLoadoutProjectileTextureKey;
       const managedMonsterProjectileKey = monster.studioMonster?.projectileTextureKey;
@@ -5807,18 +5852,24 @@ export default class BattleScene extends Scene {
         (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
         hasManagedMonsterProjectile || hasAttackProjectile
       );
-      const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
       const projectileAttacks = configuredAttacks.filter((item) => item.kind === "projectile" && item.enabled !== false);
       const primaryProjectileAttack = projectileAttacks[0] || null;
       const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
+      const rangedRange = blocker ? resolveCombatRange({
+        attackerLocalX: monster.localX,
+        targetLocalX: blockerLocalX,
+        attackerHalfWidth: monsterHalfWidth / Math.max(0.01, lanePixelStep),
+        targetHalfWidth: plantHalfWidth / Math.max(0.01, lanePixelStep),
+        range: attackRange
+      }) : null;
       const projectileEventInterval = projectileAttacks.length
         ? Math.min(...projectileAttacks.map((attack) => Math.max(250, Number(attack.cooldownMs) || 1800)))
         : monster.attackInterval;
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
-      if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
+      if (hasMonsterRangedLoadout && blocker && !biteRange?.withinRange && rangedRange?.withinRange) {
         // Stop at the ranged firing line instead of walking through the blocker.
-        const firingDistance = attackRange;
+        const firingDistance = rangedRange.centerReach;
         monster.localX = blockerLocalX + firingDistance;
         const firingPoint = this.monsterLanePoint(monster.localX, monster.row);
         monster.view.setPosition(firingPoint.x, firingPoint.y + (statusModifiers.verticalOffset || 0));
@@ -6961,7 +7012,9 @@ export default class BattleScene extends Scene {
       monsters: this.monsters,
       row: this.nearestLane(this.caveman.y),
       farmerX: this.caveman.x,
-      reach: PHASE_ONE_FARMER.clubReachPx
+      reach: PHASE_ONE_FARMER.clubReachPx,
+      attackerHalfWidth: this.caveman.getBounds().width * 0.5,
+      targetHalfWidth: (monster) => (monster.view?.getBounds?.().width || 0) * 0.5
     });
     this.playFarmerAction("farmer-attack");
     this.tweens.add({ targets: this.caveman, angle: this.facing * 22, duration: 100, yoyo: true });

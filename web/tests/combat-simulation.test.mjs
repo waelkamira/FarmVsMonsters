@@ -9,6 +9,7 @@ import {
   resolveEnergyPickup,
   applyHitPointsDamage,
   resolveMonsterLaneStep,
+  resolveCombatRange,
   resolveMonsterFreezeStep,
   resolveProjectileLaneStep,
   selectLaneBlocker,
@@ -130,6 +131,26 @@ test("Phaser delegates player plant actions and HP changes to the pure simulatio
   assert.doesNotMatch(scene, /this\.energy -= config\.cost/);
 });
 
+test("shared combat range measures visible body edges for differently sized combatants", () => {
+  assert.deepEqual(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 180,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 10
+  }), { centerDistance: 80, centerReach: 60, edgeDistance: 30, withinRange: false });
+  assert.equal(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 180,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 30
+  }).withinRange, true);
+  assert.equal(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 120,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 0
+  }).edgeDistance, 0);
+  assert.equal(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 180,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 10
+  }).centerReach, 60);
+  assert.throws(() => resolveCombatRange({ attackerLocalX: 0, targetLocalX: 10, attackerHalfWidth: -1 }), /INVALID_COMBAT_RANGE/);
+});
+
 test("monster lane stepping clamps movement at plant bite reach without tunneling", () => {
   assert.deepEqual(resolveMonsterLaneStep({
     localX: 120, speed: 80, deltaSeconds: 0.5,
@@ -161,6 +182,11 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
   assert.match(scene, /resolveProjectileLaneStep\(/);
   assert.match(scene, /selectLaneBlocker\(/);
   assert.match(scene, /selectFarmerMeleeTarget\(/);
+  assert.match(scene, /const targetEdgeDistance = \(monster\) => resolveCombatRange\(/);
+  assert.match(scene, /const distance = targetPoint \? resolveCombatRange\(/);
+  assert.match(scene, /const biteRange = blocker \? resolveCombatRange\(/);
+  assert.match(scene, /const charmedTargetDistance = \(other\) => resolveCombatRange\(/);
+  assert.match(scene, /charmedTarget\.localX - charmedRange - charmedHalfWidth - charmedTargetHalfWidth\(charmedTarget\)/);
   assert.match(scene, /applyHitPointsDamage\(/);
   assert.match(scene, /monster\.attackCooldown = bite\.cooldownMs/);
   assert.match(scene, /plant\.cooldown = advanceCooldown\(/);
@@ -187,6 +213,15 @@ test("lane blocker selection uses only Studio-authored defensive capability and 
     monsterLocalX: 0
   });
   assert.equal(result, guard);
+  const compactBlocker = { ...guard, id: "compact" };
+  const wideBlocker = { ...guard, id: "wide" };
+  assert.equal(selectLaneBlocker({
+    plants: [
+      { plant: compactBlocker, localX: -0.3, halfWidth: 0.01 },
+      { plant: wideBlocker, localX: -0.5, halfWidth: 0.3 }
+    ],
+    row: 2, monsterLocalX: 0, monsterHalfWidth: 0.1, maxOvershoot: 1
+  }), wideBlocker);
   assert.equal(selectLaneBlocker({
     plants: [{ plant: otherGuard, localX: -0.25 }],
     row: 2, monsterLocalX: 0
@@ -238,6 +273,15 @@ test("farmer melee selects the nearest monster in the active lane and preserves 
   });
   assert.equal(result, first);
   assert.equal(selectFarmerMeleeTarget({ monsters: [], row: 2, farmerX: 100, reach: 10 }), null);
+});
+
+test("farmer melee uses the same visible-edge range for differently sized targets", () => {
+  const compact = { row: 2, x: 112, alive: true, halfWidth: 2 };
+  const wide = { row: 2, x: 125, alive: true, halfWidth: 20 };
+  assert.equal(selectFarmerMeleeTarget({
+    monsters: [compact, wide], row: 2, farmerX: 100, reach: 8,
+    attackerHalfWidth: 5
+  }), wide);
 });
 
 test("cooldown advances by elapsed milliseconds and bite attacks reset to the configured interval", () => {

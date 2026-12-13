@@ -76,7 +76,7 @@ test("plant combat uses the saved projectile image, normalized launch anchor, sc
 test("monster saved projectile loadouts opt into ranged combat without changing default bite behavior", () => {
   const battle = read("../game/scenes/BattleScene.js");
   assert.match(battle, /monsterAttachment\?\.assetId/);
-  assert.match(battle, /rangedDistance <= attackRange/);
+  assert.match(battle, /rangedRange\?\.withinRange/);
   assert.match(battle, /fireMonsterLoadoutProjectile\(monster,\s*blocker(?:,\s*[^)]*)?\)/);
   assert.match(battle, /updateMonsterProjectiles\(dt\)/);
   assert.match(battle, /monster_projectile_fired/);

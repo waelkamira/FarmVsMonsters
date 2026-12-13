@@ -124,6 +124,26 @@ export function calculateStatusEffectDamage(damage, armorMultiplier, incomingMul
   return damage * armor * incoming;
 }
 
+// Shared collision geometry for every combatant. All positions, half-widths and
+// ranges use the same lane-local unit, so large sprites and mounted actors do
+// not inherit a one-cell or center-to-center combat rule.
+export function resolveCombatRange({
+  attackerLocalX,
+  targetLocalX,
+  attackerHalfWidth = 0,
+  targetHalfWidth = 0,
+  range = 0
+} = {}) {
+  if (![attackerLocalX, targetLocalX, attackerHalfWidth, targetHalfWidth, range].every(Number.isFinite) ||
+      attackerHalfWidth < 0 || targetHalfWidth < 0 || range < 0) {
+    throw new RangeError("INVALID_COMBAT_RANGE");
+  }
+  const centerDistance = Math.abs(targetLocalX - attackerLocalX);
+  const centerReach = attackerHalfWidth + targetHalfWidth + range;
+  const edgeDistance = Math.max(0, centerDistance - attackerHalfWidth - targetHalfWidth);
+  return Object.freeze({ centerDistance, centerReach, edgeDistance, withinRange: edgeDistance <= range });
+}
+
 export function resolveMonsterLaneStep({
   localX,
   speed,
@@ -177,11 +197,14 @@ export function resolveProjectileLaneStep({ localX, speed, deltaSeconds } = {}) 
   return localX + speed * deltaSeconds;
 }
 
-export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0 } = {}) {
-  if (!Array.isArray(plants) || !Number.isInteger(row) || !Number.isFinite(monsterLocalX) || !Number.isFinite(maxOvershoot) || maxOvershoot < 0) {
+export function selectLaneBlocker({ plants, row, monsterLocalX, monsterHalfWidth = 0, maxOvershoot = 0 } = {}) {
+  if (!Array.isArray(plants) || !Number.isInteger(row) || !Number.isFinite(monsterLocalX) ||
+      !Number.isFinite(monsterHalfWidth) || monsterHalfWidth < 0 ||
+      !Number.isFinite(maxOvershoot) || maxOvershoot < 0) {
     throw new RangeError("INVALID_LANE_BLOCKER_QUERY");
   }
   let nearest = null;
+  let nearestEdgeDistance = Infinity;
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
@@ -190,7 +213,18 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
     ) continue;
-    if (!nearest || candidate.localX > nearest.localX) nearest = candidate;
+    const targetHalfWidth = Number.isFinite(candidate.halfWidth) && candidate.halfWidth >= 0
+      ? candidate.halfWidth
+      : 0;
+    const range = resolveCombatRange({
+      attackerLocalX: monsterLocalX,
+      targetLocalX: candidate.localX,
+      attackerHalfWidth: monsterHalfWidth,
+      targetHalfWidth
+    });
+    if (range.edgeDistance >= nearestEdgeDistance) continue;
+    nearest = candidate;
+    nearestEdgeDistance = range.edgeDistance;
   }
   return nearest?.plant ?? null;
 }
@@ -210,20 +244,33 @@ export function selectProjectileTarget({ monsters, row, localX, collisionRadius 
   ) ?? null;
 }
 
-export function selectFarmerMeleeTarget({ monsters, row, farmerX, reach } = {}) {
+export function selectFarmerMeleeTarget({
+  monsters, row, farmerX, reach, attackerHalfWidth = 0,
+  targetHalfWidth = (monster) => Math.max(0, Number(monster?.halfWidth) || 0)
+} = {}) {
   if (
     !Array.isArray(monsters) || !Number.isInteger(row) ||
-    !Number.isFinite(farmerX) || !Number.isFinite(reach) || reach < 0
+    !Number.isFinite(farmerX) || !Number.isFinite(reach) || reach < 0 ||
+    !Number.isFinite(attackerHalfWidth) || attackerHalfWidth < 0 ||
+    typeof targetHalfWidth !== "function"
   ) throw new RangeError("INVALID_MELEE_TARGET_QUERY");
 
   let target = null;
   let nearestDistance = Infinity;
   for (const monster of monsters) {
     if (!monster?.alive || monster.row !== row || !Number.isFinite(monster.x)) continue;
-    const distance = Math.abs(monster.x - farmerX);
-    if (distance > reach || distance >= nearestDistance) continue;
+    const halfWidth = targetHalfWidth(monster);
+    if (!Number.isFinite(halfWidth) || halfWidth < 0) continue;
+    const range = resolveCombatRange({
+      attackerLocalX: farmerX,
+      targetLocalX: monster.x,
+      attackerHalfWidth,
+      targetHalfWidth: halfWidth,
+      range: reach
+    });
+    if (!range.withinRange || range.edgeDistance >= nearestDistance) continue;
     target = monster;
-    nearestDistance = distance;
+    nearestDistance = range.edgeDistance;
   }
   return target;
 }
