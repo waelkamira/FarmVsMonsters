@@ -229,7 +229,7 @@ test("monster creation exposes the complete plant combat form but saves through 
 
 test("monster combat trajectory preview launches from the monster side toward plants", () => {
   const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
-  const editor = readFileSync(new URL("../app/studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
   assert.match(page, /direction=\{type==="monster"\?"right-to-left":"left-to-right"\}/);
   assert.match(page, /characterLabel=\{type==="monster"\?"الوحش":"النبتة"\}/);
   assert.match(page, /<option value="standard">Standard · متوازن<\/option>/);
