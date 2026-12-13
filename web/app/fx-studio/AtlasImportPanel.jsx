@@ -5,7 +5,6 @@ import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFai
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
-import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 
 function displayMessage(value, fallback = "") {
@@ -182,8 +181,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       <label className="fx-file-drop" htmlFor="fx-atlas-json"><strong>＋ اختر JSON المطابق</strong><span>{metadata ? metadata.name : "TexturePacker أو Phaser Atlas أو frameWidth/frameHeight"}</span><input id="fx-atlas-json" type="file" accept=".json,application/json" onChange={(event) => { setMetadata(event.target.files?.[0] || null); setMessage(""); }} required /></label>
       <label className="fx-file-drop" htmlFor="fx-atlas-animations"><strong>＋ ملف أنيميشن منفصل (اختياري)</strong><span>{animations ? animations.name : "تعريفات animations إضافية بصيغة JSON"}</span><input id="fx-atlas-animations" type="file" accept=".json,application/json" onChange={(event) => { setAnimations(event.target.files?.[0] || null); setMessage(""); }} /></label>
       <label className="fx-file-drop" htmlFor="fx-atlas-audio"><strong>＋ أصوات الحركات (اختياري، متعدد)</strong><span>{audioFiles.length ? audioFiles.length + " ملف صوتي" : "OGG فقط · حتى 16 ملفاً"}</span><input id="fx-atlas-audio" type="file" accept=".ogg,audio/ogg" multiple onChange={chooseAudioFiles} /></label>
-      {audioFiles.length > 0 && <AtlasAudioCueEditor files={audioFiles} type={type}
-        animations={effectiveAnimations} onChange={setAudioFiles} onRemove={removeAudioFile} />}
       <p className={validation.valid ? "fx-help" : "fx-help fx-warning"} role={validation.valid ? "status" : "alert"}>
         {displayMessage(validation.category) && <strong>{displayMessage(validation.category)}: </strong>}{displayMessage(validation.message, "تعذر التحقق من ملفات Atlas.")}
       </p>

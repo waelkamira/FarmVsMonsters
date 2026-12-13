@@ -21,6 +21,8 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
   assert.match(page, /fetch\("\/api\/studio\/assets"/);
   assert.match(page, /href="\/fx-studio"/);
   assert.ok(importer.includes("<AtlasFolderImport"));
+  assert.doesNotMatch(importer, /AtlasAudioCueEditor/);
+  assert.doesNotMatch(folderImporter, /AtlasAudioCueEditor/);
   assert.ok(!workspace.includes("AtlasImportPanel"), "FX Studio must not render the Atlas import form");
   assert.ok(workspace.includes('href="/studio/atlas-import"'), "FX Studio should link to the standalone importer");
 });
@@ -68,7 +70,6 @@ test("Import Atlas applies a page-wide readable palette to every section and con
   assert.match(importPageCss, /\.fx-atlas-import-page input:not\(\[type="checkbox"\]\)/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-file-drop/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-animation-cards/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-audio-cue-editor/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-save-row/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-stage/);
 });
