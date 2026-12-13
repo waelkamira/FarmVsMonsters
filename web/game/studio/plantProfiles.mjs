@@ -62,6 +62,7 @@ export function createStudioPlantCombatProfile({
   projectileTargetOffsetY = 0,
   projectileCollisionRadius = 22,
   projectileSizePercent = 100,
+  projectileBaked = false,
   energyAmount = 15,
   energyIntervalMs = 12000,
   sizePercent = 100
@@ -130,6 +131,7 @@ export function createStudioPlantCombatProfile({
     projectileTargetOffsetY: Math.max(-100, Math.min(100, Math.round(Number(projectileTargetOffsetY) || 0))),
     projectileCollisionRadius: boundedNumber(projectileCollisionRadius, "projectileCollisionRadius", 22),
     projectileSizePercent: boundedNumber(projectileSizePercent, "projectileSizePercent", 100),
+    projectileBaked: projectileBaked === true,
     energyAmount: boundedNumber(energyAmount, "energyAmount", 15),
     energyIntervalMs: boundedNumber(energyIntervalMs, "energyIntervalMs", 12000),
     sizePercent: boundedNumber(sizePercent, "sizePercent", 100)
