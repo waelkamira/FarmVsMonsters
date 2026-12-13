@@ -175,7 +175,7 @@ export function advanceAtlasCombat(state, {
   // Match the standard zombie loop: a defeated target immediately releases
   // the attacker to select the next living target on the next combat update.
   if (state.state === "ATTACK" && !targetIsAlive(state.lockedTarget)) {
-    state.state = "WALK";
+    state.state = state.cooldownRemainingMs > 0 ? "RECOVER" : "WALK";
     state.stateElapsedMs = 0;
     state.lockedTarget = null;
     state.hitFired = false;
