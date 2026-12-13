@@ -61,7 +61,7 @@ function normalizePlantCombat(input, assets) {
 }
 
 function normalizeMonsterBehaviorProfile(input, assets, soundKeys) {
-  const registeredIds = new Set(assets.filter((asset) => asset.type === "monsterProjectile" && asset.status !== "archived").map((asset) => asset.id));
+  const registeredIds = new Set(assets.filter((asset) => ["projectile", "plantProjectile", "monsterProjectile"].includes(asset.type) && asset.status !== "archived").map((asset) => asset.id));
   const result = normalizeMonsterBehavior(input, {
     effectIds: isKnownEffectId,
     soundKeys: (key) => soundKeys.has(key)
