@@ -254,6 +254,10 @@ test("shared lane targeting selects the nearest eligible opponent by visible edg
   assert.equal(selectNearestLaneTarget({
     targets: [nearerCenter], row: 2, attackerLocalX: 100,
     targetHalfWidth: (target) => target.halfWidth, direction: 1, maxRange: 2
+  }), null);
+  assert.equal(selectNearestLaneTarget({
+    targets: [nearerCenter], row: 2, attackerLocalX: 100,
+    targetHalfWidth: (target) => target.halfWidth, direction: 1, maxRange: 10
   }), nearerCenter);
   const idleContactTarget = { id: "idle", row: 2, localX: 104, halfWidth: 0, isEating: false };
   const validContactTarget = { id: "eating", row: 2, localX: 110, halfWidth: 0, isEating: true };
