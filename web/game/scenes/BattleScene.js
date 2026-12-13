@@ -4072,12 +4072,12 @@ export default class BattleScene extends Scene {
         this.textures.exists("fxkit-sample-atlas") && Boolean(this.textures.getFrame("fxkit-sample-atlas", fxProjectile.frame));
       const attachedTextureKey = plant.studioPlant.fxLoadoutProjectileTextureKey;
       const managedTextureKey = plant.studioPlant.projectileTextureKey;
-      const textureKey = managedTextureKey && this.textures.exists(managedTextureKey)
-        ? managedTextureKey
-        : attachedTextureKey && this.textures.exists(attachedTextureKey)
-          ? attachedTextureKey
-          : fxProjectile.source === "custom" && customFxTextureKey
-            ? customFxTextureKey
+      const textureKey = fxProjectile.source === "custom" && customFxTextureKey
+        ? customFxTextureKey
+        : managedTextureKey && this.textures.exists(managedTextureKey)
+          ? managedTextureKey
+          : attachedTextureKey && this.textures.exists(attachedTextureKey)
+            ? attachedTextureKey
             : useFrameAtlas ? "fxkit-sample-atlas"
             : managedTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
       if (fxProjectile.source !== "none" && this.textures.exists(textureKey)) {
