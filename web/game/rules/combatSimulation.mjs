@@ -207,6 +207,7 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
     throw new RangeError("INVALID_LANE_BLOCKER_QUERY");
   }
   let nearest = null;
+  let nearestDistance = Infinity;
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
@@ -215,7 +216,13 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
     ) continue;
-    if (!nearest || candidate.localX > nearest.localX) nearest = candidate;
+    const distance = Number.isFinite(candidate.combatDistance)
+      ? candidate.combatDistance
+      : monsterLocalX - candidate.localX;
+    if (distance < nearestDistance) {
+      nearest = candidate;
+      nearestDistance = distance;
+    }
   }
   return nearest?.plant ?? null;
 }
