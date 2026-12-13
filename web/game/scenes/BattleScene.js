@@ -4093,7 +4093,7 @@ export default class BattleScene extends Scene {
         const attachmentScale = attachedTextureKey && this.textures.exists(attachedTextureKey) ? Number(attachment?.scale ?? 1) : 1;
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale * attachmentScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
-        if (hasFrames) sprite.play(animationKey);
+        if (hasFrames && !profile.projectileBaked) sprite.play(animationKey);
         view.add(sprite);
       } else if (fxProjectile.source !== "none" && !profile.projectileBaked) {
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
