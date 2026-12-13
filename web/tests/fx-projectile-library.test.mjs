@@ -45,6 +45,8 @@ test("FX Studio preview loads the linked projectile into its Phaser atlas and mu
   assert.match(frame, /projectileBitmap/);
   assert.match(frame, /projectileAsset\?\.projectileProfile\?\.projectile/);
   assert.match(frame, /projectileAsset\?\.projectileProfile\?\.effects/);
+  assert.match(frame, /projectileAsset\.spriteSheet/);
+  assert.match(frame, /drawImage\(projectileBitmap, 0, 0, projectileWidth, projectileHeight/);
   assert.match(frame, /anchor\.x/);
   assert.match(editor, /unit\.cfg\.projectile\?\.scale/);
   assert.match(editor, /next\.projectile\.source = \"sheet\"/);
