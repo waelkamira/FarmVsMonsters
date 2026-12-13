@@ -80,7 +80,7 @@ export default function SpriteThumbnail({
   }
   if (fit === "contain") {
     return <ContainedSpriteFrame src={src} rows={rows} columns={columns} frameCount={count} alt={alt}
-      className={className} decorative={decorative} loading={loading} onError={onError} />;
+      className={className} decorative={decorative} onError={onError} />;
   }
   const grid = resolveSpriteThumbnailGrid(count, rows, columns);
   return <span
