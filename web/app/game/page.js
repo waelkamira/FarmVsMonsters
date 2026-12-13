@@ -248,8 +248,8 @@ export default function GamePage() {
                         ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative />
                         : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative />}
                     </span>
-                    <span className="seed-selected-slot-name">{arabic ? plant.ar : plant.en}</span>
-                    <button type="button" className="seed-selected-remove" onClick={() => togglePacket(plant.id)} aria-label={arabic ? `إزالة ${plant.ar}` : `Remove ${plant.en}`}>×</button>
+                    <span className="seed-selected-slot-cost">🍄 {plant.cost}</span>
+                    <button type="button" className="seed-selected-remove" onClick={() => togglePacket(plant.id)} aria-label={arabic ? "إزالة النبتة" : "Remove plant"}>×</button>
                   </>
                 ) : <span className="seed-selected-empty">＋</span>}
               </div>;
@@ -285,10 +285,7 @@ export default function GamePage() {
                   ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative />
                   : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative />}
               </span>
-              <strong>{arabic ? plant.ar : plant.en}</strong>
-              <small>{arabic ? plant.roleAr : plant.roleEn}</small>
-              <span className="seed-choice-cost">☀ {plant.cost}</span>
-              {!isUnlocked && <span className="seed-locked-label">{stageRosterConfigured ? (arabic ? "مقفولة في إعدادات المرحلة" : "Locked in stage settings") : t("Unlock through campaign")}</span>}
+              <span className="seed-choice-cost">🍄 {plant.cost}</span>
             </button>;
           })}
         </div>
@@ -407,6 +404,15 @@ export default function GamePage() {
       }
       @media(max-width:360px){.seed-selected-slot{min-height:62px}.seed-selected-slot-art{width:34px;height:34px}.seed-packet-grid-reference{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(prefers-reduced-motion:reduce){.seed-choice-card-reference,.seed-back-button,.seed-selection-footer-reference .seed-start-button-clay{transition:none}}
-    `}</style>
+    `}
+      .seed-choice-card-reference{min-height:0!important;padding:8px 6px!important;gap:5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+      .seed-choice-card-reference .seed-choice-art{width:100%;height:62px!important;min-height:62px!important;display:grid;place-items:center;overflow:hidden}
+      .seed-choice-card-reference .seed-choice-art-media{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+      .seed-choice-card-reference .seed-choice-cost{display:block!important;margin:0!important;padding:3px 9px!important;border-radius:99px;background:#4a421f;color:#ffe58b!important;font-size:12px!important;font-weight:900}
+      .seed-selected-slot-cost{color:#ffe58b;font-size:11px;font-weight:900}
+      .seed-selected-slot-art{width:42px!important;height:42px!important}
+      .seed-selected-slot-art img,.seed-selected-slot-art .seed-choice-art-media{width:100%;height:100%;object-fit:contain}
+      @media(max-width:600px){.seed-choice-card-reference .seed-choice-art{height:54px!important;min-height:54px!important}.seed-choice-card-reference{padding:6px 4px!important}.seed-selected-slot-art{width:34px!important;height:34px!important}}
+</style>
   </main>;
 }
