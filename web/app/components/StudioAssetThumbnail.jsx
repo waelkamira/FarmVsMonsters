@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import SpriteThumbnail from "./SpriteThumbnail.jsx";
 import { drawStudioAtlasThumbnailFrame } from "../../game/studio/atlasPreview.mjs";
 
-export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt = "", className = "", decorative = false }) {
+export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt = "", className = "", decorative = false, thumbnailFit = "cover" }) {
   const canvasRef = useRef(null);
   const [imageState, setImageState] = useState({ source: "", currentSrc: "", failed: false });
   const stateMatches = imageState.source === src;
@@ -48,5 +48,5 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
   const frameCount = isSpriteSheet ? Math.max(1, Number(asset?.frameCount) || rows * columns) : 1;
   return <SpriteThumbnail src={src} rows={isSpriteSheet ? rows : 1}
     columns={isSpriteSheet ? columns : 1} frameCount={frameCount}
-    alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} />;
+    alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} fit={thumbnailFit} />;
 }
