@@ -3,6 +3,7 @@
 import {useEffect,useState} from "react";
 import {getEffect} from "../../game/vfx/effects/effectLibrary.mjs";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
+import ProjectileTrajectoryEditor from "./ProjectileTrajectoryEditor.jsx";
 import "./fx-projectile-library.css";
 
 const PRESETS=[
@@ -77,7 +78,14 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
  const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
  const [pendingPreset,setPendingPreset]=useState(null),[pendingUrl,setPendingUrl]=useState("");
+ const frameWidth=Math.max(1,Number(asset.atlasFrameConfig?.frameWidth||asset.atlasFrameConfig?.frame?.w||asset.atlasFrames?.[0]?.w||asset.frameWidth||asset.width/Math.max(1,Number(asset.columns)||1))||128);
+ const frameHeight=Math.max(1,Number(asset.atlasFrameConfig?.frameHeight||asset.atlasFrameConfig?.frame?.h||asset.atlasFrames?.[0]?.h||asset.frameHeight||asset.height/Math.max(1,Number(asset.rows)||1))||128);
+ const combat=asset.combat||{};
  const [anchor,setAnchor]=useState(initial.anchor||{x:.74,y:.42}),[scale,setScale]=useState(Number(initial.scale)||1),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const [pathPoints,setPathPoints]=useState(Array.isArray(combat.projectilePathPoints)&&combat.projectilePathPoints.length>=2?combat.projectilePathPoints:[{progress:0,x:0,y:0},{progress:.5,x:0,y:110},{progress:1,x:0,y:0}]);
+ const [speed,setSpeed]=useState(Number(combat.projectileSpeed)||280),[collisionRadius,setCollisionRadius]=useState(Number(combat.projectileCollisionRadius)||22),[projectileSizePercent,setProjectileSizePercent]=useState(Number(combat.projectileSizePercent)||100),[height,setHeight]=useState(Number(combat.projectileHeight)||0),[rotation,setRotation]=useState(Number(combat.projectileRotation)||0);
+ const [rotationMode,setRotationMode]=useState(combat.projectileRotationMode||"auto"),[rotationOffset,setRotationOffset]=useState(Number(combat.projectileRotationOffset)||0),[rotationSmoothing,setRotationSmoothing]=useState(Number(combat.projectileRotationSmoothing??35)),[rotationKeyframes,setRotationKeyframes]=useState(combat.projectileRotationKeyframes||[{progress:0,angle:0},{progress:1,angle:0}]);
+ const [launchX,setLaunchX]=useState(Number.isFinite(Number(combat.projectileLaunchOffsetX))?Number(combat.projectileLaunchOffsetX):(Number((initial.anchor||{x:.74}).x)-.5)*frameWidth),[launchY,setLaunchY]=useState(Number.isFinite(Number(combat.projectileLaunchOffsetY))?Number(combat.projectileLaunchOffsetY):(Number((initial.anchor||{y:.42}).y)-.5)*frameHeight),[playing,setPlaying]=useState(false);
  const preset=PRESETS.find(item=>item.id===(pendingPreset?.id||presetId))||PRESETS[0],imageUrl=asset.previewUrl||asset.path||"",projectilePrefix=asset.type==="monster"?"fx-monster-":"fx-plant-";
  const activeProjectile=library.find(item=>item.id===selectedId)||null;
  async function refresh(){const r=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");const items=(d.assets||[]).filter(item=>item.type===kind&&item.status!=="archived");setLibrary(items);return items;}
@@ -97,7 +105,8 @@ export default function FxProjectileLibrary({asset,onSaved}){
   * @param applyPresetDefaults true when the user just applied a NEW template (use its defaults);
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
   */
- async function saveLoadout(projectileId,presetKey,anchorValue,scaleValue,applyPresetDefaults=false){
+ async function saveLoadout(projectileRecord,presetKey,anchorValue,scaleValue,trajectory,applyPresetDefaults=false){
+  const projectileId=projectileRecord.id;
   const selectedPreset=PRESETS.find(item=>item.id===presetKey)||PRESETS[0];
   const merged=applyPresetDefaults?[...selectedPreset.effects,...(asset.effects||[])]:[...(asset.effects||[]),...selectedPreset.effects];
   const uniqueEffects=[...new Set(merged)];
@@ -119,7 +128,8 @@ export default function FxProjectileLibrary({asset,onSaved}){
    projectile:{...prevProjectile,source:"sheet",scale:pick(prevProjectile.scale,defaults.scale),speed:pick(prevProjectile.speed,defaults.speed),arc:pick(prevProjectile.arc,defaults.arc),spin:pick(prevProjectile.spin,defaults.spin),
     trail:mergeBlock(prevProjectile.trail,defaults.trail),impact:mergeBlock(prevProjectile.impact,defaults.impact)},
    projectileAttachment:{assetId:projectileId,presetId:presetKey,anchor:anchorValue,scale:scaleValue,effects:selectedPreset.effects,kind}};
-  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,expectedRevision:asset.revision||1})});
+  const requestedCombat={...combat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:trajectory.launchX,projectileLaunchOffsetY:trajectory.launchY,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
+  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat,expectedRevision:asset.revision||1})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
   onSaved?.(d.asset);
   return {asset:d.asset,truncated:uniqueEffects.length>characterEffects.length};
@@ -128,7 +138,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   if(!item)return;
   setBusy(true);setMessage("");
   try{const items=await refresh();const id=projectilePrefix+item.id;let projectile=items.find(a=>a.id===id);if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color));
-   setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);const result=await saveLoadout(projectile.id,item.id,anchor,scale,true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
+   setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);const result=await saveLoadout(projectile,item.id,anchor,scale,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
   }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
  }
  async function uploadCustom(){if(!file)return;setBusy(true);setMessage("");try{
@@ -136,10 +146,10 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const id="fx-"+asset.type+"-"+(ascii||"custom")+"-"+await hashFile(file);
   const existing=library.find(item=>item.id===id);
   const projectile=existing||await uploadAsset(id,file.name,file);
-  setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile.id,presetId,anchor,scale,false);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
+  setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,scale,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
  }catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
  function selectSavedProjectile(id){setSelectedId(id);setPendingPreset(null);const matchingPreset=PRESETS.find(item=>id===projectilePrefix+item.id);if(matchingPreset)setPresetId(matchingPreset.id);}
- async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(selectedId,presetId,anchor,scale,false);setMessage("تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
+ async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,scale,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage("تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  function moveAnchor(e){const r=e.currentTarget.getBoundingClientRect();setAnchor({x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});}
  const shownArt=pendingPreset&&pendingUrl?pendingUrl:(activeProjectile?.previewUrl||activeProjectile?.path||"");
  return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
@@ -159,7 +169,11 @@ export default function FxProjectileLibrary({asset,onSaved}){
    </div>
    <div>{shownArt?(activeProjectile&&!pendingPreset?<StudioAssetThumbnail asset={activeProjectile} src={shownArt} alt={activeProjectile.name||activeProjectile.id} className="fx-projectile-active-art"/>:<img className="fx-projectile-active-art" src={shownArt} alt={pendingPreset?.name||"القذيفة المختارة"}/>):null}<b>{preset?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
   </div>
-  <button className="fx-projectile-save" type="button" disabled={busy||!selectedId} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":"حفظ القذيفة والمؤثرات مع الشخصية"}</button>
+  {activeProjectile&&<section className="fx-atlas-trajectory">
+   <h3>ضبط مسار القذيفة داخل اللعبة</h3>
+   <ProjectileTrajectoryEditor imageUrl={activeProjectile.previewUrl||activeProjectile.path} plantUrl={imageUrl} frameCount={Math.max(1,Number(activeProjectile.frameCount)||1)} rows={Math.max(1,Number(activeProjectile.rows)||1)} columns={Math.max(1,Number(activeProjectile.columns)||1)} plantFrameCount={Math.max(1,Number(asset.frameCount)||Number(asset.rows||1)*Number(asset.columns||1))} plantRows={Math.max(1,Number(asset.rows)||1)} plantColumns={Math.max(1,Number(asset.columns)||1)} plantSizePercent={Number(asset.combat?.sizePercent)||100} characterLabel={asset.type==="monster"?"الوحش":"النبتة"} targetLabel={asset.type==="monster"?"النبتة":"الوحش"} direction={asset.type==="monster"?"right-to-left":"left-to-right"} points={pathPoints} setPoints={setPathPoints} plantFps={Number(asset.fps)||8} speed={speed} setSpeed={setSpeed} collisionRadius={collisionRadius} setCollisionRadius={setCollisionRadius} projectileSizePercent={projectileSizePercent} setProjectileSizePercent={setProjectileSizePercent} height={height} setHeight={setHeight} rotation={rotation} setRotation={setRotation} rotationMode={rotationMode} setRotationMode={setRotationMode} rotationOffset={rotationOffset} setRotationOffset={setRotationOffset} rotationSmoothing={rotationSmoothing} setRotationSmoothing={setRotationSmoothing} rotationKeyframes={rotationKeyframes} setRotationKeyframes={setRotationKeyframes} launchX={launchX} setLaunchX={value=>{setLaunchX(value);setAnchor(current=>({...current,x:Math.max(0,Math.min(1,.5+Number(value||0)/frameWidth))}));}} launchY={launchY} setLaunchY={value=>{setLaunchY(value);setAnchor(current=>({...current,y:Math.max(0,Math.min(1,.5+Number(value||0)/frameHeight))}));}} playing={playing} setPlaying={setPlaying}/>
+  </section>}
+  <button className="fx-projectile-save" type="button" disabled={busy||!selectedId||!activeProjectile} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":"حفظ القذيفة ومسارها مع الشخصية"}</button>
   {message&&<p role="status">{message}</p>}
   <small>القذائف الافتراضية تُنشأ كصور PNG مستقلة في مكتبة Studio. تغيير القذيفة لا يحذف التأثيرات أو إعدادات الشخصية.</small>
  </section>;
