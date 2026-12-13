@@ -6253,7 +6253,7 @@ export default class BattleScene extends Scene {
       startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
       targetOffsetX: Number(projectileConfig?.targetOffsetX) || 0,
       targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0,
-      trajectory, progress: 0,       speed: projectileConfig?.speed || monster.combatProfile?.projectileSpeed || 460,
+      trajectory, progress: 0,       speed: projectileConfig?.speed ?? monster.combatProfile?.projectileSpeed ?? 460,
       collisionRadius: projectileConfig?.collisionRadius || monster.combatProfile?.projectileCollisionRadius || 22,
       rotationMode: projectileConfig?.rotationMode || "auto",
       rotation: projectileConfig?.rotation || 0,
@@ -6285,7 +6285,7 @@ export default class BattleScene extends Scene {
       const endX = shot.endX = targetX;
       const endY = shot.endY = targetY;
       const travelDistance = Math.max(1, Math.hypot(endX - shot.startX, endY - shot.startY));
-      const step = Math.max(0, Number(dt) || 0) * (Number(shot.speed) || 460);
+      const step = Math.max(0, Number(dt) || 0) * (Number.isFinite(Number(shot.speed)) ? Math.max(0, Number(shot.speed)) : 460);
       shot.progress = Math.min(1, (Number(shot.progress) || 0) + step / travelDistance);
       const point = getProjectileTrajectoryPoint({
         progress: shot.progress,
