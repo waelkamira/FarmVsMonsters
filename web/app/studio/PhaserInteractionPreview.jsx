@@ -5,14 +5,14 @@ const WIDTH = 760;
 const HEIGHT = 300;
 const TARGET = { plantAttacks: { x: 512, y: 160, width: 116, height: 116 }, monsterAttacks: { x: 132, y: 160, width: 116, height: 116 } };
 
-export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, anchorMode, projectileImpactAnchor, effectAnchorId, effectAnchor, onProjectileImpactAnchorChange, onEffectAnchorChange, showImpactAnchor = false, showEffectAnchor = false }) {
+export default function PhaserInteractionPreview({ attacker, defender, projectile, direction, playing, resetToken, anchorMode, projectileImpactAnchor, effectAnchorId, effectAnchor, scaleAssetId, previewScale = 1, onProjectileImpactAnchorChange, onEffectAnchorChange, showImpactAnchor = false, showEffectAnchor = false }) {
   const hostRef = useRef(null);
   const gameRef = useRef(null);
   const latestRef = useRef(null);
 
   useEffect(() => {
-    latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor };
-  }, [attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor]);
+    latestRef.current = { attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor, scaleAssetId, previewScale };
+  }, [attacker, defender, projectile, direction, playing, projectileImpactAnchor, effectAnchorId, effectAnchor, scaleAssetId, previewScale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +65,13 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
     const game = gameRef.current;
     if (!game) return;
     const scene = game.scene.getScene("StudioInteractionScene");
+    if (scene?.sys?.isActive?.()) scene.setCharacterScale(scaleAssetId, previewScale);
+  }, [scaleAssetId, previewScale]);
+
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    const scene = game.scene.getScene("StudioInteractionScene");
     if (scene?.sys?.isActive?.()) scene.setProjectileImpactAnchor(projectileImpactAnchor);
   }, [projectileImpactAnchor]);
 
@@ -75,7 +82,9 @@ export default function PhaserInteractionPreview({ attacker, defender, projectil
     if (scene?.sys?.isActive?.()) scene.setEffectAnchor(effectAnchorId, effectAnchor);
   }, [effectAnchorId, effectAnchor]);
 
-  const targetBounds = direction === "monster-attacks" ? TARGET.monsterAttacks : TARGET.plantAttacks;
+  const baseTargetBounds = direction === "monster-attacks" ? TARGET.monsterAttacks : TARGET.plantAttacks;
+  const targetScale = defender?.id === scaleAssetId ? Math.max(1, Math.min(10, Number(previewScale) || 1)) : 1;
+  const targetBounds = { ...baseTargetBounds, x: baseTargetBounds.x + (baseTargetBounds.width * (1 - targetScale)) / 2, y: baseTargetBounds.y + (baseTargetBounds.height * (1 - targetScale)) / 2, width: baseTargetBounds.width * targetScale, height: baseTargetBounds.height * targetScale };
 
   function updateAnchor(event) {
     if (anchorMode === "projectile" && !onProjectileImpactAnchorChange) return;
