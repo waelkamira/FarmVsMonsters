@@ -210,6 +210,20 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         )}</ul>}
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
+      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <label className="fx-atlas-game-size-control fx-atlas-game-size-control--panel">
+        <span className="fx-atlas-game-size-heading">
+          <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
+          <output>{(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
+          <small>{Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}%</small>
+        </span>
+        <input type="range" min="100" max="1000" step="1" value={Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}
+          aria-label="مضاعف حجم النبات أو الوحش في اللعبة" aria-valuetext={(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2) + "×"}
+          onChange={(event) => changeGameScalePercent(Number(event.target.value))} />
+        <span className="fx-atlas-game-size-ruler" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <span key={value}><i />{value}×</span>)}
+        </span>
+        <small>من 1× إلى 10× بدقة 0.01×. يغيّر الحجم الفعلي في ساحة اللعب فقط، ولا يغيّر زووم المعاينة أو ملفات Atlas.</small>
+      </label>}
       {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
         type,
