@@ -43,8 +43,9 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
   }
   const rows = Math.max(1, Number(asset?.rows) || 1);
   const columns = Math.max(1, Number(asset?.columns) || 1);
-  const isSpriteSheet = asset?.spriteSheet !== false &&
-    (asset?.spriteSheet === true || Number(asset?.frameCount) > 1 || rows * columns > 1);
+  // Explicit false must not hide contradictory frame-grid metadata from legacy assets.
+  const isSpriteSheet = asset?.spriteSheet === true ||
+    Number(asset?.frameCount) > 1 || rows * columns > 1;
   const frameCount = isSpriteSheet ? Math.max(1, Number(asset?.frameCount) || rows * columns) : 1;
   return <SpriteThumbnail src={src} rows={isSpriteSheet ? rows : 1}
     columns={isSpriteSheet ? columns : 1} frameCount={frameCount}
