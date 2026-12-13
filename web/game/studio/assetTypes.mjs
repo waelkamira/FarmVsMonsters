@@ -7,7 +7,7 @@ export const STUDIO_ASSET_TYPES=Object.freeze({
  mount:{folder:"mounts",accepts:["image/png","image/webp"],spriteSheet:true},
  stage:{folder:"stages",accepts:["application/json"],spriteSheet:false},
  background:{folder:"backgrounds",accepts:["image/png","image/jpeg","image/webp"],spriteSheet:false},
- projectile:{folder:"projectiles/shared",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
+ projectile:{folder:"projectiles/shared",accepts:["image/png","image/webp","image/gif"],spriteSheet:true},
  plantProjectile:{folder:"projectiles/plants",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
  monsterProjectile:{folder:"projectiles/monsters",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
  effect:{folder:"effects",accepts:["image/png","image/webp","image/gif"],spriteSheet:false},
