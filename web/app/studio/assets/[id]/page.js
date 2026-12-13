@@ -7,7 +7,6 @@ import { buildAssetDependencyReport } from "../../../../game/studio/assetDepende
 import { auditStudioAssetRegistry } from "../../../../game/studio/assetReadiness.mjs";
 import "../../studio.css";
 import EffectBadges from "../../EffectBadges.jsx";
-import SpriteThumbnail from "../../../components/SpriteThumbnail.jsx";
 import StudioAssetThumbnail from "../../../components/StudioAssetThumbnail.jsx";
 import CharacterStateWorkbench from "../../CharacterStateWorkbench.jsx";
 import CharacterAnimationStates from "../../CharacterAnimationStates.jsx";
@@ -80,13 +79,11 @@ export default function StudioAssetDetailsPage() {
   if (state === "missing" || !asset) return <main className="studio-shell" dir="rtl"><section className="studio-detail-panel"><h1>الأصل غير موجود</h1><p>قد يكون قد نُقل أو أُزيل من سجل Studio.</p><Link href="/studio">العودة إلى مكتبة الأصول</Link></section></main>;
   const awaitingArtwork = asset.assetAvailability === "awaiting-upload";
   const mediaUrl = asset.previewUrl || asset.path;
-  const mediaFrameCount = Math.max(1, Number(asset.frameCount) || ((Number(asset.rows) || 1) * (Number(asset.columns) || 1)));
-  const mediaIsSpriteSheet = asset.type !== "audio" && asset.spriteSheet !== false && mediaFrameCount > 1;
   const combat = asset.combat || {};
   return <main className="studio-shell" dir="rtl">
     <header className="studio-head"><div><small>STUDIO · ASSET DETAILS</small><h1>{asset.name || asset.id}</h1><p>{asset.id} · {TYPE_LABELS[asset.type] || asset.type} · v{asset.revision || 1}</p></div><Link href="/studio">العودة إلى مكتبة الأصول</Link></header>
     <section className="studio-detail-hero">
-      <div className="studio-detail-media">{awaitingArtwork ? <div className="studio-thumb-pending studio-detail-pending" role="img" aria-label="أيقونة التنين بانتظار رفع الرسومات"><img src="/assets/icons/dragon-boss-placeholder.svg" alt="" /><b>بانتظار رفع الرسومات</b></div> : asset.type === "audio" ? <><span className="studio-detail-audio-icon">🔊</span><audio controls preload="metadata" src={mediaUrl} /></> : (asset.atlasFormat && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length > 0 ? <StudioAssetThumbnail asset={asset} src={mediaUrl} fallbackSrc={asset.previewUrl && asset.previewUrl !== asset.path ? asset.path : ""} alt={asset.name || asset.id} className="studio-detail-art" /> : <SpriteThumbnail src={mediaUrl} rows={mediaIsSpriteSheet ? asset.rows : 1} columns={mediaIsSpriteSheet ? asset.columns : 1} frameCount={mediaIsSpriteSheet ? mediaFrameCount : 1} alt={asset.name || asset.id} className="studio-detail-art" />)}</div>
+      <div className="studio-detail-media">{awaitingArtwork ? <div className="studio-thumb-pending studio-detail-pending" role="img" aria-label="أيقونة التنين بانتظار رفع الرسومات"><img src="/assets/icons/dragon-boss-placeholder.svg" alt="" /><b>بانتظار رفع الرسومات</b></div> : asset.type === "audio" ? <><span className="studio-detail-audio-icon">🔊</span><audio controls preload="metadata" src={mediaUrl} /></> : <StudioAssetThumbnail asset={asset} src={mediaUrl} fallbackSrc={asset.previewUrl && asset.previewUrl !== asset.path ? asset.path : ""} alt={asset.name || asset.id} className="studio-detail-art" />}</div>
       <div className="studio-detail-summary"><span className="studio-detail-status">{awaitingArtwork ? "بانتظار رفع الرسومات" : STATUS_LABELS[asset.status] || asset.status || "غير محدد"}</span><h2>معلومات الأصل</h2>
         <DetailRow label="المعرّف" value={asset.id} /><DetailRow label="النوع" value={TYPE_LABELS[asset.type] || asset.type} /><DetailRow label="اسم الملف" value={asset.filename} /><DetailRow label="مسار الملف" value={asset.path} /><DetailRow label="معاينة الصورة" value="تُعرض من الإطار الأول للملف الأصلي دون إنشاء نسخة منفصلة" /><DetailRow label="تاريخ الإنشاء" value={asset.createdAt} /><DetailRow label="آخر تعديل" value={asset.updatedAt} /><DetailRow label="تم نسخه من" value={asset.clonedFrom} />
       </div>
