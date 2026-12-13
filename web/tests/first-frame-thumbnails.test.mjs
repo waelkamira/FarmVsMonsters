@@ -17,6 +17,8 @@ const stageSelect = read("../app/stage/1/select/page.js");
 const detail = read("../app/studio/assets/[id]/page.js");
 const studio = read("../app/studio/page.js");
 const roster = read("../app/studio/StageRosterManager.jsx");
+const plantPackageImport = read("../app/studio/plant-package-import/page.jsx");
+const cutoutImport = read("../app/studio/cutout-import/page.jsx");
 const battle = read("../game/scenes/BattleScene.js");
 const plantCatalog = JSON.parse(read("../public/assets/studio-plant-catalog.json"));
 const monsterCatalog = JSON.parse(read("../public/assets/studio-monster-catalog.json"));
@@ -52,6 +54,8 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
   assert.doesNotMatch(fxWorkspace, /backgroundSize: \(grid\.columns \* 100\)%/);
   assert.match(stageSelectPage, /<SpriteThumbnail src=\{plant\.image\}/);
   assert.doesNotMatch(stageSelectPage, /<img src=\{plant\.image\} alt="" \/>/);
+  assert.match(plantPackageImport, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.match(cutoutImport, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(studioPage, /<StudioAssetThumbnail asset=\{a\}/);
   assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
