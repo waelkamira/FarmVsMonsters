@@ -986,7 +986,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       frameIndex: currentSequencePosition ?? 0,
       flipX,
       zoom: previewZoom,
-      characterScale: previewMode === "import" ? Math.max(0.25, Math.min(2, Number(gameScalePercent) / 100 || 1)) : 1,
+      characterScale: previewMode === "import" ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1,
       animations,
       seekToken
     });
@@ -1440,12 +1440,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <span><strong>تكرار الصوت</strong><small>تكرار طوال الحركة</small></span>
           </label>
         </div>}
-        {previewMode === "import" && <details className="fx-atlas-import-game-size">
-          <summary>حجم الشخصية داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%</summary>
-          <input type="range" min="25" max="200" step="1" value={Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}
-            onChange={(event) => onGameScaleChange?.(Number(event.target.value))}/>
-          <small>هذا الإعداد يغيّر حجم الشخصية في ساحة اللعب فقط، ولا يتأثر بزووم المعاينة.</small>
-        </details>}
+
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {
