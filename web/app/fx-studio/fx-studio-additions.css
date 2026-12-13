@@ -1281,3 +1281,6 @@
 .fx-atlas-package-result{display:grid;gap:8px;padding:12px;border:1px solid rgba(220,190,125,.2);border-radius:10px;background:rgba(10,18,12,.32);color:#e9dfc5;font-size:12px;line-height:1.6}
 .fx-atlas-package-result label{display:grid;gap:5px}
 @media(max-width:620px){.fx-atlas-package-import .fx-upload-form{grid-template-columns:minmax(0,1fr)}.fx-atlas-package-import .fx-file-drop{grid-column:auto}}
+
+.fx-atlas-package-preview-image{display:block;width:min(100%,240px);max-height:180px;object-fit:contain;justify-self:start;border-radius:8px;background:rgba(255,255,255,.04)}
+.fx-atlas-package-result-thumb{width:100px;height:100px;max-width:100%;object-fit:contain;justify-self:start}

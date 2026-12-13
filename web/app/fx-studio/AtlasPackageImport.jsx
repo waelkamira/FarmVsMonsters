@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 
 function messageOf(error, fallback) {
   return typeof error?.message === "string" && error.message ? error.message : fallback;
@@ -239,6 +240,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
       </label>)}
     </div>}
     {asset && <div className="fx-atlas-package-result">
+      <StudioAssetThumbnail asset={asset} src={asset.previewUrl || asset.path} alt={asset.name || asset.id} className="fx-atlas-package-result-thumb" thumbnailFit="contain" />
       <strong>{asset.name || asset.externalId || asset.id}</strong>
       <span>{asset.type === "monster" ? "وحش" : "نبات"} · {asset.id} · مسودة</span>
       {asset.type === "monster" && asset.status === "draft" && <button type="button" disabled={working || busy} onClick={prepareMonsterForTest}>تجهيز الوحش للاختبار المحلي</button>}
