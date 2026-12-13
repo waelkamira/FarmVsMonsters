@@ -63,8 +63,7 @@ test("Choose Your Plants centers every plant thumbnail and scales it down withou
 
 test("Every plant thumbnail in the stage selector and package import uses a centered contained first frame", () => {
   const stageSelector = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
-  const cutoutImport = readFileSync(new URL("../app/studio/cutout-import/page.jsx", import.meta.url), "utf8");
-  const plantImport = readFileSync(new URL("../app/studio/plant-package-import/page.jsx", import.meta.url), "utf8");
+  const atlasPackageImport = readFileSync(new URL("../app/fx-studio/AtlasPackageImport.jsx", import.meta.url), "utf8");
   assert.match(stageSelector, /<SpriteThumbnail src=\{plant\.image\}[^>]*fit="contain"/);
   assert.match(stageSelector, /<StudioAssetThumbnail asset=\{plant\}[^>]*thumbnailFit="contain"/);
   assert.doesNotMatch(stageSelector, /<img src=\{plant\.image\} alt="" \/>/);

@@ -224,6 +224,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
       <span>{universalPreview.temporaryRegistry.assets[0].type === "monster" ? "وحش" : "نبات"} · معاينة مؤقتة · لم يتم الحفظ</span>
       <img className="fx-atlas-package-preview-image" src={universalPreview.preview.dataUrl} alt="معاينة الأصل من الحزمة" />
       <span>{universalPreview.resources?.length || 0} ملف مورد · {universalPreview.temporaryRegistry.assets[0].universalPackage?.manifest?.components?.length || 0} مكوّن</span>
+      {universalPreview.resources?.length > 0 && <ul>{universalPreview.resources.map((resource) => <li key={resource.id}>{resource.id} · {resource.type} · {resource.size} بايت</li>)}</ul>}
       {universalPreview.temporaryRegistry.assets[0].universalPackage?.manifest?.components?.length > 0 && <ul>{universalPreview.temporaryRegistry.assets[0].universalPackage.manifest.components.map((item) => <li key={item.id}>{item.id} · {item.type}</li>)}</ul>}
       {universalPreview.capabilities?.attacks?.length > 0 && <span>الهجمات المدعومة: {universalPreview.capabilities.attacks.map((item) => item.kind).join("، ")}</span>}
       {universalPreview.unknownFiles?.length > 0 && <span>ملفات غير مستخدمة: {universalPreview.unknownFiles.join("، ")}</span>}
