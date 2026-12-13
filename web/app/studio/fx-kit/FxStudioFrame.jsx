@@ -191,13 +191,15 @@ export default function FxStudioFrame({ assetId = "" }) {
             const projectileResponse = await fetch(projectileAsset.previewUrl || projectileAsset.path, { credentials: "same-origin" });
             if (projectileResponse.ok) {
               projectileBitmap = await createImageBitmap(await projectileResponse.blob());
-              projectileWidth = projectileBitmap.width;
-              projectileHeight = projectileBitmap.height;
+              const projectileColumns = projectileAsset.spriteSheet ? Math.max(1, Number(projectileAsset.columns) || 1) : 1;
+              const projectileRows = projectileAsset.spriteSheet ? Math.max(1, Number(projectileAsset.rows) || 1) : 1;
+              projectileWidth = Math.max(1, Math.floor(projectileBitmap.width / projectileColumns));
+              projectileHeight = Math.max(1, Math.floor(projectileBitmap.height / projectileRows));
             }
           }
         }
         const atlasCanvas = document.createElement("canvas");
-        atlasCanvas.width = bitmap.width + (projectileBitmap?.width || 0);
+        atlasCanvas.width = bitmap.width + (projectileBitmap ? projectileWidth : 0);
         atlasCanvas.height = Math.max(bitmap.height, projectileBitmap?.height || 0);
         const atlasContext = atlasCanvas.getContext("2d");
         atlasContext.drawImage(bitmap, 0, 0);
@@ -206,7 +208,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         if (projectileBitmap) {
           projectileFrame = asset.id + "__projectile";
           const px = atlasCanvas.width - projectileBitmap.width;
-          atlasContext.drawImage(projectileBitmap, px, 0);
+          atlasContext.drawImage(projectileBitmap, 0, 0, projectileWidth, projectileHeight, px, 0, projectileWidth, projectileHeight);
           frames[projectileFrame] = {
             frame: { x: px, y: 0, w: projectileBitmap.width, h: projectileBitmap.height },
             rotated: false, trimmed: false,
