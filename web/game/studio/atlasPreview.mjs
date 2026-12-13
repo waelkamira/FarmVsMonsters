@@ -225,7 +225,7 @@ export function drawStudioAtlasThumbnailFrame(context, image, frame, canvasSize 
       x < 0 || y < 0 || packedWidth < 1 || packedHeight < 1 || logicalWidth < 1 || logicalHeight < 1 ||
       offsetX < 0 || offsetY < 0 || offsetX + sourceWidth > logicalWidth || offsetY + sourceHeight > logicalHeight ||
       x + packedWidth > imageWidth || y + packedHeight > imageHeight) return false;
-  const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight) * 0.88;
+  const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight);
   const targetX = (canvasWidth - logicalWidth * scale) / 2 + offsetX * scale;
   const targetY = (canvasHeight - logicalHeight * scale) / 2 + offsetY * scale;
   context.canvas.width = canvasWidth;
