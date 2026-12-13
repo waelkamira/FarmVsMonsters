@@ -5735,12 +5735,23 @@ export default class BattleScene extends Scene {
           monster.jumpElapsed = 0;
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
+        const charmedRange = Math.max(28, Number(monster.combatProfile?.attackRange) || 75);
+        const charmedLanePixelStep = Math.max(0.01, Math.abs(
+          this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
+        ));
+        const charmedHalfWidth = (monster.view?.getBounds?.().width || 0) * 0.5 / charmedLanePixelStep;
+        const charmedTargetHalfWidth = (other) => (other.view?.getBounds?.().width || 0) * 0.5 / charmedLanePixelStep;
+        const charmedTargetDistance = (other) => resolveCombatRange({
+          attackerLocalX: monster.localX,
+          targetLocalX: other.localX,
+          attackerHalfWidth: charmedHalfWidth,
+          targetHalfWidth: charmedTargetHalfWidth(other)
+        }).edgeDistance;
         const charmedTarget = this.monsters
           .filter((other) => other.alive && !other.charmed && other !== monster &&
             other.row === monster.row && other.localX > monster.localX)
-          .sort((a, b) => a.localX - b.localX)[0];
-        const charmedRange = Math.max(28, Number(monster.combatProfile?.attackRange) || 75);
-        const distanceToTarget = charmedTarget ? charmedTarget.localX - monster.localX : Infinity;
+          .sort((a, b) => charmedTargetDistance(a) - charmedTargetDistance(b))[0];
+        const distanceToTarget = charmedTarget ? charmedTargetDistance(charmedTarget) : Infinity;
         if (charmedTarget && distanceToTarget <= charmedRange) {
           if (monster.attackCooldown <= 0 && statusModifiers.attackMultiplier > 0) {
             const baseDamage = Math.max(1, Number(monster.plantDamage) || Number(monster.combatProfile?.damage) || 10);
@@ -5758,7 +5769,10 @@ export default class BattleScene extends Scene {
             if (monster.monster01Sprite || monster.studioRig || monster.studioCutoutRig) this.playMonster01Animation(monster, "monster-01-idle");
           }
         } else if (charmedTarget && statusModifiers.speedMultiplier > 0) {
-          const desiredLocalX = Math.max(monster.localX, charmedTarget.localX - charmedRange);
+          const desiredLocalX = Math.max(
+            monster.localX,
+            charmedTarget.localX - charmedRange - charmedHalfWidth - charmedTargetHalfWidth(charmedTarget)
+          );
           const step = Math.min(Math.max(0, desiredLocalX - monster.localX), monster.speed * statusModifiers.speedMultiplier * dt);
           this.updateAtlasMonsterMovementEvent(monster, step > 0);
           monster.localX = Math.min(desiredLocalX, monster.localX + step);
