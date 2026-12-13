@@ -28,7 +28,7 @@ function projectileAttachmentFor(asset, relatedAssets) {
   const expectedType = asset.type === "monster" ? "monsterProjectile" : "plantProjectile";
   const linked = relatedAssets.find((item) => item?.id === attachment.assetId && item.type === expectedType && item.status !== "archived");
   if (!linked?.path) return null;
-  return { ...attachment, path: linked.path };
+  return { ...attachment, path: linked.path, effects: linked.projectileProfile?.effects || attachment.effects, projectileProfile: linked.projectileProfile || null };
 }
 
 function unifiedProjectileFor(asset) {
