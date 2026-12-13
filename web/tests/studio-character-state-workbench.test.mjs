@@ -222,8 +222,8 @@ test("monster creation exposes the complete plant combat form but saves through 
   assert.match(monsterRoute, /saveStudioAsset\(request/);
   assert.match(dependencies, /expectedCombatProjectileType/);
   assert.match(readiness, /type === "plant" \|\| type === "monster"/);
-  assert.match(readiness, /type === "monster" \? "monsterProjectile" : "plantProjectile"/);
-  assert.match(dependencies, /managedTarget\?\.type === \(asset\.type === "monster" \? "monsterProjectile" : "plantProjectile"\)/);
+  assert.match(readiness, /\["projectile", "plantProjectile", "monsterProjectile"\]\.includes\(candidate\.type\)/);
+  assert.match(dependencies, /\["projectile", "plantProjectile", "monsterProjectile"\]\.includes\(managedTarget\?\.type\)/);
 });
 
 
