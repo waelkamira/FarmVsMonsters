@@ -42,13 +42,18 @@ function declaredDependencies(asset, byId) {
     dependencies.push(relation);
   }
   for (const value of [...asList(asset?.sounds), ...asList(asset?.soundAssignments)]) {
-    const id = typeof value === "string" ? value : value?.id || value?.key;
+    const id = typeof value === "string" ? value : value?.id || value?.key || value?.assetId;
     if (!id) continue;
-    dependencies.push(normalizedRelation(asset, { id: String(id), relation: "sound-event", source: "soundAssignments", ownership: value?.ownership || "shared" }, byId));
+    const target = byId.get(String(id));
+    const ownership = target?.type === "audio" && target.ownerAssetId === asset.id ? "owned" : (value?.ownership || "shared");
+    dependencies.push(normalizedRelation(asset, { ...(typeof value === "object" ? value : {}), id: String(id), relation: "sound-event", source: "soundAssignments", ownership }, byId));
   }
   const sound = asset?.audio || asset?.sound;
-  if (sound?.id || sound?.key) {
-    dependencies.push(normalizedRelation(asset, { ...sound, id: sound.id || sound.key, relation: "sound-event", source: asset?.audio ? "audio" : "sound", ownership: sound.ownership || "shared" }, byId));
+  if (sound?.id || sound?.key || sound?.assetId) {
+    const id = sound.id || sound.key || sound.assetId;
+    const target = byId.get(String(id));
+    const ownership = target?.type === "audio" && target.ownerAssetId === asset.id ? "owned" : (sound.ownership || "shared");
+    dependencies.push(normalizedRelation(asset, { ...sound, id: String(id), relation: "sound-event", source: asset?.audio ? "audio" : "sound", ownership }, byId));
   }
   const fxProjectile = asset?.fxProfile?.profile?.projectileAttachment;
   if (fxProjectile?.assetId) {

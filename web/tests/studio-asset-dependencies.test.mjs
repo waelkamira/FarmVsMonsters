@@ -440,3 +440,21 @@ test("main Studio library hides owned audio records while monster deletion owns 
   assert.ok(plan.entityIdsInDeletionClosure.includes("monster-attack-sound"));
   assert.ok(plan.filesToDelete.includes("/assets/audio/monster-attack.ogg"));
 });
+
+
+test("owned character sound references are included in permanent deletion plans", () => {
+  const plant = {
+    id: "sound-owner", type: "plant", path: "/assets/plants/sound-owner.png",
+    sounds: [{ id: "owned-sound", path: "/assets/audio/owned-sound.ogg" }],
+    audio: { assetId: "owned-hit-sound", path: "/assets/audio/owned-hit.ogg" }
+  };
+  const sounds = [
+    { id: "owned-sound", type: "audio", ownerAssetId: plant.id, path: "/assets/audio/owned-sound.ogg" },
+    { id: "owned-hit-sound", type: "audio", ownerAssetId: plant.id, path: "/assets/audio/owned-hit.ogg" }
+  ];
+  const report = buildAssetDependencyReport([plant, ...sounds], plant.id);
+  assert.ok(report.dependencies.every((dependency) => dependency.ownership === "owned" && dependency.resolved));
+  const plan = planDeletion(plant.id, { assets: [plant, ...sounds], stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] });
+  assert.ok(sounds.every((sound) => plan.entityIdsInDeletionClosure.includes(sound.id)));
+  assert.ok(sounds.every((sound) => plan.filesToDelete.includes(sound.path)));
+});
