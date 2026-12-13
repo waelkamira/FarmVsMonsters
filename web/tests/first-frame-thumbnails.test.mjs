@@ -102,7 +102,9 @@ test("player selection reads Studio-published and testing catalogs without built
   assert.match(stageSelect, /api\/studio\/assets\?catalog=testing/);
   assert.match(stageSelect, /image: plant\.path/);
   assert.match(stageSelect, /spriteSheet: Boolean\(plant\.spriteSheet\)/);
-  assert.match(stageSelect, /backgroundPosition:"left top"/);
+  assert.match(stageSelect, /<SpriteThumbnail src=\{plant\.image\}/);
+  assert.match(stageSelect, /fit="contain"/);
+  assert.match(stageSelect, /thumbnailFit="contain"/);
   assert.doesNotMatch(stageSelect, /const PLANTS\s*=|STARTER_LOADOUT\s*=\s*\[/);
 });
 
