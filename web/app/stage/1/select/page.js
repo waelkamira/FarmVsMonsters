@@ -171,25 +171,57 @@ export default function StageOneSeedSelectionPage() {
   }
 
   return (
-    <main className="seed-select-shell" dir={ar ? "rtl" : "ltr"}>
+    <main className="seed-select-shell seed-select-reference" dir={ar ? "rtl" : "ltr"}>
       <header className="seed-select-topbar">
         <Link href="/stage/1" className="seed-select-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
         <LanguageToggle />
       </header>
-      <section className="seed-select-panel">
+      <section className="seed-select-panel seed-select-panel-reference">
         <div className="seed-select-kicker">{ar ? "جهّز فريقك قبل المعركة" : "PREPARE YOUR DEFENDERS"}</div>
         <h1>{ar ? "اختر نباتاتك" : "Choose Your Plants"}</h1>
         <p className="seed-select-intro">{ar
-          ? "اختر حتى ٧ نباتات لتحملها إلى ساحة المعركة. فكر في مزيج من الهجوم والدفاع وإنتاج الطاقة."
-          : "Choose up to 7 plants to take into battle. Build a balanced team of attackers, defenders, and energy support."}</p>
+          ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
+          : "Choose the plants you want to take into battle."}</p>
 
-        <div className="seed-select-status">
-          <span>{ar ? "النباتات المختارة" : "SELECTED SEEDS"}</span>
-          <strong>{selected.length} / {MAX_SEEDS}</strong>
-          <div className="seed-select-meter"><i style={{ width: (selected.length / MAX_SEEDS * 100) + "%" }} /></div>
+        <div className="seed-select-status seed-select-status-reference">
+          <span>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</span>
+          <strong>{selectedPlants.length} / {MAX_SEEDS}</strong>
+          <div className="seed-select-meter"><i style={{ width: (selectedPlants.length / MAX_SEEDS * 100) + "%" }} /></div>
         </div>
 
-        <div className="seed-select-grid seed-select-catalog-scroll">
+        <section className="seed-select-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
+          <div className="seed-select-tray-heading">
+            <strong>{ar ? "تشكيلتك للمعركة" : "YOUR BATTLE LOADOUT"}</strong>
+            <span>{selectedPlants.length} / {MAX_SEEDS}</span>
+          </div>
+          <div className="seed-select-tray-slots">
+            {Array.from({ length: MAX_SEEDS }, (_, index) => {
+              const plant = selectedPlants[index];
+              return (
+                <div className={"seed-select-tray-slot" + (plant ? " has-plant" : "")} key={plant?.id || "empty-" + index}>
+                  {plant ? (
+                    <>
+                      <span className="seed-select-tray-art">
+                        {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
+                          ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative />
+                          : <img src={plant.image} alt="" />}
+                      </span>
+                      <span className="seed-select-tray-name">{ar ? plant.ar : plant.name}</span>
+                      <button type="button" className="seed-select-tray-remove" onClick={() => togglePlant(plant)} aria-label={ar ? "إزالة " + plant.ar : "Remove " + plant.name}>×</button>
+                    </>
+                  ) : <span className="seed-select-tray-empty">＋</span>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="seed-select-catalog-heading">
+          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة لإضافتها أو إزالتها" : "Tap a card to add or remove a plant"}</span></div>
+          <span>{plantCatalog.length} {ar ? "نبات" : "PLANTS"}</span>
+        </div>
+        <div className="seed-select-grid seed-select-grid-reference seed-select-catalog-scroll">
+          {plantCatalog.length === 0 && <p className="seed-select-empty">{stageSettingsReady ? (ar ? "لا توجد نباتات متاحة لهذه المرحلة." : "No plants are available for this stage.") : (ar ? "جارٍ تحميل النباتات…" : "Loading plants…")}</p>}
           {plantCatalog.map((plant) => {
             const unlocked = unlockedIds.includes(plant.id);
             const active = selected.includes(plant.id);
@@ -229,7 +261,7 @@ export default function StageOneSeedSelectionPage() {
 
         {stageSettingsError && <p className="seed-select-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
         {notice && <p className="seed-select-notice" role="alert">{notice}</p>}
-        <footer className="seed-select-actions">
+        <footer className="seed-select-actions seed-select-actions-reference">
           <Link href="/stage/1" className="seed-select-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
           <button type="button" className="seed-select-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
         </footer>
