@@ -39,7 +39,7 @@ function normalizeMonsterCombat(asset, input, assets) {
   }
   if (combat.mode === "projectile") {
     const projectile = combat.projectile;
-    const registered = assets.find((item) => item.id === projectile?.id && item.type === "monsterProjectile" && item.status !== "archived");
+    const registered = assets.find((item) => item.id === projectile?.id && ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived");
     if (!registered || registered.path !== projectile.path) {
       throw new RangeError("Projectile attacks require a registered, active monster projectile asset.");
     }
@@ -52,7 +52,7 @@ function normalizePlantCombat(input, assets) {
   const projectile = input.projectile;
   if (input.behavior === "projectile") {
     const type = "plantProjectile";
-    const registered = assets.find((item) => item.id === projectile?.id && item.type === type && item.status !== "archived");
+    const registered = assets.find((item) => item.id === projectile?.id && ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived");
     if (!registered || registered.path !== projectile.path) {
       throw new RangeError("Select an active, registered plant projectile.");
     }
