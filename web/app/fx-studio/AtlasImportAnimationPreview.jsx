@@ -630,7 +630,7 @@ function AnimationCardsEditor({
         <div><h4>مكتبة إطارات Atlas</h4>
           <small>{frames.length} إجمالي · {frames.length - unassignedCount} مستخدم · {unassignedCount} غير مستخدم · المعروض {filteredFrames.length}</small></div>
         <label>زووم المكتبة · {Math.round(libraryZoom * 100)}%
-          <input type="range" min="50" max="400" step="10" value={Math.round(libraryZoom * 100)}
+          <input type="range" min="50" max="200" step="10" value={Math.round(libraryZoom * 100)}
             onChange={(event) => setLibraryZoom(Number(event.target.value) / 100)} />
         </label>
       </div>
