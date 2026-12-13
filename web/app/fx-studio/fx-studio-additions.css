@@ -508,7 +508,6 @@
 .fx-atlas-preview--import .fx-atlas-controls-column>.fx-atlas-audio-elements,
 .fx-atlas-preview--import .fx-atlas-controls-column>p,
 .fx-atlas-preview--import .fx-atlas-controls-column>.fx-atlas-hit-position,
-.fx-atlas-preview--import .fx-atlas-game-size-control,
 .fx-atlas-preview--import .fx-atlas-import-game-size{display:none!important}
 .fx-atlas-preview--import .fx-atlas-import-motion-settings{
   display:grid;gap:14px;margin:0;padding:0;border:0;background:transparent;color:#182541;
