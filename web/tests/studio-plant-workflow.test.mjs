@@ -7,7 +7,7 @@ import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 const here = new URL(".", import.meta.url);
 const read = (relative) => readFileSync(new URL(relative, here), "utf8");
 const studioPage = read("../app/studio/page.js");
-const projectileEditor = read("../app/studio/ProjectileTrajectoryEditor.jsx");
+const projectileEditor = read("../app/fx-studio/ProjectileTrajectoryEditor.jsx");
 const assetsRoute = read("../app/api/studio/assets/route.js");
 const releaseLifecycle = read("../game/studio/releaseLifecycle.mjs");
 const battleScene = read("../game/scenes/BattleScene.js");
