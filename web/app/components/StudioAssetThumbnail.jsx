@@ -41,8 +41,9 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
       aria-hidden={decorative ? true : undefined}
       style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />;
   }
-  return <SpriteThumbnail src={src} rows={asset?.spriteSheet ? asset.rows : 1}
-    columns={asset?.spriteSheet ? asset.columns : 1}
-    frameCount={asset?.spriteSheet ? asset.frameCount : 1}
+  const isSpriteSheet = asset?.spriteSheet !== false;
+  return <SpriteThumbnail src={src} rows={isSpriteSheet ? asset?.rows : 1}
+    columns={isSpriteSheet ? asset?.columns : 1}
+    frameCount={isSpriteSheet ? asset?.frameCount : 1}
     alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} />;
 }
