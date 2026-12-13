@@ -1642,7 +1642,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
   }
 
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
-  const requestedProjectileProfile=linkedProjectileForProfile&&requested.projectile&&requested.projectileAttachment?{version:1,projectile:requested.projectile,effects:requested.projectileAttachment.effects||[]}:null;
+  const requestedProjectileProfile=linkedProjectileForProfile&&requested.projectile&&requested.projectileAttachment?{version:1,presetId:requested.projectileAttachment.presetId||null,projectile:requested.projectile,effects:requested.projectileAttachment.effects||[]}:null;
   const projectileProfileChanged=Boolean(requestedProjectileProfile&&JSON.stringify(linkedProjectileForProfile.projectileProfile||null)!==JSON.stringify(requestedProjectileProfile));
   if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects))&&(!validatedCombat||JSON.stringify(asset.combat||{})===JSON.stringify(validatedCombat))&&!projectileProfileChanged)return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
