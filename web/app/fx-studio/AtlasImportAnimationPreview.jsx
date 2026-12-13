@@ -661,7 +661,7 @@ function AnimationCardsEditor({
               event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-library-frame", frameName: key }));
             }}>
             <FrameCanvas image={image} frame={frame} zoom={libraryZoom} selected={false} maxWidth={154} maxHeight={132}
-              onSelect={() => onAddLibraryFrame(frame)
+              onSelect={() => onAddLibraryFrame(frame)}
               actionLabel={selectedAnimation ? "إضافة إلى " + selectedAnimation : "اختر حركة أولاً"} />
             <small className={usedBy.length ? "fx-atlas-frame-used" : "fx-atlas-frame-unused"}>
               {usedBy.length ? "مستخدم في: " + usedBy.join("، ") : "غير مستخدم"}
