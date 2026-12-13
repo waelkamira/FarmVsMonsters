@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import AtlasImportPanel from "../../fx-studio/AtlasImportPanel.jsx";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
