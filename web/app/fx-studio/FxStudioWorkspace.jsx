@@ -6,7 +6,7 @@ import FxStudioFrame from "../studio/fx-kit/FxStudioFrame.jsx";
 import AtlasAnimationPreview from "./AtlasAnimationPreview.jsx";
 import CharacterTestArena from "./CharacterTestArena.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
-import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid, resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
+import { STUDIO_UPLOAD_MAX_FRAMES, getSpriteSheetDivisibilityWarning, inferSpriteGrid, isValidSpriteGrid } from "../../game/studio/spriteSheetGrid.mjs";
 import "./fx-studio-additions.css";
 
 const statusNames = { draft: "مسودة", testing: "قيد الاختبار", approved: "بانتظار اعتماد النشر", published: "منشور", archived: "مؤرشف" };
@@ -14,17 +14,13 @@ const typeNames = { plant: "نبات", monster: "وحش", character: "شخصية
 const defaultAnimation = { idle: { startFrame: 0, endFrame: 0, fps: 6, loop: true }, move: { startFrame: 0, endFrame: 8, fps: 10, loop: true }, attack: { startFrame: 0, endFrame: 8, fps: 12, loop: false } };
 const defaultMonster = { baseArchetype: "standard", hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1, widthScale: 1, heightScale: 1, spawnWeight: 0, firstWave: 1 };
 
-/** Shows only the FIRST frame of a sprite sheet (the old thumbnail displayed the whole sheet squeezed into a square). */
+/** Uses the shared thumbnail renderer so legacy row/column metadata also resolves to frame zero. */
 function CharacterThumb({ asset }) {
   const src = asset.previewUrl || asset.path;
   if (!src) return <span aria-hidden="true">🎭</span>;
-  if (asset.atlasFormat && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length > 0) {
-    return <StudioAssetThumbnail asset={asset} src={src} fallbackSrc={asset.previewUrl && asset.previewUrl !== asset.path ? asset.path : ""} alt={asset.name || asset.id} className="fx-asset-thumb-frame" />;
-  }
-  const count = Math.max(1, Number(asset.frameCount) || 1);
-  const grid = asset.spriteSheet === false ? { rows: 1, columns: 1 } : resolveSpriteThumbnailGrid(count, asset.rows, asset.columns);
-  return <span className="fx-asset-thumb-frame" role="img" aria-label={asset.name || asset.id}
-    style={{ backgroundImage: 'url("' + src + '")', backgroundSize: (grid.columns * 100) + "% " + (grid.rows * 100) + "%" }} />;
+  return <StudioAssetThumbnail asset={asset} src={src}
+    fallbackSrc={asset.previewUrl && asset.previewUrl !== asset.path ? asset.path : ""}
+    alt={asset.name || asset.id} className="fx-asset-thumb-frame" />;
 }
 /** Draws the whole sheet with the chosen grid; unused cells in the last row are crossed out. */
 function SheetGridPreview({ file, rows, columns, frameCount }) {
