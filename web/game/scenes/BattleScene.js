@@ -267,7 +267,7 @@ export default class BattleScene extends Scene {
           const behaviorAttacks = hydratedEntry.monsterProductionProfile?.behavior?.attacks || hydratedEntry.monsterBehavior?.attacks || [];
           for (const attack of behaviorAttacks) {
             const projectile = attack?.projectile;
-            if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
+            if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectile.path.startsWith(prefix)) || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
             queuedMonsterProjectileTextures.add(projectile.key);
             clearStudioTexture(projectile.key);
             this.load.image(projectile.key, projectile.path);
@@ -325,7 +325,7 @@ export default class BattleScene extends Scene {
             const projectile = attack?.projectile;
             const projectilePath = projectile?.previewUrl || projectile?.path;
             const validProjectilePath = typeof projectilePath === "string" &&
-              (projectilePath.startsWith("/assets/projectiles/monsters/") || projectilePath.startsWith("/api/studio/assets?preview=")) &&
+              (["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectilePath.startsWith(prefix)) || projectilePath.startsWith("/api/studio/assets?preview=")) &&
               !projectilePath.includes("..");
             if (attack?.kind !== "projectile" || attack.enabled === false || !projectile?.assetId ||
                 !projectile.key?.startsWith("studio-monster-projectile-") ||
