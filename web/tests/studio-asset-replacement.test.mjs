@@ -41,13 +41,11 @@ test("Studio asset library uses larger thumbnails and a horizontal responsive ac
   assert.match(studioPage, /<StudioAssetThumbnail asset=\{a\} src=\{a\.previewUrl\|\|a\.path\}/);
 });
 
-test("stage roster plant and monster thumbnails crop sprite sheets to frame zero", () => {
+test("stage roster plant and monster thumbnails use the shared first-frame renderer", () => {
   assert.doesNotMatch(rosterPage, /BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS|BUILTIN_IMAGES/);
-  assert.match(rosterPage, /backgroundPosition:"left top"/);
-  assert.match(rosterPage, /const spriteSheet=frameCount>1/);
-  assert.match(rosterPage, /resolveSpriteThumbnailGrid\(/);
-  assert.match(rosterPage, /backgroundPosition:"left top"/);
-  assert.match(rosterStyles, /\.stage-roster-first-frame/);
+  assert.match(rosterPage, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.match(rosterPage, /stage-roster-unified-thumbnail/);
+  assert.doesNotMatch(rosterPage, /stage-roster-first-frame|stage-roster-image-probe|resolveSpriteThumbnailGrid/);
 });
 
 test("Phaser uses first frame for multi-frame Studio assets and keeps one-frame assets as images", () => {
