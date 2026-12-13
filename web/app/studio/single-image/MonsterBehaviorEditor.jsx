@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
+import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 import {MONSTER_EVENT_IDS,getFirstEnabledProjectileAttackId} from "../../../game/studio/monsterEventRuntime.mjs";
 import {createMonsterBattleEvents} from "../../../game/studio/monsterBattleEvents.mjs";
 import {listEffects} from "../../../game/vfx/effects/effectLibrary.mjs";
@@ -208,7 +209,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
      {["speed","range","sizePercent","collisionRadius","curveX","curveY","launchOffsetX","launchOffsetY","targetOffsetX","targetOffsetY"].map(field=><label key={field}>{field}<input type="number" value={attack.projectile?.[field]??({speed:460,range:500,sizePercent:100,collisionRadius:22,curveX:0,curveY:110,launchOffsetX:0,launchOffsetY:0,targetOffsetX:0,targetOffsetY:0}[field])} onChange={e=>updateAttack(index,{projectile:{...(attack.projectile||{}),[field]:Number(e.target.value)}})}/></label>)}
      <label>مسار القذيفة<select value={attack.projectile?.trajectoryType||"straight"} onChange={e=>updateAttack(index,{projectile:{...(attack.projectile||{}),trajectoryType:e.target.value}})}><option value="straight">مستقيم</option><option value="arc">قوسي</option><option value="sine">موجي</option><option value="bezier">Bezier</option></select></label>
      <label>قذيفة هذا الهجوم<select value={attack.projectile?.assetId||""} onChange={e=>chooseProjectile(index,e.target.value)}><option value="">استخدم القذيفة الأساسية</option>{projectileAssets.filter(item=>item.status!=="archived").map(item=><option key={item.id} value={item.id}>{item.name||item.id}</option>)}</select></label>
-     {attack.projectile?.assetId&&<><small>القذيفة المختارة: {projectileAssets.find(item=>item.id===attack.projectile.assetId)?.name||attack.projectile.assetId}</small>{projectileAssets.find(item=>item.id===attack.projectile.assetId)?.previewUrl&&<img className="single-projectile-thumb" src={projectileAssets.find(item=>item.id===attack.projectile.assetId).previewUrl} alt="معاينة قذيفة الهجوم"/>}</>}
+     {attack.projectile?.assetId&&<><small>القذيفة المختارة: {projectileAssets.find(item=>item.id===attack.projectile.assetId)?.name||attack.projectile.assetId}</small>{projectileAssets.find(item=>item.id===attack.projectile.assetId)?.previewUrl&&<StudioAssetThumbnail asset={projectileAssets.find(item=>item.id===attack.projectile.assetId)} src={projectileAssets.find(item=>item.id===attack.projectile.assetId).previewUrl} alt="معاينة قذيفة الهجوم" className="single-projectile-thumb"/>}</>}
     </div>}
    </div>)}
   </div>

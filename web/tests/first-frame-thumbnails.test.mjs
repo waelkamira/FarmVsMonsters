@@ -6,6 +6,9 @@ import { resolvePlantSpriteMetadata, resolveSpriteThumbnailGrid, resolveThumbnai
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const thumbnail = read("../app/components/SpriteThumbnail.jsx");
 const atlasThumbnail = read("../app/components/StudioAssetThumbnail.jsx");
+const projectileLibrary = read("../app/fx-studio/FxProjectileLibrary.jsx");
+const monsterBehavior = read("../app/studio/single-image/MonsterBehaviorEditor.jsx");
+const plantPackageImport = read("../app/studio/plant-package-import/page.jsx");
 const fxWorkspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
 const studioPage = read("../app/studio/page.js");
 const globalStyles = read("../app/globals.css");
@@ -42,6 +45,18 @@ test("Studio image thumbnails fill their frame while retaining white backing", (
   assert.match(globalStyles, /\.studio-route-layout \.studio-thumb[\s\S]*?object-fit:cover !important/);
   assert.match(globalStyles, /\.studio-shell \[class\*="thumb"\] > img[\s\S]*?object-fit:cover !important/);
   assert.match(globalStyles, /background-color:#fff !important/);
+});
+
+test("Shared thumbnails infer sprite sheets from row and column metadata when frameCount is absent", () => {
+  assert.match(atlasThumbnail, /asset\?\.spriteSheet !== false/);
+  assert.match(atlasThumbnail, /Number\(asset\?\.frameCount\) > 1 \|\| rows \* columns > 1/);
+  assert.match(atlasThumbnail, /Number\(asset\?\.frameCount\) \|\| rows \* columns/);
+  assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.doesNotMatch(fxWorkspace, /resolveSpriteThumbnailGrid/);
+  assert.match(projectileLibrary, /<StudioAssetThumbnail asset=\{saved\}/);
+  assert.match(projectileLibrary, /<StudioAssetThumbnail asset=\{activeProjectile\}/);
+  assert.match(monsterBehavior, /<StudioAssetThumbnail asset=\{projectileAssets\.find/);
+  assert.match(plantPackageImport, /<StudioAssetThumbnail asset=\{asset\}/);
 });
 
 test("Atlas thumbnails use the first packed frame across Studio asset surfaces", () => {
@@ -91,7 +106,7 @@ test("player selection reads Studio-published and testing catalogs without built
 
 test("Studio detail and stage roster continue to preview uploaded images and sprite sheets", () => {
   assert.match(detail, /<SpriteThumbnail src=\{mediaUrl\}/);
-  assert.match(detail, /asset\.type !== "audio" && asset\.spriteSheet === true && mediaFrameCount > 1/);
+  assert.match(detail, /asset\.type !== "audio" && asset\.spriteSheet !== false && mediaFrameCount > 1/);
   assert.match(studio, /studio-live-preview-sprite/);
   assert.match(studio, /setAnimationPlaying/);
   assert.match(roster, /stage-roster-first-frame/);
