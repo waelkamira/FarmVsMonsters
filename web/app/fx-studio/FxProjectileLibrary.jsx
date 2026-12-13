@@ -106,14 +106,16 @@ export default function FxProjectileLibrary({asset,onSaved}){
   */
  async function saveLoadout(projectileRecord,presetKey,anchorValue,scaleValue,trajectory,applyPresetDefaults=false){
   const projectileId=projectileRecord.id;
-  const selectedPreset=PRESETS.find(item=>item.id===presetKey)||PRESETS[0];
-  const merged=applyPresetDefaults?[...selectedPreset.effects,...(asset.effects||[])]:[...(asset.effects||[]),...selectedPreset.effects];
+  const effectivePresetKey=!applyPresetDefaults&&projectileRecord.projectileProfile?.presetId||presetKey;
+  const selectedPreset=PRESETS.find(item=>item.id===effectivePresetKey)||PRESETS[0];
+  const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:selectedPreset.effects;
+  const merged=applyPresetDefaults?[...projectileEffects,...(asset.effects||[])]:[...(asset.effects||[]),...projectileEffects];
   const uniqueEffects=[...new Set(merged)];
   const characterEffects=uniqueEffects.slice(0,4);
   const lob=LOB_PRESETS.includes(presetKey);
   const impactType=["ice-shard","crystal","energy-bolt"].includes(presetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(presetKey)?"splash":lob?"puff":"spark";
   const previous=asset.fxProfile?.profile||{};
-  const prevProjectile=previous.projectile||{};
+  const prevProjectile=projectileRecord.projectileProfile?.projectile||previous.projectile||{};
   const defaults={
    scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(presetKey)?7:lob?3:0,
    trail:{enabled:true,rate:lob?34:18,color:selectedPreset.color,size:lob?[.025,.06]:[.012,.035],life:lob?[220,420]:[120,260],alpha:[.72,0]},
@@ -126,7 +128,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
    attack:{...(previous.attack||{}),preset:pick(previous.attack?.preset,lob?"lob":"shoot"),role:previous.attack?.role||"ranged"},
    projectile:{...prevProjectile,source:"sheet",scale:pick(prevProjectile.scale,defaults.scale),speed:pick(prevProjectile.speed,defaults.speed),arc:pick(prevProjectile.arc,defaults.arc),spin:pick(prevProjectile.spin,defaults.spin),
     trail:mergeBlock(prevProjectile.trail,defaults.trail),impact:mergeBlock(prevProjectile.impact,defaults.impact)},
-   projectileAttachment:{assetId:projectileId,presetId:presetKey,anchor:anchorValue,scale:scaleValue,effects:selectedPreset.effects,kind}};
+   projectileAttachment:{assetId:projectileId,presetId:effectivePresetKey,anchor:anchorValue,scale:scaleValue,effects:projectileEffects,kind}};
   const requestedCombat={...combat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
   const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat,expectedRevision:asset.revision||1})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
