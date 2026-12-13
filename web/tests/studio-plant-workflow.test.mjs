@@ -58,8 +58,8 @@ test("Studio supports previewing uploaded and existing audio assets",()=>{
 });
 
 test("Studio dashboard summarizes assets by type and lifecycle status",()=>{
-  assert.match(studioPage,/visibleAssets\\.filter\\(a=>a\\.type==="plant"\\)/);
-  assert.match(studioPage,/visibleAssets\\.filter\\(a=>a\\.type==="monster"\\)/);
+  assert.match(studioPage,/visibleAssets\.filter\(a=>a\.type==="plant"\)/);
+  assert.match(studioPage,/visibleAssets\.filter\(a=>a\.type==="monster"\)/);
   for(const status of ["draft","testing","approved","published","archived"])assert.ok(studioPage.includes(`a.status==="${status}"`));
 });
 
