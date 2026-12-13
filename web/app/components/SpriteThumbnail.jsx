@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 
-function ContainedSpriteFrame({ src, rows, columns, alt, className, decorative, loading, onError }) {
+function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, decorative, onError }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -14,7 +14,7 @@ function ContainedSpriteFrame({ src, rows, columns, alt, className, decorative, 
     const image = new window.Image();
     image.onload = () => {
       if (!active) return;
-      const grid = resolveSpriteThumbnailGrid(1, rows, columns);
+      const grid = resolveSpriteThumbnailGrid(frameCount, rows, columns);
       const frameWidth = image.naturalWidth / grid.columns;
       const frameHeight = image.naturalHeight / grid.rows;
       if (!(frameWidth > 0 && frameHeight > 0)) {
@@ -55,7 +55,6 @@ function ContainedSpriteFrame({ src, rows, columns, alt, className, decorative, 
     aria-hidden={decorative ? true : undefined}
     data-thumbnail-fit="contain"
     style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }}
-    aria-busy="true"
   />;
 }
 
@@ -80,7 +79,7 @@ export default function SpriteThumbnail({
       style={fit === "contain" ? { objectFit: "contain" } : undefined} />;
   }
   if (fit === "contain") {
-    return <ContainedSpriteFrame src={src} rows={rows} columns={columns} alt={alt}
+    return <ContainedSpriteFrame src={src} rows={rows} columns={columns} frameCount={count} alt={alt}
       className={className} decorative={decorative} loading={loading} onError={onError} />;
   }
   const grid = resolveSpriteThumbnailGrid(count, rows, columns);
