@@ -221,7 +221,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
       }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
-      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <label className="fx-atlas-game-size-control fx-atlas-game-size-control--panel">
+      {validation.valid && imagePreviewUrl && validation.parsed && <label className="fx-atlas-game-size-control fx-atlas-game-size-control--panel" aria-label="حجم الشخصية الفعلي داخل المعركة">
         <span className="fx-atlas-game-size-heading">
           <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
           <output>{(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
