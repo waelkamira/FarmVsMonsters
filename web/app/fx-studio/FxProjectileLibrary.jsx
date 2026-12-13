@@ -118,7 +118,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const previous=asset.fxProfile?.profile||{};
   const prevProjectile=projectileRecord.projectileProfile?.projectile||previous.projectile||{};
   const defaults={
-   scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(presetKey)?7:lob?3:0,
+   scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(effectivePresetKey)?7:lob?3:0,
    trail:{enabled:true,rate:lob?34:18,color:selectedPreset.color,size:lob?[.025,.06]:[.012,.035],life:lob?[220,420]:[120,260],alpha:[.72,0]},
    impact:{enabled:true,type:impactType,count:lob?22:12,color:selectedPreset.color,size:lob?[.04,.11]:[.02,.06],life:lob?[260,560]:[150,320],speed:lob?1:.75}
   };
@@ -145,7 +145,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  }
  async function uploadCustom(){if(!file)return;setBusy(true);setMessage("");try{
   const ascii=file.name.toLowerCase().replace(/\.[^.]+$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
-  const id="fx-"+asset.type+"-"+(ascii||"custom")+"-"+await hashFile(file);
+  const id=projectilePrefix+(ascii||"custom")+"-"+await hashFile(file);
   const existing=library.find(item=>item.id===id);
   if(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount){setMessage("عدد الإطارات يجب أن يساوي الصفوف × الأعمدة، من 1 إلى 24.");return;}if(file.type==="image/gif"&&projectileFrameCount!==1){setMessage("يُستخدم GIF كإطار ثابت واحد؛ استخدم PNG أو WebP لشبكة إطارات متحركة.");return;}
    const projectile=existing||await uploadAsset(id,file.name,file,{frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns});
