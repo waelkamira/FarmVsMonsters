@@ -29,3 +29,7 @@
 .fx-projectile-grid input{width:100%;min-width:0;padding:7px;border:1px solid rgba(220,190,125,.22);border-radius:7px;background:#111b14;color:#f5e8c9}
 .fx-projectile-grid small{grid-column:1/-1;color:#aeb99e}
 @media(max-width:620px){.fx-projectile-grid{grid-template-columns:1fr 1fr}.fx-projectile-grid small{grid-column:1/-1}}
+
+.fx-projectile-baked{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid rgba(220,190,125,.22);border-radius:9px;color:#f0e5c7;background:rgba(10,18,12,.32);font-size:13px}
+.fx-projectile-baked input{accent-color:#a9c46a}
+.fx-projectile-baked-note{padding:12px;border-radius:9px;background:rgba(10,18,12,.35);color:#bdc9a8;font-size:13px;line-height:1.6}
