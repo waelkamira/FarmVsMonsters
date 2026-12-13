@@ -20,6 +20,23 @@ test("owned managed projectile is included by stable ID in the deletion closure"
   assert.ok(plan.filesToDelete.includes(projectile.path));
 });
 
+test("shared managed projectile remains independent when its character is deleted", () => {
+  const root = plant({ combat: { projectile: { id: "shared-shot", path: "/assets/projectiles/shared.png", managed: true, ownership: "shared" } } });
+  const projectile = { id: "shared-shot", type: "plantProjectile", path: "/assets/projectiles/shared.png" };
+  const plan = planDeletion(root.id, { assets: [root, projectile] });
+  assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
+  assert.ok(plan.sharedFilesToKeep.some(({ path }) => path === projectile.path));
+  assert.ok(!plan.filesToDelete.includes(projectile.path));
+});
+
+test("Atlas movement audio assets owned by a character are included in its deletion closure", () => {
+  const root = plant({ atlasAudioAssets: { attack: ["atlas-audio-one"] } });
+  const audio = { id: "atlas-audio-one", type: "audio", ownerAssetId: root.id, ownerAudioState: "attack", path: "/assets/audio/attack.ogg" };
+  const plan = planDeletion(root.id, { assets: [root, audio] });
+  assert.ok(plan.entityIdsInDeletionClosure.includes(audio.id));
+  assert.ok(plan.filesToDelete.includes(audio.path));
+});
+
 test("nested owned rig parts are traversed transitively", () => {
   const root = plant({ rigProfile: { bones: [{ id: "body", part: { assetId: "part-body", ownership: "owned" } }] } });
   const body = { id: "part-body", type: "item", path: "/assets/parts/body.png", dependencies: [{ id: "part-leaf", ownership: "owned" }] };
