@@ -213,8 +213,8 @@ export function auditStudioAssetRegistry(input) {
       for (const attack of normalizedBehavior.behavior.attacks || []) {
         if (attack.kind !== "projectile") continue;
         if (attack.projectile?.assetId) {
-          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && candidate.type === "monsterProjectile" && candidate.status !== "archived");
-          if (!projectileAsset || projectileAsset.path !== attack.projectile.path || attack.projectile.key !== "studio-monster-projectile-" + projectileAsset.id) errors.push("قذيفة الهجوم " + attack.label + " غير موجودة أو غير متطابقة مع المكتبة.");
+          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && ["projectile", "plantProjectile", "monsterProjectile"].includes(candidate.type) && candidate.status !== "archived");
+          if (!projectileAsset || projectileAsset.path !== attack.projectile.path || !["studio-projectile-" + projectileAsset.id, "studio-monster-projectile-" + projectileAsset.id, "studio-plant-projectile-" + projectileAsset.id].includes(attack.projectile.key)) errors.push("قذيفة الهجوم " + attack.label + " غير موجودة أو غير متطابقة مع المكتبة.");
         } else if (!(asset.combat?.mode === "projectile" && asset.combat?.projectile?.path) && !asset.fxProfile?.profile?.projectileAttachment?.path) {
           errors.push("الهجوم " + attack.label + " يطلب قذيفة لكن لم تُربط قذيفة صالحة بالوحش.");
         }
