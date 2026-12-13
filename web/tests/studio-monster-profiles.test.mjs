@@ -77,6 +77,7 @@ test("normalizes monster projectile settings into a single runtime contract", ()
     range: 260,
     projectileSpeed: 720,
     projectileSizePercent: 140,
+    projectileBaked: true,
     projectileCollisionRadius: 18,
     projectileTrajectoryType: "bezier",
     projectileLaunchOffsetX: 35,
@@ -92,6 +93,7 @@ test("normalizes monster projectile settings into a single runtime contract", ()
   assert.equal(runtime.attackRange, 260);
   assert.equal(runtime.projectileSpeed, 720);
   assert.equal(runtime.projectileCollisionRadius, 18);
+  assert.equal(runtime.projectileBaked, true);
   assert.equal(runtime.projectileTrajectoryType, "bezier");
   const projectile = normalizeStudioMonsterProjectile({ combat, fxProfile: { profile: { projectileAttachment: { assetId: "legacy-shot", path: "/assets/projectiles/legacy.png" } } } });
   assert.equal(projectile.assetId, "monster-shot");
