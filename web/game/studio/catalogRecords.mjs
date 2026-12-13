@@ -26,7 +26,7 @@ function projectileAttachmentFor(asset, relatedAssets) {
   const attachment = asset?.fxProfile?.profile?.projectileAttachment;
   if (!attachment || typeof attachment.assetId !== "string") return null;
   const expectedType = asset.type === "monster" ? "monsterProjectile" : "plantProjectile";
-  const linked = relatedAssets.find((item) => item?.id === attachment.assetId && item.type === expectedType && item.status !== "archived");
+  const linked = relatedAssets.find((item) => item?.id === attachment.assetId && (item.type === "projectile" || item.type === expectedType) && item.status !== "archived");
   if (!linked?.path) return null;
   return { ...attachment, path: linked.path, effects: linked.projectileProfile?.effects || attachment.effects, projectileProfile: linked.projectileProfile || null };
 }
