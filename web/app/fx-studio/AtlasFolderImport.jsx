@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
-import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
@@ -83,12 +82,6 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
         }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
-      {candidate.imagePreviewUrl && <AtlasGameScaleControl
-        value={candidate.gameScalePercent ?? 100}
-        onChange={(value) => onGameScaleChange(candidate.key, value)}
-        disabled={disabled}
-        label={"حجم " + (candidate.type === "monster" ? "الوحش" : "النبتة") + " داخل اللعبة"}
-      />}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
