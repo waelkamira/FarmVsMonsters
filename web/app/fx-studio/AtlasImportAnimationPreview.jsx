@@ -1401,20 +1401,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
           </button>}
         </div>
-        {previewMode === "import" && <label className="fx-atlas-game-size-control">
-          <span className="fx-atlas-game-size-heading">
-            <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
-            <output>{(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
-            <small>{Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}%</small>
-          </span>
-          <input type="range" min="100" max="1000" step="1" value={Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}
-            aria-label="مضاعف حجم النبات أو الوحش في اللعبة" aria-valuetext={(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2) + "×"}
-            onChange={(event) => onGameScaleChange?.(Number(event.target.value))} />
-          <span className="fx-atlas-game-size-ruler" aria-hidden="true">
-            {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <span key={value}><i />{value}×</span>)}
-          </span>
-          <small>من 1× إلى 10× بدقة 0.01×. يغيّر الحجم الفعلي في ساحة اللعب فقط، ولا يغيّر زووم المعاينة أو ملفات Atlas.</small>
-        </label>}
+
         {missingFrames.length > 0 && <p className="fx-help fx-warning" role="alert">مراجع إطارات Atlas مفقودة: {[...new Set(missingFrames.map((row) => row.frameName))].join("، ")}</p>}
         {outOfBoundsFrames.length > 0 && <p className="fx-help fx-warning" role="alert">إطارات Atlas خارج حدود الصورة الأصلية: {outOfBoundsFrames.map((frame) => frame.name).join("، ")}</p>}
         <p>الصيغة: {asset.atlasFormat} · أبعاد الصورة: {image ? image.width + "×" + image.height : "قيد التحميل"}</p>
