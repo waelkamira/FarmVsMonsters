@@ -38,7 +38,8 @@ test("projectile effects and trail profile are owned by the reusable projectile 
   assert.match(route, /effects:requestedProjectileProfile\.effects/);
   assert.match(route, /projectileProfile:linked\.projectileProfile\|\|null/);
   assert.match(component, /projectileRecord\.projectileProfile\?\.projectile/);
-  assert.match(component, /previous\.projectileAttachment\?\.assetId===projectileId/);
+  assert.match(component, /initial\.assetId===projectileId/);
+  assert.match(component, /projectileRecord\.effects/);
   assert.match(component, /projectileRecord\.projectileProfile\?\.effects/);
   assert.match(dependencies, /relation: \"fx-projectile\"/);
 });
