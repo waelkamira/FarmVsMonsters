@@ -4,7 +4,7 @@ import Link from "next/link";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { useRouter } from "next/navigation";
 import "./stage-roster.css";
-import { resolveSpriteThumbnailGrid, resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
+import { resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
 import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
@@ -18,27 +18,9 @@ const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(3
 function assetImage(asset){return asset?.previewUrl||asset?.path||"";}
 function AssetImage({asset,kind,large=false}) {
  const {primarySrc,fallbackSrc}=resolveThumbnailSources({...asset,path:assetImage(asset)});
- const [imageState,setImageState]=useState({source:primarySrc,src:primarySrc,failed:false});
- const currentState=imageState.source===primarySrc?imageState:{source:primarySrc,src:primarySrc,failed:false};
- const src=currentState.src;
- const failed=currentState.failed;
- const frameCount=Math.max(1,Number(asset?.frameCount)||((Number(asset?.rows)||1)*(Number(asset?.columns)||1)));
- // Any multi-frame plant/monster artwork is a sprite sheet for thumbnail purposes,
- // even when older registry entries are missing the explicit spriteSheet flag.
- const spriteSheet=frameCount>1;
- const fallbackGrid={rows:1,columns:1};
- const {rows,columns}=resolveSpriteThumbnailGrid(
-  frameCount,
-  Number(asset?.rows)||fallbackGrid.rows,
-  Number(asset?.columns)||fallbackGrid.columns
- );
- function handleImageError(){
-  if(fallbackSrc && src!==fallbackSrc){setImageState({source:primarySrc,src:fallbackSrc,failed:false});return;}
-  setImageState({source:primarySrc,src,failed:true});
- }
- const showImage=Boolean(src&&!failed);
  return <div className={"stage-roster-image"+(large?" is-large":"")}>
-  {showImage?(asset?.atlasFormat&&Array.isArray(asset.atlasFrames)&&asset.atlasFrames.length>0?<StudioAssetThumbnail asset={asset} src={src} fallbackSrc={fallbackSrc} alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-atlas-first-frame"/>:spriteSheet?<><img className="stage-roster-image-probe" src={src} alt="" aria-hidden="true" onError={handleImageError}/><div role="img" aria-label={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-first-frame" style={{backgroundImage:"url("+JSON.stringify(src)+")",backgroundSize:(columns*100)+"% "+(rows*100)+"%",backgroundPosition:"left top"}}/></>:<img src={src} alt={asset?.name||asset?.id||"صورة الأصل"} loading="lazy" onError={handleImageError}/>):<span aria-hidden="true">{kind==="monster"?"👾":"🌱"}</span>}
+  {primarySrc?<StudioAssetThumbnail asset={asset} src={primarySrc} fallbackSrc={fallbackSrc}
+   alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":"🌱"}</span>}
  </div>;
 }
 export default function StageRosterManager({kind}){

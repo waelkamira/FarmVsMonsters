@@ -20,6 +20,7 @@ const stageSelect = read("../app/stage/1/select/page.js");
 const detail = read("../app/studio/assets/[id]/page.js");
 const studio = read("../app/studio/page.js");
 const roster = read("../app/studio/StageRosterManager.jsx");
+const atlasPreview = read("../game/studio/atlasPreview.mjs");
 const battle = read("../game/scenes/BattleScene.js");
 const plantCatalog = JSON.parse(read("../public/assets/studio-plant-catalog.json"));
 const monsterCatalog = JSON.parse(read("../public/assets/studio-monster-catalog.json"));
@@ -113,8 +114,8 @@ test("Studio detail and stage roster continue to preview uploaded images and spr
   assert.doesNotMatch(detail, /<SpriteThumbnail/);
   assert.match(studio, /studio-live-preview-sprite/);
   assert.match(studio, /setAnimationPlaying/);
-  assert.match(roster, /stage-roster-first-frame/);
-  assert.match(roster, /backgroundPosition:"left top"/);
+  assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
+  assert.doesNotMatch(roster, /stage-roster-first-frame|stage-roster-image-probe/);
   assert.match(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:assetImage\(asset\)\}\)/);
 });
 
@@ -135,4 +136,11 @@ test("sprite metadata and preview URL helpers remain generic for new Studio asse
     primarySrc: "/api/studio/assets?preview=" + encodeURIComponent(path), fallbackSrc: path
   });
   assert.equal(manifest.assets.some((asset) => /plants\/|characters\/monsters\/01/.test(asset.url)), false);
+});
+
+
+test("Studio first-frame thumbnails maximize the frame inside every thumbnail card", () => {
+  assert.match(thumbnail, /Math\.min\(size \/ frameWidth, size \/ frameHeight\)(?!\s*\*)/);
+  assert.match(atlasPreview, /Math\.min\(canvasWidth \/ logicalWidth, canvasHeight \/ logicalHeight\)(?!\s*\*)/);
+  assert.match(roster, /stage-roster-unified-thumbnail/);
 });
