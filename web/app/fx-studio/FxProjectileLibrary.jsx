@@ -76,12 +76,13 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const kind="projectile",attachmentKind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
  const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
- const [projectileFrameCount,setProjectileFrameCount]=useState(1),[projectileRows,setProjectileRows]=useState(1),[projectileColumns,setProjectileColumns]=useState(1),[projectileBaked,setProjectileBaked]=useState(Boolean(combat.projectileBaked));
+ const [projectileFrameCount,setProjectileFrameCount]=useState(1),[projectileRows,setProjectileRows]=useState(1),[projectileColumns,setProjectileColumns]=useState(1);
  const [pendingPreset,setPendingPreset]=useState(null),[pendingUrl,setPendingUrl]=useState("");
  const frameWidth=Math.max(1,Number(asset.atlasFrameConfig?.frameWidth||asset.atlasFrameConfig?.frame?.w||asset.atlasFrames?.[0]?.w||asset.frameWidth||asset.width/Math.max(1,Number(asset.columns)||1))||128);
  const frameHeight=Math.max(1,Number(asset.atlasFrameConfig?.frameHeight||asset.atlasFrameConfig?.frame?.h||asset.atlasFrames?.[0]?.h||asset.frameHeight||asset.height/Math.max(1,Number(asset.rows)||1))||128);
  const defaultAnchorX=asset.type==="monster"?(asset.flipX ? 0.74 : 0.26):(asset.flipX ? 0.26 : 0.74);
  const combat=asset.combat||{};
+ const [projectileBaked,setProjectileBaked]=useState(Boolean(combat.projectileBaked));
  const [anchor,setAnchor]=useState(initial.anchor||{x:defaultAnchorX,y:.42}),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [pathPoints,setPathPoints]=useState(Array.isArray(combat.projectilePathPoints)&&combat.projectilePathPoints.length>=2?combat.projectilePathPoints:[{progress:0,x:0,y:0},{progress:.5,x:0,y:110},{progress:1,x:0,y:0}]);
  const [speed,setSpeed]=useState(Number.isFinite(Number(combat.projectileSpeed))?Number(combat.projectileSpeed):280),[collisionRadius,setCollisionRadius]=useState(Number(combat.projectileCollisionRadius)||22),[projectileSizePercent,setProjectileSizePercent]=useState(Math.max(25,Math.min(200,(Number.isFinite(Number(combat.projectileSizePercent))?Number(combat.projectileSizePercent):100)*(Number.isFinite(Number(initial.scale))?Number(initial.scale):1)))),[height,setHeight]=useState(Number(combat.projectileHeight)||0),[rotation,setRotation]=useState(Number(combat.projectileRotation)||0);

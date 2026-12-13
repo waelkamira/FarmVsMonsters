@@ -11,6 +11,13 @@ const frame = read("../app/studio/fx-kit/FxStudioFrame.jsx");
 const editor = read("../public/fx-kit/fx_studio.html");
 const workspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
 
+test("projectile library initializes combat before reading its projectile settings", () => {
+  const combatDeclaration = component.indexOf("const combat=asset.combat||{};");
+  const projectileBakedState = component.indexOf("const [projectileBaked,setProjectileBaked]=useState(Boolean(combat.projectileBaked));");
+  assert.ok(combatDeclaration >= 0);
+  assert.ok(projectileBakedState > combatDeclaration);
+});
+
 test("FX Studio exposes a reusable 24-item projectile library with image upload", () => {
   const ids = [...component.matchAll(/id:"([a-z0-9-]+)",name:/g)].map((match) => match[1]);
   assert.equal(ids.length, 24);
