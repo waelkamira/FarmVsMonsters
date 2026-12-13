@@ -29,6 +29,15 @@ test("projectile loadouts persist validated asset references and effect-library 
   assert.match(dependencies, /relation: \"fx-projectile\"/);
 });
 
+test("projectile effects and trail profile are owned by the reusable projectile asset", () => {
+  assert.match(route, /projectileProfile:requestedProjectileProfile/);
+  assert.match(route, /effects:requestedProjectileProfile\.effects/);
+  assert.match(route, /projectileProfile:linked\.projectileProfile\|\|null/);
+  assert.match(component, /projectileRecord\.projectileProfile\?\.projectile/);
+  assert.match(component, /projectileRecord\.projectileProfile\?\.effects/);
+  assert.match(dependencies, /relation: \"fx-projectile\"/);
+});
+
 test("FX Studio preview loads the linked projectile into its Phaser atlas and muzzle anchor", () => {
   assert.match(frame, /attachment\?\.assetId/);
   assert.match(frame, /projectileFrame/);
