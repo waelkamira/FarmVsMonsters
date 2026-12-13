@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
+import { atlasValidationCategory, atlasValidationFailure, expandAtlasZip, groupAtlasFolderFiles, isAtlasExistingAssetConfirmationRequired, isAtlasReimportConflict, uploadAtlasFiles } from "../app/fx-studio/atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../game/studio/atlasAudioCues.mjs";
 
 function folderFile(relativePath) {
@@ -484,4 +484,11 @@ test("audio is rejected when multiple Atlas characters share the same parent fol
   ]);
   assert.equal(candidates.length, 2);
   assert.ok(candidates.every((candidate) => candidate.errors.some((message) => message.includes("عدة ملفات Atlas"))));
+});
+
+
+test("Atlas validation maps every known import and combat error to a specific category", () => {
+  assert.equal(atlasValidationCategory("MISMATCHED_FILES"), "ملفات Atlas غير متطابقة");
+  assert.equal(atlasValidationCategory("INVALID_COMBAT_CONFIG"), "إعدادات القتال غير صالحة");
+  assert.equal(atlasValidationCategory("INVALID_ATLAS_EDIT_RESOLUTION"), "قرار تعارض Atlas غير صالح");
 });
