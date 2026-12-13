@@ -1657,7 +1657,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
     registry.assets[projectileIndex]=updatedProjectile;
     for(let dependentIndex=0;dependentIndex<registry.assets.length;dependentIndex++){
      const dependent=registry.assets[dependentIndex];
-     if(dependent.id===id||dependent.id===linkedProjectileForProfile.id||!["plant","monster"].includes(dependent.type))continue;
+     if(dependent.id===id||dependent.id===linkedProjectileForProfile.id||dependent.status==="archived"||!["plant","monster"].includes(dependent.type))continue;
      const usesSharedProjectile=dependent.combat?.projectile?.id===linkedProjectileForProfile.id||dependent.fxProfile?.profile?.projectileAttachment?.assetId===linkedProjectileForProfile.id;
      if(!usesSharedProjectile)continue;
      const dependentNow=new Date().toISOString();
