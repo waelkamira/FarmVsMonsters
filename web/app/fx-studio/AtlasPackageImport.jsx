@@ -181,7 +181,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
       <label className="fx-file-drop">
         <strong>＋ اختر حزمة ZIP</strong>
         <span>{file ? file.name : "حزمة النبات أو الوحش · حتى 20 MB"}</span>
-        <input ref={inputRef} type="file" accept=".zip,application/zip,application/x-zip-compressed" onChange={(event) => { setFile(event.target.files?.[0] || null); setMessage(""); setAsset(null); }} />
+        <input ref={inputRef} type="file" accept=".zip,application/zip,application/x-zip-compressed" onChange={(event) => { setFile(event.target.files?.[0] || null); setMessage(""); setAsset(null); resetUniversalReview(); }} />
       </label>
       <label className="fx-atlas-review-check">
         <input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} disabled={working || busy} />
