@@ -4972,8 +4972,9 @@ export default class BattleScene extends Scene {
       ? this.laneYs[row + 1] - this.laneYs[row]
       : this.laneYs[row] - this.laneYs[row - 1];
     const monsterScale = PhaserMath.Clamp(laneGap / 108, 0.28, 0.62);
-    const finalScaleX = monsterScale * profile.widthScale;
-    const finalScaleY = monsterScale * profile.heightScale;
+    const gameScaleFactor = PhaserMath.Clamp((Number(studioMonster.combat?.sizePercent) || 100) / 100, 1, 10);
+    const finalScaleX = monsterScale * profile.widthScale * gameScaleFactor;
+    const finalScaleY = monsterScale * profile.heightScale * gameScaleFactor;
     view.setScale(finalScaleX * 0.72, finalScaleY * 0.72);
     this.createMonsterArrivalEffect(spawn, laneGap, archetype);
     this.vfxManager?.play("spawn-pop", spawn.x, spawn.y + laneGap * 0.18, {
