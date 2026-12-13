@@ -213,6 +213,15 @@ test("lane blocker selection uses only Studio-authored defensive capability and 
     monsterLocalX: 0
   });
   assert.equal(result, guard);
+  const compactBlocker = { ...guard, id: "compact" };
+  const wideBlocker = { ...guard, id: "wide" };
+  assert.equal(selectLaneBlocker({
+    plants: [
+      { plant: compactBlocker, localX: -0.3, halfWidth: 0.01 },
+      { plant: wideBlocker, localX: -0.5, halfWidth: 0.3 }
+    ],
+    row: 2, monsterLocalX: 0, monsterHalfWidth: 0.1, maxOvershoot: 1
+  }), wideBlocker);
   assert.equal(selectLaneBlocker({
     plants: [{ plant: otherGuard, localX: -0.25 }],
     row: 2, monsterLocalX: 0

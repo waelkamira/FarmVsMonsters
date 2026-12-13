@@ -197,11 +197,14 @@ export function resolveProjectileLaneStep({ localX, speed, deltaSeconds } = {}) 
   return localX + speed * deltaSeconds;
 }
 
-export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0 } = {}) {
-  if (!Array.isArray(plants) || !Number.isInteger(row) || !Number.isFinite(monsterLocalX) || !Number.isFinite(maxOvershoot) || maxOvershoot < 0) {
+export function selectLaneBlocker({ plants, row, monsterLocalX, monsterHalfWidth = 0, maxOvershoot = 0 } = {}) {
+  if (!Array.isArray(plants) || !Number.isInteger(row) || !Number.isFinite(monsterLocalX) ||
+      !Number.isFinite(monsterHalfWidth) || monsterHalfWidth < 0 ||
+      !Number.isFinite(maxOvershoot) || maxOvershoot < 0) {
     throw new RangeError("INVALID_LANE_BLOCKER_QUERY");
   }
   let nearest = null;
+  let nearestEdgeDistance = Infinity;
   for (const candidate of plants) {
     if (
       !candidate?.plant?.alive ||
@@ -210,7 +213,18 @@ export function selectLaneBlocker({ plants, row, monsterLocalX, maxOvershoot = 0
       !Number.isFinite(candidate.localX) ||
       candidate.localX - monsterLocalX > maxOvershoot
     ) continue;
-    if (!nearest || candidate.localX > nearest.localX) nearest = candidate;
+    const targetHalfWidth = Number.isFinite(candidate.halfWidth) && candidate.halfWidth >= 0
+      ? candidate.halfWidth
+      : 0;
+    const range = resolveCombatRange({
+      attackerLocalX: monsterLocalX,
+      targetLocalX: candidate.localX,
+      attackerHalfWidth: monsterHalfWidth,
+      targetHalfWidth
+    });
+    if (range.edgeDistance >= nearestEdgeDistance) continue;
+    nearest = candidate;
+    nearestEdgeDistance = range.edgeDistance;
   }
   return nearest?.plant ?? null;
 }

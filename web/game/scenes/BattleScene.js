@@ -5796,31 +5796,35 @@ export default class BattleScene extends Scene {
       const monsterHalfWidth = monster.monster01Sprite
         ? monster.monster01Sprite.width * monster.monster01Sprite.scaleX * monster.view.scaleX * 0.5
         : monster.view.getBounds().width * 0.5;
-      const widestBlockingPlantHalfWidth = this.plants.reduce((widest, plant) => {
-        if (!plant.alive || plant.row !== monster.row || !plant.view?.active) return widest;
-        return Math.max(widest, plant.view.getBounds().width * 0.5);
-      }, 0);
-      // Include a plant that the monster has just crossed by a few pixels.
-      // Without this overlap allowance, the strict "plant ahead" query drops
-      // the blocker and the monster walks straight through it.
+      // Convert rendered body widths into lane-local units before target
+      // selection, so the nearest blocker is chosen by visible edge distance.
+      const lanePixelStep = Math.max(0.01, Math.abs(
+        this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
+      ));
+      const monsterHalfWidthLane = monsterHalfWidth / lanePixelStep;
+      const lanePlants = this.plants.map((plant) => ({
+        plant,
+        localX: plant.alive && plant.row === monster.row && plant.view?.active
+          ? this.worldToLane(plant).localX
+          : null,
+        halfWidth: plant.alive && plant.row === monster.row && plant.view?.active
+          ? plant.view.getBounds().width * 0.5 / lanePixelStep
+          : 0
+      }));
+      const widestBlockingPlantHalfWidth = lanePlants.reduce((widest, candidate) =>
+        candidate.plant.alive && candidate.plant.row === monster.row &&
+        (candidate.plant.studioPlant?.combat?.mode === "blocker" || candidate.plant.studioPlant?.combat?.blocksMonsters === true)
+          ? Math.max(widest, candidate.halfWidth)
+          : widest, 0);
+      // Keep recently overlapped blockers eligible while rejecting plants well behind the monster.
       const blocker = monster.testArenaSuppressAttacks ? null : selectLaneBlocker({
-        plants: this.plants.map((plant) => ({
-          plant,
-          localX: plant.alive && plant.row === monster.row
-            ? this.worldToLane(plant).localX
-            : null
-        })),
+        plants: lanePlants,
         row: monster.row,
         monsterLocalX: monster.localX,
-        maxOvershoot: monsterHalfWidth + widestBlockingPlantHalfWidth + 10
+        monsterHalfWidth: monsterHalfWidthLane,
+        maxOvershoot: monsterHalfWidthLane + widestBlockingPlantHalfWidth + 10 / lanePixelStep
       });
       const blockerLocalX = blocker ? this.worldToLane(blocker).localX : -Infinity;
-      // Calculate a real visual clearance from both rendered bounds, then
-      // convert screen pixels back into this lane's local movement units.
-      const lanePixelStep = blocker
-        ? Math.abs(this.monsterLanePoint(blockerLocalX + 1, monster.row).x -
-          this.monsterLanePoint(blockerLocalX, monster.row).x)
-        : 1;
       const plantHalfWidth = blocker ? blocker.view.getBounds().width * 0.5 : 0;
       const biteRange = blocker ? resolveCombatRange({
         attackerLocalX: monster.localX,
