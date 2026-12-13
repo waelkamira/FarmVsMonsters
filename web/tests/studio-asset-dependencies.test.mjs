@@ -425,8 +425,8 @@ test("monster event audio is a protected dependency and its immutable file is in
 
 
 test("main Studio library hides owned audio records while monster deletion owns its attached event sounds", () => {
-  assert.match(studioSource, /assets\\.filter\\(asset=>asset\\.type!==\\"audio\\"\\)/);
-  assert.doesNotMatch(studioSource.match(/const TYPES=([^;]+);/)?.[1] || "", /\\[\\"audio\\"/);
+  assert.match(studioSource, /assets\.filter\(asset=>asset\.type!=="audio"\)/);
+  assert.doesNotMatch(studioSource.match(/const TYPES=([^;]+);/)?.[1] || "", /\["audio"/);
   const monster = {
     id: "sound-monster", type: "monster", name: "Sound Monster", path: "/assets/monsters/sound-monster.png",
     monsterProductionProfile: { behavior: { events: { attack: { steps: [{ kind: "sound", sounds: [{ assetId: "monster-attack-sound", path: "/assets/audio/monster-attack.ogg" }] }] } } }
@@ -436,4 +436,8 @@ test("main Studio library hides owned audio records while monster deletion owns 
   assert.equal(report.dependencies.length, 1);
   assert.equal(report.dependencies[0].ownership, "owned");
   assert.equal(report.dependencies[0].resolved, true);
+  return planDeletion("sound-monster", { assets: [monster, ownedSound], stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] }).then((plan) => {
+    assert.ok(plan.entityIdsInDeletionClosure.includes("monster-attack-sound"));
+    assert.ok(plan.filesToDelete.includes("/assets/audio/monster-attack.ogg"));
+  });
 });
