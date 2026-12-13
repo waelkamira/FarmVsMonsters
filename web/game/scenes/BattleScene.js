@@ -6228,10 +6228,10 @@ export default class BattleScene extends Scene {
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
     const authoredTextureKey = authoredProjectile?.key && this.textures.exists(authoredProjectile.key) ? authoredProjectile.key : null;
-    const textureKey = authoredTextureKey || (fxTextureKey && this.textures.exists(fxTextureKey)
-      ? fxTextureKey
-      : managedTextureKey && this.textures.exists(managedTextureKey)
-        ? managedTextureKey
+    const textureKey = authoredTextureKey || (managedTextureKey && this.textures.exists(managedTextureKey)
+      ? managedTextureKey
+      : fxTextureKey && this.textures.exists(fxTextureKey)
+        ? fxTextureKey
         : null);
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
@@ -6249,16 +6249,20 @@ export default class BattleScene extends Scene {
       x: (targetBounds?.centerX ?? target.view.x) + (projectileConfig?.targetOffsetX || 0),
       y: (targetBounds?.centerY ?? target.view.y) + (projectileConfig?.targetOffsetY || 0)
     };
-    const frame = this.textures.getFrame(textureKey);
+    const projectile = asset?.combat?.projectile || {};
+    const animationKey = "studio-monster-projectile-" + asset.id;
+    const hasFrames = textureKey === managedTextureKey && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
+    const frame = this.textures.getFrame(textureKey, hasFrames ? 0 : undefined);
     const attachmentScale = Number(attachment?.scale) > 0 ? Number(attachment.scale) : 1;
     const combatSizeScale = Number.isFinite(Number(projectileConfig?.sizePercent)) ? Number(projectileConfig.sizePercent) / 100 : 1;
     const fxSizeScale = Number.isFinite(Number(projectileConfig?.projectileProfile?.projectile?.scale)) ? Number(projectileConfig.projectileProfile.projectile.scale) : 1;
     const scale = Math.max(0.25, Math.min(2.5, attachmentScale * combatSizeScale * fxSizeScale));
     const height = 28 * scale;
     const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
-    const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
+    const sprite = this.add.sprite(launchPoint.x, launchPoint.y, textureKey, hasFrames ? 0 : undefined)
       .setDisplaySize(width, height)
       .setDepth(16 + launchPoint.y / 1000);
+    if (hasFrames) sprite.play(animationKey);
     const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects.slice(0, 4) : Array.isArray(projectileConfig?.effects) ? projectileConfig.effects.slice(0, 4) : [];
     this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
     const combat = asset?.combat || {};
