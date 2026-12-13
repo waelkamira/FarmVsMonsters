@@ -64,7 +64,7 @@ function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":"
 function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
 function getRigPartAssets(assets,asset){const bones=Array.isArray(asset?.rigProfile?.bones)?asset.rigProfile.bones:[];const ids=[...new Set(bones.map(bone=>bone?.part?.assetId).filter(Boolean))];return ids.map(id=>assets.find(item=>item.id===id));}
 function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacity=Math.max(1,Number(part.rows||1)*Number(part.columns||1));const count=Number(part.frameCount)||capacity;return Math.max(1,Math.min(capacity,Number.isInteger(count)?count:capacity));}
-function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath,effects:linked.projectileProfile?.effects||attachment.effects,projectileProfile:linked.projectileProfile||null};}
+function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&(item.type==="projectile"||item.type===expectedType)&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath,effects:linked.projectileProfile?.effects||attachment.effects,projectileProfile:linked.projectileProfile||null};}
 function serializeAssetFxProfile(assets,asset){return serializeFxProfileForCatalog(asset?.fxProfile,serializeFxProjectileAttachment(assets,asset));}
 function serializeRigParts(assets,asset){const github=getStudioStorageDriver()==="github";return getRigPartAssets(assets,asset).filter(part=>part&&["item","plant","monster","effect"].includes(part.type)&&part.status!=="archived"&&safeAssetPath(part.path)).map(part=>({id:part.id,name:part.name,type:part.type,path:github?"/api/studio/assets?preview="+encodeURIComponent(part.path):part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)}));}
 function serializeAtlasAudioAssets(assets,asset){
@@ -1621,7 +1621,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
   if(requestedCombat!==null){
    if(!requestedCombat||typeof requestedCombat!=="object"||Array.isArray(requestedCombat))return NextResponse.json({error:"إعدادات مسار القذيفة غير صالحة."},{status:400});
    const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
-   const linked=registry.assets.find(item=>item.id===requestedCombat.projectile?.id&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));
+   const linked=registry.assets.find(item=>item.id===requestedCombat.projectile?.id&&(item.type==="projectile"||item.type===expectedType)&&item.status!=="archived"&&safeAssetPath(item.path));
    if(!linked)return NextResponse.json({error:"القذيفة المختارة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
    if(requested.projectileAttachment?.assetId!==linked.id)return NextResponse.json({error:"يجب أن يشير ربط FX وإعدادات القتال إلى القذيفة نفسها."},{status:400});
    linkedProjectileForProfile=linked;
@@ -1634,7 +1634,7 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
    const attachment=requested.projectileAttachment;
    if(!attachment||typeof attachment!=="object"||Array.isArray(attachment))return NextResponse.json({error:"بيانات ربط القذيفة غير صالحة."},{status:400});
    const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
-   const linked=registry.assets.find(item=>item.id===attachment.assetId&&item.type===expectedType);
+   const linked=registry.assets.find(item=>item.id===attachment.assetId&&(item.type==="projectile"||item.type===expectedType));
    if(!linked||linked.status==="archived"||!safeAssetPath(linked.path))return NextResponse.json({error:"القذيفة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
    const point=attachment.anchor;
    if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return NextResponse.json({error:"موضع إطلاق القذيفة يجب أن يكون بين 0 و100%."},{status:400});
