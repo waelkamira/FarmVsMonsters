@@ -75,3 +75,14 @@ test("preview direction aligns the draggable hit point with the defender", () =>
   assert.match(battle, /resolveProjectileImpactPoint/);
   assert.match(impactAnchor, /validateProjectileImpactAnchor/);
 });
+
+
+test("interaction preview exposes a precise 1x-10x live scale control for the edited character", () => {
+  assert.match(lab, /studio-character-preview-scale/);
+  assert.match(lab, /min="1" max="10" step="0\.1"/);
+  assert.match(lab, /scaleAssetId=\{asset\.id\}/);
+  assert.match(preview, /setCharacterScale\(scaleAssetId, previewScale\)/);
+  assert.match(preview, /targetScale = defender\?\.id === scaleAssetId/);
+  assert.match(scene, /setCharacterScale\(assetId, scale = 1\)/);
+  assert.match(scene, /116 \* factor/);
+});
