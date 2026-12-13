@@ -391,7 +391,7 @@ test("Atlas-linked monster projectile stays shared while character audio remains
     fxProfile: { profile: { projectileAttachment: { assetId: "shared-monster-shot", anchor: { x: .7, y: .4 }, effects: ["explosion"] } } },
     combat: { mode: "projectile", projectile: { id: "shared-monster-shot", path: "/assets/projectiles/shared-monster-shot.png", managed: true, ownership: "shared" } }
   };
-  const audio = { id: "atlas-monster-attack", type: "audio", ownerAssetId: monster.id, path: "/assets/audio/atlas-monster-attack.ogg" };
+  const audio = { id: "atlas-monster-attack", type: "audio", ownerAssetId: monster.id, ownerAudioState: "attack", path: "/assets/audio/atlas-monster-attack.ogg" };
   const projectile = { id: "shared-monster-shot", type: "monsterProjectile", path: "/assets/projectiles/shared-monster-shot.png", effects: ["explosion"], projectileProfile: { version: 1, presetId: "explosive-shell", effects: ["explosion"], projectile: { source: "sheet", trail: { enabled: true }, impact: { enabled: true } } } };
   const assets = [monster, audio, projectile];
   const report = buildAssetDependencyReport(assets, monster.id);
