@@ -6,6 +6,7 @@ import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
+import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 
 function displayMessage(value, fallback = "") {
@@ -221,20 +222,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
       }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
-      {imagePreviewUrl && <label className="fx-atlas-game-size-control fx-atlas-game-size-control--panel" aria-label="حجم الشخصية الفعلي داخل المعركة">
-        <span className="fx-atlas-game-size-heading">
-          <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
-          <output>{(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
-          <small>{Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}%</small>
-        </span>
-        <input type="range" min="100" max="1000" step="1" value={Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}
-          aria-label="مضاعف حجم النبات أو الوحش في اللعبة" aria-valuetext={(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2) + "×"}
-          onChange={(event) => changeGameScalePercent(Number(event.target.value))} />
-        <span className="fx-atlas-game-size-ruler" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <span key={value}><i />{value}×</span>)}
-        </span>
-        <small>من 1× إلى 10× بدقة 0.01×. يغيّر الحجم الفعلي في ساحة اللعب فقط، ولا يغيّر زووم المعاينة أو ملفات Atlas.</small>
-      </label>}
+      {imagePreviewUrl && <AtlasGameScaleControl value={gameScalePercent} onChange={changeGameScalePercent} />}
       {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
