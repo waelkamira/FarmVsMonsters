@@ -50,7 +50,7 @@ export function snapshotStudioAsset(asset, versionNumber) {
     rigProfile: copyJson(asset.rigProfile),
     cutoutRigProfile: copyJson(asset.cutoutRigProfile),
     fxProfile: copyJson(asset.fxProfile),
-    projectileProfile: copyJson(asset.projectileProfile),
+    ...(asset.projectileProfile ? { projectileProfile: copyJson(asset.projectileProfile) } : {}),
     monsterProfile: copyJson(asset.monsterProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
@@ -95,7 +95,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     rigProfile: copyJson(target.rigProfile),
     cutoutRigProfile: copyJson(target.cutoutRigProfile),
     fxProfile: copyJson(target.fxProfile),
-    projectileProfile: copyJson(target.projectileProfile),
+    ...(Object.hasOwn(target, "projectileProfile") ? { projectileProfile: copyJson(target.projectileProfile) } : {}),
     monsterProfile: copyJson(target.monsterProfile),
     monsterStatusEffects: copyJson(target.monsterStatusEffects),
     effects: copyJson(target.effects),
@@ -114,6 +114,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     restoredFromVersion: target.versionNumber,
     updatedAt: timestamp
   };
+  if (!Object.hasOwn(target, "projectileProfile")) delete restored.projectileProfile;
   const atlasFields = ["atlasFormat", "atlasFrames", "atlasFrameConfig", "atlasAnimations", "atlasCombat", "atlasUserEdits", "atlasMetadataPath", "atlasAnimationMetadataPath", "atlasClips", "atlasWarnings"];
   if (atlasFields.some((field) => Object.hasOwn(target, field))) {
     for (const field of atlasFields) {
