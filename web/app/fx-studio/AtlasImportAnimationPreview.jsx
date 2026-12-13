@@ -187,11 +187,15 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1, 
     canvas.height = Math.max(1, Math.round(logicalHeight * scale));
     drawAtlasFrame(canvas.getContext("2d"), image, frame, canvas.width, canvas.height);
   }, [image, frame, zoom, maxWidth, maxHeight]);
-  return <button type="button" className={"fx-atlas-frame" + (selected ? " is-active" : "") + (compact ? " is-compact" : "")} style={{ "--atlas-frame-zoom": zoom }} onClick={onSelect} title={frame.name}>
+  const frameClassName = "fx-atlas-frame" + (selected ? " is-active" : "") + (compact ? " is-compact" : "");
+  if (compact) return <div className={frameClassName} style={{ "--atlas-frame-zoom": zoom }} aria-hidden="true">
+    <canvas ref={canvasRef} />
+  </div>;
+  return <button type="button" className={frameClassName} style={{ "--atlas-frame-zoom": zoom }} onClick={onSelect} title={frame.name}>
     <canvas ref={canvasRef} aria-hidden="true" />
-    {!compact && <><span>إطار Atlas {frame.index} · {frame.name}</span>
+    <span>إطار Atlas {frame.index} · {frame.name}</span>
     <small>{frame.width}×{frame.height}{frame.trimmed ? " · إزاحة " + frame.offsetX + "," + frame.offsetY : ""}</small>
-    {actionLabel && <b>{actionLabel}</b>}</>}
+    {actionLabel && <b>{actionLabel}</b>}
   </button>;
 }
 
