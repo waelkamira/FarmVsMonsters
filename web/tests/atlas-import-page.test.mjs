@@ -30,6 +30,9 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importer, /type="range" min="100" max="1000" step="1"/);
   assert.match(importer, /Array\.from\(\{ length: 10 \}/);
   assert.match(importer, /0\.01×/);
+  assert.match(importer, /validation\.valid && imagePreviewUrl && validation\.parsed && <label className="fx-atlas-game-size-control/);
+  assert.ok(!importer.includes("validation.parsed && previewVisible && <label className=\\\"fx-atlas-game-size-control"), "gameplay scale control must remain visible when preview is collapsed");
+  assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-game-size-control--panel\\s*\\{[^}]*display:grid!important/s);
   assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent}"));
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
