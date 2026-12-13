@@ -6228,7 +6228,10 @@ export default class BattleScene extends Scene {
       y: (targetBounds?.centerY ?? target.view.y) + (projectileConfig?.targetOffsetY || 0)
     };
     const frame = this.textures.getFrame(textureKey);
-    const scale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale) || (projectileConfig?.sizePercent || 100) / 100));
+    const attachmentScale = Number(attachment?.scale) > 0 ? Number(attachment.scale) : 1;
+    const combatSizeScale = Number.isFinite(Number(projectileConfig?.sizePercent)) ? Number(projectileConfig.sizePercent) / 100 : 1;
+    const fxSizeScale = Number.isFinite(Number(projectileConfig?.projectileProfile?.projectile?.scale)) ? Number(projectileConfig.projectileProfile.projectile.scale) : 1;
+    const scale = Math.max(0.25, Math.min(2.5, attachmentScale * combatSizeScale * fxSizeScale));
     const height = 28 * scale;
     const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
     const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
