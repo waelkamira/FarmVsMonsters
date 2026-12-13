@@ -238,7 +238,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     />
     <section className="fx-panel fx-atlas-character-loadout" aria-labelledby="fx-atlas-character-loadout-title">
       <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
-      <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. تبقى القذيفة أصلاً مستقلاً مشتركاً ولا تُحذف عند حذف الشخصية.</p>
+      <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. القذائف المرتبطة من المكتبة تبقى مستقلة، أما ملفات القذائف المرفقة والمملوكة للشخصية فتُحذف معها.</p>
       <label className="fx-atlas-character-picker">الشخصية
         <select value={activeCharacterId} onChange={(event) => setActiveCharacterId(event.target.value)}>
           <option value="">اختر نبتة أو وحشاً</option>
