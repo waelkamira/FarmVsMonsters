@@ -37,6 +37,12 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   assert.match(projectile, /projectilePathPoints:trajectory\.points/);
   assert.match(assetsRoute, /setAssetFxProfile\(id,body\.profile,body\.effects,body\.expectedRevision,body\.combat\)/);
   assert.match(assetsRoute, /ownership:"shared"/);
+  assert.match(assetsRoute, /projectileProfile:requestedProjectileProfile/);
+  assert.match(assetsRoute, /projectileProfile:linked\.projectileProfile\|\|null/);
+  assert.match(projectile, /projectileRecord\.projectileProfile\?\.projectile/);
+  assert.match(projectile, /projectileRecord\.projectileProfile\?\.effects/);
+  assert.match(readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8"), /linked\.projectileProfile\?\.projectile/);
+  assert.match(readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"), /attachment\?\.projectileProfile\?\.projectile/);
   assert.match(trajectory, /واسحبه لتشكيل المسار/);
   assert.match(trajectory, /سرعة القذيفة/);
 });
