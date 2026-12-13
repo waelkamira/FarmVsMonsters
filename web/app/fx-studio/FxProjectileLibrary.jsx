@@ -76,6 +76,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const kind="projectile",attachmentKind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
  const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
+ const [projectileFrameCount,setProjectileFrameCount]=useState(1),[projectileRows,setProjectileRows]=useState(1),[projectileColumns,setProjectileColumns]=useState(1);
  const [pendingPreset,setPendingPreset]=useState(null),[pendingUrl,setPendingUrl]=useState("");
  const frameWidth=Math.max(1,Number(asset.atlasFrameConfig?.frameWidth||asset.atlasFrameConfig?.frame?.w||asset.atlasFrames?.[0]?.w||asset.frameWidth||asset.width/Math.max(1,Number(asset.columns)||1))||128);
  const frameHeight=Math.max(1,Number(asset.atlasFrameConfig?.frameHeight||asset.atlasFrameConfig?.frame?.h||asset.atlasFrames?.[0]?.h||asset.frameHeight||asset.height/Math.max(1,Number(asset.rows)||1))||128);
@@ -99,7 +100,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   makeProjectilePng(pendingPreset.shape,pendingPreset.color).then(blob=>{if(!active)return;url=URL.createObjectURL(blob);setPendingUrl(url);}).catch(()=>{});
   return()=>{active=false;if(url)URL.revokeObjectURL(url);};
  },[pendingPreset]);
- async function uploadAsset(id,name,blob){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,"projectile.png");const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
+ async function uploadAsset(id,name,blob,grid={frameCount:1,rows:1,columns:1}){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,"projectile.png");form.set("frameCount",String(grid.frameCount||1));form.set("rows",String(grid.rows||1));form.set("columns",String(grid.columns||1));const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
  /**
   * @param applyPresetDefaults true when the user just applied a NEW template (use its defaults);
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
@@ -138,7 +139,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  async function choosePreset(item){
   if(!item)return;
   setBusy(true);setMessage("");
-  try{const items=await refresh();const id=projectilePrefix+item.id;let projectile=items.find(a=>[id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(a.id));if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color));
+  try{const items=await refresh();const id=projectilePrefix+item.id;let projectile=items.find(a=>[id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(a.id));if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color),{frameCount:1,rows:1,columns:1});
    setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);const result=await saveLoadout(projectile,item.id,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
   }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
  }
@@ -146,10 +147,11 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const ascii=file.name.toLowerCase().replace(/\.[^.]+$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
   const id="fx-"+asset.type+"-"+(ascii||"custom")+"-"+await hashFile(file);
   const existing=library.find(item=>item.id===id);
-  const projectile=existing||await uploadAsset(id,file.name,file);
+  if(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount){setMessage("عدد الإطارات يجب أن يساوي الصفوف × الأعمدة، من 1 إلى 24.");return;}
+   const projectile=existing||await uploadAsset(id,file.name,file,{frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns});
   setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
  }catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
- function selectSavedProjectile(id){setSelectedId(id);setPendingPreset(null);const saved=library.find(item=>item.id===id);const matchingPreset=PRESETS.find(item=>[projectilePrefix+item.id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(id));const savedPreset=saved?.projectileProfile?.presetId||matchingPreset?.id;if(savedPreset)setPresetId(savedPreset);}
+ function selectSavedProjectile(id){setSelectedId(id);setPendingPreset(null);const saved=library.find(item=>item.id===id);const matchingPreset=PRESETS.find(item=>[projectilePrefix+item.id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(id));const savedPreset=saved?.projectileProfile?.presetId||matchingPreset?.id;if(savedPreset)setPresetId(savedPreset);setProjectileFrameCount(Math.max(1,Number(saved?.frameCount)||1));setProjectileRows(Math.max(1,Number(saved?.rows)||1));setProjectileColumns(Math.max(1,Number(saved?.columns)||1));}
  async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage("تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
   <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر من 24 قالباً، أو ارفع صورة قذيفة خاصة. القذيفة وتأثيراتها محفوظة كأصل مشترك؛ تعديلها ينعكس على كل الشخصيات المرتبطة بها، وحذف الشخصية لا يحذفها.</p></div><b>{library.length} محفوظة</b></header>
@@ -160,6 +162,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
    <label>رفع صورة قذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
    <button type="button" disabled={busy||!file} onClick={uploadCustom}>رفع وربط الصورة</button>
   </div>
+  {file&&<div className="fx-projectile-grid" aria-label="إعداد إطارات القذيفة"><label>عدد الإطارات<input type="number" min="1" max="24" value={projectileFrameCount} onChange={event=>setProjectileFrameCount(Number(event.target.value))}/></label><label>الصفوف<input type="number" min="1" max="24" value={projectileRows} onChange={event=>setProjectileRows(Number(event.target.value))}/></label><label>الأعمدة<input type="number" min="1" max="24" value={projectileColumns} onChange={event=>setProjectileColumns(Number(event.target.value))}/></label><small>يجب أن يساوي عدد الإطارات حاصل ضرب الصفوف والأعمدة.</small></div>}
   <small>ملاحظة: يُستخدم GIF كصورة ثابتة (الإطار الأول). للحركة استخدم PNG أو Sprite Sheet.</small>
   {activeProjectile&&<section className="fx-atlas-trajectory">
    <h3>ضبط مسار القذيفة داخل اللعبة</h3>
