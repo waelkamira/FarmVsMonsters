@@ -135,7 +135,7 @@ test("shared combat range measures visible body edges for differently sized comb
   assert.deepEqual(resolveCombatRange({
     attackerLocalX: 100, targetLocalX: 180,
     attackerHalfWidth: 20, targetHalfWidth: 30, range: 10
-  }), { centerDistance: 80, edgeDistance: 30, withinRange: false });
+  }), { centerDistance: 80, centerReach: 60, edgeDistance: 30, withinRange: false });
   assert.equal(resolveCombatRange({
     attackerLocalX: 100, targetLocalX: 180,
     attackerHalfWidth: 20, targetHalfWidth: 30, range: 30
@@ -144,6 +144,10 @@ test("shared combat range measures visible body edges for differently sized comb
     attackerLocalX: 100, targetLocalX: 120,
     attackerHalfWidth: 20, targetHalfWidth: 30, range: 0
   }).edgeDistance, 0);
+  assert.equal(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 180,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 10
+  }).centerReach, 60);
   assert.throws(() => resolveCombatRange({ attackerLocalX: 0, targetLocalX: 10, attackerHalfWidth: -1 }), /INVALID_COMBAT_RANGE/);
 });
 

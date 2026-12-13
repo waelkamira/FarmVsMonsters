@@ -139,8 +139,9 @@ export function resolveCombatRange({
     throw new RangeError("INVALID_COMBAT_RANGE");
   }
   const centerDistance = Math.abs(targetLocalX - attackerLocalX);
+  const centerReach = attackerHalfWidth + targetHalfWidth + range;
   const edgeDistance = Math.max(0, centerDistance - attackerHalfWidth - targetHalfWidth);
-  return Object.freeze({ centerDistance, edgeDistance, withinRange: edgeDistance <= range });
+  return Object.freeze({ centerDistance, centerReach, edgeDistance, withinRange: edgeDistance <= range });
 }
 
 export function resolveMonsterLaneStep({
