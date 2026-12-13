@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
-import AtlasAudioCueEditor from "./AtlasAudioCueEditor.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
@@ -60,14 +59,6 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
       {candidate.audioErrors?.length > 0 && <div className="fx-atlas-audio-errors" role="alert">
         {candidate.audioErrors.map((error, index) => <p key={index} className="fx-help fx-warning">{displayText(error, "خطأ غير معروف في ملف الصوت.")}</p>)}
       </div>}
-      {candidate.audioFiles?.length > 0 && candidate.validation.valid && <AtlasAudioCueEditor
-        files={candidate.audioFiles}
-        type={candidate.type}
-        animations={candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}}
-        disabled={disabled}
-        onChange={(files) => onAudioChange(candidate.key, files)}
-        onRemove={(index) => onAudioChange(candidate.key, candidate.audioFiles.filter((_, fileIndex) => fileIndex !== index))}
-      />}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
