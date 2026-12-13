@@ -95,3 +95,12 @@ test("Every-animation range editor uses Atlas library positions, shows a visual 
   assert.match(atlasCss, /fx-atlas-import-range-track-selection/);
   assert.match(atlasCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+
+test("Import Atlas range cards keep controls on separate rows and audio lanes span the animation card", () => {
+  assert.match(preview, /className="fx-atlas-import-range-apply"/);
+  assert.match(preview, /fx-atlas-import-range-fields/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\s*\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(76px,\.55fr\)/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card>\.fx-atlas-animation-audio-row,\s*\.fx-atlas-preview--import \.fx-atlas-animation-card>\.fx-atlas-animation-audio-empty\s*\{[^}]*grid-column:1\/-1!important/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card>\.fx-atlas-animation-audio-row\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)!important/s);
+});
