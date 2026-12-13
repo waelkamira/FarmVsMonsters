@@ -72,7 +72,7 @@ test("monster catalog preloads every referenced authored attack projectile textu
   assert.ok(loader.includes('attack?.kind !== "projectile" || attack.enabled === false'));
   assert.ok(loader.includes('projectile.key !== "studio-monster-projectile-" + projectile.assetId'));
   assert.ok(loader.includes("const projectilePath = projectile?.previewUrl || projectile?.path"));
-  assert.ok(loader.includes('projectilePath.startsWith("/assets/projectiles/monsters/")'));
+  assert.ok(loader.includes('["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectilePath.startsWith(prefix))'));
   assert.ok(loader.includes('projectilePath.startsWith("/assets/projectiles/shared/")'));
   assert.ok(battle.includes('const animationKey = "studio-monster-projectile-" + monster.id'));
   assert.ok(battle.includes('sprite.play(animationKey)'));
