@@ -1201,3 +1201,12 @@
   .fx-atlas-preview--import .fx-atlas-import-motion-settings>div,
   .fx-atlas-preview--import .fx-atlas-import-motion-settings>label{align-items:flex-start;flex-wrap:wrap}
 }
+
+
+/* The library thumbnail canvas must use the larger drawing bounds passed by FrameCanvas. */
+.fx-atlas-preview--import .fx-atlas-library-item .fx-atlas-frame{
+  min-height:calc(164px * var(--atlas-library-zoom,1));
+}
+.fx-atlas-preview--import .fx-atlas-library-item .fx-atlas-frame canvas{
+  max-height:calc(132px * var(--atlas-library-zoom,1))!important;
+}
