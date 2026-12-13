@@ -45,7 +45,7 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       image.onload = null;
       image.onerror = null;
     };
-  }, [src, rows, columns, onError]);
+  }, [src, rows, columns, frameCount, onError]);
 
   return <canvas
     ref={canvasRef}
