@@ -60,6 +60,8 @@ test("FX Studio hides the reusable projectile and character effect libraries whi
   assert.match(route, /set-projectile-loadout/);
   assert.match(trajectoryEditor, /onPointerDown/);
   assert.match(trajectoryEditor, /onPointerMove/);
+  assert.match(component, /projectileBaked/);
+  assert.match(component, /القذيفة مرسومة مسبقاً داخل إطارات الشخصية/);
   assert.match(component, /<ProjectileTrajectoryEditor/);
   assert.match(component, /const kind="projectile"/);
   assert.match(component, /\["projectile","plantProjectile","monsterProjectile"\]/);
