@@ -633,3 +633,37 @@ html:has(.game-shell-battle-only),body:has(.game-shell-battle-only){
   .seed-select-tray-art{width:31px;height:31px}
   .seed-select-grid-reference{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Compact plant picker cards: thumbnail first, mushroom cost beneath. */
+.seed-select-grid-reference .seed-select-card{
+  min-height:94px!important;
+  padding:6px 5px!important;
+  gap:3px!important;
+  justify-content:center!important;
+}
+.seed-select-grid-reference .seed-select-art{
+  height:48px!important;
+  width:100%;
+}
+.seed-select-grid-reference .seed-select-card .seed-select-cost{
+  display:block;
+  margin:0!important;
+  padding:2px 8px!important;
+  border-radius:99px;
+  background:#45401e;
+  color:#ffe58b!important;
+  font-size:.62rem;
+  font-weight:950;
+}
+.seed-select-tray-cost{
+  color:#ffe58b;
+  font-size:.58rem;
+  font-weight:950;
+}
+.seed-select-tray-art{width:37px!important;height:37px!important}
+@media(max-width:600px){
+  .seed-select-grid-reference .seed-select-card{min-height:82px!important;padding:5px 3px!important}
+  .seed-select-grid-reference .seed-select-art{height:42px!important}
+  .seed-select-tray-art{width:31px!important;height:31px!important}
+  .seed-select-tray-cost{font-size:.52rem}
+}
