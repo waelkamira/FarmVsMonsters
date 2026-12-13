@@ -392,10 +392,13 @@ test("Atlas-linked monster projectile stays shared while character audio remains
     combat: { mode: "projectile", projectile: { id: "shared-monster-shot", path: "/assets/projectiles/shared-monster-shot.png", managed: true, ownership: "shared" } }
   };
   const audio = { id: "atlas-monster-attack", type: "audio", ownerAssetId: monster.id, ownerAudioState: "attack", path: "/assets/audio/atlas-monster-attack.ogg" };
-  const projectile = { id: "shared-monster-shot", type: "monsterProjectile", path: "/assets/projectiles/shared-monster-shot.png", effects: ["explosion"], projectileProfile: { version: 1, presetId: "explosive-shell", effects: ["explosion"], projectile: { source: "sheet", trail: { enabled: true }, impact: { enabled: true } } } };
-  const assets = [monster, audio, projectile];
+  const projectile = { id: "shared-monster-shot", type: "projectile", path: "/assets/projectiles/shared-monster-shot.png", effects: ["explosion"], projectileProfile: { version: 1, presetId: "explosive-shell", effects: ["explosion"], projectile: { source: "sheet", trail: { enabled: true }, impact: { enabled: true } } } };
+  const plant = { id: "atlas-plant", type: "plant", name: "Atlas Plant", path: "/assets/plants/atlas-plant.png", fxProfile: { profile: { projectileAttachment: { assetId: projectile.id, anchor: { x: .7, y: .4 }, effects: ["explosion"] } } }, combat: { mode: "projectile", projectile: { id: projectile.id, path: projectile.path, managed: true, ownership: "shared" } } };
+  const assets = [monster, plant, audio, projectile];
   const report = buildAssetDependencyReport(assets, monster.id);
   assert.ok(report.dependencies.some((item) => item.targetId === projectile.id && item.ownership === "shared"));
+  const plantReport = buildAssetDependencyReport(assets, plant.id);
+  assert.ok(plantReport.dependencies.some((item) => item.targetId === projectile.id && item.ownership === "shared"));
   assert.ok(report.dependencies.some((item) => item.targetId === audio.id && item.ownership === "owned"));
   const plan = planDeletion(monster.id, { assets, stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] });
   assert.ok(plan.entityIdsInDeletionClosure.includes(audio.id));
