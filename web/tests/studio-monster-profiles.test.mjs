@@ -47,6 +47,9 @@ test("monster gameplay size percentage scales the full character in Runtime", ()
   const runtime = resolveStudioMonsterRuntimeProfile(base, custom, { sizePercent: 150 });
   assert.equal(Number(runtime.widthScale.toFixed(2)), 1.8);
   assert.equal(Number(runtime.heightScale.toFixed(2)), 1.35);
+  const maximumRuntime = resolveStudioMonsterRuntimeProfile(base, custom, { sizePercent: 1000 });
+  assert.equal(Number(maximumRuntime.widthScale.toFixed(2)), 12);
+  assert.equal(Number(maximumRuntime.heightScale.toFixed(2)), 9);
 });
 
 test("weighted spawn selection respects first wave and zero-weight disabled monsters", () => {
