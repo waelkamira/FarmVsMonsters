@@ -144,6 +144,41 @@ export function resolveCombatRange({
   return Object.freeze({ centerDistance, centerReach, edgeDistance, withinRange: edgeDistance <= range });
 }
 
+// Select the nearest eligible opponent in a lane using visible body-edge distance.
+// direction: 1 = targets ahead to the right, -1 = ahead to the left, 0 = either side.
+export function selectNearestLaneTarget({
+  targets, row, attackerLocalX, attackerHalfWidth = 0,
+  targetLocalX = (target) => target?.localX,
+  targetHalfWidth = () => 0,
+  maxRange = Infinity,
+  direction = 0,
+  isValid = () => true
+} = {}) {
+  if (!Array.isArray(targets) || !Number.isInteger(row) || !Number.isFinite(attackerLocalX) ||
+      !Number.isFinite(attackerHalfWidth) || attackerHalfWidth < 0 ||
+      !(maxRange === Infinity || (Number.isFinite(maxRange) && maxRange >= 0)) ||
+      ![-1, 0, 1].includes(direction) || typeof targetLocalX !== "function" ||
+      typeof targetHalfWidth !== "function" || typeof isValid !== "function") {
+    throw new RangeError("INVALID_LANE_TARGET_QUERY");
+  }
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const target of targets) {
+    if (!target || target.row !== row || !isValid(target)) continue;
+    const localX = targetLocalX(target);
+    const halfWidth = targetHalfWidth(target);
+    if (!Number.isFinite(localX) || !Number.isFinite(halfWidth) || halfWidth < 0) continue;
+    if (direction !== 0 && (localX - attackerLocalX) * direction < 0) continue;
+    const range = resolveCombatRange({
+      attackerLocalX, targetLocalX: localX, attackerHalfWidth, targetHalfWidth: halfWidth
+    });
+    if (range.edgeDistance > maxRange || range.edgeDistance >= nearestDistance) continue;
+    nearest = target;
+    nearestDistance = range.edgeDistance;
+  }
+  return nearest;
+}
+
 export function resolveMonsterLaneStep({
   localX,
   speed,
