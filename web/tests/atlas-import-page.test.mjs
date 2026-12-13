@@ -19,12 +19,26 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
   assert.match(page, /fetch\("\/api\/studio\/session"/);
   assert.match(page, /fetch\("\/api\/studio\/assets"/);
-  assert.match(page, /href="\/fx-studio"/);
+  assert.doesNotMatch(page, /href="\/(?:fx-studio|studio)"/);
+  assert.match(page, /استيراد الشخصيات/);
   assert.ok(importer.includes("<AtlasFolderImport"));
   assert.doesNotMatch(importer, /AtlasAudioCueEditor/);
   assert.doesNotMatch(folderImporter, /AtlasAudioCueEditor/);
   assert.ok(!workspace.includes("AtlasImportPanel"), "FX Studio must not render the Atlas import form");
   assert.ok(workspace.includes('href="/studio/atlas-import"'), "FX Studio should link to the standalone importer");
+});
+
+test("Atlas import keeps projectile selection, trajectory editing, and combat persistence in the same workflow", () => {
+  const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
+  const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  assert.match(importer, /<FxProjectileLibrary/);
+  assert.match(projectile, /<ProjectileTrajectoryEditor/);
+  assert.match(projectile, /operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat/);
+  assert.match(projectile, /projectilePathPoints:trajectory\.points/);
+  assert.match(routeSource, /setAssetFxProfile\(id,body\.profile,body\.effects,body\.expectedRevision,body\.combat\)/);
+  assert.match(routeSource, /ownership:"shared"/);
+  assert.match(trajectory, /اسحبها لتشكيل المسار/);
+  assert.match(trajectory, /سرعة القذيفة/);
 });
 
 test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {
