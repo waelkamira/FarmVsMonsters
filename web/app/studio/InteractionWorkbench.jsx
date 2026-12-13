@@ -6,7 +6,7 @@ import { DEFAULT_PROJECTILE_IMPACT_ANCHOR } from "../../game/studio/projectileIm
 import { DEFAULT_EFFECT_ANCHOR } from "../../game/vfx/effects/effectAnchors.mjs";
 import { getEffect } from "../../game/vfx/effects/effectLibrary.mjs";
 
-function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, resetToken, isProjectileAttack, onAssetUpdated }) {
+function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, resetToken, isProjectileAttack, scaleAssetId, onAssetUpdated }) {
   const availableEffects = useMemo(() => {
     const ids = [...(attacker?.effects || []).filter((id) => getEffect(id)?.trigger === "hit"), ...(target?.effects || []).filter((id) => getEffect(id)?.trigger === "damaged")];
     return [...new Set(ids)].map((id) => getEffect(id)).filter(Boolean);
@@ -19,6 +19,7 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
   const [anchorMode, setAnchorMode] = useState(isProjectileAttack ? "projectile" : "effect");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [previewScale, setPreviewScale] = useState(1);
 
   async function saveAnchor() {
     setSaving(true); setMessage("");
@@ -45,7 +46,14 @@ function ImpactAnchorEditor({ attacker, target, projectile, direction, playing, 
         </select>
       </label>}
     </div>
-    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} resetToken={resetToken} anchorMode={anchorMode} projectileImpactAnchor={projectileAnchor} effectAnchorId={effectId} effectAnchor={effectAnchor} onProjectileImpactAnchorChange={setProjectileAnchor} onEffectAnchorChange={(anchor) => setEffectAnchors((current) => ({ ...current, [effectId]: anchor }))} showImpactAnchor={anchorMode === "projectile" && isProjectileAttack} showEffectAnchor={anchorMode === "effect"} />
+    <PhaserInteractionPreview attacker={attacker} defender={target} projectile={projectile} direction={direction} playing={playing} resetToken={resetToken} anchorMode={anchorMode} projectileImpactAnchor={projectileAnchor} effectAnchorId={effectId} effectAnchor={effectAnchor} scaleAssetId={scaleAssetId} previewScale={previewScale} onProjectileImpactAnchorChange={setProjectileAnchor} onEffectAnchorChange={(anchor) => setEffectAnchors((current) => ({ ...current, [effectId]: anchor }))} showImpactAnchor={anchorMode === "projectile" && isProjectileAttack} showEffectAnchor={anchorMode === "effect"} />
+    <div className="studio-character-scale-control" dir="rtl">
+      <div className="studio-character-scale-heading"><label htmlFor="studio-character-preview-scale">تكبير {scaleAssetId === attacker?.id ? "الشخصية المحددة" : "الشخصية المحددة"} داخل المعاينة</label><output htmlFor="studio-character-preview-scale">{previewScale.toFixed(1).replace(/\\.0$/, "×")} </output></div>
+      <input id="studio-character-preview-scale" type="range" min="1" max="10" step="0.1" value={previewScale} list="studio-character-scale-ticks" aria-label="تكبير الشخصية من الحجم الطبيعي حتى عشرة أضعاف" onChange={(event) => setPreviewScale(Number(event.target.value))} />
+      <datalist id="studio-character-scale-ticks">{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1} label={String(index + 1)} />)}</datalist>
+      <div className="studio-character-scale-ticks" aria-hidden="true">{Array.from({ length: 10 }, (_, index) => <span key={index + 1}>{index + 1}</span>)}</div>
+      <small>1× الحجم الطبيعي · 10× تكبير عشرة أضعاف. يؤثر على {scaleAssetId === attacker?.id ? "هذه الشخصية" : "هذه الشخصية"} فقط، دون تغيير حجم الأصل المحفوظ أو أبعاده في اللعبة.</small>
+    </div>
     <div className="studio-hit-anchor-controls"><p>{anchorMode === "projectile" ? "اسحب العلامة على جسم الهدف لتحديد موضع وصول المقذوف؛ هذه النقطة مستقلة عن مؤثرات الإصابة." : "اسحب العلامة لتحديد موضع ظهور التأثير المحدد. لكل تأثير موضع مستقل عن نقطة وصول المقذوف."}</p><button type="button" disabled={saving || target.status === "archived"} onClick={saveAnchor}>{saving ? "جارٍ الحفظ…" : anchorMode === "projectile" ? "حفظ نقطة وصول المقذوف" : "حفظ موضع ظهور التأثير"}</button>{message && <small role="status">{message}</small>}</div>
   </div>;
 }
@@ -88,7 +96,7 @@ export default function InteractionWorkbench({ asset, assets, onAssetUpdated }) 
       <button type="button" disabled={!selected} onClick={()=>{setPlaying(false);setResetToken((value)=>value+1);}}>إعادة الضبط</button>
     </div>
     <div className={"studio-interaction-stage "+(playing?"playing":"")} data-direction={direction}>
-      {attacker && defender ? <ImpactAnchorEditor key={defender.id} attacker={attacker} target={defender} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} resetToken={resetToken} isProjectileAttack={isProjectileAttack} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
+      {attacker && defender ? <ImpactAnchorEditor key={defender.id} attacker={attacker} target={defender} projectile={showProjectile ? (managedProjectile || projectile) : null} direction={direction} playing={playing} resetToken={resetToken} isProjectileAttack={isProjectileAttack} scaleAssetId={asset.id} onAssetUpdated={onAssetUpdated} /> : <p className="studio-detail-muted">اختر الطرف المقابل لإظهار معاينة Phaser.</p>}
     </div>
     <p className="studio-interaction-status" role="status">{selected?attackLabel:"اختر أصلًا مقابلاً لبدء المعاينة."}</p>
     {selected && attacker && defender && <div className="studio-interaction-effects"><h3>تأثيرات الهجوم والإصابة</h3><p className="studio-detail-muted">تأثيرات المهاجم التي تظهر عند إصابة الخصم، وتأثيرات الهدف عند تلقي الضرر، كلاهما من مكتبة اللعبة نفسها.</p><div className="studio-interaction-effect-editors"><section><h4>تأثيرات المهاجم: الإطلاق والإصابة</h4><EffectPicker key={"attacker-effects-" + attacker.id} asset={attacker} onSaved={onAssetUpdated} showAnchorEditor anchorTriggerFilter="fire" /></section><section><h4>تأثيرات الهدف: عند تلقي الضرر</h4><EffectPicker key={"target-effects-" + defender.id} asset={defender} onSaved={onAssetUpdated} showAnchorEditor={false} triggerFilter="damaged" /></section></div></div>}
