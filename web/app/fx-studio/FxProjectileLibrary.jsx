@@ -101,7 +101,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   makeProjectilePng(pendingPreset.shape,pendingPreset.color).then(blob=>{if(!active)return;url=URL.createObjectURL(blob);setPendingUrl(url);}).catch(()=>{});
   return()=>{active=false;if(url)URL.revokeObjectURL(url);};
  },[pendingPreset]);
- async function uploadAsset(id,name,blob,grid={frameCount:1,rows:1,columns:1}){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,"projectile.png");form.set("frameCount",String(grid.frameCount||1));form.set("rows",String(grid.rows||1));form.set("columns",String(grid.columns||1));const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
+ async function uploadAsset(id,name,blob,grid={frameCount:1,rows:1,columns:1}){const form=new FormData();form.set("id",id);form.set("type",kind);form.set("name",name);form.set("file",blob,blob.name||"projectile.png");form.set("frameCount",String(grid.frameCount||1));form.set("rows",String(grid.rows||1));form.set("columns",String(grid.columns||1));const r=await fetch("/api/studio/assets",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل حفظ القذيفة.");return d.asset;}
  /**
   * @param applyPresetDefaults true when the user just applied a NEW template (use its defaults);
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
