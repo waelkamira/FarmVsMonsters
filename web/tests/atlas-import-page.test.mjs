@@ -26,14 +26,14 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
 test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {
   assert.match(preview, /حجم النبتة أو الوحش داخل اللعبة/);
   assert.match(preview, /gameScalePercent = 100/);
-  assert.match(preview, /type="range" min="25" max="200"/);
+  assert.match(preview, /type="range" min="100" max="1000" step="1"/);\n  assert.match(preview, /Array\.from\(\{ length: 10 \}/);\n  assert.match(preview, /0\.01×/);
   assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent}"));
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
-  assert.match(assetsRoute, /sizePercent:gameScalePercent/);
+  assert.match(assetsRoute, /sizePercent:gameScalePercent/);\n  assert.match(assetsRoute, /gameScalePercent<100\|\|gameScalePercent>1000/);\n  assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100, 1, 10\)/);\n  assert.match(previewScene, /Math\.max\(1, Math\.min\(10, Number\(characterScale\)/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
 });
 
