@@ -136,12 +136,14 @@ function collectAnimations(sources, frames, frameTags = [], defaultFps = 10) {
 
 function detectAtlas(document) {
   if (!isRecord(document)) throw atlasError("INVALID_STRUCTURE", "Atlas metadata must be a JSON object.");
-  const trimmedKeys = ["file", "fps", "frame_width", "frame_height", "atlas_width", "atlas_height", "states"];
-  const hasTrimmedFields = trimmedKeys.some((key) => own(document, key)) ||
-    (Array.isArray(document.frames) && document.frames.some((frame) =>
-      isRecord(frame) && (own(frame, "ox") || own(frame, "oy"))
-    ));
-  if (hasTrimmedFields) return { format: "custom-trimmed-atlas-json", source: document };
+  const trimmedMetadataKeys = ["frame_width", "frame_height", "atlas_width", "atlas_height", "fps", "states"];
+  const trimmedMetadataMarkerCount = trimmedMetadataKeys.filter((key) => own(document, key)).length;
+  const hasTrimmedFrameOffsets = Array.isArray(document.frames) && document.frames.some((frame) =>
+    isRecord(frame) && (own(frame, "ox") || own(frame, "oy"))
+  );
+  const hasTrimmedStructure = Array.isArray(document.frames) && trimmedMetadataMarkerCount >= 3 &&
+    (own(document, "states") || hasTrimmedFrameOffsets);
+  if (hasTrimmedStructure) return { format: "custom-trimmed-atlas-json", source: document };
   if (Number(document.frameWidth) > 0 && Number(document.frameHeight) > 0) return { format: "sprite-sheet-json", source: document };
   if (isRecord(document.frameConfig) && Number(document.frameConfig.frameWidth) > 0 && Number(document.frameConfig.frameHeight) > 0) {
     return { format: "sprite-sheet-json", source: { ...document, ...document.frameConfig } };
@@ -407,6 +409,9 @@ function parseCustomTrimmedAtlas(metadata, dimensions, externalAnimations = null
         !["ox", "oy"].every((key) => typeof frame[key] === "number" && Number.isFinite(frame[key]))) {
       throw atlasError("INVALID_STRUCTURE", "Frame " + index + " must define integer x/y/w/h and finite numeric ox/oy.");
     }
+    if (frame.w < 1 || frame.h < 1) {
+      throw atlasError("INVALID_FRAME_BOUNDARIES", "Frame " + index + " width and height must be positive integers.");
+    }
     const x = scaleCoordinate(frame.x, scaleX);
     const y = scaleCoordinate(frame.y, scaleY);
     const width = scaleExtent(frame.x, frame.w, scaleX);
@@ -612,7 +617,8 @@ function spriteSheetFrames(source, dimensions) {
   const rows = Math.floor((dimensions.height - margin * 2 + spacing) / (frameHeight + spacing));
   const declaredCount = Number(source.frameCount ?? source.frames);
   const count = Number.isInteger(declaredCount) && declaredCount > 0 ? declaredCount : rows * columns;
-  if (!Number.isInteger(columns) || !Number.isInteger(rows) || count < 1 || count > MAX_ATLAS_FRAMES || count > rows * columns) {
+  if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns < 1 || rows < 1 ||
+      count < 1 || count > MAX_ATLAS_FRAMES || count > rows * columns) {
     throw new TypeError("Sprite Sheet frameWidth/frameHeight do not fit the actual image dimensions.");
   }
   return Array.from({ length: count }, (_, index) => ({

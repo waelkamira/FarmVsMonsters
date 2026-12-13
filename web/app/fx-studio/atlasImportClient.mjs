@@ -32,6 +32,9 @@ export function atlasValidationCategory(code) {
     DIMENSION_MISMATCH: "أبعاد Atlas غير متطابقة",
     INVALID_FRAME_BOUNDARIES: "إطارات خارج الحدود",
     INVALID_ANIMATION_SEQUENCE: "تسلسل أنيميشن غير صالح",
+    INVALID_COMBAT_CONFIG: "إعدادات القتال غير صالحة",
+    INVALID_ATLAS_EDIT_RESOLUTION: "قرار تعارض Atlas غير صالح",
+    MISMATCHED_FILES: "ملفات Atlas غير متطابقة",
     INVALID_IMAGE: "تعذر قراءة أبعاد الصورة"
   })[code] || "تعذر التحقق من Atlas";
 }
