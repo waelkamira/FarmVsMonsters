@@ -5882,7 +5882,16 @@ export default class BattleScene extends Scene {
         (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
         hasManagedMonsterProjectile || hasAttackProjectile
       );
-      const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
+      const rangedDistance = blocker
+        ? calculateLaneCombatDistance({
+          attackerLocalX: monster.localX,
+          targetLocalX: blockerLocalX,
+          direction: -1,
+          attackerHalfWidthPx: monsterHalfWidth,
+          targetHalfWidthPx: plantHalfWidth,
+          lanePixelStep: Math.max(0.01, lanePixelStep)
+        })
+        : Infinity;
       const projectileAttacks = configuredAttacks.filter((item) => item.kind === "projectile" && item.enabled !== false);
       const primaryProjectileAttack = projectileAttacks[0] || null;
       const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
@@ -5893,7 +5902,8 @@ export default class BattleScene extends Scene {
       // All monsters without a valid saved projectile keep the original bite AI.
       if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
         // Stop at the ranged firing line instead of walking through the blocker.
-        const firingDistance = attackRange;
+        const bodyHalfWidthReach = (monsterHalfWidth + plantHalfWidth) / Math.max(0.01, lanePixelStep);
+        const firingDistance = attackRange + bodyHalfWidthReach;
         monster.localX = blockerLocalX + firingDistance;
         const firingPoint = this.monsterLanePoint(monster.localX, monster.row);
         monster.view.setPosition(firingPoint.x, firingPoint.y + (statusModifiers.verticalOffset || 0));
