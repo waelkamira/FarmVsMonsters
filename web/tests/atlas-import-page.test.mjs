@@ -8,6 +8,7 @@ const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", i
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
@@ -51,14 +52,13 @@ test("Import Atlas provides one clear range editor for every animation, not only
 
 
 test("Import Atlas applies a page-wide readable palette to every section and control", () => {
-  const pageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
-  assert.match(pageCss, /\.fx-atlas-import-page\.fx-standalone/);
-  assert.match(pageCss, /\.fx-atlas-import-page input:not\(\[type="checkbox"\]\)/);
-  assert.match(pageCss, /\.fx-atlas-import-page \.fx-file-drop/);
-  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-animation-cards/);
-  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-audio-cue-editor/);
-  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-save-row/);
-  assert.match(pageCss, /\.fx-atlas-import-page \.fx-atlas-stage/);
+  assert.match(importPageCss, /\.fx-atlas-import-page\.fx-standalone/);
+  assert.match(importPageCss, /\.fx-atlas-import-page input:not\(\[type="checkbox"\]\)/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-file-drop/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-animation-cards/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-audio-cue-editor/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-save-row/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-stage/);
 });
 
 
@@ -116,4 +116,22 @@ test("Import Atlas shows every atlas frame in a playback-synchronized timeline b
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-track\s*\{[^}]*flex-flow:row nowrap/s);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-item\.is-current/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(280px,38vh,440px\)/s);
+});
+
+
+test("Import Atlas resolves frame usage against the same frame resolver used by animation playback", () => {
+  assert.match(preview, /const resolved = findAtlasFrame\(reference, frames\)/);
+  assert.match(preview, /const key = String\(resolved\.name \?\? resolved\.index \?\? index\)/);
+  assert.match(preview, /frames\.length - unassignedCount/);
+  assert.match(preview, /frameNumber=\{originalIndex \+ 1\}/);
+  assert.match(preview, /type="range" min="50" max="200" step="10"/);
+});
+
+test("Import Atlas preview and frame library use balanced responsive columns and a fixed horizontal thumbnail viewport", () => {
+  assert.match(importPageCss, /grid-template-columns:minmax\(0,1\.7fr\) minmax\(270px,\.9fr\)!important/);
+  assert.match(importPageCss, /height:clamp\(320px,44vh,500px\)!important/);
+  assert.match(importPageCss, /min-height:0!important/);
+  assert.match(importPageCss, /height:252px;[\s\S]*overflow-x:auto!important;[\s\S]*overflow-y:hidden!important/);
+  assert.match(importPageCss, /max-height:236px/);
+  assert.match(importPageCss, /object-position:center/);
 });
