@@ -131,7 +131,6 @@ function declaredDependencies(asset, byId) {
     if (animation?.assetId || animation?.id) dependencies.push(normalizedRelation(asset, { ...animation, relation: "animation-frame", source: "stateAnimations." + state }, byId, { ownership: "shared" }));
   }
   if (asset?.atlas?.assetId || asset?.atlas?.id) dependencies.push(normalizedRelation(asset, { ...asset.atlas, relation: "atlas", source: "atlas" }, byId, { ownership: "shared" }));
-  if (asset?.audio?.assetId || asset?.audio?.id) dependencies.push(normalizedRelation(asset, { ...asset.audio, relation: "audio", source: "audio" }, byId, { ownership: "shared" }));
   return dependencies;
 }
 function collectFileUses(assets) {
