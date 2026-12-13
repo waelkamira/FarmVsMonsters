@@ -80,7 +80,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const [pendingPreset,setPendingPreset]=useState(null),[pendingUrl,setPendingUrl]=useState("");
  const frameWidth=Math.max(1,Number(asset.atlasFrameConfig?.frameWidth||asset.atlasFrameConfig?.frame?.w||asset.atlasFrames?.[0]?.w||asset.frameWidth||asset.width/Math.max(1,Number(asset.columns)||1))||128);
  const frameHeight=Math.max(1,Number(asset.atlasFrameConfig?.frameHeight||asset.atlasFrameConfig?.frame?.h||asset.atlasFrames?.[0]?.h||asset.frameHeight||asset.height/Math.max(1,Number(asset.rows)||1))||128);
- const defaultAnchorX=asset.type==="monster"?(asset.flipX?.74:.26):(asset.flipX?.26:.74);
+ const defaultAnchorX=asset.type==="monster"?(asset.flipX ? 0.74 : 0.26):(asset.flipX ? 0.26 : 0.74);
  const combat=asset.combat||{};
  const [anchor,setAnchor]=useState(initial.anchor||{x:defaultAnchorX,y:.42}),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [pathPoints,setPathPoints]=useState(Array.isArray(combat.projectilePathPoints)&&combat.projectilePathPoints.length>=2?combat.projectilePathPoints:[{progress:0,x:0,y:0},{progress:.5,x:0,y:110},{progress:1,x:0,y:0}]);
