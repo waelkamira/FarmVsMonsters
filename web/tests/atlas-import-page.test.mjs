@@ -57,6 +57,14 @@ test("Single-image monster authoring links back to the single Atlas Import entry
   assert.doesNotMatch(singleImage, /href="\/studio\/cutout-import"/);
 });
 
+test("Legacy character import URLs redirect to the single Atlas Import workflow", () => {
+  for (const route of ["cutout-import", "plant-package-import", "universal-package-import"]) {
+    const source = readFileSync(new URL("../app/studio/" + route + "/page.jsx", import.meta.url), "utf8");
+    assert.match(source, /redirect\("\/studio\/atlas-import"\)/);
+    assert.doesNotMatch(source, /useState|<form|packageZip/);
+  }
+});
+
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
   assert.match(page, /fetch\("\/api\/studio\/session"/);
