@@ -9,8 +9,10 @@ const gamePage = readFileSync(new URL("../app/game/page.js", import.meta.url), "
 test("stage seed cards are generated only from Studio catalogs", () => {
   assert.match(selectionPage, /studio-plant-catalog\.json/);
   assert.match(selectionPage, /api\/studio\/assets\?catalog=testing/);
-  assert.match(selectionPage, /plant\.spriteSheet && Number\(plant\.frameCount\)>1/);
-  assert.match(selectionPage, /backgroundPosition:"left top"/);
+  assert.match(selectionPage, /<SpriteThumbnail src=\{plant\.image\}/);
+  assert.match(selectionPage, /frameCount=\{plant\.frameCount\}/);
+  assert.match(selectionPage, /fit="contain"/);
+  assert.match(selectionPage, /thumbnailFit="contain"/);
   assert.match(selectionPage, /image: plant\.path/);
   assert.doesNotMatch(selectionPage, /const PLANTS\s*=|STARTER_LOADOUT\s*=\s*\[/);
   assert.doesNotMatch(selectionPage, /pineapple|hazelnut|mango|snow-thrower|mushroom|pumpkin/);
