@@ -73,6 +73,7 @@ import {
   calculateStatusEffectDamage,
   selectLaneBlocker,
   selectFarmerMeleeTarget,
+  selectNearestLaneTarget,
   resolveCombatRange,
   advanceCooldown,
   resolveBiteAttack,
@@ -3789,19 +3790,20 @@ export default class BattleScene extends Scene {
         this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
       ));
       const plantHalfWidth = (plant.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep;
-      const targetEdgeDistance = (monster) => resolveCombatRange({
+      const target = selectNearestLaneTarget({
+        targets: this.monsters,
+        row: plant.row,
         attackerLocalX: plantLaneX,
-        targetLocalX: monster.localX,
         attackerHalfWidth: plantHalfWidth,
-        targetHalfWidth: (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep
-      }).edgeDistance;
-      const target = this.monsters
-        .filter((monster) => monster.alive && !monster.charmed && monster.row === plant.row &&
-          Number.isFinite(monster.localX) &&
-          targetEdgeDistance(monster) <= (studioProfile?.range ?? GRID_WIDTH) &&
-          // Target only living enemies ahead of this plant in the same lane.
-          monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
-        .sort((a, b) => targetEdgeDistance(a) - targetEdgeDistance(b))[0];
+        targetHalfWidth: (monster) => (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep,
+        maxRange: studioProfile?.range ?? GRID_WIDTH,
+        direction: 1,
+        // Contact plants may only engage an enemy currently eating; treat that
+        // as target eligibility so another valid nearby enemy can be selected.
+        isValid: (monster) => monster.alive && !monster.charmed &&
+          monster.localX <= GRID_WIDTH / 2 &&
+          (studioProfile?.mode !== "contact" || monster.isEating)
+      });
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
