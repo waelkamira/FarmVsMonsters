@@ -1617,12 +1617,13 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
   const asset=registry.assets[index];
   if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest revision before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
   if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
-  let validatedCombat=null;
+  let validatedCombat=null,linkedProjectileForProfile=null;
   if(requestedCombat!==null){
    if(!requestedCombat||typeof requestedCombat!=="object"||Array.isArray(requestedCombat))return NextResponse.json({error:"إعدادات مسار القذيفة غير صالحة."},{status:400});
    const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
    const linked=registry.assets.find(item=>item.id===requestedCombat.projectile?.id&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));
    if(!linked)return NextResponse.json({error:"القذيفة المختارة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
+   linkedProjectileForProfile=linked;
    try{
     const normalized=createStudioPlantCombatProfile({...requestedCombat,behavior:"projectile",projectile:{...requestedCombat.projectile,id:linked.id,path:linked.path,filename:linked.name||linked.id,managed:true,frameCount:linked.frameCount||1,rows:linked.rows||1,columns:linked.columns||1}});
     validatedCombat={...asset.combat,...normalized,projectile:{...normalized.projectile,ownership:"shared"}};
@@ -1641,13 +1642,24 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
   }
 
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
-  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects))&&(!validatedCombat||JSON.stringify(asset.combat||{})===JSON.stringify(validatedCombat)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
+  const requestedProjectileProfile=linkedProjectileForProfile&&requested.projectile&&requested.projectileAttachment?{version:1,projectile:requested.projectile,effects:requested.projectileAttachment.effects||[]}:null;
+  const projectileProfileChanged=Boolean(requestedProjectileProfile&&JSON.stringify(linkedProjectileForProfile.projectileProfile||null)!==JSON.stringify(requestedProjectileProfile));
+  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects))&&(!validatedCombat||JSON.stringify(asset.combat||{})===JSON.stringify(validatedCombat))&&!projectileProfileChanged)return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
   let updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),...(validatedCombat?{combat:validatedCombat}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
+  let updatedProjectile=null;
+  if(requestedProjectileProfile&&linkedProjectileForProfile){
+   const projectileIndex=registry.assets.findIndex(item=>item.id===linkedProjectileForProfile.id);
+   if(projectileIndex>=0&&projectileProfileChanged){
+    const projectileAsset=registry.assets[projectileIndex],projectileNow=new Date().toISOString();
+    updatedProjectile=createStudioAssetRevision(projectileAsset,{...projectileAsset,projectileProfile:requestedProjectileProfile,effects:requestedProjectileProfile.effects,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:projectileNow});
+    registry.assets[projectileIndex]=updatedProjectile;
+   }else if(projectileIndex>=0)updatedProjectile=registry.assets[projectileIndex];
+  }
   await saveLocalRegistry(registry,registrySha);
-  return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});
+  return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,projectileAsset:updatedProjectile,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ إعدادات القذيفة وتأثيراتها في مكتبتها وربطها بالشخصية."});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات FX Studio."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
