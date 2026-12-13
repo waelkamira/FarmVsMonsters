@@ -25,6 +25,12 @@ test("stores all projectile tuning values on projectile plant profiles", () => {
   assert.equal(profile.projectileSizePercent, 145);
 });
 
+test("persists the explicit baked-projectile flag in combat profiles", () => {
+  const profile = createStudioPlantCombatProfile({ behavior: "projectile", projectileBaked: true });
+  assert.equal(profile.projectileBaked, true);
+  assert.equal(createStudioPlantCombatProfile({ behavior: "projectile" }).projectileBaked, false);
+});
+
 test("retains projectile tuning values without attaching a projectile to other behaviors", () => {
   const profile = createStudioPlantCombatProfile({
     behavior: "melee",
