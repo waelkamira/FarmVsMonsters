@@ -217,9 +217,9 @@ export default function GamePage() {
     ) : !showBattle ? (
       <section className="seed-selection-shell seed-selection-reference" aria-labelledby="seed-selection-title">
         <header className="seed-selection-top">
-          <div className="seed-selection-energy" aria-label={arabic ? "طاقة الشمس" : "Sun energy"}>
-            <span className="seed-selection-energy-icon">☀</span>
-            <span><strong>100</strong><small>{arabic ? "طاقة الشمس" : "SUN ENERGY"}</small></span>
+          <div className="seed-selection-energy" aria-label={arabic ? "مجموعة النباتات" : "Plant collection"}>
+            <span className="seed-selection-energy-icon">🌿</span>
+            <span><small>{arabic ? "مجموعة النباتات" : "PLANT COLLECTION"}</small></span>
           </div>
           <div className="seed-selection-title-wrap">
             <span className="seed-selection-eyebrow">{arabic ? "استعد للمواجهة" : "PREPARE FOR BATTLE"}</span>
