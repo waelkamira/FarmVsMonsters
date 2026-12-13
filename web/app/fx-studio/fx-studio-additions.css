@@ -1262,3 +1262,22 @@
   color:#52657c;
   line-height:1.5;
 }
+
+
+/* Atlas Import: compact package workflow and conflict review. */
+.fx-atlas-package-import{display:grid;gap:12px;margin:14px 0;padding:16px;border:1px solid rgba(220,190,125,.22);border-radius:14px;background:rgba(15,24,28,.62);color:#f5f0e5}
+.fx-atlas-package-import .fx-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fx-atlas-package-import .fx-panel-heading h3{margin:4px 0;color:#f5e8c9;font-size:17px}
+.fx-atlas-package-import .fx-panel-heading small{color:#d8b96f;font-size:10px;font-weight:900}
+.fx-atlas-package-import .fx-panel-heading span,.fx-atlas-package-import .fx-help{color:#bdc5b2;font-size:12px;line-height:1.7}
+.fx-atlas-package-import .fx-upload-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.fx-atlas-package-import .fx-upload-form>label{display:grid;gap:6px;color:#d9dfc9;font-size:12px;font-weight:700}
+.fx-atlas-package-import .fx-upload-form select,.fx-atlas-package-import .fx-upload-form input[type=file],.fx-atlas-package-result select{width:100%;min-width:0;padding:9px;border:1px solid rgba(220,190,125,.24);border-radius:8px;background:#1a281d;color:#f4f0df;font:inherit;font-size:12px}
+.fx-atlas-package-import .fx-file-drop{grid-column:1/-1;padding:12px;border:1px dashed rgba(220,190,125,.38);border-radius:10px;background:rgba(10,18,12,.32)}
+.fx-atlas-package-import .fx-file-drop strong,.fx-atlas-package-import .fx-file-drop span{display:block}
+.fx-atlas-package-import .fx-file-drop input{margin-top:8px}
+.fx-atlas-package-import .fx-upload-form>button,.fx-atlas-package-import .fx-atlas-package-result button{min-height:38px;padding:9px 13px;border:1px solid rgba(220,190,125,.35);border-radius:9px;background:#405b37;color:#fff4d8;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.fx-atlas-package-import button:disabled{opacity:.5;cursor:not-allowed}
+.fx-atlas-package-result{display:grid;gap:8px;padding:12px;border:1px solid rgba(220,190,125,.2);border-radius:10px;background:rgba(10,18,12,.32);color:#e9dfc5;font-size:12px;line-height:1.6}
+.fx-atlas-package-result label{display:grid;gap:5px}
+@media(max-width:620px){.fx-atlas-package-import .fx-upload-form{grid-template-columns:minmax(0,1fr)}.fx-atlas-package-import .fx-file-drop{grid-column:auto}}

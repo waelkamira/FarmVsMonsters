@@ -34,6 +34,12 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.match(packageImporter, /دون الحاجة إلى صفحة أخرى/);
 });
 
+test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
+  assert.match(atlasCss, /\.fx-atlas-package-import/);
+  assert.match(atlasCss, /\.fx-atlas-package-result/);
+  assert.match(atlasCss, /@media\(max-width:620px\)/);
+});
+
 test("Atlas Import supports Universal package preview, conflict review, and resource import", () => {
   assert.match(packageImporter, /api\/studio\/universal-package-preview/);
   assert.match(packageImporter, /api\/studio\/universal-package-import/);
