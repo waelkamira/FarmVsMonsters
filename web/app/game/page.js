@@ -246,7 +246,7 @@ export default function GamePage() {
                     <span className="seed-selected-slot-art">
                       {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
                         ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />
-                        : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />}
+                        : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative fit="contain" />}
                     </span>
                     <span className="seed-selected-slot-cost">🍄 {plant.cost}</span>
                     <button type="button" className="seed-selected-remove" onClick={() => togglePacket(plant.id)} aria-label={arabic ? "إزالة النبتة" : "Remove plant"}>×</button>
@@ -283,7 +283,7 @@ export default function GamePage() {
               <span className="seed-choice-art">
                 {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
                   ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />
-                  : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />}
+                  : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative fit="contain" />}
               </span>
               <span className="seed-choice-cost">🍄 {plant.cost}</span>
             </button>;
