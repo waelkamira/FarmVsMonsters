@@ -448,7 +448,7 @@ function releaseAssetFingerprint(asset){
  const identity={
   id:asset?.id,type:asset?.type,revision:asset?.revision||1,path:asset?.path,
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
-  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
+  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,projectileProfile:asset?.projectileProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
   effects:asset?.effects,effectAnchors:asset?.effectAnchors,atlasAudioAssets:asset?.atlasAudioAssets,atlasAudioCues:asset?.atlasAudioCues,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects,cutoutRigProfile:asset?.cutoutRigProfile,pvzRigProfile:asset?.pvzRigProfile,pvzEffectsProfile:asset?.pvzEffectsProfile
  };
