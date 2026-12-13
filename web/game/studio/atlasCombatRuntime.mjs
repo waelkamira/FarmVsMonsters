@@ -82,8 +82,12 @@ export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing } =
   let nearestDistance = Infinity;
   for (const candidate of plants) {
     if (!candidate?.plant?.alive || candidate.plant.row !== row || !Number.isFinite(candidate.localX)) continue;
-    const distance = (candidate.localX - monsterLocalX) * direction;
-    if (distance < 0 || distance >= nearestDistance) continue;
+    const centerDistance = (candidate.localX - monsterLocalX) * direction;
+    if (centerDistance < 0) continue;
+    const distance = Number.isFinite(candidate.combatDistance)
+      ? candidate.combatDistance
+      : centerDistance;
+    if (distance >= nearestDistance) continue;
     nearest = candidate.plant;
     nearestDistance = distance;
   }
