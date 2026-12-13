@@ -24,7 +24,7 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
 
       const context = canvas.getContext("2d");
       const size = 96;
-      const scale = Math.min(size / frameWidth, size / frameHeight) * 0.9;
+      const scale = Math.min(size / frameWidth, size / frameHeight);
       const width = frameWidth * scale;
       const height = frameHeight * scale;
       canvas.width = size;
