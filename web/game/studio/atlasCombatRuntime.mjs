@@ -177,6 +177,19 @@ export function advanceAtlasCombat(state, {
   const validHurtDurations = validFrameDurations(hurtFrameCount, hurtFrameDurationsMs);
   if (state.state === "DEATH") return { state: state.state, events, movement };
 
+  // A locked target is valid only for the lifetime of that target. If it dies
+  // or leaves the lane during an attack, cancel the pending hit immediately;
+  // the next update can acquire the next nearest valid target.
+  if (state.state === "ATTACK" && !targetIsAlive(state.lockedTarget)) {
+    const attackId = state.attackId;
+    state.state = "WALK";
+    state.stateElapsedMs = 0;
+    state.lockedTarget = null;
+    state.hitFired = false;
+    events.push({ type: "target-lost", attackId });
+    return { state: state.state, events, movement };
+  }
+
   if (state.state === "WALK") {
     state.cooldownRemainingMs = Math.max(0, state.cooldownRemainingMs - deltaMs);
     if (canAttack && target && targetIsAlive(target) && Number.isFinite(distance) &&
