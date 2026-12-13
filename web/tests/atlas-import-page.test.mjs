@@ -25,11 +25,11 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
 });
 
 test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {
-  assert.match(preview, /حجم النبتة أو الوحش داخل اللعبة/);
+  assert.match(importer, /حجم النبتة أو الوحش داخل اللعبة/);
   assert.match(preview, /gameScalePercent = 100/);
-  assert.match(preview, /type="range" min="100" max="1000" step="1"/);
-  assert.match(preview, /Array\.from\(\{ length: 10 \}/);
-  assert.match(preview, /0\.01×/);
+  assert.match(importer, /type="range" min="100" max="1000" step="1"/);
+  assert.match(importer, /Array\.from\(\{ length: 10 \}/);
+  assert.match(importer, /0\.01×/);
   assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent}"));
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
