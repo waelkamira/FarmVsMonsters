@@ -44,3 +44,16 @@ test("battle view switches to a viewport-sized canvas without the surrounding pa
   assert.match(styles, /\.game-shell-battle-only \.phaser-host canvas\s*\{[^}]*height:100%!important/s);
   assert.doesNotMatch(gamePage, /prototype-note/);
 });
+
+
+test("Choose Your Plants centers every plant thumbnail and scales it down without distorting its aspect ratio", () => {
+  const spriteThumbnail = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
+  const studioThumbnail = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
+  assert.equal((gamePage.match(/<StudioAssetThumbnail[^>]*thumbnailFit="contain"/g) || []).length, 2);
+  assert.equal((gamePage.match(/<SpriteThumbnail[^>]*fit="contain"/g) || []).length, 2);
+  assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art\{[^}]*display:grid;place-items:center/);
+  assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art-media\{[^}]*object-fit:contain/);
+  assert.match(spriteThumbnail, /Math\.min\(size \/ frameWidth, size \/ frameHeight\)/);
+  assert.match(spriteThumbnail, /\(size - width\) \/ 2, \(size - height\) \/ 2/);
+  assert.match(studioThumbnail, /fit=\{thumbnailFit\}/);
+});
