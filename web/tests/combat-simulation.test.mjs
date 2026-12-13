@@ -15,6 +15,7 @@ import {
   selectLaneBlocker,
   selectProjectileTarget,
   selectFarmerMeleeTarget,
+  selectNearestLaneTarget,
   advanceCooldown,
   resolveBiteAttack,
   resolveMonsterMovementEffectsStep,
@@ -237,6 +238,33 @@ test("lane blocker selection uses only Studio-authored defensive capability and 
   }), null);
   assert.equal(selectLaneBlocker({ plants: [], row: 2, monsterLocalX: 0 }), null);
   assert.throws(() => selectLaneBlocker({ plants: [], row: 2, monsterLocalX: NaN }), /INVALID_LANE_BLOCKER_QUERY/);
+});
+
+test("shared lane targeting selects the nearest eligible opponent by visible edge, row, direction, and range", () => {
+  const fartherWide = { id: "wide", row: 2, localX: 120, alive: true, halfWidth: 20 };
+  const nearerCenter = { id: "center", row: 2, localX: 108, alive: true, halfWidth: 2 };
+  const otherLane = { id: "other-lane", row: 1, localX: 101, alive: true, halfWidth: 20 };
+  const behind = { id: "behind", row: 2, localX: 90, alive: true, halfWidth: 40 };
+  assert.equal(selectNearestLaneTarget({
+    targets: [nearerCenter, fartherWide, otherLane, behind],
+    row: 2, attackerLocalX: 100, attackerHalfWidth: 5,
+    targetHalfWidth: (target) => target.halfWidth,
+    direction: 1, maxRange: 10
+  }), fartherWide);
+  assert.equal(selectNearestLaneTarget({
+    targets: [nearerCenter, fartherWide], row: 2, attackerLocalX: 100,
+    targetHalfWidth: (target) => target.halfWidth, direction: 1, maxRange: 2
+  }), nearerCenter);
+  assert.equal(selectNearestLaneTarget({
+    targets: [behind], row: 2, attackerLocalX: 100,
+    targetHalfWidth: (target) => target.halfWidth, direction: 1
+  }), null);
+  assert.throws(() => selectNearestLaneTarget({ targets: [], row: 2, attackerLocalX: 0, direction: 2 }), /INVALID_LANE_TARGET_QUERY/);
+});
+
+test("plant target selection routes contact eligibility through the shared nearest-target rule", () => {
+  assert.match(scene, /selectNearestLaneTarget\(\{/);
+  assert.match(scene, /studioProfile\?\.mode !== "contact" \|\| monster\.isEating/);
 });
 
 test("projectile targeting preserves same-lane first-match and scaled hit radius", () => {
