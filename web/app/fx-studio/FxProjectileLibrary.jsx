@@ -108,7 +108,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const projectileId=projectileRecord.id;
   const effectivePresetKey=!applyPresetDefaults&&projectileRecord.projectileProfile?.presetId||presetKey;
   const selectedPreset=PRESETS.find(item=>item.id===effectivePresetKey)||PRESETS[0];
-  const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:selectedPreset.effects;
+  const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:!applyPresetDefaults&&Array.isArray(initial.effects)?initial.effects:selectedPreset.effects;
   const merged=applyPresetDefaults?[...projectileEffects,...(asset.effects||[])]:[...(asset.effects||[]),...projectileEffects];
   const uniqueEffects=[...new Set(merged)];
   const characterEffects=uniqueEffects.slice(0,4);
