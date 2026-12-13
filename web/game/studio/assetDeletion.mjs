@@ -23,6 +23,9 @@ export function assetOwnedPaths(asset) {
     snapshot?.atlas?.jsonPath,
     snapshot?.atlas?.imagePath,
     snapshot?.audio?.path,
+    snapshot?.sound?.path,
+    ...(Array.isArray(snapshot?.sounds) ? snapshot.sounds.map((sound) => sound?.path) : []),
+    ...(Array.isArray(snapshot?.soundAssignments) ? snapshot.soundAssignments.map((sound) => sound?.path) : []),
     ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
       .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
         .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
@@ -43,6 +46,9 @@ export function assetPathStillUsed(assets, assetPath) {
       snapshot?.atlas?.jsonPath,
       snapshot?.atlas?.imagePath,
       snapshot?.audio?.path,
+      snapshot?.sound?.path,
+      ...(Array.isArray(snapshot?.sounds) ? snapshot.sounds.map((sound) => sound?.path) : []),
+      ...(Array.isArray(snapshot?.soundAssignments) ? snapshot.soundAssignments.map((sound) => sound?.path) : []),
       ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
         .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
           .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
