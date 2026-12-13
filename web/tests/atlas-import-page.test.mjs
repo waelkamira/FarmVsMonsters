@@ -104,3 +104,16 @@ test("Import Atlas range cards keep controls on separate rows and audio lanes sp
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card>\.fx-atlas-animation-audio-row,\s*\.fx-atlas-preview--import \.fx-atlas-animation-card>\.fx-atlas-animation-audio-empty\s*\{[^}]*grid-column:1\/-1!important/s);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card>\.fx-atlas-animation-audio-row\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)!important/s);
 });
+
+
+test("Import Atlas shows every atlas frame in a playback-synchronized timeline below preview controls", () => {
+  assert.match(preview, /function AtlasFrameTimeline\(/);
+  assert.match(preview, /aria-label="المسار الزمني لجميع إطارات Atlas"/);
+  assert.ok(preview.includes("currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName}"));
+  assert.match(preview, /onSeek=\{seekToPosition\} onAdd=\{\(frame\) => addFrameToAnimation\(frame\)\}/);
+  assert.match(preview, /fx-atlas-frame-timeline-membership/);
+  assert.match(preview, /إضافة إلى \{animationName/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-track\s*\{[^}]*flex-flow:row nowrap/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-item\.is-current/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(280px,38vh,440px\)/s);
+});
