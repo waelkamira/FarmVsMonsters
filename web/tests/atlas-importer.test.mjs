@@ -386,3 +386,31 @@ test("explicit animations metadata takes precedence over a duplicate frameTags f
   assert.equal(parsed.animations.walk.fps, 14);
   assert.equal(parsed.animations.walk.loop, false);
 });
+
+
+test("rejects Sprite Sheet grids when both computed dimensions are negative", () => {
+  assert.throws(
+    () => parseAtlasImport({
+      imageDimensions: { width: 16, height: 16 },
+      metadata: { frameWidth: 32, frameHeight: 32, frameCount: 1 }
+    }),
+    /do not fit the actual image dimensions/
+  );
+});
+
+test("rejects zero or negative custom trimmed frame extents before scaling", () => {
+  for (const [field, value] of [["w", 0], ["w", -1], ["h", 0], ["h", -1]]) {
+    const frame = { x: 0, y: 0, w: 6, h: 8, ox: 0, oy: 0, [field]: value };
+    assert.throws(
+      () => parseAtlasImport({ imageDimensions: { width: 24, height: 12 }, metadata: trimmedAtlas({ frames: [frame] }) }),
+      (error) => error.code === "INVALID_FRAME_BOUNDARIES" && /width and height must be positive/.test(error.message)
+    );
+  }
+});
+
+test("does not misclassify unrelated JSON containing a generic file or fps field as custom trimmed Atlas", () => {
+  assert.throws(
+    () => parseAtlasImport({ imageDimensions: dimensions, metadata: { file: "metadata.json", fps: 12, frames: [] } }),
+    (error) => error.code === "UNSUPPORTED_FORMAT"
+  );
+});
