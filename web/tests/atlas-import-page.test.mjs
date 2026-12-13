@@ -30,8 +30,8 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.match(packageImporter, /\/api\/studio\/cutout-import/);
   assert.match(packageImporter, /operation: "prepare-test"/);
   assert.match(packageImporter, /replaceExisting/);
-  assert.match(packageImporter, /onImported\?\.\(data\.asset\.id\)/);
-  assert.match(packageImporter, /لا حاجة إلى صفحة أخرى/);
+  assert.match(packageImporter, /onImported\\?\\.\\(data\\.asset\\?\\.id\\)/);
+  assert.match(packageImporter, /دون الحاجة إلى صفحة أخرى/);
 });
 
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
