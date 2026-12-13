@@ -392,7 +392,7 @@ test("Atlas-linked monster projectile stays shared while character audio remains
     combat: { mode: "projectile", projectile: { id: "shared-monster-shot", path: "/assets/projectiles/shared-monster-shot.png", managed: true, ownership: "shared" } }
   };
   const audio = { id: "atlas-monster-attack", type: "audio", ownerAssetId: monster.id, path: "/assets/audio/atlas-monster-attack.ogg" };
-  const projectile = { id: "shared-monster-shot", type: "monsterProjectile", path: "/assets/projectiles/shared-monster-shot.png" };
+  const projectile = { id: "shared-monster-shot", type: "monsterProjectile", path: "/assets/projectiles/shared-monster-shot.png", effects: ["explosion"], projectileProfile: { version: 1, presetId: "explosive-shell", effects: ["explosion"], projectile: { source: "sheet", trail: { enabled: true }, impact: { enabled: true } } } };
   const assets = [monster, audio, projectile];
   const report = buildAssetDependencyReport(assets, monster.id);
   assert.ok(report.dependencies.some((item) => item.targetId === projectile.id && item.ownership === "shared"));
@@ -405,6 +405,8 @@ test("Atlas-linked monster projectile stays shared while character audio remains
   assert.ok(plan.filesToDelete.includes(audio.path));
   assert.ok(!plan.filesToDelete.includes(projectile.path));
   assert.ok(plan.sharedFilesToKeep.some((item) => item.path === projectile.path));
+  assert.deepEqual(assets.find((item) => item.id === projectile.id).projectileProfile.effects, ["explosion"]);
+  assert.deepEqual(assets.find((item) => item.id === projectile.id).effects, ["explosion"]);
 });
 
 test("published monster catalog retains its complete combat profile for release review", () => {
