@@ -13,7 +13,6 @@ import {
   copyStudioAtlasAnimationFrame,
   createStudioAtlasAnimation,
   deleteStudioAtlasAnimation,
-  getStudioAtlasFrameUsage,
   insertStudioAtlasAnimationFrame,
   moveStudioAtlasAnimationFrame,
   removeStudioAtlasAnimationFrame,
@@ -175,7 +174,7 @@ function frameReference(frame, frames) {
   return { frame: String(frame.name ?? frame.index ?? index) };
 }
 
-function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1, maxWidth = 110, maxHeight = 92, compact = false }) {
+function FrameCanvas({ image, frame, selected, onSelect, actionLabel, frameNumber = null, zoom = 1, maxWidth = 110, maxHeight = 92, compact = false }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -193,7 +192,7 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1, 
   </div>;
   return <button type="button" className={frameClassName} style={{ "--atlas-frame-zoom": zoom }} onClick={onSelect} title={frame.name}>
     <canvas ref={canvasRef} aria-hidden="true" />
-    <span>إطار Atlas {frame.index} · {frame.name}</span>
+    <span>{frameNumber == null ? `إطار Atlas ${frame.index ?? frame.name}` : `الإطار ${frameNumber}`}{frame.name ? ` · ${frame.name}` : ""}</span>
     <small>{frame.width}×{frame.height}{frame.trimmed ? " · إزاحة " + frame.offsetX + "," + frame.offsetY : ""}</small>
     {actionLabel && <b>{actionLabel}</b>}
   </button>;
@@ -629,7 +628,7 @@ function AnimationCardsEditor({
     <section className="fx-atlas-frame-library" aria-label="مكتبة إطارات Atlas">
       <div className="fx-atlas-frame-library-heading">
         <div><h4>مكتبة إطارات Atlas</h4>
-          <small>{filteredFrames.length} من {frames.length} إطار · {unassignedCount} غير مستخدم · اسحب أي إطار إلى بطاقة أو اضغط عليه لإضافته للحركة المحددة.</small></div>
+          <small>{frames.length} إجمالي · {frames.length - unassignedCount} مستخدم · {unassignedCount} غير مستخدم · المعروض {filteredFrames.length}</small></div>
         <label>زووم المكتبة · {Math.round(libraryZoom * 100)}%
           <input type="range" min="50" max="400" step="10" value={Math.round(libraryZoom * 100)}
             onChange={(event) => setLibraryZoom(Number(event.target.value) / 100)} />
@@ -658,7 +657,7 @@ function AnimationCardsEditor({
               event.dataTransfer.effectAllowed = "copy";
               event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-library-frame", frameName: key }));
             }}>
-            <FrameCanvas image={image} frame={frame} zoom={libraryZoom} selected={false} maxWidth={154} maxHeight={132}
+            <FrameCanvas image={image} frame={frame} frameNumber={originalIndex + 1} zoom={libraryZoom} selected={false} maxWidth={104} maxHeight={86}
               onSelect={() => onAddLibraryFrame(frame)}
               actionLabel={selectedAnimation ? "إضافة إلى " + selectedAnimation : "اختر حركة أولاً"} />
             <small className={usedBy.length ? "fx-atlas-frame-used" : "fx-atlas-frame-unused"}>
@@ -817,7 +816,23 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     atlasCombat: combat,
     requireHitFrame: asset.type === "monster"
   }), [frames, animations, combat, asset.type]);
-  const frameUsage = useMemo(() => getStudioAtlasFrameUsage(frames, animations), [frames, animations]);
+  const frameUsage = useMemo(() => {
+    const usage = Object.create(null);
+    frames.forEach((frame, index) => {
+      usage[String(frame.name ?? frame.index ?? index)] = [];
+    });
+    Object.entries(animations).forEach(([name, clip]) => {
+      (Array.isArray(clip?.frames) ? clip.frames : []).forEach((reference) => {
+        const resolved = findAtlasFrame(reference, frames);
+        if (!resolved) return;
+        const index = frames.indexOf(resolved);
+        const key = String(resolved.name ?? resolved.index ?? index);
+        if (!usage[key]) usage[key] = [];
+        if (!usage[key].includes(name)) usage[key].push(name);
+      });
+    });
+    return usage;
+  }, [frames, animations]);
   const currentReference = selectedClip?.frames?.[sequencePosition] ?? null;
   const currentFrame = (currentReference ? findAtlasFrame(currentReference, frames) : null) || frames[0] || null;
   const missingFrames = Object.entries(animations).flatMap(([name, clip]) =>
