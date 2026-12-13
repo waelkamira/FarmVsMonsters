@@ -5496,7 +5496,12 @@ export default class BattleScene extends Scene {
         })
       };
     });
-    const target = state.state === "ATTACK"
+    const lockedTargetIsValid = state.state === "ATTACK" &&
+      this.plants.includes(state.lockedTarget) &&
+      state.lockedTarget?.alive &&
+      state.lockedTarget.row === monster.row &&
+      state.lockedTarget.view?.active;
+    const target = lockedTargetIsValid
       ? state.lockedTarget
       : selectAtlasCombatTarget({
         plants: livingPlants,
