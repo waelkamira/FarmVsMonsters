@@ -173,7 +173,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
 
   const duplicate = Boolean(id && existingIds.has(id.trim()));
   return <section className="fx-panel fx-atlas-import" aria-labelledby="fx-atlas-import-title">
-    <div className="fx-panel-heading"><div><small>استيراد مباشر</small><h2 id="fx-atlas-import-title">Import Atlas</h2></div><span>PNG / WebP + JSON</span></div>
+    <div className="fx-panel-heading"><div><small>الخطوة 1 · الشخصية وملفاتها</small><h2 id="fx-atlas-import-title">استيراد أطلس الشخصية</h2></div><span>PNG / WebP + JSON</span></div>
     <p className="fx-help">يدعم TexturePacker وPhaser وJSON الشبكة الصريحة وAtlas المقتطع من extract_atlas_small.py؛ تُقرأ الإحداثيات والإزاحات الفعلية دون افتراض شبكة موحّدة.</p>
     <form className="fx-upload-form" onSubmit={importAtlas}>
       <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
@@ -223,7 +223,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
       {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
-      <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
+      <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "استيراد الشخصية"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
     </form>
     <AtlasReimportConflictDialog
@@ -236,7 +236,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }}
     />
     <section className="fx-panel fx-atlas-character-loadout" aria-labelledby="fx-atlas-character-loadout-title">
-      <div className="fx-panel-heading"><div><small>الخطوة التالية · القذيفة والتأثيرات</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
+      <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
       <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. تبقى القذيفة أصلاً مستقلاً مشتركاً ولا تُحذف عند حذف الشخصية.</p>
       <label className="fx-atlas-character-picker">الشخصية
         <select value={activeCharacterId} onChange={(event) => setActiveCharacterId(event.target.value)}>
