@@ -43,8 +43,10 @@ test("plant size is validated and retained as a percentage",()=>{
   const profile=createStudioPlantCombatProfile({behavior:"melee",sizePercent:135});
   assert.equal(profile.sizePercent,135);
   assert.equal(createStudioPlantCombatProfile({behavior:"melee"}).sizePercent,100);
-  assert.equal(validateStudioPlantCombatProfile({behavior:"melee",sizePercent:24}).valid,false);
-  assert.equal(validateStudioPlantCombatProfile({behavior:"melee",sizePercent:201}).valid,false);
+  assert.equal(validateStudioPlantCombatProfile({behavior:"melee",sizePercent:99}).valid,false);
+  assert.equal(validateStudioPlantCombatProfile({behavior:"melee",sizePercent:100}).valid,true);
+  assert.equal(validateStudioPlantCombatProfile({behavior:"melee",sizePercent:1000}).valid,true);
+  assert.equal(validateStudioPlantCombatProfile({behavior:"melee",sizePercent:1001}).valid,false);
 });
 
 test("blocker and energy templates do not receive combat damage defaults",()=>{

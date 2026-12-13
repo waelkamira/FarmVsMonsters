@@ -3497,7 +3497,7 @@ export default class BattleScene extends Scene {
       ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
       : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
     const perspective = PhaserMath.Clamp(laneGap / 54, 0.62, 1.08);
-    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 0.25, 2);
+    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 1, 10);
     this.addGroundContactShadow(container, Math.min(92 * perspective * sizeFactor, 132), 22 * perspective, 0.2);
     if (studioPlant.rigProfile || this.textures.exists(textureKey)) {
       const height = 88 * perspective * sizeFactor;

@@ -210,7 +210,7 @@ function PlantAuthoring({ asset, assets, onSaved, readOnly }) {
         <label>المدى<input type="number" min="24" max="500" value={combat.range ?? 180} onChange={(event) => setCombatField("range", Number(event.target.value))} /></label>
         <label>تكلفة الطاقة<input type="number" min="0" max="250" value={combat.energyCost ?? 60} onChange={(event) => setCombatField("energyCost", Number(event.target.value))} /></label>
         <label>الصحة<input type="number" min="1" max="5000" value={combat.hp ?? 150} onChange={(event) => setCombatField("hp", Number(event.target.value))} /></label>
-        <label>الحجم (%)<input type="number" min="25" max="200" value={combat.sizePercent ?? 100} onChange={(event) => setCombatField("sizePercent", Number(event.target.value))} /></label>
+        <label>الحجم (%)<input type="number" min="100" max="1000" value={combat.sizePercent ?? 100} onChange={(event) => setCombatField("sizePercent", Number(event.target.value))} /></label>
         <label>سرعة القذيفة<input type="number" min="60" max="1200" value={combat.projectileSpeed ?? 280} onChange={(event) => setCombatField("projectileSpeed", Number(event.target.value))} /></label>
         <label>ارتفاع مسار القذيفة<input type="number" min="-300" max="300" value={combat.projectileHeight ?? 0} onChange={(event) => setCombatField("projectileHeight", Number(event.target.value))} /></label>
         <label>حجم القذيفة (%)<input type="number" min="25" max="200" value={combat.projectileSizePercent ?? 100} onChange={(event) => setCombatField("projectileSizePercent", Number(event.target.value))} /></label>

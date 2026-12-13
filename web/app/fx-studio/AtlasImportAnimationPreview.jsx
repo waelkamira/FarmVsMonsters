@@ -784,7 +784,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   });
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, characterScale: previewMode === "import" ? Math.max(0.25, Math.min(2, Number(gameScalePercent) / 100 || 1)) : 1, sequencePosition, seekToken, audioCues: selectedAudioCues };
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, characterScale: previewMode === "import" ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1, sequencePosition, seekToken, audioCues: selectedAudioCues };
   }, [animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, previewMode, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
@@ -986,7 +986,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       frameIndex: currentSequencePosition ?? 0,
       flipX,
       zoom: previewZoom,
-      characterScale: previewMode === "import" ? Math.max(0.25, Math.min(2, Number(gameScalePercent) / 100 || 1)) : 1,
+      characterScale: previewMode === "import" ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1,
       animations,
       seekToken
     });
@@ -1387,15 +1387,23 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <button type="button" aria-label="ملء الشاشة" onClick={() => phaserHostRef.current?.requestFullscreen?.()}>⛶</button>
           </div>
         </div>}
+        {previewMode === "import" && <label className="fx-atlas-game-size-control">
+          <span className="fx-atlas-game-size-heading">
+            <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
+            <output>{(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
+            <small>{Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}%</small>
+          </span>
+          <input type="range" min="100" max="1000" step="1" value={Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}
+            aria-label="مضاعف حجم النبات أو الوحش في اللعبة" aria-valuetext={(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2) + "×"}
+            onChange={(event) => onGameScaleChange?.(Number(event.target.value))} />
+          <span className="fx-atlas-game-size-ruler" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <span key={value}><i />{value}×</span>)}
+          </span>
+          <small>من 1× إلى 10× بدقة 0.01×. يغيّر الحجم الفعلي في ساحة اللعب فقط، ولا يغيّر زووم المعاينة أو ملفات Atlas.</small>
+        </label>}
         {previewMode === "import" && <AtlasFrameTimeline frames={frames} frameUsage={frameUsage}
           currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName} selectedClip={selectedClip} image={image}
           onSeek={seekToPosition} onAdd={(frame) => addFrameToAnimation(frame)} />}
-        {previewMode === "import" && <label className="fx-atlas-game-size-control">
-          <strong>حجم النبتة أو الوحش داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%</strong>
-          <input type="range" min="25" max="200" step="1" value={Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}
-            onChange={(event) => onGameScaleChange?.(Number(event.target.value))} />
-          <small>هذا يغيّر حجم النبتة أو الوحش في ساحة اللعب ويحفظه مع بيانات الشخصية، ولا يغيّر ملفات Atlas.</small>
-        </label>}
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
@@ -1432,12 +1440,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <span><strong>تكرار الصوت</strong><small>تكرار طوال الحركة</small></span>
           </label>
         </div>}
-        {previewMode === "import" && <details className="fx-atlas-import-game-size">
-          <summary>حجم الشخصية داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%</summary>
-          <input type="range" min="25" max="200" step="1" value={Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}
-            onChange={(event) => onGameScaleChange?.(Number(event.target.value))}/>
-          <small>هذا الإعداد يغيّر حجم الشخصية في ساحة اللعب فقط، ولا يتأثر بزووم المعاينة.</small>
-        </details>}
+
         <div className="fx-atlas-player-controls">
           <button type="button" disabled={selectedLength < 1} onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "إيقاف مؤقت" : "تشغيل الحركة المحددة"}</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => {

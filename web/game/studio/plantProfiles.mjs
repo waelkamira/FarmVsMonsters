@@ -23,7 +23,7 @@ const LIMITS = Object.freeze({
   projectileSizePercent: [25, 200],
   energyAmount: [1, 100],
   energyIntervalMs: [1000, 120000],
-  sizePercent: [25, 200]
+  sizePercent: [100, 1000]
 });
 
 function boundedNumber(value, field, fallback) {
