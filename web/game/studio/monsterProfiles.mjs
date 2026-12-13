@@ -52,7 +52,8 @@ export function normalizeStudioMonsterProjectile(asset) {
     rotationKeyframes:Array.isArray(combat?.projectileRotationKeyframes)?combat.projectileRotationKeyframes:null,
     anchor:fxAttachment?.anchor||null,
     impactAnchor:asset.projectileImpactAnchor||null,
-    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):[]
+    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):Array.isArray(fxAttachment?.projectileProfile?.effects)?fxAttachment.projectileProfile.effects.slice(0,4):[],
+    projectileProfile:fxAttachment?.projectileProfile||null
   });
 }
 export function resolveStudioMonsterRuntimeProfile(base,custom,combat=null) {
