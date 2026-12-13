@@ -15,7 +15,8 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   const ids = [...component.matchAll(/id:"([a-z0-9-]+)",name:/g)].map((match) => match[1]);
   assert.equal(ids.length, 24);
   for (const id of ["explosive-shell","incendiary-shell","arrow","spear","stone","rocket","bone","ice-shard","poison-orb","boomerang","bomb"]) assert.ok(ids.includes(id), id);
-  assert.match(component, /asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(component, /const kind="projectile"/);
+  assert.match(component, /attachmentKind=asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
   assert.match(component, /image\/png,image\/webp,image\/gif/);
   assert.match(component, /toBlob\(/);
 });
@@ -105,7 +106,7 @@ test("projectile preview resolves the selected library asset before rendering", 
 
 test("selecting a saved preset projectile keeps its matching effects preset in sync", () => {
   assert.match(component, /function selectSavedProjectile\(id\)/);
-  assert.match(component, /PRESETS\.find\(item=>id===projectilePrefix\+item\.id\)/);
+  assert.match(component, /PRESETS\.find\(item=>\[projectilePrefix\+item\.id,"fx-plant-"\+item\.id,"fx-monster-"\+item\.id\]\.includes\(id\)\)/);
   assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
 });
 
