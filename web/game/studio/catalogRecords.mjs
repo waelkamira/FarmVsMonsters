@@ -42,7 +42,7 @@ function unifiedProjectileFor(asset) {
   return {
     assetId:projectileId,
     path:projectilePath,
-    speed:Math.max(60,Math.min(1200,Number(combat?.projectileSpeed)||460)),
+    speed:Number.isFinite(Number(combat?.projectileSpeed))?Math.max(0,Math.min(1200,Number(combat.projectileSpeed))):460,
     sizePercent:Math.max(25,Math.min(200,Number(combat?.projectileSizePercent)||100)),
     trajectoryType:String(combat?.projectileTrajectoryType||"straight"),
     collisionRadius:Math.max(4,Math.min(100,Number(combat?.projectileCollisionRadius)||22)),
@@ -52,7 +52,8 @@ function unifiedProjectileFor(asset) {
     targetOffsetY:Number(combat?.projectileTargetOffsetY)||0,
     anchor:fxAttachment?.anchor||null,
     impactAnchor:asset.projectileImpactAnchor||null,
-    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):[]
+    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):[],
+    projectileProfile:fxAttachment?.projectileProfile||null
   };
 }
 
