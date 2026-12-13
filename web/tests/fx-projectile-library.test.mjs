@@ -97,8 +97,8 @@ test("monster saved projectile loadouts opt into ranged combat without changing 
 });
 test("projectile preview resolves the selected library asset before rendering", () => {
   assert.match(component, /const activeProjectile=library\.find\(item=>item\.id===selectedId\)\|\|null/);
-  assert.match(component, /activeProjectile\?\.previewUrl/);
-  assert.match(component, /activeProjectile\?\.path/);
+  assert.match(component, /activeProjectile\.previewUrl/);
+  assert.match(component, /activeProjectile\.path/);
 });
 
 test("selecting a saved preset projectile keeps its matching effects preset in sync", () => {
