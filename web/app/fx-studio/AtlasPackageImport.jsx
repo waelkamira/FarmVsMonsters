@@ -11,6 +11,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
   const [type, setType] = useState("plant");
   const [packageMode, setPackageMode] = useState("character");
   const [universalPreview, setUniversalPreview] = useState(null);
+  const [previewError, setPreviewError] = useState(null);
   const [conflicts, setConflicts] = useState([]);
   const [resolutions, setResolutions] = useState({});
   const [conflictFingerprint, setConflictFingerprint] = useState("");
@@ -56,6 +57,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
 
   function resetUniversalReview() {
     setUniversalPreview(null);
+    setPreviewError(null);
     setConflicts([]);
     setResolutions({});
     setConflictFingerprint("");
@@ -74,12 +76,21 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
         method: "POST", credentials: "same-origin", body: form
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "تعذرت معاينة الحزمة.");
+      if (!response.ok) {
+        setPreviewError({
+          code: data.code || "UNIVERSAL_PREVIEW_FAILED",
+          message: data.error || "تعذرت معاينة الحزمة.",
+          validation: data.validation || null,
+          conflicts: Array.isArray(data.conflicts) ? data.conflicts : []
+        });
+        throw new Error(data.error || "تعذرت معاينة الحزمة.");
+      }
       const previewAsset = data.temporaryRegistry?.assets?.[0];
       if (!previewAsset || !["plant", "monster"].includes(previewAsset.type)) {
         throw new Error("يقبل Atlas Import الحزم العامة الخاصة بالنباتات والوحوش فقط.");
       }
       setUniversalPreview(data);
+      setPreviewError(null);
       setMessage(data.message || "اكتملت المعاينة. لم يتم حفظ أي ملف بعد.");
     } catch (error) {
       setMessage(messageOf(error, "تعذرت معاينة الحزمة."));
@@ -197,10 +208,23 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
           </>}
     </form>
     {message && <p className="fx-help" role="status" aria-live="polite">{message}</p>}
-    {universalPreview && <div className="fx-atlas-package-result">
+    {previewError && <div className="fx-atlas-package-result" role="alert" aria-labelledby="fx-atlas-package-preview-error">
+      <strong id="fx-atlas-package-preview-error">تعذرت معاينة الحزمة · {previewError.code}</strong>
+      <span>{previewError.message}</span>
+      {previewError.validation?.errors?.length > 0 && <ul>{previewError.validation.errors.map((item, index) => <li key={(item.code || "error") + "-" + index}>{item.code || "VALIDATION_ERROR"}{item.path ? " · " + item.path : ""} — {item.message || "تفاصيل إضافية غير متاحة."}</li>)}</ul>}
+      {["missing_resources","unsupported_formats","unsupported_capabilities","incompatible_versions","security_violations","correctable_errors"].map((category) => {
+        const entries = previewError.validation?.[category];
+        return Array.isArray(entries) && entries.length > 0 ? <div key={category}><strong>{category.replaceAll("_", " ")}</strong><ul>{entries.map((entry, index) => <li key={category + "-" + index}>{typeof entry === "string" ? entry : JSON.stringify(entry)}</li>)}</ul></div> : null;
+      })}
+      {previewError.conflicts.length > 0 && <ul>{previewError.conflicts.map((item, index) => <li key={(item.field || "conflict") + "-" + index}>{item.field || "تعارض"} — {item.reason || "يتطلب المراجعة"}</li>)}</ul>}
+    </div>}
+    {universalPreview && <div className="fx-atlas-package-result" data-preview-storage="memory-only">
       <strong>{universalPreview.temporaryRegistry.assets[0].name || universalPreview.temporaryRegistry.assets[0].id}</strong>
       <span>{universalPreview.temporaryRegistry.assets[0].type === "monster" ? "وحش" : "نبات"} · معاينة مؤقتة · لم يتم الحفظ</span>
+      <img className="fx-atlas-package-preview-image" src={universalPreview.preview.dataUrl} alt="معاينة الأصل من الحزمة" />
       <span>{universalPreview.resources?.length || 0} ملف مورد · {universalPreview.temporaryRegistry.assets[0].universalPackage?.manifest?.components?.length || 0} مكوّن</span>
+      {universalPreview.temporaryRegistry.assets[0].universalPackage?.manifest?.components?.length > 0 && <ul>{universalPreview.temporaryRegistry.assets[0].universalPackage.manifest.components.map((item) => <li key={item.id}>{item.id} · {item.type}</li>)}</ul>}
+      {universalPreview.capabilities?.attacks?.length > 0 && <span>الهجمات المدعومة: {universalPreview.capabilities.attacks.map((item) => item.kind).join("، ")}</span>}
       {universalPreview.unknownFiles?.length > 0 && <span>ملفات غير مستخدمة: {universalPreview.unknownFiles.join("، ")}</span>}
     </div>}
     {conflicts.length > 0 && <div className="fx-atlas-package-result" role="group" aria-label="تعارضات بيانات الحزمة">

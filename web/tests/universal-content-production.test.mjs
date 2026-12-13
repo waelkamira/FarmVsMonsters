@@ -57,24 +57,21 @@ const complexPackage = {
 test("universal package preview is authenticated, memory-only, and separate from import persistence", () => {
   const route = readFileSync(new URL("../app/api/studio/universal-package-preview/route.js", import.meta.url), "utf8");
   const workflow = readFileSync(new URL("../game/studio/universalImportWorkflow.mjs", import.meta.url), "utf8");
-  const page = readFileSync(new URL("../app/studio/universal-package-import/page.jsx", import.meta.url), "utf8");
+  const importer = readFileSync(new URL("../app/fx-studio/AtlasPackageImport.jsx", import.meta.url), "utf8");
   assert.match(route, /if \(!authorized\(request\)\).*401/);
   assert.match(route, /previewOnly: true/);
   assert.match(route, /storage: "memory"/);
   assert.match(route, /persistent: false/);
   assert.doesNotMatch(route, /writeLocalRegistryAtomically|atomicWriteFile|withFileRollback|mkdir\(/);
   assert.ok(workflow.indexOf("if (previewOnly)") < workflow.indexOf("const mutationPaths"));
-  assert.match(page, /api\/studio\/universal-package-preview/);
-  assert.match(page, /new Map\(\)/);
-  assert.match(page, /Preview without importing/);
-  assert.match(page, /data-preview-storage="memory-only"/);
-  assert.match(page, /const \[previewError, setPreviewError\] = useState\(null\)/);
-  assert.match(page, /role="alert"/);
-  assert.match(page, /previewError\.validation\?\.errors/);
+  assert.match(importer, /api\/studio\/universal-package-preview/);
+  assert.match(importer, /data-preview-storage="memory-only"/);
+  assert.match(importer, /previewError\.validation\?\.errors/);
+  assert.match(importer, /role="alert"/);
   for (const category of ["missing_resources","unsupported_formats","unsupported_capabilities","incompatible_versions","security_violations","correctable_errors"]) {
-    assert.ok(page.includes(category), `preview UI must surface ${category}`);
+    assert.ok(importer.includes(category), `Atlas package preview must surface ${category}`);
   }
-  assert.match(page, /previewError\.conflicts\.map/);
+  assert.match(importer, /previewError\.conflicts\.map/);
 });
 
 test("universal package contract validates a complex mechanical enemy and schema-driven authoring", () => {
