@@ -93,7 +93,7 @@ export default function AtlasImportPage() {
 
   if (!authenticated) return <main className="fx-standalone fx-atlas-import-page" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · ATLAS IMPORT</small><h1>Import Atlas</h1><p>استيراد أطالس الشخصيات بشكل مستقل عن مساحة FX Studio.</p></div>
+      <div><small>FARM VS MONSTERS · STUDIO / ASSET IMPORT</small><h1>استيراد Atlas</h1><p>إضافة أطالس النباتات والوحوش إلى مكتبة أصول الاستديو.</p></div>
       <nav><Link href="/fx-studio">FX Studio ↗</Link><Link href="/studio">الاستديو الرئيسي ↗</Link></nav>
     </header>
     <form className="fx-login" onSubmit={connect}>
@@ -107,7 +107,7 @@ export default function AtlasImportPage() {
 
   return <main className="fx-standalone fx-atlas-import-page" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · ATLAS IMPORT</small><h1>Import Atlas</h1><p>استيراد فردي أو جماعي إلى مكتبة Studio، مع معاينة الحركات وحفظ مصادر Atlas الأصلية.</p></div>
+      <div><small>FARM VS MONSTERS · STUDIO / ASSET IMPORT</small><h1>استيراد Atlas</h1><p>استيراد فردي أو جماعي إلى مكتبة الاستديو، مع معاينة الحركات وحفظ ملفات Atlas الأصلية.</p></div>
       <nav>
         <Link href="/fx-studio">FX Studio ↗</Link>
         <Link href="/studio">الاستديو الرئيسي ↗</Link>
