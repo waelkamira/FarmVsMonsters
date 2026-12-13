@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { buildAssetDependencyReport, getAssetDependents } from "../game/studio/assetDependencies.mjs";
-import { getAssetReleasePaths } from "../game/studio/assetDeletion.mjs";
+import { getAssetReleasePaths, planDeletion } from "../game/studio/assetDeletion.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -436,8 +436,7 @@ test("main Studio library hides owned audio records while monster deletion owns 
   assert.equal(report.dependencies.length, 1);
   assert.equal(report.dependencies[0].ownership, "owned");
   assert.equal(report.dependencies[0].resolved, true);
-  return planDeletion("sound-monster", { assets: [monster, ownedSound], stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] }).then((plan) => {
-    assert.ok(plan.entityIdsInDeletionClosure.includes("monster-attack-sound"));
-    assert.ok(plan.filesToDelete.includes("/assets/audio/monster-attack.ogg"));
-  });
+  const plan = planDeletion("sound-monster", { assets: [monster, ownedSound], stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] });
+  assert.ok(plan.entityIdsInDeletionClosure.includes("monster-attack-sound"));
+  assert.ok(plan.filesToDelete.includes("/assets/audio/monster-attack.ogg"));
 });
