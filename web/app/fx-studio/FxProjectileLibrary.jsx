@@ -2,6 +2,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {getEffect} from "../../game/vfx/effects/effectLibrary.mjs";
+import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import "./fx-projectile-library.css";
 
 const PRESETS=[
@@ -143,7 +144,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const shownArt=pendingPreset&&pendingUrl?pendingUrl:(activeProjectile?.previewUrl||activeProjectile?.path||"");
  return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
   <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر من 24 قالباً، أو ارفع صورة قذيفة خاصة. تُحفظ القذيفة كأصل مستقل وتُربط بالشخصية مع المؤثرات.</p></div><b>{library.length} محفوظة</b></header>
-  <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>item.id===projectilePrefix+p.id);return <button type="button" key={p.id} disabled={busy} className={(pendingPreset?.id||presetId)===p.id?"active":""} onClick={()=>setPendingPreset(p)}>{saved?.previewUrl||saved?.path?<img src={saved.previewUrl||saved.path} alt=""/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
+  <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>item.id===projectilePrefix+p.id);return <button type="button" key={p.id} disabled={busy} className={(pendingPreset?.id||presetId)===p.id?"active":""} onClick={()=>setPendingPreset(p)}>{saved?.previewUrl||saved?.path?<StudioAssetThumbnail asset={saved} src={saved.previewUrl||saved.path} alt="" decorative className="fx-projectile-preset-thumb"/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
   {pendingPreset&&<div className="fx-projectile-controls"><span>معاينة «{pendingPreset.name}» — لم يُحفظ شيء بعد.</span><button type="button" disabled={busy} onClick={()=>choosePreset(pendingPreset)}>تطبيق القالب على الشخصية</button><button type="button" disabled={busy} onClick={()=>setPendingPreset(null)}>إلغاء</button></div>}
   <div className="fx-projectile-controls">
    <label>قذيفة محفوظة<select value={selectedId} onChange={e=>selectSavedProjectile(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
@@ -156,7 +157,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
    <div className="fx-projectile-character" style={{backgroundImage:imageUrl?'url("'+imageUrl+'")':"none",backgroundSize:(Math.max(1,Number(asset.columns)||1)*100)+"% "+(Math.max(1,Number(asset.rows)||1)*100)+"%",backgroundPosition:"left top"}} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);moveAnchor(e);}} onPointerMove={e=>{if(e.buttons===1)moveAnchor(e);}} role="application" aria-label="اسحب نقطة إطلاق القذيفة على الشخصية">
     <i style={{left:(anchor.x*100)+"%",top:(anchor.y*100)+"%"}}>✦</i><span>اسحب نقطة الإطلاق إلى يد الشخصية أو فوهة السلاح</span>
    </div>
-   <div>{shownArt?<img className="fx-projectile-active-art" src={shownArt} alt={pendingPreset?.name||activeProjectile?.name||"القذيفة المختارة"}/>:null}<b>{preset?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
+   <div>{shownArt?(activeProjectile&&!pendingPreset?<StudioAssetThumbnail asset={activeProjectile} src={shownArt} alt={activeProjectile.name||activeProjectile.id} className="fx-projectile-active-art"/>:<img className="fx-projectile-active-art" src={shownArt} alt={pendingPreset?.name||"القذيفة المختارة"}/>):null}<b>{preset?.name||"قذيفة مخصصة"}</b><label>حجم القذيفة: {scale.toFixed(2)}×<input type="range" min=".25" max="2.5" step=".05" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label><p>موضع الإطلاق: X {Math.round(anchor.x*100)}% · Y {Math.round(anchor.y*100)}%</p><small>{preset.effects.map(id=>getEffect(id)?.nameAr||id).join(" + ")}</small></div>
   </div>
   <button className="fx-projectile-save" type="button" disabled={busy||!selectedId} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":"حفظ القذيفة والمؤثرات مع الشخصية"}</button>
   {message&&<p role="status">{message}</p>}
