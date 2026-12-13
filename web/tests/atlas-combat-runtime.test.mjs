@@ -108,7 +108,7 @@ test("keeps an attack and its original target instead of restarting or retargeti
   assert.equal(result.events.filter((event) => event.type === "attack-start").length, 0);
 });
 
-test("does not redirect a hit when the locked target dies before the hit position", () => {
+test("immediately selects the next living target when the locked target dies", () => {
   const state = createAtlasCombatState();
   const locked = beginAttack(state);
   const other = { alive: true };
@@ -117,13 +117,14 @@ test("does not redirect a hit when the locked target dies before the hit positio
     config, deltaMs: 200, target: other, distance: 20, attackFrameCount: frameCount
   });
   assert.equal(result.events.filter((event) => event.type === "hit").length, 0);
-  assert.equal(state.lockedTarget, locked);
+  assert.equal(result.events.filter((event) => event.type === "target-defeated").length, 1);
+  assert.equal(result.events.filter((event) => event.type === "attack-start").length, 1);
+  assert.equal(state.lockedTarget, other);
   assert.equal(state.state, "ATTACK");
-  const finished = advanceAtlasCombat(state, {
-    config, deltaMs: 200, target: other, distance: 20, attackFrameCount: frameCount
+  const hit = advanceAtlasCombat(state, {
+    config, deltaMs: 167, target: other, distance: 20, attackFrameCount: frameCount
   });
-  assert.equal(finished.state, "RECOVER");
-  assert.equal(finished.events.some((event) => event.type === "hit"), false);
+  assert.equal(hit.events.filter((event) => event.type === "hit").length, 1);
 });
 
 test("starts its cooldown only after the attack animation finishes", () => {
