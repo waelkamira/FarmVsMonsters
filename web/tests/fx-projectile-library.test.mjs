@@ -33,6 +33,7 @@ test("projectile loadouts persist validated asset references and effect-library 
 test("projectile effects and trail profile are owned by the reusable projectile asset", () => {
   assert.match(route, /projectileProfile:requestedProjectileProfile/);
   assert.match(route, /usesSharedProjectile/);
+  assert.match(route, /dependent\.status==="archived"/);
   assert.match(route, /invalidateMonsterLifecycleAfterFxChange\(dependent,dependentDraft\)/);
   assert.match(route, /effects:requestedProjectileProfile\.effects/);
   assert.match(route, /projectileProfile:linked\.projectileProfile\|\|null/);
