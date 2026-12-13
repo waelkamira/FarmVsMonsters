@@ -370,17 +370,19 @@ test("historical revisions keep their files and managed dependencies alive", () 
 });
 
 
-test("monster combat projectile dependencies resolve only against the monster projectile library", () => {
+test("monster combat can reuse both monster and plant legacy projectile assets", () => {
   const assets = [
     { id: "cave-scout", type: "monster", path: "/assets/monsters/cave-scout.png", combat: { projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png", managed: true } } },
     { id: "cave-shot", type: "monsterProjectile", name: "Cave Shot", path: "/assets/projectiles/monsters/cave-shot.png", status: "draft" },
+    { id: "plant-shot-owner", type: "monster", path: "/assets/monsters/other.png", combat: { projectile: { id: "plant-shot", path: "/assets/projectiles/plants/plant-shot.png", managed: true } } },
     { id: "plant-shot", type: "plantProjectile", path: "/assets/projectiles/plants/plant-shot.png" }
   ];
   const report = buildAssetDependencyReport(assets, "cave-shot");
   assert.deepEqual(report.dependents.map((item) => item.assetId), ["cave-scout"]);
   assert.equal(report.canArchive, false);
-  assert.equal(buildAssetDependencyReport(assets, "plant-shot").dependents.length, 0);
+  assert.deepEqual(buildAssetDependencyReport(assets, "plant-shot").dependents.map((item) => item.assetId), ["plant-shot-owner"]);
 });
+
 
 
 test("Atlas-linked monster projectile stays shared while character audio remains owned", () => {
