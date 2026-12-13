@@ -110,14 +110,14 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const projectileId=projectileRecord.id;
   const effectivePresetKey=!applyPresetDefaults&&projectileRecord.projectileProfile?.presetId||presetKey;
   const selectedPreset=PRESETS.find(item=>item.id===effectivePresetKey)||PRESETS[0];
-  const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:!applyPresetDefaults&&Array.isArray(initial.effects)?initial.effects:selectedPreset.effects;
+  const sameProjectile=initial.assetId===projectileId;
+  const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:!applyPresetDefaults&&Array.isArray(projectileRecord.effects)?projectileRecord.effects:!applyPresetDefaults&&sameProjectile&&Array.isArray(initial.effects)?initial.effects:selectedPreset.effects;
   const merged=applyPresetDefaults?[...projectileEffects,...(asset.effects||[])]:[...(asset.effects||[]),...projectileEffects];
   const uniqueEffects=[...new Set(merged)];
   const characterEffects=uniqueEffects.slice(0,4);
   const lob=LOB_PRESETS.includes(effectivePresetKey);
   const impactType=["ice-shard","crystal","energy-bolt"].includes(effectivePresetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(effectivePresetKey)?"splash":lob?"puff":"spark";
   const previous=asset.fxProfile?.profile||{};
-  const sameProjectile=previous.projectileAttachment?.assetId===projectileId;
   const prevProjectile=projectileRecord.projectileProfile?.projectile||(sameProjectile?previous.projectile:null)||{};
   const defaults={
    scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(effectivePresetKey)?7:lob?3:0,
