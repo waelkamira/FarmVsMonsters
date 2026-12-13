@@ -38,7 +38,7 @@ test("Studio asset library uses larger thumbnails and a horizontal responsive ac
   assert.match(studioStyles, /grid-template-columns:176px minmax\(0,1fr\)!important/);
   assert.match(studioStyles, /flex-direction:row!important;flex-wrap:wrap!important/);
   assert.match(studioStyles, /height:auto!important;min-height:0!important/);
-  assert.match(studioPage, /Number\(a\.frameCount\?\?\(\(Number\(a\.rows\)\|\|1\)\*\(Number\(a\.columns\)\|\|1\)\)\)>1/);
+  assert.match(studioPage, /<StudioAssetThumbnail asset=\{a\} src=\{a\.previewUrl\|\|a\.path\}/);
 });
 
 test("stage roster plant and monster thumbnails crop sprite sheets to frame zero", () => {
