@@ -42,10 +42,11 @@ test("Studio thumbnails crop frame zero from one canonical source image", () => 
 });
 
 
-test("Studio image thumbnails fill their frame while retaining white backing", () => {
+test("Studio image thumbnails fill their frame without adding a white backing", () => {
   assert.match(globalStyles, /\.studio-route-layout \.studio-thumb[\s\S]*?object-fit:cover !important/);
   assert.match(globalStyles, /\.studio-shell \[class\*="thumb"\] > img[\s\S]*?object-fit:cover !important/);
-  assert.match(globalStyles, /background-color:#fff !important/);
+  assert.match(globalStyles, /background-color:transparent !important/);
+  assert.doesNotMatch(globalStyles, /\.studio-route-layout \[class\*="thumb"\][\s\S]*?background-color:#fff !important/);
 });
 
 test("Shared thumbnails infer sprite sheets from row and column metadata when frameCount is absent", () => {

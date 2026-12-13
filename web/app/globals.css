@@ -2761,7 +2761,7 @@ body {
   .game-shell-battle-only { padding:0; }
 }
 
-/* Studio artwork thumbnails use a neutral white backing for consistent visibility. */
+/* Keep thumbnail artwork transparent so the Studio card surface shows through. */
 .studio-route-layout [class*="thumb"],
 .studio-route-layout .studio-detail-art,
 .studio-route-layout .studio-atlas-first-frame,
@@ -2775,7 +2775,7 @@ body {
 .fx-standalone [class*="thumb"],
 .fx-standalone .studio-atlas-first-frame,
 .fx-standalone .fx-atlas-frame canvas {
-  background-color: #fff !important;
+  background-color: transparent !important;
 }
 .studio-route-layout [class*="thumb"] img,
 .studio-route-layout [class*="thumb"] canvas,
@@ -2783,7 +2783,7 @@ body {
 .studio-shell [class*="thumb"] canvas,
 .fx-standalone [class*="thumb"] img,
 .fx-standalone [class*="thumb"] canvas {
-  background-color: #fff !important;
+  background-color: transparent !important;
 }
 .studio-route-layout .studio-thumb-fallback,
 .studio-shell .studio-thumb-fallback,
@@ -2805,7 +2805,7 @@ body {
   min-height:0;
   object-fit:cover !important;
   object-position:center;
-  background-color:#fff !important;
+  background-color:transparent !important;
 }
 .studio-route-layout .studio-thumb-sprite,
 .studio-shell .studio-thumb-sprite {
