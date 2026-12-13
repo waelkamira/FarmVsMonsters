@@ -122,6 +122,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
       setResolutions({});
       setConflictFingerprint("");
       setFile(null);
+      setReplaceExisting(false);
       if (inputRef.current) inputRef.current.value = "";
       setMessage(data.message || "تم استيراد الحزمة كمسودة.");
       if (data.asset?.id) await onImported?.(data.asset.id);
@@ -161,7 +162,7 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
 
   return <section className="fx-panel fx-atlas-package-import" aria-labelledby="fx-atlas-package-import-title">
     <div className="fx-panel-heading">
-      <div><small>استيراد بديل · ZIP</small><h3 id="fx-atlas-package-import-title">حزمة شخصية كاملة</h3></div>
+      <div><small>استيراد الحزم · ZIP</small><h3 id="fx-atlas-package-import-title">حزمة شخصية كاملة</h3></div>
       <span>ملفات التعريف وRig والقذيفة المرفقة</span>
     </div>
     <p className="fx-help">استخدم هذا المسار للحزم الجاهزة. يحتفظ مستورد النبات والوحش ببيانات الحزمة الأصلية وإعداداتها، دون الحاجة إلى صفحة أخرى.</p>
