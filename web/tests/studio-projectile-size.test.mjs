@@ -9,6 +9,8 @@ test("projectile display size is a bounded percentage with a backward-compatible
   const projectile = { id: "seed", path: "/assets/seed.png" };
   assert.equal(createStudioPlantCombatProfile({ behavior: "projectile", projectile }).projectileSizePercent, 100);
   assert.equal(createStudioPlantCombatProfile({ behavior: "projectile", projectile, projectileSizePercent: 175 }).projectileSizePercent, 175);
+  assert.equal(createStudioPlantCombatProfile({ behavior: "projectile", projectile, projectileBaked: true }).projectileBaked, true);
+  assert.equal(createStudioPlantCombatProfile({ behavior: "projectile", projectile }).projectileBaked, false);
   assert.throws(() => createStudioPlantCombatProfile({ behavior: "projectile", projectile, projectileSizePercent: 24 }), /projectileSizePercent/);
   assert.throws(() => createStudioPlantCombatProfile({ behavior: "projectile", projectile, projectileSizePercent: 201 }), /projectileSizePercent/);
 });
@@ -38,4 +40,6 @@ test("Phaser scales projectile artwork without changing collision radius", async
   assert.match(battle, /sprite\.setDisplaySize\(width \* projectileScale, 28 \* projectileScale\)/);
   assert.match(battle, /11 \* projectileScale/);
   assert.match(battle, /collisionRadius: profile\.projectileCollisionRadius/);
+  assert.match(battle, /sprite\.setVisible\(!profile\.projectileBaked\)/);
+  assert.match(battle, /setVisible\(!projectileConfig\.projectileBaked\)/);
 });
