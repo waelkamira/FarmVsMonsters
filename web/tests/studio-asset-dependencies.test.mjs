@@ -80,7 +80,7 @@ test("reports registered projectile assets as explicit dependencies and reverse 
 
 test("does not resolve a managed projectile ID to an asset of the wrong type", () => {
   const assets = [
-    { id: "thorn", type: "plant", path: "/assets/plants/thorn.png", combat: { projectile: { id: "wrong-type", path: "/assets/effects/wrong.png", managed: true } } },
+    { id: "thorn", type: "plant", path: "/assets/plants/thorn.png", combat: { projectile: { id: "wrong-type", path: "/assets/effects/wrong.png", managed: true, ownership: "shared" } } },
     { id: "wrong-type", type: "monster", path: "/assets/monsters/wrong.png" }
   ];
   const report = buildAssetDependencyReport(assets, "thorn");
