@@ -199,10 +199,8 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, zoom = 1, 
   </button>;
 }
 
-function AtlasFrameTimeline({ frames, frameUsage, currentFrame, animationName, selectedClip, image, onSeek, onAdd }) {
-  const currentSequenceIndex = currentFrame && Array.isArray(selectedClip?.frames)
-    ? selectedClip.frames.findIndex((reference) => findAtlasFrame(reference, frames) === currentFrame)
-    : -1;
+function AtlasFrameTimeline({ frames, frameUsage, currentFrame, currentSequencePosition, animationName, selectedClip, image, onSeek, onAdd }) {
+  const currentSequenceIndex = Number.isInteger(currentSequencePosition) ? currentSequencePosition : -1;
   const [showUsedOnly, setShowUsedOnly] = useState(false);
   const visibleFrames = showUsedOnly
     ? frames.filter((frame, index) => (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length > 0)
@@ -1375,7 +1373,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>
         </div>}
         {previewMode === "import" && <AtlasFrameTimeline frames={frames} frameUsage={frameUsage}
-          currentFrame={currentFrame} animationName={animationName} selectedClip={selectedClip} image={image}
+          currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName} selectedClip={selectedClip} image={image}
           onSeek={seekToPosition} onAdd={(frame) => addFrameToAnimation(frame)} />}
         {previewMode === "import" && <label className="fx-atlas-game-size-control">
           <strong>حجم النبتة أو الوحش داخل اللعبة · {Math.round(Math.max(25, Math.min(200, Number(gameScalePercent) || 100)))}%</strong>
