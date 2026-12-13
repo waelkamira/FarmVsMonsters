@@ -109,7 +109,9 @@ function declaredDependencies(asset, byId) {
       if (step?.kind !== "sound") continue;
       for (const sound of asList(step?.sounds)) {
         if (!sound?.assetId) continue;
-        dependencies.push(normalizedRelation(asset, { id: String(sound.assetId), path: sound.path, relation: "monster-event-audio", source: "monsterProductionProfile.behavior.events." + eventId, ownership: "shared" }, byId));
+        const soundAsset = byId.get(String(sound.assetId));
+        const ownership = soundAsset?.type === "audio" && soundAsset.ownerAssetId === asset.id ? "owned" : (sound.ownership || "shared");
+        dependencies.push(normalizedRelation(asset, { id: String(sound.assetId), path: sound.path, relation: "monster-event-audio", source: "monsterProductionProfile.behavior.events." + eventId, ownership }, byId));
       }
     }
   }

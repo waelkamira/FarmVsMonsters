@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { buildAssetDependencyReport, getAssetDependents } from "../game/studio/assetDependencies.mjs";
-import { getAssetReleasePaths } from "../game/studio/assetDeletion.mjs";
+import { getAssetReleasePaths, planDeletion } from "../game/studio/assetDeletion.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -421,4 +421,22 @@ test("monster event audio is a protected dependency and its immutable file is in
   assert.ok(getAssetReleasePaths(assets, monster).includes(audio.path));
   assert.ok(sourceSyncScript.includes("sound?.assetId"));
   assert.ok(sourceSyncScript.includes("sound?.path"));
+});
+
+
+test("main Studio library hides owned audio records while monster deletion owns its attached event sounds", () => {
+  assert.match(studioSource, /assets\.filter\(asset=>asset\.type!=="audio"\)/);
+  assert.doesNotMatch(studioSource.match(/const TYPES=([^;]+);/)?.[1] || "", /\["audio"/);
+  const monster = {
+    id: "sound-monster", type: "monster", name: "Sound Monster", path: "/assets/monsters/sound-monster.png",
+    monsterProductionProfile: { behavior: { events: { attack: { steps: [{ kind: "sound", sounds: [{ assetId: "monster-attack-sound", path: "/assets/audio/monster-attack.ogg" }] }] } } }
+  };
+  const ownedSound = { id: "monster-attack-sound", type: "audio", ownerAssetId: monster.id, ownerAudioState: "attack", path: "/assets/audio/monster-attack.ogg" };
+  const report = buildAssetDependencyReport([monster, ownedSound], monster.id);
+  assert.equal(report.dependencies.length, 1);
+  assert.equal(report.dependencies[0].ownership, "owned");
+  assert.equal(report.dependencies[0].resolved, true);
+  const plan = planDeletion("sound-monster", { assets: [monster, ownedSound], stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] });
+  assert.ok(plan.entityIdsInDeletionClosure.includes("monster-attack-sound"));
+  assert.ok(plan.filesToDelete.includes("/assets/audio/monster-attack.ogg"));
 });
