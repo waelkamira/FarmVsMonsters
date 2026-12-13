@@ -29,7 +29,7 @@ export function assetOwnedPaths(asset) {
     ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
       .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
         .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
-    snapshot?.combat?.projectile?.path,
+    ...(snapshot?.combat?.projectile?.managed === true && snapshot?.combat?.projectile?.ownership === "shared" ? [] : [snapshot?.combat?.projectile?.path]),
     ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
     ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).filter((dependency) => dependency?.ownership === "owned").map((dependency) => dependency.path)),
