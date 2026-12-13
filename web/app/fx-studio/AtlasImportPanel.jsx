@@ -38,7 +38,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [previewVisible, setPreviewVisible] = useState(true);
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
-  const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 25 && savedScale <= 200 ? Math.round(savedScale) : 100;
+  const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
   const [gameScaleSelection, setGameScaleSelection] = useState(null);
   const gameScaleEdited = gameScaleSelection?.id === id.trim() && Number.isFinite(gameScaleSelection.value);
   const gameScalePercent = gameScaleEdited ? gameScaleSelection.value : defaultGameScalePercent;
@@ -78,7 +78,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }, [image, metadata, animations]);
 
   function changeGameScalePercent(value) {
-    setGameScaleSelection({ id: id.trim(), value: Math.max(25, Math.min(200, Math.round(Number(value) || 100))) });
+    setGameScaleSelection({ id: id.trim(), value: Math.max(100, Math.min(1000, Math.round(Number(value) || 100))) });
   }
 
   async function performAtlasImport(atlasEditResolution = null) {
