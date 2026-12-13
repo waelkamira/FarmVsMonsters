@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path.startsWith("../") ? path : "../" + path, import.meta.url), "utf8");
 const component = read("../app/fx-studio/FxProjectileLibrary.jsx");
+const trajectoryEditor = read("../app/fx-studio/ProjectileTrajectoryEditor.jsx");
 const route = read("../app/api/studio/assets/route.js");
 const dependencies = read("../game/studio/assetDependencies.mjs");
 const frame = read("../app/studio/fx-kit/FxStudioFrame.jsx");
@@ -41,7 +42,9 @@ test("FX Studio hides the reusable projectile and character effect libraries whi
   assert.doesNotMatch(workspace, /FxProjectileLibrary|EffectPicker/);
   assert.match(component, /operation:"set-projectile-loadout"/);
   assert.match(route, /set-projectile-loadout/);
-  assert.match(component, /onPointerMove/);
+  assert.match(trajectoryEditor, /onPointerDown/);
+  assert.match(trajectoryEditor, /onPointerMove/);
+  assert.match(component, /<ProjectileTrajectoryEditor/);
 });
 
 test("published character catalogs carry the resolved FX projectile asset path", () => {
