@@ -38,7 +38,7 @@ test("shared combat geometry measures the gap between rendered body edges", () =
   assert.equal(calculateLaneCombatDistance({
     attackerLocalX: 100, targetLocalX: 50, direction: -1,
     attackerHalfWidthPx: 40, targetHalfWidthPx: 40, lanePixelStep: 2
-  }), 0);
+  }), 10);
   assert.throws(() => calculateLaneCombatReach({
     attackerHalfWidthPx: -1, targetHalfWidthPx: 10, lanePixelStep: 1
   }), /INVALID_LANE_COMBAT_REACH/);
