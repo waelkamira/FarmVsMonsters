@@ -75,3 +75,29 @@ test("preview direction aligns the draggable hit point with the defender", () =>
   assert.match(battle, /resolveProjectileImpactPoint/);
   assert.match(impactAnchor, /validateProjectileImpactAnchor/);
 });
+
+
+test("interaction preview exposes a precise 1x-10x live scale control for the edited character", () => {
+  assert.match(lab, /studio-character-preview-scale/);
+  assert.match(lab, /min="1" max="10" step="0\.1"/);
+  assert.match(lab, /scaleAssetId=\{asset\.id\}/);
+  assert.match(preview, /setCharacterScale\(scaleAssetId, previewScale\)/);
+  assert.match(preview, /targetScale = defender\?\.id === scaleAssetId/);
+  assert.match(scene, /setCharacterScale\(assetId, scale = 1\)/);
+  assert.match(scene, /116 \* factor/);
+});
+
+
+test("character scale is persisted in Studio data and applied to real plant and monster battle sizes", () => {
+  assert.match(lab, /operation: "set-character-scale", scale: nextScale/);
+  assert.match(lab, /scaleValue=\{Number\(asset\.combat\?\.sizePercent \?\? 100\) \/ 100\}/);
+  assert.match(api, /set-character-scale/);
+  assert.match(api, /sizePercent/);
+  assert.match(api, /scale \* 100/);
+  const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
+  assert.match(catalogRecords, /combat: asset\.combat/);
+  assert.match(battle, /studioPlant\.combat\?\.sizePercent/);
+  assert.match(battle, /studioMonster\.combat\?\.sizePercent/);
+  assert.match(battle, /finalScaleX = monsterScale \* profile\.widthScale \* gameScaleFactor/);
+  assert.match(battle, /finalScaleY = monsterScale \* profile\.heightScale \* gameScaleFactor/);
+});

@@ -31,6 +31,13 @@ export default class StudioInteractionScene extends Scene {
     if (this.previewData) this.setPreviewData(this.previewData);
   }
 
+  setCharacterScale(assetId, scale = 1) {
+    const factor = clamp(Number(scale) || 1, 1, 10);
+    for (const actor of [this.attacker, this.defender]) {
+      if (actor?.asset?.id === assetId && actor.sprite?.active) actor.sprite.setDisplaySize(116 * factor, 116 * factor);
+    }
+  }
+
   setProjectileImpactAnchor(anchor) {
     this.previewData = { ...(this.previewData || {}), projectileImpactAnchor: anchor };
   }
@@ -139,6 +146,7 @@ export default class StudioInteractionScene extends Scene {
       if (!actor) continue;
       this.previewContainer.add([actor.sprite, actor.name]);
     }
+    this.setCharacterScale(data.scaleAssetId, data.previewScale);
     if (!this.attacker || !this.defender) {
       this.previewContainer.add(this.add.text(WIDTH / 2, 150, "تعذّر تحميل صورة أحد الطرفين. تحقق من ملف الأصل ومساره.", { fontFamily: "Arial", fontSize: "14px", color: "#ffd0a8", align: "center", wordWrap: { width: 500 } }).setOrigin(0.5));
       return;
@@ -208,7 +216,7 @@ export default class StudioInteractionScene extends Scene {
       if (damagedEffectIds.length) this.effectDirector?.playAssigned(damagedEffectIds, "damaged", { ...effectPoint, facing: defender.direction });
       if (defender.stateInfo) {
         defender.sprite.setVisible(false);
-        const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(116, 116).setDepth(5).setFlipX(defender.direction < 0);
+        const overlay = this.add.sprite(defender.sprite.x, defender.sprite.y, defender.stateInfo.texture, defender.stateInfo.firstFrame).setDisplaySize(defender.sprite.displayWidth, defender.sprite.displayHeight).setDepth(5).setFlipX(defender.direction < 0);
         this.previewContainer.add(overlay);
         if (this.anims.exists(defender.stateInfo.animationKey)) overlay.play(defender.stateInfo.animationKey);
         this.time.delayedCall(stateDuration, () => { if (overlay.active) overlay.destroy(); if (defender.sprite.active) defender.sprite.setVisible(true); });
