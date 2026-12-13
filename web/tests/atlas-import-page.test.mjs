@@ -34,6 +34,17 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.match(packageImporter, /دون الحاجة إلى صفحة أخرى/);
 });
 
+test("Atlas Import supports Universal package preview, conflict review, and resource import", () => {
+  assert.match(packageImporter, /api\\/studio\\/universal-package-preview/);
+  assert.match(packageImporter, /api\\/studio\\/universal-package-import/);
+  assert.match(packageImporter, /STUDIO_WRITE_CONFLICT/);
+  assert.match(packageImporter, /expectedConflictFingerprint/);
+  assert.match(packageImporter, /conflictResolutions/);
+  assert.match(packageImporter, /temporaryRegistry/);
+  assert.match(packageImporter, /\["plant", "monster"\]/);
+  assert.match(packageImporter, /لم يتم الحفظ/);
+});
+
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
   assert.match(page, /fetch\("\/api\/studio\/session"/);

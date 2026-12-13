@@ -9,6 +9,11 @@ function messageOf(error, fallback) {
 export default function AtlasPackageImport({ busy = false, onImported }) {
   const inputRef = useRef(null);
   const [type, setType] = useState("plant");
+  const [packageMode, setPackageMode] = useState("character");
+  const [universalPreview, setUniversalPreview] = useState(null);
+  const [conflicts, setConflicts] = useState([]);
+  const [resolutions, setResolutions] = useState({});
+  const [conflictFingerprint, setConflictFingerprint] = useState("");
   const [file, setFile] = useState(null);
   const [replaceExisting, setReplaceExisting] = useState(false);
   const [working, setWorking] = useState(false);
@@ -48,6 +53,89 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
     }
   }
 
+
+  function resetUniversalReview() {
+    setUniversalPreview(null);
+    setConflicts([]);
+    setResolutions({});
+    setConflictFingerprint("");
+  }
+
+  async function previewUniversalPackage() {
+    if (!file || working || busy) return;
+    setWorking(true);
+    setAsset(null);
+    resetUniversalReview();
+    setMessage("جارٍ التحقق من الحزمة وبناء معاينة مؤقتة دون حفظها…");
+    try {
+      const form = new FormData();
+      form.append("packageZip", file);
+      const response = await fetch("/api/studio/universal-package-preview", {
+        method: "POST", credentials: "same-origin", body: form
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذرت معاينة الحزمة.");
+      const previewAsset = data.temporaryRegistry?.assets?.[0];
+      if (!previewAsset || !["plant", "monster"].includes(previewAsset.type)) {
+        throw new Error("يقبل Atlas Import الحزم العامة الخاصة بالنباتات والوحوش فقط.");
+      }
+      setUniversalPreview(data);
+      setMessage(data.message || "اكتملت المعاينة. لم يتم حفظ أي ملف بعد.");
+    } catch (error) {
+      setMessage(messageOf(error, "تعذرت معاينة الحزمة."));
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function importUniversalPackage(applyResolutions = false) {
+    if (!file || working || busy) return;
+    if (applyResolutions && (!conflictFingerprint || !conflicts.length || conflicts.some((item) => !resolutions[item.field]))) return;
+    setWorking(true);
+    setMessage(applyResolutions ? "جارٍ إعادة التحقق وتطبيق اختيارات التعارض…" : "جارٍ استيراد الحزمة بعد التحقق…");
+    try {
+      const form = new FormData();
+      form.append("packageZip", file);
+      form.append("replace", String(replaceExisting));
+      if (applyResolutions) {
+        form.append("conflictResolutions", JSON.stringify(resolutions));
+        form.append("expectedConflictFingerprint", conflictFingerprint);
+      }
+      const response = await fetch("/api/studio/universal-package-import", {
+        method: "POST", credentials: "same-origin", body: form
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (data.code === "STUDIO_WRITE_CONFLICT") {
+          setConflicts(Array.isArray(data.conflicts) ? data.conflicts : []);
+          setConflictFingerprint(data.conflictFingerprint || "");
+          setResolutions({});
+          setMessage(data.error || "راجع تعارضات بيانات Studio قبل الاستيراد.");
+          return;
+        }
+        if (data.code === "STUDIO_CONFLICT_STALE") resetUniversalReview();
+        throw new Error(data.error || "تعذر استيراد الحزمة.");
+      }
+      setAsset(data.asset || null);
+      setUniversalPreview(null);
+      setConflicts([]);
+      setResolutions({});
+      setConflictFingerprint("");
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = "";
+      setMessage(data.message || "تم استيراد الحزمة كمسودة.");
+      if (data.asset?.id) await onImported?.(data.asset.id);
+    } catch (error) {
+      setMessage(messageOf(error, "تعذر استيراد الحزمة."));
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  const allConflictsResolved = conflicts.length > 0 && conflicts.every((item) =>
+    resolutions[item.field] === "studio" || resolutions[item.field] === "producer"
+  );
+
   async function prepareMonsterForTest() {
     if (!asset?.id || working) return;
     setWorking(true);
@@ -78,12 +166,18 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
     </div>
     <p className="fx-help">استخدم هذا المسار للحزم الجاهزة. يحتفظ مستورد النبات والوحش ببيانات الحزمة الأصلية وإعداداتها، دون الحاجة إلى صفحة أخرى.</p>
     <form className="fx-upload-form" onSubmit={importPackage}>
-      <label>نوع الشخصية
+      <label>نوع الحزمة
+        <select value={packageMode} onChange={(event) => { setPackageMode(event.target.value); setMessage(""); resetUniversalReview(); setAsset(null); }} disabled={working || busy}>
+          <option value="character">حزمة شخصية (نبات أو وحش)</option>
+          <option value="universal">حزمة عامة (Universal)</option>
+        </select>
+      </label>
+      {packageMode === "character" && <label>نوع الشخصية
         <select value={type} onChange={(event) => setType(event.target.value)} disabled={working || busy}>
           <option value="plant">نبات</option>
           <option value="monster">وحش</option>
         </select>
-      </label>
+      </label>}
       <label className="fx-file-drop">
         <strong>＋ اختر حزمة ZIP</strong>
         <span>{file ? file.name : "حزمة النبات أو الوحش · حتى 20 MB"}</span>
@@ -93,11 +187,32 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
         <input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} disabled={working || busy} />
         استبدال الشخصية الموجودة بالمعرّف نفسه مع حفظ الإصدار السابق
       </label>
-      <button type="submit" disabled={working || busy || !file}>
-        {working ? "جارٍ الفحص والاستيراد…" : "فحص الحزمة واستيرادها"}
-      </button>
+      {packageMode === "character"
+        ? <button type="submit" disabled={working || busy || !file}>{working ? "جارٍ الفحص والاستيراد…" : "فحص الحزمة واستيرادها"}</button>
+        : <>
+            <button type="button" disabled={working || busy || !file} onClick={previewUniversalPackage}>1. فحص ومعاينة الحزمة</button>
+            {universalPreview && <button type="button" disabled={working || busy} onClick={() => importUniversalPackage(false)}>2. استيراد كمسودة</button>}
+            {conflicts.length > 0 && <button type="button" disabled={working || busy || !allConflictsResolved} onClick={() => importUniversalPackage(true)}>تطبيق الاختيارات والاستيراد</button>}
+          </>}
     </form>
     {message && <p className="fx-help" role="status" aria-live="polite">{message}</p>}
+    {universalPreview && <div className="fx-atlas-package-result">
+      <strong>{universalPreview.temporaryRegistry.assets[0].name || universalPreview.temporaryRegistry.assets[0].id}</strong>
+      <span>{universalPreview.temporaryRegistry.assets[0].type === "monster" ? "وحش" : "نبات"} · معاينة مؤقتة · لم يتم الحفظ</span>
+      <span>{universalPreview.resources?.length || 0} ملف مورد · {universalPreview.temporaryRegistry.assets[0].universalPackage?.manifest?.components?.length || 0} مكوّن</span>
+      {universalPreview.unknownFiles?.length > 0 && <span>ملفات غير مستخدمة: {universalPreview.unknownFiles.join("، ")}</span>}
+    </div>}
+    {conflicts.length > 0 && <div className="fx-atlas-package-result" role="group" aria-label="تعارضات بيانات الحزمة">
+      <strong>تعارضات مع بيانات الشخصية الحالية</strong>
+      <span>اختر القيمة التي تريد الاحتفاظ بها لكل حقل قبل الاستيراد.</span>
+      {conflicts.map((item) => <label key={item.field}>{item.field}
+        <select value={resolutions[item.field] || ""} onChange={(event) => setResolutions((current) => ({ ...current, [item.field]: event.target.value }))} disabled={working || busy}>
+          <option value="">اختر القيمة</option>
+          <option value="studio">الاحتفاظ بإعداد Studio</option>
+          <option value="producer">استخدام قيمة الحزمة</option>
+        </select>
+      </label>)}
+    </div>}
     {asset && <div className="fx-atlas-package-result">
       <strong>{asset.name || asset.externalId || asset.id}</strong>
       <span>{asset.type === "monster" ? "وحش" : "نبات"} · {asset.id} · مسودة</span>
