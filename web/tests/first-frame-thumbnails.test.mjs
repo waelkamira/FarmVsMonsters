@@ -79,10 +79,10 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
 test("Studio keeps transparent thumbnail backings and navigation in the global bar", () => {
   assert.doesNotMatch(studioPage, /className="studio-head-actions"/);
   assert.match(studioPage, /className="studio-head"/);
-  assert.match(globalStyles, /\\.studio-route-layout \\[class\\*="thumb"\\]/);
-  assert.match(globalStyles, /\\.fx-standalone \\[class\\*="thumb"\\]/);
+  assert.match(globalStyles, /\.studio-route-layout \[class\*="thumb"\]/);
+  assert.match(globalStyles, /\.fx-standalone \[class\*="thumb"\]/);
   assert.match(globalStyles, /background-color:transparent !important/);
-  assert.doesNotMatch(globalStyles, /\\.studio-route-layout \\[class\\*="thumb"\\][\\s\\S]*?background-color:#fff !important/);
+  assert.doesNotMatch(globalStyles, /\.studio-route-layout \[class\*="thumb"\][\s\S]*?background-color:#fff !important/);
 });
 test("plant and monster catalogs are clean and future entries must own unique source paths", () => {
   assert.deepEqual(plantCatalog.plants, []);
