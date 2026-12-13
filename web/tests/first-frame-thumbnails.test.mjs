@@ -47,6 +47,11 @@ test("Studio image thumbnails fill their frame while retaining white backing", (
 test("Atlas thumbnails use the first packed frame across Studio asset surfaces", () => {
   assert.match(atlasThumbnail, /const firstFrame = frames\[0\]/);
   assert.match(atlasThumbnail, /drawStudioAtlasThumbnailFrame/);
+  assert.match(atlasThumbnail, /const isSpriteSheet = asset\?\.spriteSheet !== false/);
+  assert.match(fxWorkspace, /<SpriteThumbnail src=\{src\}/);
+  assert.doesNotMatch(fxWorkspace, /backgroundSize: \(grid\.columns \* 100\)%/);
+  assert.match(stageSelectPage, /<SpriteThumbnail src=\{plant\.image\}/);
+  assert.doesNotMatch(stageSelectPage, /<img src=\{plant\.image\} alt="" \/>/);
   assert.match(studioPage, /<StudioAssetThumbnail asset=\{a\}/);
   assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
