@@ -1389,7 +1389,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         </div>}
         {previewMode === "import" && <label className="fx-atlas-game-size-control">
           <span className="fx-atlas-game-size-heading">
-            <strong>حجم النبات أو الوحش داخل اللعبة</strong>
+            <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
             <output>{(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)) / 100).toFixed(2)}×</output>
             <small>{Math.round(Math.max(100, Math.min(1000, Number(gameScalePercent) || 100)))}%</small>
           </span>
