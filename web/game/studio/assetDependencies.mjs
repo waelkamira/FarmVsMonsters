@@ -72,7 +72,7 @@ function declaredDependencies(asset, byId) {
       const validTarget = ["projectile", "plantProjectile", "monsterProjectile"].includes(target?.type) && target.id !== asset.id ? target : null;
       dependencies.push(validTarget
         ? { ...normalizedRelation(asset, { id: validTarget.id, relation: "projectile", ownership: "shared", source: "combat.projectile" }, byId, { ownership: "shared" }), targetName: validTarget.name || validTarget.id, targetType: validTarget.type, path: normalizePath(projectile.path || validTarget.path), resolved: true }
-        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: expectedCombatProjectileType, path: normalizePath(projectile.path), resolved: false });
+        : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: "shared", source: "combat.projectile" }, byId, { ownership: "shared" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: expectedCombatProjectileType, path: normalizePath(projectile.path), resolved: false });
     } else if (projectile.managed === false) {
       dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     } else {
