@@ -1108,6 +1108,7 @@ export async function PATCH(req){
   }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
   });
  }
+ if(operation==="set-character-scale")return withLocalRegistryLock(()=>setAssetCharacterScale(id,body.scale));
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
@@ -1447,6 +1448,36 @@ async function setAssetEffectAnchors(id,requested){
   await saveLocalRegistry(registry,registrySha);
   return NextResponse.json({success:true,operation:"set-effect-anchors",asset:result.asset,message:result.message});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ مواضع التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
+// Persist the authored plant/monster size as a gameplay property (100%-1000%).
+async function setAssetCharacterScale(id, requested) {
+ if (!canWriteStudioStorage()) return NextResponse.json({error:"حفظ حجم الشخصية متاح من بيئة التطوير المحلية فقط."},{status:403});
+ const scale = Number(requested);
+ if (!Number.isFinite(scale) || scale < 1 || scale > 10 || Math.abs(scale * 10 - Math.round(scale * 10)) > 1e-6) {
+  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 1× و10× بخطوات 0.1×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ }
+ try {
+  const snapshot = await localRegistrySnapshot(), registry = snapshot.registry;
+  const index = registry.assets.findIndex(asset => asset.id === id);
+  if (index < 0) return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
+  const asset = registry.assets[index];
+  if (asset.type !== "plant" && asset.type !== "monster") return NextResponse.json({error:"يمكن ضبط الحجم للنباتات والوحوش فقط."},{status:400});
+  if (asset.status === "archived") return NextResponse.json({error:"لا يمكن تعديل حجم أصل مؤرشف. استعده أولاً."},{status:409});
+  const sizePercent = Math.round(scale * 100);
+  let updated = { ...asset, combat: { ...(asset.combat || {}), sizePercent }, updatedAt: new Date().toISOString() };
+  if (asset.type === "monster") updated = invalidateMonsterLifecycleAfterFxChange(asset, updated);
+  registry.assets[index] = updated;
+  await saveLocalRegistry(registry, snapshot.sha);
+  const message = asset.status === "testing"
+   ? `تم حفظ الحجم ${scale.toFixed(1)}×، وسيظهر في اختبار اللعبة الآن.`
+   : asset.status === "draft"
+    ? `تم حفظ الحجم ${scale.toFixed(1)}× في الأصل. سيُطبّق في المعركة بعد النشر.`
+    : `تم حفظ الحجم ${scale.toFixed(1)}×. أعد اختبار الأصل ثم انشره ليصل التغيير للاعبين.`;
+  return NextResponse.json({success:true,operation:"set-character-scale",asset:updated,message});
+ } catch (error) {
+  return NextResponse.json({error:error.message||"تعذر حفظ حجم الشخصية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});
+ }
 }
 
 // حفظ نقطة وصول المقذوف على جسم الهدف، مستقلة عن مواضع ظهور المؤثرات البصرية.
