@@ -21,3 +21,5 @@
 .fx-atlas-trajectory>h3{margin:0;color:#f5e8c9;font-size:16px}
 .fx-atlas-batch-import{margin-top:16px;padding:12px 14px;border:1px solid rgba(220,190,125,.2);border-radius:12px;background:rgba(10,18,12,.28)}
 .fx-atlas-batch-import>summary{cursor:pointer;color:#d9dfc9;font-size:13px;font-weight:800}
+
+.fx-projectile-pending-preview{width:88px;height:54px;object-fit:contain;padding:4px;border:1px solid rgba(220,190,125,.22);border-radius:8px;background:rgba(10,18,12,.45)}
