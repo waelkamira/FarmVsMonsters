@@ -229,20 +229,33 @@ export function selectProjectileTarget({ monsters, row, localX, collisionRadius 
   ) ?? null;
 }
 
-export function selectFarmerMeleeTarget({ monsters, row, farmerX, reach } = {}) {
+export function selectFarmerMeleeTarget({
+  monsters, row, farmerX, reach, attackerHalfWidth = 0,
+  targetHalfWidth = (monster) => Math.max(0, Number(monster?.halfWidth) || 0)
+} = {}) {
   if (
     !Array.isArray(monsters) || !Number.isInteger(row) ||
-    !Number.isFinite(farmerX) || !Number.isFinite(reach) || reach < 0
+    !Number.isFinite(farmerX) || !Number.isFinite(reach) || reach < 0 ||
+    !Number.isFinite(attackerHalfWidth) || attackerHalfWidth < 0 ||
+    typeof targetHalfWidth !== "function"
   ) throw new RangeError("INVALID_MELEE_TARGET_QUERY");
 
   let target = null;
   let nearestDistance = Infinity;
   for (const monster of monsters) {
     if (!monster?.alive || monster.row !== row || !Number.isFinite(monster.x)) continue;
-    const distance = Math.abs(monster.x - farmerX);
-    if (distance > reach || distance >= nearestDistance) continue;
+    const halfWidth = targetHalfWidth(monster);
+    if (!Number.isFinite(halfWidth) || halfWidth < 0) continue;
+    const range = resolveCombatRange({
+      attackerLocalX: farmerX,
+      targetLocalX: monster.x,
+      attackerHalfWidth,
+      targetHalfWidth: halfWidth,
+      range: reach
+    });
+    if (!range.withinRange || range.edgeDistance >= nearestDistance) continue;
     target = monster;
-    nearestDistance = distance;
+    nearestDistance = range.edgeDistance;
   }
   return target;
 }

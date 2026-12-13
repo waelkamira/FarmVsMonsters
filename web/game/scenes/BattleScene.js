@@ -6991,7 +6991,9 @@ export default class BattleScene extends Scene {
       monsters: this.monsters,
       row: this.nearestLane(this.caveman.y),
       farmerX: this.caveman.x,
-      reach: PHASE_ONE_FARMER.clubReachPx
+      reach: PHASE_ONE_FARMER.clubReachPx,
+      attackerHalfWidth: this.caveman.getBounds().width * 0.5,
+      targetHalfWidth: (monster) => (monster.view?.getBounds?.().width || 0) * 0.5
     });
     this.playFarmerAction("farmer-attack");
     this.tweens.add({ targets: this.caveman, angle: this.facing * 22, duration: 100, yoyo: true });

@@ -260,6 +260,15 @@ test("farmer melee selects the nearest monster in the active lane and preserves 
   assert.equal(selectFarmerMeleeTarget({ monsters: [], row: 2, farmerX: 100, reach: 10 }), null);
 });
 
+test("farmer melee uses the same visible-edge range for differently sized targets", () => {
+  const compact = { row: 2, x: 112, alive: true, halfWidth: 2 };
+  const wide = { row: 2, x: 125, alive: true, halfWidth: 20 };
+  assert.equal(selectFarmerMeleeTarget({
+    monsters: [compact, wide], row: 2, farmerX: 100, reach: 8,
+    attackerHalfWidth: 5
+  }), wide);
+});
+
 test("cooldown advances by elapsed milliseconds and bite attacks reset to the configured interval", () => {
   assert.equal(advanceCooldown(500, 120), 380);
   assert.deepEqual(resolveBiteAttack({ cooldownMs: 40, deltaMs: 50, intervalMs: 900 }), {
