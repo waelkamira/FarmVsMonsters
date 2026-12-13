@@ -59,7 +59,7 @@ function declaredDependencies(asset, byId) {
   if (fxProjectile?.assetId) {
     const target = byId.get(String(fxProjectile.assetId));
     const expectedType = asset?.type === "monster" ? "monsterProjectile" : "plantProjectile";
-    dependencies.push(target && target.type === expectedType && target.id !== asset.id && target.status !== "archived"
+    dependencies.push(target && ["projectile", "plantProjectile", "monsterProjectile"].includes(target.type) && target.id !== asset.id && target.status !== "archived"
       ? { ...normalizedRelation(asset, { id: target.id, relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(target.path), resolved: true }
       : { ...normalizedRelation(asset, { id: String(fxProjectile.assetId), relation: "fx-projectile", source: "fxProfile.projectileAttachment", ownership: "shared" }, byId), targetName: String(fxProjectile.assetId), targetType: expectedType, resolved: false });
   }
@@ -69,14 +69,14 @@ function declaredDependencies(asset, byId) {
     const projectileId = projectile.id ? String(projectile.id) : "";
     const target = projectileId ? byId.get(projectileId) : null;
     if (projectile.managed === true) {
-      const validTarget = target?.type === expectedCombatProjectileType && target.id !== asset.id ? target : null;
+      const validTarget = ["projectile", "plantProjectile", "monsterProjectile"].includes(target?.type) && target.id !== asset.id ? target : null;
       dependencies.push(validTarget
         ? { ...normalizedRelation(asset, { id: validTarget.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: validTarget.name || validTarget.id, targetType: validTarget.type, path: normalizePath(projectile.path || validTarget.path), resolved: true }
         : { ...normalizedRelation(asset, { id: projectileId, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId, { ownership: "owned" }), targetName: projectileId || projectile.filename || "قذيفة مُدارة", targetType: expectedCombatProjectileType, path: normalizePath(projectile.path), resolved: false });
     } else if (projectile.managed === false) {
       dependencies.push({ ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     } else {
-      dependencies.push(target?.type === expectedCombatProjectileType && target.id !== asset.id
+      dependencies.push(["projectile", "plantProjectile", "monsterProjectile"].includes(target?.type) && target.id !== asset.id
         ? { ...normalizedRelation(asset, { id: target.id, relation: "projectile", ownership: projectile.ownership, source: "combat.projectile" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
         : { ...normalizedRelation(asset, { relation: "projectile", path: projectile.path, ownership: projectile.ownership || "owned", source: "combat.projectile" }, byId, { kind: "embedded-file" }), targetId: null, targetName: projectile.filename || projectileId || "ملف القذيفة", targetType: expectedCombatProjectileType, managedWithOwner: true });
     }
@@ -169,7 +169,7 @@ function collectFileUses(assets) {
       }
       const projectile = snapshot.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
-      const managed = projectile?.managed === true || (projectile?.managed !== false && managedTarget?.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile"));
+      const managed = projectile?.managed === true || (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
       if (!managed) add(asset, "projectile", projectile?.path);
     }
   }

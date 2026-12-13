@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import AtlasImportPanel from "../../fx-studio/AtlasImportPanel.jsx";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
@@ -93,8 +92,7 @@ export default function AtlasImportPage() {
 
   if (!authenticated) return <main className="fx-standalone fx-atlas-import-page" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · STUDIO / ASSET IMPORT</small><h1>استيراد Atlas</h1><p>إضافة أطالس النباتات والوحوش إلى مكتبة أصول الاستديو.</p></div>
-      <nav><Link href="/fx-studio">FX Studio ↗</Link><Link href="/studio">الاستديو الرئيسي ↗</Link></nav>
+      <div><small>FARM VS MONSTERS · STUDIO / CHARACTER IMPORT</small><h1>استيراد الشخصيات</h1><p>المسار الموحد لإضافة النباتات والوحوش وأطالسها وأصواتها وقذائفها.</p></div>
     </header>
     <form className="fx-login" onSubmit={connect}>
       <h2>تسجيل الدخول</h2>
@@ -107,12 +105,8 @@ export default function AtlasImportPage() {
 
   return <main className="fx-standalone fx-atlas-import-page" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · STUDIO / ASSET IMPORT</small><h1>استيراد Atlas</h1><p>استيراد فردي أو جماعي إلى مكتبة الاستديو، مع معاينة الحركات وحفظ ملفات Atlas الأصلية.</p></div>
-      <nav>
-        <Link href="/fx-studio">FX Studio ↗</Link>
-        <Link href="/studio">الاستديو الرئيسي ↗</Link>
-        <button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button>
-      </nav>
+      <div><small>FARM VS MONSTERS · STUDIO / CHARACTER IMPORT</small><h1>استيراد الشخصيات</h1><p>مسار واحد للنباتات والوحوش: الصور والحركات والأصوات والقذائف من هذه الصفحة.</p></div>
+      <nav><button type="button" onClick={logout} disabled={busy}>تسجيل الخروج</button></nav>
     </header>
     {!assetsReady
       ? <section className="fx-panel" role="status">

@@ -71,7 +71,7 @@ test("automatic rotation includes the same endpoint correction used by the visib
 });
 
 test("Studio preview and Phaser runtime both use the shared world-space trajectory resolver", () => {
-  const editor = readFileSync(new URL("../app/studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
   const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(editor, /getProjectileTrajectoryPoint/);
   assert.match(editor, /correctionX:headCorrection\.x,correctionY:headCorrection\.y/);

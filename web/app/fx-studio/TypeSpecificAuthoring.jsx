@@ -195,7 +195,7 @@ function SavedProfileForm({ asset, profileType, profile, onSaved, readOnly, chil
 function PlantAuthoring({ asset, assets, onSaved, readOnly }) {
   const [combat, setCombat] = useState(() => ({ ...EMPTY_PLANT_COMBAT, ...(asset.combat || {}) }));
   const [animation, setAnimation] = useState(() => ({ ...defaultPlantAnimation(asset), ...(asset.animationProfile || {}) }));
-  const projectiles = assets.filter((item) => item.type === "plantProjectile" && item.status !== "archived");
+  const projectiles = assets.filter((item) => ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived");
   const setCombatField = (field, value) => setCombat((current) => ({ ...current, [field]: value }));
 
   return <>
@@ -278,7 +278,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly })
   const [profile, setProfile] = useState(() => ({ ...EMPTY_MONSTER, ...(asset.monsterProfile || {}) }));
   const [behavior, setBehavior] = useState(() => asset.monsterProductionProfile?.behavior || asset.monsterBehavior || EMPTY_BEHAVIOR);
   const [statusEffects, setStatusEffects] = useState(() => createMonsterStatusEffectProfile(asset.monsterStatusEffects || {}));
-  const projectiles = useMemo(() => assets.filter((item) => item.type === "monsterProjectile" && item.status !== "archived"), [assets]);
+  const projectiles = useMemo(() => assets.filter((item) => ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived"), [assets]);
   const audio = useMemo(() => assets.filter((item) => item.type === "audio" && item.status !== "archived"), [assets]);
   const motionStates = useMemo(() => {
     const uploaded = [

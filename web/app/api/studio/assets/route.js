@@ -64,7 +64,7 @@ function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":"
 function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
 function getRigPartAssets(assets,asset){const bones=Array.isArray(asset?.rigProfile?.bones)?asset.rigProfile.bones:[];const ids=[...new Set(bones.map(bone=>bone?.part?.assetId).filter(Boolean))];return ids.map(id=>assets.find(item=>item.id===id));}
 function getRigPartFrameCount(part){if(!part?.spriteSheet)return 1;const capacity=Math.max(1,Number(part.rows||1)*Number(part.columns||1));const count=Number(part.frameCount)||capacity;return Math.max(1,Math.min(capacity,Number.isInteger(count)?count:capacity));}
-function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";const linked=assets.find(item=>item.id===attachment.assetId&&item.type===expectedType&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath};}
+function serializeFxProjectileAttachment(assets,asset){const attachment=asset?.fxProfile?.profile?.projectileAttachment;if(!attachment?.assetId)return null;const linked=assets.find(item=>item.id===attachment.assetId&&["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived"&&safeAssetPath(item.path));if(!linked)return null;const assetPath=getStudioStorageDriver()==="github"?"/api/studio/assets?preview="+encodeURIComponent(linked.path):linked.path;return {...attachment,path:assetPath,effects:linked.projectileProfile?.effects||attachment.effects,projectileProfile:linked.projectileProfile||null};}
 function serializeAssetFxProfile(assets,asset){return serializeFxProfileForCatalog(asset?.fxProfile,serializeFxProjectileAttachment(assets,asset));}
 function serializeRigParts(assets,asset){const github=getStudioStorageDriver()==="github";return getRigPartAssets(assets,asset).filter(part=>part&&["item","plant","monster","effect"].includes(part.type)&&part.status!=="archived"&&safeAssetPath(part.path)).map(part=>({id:part.id,name:part.name,type:part.type,path:github?"/api/studio/assets?preview="+encodeURIComponent(part.path):part.path,rows:part.spriteSheet?(part.rows||1):1,columns:part.spriteSheet?(part.columns||1):1,frameCount:getRigPartFrameCount(part),spriteSheet:Boolean(part.spriteSheet)}));}
 function serializeAtlasAudioAssets(assets,asset){
@@ -448,7 +448,7 @@ function releaseAssetFingerprint(asset){
  const identity={
   id:asset?.id,type:asset?.type,revision:asset?.revision||1,path:asset?.path,
   filename:asset?.filename,rows:asset?.rows,columns:asset?.columns,frameCount:asset?.frameCount,
-  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,
+  spriteSheet:asset?.spriteSheet,animationProfile:asset?.animationProfile,rigProfile:asset?.rigProfile,fxProfile:asset?.fxProfile,projectileProfile:asset?.projectileProfile,
   combat:asset?.combat,monsterProfile:asset?.monsterProfile,singleImageProfile:asset?.singleImageProfile,flipX:asset?.flipX,
   effects:asset?.effects,effectAnchors:asset?.effectAnchors,atlasAudioAssets:asset?.atlasAudioAssets,atlasAudioCues:asset?.atlasAudioCues,projectileImpactAnchor:asset?.projectileImpactAnchor,stateAnimations:asset?.stateAnimations,animationStates:asset?.animationStates,monsterStatusEffects:asset?.monsterStatusEffects,cutoutRigProfile:asset?.cutoutRigProfile,pvzRigProfile:asset?.pvzRigProfile,pvzEffectsProfile:asset?.pvzEffectsProfile
  };
@@ -1112,7 +1112,7 @@ export async function PATCH(req){
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
- if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision));
+ if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision,body.combat));
  if(operation==="set-effect-anchors")return withLocalRegistryLock(()=>setAssetEffectAnchors(id,body.effectAnchors));
  if(operation==="set-projectile-impact-anchor")return withLocalRegistryLock(()=>setAssetProjectileImpactAnchor(id,body.projectileImpactAnchor));
  if(operation==="set-authoring-profile")return withLocalRegistryLock(()=>setAssetAuthoringProfile(id,body.profileType,body.profile,body.expectedRevision));
@@ -1589,7 +1589,7 @@ function invalidateMonsterLifecycleAfterFxChange(asset,updated){
  };
 }
 
-async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevision){
+async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevision,requestedCombat=null){
  if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات FX متاح من بيئة التطوير المحلية فقط؛ احفظها محلياً ثم زامن مسودة Studio مع المستودع."},{status:403});
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"ملف إعدادات FX غير صالح."},{status:400});
@@ -1617,11 +1617,22 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
   const asset=registry.assets[index];
   if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest revision before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
   if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"محرر FX الكامل متاح لأصول النباتات والوحوش المصورة فقط."},{status:400});
+  let validatedCombat=null,linkedProjectileForProfile=null;
+  if(requestedCombat!==null){
+   if(!requestedCombat||typeof requestedCombat!=="object"||Array.isArray(requestedCombat))return NextResponse.json({error:"إعدادات مسار القذيفة غير صالحة."},{status:400});
+   const linked=registry.assets.find(item=>item.id===requestedCombat.projectile?.id&&["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived"&&safeAssetPath(item.path));
+   if(!linked)return NextResponse.json({error:"القذيفة المختارة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
+   if(requested.projectileAttachment?.assetId!==linked.id)return NextResponse.json({error:"يجب أن يشير ربط FX وإعدادات القتال إلى القذيفة نفسها."},{status:400});
+   linkedProjectileForProfile=linked;
+   try{
+    const normalized=createStudioPlantCombatProfile({...requestedCombat,behavior:"projectile",projectile:{...requestedCombat.projectile,id:linked.id,path:linked.path,filename:linked.name||linked.id,managed:true,frameCount:linked.frameCount||1,rows:linked.rows||1,columns:linked.columns||1}});
+    validatedCombat={...asset.combat,...normalized,projectile:{...normalized.projectile,ownership:"shared"}};
+   }catch(error){return NextResponse.json({error:error.message||"إعدادات مسار القذيفة غير صالحة."},{status:400});}
+  }
   if(requested.projectileAttachment!=null){
    const attachment=requested.projectileAttachment;
    if(!attachment||typeof attachment!=="object"||Array.isArray(attachment))return NextResponse.json({error:"بيانات ربط القذيفة غير صالحة."},{status:400});
-   const expectedType=asset.type==="monster"?"monsterProjectile":"plantProjectile";
-   const linked=registry.assets.find(item=>item.id===attachment.assetId&&item.type===expectedType);
+   const linked=registry.assets.find(item=>item.id===attachment.assetId&&["projectile","plantProjectile","monsterProjectile"].includes(item.type));
    if(!linked||linked.status==="archived"||!safeAssetPath(linked.path))return NextResponse.json({error:"القذيفة غير موجودة في مكتبة القذائف أو مؤرشفة."},{status:404});
    const point=attachment.anchor;
    if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return NextResponse.json({error:"موضع إطلاق القذيفة يجب أن يكون بين 0 و100%."},{status:400});
@@ -1630,13 +1641,34 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
   }
 
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
-  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects)))return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
+  const requestedProjectileProfile=linkedProjectileForProfile&&requested.projectile&&requested.projectileAttachment?{version:1,presetId:requested.projectileAttachment.presetId||null,projectile:requested.projectile,effects:requested.projectileAttachment.effects||[]}:null;
+  const projectileProfileChanged=Boolean(requestedProjectileProfile&&JSON.stringify(linkedProjectileForProfile.projectileProfile||null)!==JSON.stringify(requestedProjectileProfile));
+  if(JSON.stringify(asset.fxProfile?.profile??null)===serialized&&(requestedEffects===null||JSON.stringify(asset.effects||[])===JSON.stringify(requestedEffects))&&(!validatedCombat||JSON.stringify(asset.combat||{})===JSON.stringify(validatedCombat))&&!projectileProfileChanged)return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset,message:"إعدادات FX لم تتغير."});
   const now=new Date().toISOString();
-  let updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let updated=createStudioAssetRevision(asset,{...asset,fxProfile:{version:1,profile:requested,updatedAt:now},...(requestedEffects!==null?{effects:requestedEffects}:{}),...(validatedCombat?{combat:validatedCombat}:{}),status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
+  let updatedProjectile=null;
+  if(requestedProjectileProfile&&linkedProjectileForProfile){
+   const projectileIndex=registry.assets.findIndex(item=>item.id===linkedProjectileForProfile.id);
+   if(projectileIndex>=0&&projectileProfileChanged){
+    const projectileAsset=registry.assets[projectileIndex],projectileNow=new Date().toISOString();
+    updatedProjectile=createStudioAssetRevision(projectileAsset,{...projectileAsset,projectileProfile:requestedProjectileProfile,effects:requestedProjectileProfile.effects,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:projectileNow});
+    registry.assets[projectileIndex]=updatedProjectile;
+    for(let dependentIndex=0;dependentIndex<registry.assets.length;dependentIndex++){
+     const dependent=registry.assets[dependentIndex];
+     if(dependent.id===id||dependent.id===linkedProjectileForProfile.id||dependent.status==="archived"||!["plant","monster"].includes(dependent.type))continue;
+     const usesSharedProjectile=dependent.combat?.projectile?.id===linkedProjectileForProfile.id||dependent.fxProfile?.profile?.projectileAttachment?.assetId===linkedProjectileForProfile.id;
+     if(!usesSharedProjectile)continue;
+     const dependentNow=new Date().toISOString();
+     let dependentDraft=createStudioAssetRevision(dependent,{...dependent,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:dependentNow});
+     dependentDraft=invalidateMonsterLifecycleAfterFxChange(dependent,dependentDraft);
+     registry.assets[dependentIndex]=dependentDraft;
+    }
+   }else if(projectileIndex>=0)updatedProjectile=registry.assets[projectileIndex];
+  }
   await saveLocalRegistry(registry,registrySha);
-  return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ القذيفة وتأثيراتها مع الشخصية في نسخة واحدة."});
+  return NextResponse.json({success:true,operation:requestedEffects===null?"set-fx-profile":"set-projectile-loadout",asset:updated,projectileAsset:updatedProjectile,message:requestedEffects===null?"تم حفظ إعدادات FX Studio في مسودة الأصل.":"تم حفظ إعدادات القذيفة وتأثيراتها في مكتبتها وربطها بالشخصية."});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات FX Studio."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 

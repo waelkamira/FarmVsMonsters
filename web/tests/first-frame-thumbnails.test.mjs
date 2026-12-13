@@ -56,7 +56,7 @@ test("Shared thumbnails infer sprite sheets from row and column metadata when fr
   assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.doesNotMatch(fxWorkspace, /resolveSpriteThumbnailGrid/);
   assert.match(projectileLibrary, /<StudioAssetThumbnail asset=\{saved\}/);
-  assert.match(projectileLibrary, /<StudioAssetThumbnail asset=\{activeProjectile\}/);
+  assert.match(projectileLibrary, /<ProjectileTrajectoryEditor imageUrl=\{activeProjectile\.previewUrl\|\|activeProjectile\.path\}/);
   assert.match(monsterBehavior, /<StudioAssetThumbnail asset=\{projectileAssets\.find/);
   assert.match(plantPackageImport, /<StudioAssetThumbnail asset=\{asset\}/);
 });

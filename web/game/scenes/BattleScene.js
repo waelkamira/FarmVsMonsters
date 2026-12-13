@@ -267,7 +267,7 @@ export default class BattleScene extends Scene {
           const behaviorAttacks = hydratedEntry.monsterProductionProfile?.behavior?.attacks || hydratedEntry.monsterBehavior?.attacks || [];
           for (const attack of behaviorAttacks) {
             const projectile = attack?.projectile;
-            if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !projectile.path.startsWith("/assets/projectiles/monsters/") || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
+            if (attack?.kind !== "projectile" || !projectile?.assetId || !projectile.key?.startsWith("studio-monster-projectile-") || typeof projectile.path !== "string" || !["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectile.path.startsWith(prefix)) || projectile.path.includes("..") || queuedMonsterProjectileTextures.has(projectile.key)) continue;
             queuedMonsterProjectileTextures.add(projectile.key);
             clearStudioTexture(projectile.key);
             this.load.image(projectile.key, projectile.path);
@@ -325,7 +325,7 @@ export default class BattleScene extends Scene {
             const projectile = attack?.projectile;
             const projectilePath = projectile?.previewUrl || projectile?.path;
             const validProjectilePath = typeof projectilePath === "string" &&
-              (projectilePath.startsWith("/assets/projectiles/monsters/") || projectilePath.startsWith("/api/studio/assets?preview=")) &&
+              (["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectilePath.startsWith(prefix)) || projectilePath.startsWith("/api/studio/assets?preview=")) &&
               !projectilePath.includes("..");
             if (attack?.kind !== "projectile" || attack.enabled === false || !projectile?.assetId ||
                 !projectile.key?.startsWith("studio-monster-projectile-") ||
@@ -765,6 +765,24 @@ export default class BattleScene extends Scene {
     addStudioMonsters(publishedStudioMonsters, false);
     addStudioMonsters(testStudioMonsters, true);
     this.studioMonsters = [...studioMonsterMap.values()];
+    for (const monster of this.studioMonsters) {
+      const projectile = monster.combat?.projectile;
+      const textureKey = monster.projectileTextureKey;
+      if (!projectile?.path || !this.textures.exists(textureKey)) continue;
+      const frameCount = Math.max(1, Math.min(24, Number(projectile.frameCount) || 1));
+      const rows = Math.max(1, Number(projectile.rows) || 1);
+      const columns = Math.max(1, Number(projectile.columns) || 1);
+      if (rows * columns !== frameCount || frameCount < 2 || !this.registerStudioGridSheet(textureKey, rows, columns)) continue;
+      const animationKey = "studio-monster-projectile-" + monster.id;
+      if (!this.anims.exists(animationKey)) {
+        this.anims.create({
+          key: animationKey,
+          frames: this.anims.generateFrameNumbers(textureKey, { start: 0, end: frameCount - 1 }),
+          frameRate: 12,
+          repeat: -1
+        });
+      }
+    }
     for (const monster of this.studioMonsters) {
       const variant = monster.testOnly ? "testing" : "published";
       monster.rigPartTextures = Object.fromEntries((monster.rigParts || []).map((part) => {
@@ -4046,33 +4064,38 @@ export default class BattleScene extends Scene {
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
       const fxProfile = plant.studioPlant.fxProfile?.profile || {};
-      const fxProjectile = fxProfile.projectile || {};
+      const fxProjectile = attachment?.projectileProfile?.projectile || fxProfile.projectile || {};
       const fxAttack = resolveFxKitAttackRuntime(fxProfile);
       const fxPowerScale = Math.max(0.25, Math.min(2.5, fxAttack.power));
       const customFxTextureKey = ["studio-fx-projectile-published-" + plant.studioPlant.id, "studio-fx-projectile-testing-" + plant.studioPlant.id].find((key) => this.textures.exists(key));
       const useFrameAtlas = fxProjectile.source === "frame" && Boolean(fxProjectile.frame) &&
         this.textures.exists("fxkit-sample-atlas") && Boolean(this.textures.getFrame("fxkit-sample-atlas", fxProjectile.frame));
       const attachedTextureKey = plant.studioPlant.fxLoadoutProjectileTextureKey;
-      const textureKey = attachedTextureKey && this.textures.exists(attachedTextureKey)
-        ? attachedTextureKey
-        : fxProjectile.source === "custom" && customFxTextureKey
-          ? customFxTextureKey
-          : useFrameAtlas ? "fxkit-sample-atlas"
-          : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
+      const managedTextureKey = plant.studioPlant.projectileTextureKey;
+      const textureKey = fxProjectile.source === "custom" && customFxTextureKey
+        ? customFxTextureKey
+        : managedTextureKey && this.textures.exists(managedTextureKey)
+          ? managedTextureKey
+          : attachedTextureKey && this.textures.exists(attachedTextureKey)
+            ? attachedTextureKey
+            : useFrameAtlas ? "fxkit-sample-atlas"
+            : managedTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
       if (fxProjectile.source !== "none" && this.textures.exists(textureKey)) {
         const projectile = plant.studioPlant.combat.projectile || {};
-        const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
+        const animationKey = textureKey === managedTextureKey ? "studio-projectile-" + plant.studioPlant.id : "studio-fx-loadout-projectile-" + plant.studioPlant.id;
+        const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
         const selectedFrame = useFrameAtlas ? fxProjectile.frame : hasFrames ? "0" : undefined;
         const sprite = this.add.sprite(0, 0, textureKey, selectedFrame);
+        sprite.setVisible(!profile.projectileBaked);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
         const attachmentScale = attachedTextureKey && this.textures.exists(attachedTextureKey) ? Number(attachment?.scale ?? 1) : 1;
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale * attachmentScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
-        if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
+        if (hasFrames && !profile.projectileBaked) sprite.play(animationKey);
         view.add(sprite);
-      } else if (fxProjectile.source !== "none") {
+      } else if (fxProjectile.source !== "none" && !profile.projectileBaked) {
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale));
         view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
@@ -4082,7 +4105,7 @@ export default class BattleScene extends Scene {
         : 0xffc247;
       view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
-      const projectileEffects = [...new Set([...(Array.isArray(attachment?.effects) ? attachment.effects : []), ...(profile.statusEffectId ? [profile.statusEffectId] : [])])];
+      const projectileEffects = [...new Set([...(Array.isArray(attachment?.effects) ? attachment.effects : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects : []), ...(profile.statusEffectId ? [profile.statusEffectId] : [])])];
       this.effectDirector?.playAssigned(projectileEffects, "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
@@ -6206,10 +6229,10 @@ export default class BattleScene extends Scene {
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
     const authoredTextureKey = authoredProjectile?.key && this.textures.exists(authoredProjectile.key) ? authoredProjectile.key : null;
-    const textureKey = authoredTextureKey || (fxTextureKey && this.textures.exists(fxTextureKey)
-      ? fxTextureKey
-      : managedTextureKey && this.textures.exists(managedTextureKey)
-        ? managedTextureKey
+    const textureKey = authoredTextureKey || (managedTextureKey && this.textures.exists(managedTextureKey)
+      ? managedTextureKey
+      : fxTextureKey && this.textures.exists(fxTextureKey)
+        ? fxTextureKey
         : null);
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
@@ -6227,14 +6250,22 @@ export default class BattleScene extends Scene {
       x: (targetBounds?.centerX ?? target.view.x) + (projectileConfig?.targetOffsetX || 0),
       y: (targetBounds?.centerY ?? target.view.y) + (projectileConfig?.targetOffsetY || 0)
     };
-    const frame = this.textures.getFrame(textureKey);
-    const scale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale) || (projectileConfig?.sizePercent || 100) / 100));
+    const projectile = asset?.combat?.projectile || {};
+    const animationKey = "studio-monster-projectile-" + asset.id;
+    const hasFrames = textureKey === managedTextureKey && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
+    const frame = this.textures.getFrame(textureKey, hasFrames ? 0 : undefined);
+    const attachmentScale = Number(attachment?.scale) > 0 ? Number(attachment.scale) : 1;
+    const combatSizeScale = Number.isFinite(Number(projectileConfig?.sizePercent)) ? Number(projectileConfig.sizePercent) / 100 : 1;
+    const fxSizeScale = Number.isFinite(Number(projectileConfig?.projectileProfile?.projectile?.scale)) ? Number(projectileConfig.projectileProfile.projectile.scale) : 1;
+    const scale = Math.max(0.25, Math.min(2.5, attachmentScale * combatSizeScale * fxSizeScale));
     const height = 28 * scale;
     const width = Math.max(12, Math.min(52, height * (frame?.realWidth && frame?.realHeight ? frame.realWidth / frame.realHeight : 1)));
-    const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
+    const sprite = this.add.sprite(launchPoint.x, launchPoint.y, textureKey, hasFrames ? 0 : undefined)
       .setDisplaySize(width, height)
-      .setDepth(16 + launchPoint.y / 1000);
-    const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : [];
+      .setDepth(16 + launchPoint.y / 1000)
+      .setVisible(!projectileConfig.projectileBaked);
+    if (hasFrames && !projectileConfig.projectileBaked) sprite.play(animationKey);
+    const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects.slice(0, 4) : Array.isArray(projectileConfig?.effects) ? projectileConfig.effects.slice(0, 4) : [];
     this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
     const combat = asset?.combat || {};
     const trajectory = {
@@ -6253,7 +6284,7 @@ export default class BattleScene extends Scene {
       startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
       targetOffsetX: Number(projectileConfig?.targetOffsetX) || 0,
       targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0,
-      trajectory, progress: 0,       speed: projectileConfig?.speed || monster.combatProfile?.projectileSpeed || 460,
+      trajectory, progress: 0,       speed: projectileConfig?.speed ?? monster.combatProfile?.projectileSpeed ?? 460,
       collisionRadius: projectileConfig?.collisionRadius || monster.combatProfile?.projectileCollisionRadius || 22,
       rotationMode: projectileConfig?.rotationMode || "auto",
       rotation: projectileConfig?.rotation || 0,
@@ -6285,7 +6316,7 @@ export default class BattleScene extends Scene {
       const endX = shot.endX = targetX;
       const endY = shot.endY = targetY;
       const travelDistance = Math.max(1, Math.hypot(endX - shot.startX, endY - shot.startY));
-      const step = Math.max(0, Number(dt) || 0) * (Number(shot.speed) || 460);
+      const step = Math.max(0, Number(dt) || 0) * (Number.isFinite(Number(shot.speed)) ? Math.max(0, Number(shot.speed)) : 460);
       shot.progress = Math.min(1, (Number(shot.progress) || 0) + step / travelDistance);
       const point = getProjectileTrajectoryPoint({
         progress: shot.progress,

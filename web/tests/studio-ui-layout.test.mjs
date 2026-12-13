@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/studio/studio.css", import.meta.url), "utf8");
-const editor = readFileSync(new URL("../app/studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+const editor = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
 const profile = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
 
 test("Studio asset library uses natural height and keeps only its list independently scrollable", () => {

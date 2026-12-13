@@ -46,6 +46,14 @@ test("reports a clean plant, managed projectile, and monster as runtime ready", 
   assert.equal(report.blocked, 0);
   assert.equal(report.assets.find((asset) => asset.id === "thorn-plant").dependentCount, 0);
 });
+test("accepts a shared generic projectile for a plant combat profile", () => {
+  const sharedProjectile = validProjectile({ type: "projectile", id: "thorn-shot", path: "/assets/projectiles/shared/thorn-shot.png" });
+  const plant = validPlant({ combat: createStudioPlantCombatProfile({ behavior: "projectile", projectile: { id: "thorn-shot", filename: "thorn-shot.png", path: sharedProjectile.path, managed: true } }) });
+  const report = auditStudioAssetRegistry([plant, sharedProjectile]);
+  assert.equal(report.blocked, 0);
+  assert.equal(report.assets.find((asset) => asset.id === "thorn-plant").readiness, "ready");
+});
+
 test("blocks a plant whose managed projectile is missing from the asset registry", () => {
   const report = auditStudioAssetRegistry([validPlant()]);
   const plant = report.assets[0];

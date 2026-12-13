@@ -25,6 +25,13 @@ test("stores all projectile tuning values on projectile plant profiles", () => {
   assert.equal(profile.projectileSizePercent, 145);
 });
 
+test("persists the explicit baked-projectile flag in combat profiles", () => {
+  const projectile = { id: "baked-shot", path: "/assets/projectiles/shared/baked-shot.png", managed: true };
+  const profile = createStudioPlantCombatProfile({ behavior: "projectile", projectile, projectileBaked: true });
+  assert.equal(profile.projectileBaked, true);
+  assert.equal(createStudioPlantCombatProfile({ behavior: "projectile", projectile }).projectileBaked, false);
+});
+
 test("retains projectile tuning values without attaching a projectile to other behaviors", () => {
   const profile = createStudioPlantCombatProfile({
     behavior: "melee",
@@ -44,6 +51,11 @@ test("retains projectile tuning values without attaching a projectile to other b
   assert.equal(profile.projectileSizePercent, 80);
 });
 
+test("accepts zero projectile speed so the projectile can remain at its launch point", () => {
+  const profile = createStudioPlantCombatProfile({ behavior: "melee", projectileSpeed: 0 });
+  assert.equal(profile.projectileSpeed, 0);
+});
+
 test("accepts and preserves negative projectile rotation", () => {
   const profile = createStudioPlantCombatProfile({
     behavior: "melee",
@@ -54,7 +66,7 @@ test("accepts and preserves negative projectile rotation", () => {
 
 test("rejects invalid projectile tuning values", () => {
   assert.throws(
-    () => createStudioPlantCombatProfile({ behavior: "melee", projectileSpeed: 59 }),
+    () => createStudioPlantCombatProfile({ behavior: "melee", projectileSpeed: -1 }),
     /projectileSpeed/
   );
   assert.throws(

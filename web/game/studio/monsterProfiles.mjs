@@ -33,8 +33,9 @@ export function normalizeStudioMonsterProjectile(asset) {
     assetId,
     path,
     managed:Boolean(managed?.managed),
-    speed:Math.max(60,Math.min(1200,Number(combat?.projectileSpeed)||Number(unified?.speed)||460)),
+    speed:Math.max(0,Math.min(1200,Number.isFinite(Number(combat?.projectileSpeed))?Number(combat.projectileSpeed):Number.isFinite(Number(unified?.speed))?Number(unified.speed):460)),
     sizePercent:Math.max(25,Math.min(200,Number(combat?.projectileSizePercent)||Number(unified?.sizePercent)||100)),
+    projectileBaked:Boolean(combat?.projectileBaked),
     trajectoryType:String(combat?.projectileTrajectoryType||unified?.trajectoryType||"straight"),
     curveX:Number(combat?.projectileCurveX)||0,
     curveY:Number(combat?.projectileCurveY)||0,
@@ -52,7 +53,8 @@ export function normalizeStudioMonsterProjectile(asset) {
     rotationKeyframes:Array.isArray(combat?.projectileRotationKeyframes)?combat.projectileRotationKeyframes:null,
     anchor:fxAttachment?.anchor||null,
     impactAnchor:asset.projectileImpactAnchor||null,
-    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):[]
+    effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):Array.isArray(fxAttachment?.projectileProfile?.effects)?fxAttachment.projectileProfile.effects.slice(0,4):[],
+    projectileProfile:fxAttachment?.projectileProfile||null
   });
 }
 export function resolveStudioMonsterRuntimeProfile(base,custom,combat=null) {
@@ -78,7 +80,7 @@ export function resolveStudioMonsterRuntimeProfile(base,custom,combat=null) {
     plantDamage:Math.max(0,plantDamage),
     attackIntervalMs:Math.max(250,attackIntervalMs),
     attackRange:Number.isFinite(Number(combatConfig?.range))?Math.max(24,Math.round(Number(combatConfig.range))):170,
-    projectileSpeed:Number.isFinite(Number(combatConfig?.projectileSpeed))?Math.max(60,Math.round(Number(combatConfig.projectileSpeed))):460,
+    projectileSpeed:Number.isFinite(Number(combatConfig?.projectileSpeed))?Math.max(0,Math.min(1200,Math.round(Number(combatConfig.projectileSpeed)))):460,
     projectileSizePercent:Number.isFinite(Number(combatConfig?.projectileSizePercent))?Math.max(25,Math.min(200,Math.round(Number(combatConfig.projectileSizePercent)))):100,
     projectileCollisionRadius:Number.isFinite(Number(combatConfig?.projectileCollisionRadius))?Math.max(4,Math.min(100,Math.round(Number(combatConfig.projectileCollisionRadius)))):22,
     projectileTrajectoryType:String(combatConfig?.projectileTrajectoryType||"straight"),

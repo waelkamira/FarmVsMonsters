@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path.startsWith("../") ? path : "../" + path, import.meta.url), "utf8");
 const component = read("../app/fx-studio/FxProjectileLibrary.jsx");
+const trajectoryEditor = read("../app/fx-studio/ProjectileTrajectoryEditor.jsx");
 const route = read("../app/api/studio/assets/route.js");
 const dependencies = read("../game/studio/assetDependencies.mjs");
 const frame = read("../app/studio/fx-kit/FxStudioFrame.jsx");
@@ -14,7 +15,8 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   const ids = [...component.matchAll(/id:"([a-z0-9-]+)",name:/g)].map((match) => match[1]);
   assert.equal(ids.length, 24);
   for (const id of ["explosive-shell","incendiary-shell","arrow","spear","stone","rocket","bone","ice-shard","poison-orb","boomerang","bomb"]) assert.ok(ids.includes(id), id);
-  assert.match(component, /asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
+  assert.match(component, /const kind="projectile"/);
+  assert.match(component, /attachmentKind=asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
   assert.match(component, /image\/png,image\/webp,image\/gif/);
   assert.match(component, /toBlob\(/);
 });
@@ -28,10 +30,30 @@ test("projectile loadouts persist validated asset references and effect-library 
   assert.match(dependencies, /relation: \"fx-projectile\"/);
 });
 
+test("projectile effects and trail profile are owned by the reusable projectile asset", () => {
+  assert.match(route, /projectileProfile:requestedProjectileProfile/);
+  assert.match(route, /usesSharedProjectile/);
+  assert.match(route, /dependent\.status==="archived"/);
+  assert.match(route, /invalidateMonsterLifecycleAfterFxChange\(dependent,dependentDraft\)/);
+  assert.match(route, /effects:requestedProjectileProfile\.effects/);
+  assert.match(route, /projectileProfile:linked\.projectileProfile\|\|null/);
+  assert.match(component, /projectileRecord\.projectileProfile\?\.projectile/);
+  assert.match(component, /initial\.assetId===projectileId/);
+  assert.match(component, /projectileRecord\.effects/);
+  assert.match(component, /projectileRecord\.projectileProfile\?\.effects/);
+  assert.match(component, /const uniqueEffects=\[\.\.\.new Set\(Array\.isArray\(asset\.effects\)\?asset\.effects:\[\]\)\]/);
+  assert.doesNotMatch(component, /const merged=.*projectileEffects/);
+  assert.match(dependencies, /relation: \"fx-projectile\"/);
+});
+
 test("FX Studio preview loads the linked projectile into its Phaser atlas and muzzle anchor", () => {
   assert.match(frame, /attachment\?\.assetId/);
   assert.match(frame, /projectileFrame/);
   assert.match(frame, /projectileBitmap/);
+  assert.match(frame, /projectileAsset\?\.projectileProfile\?\.projectile/);
+  assert.match(frame, /projectileAsset\?\.projectileProfile\?\.effects/);
+  assert.match(frame, /projectileAsset\.spriteSheet/);
+  assert.match(frame, /drawImage\(projectileBitmap, 0, 0, projectileWidth, projectileHeight/);
   assert.match(frame, /anchor\.x/);
   assert.match(editor, /unit\.cfg\.projectile\?\.scale/);
   assert.match(editor, /next\.projectile\.source = \"sheet\"/);
@@ -41,7 +63,13 @@ test("FX Studio hides the reusable projectile and character effect libraries whi
   assert.doesNotMatch(workspace, /FxProjectileLibrary|EffectPicker/);
   assert.match(component, /operation:"set-projectile-loadout"/);
   assert.match(route, /set-projectile-loadout/);
-  assert.match(component, /onPointerMove/);
+  assert.match(trajectoryEditor, /onPointerDown/);
+  assert.match(trajectoryEditor, /onPointerMove/);
+  assert.match(component, /projectileBaked/);
+  assert.match(component, /القذيفة مرسومة مسبقاً داخل إطارات الشخصية/);
+  assert.match(component, /<ProjectileTrajectoryEditor/);
+  assert.match(component, /const kind="projectile"/);
+  assert.match(component, /\["projectile","plantProjectile","monsterProjectile"\]/);
 });
 
 test("published character catalogs carry the resolved FX projectile asset path", () => {
@@ -85,13 +113,13 @@ test("monster saved projectile loadouts opt into ranged combat without changing 
 });
 test("projectile preview resolves the selected library asset before rendering", () => {
   assert.match(component, /const activeProjectile=library\.find\(item=>item\.id===selectedId\)\|\|null/);
-  assert.match(component, /activeProjectile\?\.previewUrl/);
-  assert.match(component, /activeProjectile\?\.path/);
+  assert.match(component, /activeProjectile\.previewUrl/);
+  assert.match(component, /activeProjectile\.path/);
 });
 
 test("selecting a saved preset projectile keeps its matching effects preset in sync", () => {
   assert.match(component, /function selectSavedProjectile\(id\)/);
-  assert.match(component, /PRESETS\.find\(item=>id===projectilePrefix\+item\.id\)/);
+  assert.match(component, /PRESETS\.find\(item=>\[projectilePrefix\+item\.id,"fx-plant-"\+item\.id,"fx-monster-"\+item\.id\]\.includes\(id\)\)/);
   assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
 });
 

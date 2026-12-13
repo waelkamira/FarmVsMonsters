@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
+const mainStudio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
@@ -15,16 +16,46 @@ const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
+test("new plant and monster imports have one entry point through Atlas Import", () => {
+  assert.match(mainStudio, /useState\("background"\)/);
+  assert.match(mainStudio, /if\(v==="plant"\|\|v==="monster"\)\{window\.location\.href="\/studio\/atlas-import";return;\}/);
+  assert.match(mainStudio, /استيراد النباتات والوحوش عبر Atlas/);
+  assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
+});
+
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
   assert.match(page, /fetch\("\/api\/studio\/session"/);
   assert.match(page, /fetch\("\/api\/studio\/assets"/);
-  assert.match(page, /href="\/fx-studio"/);
+  assert.doesNotMatch(page, /href="\/(?:fx-studio|studio)"/);
+  assert.match(page, /استيراد الشخصيات/);
   assert.ok(importer.includes("<AtlasFolderImport"));
   assert.doesNotMatch(importer, /AtlasAudioCueEditor/);
   assert.doesNotMatch(folderImporter, /AtlasAudioCueEditor/);
   assert.ok(!workspace.includes("AtlasImportPanel"), "FX Studio must not render the Atlas import form");
   assert.ok(workspace.includes('href="/studio/atlas-import"'), "FX Studio should link to the standalone importer");
+});
+
+test("Atlas import keeps projectile selection, trajectory editing, and combat persistence in the same workflow", () => {
+  const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
+  const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  assert.match(importer, /<FxProjectileLibrary/);
+  assert.match(projectile, /<ProjectileTrajectoryEditor/);
+  assert.match(projectile, /operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat/);
+  assert.match(projectile, /projectilePathPoints:trajectory\.points/);
+  assert.match(assetsRoute, /setAssetFxProfile\(id,body\.profile,body\.effects,body\.expectedRevision,body\.combat\)/);
+  assert.match(assetsRoute, /ownership:"shared"/);
+  assert.match(assetsRoute, /projectileProfile:requestedProjectileProfile/);
+  assert.match(assetsRoute, /projectileProfile:linked\.projectileProfile\|\|null/);
+  assert.match(projectile, /projectileRecord\.projectileProfile\?\.projectile/);
+  assert.match(projectile, /projectileRecord\.projectileProfile\?\.effects/);
+  assert.match(projectile, /form\.set\("type",kind\)/);
+  assert.match(projectile, /form\.set\("frameCount",String\(grid\.frameCount\|\|1\)\)/);
+  assert.match(readFileSync(new URL("../game/studio/assetTypes.mjs", import.meta.url), "utf8"), /projectile:\{folder:"projectiles\/shared"[^\n]*spriteSheet:true/);
+  assert.match(readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8"), /linked\.projectileProfile\?\.effects/);
+  assert.match(readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"), /attachment\?\.projectileProfile\?\.projectile/);
+  assert.match(trajectory, /واسحبه لتشكيل المسار/);
+  assert.match(trajectory, /سرعة القذيفة/);
 });
 
 test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {

@@ -80,7 +80,7 @@ test("reports registered projectile assets as explicit dependencies and reverse 
 
 test("does not resolve a managed projectile ID to an asset of the wrong type", () => {
   const assets = [
-    { id: "thorn", type: "plant", path: "/assets/plants/thorn.png", combat: { projectile: { id: "wrong-type", path: "/assets/effects/wrong.png", managed: true } } },
+    { id: "thorn", type: "plant", path: "/assets/plants/thorn.png", combat: { projectile: { id: "wrong-type", path: "/assets/effects/wrong.png", managed: true, ownership: "shared" } } },
     { id: "wrong-type", type: "monster", path: "/assets/monsters/wrong.png" }
   ];
   const report = buildAssetDependencyReport(assets, "thorn");
@@ -370,18 +370,49 @@ test("historical revisions keep their files and managed dependencies alive", () 
 });
 
 
-test("monster combat projectile dependencies resolve only against the monster projectile library", () => {
+test("monster combat can reuse both monster and plant legacy projectile assets", () => {
   const assets = [
     { id: "cave-scout", type: "monster", path: "/assets/monsters/cave-scout.png", combat: { projectile: { id: "cave-shot", path: "/assets/projectiles/monsters/cave-shot.png", managed: true } } },
     { id: "cave-shot", type: "monsterProjectile", name: "Cave Shot", path: "/assets/projectiles/monsters/cave-shot.png", status: "draft" },
+    { id: "plant-shot-owner", type: "monster", path: "/assets/monsters/other.png", combat: { projectile: { id: "plant-shot", path: "/assets/projectiles/plants/plant-shot.png", managed: true } } },
     { id: "plant-shot", type: "plantProjectile", path: "/assets/projectiles/plants/plant-shot.png" }
   ];
   const report = buildAssetDependencyReport(assets, "cave-shot");
   assert.deepEqual(report.dependents.map((item) => item.assetId), ["cave-scout"]);
   assert.equal(report.canArchive, false);
-  assert.equal(buildAssetDependencyReport(assets, "plant-shot").dependents.length, 0);
+  assert.deepEqual(buildAssetDependencyReport(assets, "plant-shot").dependents.map((item) => item.assetId), ["plant-shot-owner"]);
 });
 
+
+
+test("Atlas-linked monster projectile stays shared while character audio remains owned", () => {
+  const monster = {
+    id: "atlas-monster", type: "monster", name: "Atlas Monster", path: "/assets/monsters/atlas-monster.png",
+    atlasMetadataPath: "/assets/monsters/atlas-monster.json",
+    atlasAudioAssets: { attack: ["atlas-monster-attack"] },
+    fxProfile: { profile: { projectileAttachment: { assetId: "shared-monster-shot", anchor: { x: .7, y: .4 }, effects: ["explosion"] } } },
+    combat: { mode: "projectile", projectile: { id: "shared-monster-shot", path: "/assets/projectiles/shared-monster-shot.png", managed: true, ownership: "shared" } }
+  };
+  const audio = { id: "atlas-monster-attack", type: "audio", ownerAssetId: monster.id, ownerAudioState: "attack", path: "/assets/audio/atlas-monster-attack.ogg" };
+  const projectile = { id: "shared-monster-shot", type: "projectile", path: "/assets/projectiles/shared-monster-shot.png", effects: ["explosion"], projectileProfile: { version: 1, presetId: "explosive-shell", effects: ["explosion"], projectile: { source: "sheet", trail: { enabled: true }, impact: { enabled: true } } } };
+  const plant = { id: "atlas-plant", type: "plant", name: "Atlas Plant", path: "/assets/plants/atlas-plant.png", fxProfile: { profile: { projectileAttachment: { assetId: projectile.id, anchor: { x: .7, y: .4 }, effects: ["explosion"] } } }, combat: { mode: "projectile", projectile: { id: projectile.id, path: projectile.path, managed: true, ownership: "shared" } } };
+  const assets = [monster, plant, audio, projectile];
+  const report = buildAssetDependencyReport(assets, monster.id);
+  assert.ok(report.dependencies.some((item) => item.targetId === projectile.id && item.ownership === "shared"));
+  const plantReport = buildAssetDependencyReport(assets, plant.id);
+  assert.ok(plantReport.dependencies.some((item) => item.targetId === projectile.id && item.ownership === "shared"));
+  assert.ok(report.dependencies.some((item) => item.targetId === audio.id && item.ownership === "owned"));
+  const plan = planDeletion(monster.id, { assets, stageConfig: { stages: {} }, sourceFiles: [], dataSources: [] });
+  assert.ok(plan.entityIdsInDeletionClosure.includes(audio.id));
+  assert.ok(!plan.entityIdsInDeletionClosure.includes(projectile.id));
+  assert.ok(plan.filesToDelete.includes(monster.path));
+  assert.ok(plan.filesToDelete.includes(monster.atlasMetadataPath));
+  assert.ok(plan.filesToDelete.includes(audio.path));
+  assert.ok(!plan.filesToDelete.includes(projectile.path));
+  assert.ok(plan.sharedFilesToKeep.some((item) => item.path === projectile.path));
+  assert.deepEqual(assets.find((item) => item.id === projectile.id).projectileProfile.effects, ["explosion"]);
+  assert.deepEqual(assets.find((item) => item.id === projectile.id).effects, ["explosion"]);
+});
 
 test("published monster catalog retains its complete combat profile for release review", () => {
   const record = createStudioCatalogRecord({

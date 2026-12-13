@@ -113,6 +113,21 @@ test("version snapshots and restore preserve independent animation and monster p
   assert.equal(edited.versions[0].monsterProfile.hpMultiplier, 1.4);
 });
 
+test("shared projectile FX profile and effects survive projectile asset revision restore", () => {
+  const source = {
+    id: "shared-shot", type: "plantProjectile", path: "/assets/projectiles/shared-shot.png", revision: 1,
+    projectileProfile: { version: 1, presetId: "explosive-shell", effects: ["muzzle-flare", "explosion"], projectile: { source: "sheet", trail: { enabled: true }, impact: { enabled: true } } },
+    effects: ["muzzle-flare", "explosion"]
+  };
+  const edited = createStudioAssetRevision(source, {
+    ...source, projectileProfile: { ...source.projectileProfile, effects: ["burn"] }, effects: ["burn"]
+  });
+  assert.deepEqual(edited.versions[0].projectileProfile, source.projectileProfile);
+  const restored = restoreStudioAssetRevision(edited, 1);
+  assert.deepEqual(restored.projectileProfile, source.projectileProfile);
+  assert.deepEqual(restored.effects, source.effects);
+});
+
 test("editing a previously published asset resets release timestamps on the new draft", () => {
   const existing = {
     id: "released-plant", type: "plant", path: "/assets/plants/released.png", revision: 2,

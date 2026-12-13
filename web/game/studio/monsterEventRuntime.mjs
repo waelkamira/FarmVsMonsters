@@ -132,7 +132,7 @@ export function normalizeMonsterBehavior(input, known = null) {
         const assetId = typeof projectile.assetId === "string" && ID_PATTERN.test(projectile.assetId) ? projectile.assetId : null;
         const path = typeof projectile.path === "string" ? projectile.path : null;
         const key = typeof projectile.key === "string" && projectile.key.startsWith("studio-monster-projectile-") ? projectile.key : null;
-        if (assetId && (!path || !path.startsWith("/assets/projectiles/monsters/") || path.split("/").includes("..") || key !== "studio-monster-projectile-" + assetId)) errors.push("مسار أو مفتاح قذيفة الهجوم غير صالح: " + id);
+        if (assetId && (!path || !["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => path.startsWith(prefix)) || path.split("/").includes("..") || key !== "studio-monster-projectile-" + assetId)) errors.push("مسار أو مفتاح قذيفة الهجوم غير صالح: " + id);
         if (!assetId && (path || key)) errors.push("قذيفة الهجوم يجب أن تشير إلى أصل محفوظ في المكتبة: " + id);
         const numericSettings = {
           speed: [60, 1200, 460], range: [24, 1200, 500], sizePercent: [25, 200, 100],

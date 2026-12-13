@@ -142,7 +142,7 @@ export function auditStudioAssetRegistry(input) {
       if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك الشخصية لا يطلق مقذوفات.");
       if (combat.projectile && !safeAssetPath(combat.projectile.path)) errors.push("مسار القذيفة المرتبطة غير صالح أو غير آمن.");
       if (combat.projectile?.managed === true) {
-        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && candidate.type === (type === "monster" ? "monsterProjectile" : "plantProjectile"));
+        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && ["projectile", "plantProjectile", "monsterProjectile"].includes(candidate.type));
         if (!linked) errors.push("القذيفة المُدارة المرتبطة غير موجودة في مكتبة الأصول.");
         else if (linked.status === "archived") errors.push("القذيفة المرتبطة مؤرشفة ولا يمكن استخدامها.");
         else if (!safeAssetPath(linked.path)) errors.push("مسار أصل القذيفة المُدارة غير صالح أو غير آمن.");
@@ -213,7 +213,7 @@ export function auditStudioAssetRegistry(input) {
       for (const attack of normalizedBehavior.behavior.attacks || []) {
         if (attack.kind !== "projectile") continue;
         if (attack.projectile?.assetId) {
-          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && candidate.type === "monsterProjectile" && candidate.status !== "archived");
+          const projectileAsset = assets.find((candidate) => candidate.id === attack.projectile.assetId && ["projectile", "plantProjectile", "monsterProjectile"].includes(candidate.type) && candidate.status !== "archived");
           if (!projectileAsset || projectileAsset.path !== attack.projectile.path || attack.projectile.key !== "studio-monster-projectile-" + projectileAsset.id) errors.push("قذيفة الهجوم " + attack.label + " غير موجودة أو غير متطابقة مع المكتبة.");
         } else if (!(asset.combat?.mode === "projectile" && asset.combat?.projectile?.path) && !asset.fxProfile?.profile?.projectileAttachment?.path) {
           errors.push("الهجوم " + attack.label + " يطلب قذيفة لكن لم تُربط قذيفة صالحة بالوحش.");

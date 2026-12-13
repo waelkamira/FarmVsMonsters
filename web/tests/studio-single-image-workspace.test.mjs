@@ -26,7 +26,7 @@ test("Studio exposes a separate monster-only single-image workspace",()=>{
  assert.match(page,/rows:"1",columns:"1",frameCount:"1"/);
  assert.match(page,/SINGLE_IMAGE_MONSTER_STATES/);
  assert.ok(page.includes("/fx-studio?asset="));
- assert.match(mainStudio,/window\.location\.href="\/studio\/single-image"/);
+ assert.match(mainStudio,/if\(v==="plant"\|\|v==="monster"\)\{window\.location\.href="\/studio\/atlas-import";return;\}/);
  assert.match(mainStudio,/\/studio\/single-image\?asset=/);
  assert.match(page,/speedMultiplier/);
  assert.match(fxStudio,/singleImageProfile\?\.mode==="single-image"/);

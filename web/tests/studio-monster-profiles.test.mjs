@@ -77,6 +77,7 @@ test("normalizes monster projectile settings into a single runtime contract", ()
     range: 260,
     projectileSpeed: 720,
     projectileSizePercent: 140,
+    projectileBaked: true,
     projectileCollisionRadius: 18,
     projectileTrajectoryType: "bezier",
     projectileLaunchOffsetX: 35,
@@ -101,6 +102,7 @@ test("normalizes monster projectile settings into a single runtime contract", ()
   assert.equal(projectile.targetOffsetX, 12);
   assert.equal(projectile.targetOffsetY, -8);
   assert.equal(projectile.collisionRadius, 18);
+  assert.equal(projectile.projectileBaked, true);
 });
 
 test("supports a managed single-image monster projectile without an FX attachment", () => {
