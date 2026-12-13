@@ -86,3 +86,16 @@ test("interaction preview exposes a precise 1x-10x live scale control for the ed
   assert.match(scene, /setCharacterScale\(assetId, scale = 1\)/);
   assert.match(scene, /116 \* factor/);
 });
+
+
+test("character scale is persisted in Studio data and applied to real plant and monster battle sizes", () => {
+  assert.match(lab, /operation: "set-character-scale", scale: nextScale/);
+  assert.match(lab, /scaleValue=\{Number\(asset\.combat\?\.sizePercent \?\? 100\) \/ 100\}/);
+  assert.match(api, /set-character-scale/);
+  assert.match(api, /sizePercent/);
+  assert.match(api, /scale \* 100/);
+  assert.match(battle, /studioPlant\.combat\?\.sizePercent/);
+  assert.match(battle, /studioMonster\.combat\?\.sizePercent/);
+  assert.match(battle, /finalScaleX = monsterScale \* profile\.widthScale \* gameScaleFactor/);
+  assert.match(battle, /finalScaleY = monsterScale \* profile\.heightScale \* gameScaleFactor/);
+});
