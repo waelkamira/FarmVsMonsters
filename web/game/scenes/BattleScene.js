@@ -73,6 +73,7 @@ import {
   calculateStatusEffectDamage,
   selectLaneBlocker,
   selectFarmerMeleeTarget,
+  resolveCombatRange,
   advanceCooldown,
   resolveBiteAttack,
   resolveMonsterMovementEffectsStep,
@@ -3784,14 +3785,23 @@ export default class BattleScene extends Scene {
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
+      const plantLanePixelStep = Math.max(0.01, Math.abs(
+        this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
+      ));
+      const plantHalfWidth = (plant.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep;
+      const targetEdgeDistance = (monster) => resolveCombatRange({
+        attackerLocalX: plantLaneX,
+        targetLocalX: monster.localX,
+        attackerHalfWidth: plantHalfWidth,
+        targetHalfWidth: (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep
+      }).edgeDistance;
       const target = this.monsters
         .filter((monster) => monster.alive && !monster.charmed && monster.row === plant.row &&
           Number.isFinite(monster.localX) &&
-          monster.localX - plantLaneX <= (studioProfile?.range ?? GRID_WIDTH) &&
-          // Start firing the instant the monster crosses the lawn's far/right edge.
-          // Keep targeting only monsters ahead of this plant in the same lane.
+          targetEdgeDistance(monster) <= (studioProfile?.range ?? GRID_WIDTH) &&
+          // Target only living enemies ahead of this plant in the same lane.
           monster.localX <= GRID_WIDTH / 2 && monster.localX > plantLaneX)
-        .sort((a, b) => a.localX - b.localX)[0];
+        .sort((a, b) => targetEdgeDistance(a) - targetEdgeDistance(b))[0];
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
@@ -5456,11 +5466,18 @@ export default class BattleScene extends Scene {
     const hurtFrameCount = hurtAnimation?.frames?.length || 1;
     const hurtFrameDurationsMs = getAtlasFrameDurationsMs(hurtAnimation, config.fps);
     const direction = config.facing === "right" ? 1 : -1;
+    const monsterLanePixelStep = Math.max(0.01, Math.abs(
+      this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
+    ));
+    const monsterHalfWidth = (monster.view?.getBounds?.().width || 0) * 0.5 / monsterLanePixelStep;
     const livingPlants = this.plants.map((plant) => ({
       plant,
       localX: plant.alive && plant.row === monster.row && plant.view?.active
         ? this.worldToLane(plant).localX
-        : null
+        : null,
+      halfWidth: plant.alive && plant.row === monster.row && plant.view?.active
+        ? plant.view.getBounds().width * 0.5 / monsterLanePixelStep
+        : 0
     }));
     const target = state.state === "ATTACK"
       ? state.lockedTarget
@@ -5468,10 +5485,16 @@ export default class BattleScene extends Scene {
         plants: livingPlants,
         row: monster.row,
         monsterLocalX: monster.localX,
-        facing: config.facing
+        facing: config.facing,
+        monsterHalfWidth
       });
     const targetPoint = target?.view?.active ? this.worldToLane(target) : null;
-    const distance = targetPoint ? (targetPoint.localX - monster.localX) * direction : Infinity;
+    const distance = targetPoint ? resolveCombatRange({
+      attackerLocalX: monster.localX,
+      targetLocalX: targetPoint.localX,
+      attackerHalfWidth: monsterHalfWidth,
+      targetHalfWidth: target.view.getBounds().width * 0.5 / monsterLanePixelStep
+    }).edgeDistance : Infinity;
     const previousState = state.state;
     const result = advanceAtlasCombat(state, {
       config,
@@ -5789,10 +5812,17 @@ export default class BattleScene extends Scene {
       const biteReach = blocker
         ? (monsterHalfWidth + plantHalfWidth + 10) / Math.max(0.01, lanePixelStep)
         : 0;
+      const biteRange = blocker ? resolveCombatRange({
+        attackerLocalX: monster.localX,
+        targetLocalX: blockerLocalX,
+        attackerHalfWidth: monsterHalfWidth / Math.max(0.01, lanePixelStep),
+        targetHalfWidth: plantHalfWidth / Math.max(0.01, lanePixelStep),
+        range: 10 / Math.max(0.01, lanePixelStep)
+      }) : null;
       const configuredAttacks = monster.studioMonster?.monsterBehavior?.attacks || [];
       const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false) ||
         (configuredAttacks.length ? null : { damageMultiplier: 1, cooldownMs: monster.attackInterval });
-      const withinBiteRange = Boolean(blocker && activeMeleeAttack && monster.localX - blockerLocalX <= biteReach);
+      const withinBiteRange = Boolean(blocker && activeMeleeAttack && biteRange?.withinRange);
       const monsterAttachment = monster.studioMonster?.fxProfile?.profile?.projectileAttachment;
       const monsterProjectileKey = monster.studioMonster?.fxLoadoutProjectileTextureKey;
       const managedMonsterProjectileKey = monster.studioMonster?.projectileTextureKey;
@@ -5807,7 +5837,7 @@ export default class BattleScene extends Scene {
         (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
         hasManagedMonsterProjectile || hasAttackProjectile
       );
-      const rangedDistance = blocker ? monster.localX - blockerLocalX : Infinity;
+      const rangedDistance = blocker ? biteRange.edgeDistance : Infinity;
       const projectileAttacks = configuredAttacks.filter((item) => item.kind === "projectile" && item.enabled !== false);
       const primaryProjectileAttack = projectileAttacks[0] || null;
       const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
@@ -5816,9 +5846,10 @@ export default class BattleScene extends Scene {
         : monster.attackInterval;
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
-      if (hasMonsterRangedLoadout && blocker && rangedDistance > biteReach && rangedDistance <= attackRange) {
+      if (hasMonsterRangedLoadout && blocker && !biteRange?.withinRange && rangedDistance <= attackRange) {
         // Stop at the ranged firing line instead of walking through the blocker.
-        const firingDistance = attackRange;
+        const firingDistance = attackRange +
+          (monsterHalfWidth + plantHalfWidth) / Math.max(0.01, lanePixelStep);
         monster.localX = blockerLocalX + firingDistance;
         const firingPoint = this.monsterLanePoint(monster.localX, monster.row);
         monster.view.setPosition(firingPoint.x, firingPoint.y + (statusModifiers.verticalOffset || 0));

@@ -124,6 +124,25 @@ export function calculateStatusEffectDamage(damage, armorMultiplier, incomingMul
   return damage * armor * incoming;
 }
 
+// Shared collision geometry for every combatant. All positions, half-widths and
+// ranges use the same lane-local unit, so large sprites and mounted actors do
+// not inherit a one-cell or center-to-center combat rule.
+export function resolveCombatRange({
+  attackerLocalX,
+  targetLocalX,
+  attackerHalfWidth = 0,
+  targetHalfWidth = 0,
+  range = 0
+} = {}) {
+  if (![attackerLocalX, targetLocalX, attackerHalfWidth, targetHalfWidth, range].every(Number.isFinite) ||
+      attackerHalfWidth < 0 || targetHalfWidth < 0 || range < 0) {
+    throw new RangeError("INVALID_COMBAT_RANGE");
+  }
+  const centerDistance = Math.abs(targetLocalX - attackerLocalX);
+  const edgeDistance = Math.max(0, centerDistance - attackerHalfWidth - targetHalfWidth);
+  return Object.freeze({ centerDistance, edgeDistance, withinRange: edgeDistance <= range });
+}
+
 export function resolveMonsterLaneStep({
   localX,
   speed,

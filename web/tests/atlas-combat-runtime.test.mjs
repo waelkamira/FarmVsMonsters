@@ -176,6 +176,19 @@ test("death makes the state machine inert", () => {
   assert.equal(result.movement, 0);
 });
 
+test("Atlas target selection chooses the nearest visible body edge for different-sized actors", () => {
+  const nearCenter = { id: "near-center", row: 2, alive: true };
+  const nearEdge = { id: "near-edge", row: 2, alive: true };
+  const selected = selectAtlasCombatTarget({
+    plants: [
+      { plant: nearCenter, localX: 70, halfWidth: 4 },
+      { plant: nearEdge, localX: 78, halfWidth: 24 }
+    ],
+    row: 2, monsterLocalX: 100, monsterHalfWidth: 8, facing: "left"
+  });
+  assert.equal(selected, nearEdge);
+});
+
 test("selects the nearest living plant ahead in the configured lane and facing", () => {
   const near = { id: "near", row: 2, alive: true };
   const far = { id: "far", row: 2, alive: true };

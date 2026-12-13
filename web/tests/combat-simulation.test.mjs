@@ -9,6 +9,7 @@ import {
   resolveEnergyPickup,
   applyHitPointsDamage,
   resolveMonsterLaneStep,
+  resolveCombatRange,
   resolveMonsterFreezeStep,
   resolveProjectileLaneStep,
   selectLaneBlocker,
@@ -128,6 +129,22 @@ test("Phaser delegates player plant actions and HP changes to the pure simulatio
   assert.match(scene, /applyHitPointsDamage\(/);
   assert.match(rules, /resolveEnergyPickup/);
   assert.doesNotMatch(scene, /this\.energy -= config\.cost/);
+});
+
+test("shared combat range measures visible body edges for differently sized combatants", () => {
+  assert.deepEqual(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 180,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 10
+  }), { centerDistance: 80, edgeDistance: 30, withinRange: false });
+  assert.equal(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 180,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 30
+  }).withinRange, true);
+  assert.equal(resolveCombatRange({
+    attackerLocalX: 100, targetLocalX: 120,
+    attackerHalfWidth: 20, targetHalfWidth: 30, range: 0
+  }).edgeDistance, 0);
+  assert.throws(() => resolveCombatRange({ attackerLocalX: 0, targetLocalX: 10, attackerHalfWidth: -1 }), /INVALID_COMBAT_RANGE/);
 });
 
 test("monster lane stepping clamps movement at plant bite reach without tunneling", () => {

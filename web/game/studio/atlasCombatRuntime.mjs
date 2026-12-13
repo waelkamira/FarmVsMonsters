@@ -1,3 +1,5 @@
+import { resolveCombatRange } from "../rules/combatSimulation.mjs";
+
 export const ATLAS_COMBAT_STATES = Object.freeze(["WALK", "ATTACK", "RECOVER", "HURT", "DEATH"]);
 
 const COMBAT_FIELDS = new Set(["facing", "walkSpeed", "range", "damage", "hitFrame", "cooldownMs", "hurtImmunityMs"]);
@@ -74,7 +76,7 @@ export function createAtlasCombatState() {
   };
 }
 
-export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing } = {}) {
+export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing, monsterHalfWidth = 0 } = {}) {
   if (!Array.isArray(plants) || !Number.isInteger(row) || !Number.isFinite(monsterLocalX) ||
       (facing !== "left" && facing !== "right")) return null;
   const direction = facing === "right" ? 1 : -1;
@@ -82,10 +84,17 @@ export function selectAtlasCombatTarget({ plants, row, monsterLocalX, facing } =
   let nearestDistance = Infinity;
   for (const candidate of plants) {
     if (!candidate?.plant?.alive || candidate.plant.row !== row || !Number.isFinite(candidate.localX)) continue;
-    const distance = (candidate.localX - monsterLocalX) * direction;
-    if (distance < 0 || distance >= nearestDistance) continue;
+    const centerDistance = (candidate.localX - monsterLocalX) * direction;
+    if (centerDistance < 0) continue;
+    const range = resolveCombatRange({
+      attackerLocalX: monsterLocalX,
+      targetLocalX: candidate.localX,
+      attackerHalfWidth: monsterHalfWidth,
+      targetHalfWidth: Math.max(0, Number(candidate.halfWidth) || 0)
+    });
+    if (range.edgeDistance >= nearestDistance) continue;
     nearest = candidate.plant;
-    nearestDistance = distance;
+    nearestDistance = range.edgeDistance;
   }
   return nearest;
 }
