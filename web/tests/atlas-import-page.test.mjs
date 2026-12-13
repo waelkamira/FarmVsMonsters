@@ -51,6 +51,12 @@ test("Atlas Import supports Universal package preview, conflict review, and reso
   assert.match(packageImporter, /لم يتم الحفظ/);
 });
 
+test("Single-image monster authoring links back to the single Atlas Import entry", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /href="\/studio\/atlas-import"/);
+  assert.doesNotMatch(singleImage, /href="\/studio\/cutout-import"/);
+});
+
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
   assert.match(page, /fetch\("\/api\/studio\/session"/);
