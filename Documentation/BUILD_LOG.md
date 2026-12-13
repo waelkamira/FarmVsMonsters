@@ -1095,3 +1095,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Added a two-scene regression test: observe an external texture, retain its zero-reference record, simulate external cache eviction, reload through the manager, then verify the final release removes the newly manager-owned texture.
 - Commits: `4d0f62b2bd959242e798f5a0e83ca0777f76f540` (fix), `c4b77da87a4af1d4b1c2934d62f71fd0b6d3d75a` (test).
 - Validation: GitHub Actions for the new test/fix must complete before this change is considered CI-verified. No local npm run or Chrome runtime test is claimed.
+
+## 2026-12-13 — Verify external-cache ownership recovery
+
+- Inspected GitHub Actions run 48928867475 for the ownership-recovery regression commit c4b77da87a4af1d4b1c2934d62f71fd0b6d3d75a.
+- The Web quality gate completed successfully: dependency installation, Phase 1 gameplay tests, ESLint, and production build all passed.
+- The run's single `validate` job and all listed steps reported `completed/success`. This verifies the code and regression test at c4b77da; it does not establish Chrome gameplay/rendering verification or validate later documentation-only commits.
+- No source behavior changed in this entry.
