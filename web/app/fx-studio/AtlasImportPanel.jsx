@@ -6,6 +6,7 @@ import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
+import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 
 function displayMessage(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -35,6 +36,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(true);
+  const [activeCharacterId, setActiveCharacterId] = useState("");
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
   const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
@@ -112,6 +114,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         if (input) input.value = "";
       }
       await onImported(result.asset?.id || id.trim());
+      setActiveCharacterId(result.asset?.id || id.trim());
     } catch (error) {
       if (isAtlasReimportConflict(error)) {
         setPendingConflict(error);
@@ -233,5 +236,21 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }}
     />
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={onImported} />
+    <section className="fx-panel fx-atlas-character-loadout" aria-labelledby="fx-atlas-character-loadout-title">
+      <div className="fx-panel-heading"><div><small>الخطوة التالية · القذيفة والتأثيرات</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
+      <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. تبقى القذيفة أصلاً مستقلاً مشتركاً ولا تُحذف عند حذف الشخصية.</p>
+      <label className="fx-atlas-character-picker">الشخصية
+        <select value={activeCharacterId} onChange={(event) => setActiveCharacterId(event.target.value)}>
+          <option value="">اختر نبتة أو وحشاً</option>
+          {(assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived").map((asset) =>
+            <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>
+          )}
+        </select>
+      </label>
+      {(() => {
+        const selected = (assets || []).find((asset) => asset.id === activeCharacterId && ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
+        return selected ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} /> : null;
+      })()}
+    </section>
   </section>;
 }
