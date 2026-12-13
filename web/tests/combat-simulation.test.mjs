@@ -181,6 +181,8 @@ test("Phaser delegates monster and projectile lane movement to the simulation ke
   assert.match(scene, /const targetEdgeDistance = \(monster\) => resolveCombatRange\(/);
   assert.match(scene, /const distance = targetPoint \? resolveCombatRange\(/);
   assert.match(scene, /const biteRange = blocker \? resolveCombatRange\(/);
+  assert.match(scene, /const charmedTargetDistance = \(other\) => resolveCombatRange\(/);
+  assert.match(scene, /charmedTarget\.localX - charmedRange - charmedHalfWidth - charmedTargetHalfWidth\(charmedTarget\)/);
   assert.match(scene, /applyHitPointsDamage\(/);
   assert.match(scene, /monster\.attackCooldown = bite\.cooldownMs/);
   assert.match(scene, /plant\.cooldown = advanceCooldown\(/);
