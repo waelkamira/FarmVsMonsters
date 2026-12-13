@@ -117,7 +117,8 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const lob=LOB_PRESETS.includes(effectivePresetKey);
   const impactType=["ice-shard","crystal","energy-bolt"].includes(effectivePresetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(effectivePresetKey)?"splash":lob?"puff":"spark";
   const previous=asset.fxProfile?.profile||{};
-  const prevProjectile=projectileRecord.projectileProfile?.projectile||previous.projectile||{};
+  const sameProjectile=previous.projectileAttachment?.assetId===projectileId;
+  const prevProjectile=projectileRecord.projectileProfile?.projectile||(sameProjectile?previous.projectile:null)||{};
   const defaults={
    scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(effectivePresetKey)?7:lob?3:0,
    trail:{enabled:true,rate:lob?34:18,color:selectedPreset.color,size:lob?[.025,.06]:[.012,.035],life:lob?[220,420]:[120,260],alpha:[.72,0]},
