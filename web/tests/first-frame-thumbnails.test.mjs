@@ -51,7 +51,7 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
   assert.match(atlasThumbnail, /drawStudioAtlasThumbnailFrame/);
   assert.match(atlasThumbnail, /const isSpriteSheet = asset\?\.spriteSheet !== false/);
   assert.match(fxWorkspace, /<SpriteThumbnail src=\{src\}/);
-  assert.doesNotMatch(fxWorkspace, /backgroundSize: \(grid\.columns \* 100\)%/);
+  assert.doesNotMatch(fxWorkspace, /resolveSpriteThumbnailGrid|backgroundSize:.*grid\.columns/);
   assert.match(stageSelectPage, /<SpriteThumbnail src=\{plant\.image\}/);
   assert.doesNotMatch(stageSelectPage, /<img src=\{plant\.image\} alt="" \/>/);
   assert.match(plantPackageImport, /<StudioAssetThumbnail asset=\{asset\}/);
