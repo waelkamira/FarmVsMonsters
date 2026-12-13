@@ -210,6 +210,17 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         )}</ul>}
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
+      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
+        id: "atlas-import-preview",
+        type,
+        name: name || id || image?.name,
+        path: imagePreviewUrl,
+        previewUrl: imagePreviewUrl,
+        atlasFormat: validation.parsed.format,
+        atlasFrames: validation.parsed.frames,
+        atlasFrameConfig: validation.parsed.frameConfig,
+        atlasAnimations: effectiveAnimations
+      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
       {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <label className="fx-atlas-game-size-control fx-atlas-game-size-control--panel">
         <span className="fx-atlas-game-size-heading">
           <strong>حجم النبتة أو الوحش داخل اللعبة</strong>
@@ -224,17 +235,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         </span>
         <small>من 1× إلى 10× بدقة 0.01×. يغيّر الحجم الفعلي في ساحة اللعب فقط، ولا يغيّر زووم المعاينة أو ملفات Atlas.</small>
       </label>}
-      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
-        id: "atlas-import-preview",
-        type,
-        name: name || id || image?.name,
-        path: imagePreviewUrl,
-        previewUrl: imagePreviewUrl,
-        atlasFormat: validation.parsed.format,
-        atlasFrames: validation.parsed.frames,
-        atlasFrameConfig: validation.parsed.frameConfig,
-        atlasAnimations: effectiveAnimations
-      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
       {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
       <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "Import Atlas"}</button>
