@@ -327,7 +327,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   };
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
- if(!Number.isInteger(gameScalePercent)||gameScalePercent<25||gameScalePercent>200)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 25% و200%.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  const atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
  const recordData={
   ...(existing||{}),id,type,name,filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
