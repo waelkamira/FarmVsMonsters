@@ -36,7 +36,7 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   assert.match(projectile, /operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat/);
   assert.match(projectile, /projectilePathPoints:trajectory\.points/);
   assert.match(assetsRoute, /setAssetFxProfile\(id,body\.profile,body\.effects,body\.expectedRevision,body\.combat\)/);
-  assert.match(routeSource, /ownership:"shared"/);
+  assert.match(assetsRoute, /ownership:"shared"/);
   assert.match(trajectory, /اسحبها لتشكيل المسار/);
   assert.match(trajectory, /سرعة القذيفة/);
 });
