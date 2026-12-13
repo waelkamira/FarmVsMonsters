@@ -14,7 +14,7 @@ const LIMITS = Object.freeze({
   cooldownMs: [250, 30000],
   damage: [1, 1000],
   range: [24, 500],
-  projectileSpeed: [60, 1200],
+  projectileSpeed: [0, 500],
   projectileHeight: [-300, 300],
   projectileRotation: [-360, 360],
   projectileRotationOffset: [-360, 360],
