@@ -37,6 +37,9 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
+  assert.match(folderImporter, /candidate\.imagePreviewUrl && <label className="fx-atlas-game-size-control/);
+  assert.match(folderImporter, /onGameScaleChange\(candidate\.key, Number\(event\.target\.value\)\)/);
+  assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
