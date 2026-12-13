@@ -223,6 +223,19 @@ test("lane blocker selection uses only Studio-authored defensive capability and 
   assert.throws(() => selectLaneBlocker({ plants: [], row: 2, monsterLocalX: NaN }), /INVALID_LANE_BLOCKER_QUERY/);
 });
 
+test("lane blocker selection uses rendered body clearance when available", () => {
+  const centerNear = { row: 2, alive: true, id: "center-near", studioPlant: { combat: { mode: "blocker" } } };
+  const edgeNear = { row: 2, alive: true, id: "edge-near", studioPlant: { combat: { mode: "blocker" } } };
+  assert.equal(selectLaneBlocker({
+    plants: [
+      { plant: centerNear, localX: -0.1, combatDistance: 24 },
+      { plant: edgeNear, localX: -0.4, combatDistance: 8 }
+    ],
+    row: 2,
+    monsterLocalX: 0
+  }), edgeNear);
+});
+
 test("projectile targeting preserves same-lane first-match and scaled hit radius", () => {
   const first = { row: 1, localX: 1.1, alive: true, widthScale: 2, id: "first" };
   const closer = { row: 1, localX: 1.01, alive: true, id: "closer" };
