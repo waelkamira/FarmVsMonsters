@@ -190,6 +190,21 @@ test("selects the nearest living plant ahead in the configured lane and facing",
   }), null);
 });
 
+test("Atlas target selection prefers the nearest rendered body edge over the nearest center", () => {
+  const centerNear = { id: "center-near", row: 2, alive: true };
+  const edgeNear = { id: "edge-near", row: 2, alive: true };
+  const selected = selectAtlasCombatTarget({
+    plants: [
+      { plant: centerNear, localX: 80, combatDistance: 24 },
+      { plant: edgeNear, localX: 20, combatDistance: 8 }
+    ],
+    row: 2,
+    monsterLocalX: 100,
+    facing: "left"
+  });
+  assert.equal(selected, edgeNear);
+});
+
 test("projectile-style and melee-style atlases use the same validated combat and hit path", () => {
   const makeAtlas = (style) => ({
     fps: 12, frame_width: 8, frame_height: 8, atlas_width: 16, atlas_height: 8,
