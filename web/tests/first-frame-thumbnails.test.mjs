@@ -48,7 +48,7 @@ test("Studio image thumbnails fill their frame while retaining white backing", (
 });
 
 test("Shared thumbnails infer sprite sheets from row and column metadata when frameCount is absent", () => {
-  assert.match(atlasThumbnail, /asset\?\.spriteSheet !== false/);
+  assert.match(atlasThumbnail, /asset\?\.spriteSheet === true/);
   assert.match(atlasThumbnail, /Number\(asset\?\.frameCount\) > 1 \|\| rows \* columns > 1/);
   assert.match(atlasThumbnail, /Number\(asset\?\.frameCount\) \|\| rows \* columns/);
   assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
@@ -63,6 +63,8 @@ test("Atlas thumbnails use the first packed frame across Studio asset surfaces",
   assert.match(atlasThumbnail, /const firstFrame = frames\[0\]/);
   assert.match(atlasThumbnail, /drawStudioAtlasThumbnailFrame/);
   assert.match(studioPage, /<StudioAssetThumbnail asset=\{a\}/);
+  assert.doesNotMatch(studioPage, /studio-thumb-sprite/);
+  assert.doesNotMatch(studioPage, /<img className="studio-thumb" src=\{a\.previewUrl/);
   assert.match(fxWorkspace, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.match(detail, /<StudioAssetThumbnail asset=\{asset\}/);
@@ -105,8 +107,8 @@ test("player selection reads Studio-published and testing catalogs without built
 });
 
 test("Studio detail and stage roster continue to preview uploaded images and sprite sheets", () => {
-  assert.match(detail, /<SpriteThumbnail src=\{mediaUrl\}/);
-  assert.match(detail, /asset\.type !== "audio" && asset\.spriteSheet !== false && mediaFrameCount > 1/);
+  assert.match(detail, /<StudioAssetThumbnail asset=\{asset\} src=\{mediaUrl\}/);
+  assert.doesNotMatch(detail, /<SpriteThumbnail/);
   assert.match(studio, /studio-live-preview-sprite/);
   assert.match(studio, /setAnimationPlaying/);
   assert.match(roster, /stage-roster-first-frame/);
