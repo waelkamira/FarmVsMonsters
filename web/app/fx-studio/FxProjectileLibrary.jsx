@@ -112,8 +112,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const selectedPreset=PRESETS.find(item=>item.id===effectivePresetKey)||PRESETS[0];
   const sameProjectile=initial.assetId===projectileId;
   const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:!applyPresetDefaults&&Array.isArray(projectileRecord.effects)?projectileRecord.effects:!applyPresetDefaults&&sameProjectile&&Array.isArray(initial.effects)?initial.effects:selectedPreset.effects;
-  const merged=applyPresetDefaults?[...projectileEffects,...(asset.effects||[])]:[...(asset.effects||[]),...projectileEffects];
-  const uniqueEffects=[...new Set(merged)];
+  const uniqueEffects=[...new Set(Array.isArray(asset.effects)?asset.effects:[])];
   const characterEffects=uniqueEffects.slice(0,4);
   const lob=LOB_PRESETS.includes(effectivePresetKey);
   const impactType=["ice-shard","crystal","energy-bolt"].includes(effectivePresetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(effectivePresetKey)?"splash":lob?"puff":"spark";
