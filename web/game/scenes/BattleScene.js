@@ -5465,7 +5465,6 @@ export default class BattleScene extends Scene {
     const hurtAnimation = monster.studioMonster.atlasAnimations?.hurt || monster.studioMonster.atlasAnimations?.hit;
     const hurtFrameCount = hurtAnimation?.frames?.length || 1;
     const hurtFrameDurationsMs = getAtlasFrameDurationsMs(hurtAnimation, config.fps);
-    const direction = config.facing === "right" ? 1 : -1;
     const monsterLanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
