@@ -4046,7 +4046,7 @@ export default class BattleScene extends Scene {
       const launchOffsetY = launchPoint.y - laneOrigin.y;
       const view = this.add.container(launchPoint.x, launchPoint.y).setDepth(16);
       const fxProfile = plant.studioPlant.fxProfile?.profile || {};
-      const fxProjectile = fxProfile.projectile || {};
+      const fxProjectile = attachment?.projectileProfile?.projectile || fxProfile.projectile || {};
       const fxAttack = resolveFxKitAttackRuntime(fxProfile);
       const fxPowerScale = Math.max(0.25, Math.min(2.5, fxAttack.power));
       const customFxTextureKey = ["studio-fx-projectile-published-" + plant.studioPlant.id, "studio-fx-projectile-testing-" + plant.studioPlant.id].find((key) => this.textures.exists(key));
@@ -4082,7 +4082,7 @@ export default class BattleScene extends Scene {
         : 0xffc247;
       view.setRotation((Number(profile.projectileRotation) || 0) * Math.PI / 180);
       this.playEffects(this.effectIdsForPlantType(plant.type), "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
-      const projectileEffects = [...new Set([...(Array.isArray(attachment?.effects) ? attachment.effects : []), ...(profile.statusEffectId ? [profile.statusEffectId] : [])])];
+      const projectileEffects = [...new Set([...(Array.isArray(attachment?.effects) ? attachment.effects : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects : []), ...(profile.statusEffectId ? [profile.statusEffectId] : [])])];
       this.effectDirector?.playAssigned(projectileEffects, "fire", { x: launchPoint.x, y: launchPoint.y, view: plant.view });
       this.projectiles.push({
         view, localX, row, target, startLocalX: localX, targetLocalX: Math.max(localX + 1, target.localX),
@@ -6234,7 +6234,7 @@ export default class BattleScene extends Scene {
     const sprite = this.add.image(launchPoint.x, launchPoint.y, textureKey)
       .setDisplaySize(width, height)
       .setDepth(16 + launchPoint.y / 1000);
-    const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : [];
+    const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects.slice(0, 4) : Array.isArray(projectileConfig?.effects) ? projectileConfig.effects.slice(0, 4) : [];
     this.effectDirector?.playAssigned(effects, "fire", { x: launchPoint.x, y: launchPoint.y, view: monster.view });
     const combat = asset?.combat || {};
     const trajectory = {
