@@ -172,6 +172,17 @@ export function advanceAtlasCombat(state, {
   const validHurtDurations = validFrameDurations(hurtFrameCount, hurtFrameDurationsMs);
   if (state.state === "DEATH") return { state: state.state, events, movement };
 
+  // Match the standard zombie loop: a defeated target immediately releases
+  // the attacker to select the next living target on the next combat update.
+  if (state.state === "ATTACK" && !targetIsAlive(state.lockedTarget)) {
+    state.state = "WALK";
+    state.stateElapsedMs = 0;
+    state.lockedTarget = null;
+    state.hitFired = false;
+    state.cooldownRemainingMs = 0;
+    events.push({ type: "target-defeated", attackId: state.attackId });
+  }
+
   if (state.state === "WALK") {
     state.cooldownRemainingMs = Math.max(0, state.cooldownRemainingMs - deltaMs);
     if (canAttack && target && targetIsAlive(target) && Number.isFinite(distance) &&
