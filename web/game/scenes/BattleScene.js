@@ -4086,6 +4086,7 @@ export default class BattleScene extends Scene {
         const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
         const selectedFrame = useFrameAtlas ? fxProjectile.frame : hasFrames ? "0" : undefined;
         const sprite = this.add.sprite(0, 0, textureKey, selectedFrame);
+        sprite.setVisible(!profile.projectileBaked);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
@@ -4094,7 +4095,7 @@ export default class BattleScene extends Scene {
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames) sprite.play(animationKey);
         view.add(sprite);
-      } else if (fxProjectile.source !== "none") {
+      } else if (fxProjectile.source !== "none" && !profile.projectileBaked) {
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale));
         view.add(this.add.circle(0, 0, 11 * projectileScale, 0xffc247, 1).setStrokeStyle(2 * projectileScale, 0xffefc2, 1));
