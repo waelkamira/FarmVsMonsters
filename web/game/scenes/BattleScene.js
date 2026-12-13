@@ -5473,12 +5473,29 @@ export default class BattleScene extends Scene {
     const hurtFrameCount = hurtAnimation?.frames?.length || 1;
     const hurtFrameDurationsMs = getAtlasFrameDurationsMs(hurtAnimation, config.fps);
     const direction = config.facing === "right" ? 1 : -1;
-    const livingPlants = this.plants.map((plant) => ({
-      plant,
-      localX: plant.alive && plant.row === monster.row && plant.view?.active
-        ? this.worldToLane(plant).localX
-        : null
-    }));
+    const monsterHalfWidthForTargeting = monster.view?.getBounds?.().width * 0.5 || 0;
+    const livingPlants = this.plants.map((plant) => {
+      if (!plant.alive || plant.row !== monster.row || !plant.view?.active) {
+        return { plant, localX: null };
+      }
+      const localX = this.worldToLane(plant).localX;
+      const lanePixelStep = Math.abs(
+        this.monsterLanePoint(localX + 1, monster.row).x -
+        this.monsterLanePoint(localX, monster.row).x
+      );
+      return {
+        plant,
+        localX,
+        combatDistance: calculateLaneCombatDistance({
+          attackerLocalX: monster.localX,
+          targetLocalX: localX,
+          direction,
+          attackerHalfWidthPx: monsterHalfWidthForTargeting,
+          targetHalfWidthPx: plant.view.getBounds().width * 0.5,
+          lanePixelStep: Math.max(0.01, lanePixelStep)
+        })
+      };
+    });
     const target = state.state === "ATTACK"
       ? state.lockedTarget
       : selectAtlasCombatTarget({
@@ -5800,12 +5817,28 @@ export default class BattleScene extends Scene {
       // Without this overlap allowance, the strict "plant ahead" query drops
       // the blocker and the monster walks straight through it.
       const blocker = monster.testArenaSuppressAttacks ? null : selectLaneBlocker({
-        plants: this.plants.map((plant) => ({
-          plant,
-          localX: plant.alive && plant.row === monster.row
-            ? this.worldToLane(plant).localX
-            : null
-        })),
+        plants: this.plants.map((plant) => {
+          if (!plant.alive || plant.row !== monster.row || !plant.view?.active) {
+            return { plant, localX: null };
+          }
+          const localX = this.worldToLane(plant).localX;
+          const lanePixelStep = Math.abs(
+            this.monsterLanePoint(localX + 1, monster.row).x -
+            this.monsterLanePoint(localX, monster.row).x
+          );
+          return {
+            plant,
+            localX,
+            combatDistance: calculateLaneCombatDistance({
+              attackerLocalX: monster.localX,
+              targetLocalX: localX,
+              direction: -1,
+              attackerHalfWidthPx: monsterHalfWidth,
+              targetHalfWidthPx: plant.view.getBounds().width * 0.5,
+              lanePixelStep: Math.max(0.01, lanePixelStep)
+            })
+          };
+        }),
         row: monster.row,
         monsterLocalX: monster.localX,
         maxOvershoot: monsterHalfWidth + widestBlockingPlantHalfWidth + 10
