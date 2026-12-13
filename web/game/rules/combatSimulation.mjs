@@ -124,6 +124,31 @@ export function calculateStatusEffectDamage(damage, armorMultiplier, incomingMul
   return damage * armor * incoming;
 }
 
+export function calculateLaneCombatReach({ attackerHalfWidthPx, targetHalfWidthPx, lanePixelStep, clearancePx = 10 } = {}) {
+  if (![attackerHalfWidthPx, targetHalfWidthPx, lanePixelStep, clearancePx].every(Number.isFinite) ||
+      attackerHalfWidthPx < 0 || targetHalfWidthPx < 0 || lanePixelStep <= 0 || clearancePx < 0) {
+    throw new RangeError("INVALID_LANE_COMBAT_REACH");
+  }
+  return (attackerHalfWidthPx + targetHalfWidthPx + clearancePx) / lanePixelStep;
+}
+
+export function calculateLaneCombatDistance({
+  attackerLocalX,
+  targetLocalX,
+  direction,
+  attackerHalfWidthPx,
+  targetHalfWidthPx,
+  lanePixelStep
+} = {}) {
+  if (![attackerLocalX, targetLocalX, direction, attackerHalfWidthPx, targetHalfWidthPx, lanePixelStep].every(Number.isFinite) ||
+      (direction !== -1 && direction !== 1) || attackerHalfWidthPx < 0 ||
+      targetHalfWidthPx < 0 || lanePixelStep <= 0) {
+    throw new RangeError("INVALID_LANE_COMBAT_DISTANCE");
+  }
+  const centerDistance = (targetLocalX - attackerLocalX) * direction;
+  return centerDistance - (attackerHalfWidthPx + targetHalfWidthPx) / lanePixelStep;
+}
+
 export function resolveMonsterLaneStep({
   localX,
   speed,
