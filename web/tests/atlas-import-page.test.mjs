@@ -6,6 +6,7 @@ const page = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
+const scaleControl = readFileSync(new URL("../app/fx-studio/AtlasGameScaleControl.jsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
@@ -25,20 +26,19 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
 });
 
 test("Atlas import exposes and persists a gameplay-size control for single and folder imports", () => {
-  assert.match(importer, /حجم النبتة أو الوحش داخل اللعبة/);
+  assert.match(scaleControl, /حجم النبتة أو الوحش داخل اللعبة/);
+  assert.match(scaleControl, /type="range" min="100" max="1000" step="1"/);
+  assert.match(scaleControl, /Array\.from\(\{ length: 10 \}/);
   assert.match(preview, /gameScalePercent = 100/);
-  assert.match(importer, /type="range" min="100" max="1000" step="1"/);
-  assert.match(importer, /Array\.from\(\{ length: 10 \}/);
-  assert.match(importer, /0\.01×/);
-  assert.match(importer, /imagePreviewUrl && <label className="fx-atlas-game-size-control/);
+  assert.match(importer, /imagePreviewUrl && <AtlasGameScaleControl/);
   assert.doesNotMatch(importer, /validation\.parsed && previewVisible && <label className="fx-atlas-game-size-control/);
   assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-game-size-control--panel\s*\{[^}]*display:grid!important/s);
   assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent}"));
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
-  assert.match(folderImporter, /candidate\.imagePreviewUrl && <label className="fx-atlas-game-size-control/);
-  assert.match(folderImporter, /onGameScaleChange\(candidate\.key, Number\(event\.target\.value\)\)/);
+  assert.match(folderImporter, /candidate\.imagePreviewUrl && <AtlasGameScaleControl/);
+  assert.match(folderImporter, /onChange=\{\(value\) => onGameScaleChange\(candidate\.key, value\)\}/);
   assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
