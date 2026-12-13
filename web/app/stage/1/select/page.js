@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import StudioAssetThumbnail from "../../../components/StudioAssetThumbnail.jsx";
+import SpriteThumbnail from "../../../components/SpriteThumbnail.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../../LocaleProvider";
@@ -204,7 +205,7 @@ export default function StageOneSeedSelectionPage() {
                       <span className="seed-select-tray-art">
                         {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
                           ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative />
-                          : <img src={plant.image} alt="" />}
+                          : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative />}
                       </span>
                       <span className="seed-select-tray-cost">🍄 {plant.cost}</span>
                       <button type="button" className="seed-select-tray-remove" onClick={() => togglePlant(plant)} aria-label={ar ? "إزالة النبتة" : "Remove plant"}>×</button>
@@ -242,7 +243,9 @@ export default function StageOneSeedSelectionPage() {
                     ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
-                  {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0 ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-select-atlas-first-frame" decorative /> : (plant.spriteSheet && Number(plant.frameCount)>1) ? <span aria-hidden="true" className="seed-select-first-frame" style={{backgroundImage:"url("+JSON.stringify(plant.image)+")",backgroundSize:(Math.max(1,Number(plant.columns)||1)*100)+"% "+(Math.max(1,Number(plant.rows)||1)*100)+"%",backgroundPosition:"left top"}}/> : <img src={plant.image} alt="" />}
+                  {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
+                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-select-atlas-first-frame" decorative />
+                    : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="seed-select-atlas-first-frame" decorative />}
                 </span>
                 <span className="seed-select-cost">🍄 {plant.cost}</span>
               </button>
