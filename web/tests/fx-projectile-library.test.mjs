@@ -54,6 +54,8 @@ test("FX Studio hides the reusable projectile and character effect libraries whi
   assert.match(trajectoryEditor, /onPointerDown/);
   assert.match(trajectoryEditor, /onPointerMove/);
   assert.match(component, /<ProjectileTrajectoryEditor/);
+  assert.match(component, /const kind="projectile"/);
+  assert.match(component, /\["projectile","plantProjectile","monsterProjectile"\]/);
 });
 
 test("published character catalogs carry the resolved FX projectile asset path", () => {
