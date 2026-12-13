@@ -245,8 +245,8 @@ export default function GamePage() {
                   <>
                     <span className="seed-selected-slot-art">
                       {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                        ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative />
-                        : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative />}
+                        ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />
+                        : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />}
                     </span>
                     <span className="seed-selected-slot-cost">🍄 {plant.cost}</span>
                     <button type="button" className="seed-selected-remove" onClick={() => togglePacket(plant.id)} aria-label={arabic ? "إزالة النبتة" : "Remove plant"}>×</button>
@@ -282,8 +282,8 @@ export default function GamePage() {
               <span className="seed-choice-check">{!isUnlocked ? "🔒" : isSelected ? "✓" : "+"}</span>
               <span className="seed-choice-art">
                 {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                  ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative />
-                  : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative />}
+                  ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />
+                  : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />}
               </span>
               <span className="seed-choice-cost">🍄 {plant.cost}</span>
             </button>;
@@ -362,7 +362,7 @@ export default function GamePage() {
       .seed-choice-card-reference.is-selected{border-color:#d6f27b!important;background:linear-gradient(145deg,#344d1f,#192716)!important;box-shadow:inset 0 0 0 2px #c5ee6d55,0 0 0 2px #6a9e31,0 4px 0 #080b08!important}
       .seed-choice-card-reference .seed-choice-check{position:absolute;top:5px;inset-inline-end:6px;z-index:2;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#20261b;color:#e8efc6;font-size:15px;font-weight:1000}
       .seed-choice-card-reference.is-selected .seed-choice-check{background:#80bd2d;color:white}
-      .seed-choice-card-reference .seed-choice-art{width:100%;height:78px;display:grid;place-items:center;overflow:hidden}
+      .seed-choice-card-reference .seed-choice-art{width:100%;height:88px;display:grid;place-items:center;overflow:hidden}
       .seed-choice-card-reference .seed-choice-art-media{width:100%;height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0009)}
       .seed-choice-card-reference strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:900;color:#fff4d8!important}
       .seed-choice-card-reference small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#b8c99a!important}
@@ -396,7 +396,7 @@ export default function GamePage() {
         .seed-selected-slot-name{font-size:8px}
         .seed-packet-grid-reference{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:none;padding:2px 2px 8px}
         .seed-choice-card-reference{min-height:126px;padding:8px 5px}
-        .seed-choice-card-reference .seed-choice-art{height:68px}
+        .seed-choice-card-reference .seed-choice-art{height:76px}
         .seed-choice-card-reference strong{font-size:11px}
         .seed-selection-footer-reference{align-items:stretch;flex-direction:column}
         .seed-selection-actions{width:100%;display:grid;grid-template-columns:.8fr 1.2fr}
@@ -405,13 +405,13 @@ export default function GamePage() {
       @media(max-width:360px){.seed-selected-slot{min-height:62px}.seed-selected-slot-art{width:34px;height:34px}.seed-packet-grid-reference{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(prefers-reduced-motion:reduce){.seed-choice-card-reference,.seed-back-button,.seed-selection-footer-reference .seed-start-button-clay{transition:none}}
       .seed-choice-card-reference{min-height:0!important;padding:8px 6px!important;gap:5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
-      .seed-choice-card-reference .seed-choice-art{width:100%;height:62px!important;min-height:62px!important;display:grid;place-items:center;overflow:hidden}
+      .seed-choice-card-reference .seed-choice-art{width:100%;height:76px!important;min-height:76px!important;display:grid;place-items:center;overflow:hidden}
       .seed-choice-card-reference .seed-choice-art-media{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
       .seed-choice-card-reference .seed-choice-cost{display:block!important;margin:0!important;padding:3px 9px!important;border-radius:99px;background:#4a421f;color:#ffe58b!important;font-size:12px!important;font-weight:900}
       .seed-selected-slot-cost{color:#ffe58b;font-size:11px;font-weight:900}
       .seed-selected-slot-art{width:42px!important;height:42px!important}
       .seed-selected-slot-art img,.seed-selected-slot-art .seed-choice-art-media{width:100%;height:100%;object-fit:contain}
-      @media(max-width:600px){.seed-choice-card-reference .seed-choice-art{height:54px!important;min-height:54px!important}.seed-choice-card-reference{padding:6px 4px!important}.seed-selected-slot-art{width:34px!important;height:34px!important}}
+      @media(max-width:600px){.seed-choice-card-reference .seed-choice-art{height:66px!important;min-height:66px!important}.seed-choice-card-reference{padding:6px 4px!important}.seed-selected-slot-art{width:34px!important;height:34px!important}}
     `}</style>
   </main>;
 }
