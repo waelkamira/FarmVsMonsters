@@ -109,7 +109,7 @@ test("Import Atlas range cards keep controls on separate rows and audio lanes sp
 test("Import Atlas shows every atlas frame in a playback-synchronized timeline below preview controls", () => {
   assert.match(preview, /function AtlasFrameTimeline\(/);
   assert.match(preview, /aria-label="المسار الزمني لجميع إطارات Atlas"/);
-  assert.match(preview, /currentFrame=\\{currentFrame\\} currentSequencePosition=\\{currentSequencePosition\\} animationName=\\{animationName\\}/);
+  assert.ok(preview.includes("currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName}"));
   assert.match(preview, /onSeek=\{seekToPosition\} onAdd=\{\(frame\) => addFrameToAnimation\(frame\)\}/);
   assert.match(preview, /fx-atlas-frame-timeline-membership/);
   assert.match(preview, /إضافة إلى \{animationName/);
