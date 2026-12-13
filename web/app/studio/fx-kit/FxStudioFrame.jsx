@@ -186,7 +186,7 @@ export default function FxStudioFrame({ assetId = "" }) {
         let projectileHeight = 0;
         if (attachment?.assetId) {
           projectileAsset = (registry.assets || []).find((item) => item.id === attachment.assetId &&
-            item.type === (asset.type === "monster" ? "monsterProjectile" : "plantProjectile") && item.status !== "archived");
+            ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived");
           if (projectileAsset?.path) {
             const projectileResponse = await fetch(projectileAsset.previewUrl || projectileAsset.path, { credentials: "same-origin" });
             if (projectileResponse.ok) {
