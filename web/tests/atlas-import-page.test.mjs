@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
-const studioNavigation = readFileSync(new URL("../app/studio/StudioNavigation.jsx", import.meta.url), "utf8");
 const mainStudio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
+const packageImporter = readFileSync(new URL("../app/fx-studio/AtlasPackageImport.jsx", import.meta.url), "utf8");
 const scaleControl = readFileSync(new URL("../app/fx-studio/AtlasGameScaleControl.jsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
@@ -17,16 +17,21 @@ const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
-test("Studio navigation exposes Atlas Import as the only character import entry", () => {
-  assert.match(studioNavigation, /href: "\/studio\/atlas-import"/);
-  assert.doesNotMatch(studioNavigation, /href: "\/studio\/(?:universal-package-import|plant-package-import|cutout-import)"/);
-});
-
 test("new plant and monster imports have one entry point through Atlas Import", () => {
   assert.match(mainStudio, /useState\("background"\)/);
   assert.match(mainStudio, /if\(v==="plant"\|\|v==="monster"\)\{window\.location\.href="\/studio\/atlas-import";return;\}/);
   assert.match(mainStudio, /استيراد النباتات والوحوش عبر Atlas/);
   assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
+});
+
+test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
+  assert.match(importer, /<AtlasPackageImport/);
+  assert.match(packageImporter, /\/api\/studio\/plant-package-import/);
+  assert.match(packageImporter, /\/api\/studio\/cutout-import/);
+  assert.match(packageImporter, /operation: "prepare-test"/);
+  assert.match(packageImporter, /replaceExisting/);
+  assert.match(packageImporter, /onImported\?\.\(data\.asset\.id\)/);
+  assert.match(packageImporter, /لا حاجة إلى صفحة أخرى/);
 });
 
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {

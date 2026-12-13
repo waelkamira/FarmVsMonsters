@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
+import AtlasPackageImport from "./AtlasPackageImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
@@ -251,6 +252,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         return selected ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} /> : null;
       })()}
     </section>
-    <details className="fx-atlas-batch-import"><summary>استيراد مجموعة شخصيات (اختياري)</summary><AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} /></details>
+    <details className="fx-atlas-batch-import">
+      <summary>استيراد حزم ZIP أو مجموعة شخصيات (اختياري)</summary>
+      <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+      <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+    </details>
   </section>;
 }
