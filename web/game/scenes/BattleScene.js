@@ -766,6 +766,24 @@ export default class BattleScene extends Scene {
     addStudioMonsters(testStudioMonsters, true);
     this.studioMonsters = [...studioMonsterMap.values()];
     for (const monster of this.studioMonsters) {
+      const projectile = monster.combat?.projectile;
+      const textureKey = monster.projectileTextureKey;
+      if (!projectile?.path || !this.textures.exists(textureKey)) continue;
+      const frameCount = Math.max(1, Math.min(24, Number(projectile.frameCount) || 1));
+      const rows = Math.max(1, Number(projectile.rows) || 1);
+      const columns = Math.max(1, Number(projectile.columns) || 1);
+      if (rows * columns !== frameCount || frameCount < 2 || !this.registerStudioGridSheet(textureKey, rows, columns)) continue;
+      const animationKey = "studio-monster-projectile-" + monster.id;
+      if (!this.anims.exists(animationKey)) {
+        this.anims.create({
+          key: animationKey,
+          frames: this.anims.generateFrameNumbers(textureKey, { start: 0, end: frameCount - 1 }),
+          frameRate: 12,
+          repeat: -1
+        });
+      }
+    }
+    for (const monster of this.studioMonsters) {
       const variant = monster.testOnly ? "testing" : "published";
       monster.rigPartTextures = Object.fromEntries((monster.rigParts || []).map((part) => {
         const textureKey = "studio-rig-part-" + variant + "-" + part.id;
@@ -4053,15 +4071,19 @@ export default class BattleScene extends Scene {
       const useFrameAtlas = fxProjectile.source === "frame" && Boolean(fxProjectile.frame) &&
         this.textures.exists("fxkit-sample-atlas") && Boolean(this.textures.getFrame("fxkit-sample-atlas", fxProjectile.frame));
       const attachedTextureKey = plant.studioPlant.fxLoadoutProjectileTextureKey;
-      const textureKey = attachedTextureKey && this.textures.exists(attachedTextureKey)
-        ? attachedTextureKey
-        : fxProjectile.source === "custom" && customFxTextureKey
-          ? customFxTextureKey
-          : useFrameAtlas ? "fxkit-sample-atlas"
-          : plant.studioPlant.projectileTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
+      const managedTextureKey = plant.studioPlant.projectileTextureKey;
+      const textureKey = managedTextureKey && this.textures.exists(managedTextureKey)
+        ? managedTextureKey
+        : attachedTextureKey && this.textures.exists(attachedTextureKey)
+          ? attachedTextureKey
+          : fxProjectile.source === "custom" && customFxTextureKey
+            ? customFxTextureKey
+            : useFrameAtlas ? "fxkit-sample-atlas"
+            : managedTextureKey || "studio-projectile-published-" + plant.studioPlant.id;
       if (fxProjectile.source !== "none" && this.textures.exists(textureKey)) {
         const projectile = plant.studioPlant.combat.projectile || {};
-        const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists("studio-projectile-" + plant.studioPlant.id);
+        const animationKey = textureKey === managedTextureKey ? "studio-projectile-" + plant.studioPlant.id : "studio-fx-loadout-projectile-" + plant.studioPlant.id;
+        const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
         const selectedFrame = useFrameAtlas ? fxProjectile.frame : hasFrames ? "0" : undefined;
         const sprite = this.add.sprite(0, 0, textureKey, selectedFrame);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
@@ -4070,7 +4092,7 @@ export default class BattleScene extends Scene {
         const attachmentScale = attachedTextureKey && this.textures.exists(attachedTextureKey) ? Number(attachment?.scale ?? 1) : 1;
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale * attachmentScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
-        if (hasFrames) sprite.play("studio-projectile-" + plant.studioPlant.id);
+        if (hasFrames) sprite.play(animationKey);
         view.add(sprite);
       } else if (fxProjectile.source !== "none") {
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
