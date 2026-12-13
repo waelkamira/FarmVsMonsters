@@ -963,3 +963,159 @@
  .fx-atlas-preview--import .fx-atlas-import-range-row-footer{display:grid}
  .fx-atlas-preview--import .fx-atlas-import-range-row-footer span:last-child{text-align:start}
 }
+
+
+/* Final Import Atlas layout correction: range cards use explicit rows and audio lanes span the full card. */
+.fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  align-content:start;
+  align-items:stretch!important;
+  gap:12px!important;
+  min-width:0;
+  overflow:hidden;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row-heading{
+  display:flex!important;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  min-width:0;
+  gap:8px 12px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-name,
+.fx-atlas-preview--import .fx-atlas-import-range-status{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(76px,.55fr)!important;
+  align-items:end!important;
+  gap:10px!important;
+  width:100%;
+  min-width:0;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>label{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:6px!important;
+  min-width:0;
+  margin:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields input{
+  display:block;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%;
+  box-sizing:border-box!important;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-count{
+  min-width:0;
+  align-self:end;
+  justify-items:center;
+  padding:0 2px 7px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-count small{
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-apply{
+  justify-self:start;
+  min-width:120px;
+  min-height:40px;
+  padding:0 16px;
+  white-space:nowrap;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-track-wrap{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-track{
+  width:100%;
+  box-sizing:border-box;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row-footer{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  min-width:0;
+  line-height:1.5;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row-footer span{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row-footer span:last-child{
+  text-align:start;
+}
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row,
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-empty{
+  grid-column:1/-1!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%;
+  box-sizing:border-box;
+  align-self:stretch;
+}
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-label,
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-track-viewport,
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-actions{
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px 14px;
+}
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-actions label{
+  display:flex;
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  align-items:center;
+  min-width:0;
+}
+.fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-actions audio{
+  flex:1 1 240px;
+  min-width:min(220px,100%);
+  max-width:100%;
+}
+@media(max-width:900px){
+  .fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:560px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-count{
+    grid-column:1/-1;
+    justify-items:start;
+    padding:0;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-apply{width:100%;justify-self:stretch}
+  .fx-atlas-preview--import .fx-atlas-import-range-row-footer{display:grid}
+  .fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-actions{
+    align-items:stretch;
+  }
+  .fx-atlas-preview--import .fx-atlas-animation-card>.fx-atlas-animation-audio-row .fx-atlas-animation-audio-actions>*{
+    max-width:100%;
+  }
+}
