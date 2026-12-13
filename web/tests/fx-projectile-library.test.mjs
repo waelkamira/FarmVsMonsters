@@ -41,6 +41,8 @@ test("projectile effects and trail profile are owned by the reusable projectile 
   assert.match(component, /initial\.assetId===projectileId/);
   assert.match(component, /projectileRecord\.effects/);
   assert.match(component, /projectileRecord\.projectileProfile\?\.effects/);
+  assert.match(component, /const uniqueEffects=\[\.\.\.new Set\(Array\.isArray\(asset\.effects\)\?asset\.effects:\[\]\)\]/);
+  assert.doesNotMatch(component, /const merged=.*projectileEffects/);
   assert.match(dependencies, /relation: \"fx-projectile\"/);
 });
 
