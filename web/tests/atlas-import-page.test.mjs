@@ -7,6 +7,7 @@ const mainStudio = readFileSync(new URL("../app/studio/page.js", import.meta.url
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
+const packageImporter = readFileSync(new URL("../app/fx-studio/AtlasPackageImport.jsx", import.meta.url), "utf8");
 const scaleControl = readFileSync(new URL("../app/fx-studio/AtlasGameScaleControl.jsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
@@ -21,6 +22,47 @@ test("new plant and monster imports have one entry point through Atlas Import", 
   assert.match(mainStudio, /if\(v==="plant"\|\|v==="monster"\)\{window\.location\.href="\/studio\/atlas-import";return;\}/);
   assert.match(mainStudio, /استيراد النباتات والوحوش عبر Atlas/);
   assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
+});
+
+test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
+  assert.match(importer, /<AtlasPackageImport/);
+  assert.match(packageImporter, /\/api\/studio\/plant-package-import/);
+  assert.match(packageImporter, /\/api\/studio\/cutout-import/);
+  assert.match(packageImporter, /operation: "prepare-test"/);
+  assert.match(packageImporter, /replaceExisting/);
+  assert.match(packageImporter, /await onImported\?\.\(data\.asset\.id\)/);
+  assert.match(packageImporter, /دون الحاجة إلى صفحة أخرى/);
+});
+
+test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
+  assert.match(atlasCss, /\.fx-atlas-package-import/);
+  assert.match(atlasCss, /\.fx-atlas-package-result/);
+  assert.match(atlasCss, /@media\(max-width:620px\)/);
+});
+
+test("Atlas Import supports Universal package preview, conflict review, and resource import", () => {
+  assert.match(packageImporter, /api\/studio\/universal-package-preview/);
+  assert.match(packageImporter, /api\/studio\/universal-package-import/);
+  assert.match(packageImporter, /STUDIO_WRITE_CONFLICT/);
+  assert.match(packageImporter, /expectedConflictFingerprint/);
+  assert.match(packageImporter, /conflictResolutions/);
+  assert.match(packageImporter, /temporaryRegistry/);
+  assert.match(packageImporter, /\["plant", "monster"\]/);
+  assert.match(packageImporter, /لم يتم الحفظ/);
+});
+
+test("Single-image monster authoring links back to the single Atlas Import entry", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /href="\/studio\/atlas-import"/);
+  assert.doesNotMatch(singleImage, /href="\/studio\/cutout-import"/);
+});
+
+test("Legacy character import URLs redirect to the single Atlas Import workflow", () => {
+  for (const route of ["cutout-import", "plant-package-import", "universal-package-import"]) {
+    const source = readFileSync(new URL("../app/studio/" + route + "/page.jsx", import.meta.url), "utf8");
+    assert.match(source, /redirect\("\/studio\/atlas-import"\)/);
+    assert.doesNotMatch(source, /useState|<form|packageZip/);
+  }
 });
 
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
+import AtlasPackageImport from "./AtlasPackageImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
@@ -237,7 +238,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     />
     <section className="fx-panel fx-atlas-character-loadout" aria-labelledby="fx-atlas-character-loadout-title">
       <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
-      <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. تبقى القذيفة أصلاً مستقلاً مشتركاً ولا تُحذف عند حذف الشخصية.</p>
+      <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. القذائف المرتبطة من المكتبة تبقى مستقلة، أما ملفات القذائف المرفقة والمملوكة للشخصية فتُحذف معها.</p>
       <label className="fx-atlas-character-picker">الشخصية
         <select value={activeCharacterId} onChange={(event) => setActiveCharacterId(event.target.value)}>
           <option value="">اختر نبتة أو وحشاً</option>
@@ -251,6 +252,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         return selected ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} /> : null;
       })()}
     </section>
-    <details className="fx-atlas-batch-import"><summary>استيراد مجموعة شخصيات (اختياري)</summary><AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} /></details>
+    <details className="fx-atlas-batch-import">
+      <summary>استيراد حزم ZIP أو مجموعة شخصيات (اختياري)</summary>
+      <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+      <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+    </details>
   </section>;
 }

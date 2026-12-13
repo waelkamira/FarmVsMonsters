@@ -13,10 +13,7 @@ const GROUPS = [
   {
     label: "الاستيراد",
     links: [
-      { href: "/studio/atlas-import", label: "Import Atlas", icon: "▦", featured: true },
-      { href: "/studio/universal-package-import", label: "الحزم الموحدة", icon: "⬡" },
-      { href: "/studio/plant-package-import", label: "حزم النباتات", icon: "🌱" },
-      { href: "/studio/cutout-import", label: "حزم الوحوش", icon: "👾" },
+      { href: "/studio/atlas-import", label: "استيراد الشخصيات", icon: "▦", featured: true },
     ],
   },
   {
