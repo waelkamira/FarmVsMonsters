@@ -142,7 +142,7 @@ export function auditStudioAssetRegistry(input) {
       if (combat.mode !== "projectile" && combat.projectile) errors.push("يوجد رابط قذيفة رغم أن سلوك الشخصية لا يطلق مقذوفات.");
       if (combat.projectile && !safeAssetPath(combat.projectile.path)) errors.push("مسار القذيفة المرتبطة غير صالح أو غير آمن.");
       if (combat.projectile?.managed === true) {
-        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && candidate.type === (type === "monster" ? "monsterProjectile" : "plantProjectile"));
+        const linked = assets.find((candidate) => candidate?.id === combat.projectile.id && ["projectile", "plantProjectile", "monsterProjectile"].includes(candidate.type));
         if (!linked) errors.push("القذيفة المُدارة المرتبطة غير موجودة في مكتبة الأصول.");
         else if (linked.status === "archived") errors.push("القذيفة المرتبطة مؤرشفة ولا يمكن استخدامها.");
         else if (!safeAssetPath(linked.path)) errors.push("مسار أصل القذيفة المُدارة غير صالح أو غير آمن.");
