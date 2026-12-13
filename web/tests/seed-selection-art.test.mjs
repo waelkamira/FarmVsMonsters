@@ -67,6 +67,5 @@ test("Every plant thumbnail in the stage selector and package import uses a cent
   assert.match(stageSelector, /<SpriteThumbnail src=\{plant\.image\}[^>]*fit="contain"/);
   assert.match(stageSelector, /<StudioAssetThumbnail asset=\{plant\}[^>]*thumbnailFit="contain"/);
   assert.doesNotMatch(stageSelector, /<img src=\{plant\.image\} alt="" \/>/);
-  assert.match(cutoutImport, /<StudioAssetThumbnail asset=\{asset\}[^>]*thumbnailFit="contain"/);
-  assert.match(plantImport, /<StudioAssetThumbnail asset=\{asset\}[^>]*thumbnailFit="contain"/);
+  assert.match(atlasPackageImport, /<StudioAssetThumbnail asset=\{asset\}[^>]*thumbnailFit="contain"/);
 });
