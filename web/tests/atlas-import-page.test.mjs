@@ -117,3 +117,20 @@ test("Import Atlas shows every atlas frame in a playback-synchronized timeline b
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-item\.is-current/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(280px,38vh,440px\)/s);
 });
+
+
+test("Import Atlas resolves frame usage against the same frame resolver used by animation playback", () => {
+  assert.match(preview, /const resolved = findAtlasFrame\(reference, frames\)/);
+  assert.match(preview, /const key = String\(resolved\.name \?\? resolved\.index \?\? index\)/);
+  assert.match(preview, /frames\.length - unassignedCount/);
+  assert.match(preview, /frameNumber=\{originalIndex \+ 1\}/);
+});
+
+test("Import Atlas preview and frame library use balanced responsive columns and a fixed horizontal thumbnail viewport", () => {
+  assert.match(pageCss, /grid-template-columns:minmax\(0,1\.7fr\) minmax\(270px,\.9fr\)!important/);
+  assert.match(pageCss, /height:clamp\(320px,44vh,500px\)!important/);
+  assert.match(pageCss, /min-height:0!important/);
+  assert.match(pageCss, /height:252px;[\s\S]*overflow-x:auto!important;[\s\S]*overflow-y:hidden!important/);
+  assert.match(pageCss, /max-height:236px/);
+  assert.match(pageCss, /object-position:center/);
+});
