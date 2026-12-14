@@ -262,16 +262,13 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.ok(route.includes('asset.type==="plant"&&plantReady'));
   assert.ok(route.includes('asset.type==="plant"&&!plantReady'));
   assert.ok(route.includes("PLANT_TEST_REQUIRED"));
-  for (const field of ["effects","effectAnchors","projectileImpactAnchor"]) {
-    assert.match(route, new RegExp(field + ":updated\\."));
-  }
-  assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/g) || []).length >= 5, true);
-  assert.match(route, /flipX:Boolean\(updated\.flipX\)/);
+  assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\\(asset,updated\\)/g) || []).length >= 5, true);
+  assert.match(route, /const config=monsterProductionConfig\\(updated\\)/);
   assert.match(route, /function monsterProductionConfig\(asset\)\{return createMonsterProductionConfig\(asset\);\}/);
   const lifecyclePath = fileURLToPath(new URL("../game/studio/monsterLifecycle.mjs", import.meta.url));
   const lifecycleSource = await readFile(lifecyclePath, "utf8");
   assert.match(lifecycleSource, /export function createMonsterProductionConfig\(asset = \{\}\)/);
-  for (const field of ["effects", "effectAnchors", "projectileImpactAnchor", "flipX"]) assert.ok(lifecycleSource.includes(field + ":"));
+  for (const field of ["effects", "effectAnchors", "projectileImpactAnchor", "flipX", "atlasAudioAssets", "atlasAudioCues"]) assert.ok(lifecycleSource.includes(field + ":"));
   const readinessPath = fileURLToPath(new URL("../game/studio/assetReadiness.mjs", import.meta.url));
   const readinessSource = await readFile(readinessPath, "utf8");
   assert.match(readinessSource, /createMonsterProductionConfig\(\{ \.\.\.asset, monsterBehavior: behavior \}\)/);
@@ -448,3 +445,34 @@ test("readiness matches runtime defaults while allowing explicit monsters with n
   assert.equal(explicitlyDisabled.includes("attack"), false);
 });
 
+
+
+test("Atlas audio files and cue edits invalidate a monster test record", () => {
+  const base = {
+    type: "monster",
+    path: "/assets/monsters/m004.png",
+    atlasFormat: "phaser",
+    atlasFrameConfig: { frameWidth: 128, frameHeight: 128 },
+    atlasAnimations: { walk: { start: 0, end: 5 } },
+    atlasAudioAssets: { walk: ["atlas-m004-walk-a1"] },
+    atlasAudioCues: [{ assetId: "atlas-m004-walk-a1", state: "walk", frameIndex: 2, atMs: 180 }]
+  };
+  const config = createMonsterProductionConfig(base);
+  const record = createTestRecord({ config, results: Object.fromEntries(getRequiredMonsterTestScenarios(config).map((id) => [id, true])) });
+  assert.equal(isTestRecordValidFor(record, config), true);
+
+  const changedAudioFile = createMonsterProductionConfig({
+    ...base,
+    atlasAudioAssets: { walk: ["atlas-m004-walk-b2"] },
+    atlasAudioCues: [{ assetId: "atlas-m004-walk-b2", state: "walk", frameIndex: 2, atMs: 180 }]
+  });
+  assert.notEqual(computeMonsterConfigHash(config), computeMonsterConfigHash(changedAudioFile));
+  assert.equal(isTestRecordValidFor(record, changedAudioFile), false);
+
+  const changedCue = createMonsterProductionConfig({
+    ...base,
+    atlasAudioCues: [{ assetId: "atlas-m004-walk-a1", state: "walk", frameIndex: 4, atMs: 360 }]
+  });
+  assert.notEqual(computeMonsterConfigHash(config), computeMonsterConfigHash(changedCue));
+  assert.equal(isTestRecordValidFor(record, changedCue), false);
+});
