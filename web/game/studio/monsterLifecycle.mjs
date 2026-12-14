@@ -149,7 +149,9 @@ export function createMonsterProductionConfig(asset = {}) {
       atlasFormat: asset.atlasFormat,
       atlasFrameConfig: asset.atlasFrameConfig || null,
       atlasAnimations: asset.atlasAnimations || {},
-      atlasCombat: asset.atlasCombat || null
+      atlasCombat: asset.atlasCombat || null,
+      atlasAudioAssets: asset.atlasAudioAssets || {},
+      atlasAudioCues: asset.atlasAudioCues || []
     } : {}),
     monsterBehavior: asset?.monsterProductionProfile?.behavior || asset?.monsterBehavior || {},
     monsterStatusEffects: asset?.monsterStatusEffects || null,
