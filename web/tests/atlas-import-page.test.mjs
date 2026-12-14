@@ -372,8 +372,12 @@ test("Atlas import animation previews escape their source card and occupy the fu
 });
 
 
-test("Folder-wide review action remains visible directly below the save/reset/audio controls in the open Atlas preview", () => {
-  assert.match(folderImporter, /reviewAction=\{<button[\s\S]*اختبر وراجع جميع الشخصيات أولاً/);
+test("Folder-wide review action stays visible and navigates to the next unreviewed character", () => {
+  assert.match(folderImporter, /reviewAction=\{\(closePreview\) => <button[\s\S]*انتقل لمراجعة الشخصية المتبقية/);
+  assert.match(folderImporter, /closePreview\(\);[\s\S]*setFocusPendingReview\(true\)/);
+  assert.match(folderImporter, /data-atlas-review-pending=\{candidate\.reviewed !== true && !candidate\.result\?\.ok \? "true" : undefined\}/);
+  assert.match(folderImporter, /document\.querySelector\('input\[data-atlas-review-pending="true"\]'\)/);
+  assert.match(folderImporter, /disabled=\{disabled \|\| readyCount === 0 \|\| candidates\.some\(\(item\) => item\.pendingConflict\) \|\| sessionExpired\}/);
   assert.match(folderImporter, /reviewAction=\{reviewAction\}/);
   assert.match(preview, /reviewAction = null/);
   assert.match(preview, /fx-atlas-save-row[\s\S]*fx-atlas-preview-review-action[\s\S]*reviewAction/);
