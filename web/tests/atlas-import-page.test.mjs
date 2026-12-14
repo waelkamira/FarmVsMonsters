@@ -339,7 +339,7 @@ test("Atlas Import dashboard keeps all four workflows in a compact primary-plus-
 
 
 test("Atlas Import dashboard controls, cards, and preview use compact dimensions", () => {
-  assert.match(importPageCss, /\.fx-atlas-dashboard-grid\s*\{[^}]*align-items:stretch!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-grid\s*\{[^}]*align-items:stretch!important/s);
   assert.match(importPageCss, /\.fx-atlas-dashboard-banner\s*\{[^}]*min-height:76px/s);
   assert.match(importPageCss, /\.fx-atlas-dashboard-nav a\s*\{[^}]*min-height:46px/s);
   assert.match(importPageCss, /\.fx-atlas-dashboard-atlas>\.fx-upload-form>\.fx-file-drop\s*,[\s\S]*?min-height:48px!important/s);
