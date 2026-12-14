@@ -78,7 +78,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
-          onChange={(event) => setCandidates((current) => current.map((item) => item.key === candidate.key ? { ...item, reviewed: event.target.checked } : item))} />
+          onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
         <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
       </label>}
     </div>
@@ -395,7 +395,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           reviewAction={(closePreview) => <>
             {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
               <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
-                onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
+                onChange={(event) => setCandidates((current) => current.map((item) => item.key === candidate.key ? { ...item, reviewed: event.target.checked } : item))} />
               <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
             </label>}
             <button type="button" className="fx-atlas-import-save" disabled={disabled || readyCount === 0 || candidates.some((item) => item.pendingConflict) || sessionExpired} onClick={() => {
