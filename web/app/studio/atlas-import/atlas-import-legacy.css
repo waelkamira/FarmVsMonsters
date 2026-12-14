@@ -2032,6 +2032,7 @@
   font-family:inherit;
 }
 .fx-atlas-dashboard-banner{
+  direction:ltr;
   min-height:126px;
   display:grid;
   grid-template-columns: minmax(110px, .7fr) minmax(0,2.4fr) minmax(170px,.8fr);
@@ -2052,6 +2053,7 @@
 .fx-atlas-dashboard-brand strong span{color:#fff;font-size:14px}
 .fx-atlas-dashboard-brand b{padding:2px 12px;border-radius:20px;background:#158a2c;color:#fff;font-size:12px}
 .fx-atlas-dashboard-nav{
+  direction:ltr;
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:10px;
@@ -2061,6 +2063,7 @@
   background:linear-gradient(180deg,#0b291b,#123b25);
 }
 .fx-atlas-dashboard-nav a{
+  direction:rtl;
   min-width:0;
   min-height:66px;
   display:flex;
@@ -2083,6 +2086,7 @@
 .fx-atlas-dashboard-nav a:hover{filter:brightness(1.2);transform:translateY(-1px)}
 .fx-atlas-dashboard-nav a.is-primary{border-color:#b4ff53;background:linear-gradient(180deg,#a1f52a,#39bd0d 55%,#16842a);box-shadow:inset 0 2px 0 #d9ff93,0 4px 0 #12561c,0 0 0 2px #438d22;color:white}
 .fx-atlas-dashboard-grid{
+  direction:ltr;
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-areas:"atlas folder" "projectile package";
@@ -2090,6 +2094,7 @@
   gap:16px;
 }
 .fx-atlas-dashboard-card{
+  direction:rtl;
   min-width:0;
   margin:0!important;
   padding:0!important;
