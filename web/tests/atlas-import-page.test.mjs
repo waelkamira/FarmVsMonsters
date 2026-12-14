@@ -317,7 +317,7 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 });
 
 
-test("Atlas Import dashboard keeps all four import workflows visible in the approved two-column layout", () => {
+test("Atlas Import dashboard keeps all four workflows in a compact primary-plus-secondary layout", () => {
   assert.match(importer, /fx-atlas-import-dashboard/);
   assert.match(importer, /href="#atlas-character-import"/);
   assert.match(importer, /href="#atlas-folder-import"/);
@@ -328,8 +328,18 @@ test("Atlas Import dashboard keeps all four import workflows visible in the appr
   assert.match(folderImporter, /id="atlas-folder-import" className="fx-atlas-folder-import fx-atlas-dashboard-card/);
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /fx-atlas-dashboard-package/);
-  assert.match(importPageCss, /grid-template-areas:"atlas folder" "projectile package"/);
+  assert.match(importPageCss, /grid-template-areas:"atlas atlas" "folder projectile" "package package"/);
   assert.match(importPageCss, /--atlas-lime:#8af21b/);
   assert.match(importPageCss, /border-radius:19px/);
   assert.match(importPageCss, /min-height:66px/);
+});
+
+
+test("Atlas Import dashboard controls, cards, and preview use compact dimensions", () => {
+  assert.match(importPageCss, /\.fx-atlas-dashboard-grid\s*\{[^}]*align-items:start/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-banner\s*\{[^}]*min-height:76px/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-nav a\s*\{[^}]*min-height:46px/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-atlas>\.fx-upload-form>\.fx-file-drop\s*,[\s\S]*?min-height:48px!important/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-card input:not\(\[type="file"\]\):not\(\[type="checkbox"\]\),[\s\S]*?height:32px!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(360px,48vh,560px\)!important/s);
 });
