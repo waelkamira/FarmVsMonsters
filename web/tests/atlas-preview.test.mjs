@@ -240,7 +240,7 @@ test("Import Atlas page scopes the restored pre-timeline layout without changing
 
 test("Atlas preview and frame library expose independent zoom sliders up to 500% without overlapping frames", () => {
   assert.match(atlasEditor, /زووم شاشة المعاينة/);
-  assert.match(atlasEditor, /setPreviewScale\\(Number\\(event\\.target\\.value\\) \\/ 100\\)/);
+  assert.ok(atlasEditor.includes("setPreviewScale(Number(event.target.value) / 100)"));
   assert.ok(atlasImportEditor.includes("زووم المكتبة"));
   assert.ok(atlasImportEditor.includes('min="50" max="500" step="10"'));
   assert.ok(atlasImportEditor.includes("Math.min(5, Number(event.target.value) / 100)"));
