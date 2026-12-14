@@ -1905,3 +1905,50 @@
     font-size:8px!important;
   }
 }
+
+
+/* Keep gameplay size directly below the four animation-range bars in a compact card. */
+.fx-atlas-preview--import .fx-atlas-import-range-column{
+  display:grid;
+  align-content:start;
+  gap:7px;
+  min-width:0;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-game-size-control--panel{
+  gap:4px!important;
+  margin:0!important;
+  padding:7px 9px!important;
+  border-radius:9px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-game-size-heading strong{
+  font-size:11px!important;
+  line-height:1.2;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-game-size-heading output{
+  min-width:48px;
+  padding:2px 6px!important;
+  border-radius:6px;
+  font-size:13px!important;
+  line-height:1.1;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column input[type="range"]{
+  min-height:16px!important;
+  height:16px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-game-size-ruler{
+  font-size:9px;
+  line-height:1;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-game-size-ruler>span{
+  gap:2px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-game-size-ruler i{
+  height:5px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-game-size-control--panel>small{
+  display:none;
+}
+@media(max-width:760px){
+  .fx-atlas-preview--import .fx-atlas-import-range-column{grid-row:2}
+  .fx-atlas-preview--import .fx-atlas-import-stage-column{grid-row:1}
+}
