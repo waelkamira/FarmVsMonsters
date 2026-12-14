@@ -75,7 +75,7 @@ const LOB_PRESETS=["explosive-shell","incendiary-shell","rocket","bomb","firebal
 export default function FxProjectileLibrary({asset,onSaved}){
  const kind="projectile",attachmentKind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
- const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
+ const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||asset.combat?.projectile?.id||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
  const [projectileFrameCount,setProjectileFrameCount]=useState(1),[projectileRows,setProjectileRows]=useState(1),[projectileColumns,setProjectileColumns]=useState(1);
  const [pendingPreset,setPendingPreset]=useState(null),[pendingUrl,setPendingUrl]=useState("");
  const frameWidth=Math.max(1,Number(asset.atlasFrameConfig?.frameWidth||asset.atlasFrameConfig?.frame?.w||asset.atlasFrames?.[0]?.w||asset.frameWidth||asset.width/Math.max(1,Number(asset.columns)||1))||128);

@@ -192,7 +192,7 @@ function SavedProfileForm({ asset, profileType, profile, onSaved, readOnly, chil
   </form>;
 }
 
-function PlantAuthoring({ asset, assets, onSaved, readOnly, showProjectileTuning = true }) {
+function PlantAuthoring({ asset, assets, onSaved, readOnly, showProjectileTuning = true, showProjectileBinding = true }) {
   const [combat, setCombat] = useState(() => ({ ...EMPTY_PLANT_COMBAT, ...(asset.combat || {}) }));
   const [animation, setAnimation] = useState(() => ({ ...defaultPlantAnimation(asset), ...(asset.animationProfile || {}) }));
   const projectiles = assets.filter((item) => ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived");
@@ -221,7 +221,7 @@ function PlantAuthoring({ asset, assets, onSaved, readOnly, showProjectileTuning
         <label>مرجع تأثير الحالة<select value={combat.statusEffectId || ""} onChange={(event) => setCombatField("statusEffectId", event.target.value || null)}>
           <option value="">لا يوجد</option>{MONSTER_STATUS_EFFECT_DEFINITIONS.map((effect) => <option key={effect.id} value={effect.id}>{effect.label} · {effect.id}</option>)}
         </select></label>
-        {combat.behavior === "projectile" && <label>أصل القذيفة<select value={combat.projectile?.id || ""} onChange={(event) => {
+        {showProjectileBinding && combat.behavior === "projectile" && <label>أصل القذيفة<select value={combat.projectile?.id || ""} onChange={(event) => {
           const projectile = projectiles.find((item) => item.id === event.target.value);
           setCombatField("projectile", projectile ? { id: projectile.id, path: projectile.path, filename: projectile.filename, frameCount: projectile.frameCount || 1, rows: projectile.rows || 1, columns: projectile.columns || 1 } : null);
         }}><option value="">اختر قذيفة مسجلة</option>{projectiles.map((item) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>}
@@ -270,7 +270,7 @@ function AnimationAvailability({ asset, onSaved, readOnly }) {
   </section>;
 }
 
-function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, showAnimationAvailability = true }) {
+function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, showAnimationAvailability = true, showProjectileBinding = true }) {
   const [combat, setCombat] = useState(() => ({
     mode: asset.combat?.mode === "projectile" ? "projectile" : "melee",
     hp: asset.combat?.hp ?? 150, damage: asset.combat?.damage ?? 30,
@@ -298,7 +298,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, s
       <div className="fx-authoring-fields">
         {["hp", "damage", "cooldownMs", "range"].map((field) => <label key={field}>{field}<input type="number" value={combat[field]} onChange={(event) => setCombat((current) => ({ ...current, [field]: Number(event.target.value) }))} /></label>)}
         <label>نمط الهجوم<select value={combat.mode} onChange={(event) => setCombat((current) => ({ ...current, mode: event.target.value }))}><option value="melee">قريب</option><option value="projectile">مقذوف</option></select></label>
-        {combat.mode === "projectile" && <label>القذيفة المسجلة<select value={combat.projectile?.id || ""} onChange={(event) => {
+        {showProjectileBinding && combat.mode === "projectile" && <label>القذيفة المسجلة<select value={combat.projectile?.id || ""} onChange={(event) => {
           const projectile = projectiles.find((item) => item.id === event.target.value);
           setCombat((current) => ({ ...current, projectile: projectile ? { id: projectile.id, path: projectile.path, managed: true } : null }));
         }}><option value="">اختر قذيفة</option>{projectiles.map((item) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>}
@@ -397,9 +397,9 @@ export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefres
       <UniversalComponentEditor asset={asset} onSaved={onSaved} readOnly={readOnly} />
     )}
     {asset.type === "plant"
-      ? <PlantAuthoring asset={asset} assets={assets} onSaved={onSaved} readOnly={readOnly} showProjectileTuning={!atlasVariant} />
+      ? <PlantAuthoring asset={asset} assets={assets} onSaved={onSaved} readOnly={readOnly} showProjectileTuning={!atlasVariant} showProjectileBinding={!atlasVariant} />
       : asset.type === "monster"
-        ? <MonsterAuthoring asset={asset} assets={assets} onSaved={onSaved} onRefreshAssets={onRefreshAssets} readOnly={readOnly} showAnimationAvailability={!atlasVariant} />
+        ? <MonsterAuthoring asset={asset} assets={assets} onSaved={onSaved} onRefreshAssets={onRefreshAssets} readOnly={readOnly} showAnimationAvailability={!atlasVariant} showProjectileBinding={!atlasVariant} />
         : null}
   </div>;
 }

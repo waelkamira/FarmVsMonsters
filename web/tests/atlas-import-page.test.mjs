@@ -14,6 +14,8 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
+const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
@@ -412,6 +414,10 @@ test("Atlas Import exposes the existing type-specific character authoring withou
   assert.match(authoring, /!atlasVariant && <ImageInspector/);
   assert.match(authoring, /!atlasVariant && \["plant", "monster"\]\.includes\(asset\.type\) && <CharacterTestArena/);
   assert.match(authoring, /showProjectileTuning=\{!atlasVariant\}/);
+  assert.match(authoring, /showProjectileBinding=\{!atlasVariant\}/);
+  assert.match(typeAuthoring, /showProjectileBinding && combat\.behavior === "projectile"/);
+  assert.match(typeAuthoring, /showProjectileBinding && combat\.mode === "projectile"/);
+  assert.match(projectileLibrary, /useState\(initial\.assetId\|\|asset\.combat\?\.projectile\?\.id\|\|""\)/);
   assert.match(authoring, /showAnimationAvailability=\{!atlasVariant\}/);
   assert.match(authoring, /profileType="plantCombat"/);
   assert.match(authoring, /profileType="monsterCombat"/);
