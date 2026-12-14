@@ -364,7 +364,6 @@ export function groupAtlasFolderFiles(files) {
     if (group.animations.length > 1) errors.push("توجد عدة ملفات أنيميشن بالاسم الأساسي نفسه.");
     if (!image) errors.push("لم يتم العثور على صورة PNG أو WebP مطابقة.");
     if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
-    const id = normalizeAtlasId(group.key);
     const folder = group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
     const audioFiles = [...(audioByFolder.get(folder) || [])]
       .sort((a, b) => a.state.localeCompare(b.state) || a.file.name.localeCompare(b.file.name));
@@ -383,6 +382,12 @@ export function groupAtlasFolderFiles(files) {
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
+    const filenameId = normalizeAtlasId(atlasFileStem(filename));
+    const folderId = normalizeAtlasId(folder.split("/").pop() || "");
+    // Avoid repeating a character's folder name when the Atlas filename already starts with it.
+    const id = folderId && (filenameId === folderId || filenameId.startsWith(folderId + "-"))
+      ? filenameId
+      : normalizeAtlasId(group.key);
     return {
       key: group.key, image, metadata, animations, audioFiles, id,
       warnings: [...(skippedAudioByFolder.get(folder) || [])].map((skipped) => skipped + ": لم يُستورد؛ صيغة Atlas الصوتية المدعومة حالياً هي OGG."),
