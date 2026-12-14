@@ -76,7 +76,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
         }} gameScalePercent={candidate.gameScalePercent ?? 100} onClose={() => setPreviewOpen(false)} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
-      {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
+      {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
         <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
@@ -392,14 +392,21 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
-          reviewAction={(closePreview) => <button type="button" className="fx-atlas-import-save" disabled={disabled || readyCount === 0 || candidates.some((item) => item.pendingConflict) || sessionExpired} onClick={() => {
-            if (unreviewedCount > 0) {
-              closePreview();
-              setFocusPendingReview(true);
-              return;
-            }
-            void importValidCandidates();
-          }}>{importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "انتقل لمراجعة الشخصية المتبقية (" + unreviewedCount + ")" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>}
+          reviewAction={(closePreview) => <>
+            {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
+              <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
+                onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
+              <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
+            </label>}
+            <button type="button" className="fx-atlas-import-save" disabled={disabled || readyCount === 0 || candidates.some((item) => item.pendingConflict) || sessionExpired} onClick={() => {
+              if (unreviewedCount > 0) {
+                closePreview();
+                setFocusPendingReview(true);
+                return;
+              }
+              void importValidCandidates();
+            }}>{importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "انتقل لمراجعة الشخصية المتبقية (" + unreviewedCount + ")" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>
+          </>}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
