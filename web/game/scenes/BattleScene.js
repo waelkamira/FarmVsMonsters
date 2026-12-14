@@ -1186,24 +1186,10 @@ export default class BattleScene extends Scene {
   }
 
   monsterLanePoint(localX, row) {
-    const position = this.lanePoint(localX, row);
-    const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
-    const u = (localX + GRID_WIDTH / 2) / GRID_WIDTH;
-    const cellPosition = u * COLUMNS;
-    const col = PhaserMath.Clamp(Math.floor(cellPosition), 0, COLUMNS - 1);
-    const cellU = cellPosition - col;
-    const topLeft = GRID_NODES[safeRow][col];
-    const topRight = GRID_NODES[safeRow][col + 1];
-    const bottomLeft = GRID_NODES[safeRow + 1][col];
-    const bottomRight = GRID_NODES[safeRow + 1][col + 1];
-    const topY = PhaserMath.Linear(topLeft.y, topRight.y, cellU);
-    const bottomY = PhaserMath.Linear(bottomLeft.y, bottomRight.y, cellU);
-
-    // The board cells are perspective trapezoids, not perfect squares.
-    // Move the monster/projectile lane down by half the ACTUAL cell height
-    // at this exact horizontal position, interpolated along both cell edges.
-    position.y += (bottomY - topY) / 2;
-    return position;
+    // lanePoint already interpolates through the calibrated polygon centroids.
+    // Adding another half-cell offset here moves Atlas monsters and their
+    // projectiles onto the lower grid edge instead of the center of the lane.
+    return this.lanePoint(localX, row);
   }
 
   worldToLane(point) {
@@ -5007,9 +4993,11 @@ export default class BattleScene extends Scene {
       ? this.laneYs[row + 1] - this.laneYs[row]
       : this.laneYs[row] - this.laneYs[row - 1];
     const monsterScale = PhaserMath.Clamp(laneGap / 108, 0.28, 0.62);
-    const gameScaleFactor = PhaserMath.Clamp((Number(studioMonster.combat?.sizePercent) || 100) / 100, 1, 10);
-    const finalScaleX = monsterScale * profile.widthScale * gameScaleFactor;
-    const finalScaleY = monsterScale * profile.heightScale * gameScaleFactor;
+    // resolveStudioMonsterRuntimeProfile already folds the authored sizePercent
+    // into widthScale/heightScale. Apply that factor only once to avoid oversized
+    // imported Atlas monsters spilling across neighboring grid lanes.
+    const finalScaleX = monsterScale * profile.widthScale;
+    const finalScaleY = monsterScale * profile.heightScale;
     view.setScale(finalScaleX * 0.72, finalScaleY * 0.72);
     this.createMonsterArrivalEffect(spawn, laneGap, archetype);
     this.vfxManager?.play("spawn-pop", spawn.x, spawn.y + laneGap * 0.18, {
