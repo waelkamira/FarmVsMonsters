@@ -418,3 +418,9 @@ test("Atlas Import exposes the existing type-specific character authoring withou
   assert.match(authoring, /profileType="monsterBehavior"/);
   assert.match(authoring, /profileType="monsterStatusEffects"/);
 });
+
+
+test("Atlas authoring rehydrates saved controls whenever the selected asset revision changes", () => {
+  const authoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
+  assert.match(authoring, /key=\{\x60\$\{asset\.id\}:\$\{asset\.revision \|\| 1\}\x60\}/);
+});
