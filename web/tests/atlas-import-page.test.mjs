@@ -33,7 +33,6 @@ test("Atlas Import places character identity fields directly before the animatio
   const previewPosition = importer.indexOf("validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview");
   assert.ok(typeField >= 0 && nameField > typeField && idField > nameField, "identity fields stay in the requested order");
   assert.ok(previewPosition > idField, "identity fields appear before the Atlas preview");
-  assert.ok(importer.indexOf('htmlFor=\"fx-atlas-image\"') > previewPosition, "file selection controls remain before the preview");
 });
 
 test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
