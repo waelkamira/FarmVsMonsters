@@ -248,6 +248,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }}
     />
     </section>
+    <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
+      <summary><span><small>استيراد ملفات التعريف</small><strong>استيراد حزمة تعريف جاهزة</strong></span></summary>
+      <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+    </details>
     <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-projectile-accordion">
       <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
       <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
@@ -274,10 +278,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
 
-    <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
-      <summary><span><small>استيراد ملفات التعريف</small><strong>استيراد حزمة تعريف جاهزة</strong></span></summary>
-      <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
-    </details>
+
     </div>
     <footer className="fx-atlas-dashboard-footer"><span aria-hidden="true">ⓘ</span> جميع الملفات يجب أن تكون بصيغة PNG أو WebP مع ملف JSON مطابق. ملفات الحزم الجاهزة تستخدم ZIP.</footer>
   </div>;
