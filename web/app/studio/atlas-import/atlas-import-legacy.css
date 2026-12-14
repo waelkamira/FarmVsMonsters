@@ -2573,3 +2573,19 @@
     padding-top:9px!important;
   }
 }
+
+
+/* Keep the folder-wide review action visible inside the open Atlas animation preview. */
+.fx-atlas-import-preview-overlay .fx-atlas-preview-review-action{
+  display:grid!important;
+  gap:8px!important;
+  width:100%!important;
+  margin:8px 0 0!important;
+  padding:10px 0 0!important;
+  border-top:1px solid rgba(151,190,112,.28)!important;
+}
+.fx-atlas-import-preview-overlay .fx-atlas-preview-review-action>button{
+  width:100%!important;
+  min-height:44px!important;
+  margin:0!important;
+}
