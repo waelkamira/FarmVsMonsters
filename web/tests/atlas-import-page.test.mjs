@@ -201,7 +201,7 @@ test("Import Atlas preview uses a compact top toolbar without a side panel or al
   assert.match(preview, /aria-label="سرعة الحركة"/);
   assert.match(preview, /aria-label="تكرار الصوت طوال الحركة"/);
   assert.doesNotMatch(preview, /AtlasFrameTimeline|المسار الزمني لجميع إطارات Atlas/);
-  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-import-preview-toolbar/);
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-toolbar"));
 });
 
 
