@@ -223,7 +223,7 @@ test("selected Atlas characters use the real animation preview and preserve orig
 
 test("Import Atlas uses the pre-timeline Phaser preview and independent animation cards", () => {
   assert.match(atlasImportEditor, /Promise\.all\(\[import\("phaser"\), import\("\.\.\/\.\.\/game\/studio\/atlasPreviewScene\.mjs"\)\]\)/);
-  assert.match(atlasImportEditor, /className="fx-atlas-phaser-host"/);
+  assert.match(atlasImportEditor, /className="fx-atlas-phaser-host(?:\s+[^"]*)?"/);
   assert.match(atlasImportEditor, /<AnimationCardsEditor/);
   assert.match(atlasImportEditor, /className="fx-atlas-frame-library"/);
   assert.doesNotMatch(atlasImportEditor, /AtlasPreviewStage|AtlasMultitrackTimeline|AtlasFrameStripEditor|fx-atlas-unified/);
