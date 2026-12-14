@@ -249,6 +249,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         setMessage("لم تتم إعادة الاستيراد؛ لم تُغيّر بيانات Atlas الحالية.");
       }}
     />
+    </section>
     <section id="atlas-projectile-link" className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
       <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
       <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. القذائف المرتبطة من المكتبة تبقى مستقلة، أما ملفات القذائف المرفقة والمملوكة للشخصية فتُحذف معها.</p>
@@ -267,7 +268,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     </section>
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package" open>
-      <summary><span className="fx-atlas-dashboard-card-number">4</span><span><small>استيراد ملفات التعريف</small><strong>استيراد حزمة تعريف جاهزة</strong></span></summary>
+      <summary><span><small>استيراد ملفات التعريف</small><strong>استيراد حزمة تعريف جاهزة</strong></span></summary>
       <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
     </div>
