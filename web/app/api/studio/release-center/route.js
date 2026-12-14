@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
+import {isPlantTestRecordValidFor} from "../../../../game/studio/plantTestLifecycle.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -64,6 +65,20 @@ export async function POST(req){
   const inputs={operation,source_sha:String(body.sourceSha||""),target_sha:String(body.targetSha||"")};
   if(operation==="publish"&&!/^[a-f0-9]{40}$/i.test(inputs.source_sha))return NextResponse.json({error:"تعذر تحديد نسخة المصدر المراد إصدارها."},{status:400});
   if(operation==="rollback"&&!/^[a-f0-9]{40}$/i.test(inputs.target_sha))return NextResponse.json({error:"اختر إصداراً سابقاً صالحاً للاستعادة."},{status:400});
+  if(operation==="publish"){
+   let registryDocument=null;
+   try{registryDocument=await github(token,"/contents/web/game/data/studioAssetRegistry.json?ref="+encodeURIComponent(inputs.source_sha));}
+   catch(error){if(error.status===404)return NextResponse.json({error:"سجل Studio غير موجود في نسخة المصدر؛ أُوقف الإصدار دون ترقية.",code:"PLANT_TEST_REGISTRY_MISSING"},{status:409});throw error;}
+   if(!registryDocument?.content)return NextResponse.json({error:"سجل Studio في نسخة المصدر غير قابل للقراءة؛ أُوقف الإصدار دون ترقية.",code:"PLANT_TEST_REGISTRY_UNREADABLE"},{status:409});
+   if(registryDocument?.content){
+    let registry;
+    try{registry=JSON.parse(Buffer.from(registryDocument.content,"base64").toString("utf8"));}
+    catch{return NextResponse.json({error:"تعذر التحقق من سجل اختبارات النباتات في نسخة المصدر.",code:"PLANT_TEST_REGISTRY_INVALID"},{status:409});}
+    if(!registry||!Array.isArray(registry.assets))return NextResponse.json({error:"بنية سجل Studio في نسخة المصدر غير صالحة؛ أُوقف الإصدار دون ترقية.",code:"PLANT_TEST_REGISTRY_INVALID"},{status:409});
+    const blockedPlants=registry.assets.filter(asset=>asset?.type==="plant"&&asset.releaseRequest?.operation==="publish"&&!(asset.status==="testing"&&isPlantTestRecordValidFor(asset.plantTestProfile?.testRecord,asset))).map(asset=>({id:asset.id,name:asset.name||asset.id}));
+    if(blockedPlants.length)return NextResponse.json({error:"لا يمكن إصدار نسخة المصدر؛ توجد نباتات بطلب نشر دون اختبار BattleScene صالح لإعداداتها الحالية.",code:"PLANT_TEST_REQUIRED",plants:blockedPlants},{status:409});
+   }
+  }
   await github(token,"/actions/workflows/studio-release.yml/dispatches",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs})});
   return NextResponse.json({success:true,operation,message:operation==="publish"?"بدأ التحقق من التغييرات. لن يصل الإصدار للاعبين إلا بعد نجاح الاختبارات والبناء.":"بدأ التحقق من عملية الاستعادة. لن تتغير نسخة اللاعبين إلا بعد نجاح الاختبارات والبناء."},{status:202,headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر بدء عملية الإصدار."},{status:error.status||502});}
