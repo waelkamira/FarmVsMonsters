@@ -221,3 +221,12 @@ test("Import Atlas preview and frame library use balanced responsive columns and
   assert.match(importPageCss, /max-height:236px/);
   assert.match(importPageCss, /object-position:center/);
 });
+
+
+test("Atlas Import uses full-width Studio styling and a viewport-filling preview stage", () => {
+  assert.match(atlasCss, /\.fx-atlas-import-page\s*\{[^}]*width:100%[^}]*max-width:none/s);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(520px,76vh,900px\)/s);
+  assert.match(atlasCss, /linear-gradient\(145deg,rgba\(18,34,25/);
+  assert.match(atlasCss, /#e8bd65/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-preview-toolbar/);
+});
