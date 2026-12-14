@@ -188,18 +188,13 @@ a,button{ -webkit-tap-highlight-color:transparent }
   max-width: min(88vw, 760px);
   max-height: 55svh;
   height: auto;
-  padding: clamp(12px, 2vw, 24px);
-  border: 1px solid rgba(255,255,255,.68);
-  border-radius: clamp(20px, 3vw, 34px);
-  background:
-    linear-gradient(135deg, rgba(255,255,255,.34), rgba(220,245,255,.12) 48%, rgba(255,255,255,.2));
-  -webkit-backdrop-filter: blur(16px) saturate(155%);
-  backdrop-filter: blur(16px) saturate(155%);
-  box-shadow:
-    inset 0 2px 0 rgba(255,255,255,.72),
-    inset 0 -2px 0 rgba(255,255,255,.16),
-    0 18px 46px rgba(9,34,25,.34),
-    0 0 0 5px rgba(255,255,255,.09);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
   filter: drop-shadow(0 10px 9px rgba(12,35,24,.42));
 }
 @media (max-width: 520px) {
@@ -207,8 +202,13 @@ a,button{ -webkit-tap-highlight-color:transparent }
   .farm-game-logo-center {
     width: min(90vw, 520px);
     max-height: 46svh;
-    padding: 10px;
-    border-radius: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 }
 
@@ -292,11 +292,9 @@ a,button{ -webkit-tap-highlight-color:transparent }
 
 
 /* Keep the PLAY button anchored while its hover/press animation runs. */
-.codex-home-minimal .codex-play-only:hover {
-  transform: translate(-50%, -3px);
-}
+.codex-home-minimal .codex-play-only:hover,
 .codex-home-minimal .codex-play-only:active {
-  transform: translate(-50%, 3px);
+  transform: translateX(-50%);
 }
 
 
