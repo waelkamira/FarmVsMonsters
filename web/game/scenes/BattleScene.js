@@ -2051,8 +2051,10 @@ export default class BattleScene extends Scene {
       combat: studioMonster?.combat || null,
       fxProfile: studioMonster?.fxProfile || null
     });
+    const expectedAliveState = scenario === "death" ? false : true;
     if (!this.isStudioPlaytest || !this.studioMonsterTestId || studioMonster?.id !== this.studioMonsterTestId ||
-        !monster?.view?.active || !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
+        !monster?.view?.active || monster.alive !== expectedAliveState ||
+        !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
     this.studioMonsterTestScenarios.add(scenario);
     const detail = {
       played: true,
