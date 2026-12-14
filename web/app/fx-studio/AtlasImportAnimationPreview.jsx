@@ -477,7 +477,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
         <strong>{labels[name] || name}</strong>
         <small>{currentCount ? currentCount + " إطار مطبق" : "لم يُحدد نطاق لهذه الحركة بعد"}</small>
       </div>
-      <span className="fx-atlas-import-range-status">{applied ? "النطاق محفوظ في المحرر" : "تعديلات غير مطبقة"}</span>
+      <span className="fx-atlas-import-range-status">{applied ? "محفوظ" : "غير مطبق"}</span>
     </header>
     <div className="fx-atlas-import-range-fields">
       <label>إطار البداية
@@ -491,7 +491,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
       <div className="fx-atlas-import-range-count"><strong>{valid ? selectedCount : "—"}</strong><small>إطار في الحركة</small></div>
     </div>
     <button className="fx-atlas-import-range-apply" type="button" disabled={!valid || applied}
-      onClick={() => onApply(name, startIndex, endIndex)}>تطبيق النطاق</button>
+      onClick={() => onApply(name, startIndex, endIndex)}>تطبيق</button>
     <div className="fx-atlas-import-range-track-wrap">
       <div className="fx-atlas-import-range-track" role="img" aria-label={"النطاق المحدد للحركة " + name}>
         <span className="fx-atlas-import-range-track-selection" style={{ left: startPercent + "%", width: widthPercent + "%" }} />
@@ -512,7 +512,7 @@ function AnimationRangesPanel({ animations, frames, onRange }) {
   const animationNames = Object.keys(animations);
   return <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
         <div className="fx-atlas-import-all-ranges-heading">
-          <div><h4>بداية ونهاية كل حركة</h4><p>اضبط نطاق كل حركة من صورة Atlas كاملة. الأرقام تبدأ من 1، ويمكنك تعديل كل الحركات من هنا دون التنقل بينها.</p></div>
+          <div><h4>بداية ونهاية كل حركة</h4><p>حدد أول وآخر إطار لكل حركة مباشرة.</p></div>
           <span>{animationNames.length} حركات</span>
         </div>
         <div className="fx-atlas-import-all-ranges-grid">
