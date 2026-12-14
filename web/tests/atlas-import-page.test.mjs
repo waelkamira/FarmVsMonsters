@@ -449,3 +449,29 @@ test("Atlas Import cards, dialogs, controls and workflow windows match the main 
   assert.match(importPageCss, /\.fx-atlas-import-page input:focus-visible/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-kit-live-preview/);
 });
+
+
+test("Atlas Import removes inherited green accents from every interactive surface", () => {
+  const finalPalette = importPageCss.slice(importPageCss.lastIndexOf("/* Final Atlas palette audit:"));
+  for (const selector of [
+    ".fx-atlas-dashboard-banner",
+    ".fx-atlas-appearance-controls",
+    ".fx-atlas-game-size-control",
+    ".fx-atlas-character-workflow .monster-test-arena",
+    ".fx-atlas-character-workflow .monster-test-actions button",
+    ".fx-atlas-character-workflow .monster-test-progress i",
+    ".fx-atlas-import-audio-loop-setting input:checked",
+    ".fx-atlas-import-transport button.is-primary",
+    ".fx-atlas-import-range-row button",
+    ".fx-atlas-preview--import .fx-atlas-preview-heading",
+    ".fx-atlas-import-animation-tabs button.is-active",
+    ".fx-atlas-animation-audio-track",
+    ".fx-atlas-animation-audio-waveform i",
+    ".fx-atlas-import-all-ranges",
+    ".fx-atlas-import-preview-overlay",
+    ".fx-atlas-import-page button:hover"
+  ]) assert.ok(finalPalette.includes(selector), "missing final Studio palette override for " + selector);
+  assert.match(finalPalette, /accent-color:#d6a653!important/);
+  assert.match(finalPalette, /linear-gradient\(135deg,#e8bd65,#a97835\)!important/);
+  assert.doesNotMatch(finalPalette, /#(?:16834d|176b43|24834c|64d8b4|a9d65c|719b65|294126|b8f879|138d58)\b/i);
+});
