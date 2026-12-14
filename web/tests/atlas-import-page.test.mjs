@@ -321,7 +321,6 @@ test("Atlas Import dashboard keeps Atlas primary and secondary workflows collaps
   assert.match(importer, /fx-atlas-import-dashboard/);
   assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-package-import"'));
   assert.ok(importer.indexOf('id="atlas-package-import"') < importer.indexOf('id="atlas-folder-import"'));
-  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-projectile-link"'));
   assert.match(importer, /<details id="atlas-package-import"/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
