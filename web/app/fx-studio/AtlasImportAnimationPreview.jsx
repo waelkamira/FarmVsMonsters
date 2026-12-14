@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 
@@ -655,6 +656,28 @@ function initialCombat(asset) {
 }
 
 export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
+  const [portalReady, setPortalReady] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (previewMode !== "import" || !portalReady) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onCloseRef.current?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [previewMode, portalReady]);
+
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1320,7 +1343,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const hitPositionTimeMs = hitPosition == null
     ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
 
-  return <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
+  const previewContent = <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
       <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3></div></div>
       {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
@@ -1574,4 +1597,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
     <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ التكبير يغيّر العرض فقط.</p>
   </section>;
+
+  if (previewMode !== "import" || !portalReady || typeof document === "undefined") return previewContent;
+  return createPortal(
+    <div className="fx-atlas-import-page fx-atlas-import-preview-overlay" role="dialog" aria-modal="true" aria-label="معاينة واستيراد Atlas بملء الشاشة" dir="rtl">
+      {previewContent}
+    </div>,
+    document.body
+  );
 }
