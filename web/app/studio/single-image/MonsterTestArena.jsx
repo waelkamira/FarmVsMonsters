@@ -33,12 +33,12 @@ function MonsterTestArenaContent({asset,onAssetUpdated,readOnly=false}){
    if(data.assetId!==asset.id||data.sessionId!==sessionId)return;
    if(data.type==="farm-monster-test-ready")setIframeReady(true);
    if(data.type==="farm-monster-test-monster-ready")setMonsterReady(true);
-   if(data.type==="farm-monster-test-scenario"){
-    const scenario=String(data.scenario||"");
-    if(!required.includes(scenario))return;
+   if(data.type==="farm-studio-test-event"&&data.entityType==="monster"){
+    const scenario=String(data.event||"");
+    if(!required.includes(scenario)||data.detail?.played!==true)return;
     void (async()=>{
      try{
-      const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"record-test-scenario",sessionId,scenario})});
+      const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"record-test-scenario",sessionId,scenario,detail:data.detail})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"تعذر تسجيل سيناريو الاختبار.");
       setObserved(current=>({...current,[scenario]:true}));
