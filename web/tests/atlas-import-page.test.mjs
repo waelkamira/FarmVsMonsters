@@ -258,7 +258,7 @@ test("Atlas preview scene wires Phaser drag input only when preview dragging is 
 
 
 test("Atlas animation range panel never exceeds preview height and keeps compact usable controls", () => {
-  assert.match(importPageCss, /--atlas-import-preview-height:clamp\(420px,72vh,900px\)/);
+  assert.match(importPageCss, /\.fx-atlas-preview--import \.fx-atlas-import-preview-workspace\s*\{[^}]*--atlas-import-preview-height:clamp\(420px,72vh,900px\)/s);
   assert.match(importPageCss, /height:var\(--atlas-import-preview-height\)/);
   assert.match(importPageCss, /max-height:var\(--atlas-import-preview-height\)/);
   assert.match(importPageCss, /grid-template-rows:auto minmax\(0,1fr\)/);
