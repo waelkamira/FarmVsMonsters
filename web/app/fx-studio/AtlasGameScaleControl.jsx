@@ -6,7 +6,6 @@ export default function AtlasGameScaleControl({ value, onChange, disabled = fals
     <span className="fx-atlas-game-size-heading">
       <strong>{label}</strong>
       <output>{(percent / 100).toFixed(2)}×</output>
-      <small>{percent}%</small>
     </span>
     <input type="range" min="100" max="1000" step="1" value={percent}
       aria-label="مضاعف حجم النبات أو الوحش في اللعبة"
