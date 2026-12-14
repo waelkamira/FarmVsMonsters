@@ -2646,3 +2646,32 @@
 .fx-atlas-import-page .fx-atlas-plant-test-gate span{font-weight:800;color:#cde7aa}
 .fx-atlas-import-page .fx-atlas-plant-test-gate button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:620px){.fx-atlas-import-page .fx-atlas-workflow-toolbar{align-items:stretch}.fx-atlas-import-page .fx-atlas-workflow-toolbar label{min-width:100%}.fx-atlas-import-page .fx-atlas-workflow-toolbar>button{width:100%}}
+
+/* The final character test workflow is an accordion, collapsed until requested. */
+.fx-atlas-import-page .fx-atlas-character-workflow>summary{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  cursor:pointer!important;
+  list-style:none!important;
+  margin:0!important;
+  padding:0 0 9px!important;
+}
+.fx-atlas-import-page .fx-atlas-character-workflow>summary::-webkit-details-marker{display:none!important}
+.fx-atlas-import-page .fx-atlas-character-workflow>summary:after{
+  content:"＋";
+  display:grid;
+  place-items:center;
+  flex:0 0 26px;
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  background:rgba(138,242,27,.14);
+  color:#b8f879;
+  font-size:19px;
+  font-weight:900;
+}
+.fx-atlas-import-page .fx-atlas-character-workflow[open]>summary:after{content:"−"}
+.fx-atlas-import-page .fx-atlas-character-workflow>summary>div{min-width:0}
+.fx-atlas-import-page .fx-atlas-character-workflow>summary h2{margin:0}
