@@ -238,12 +238,16 @@ test("Import Atlas page scopes the restored pre-timeline layout without changing
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-frame-library/);
 });
 
-test("Atlas preview and all extracted frames expose independent zoom sliders", () => {
+test("Atlas preview and frame library expose independent zoom sliders up to 500% without overlapping frames", () => {
   assert.match(atlasEditor, /زووم شاشة المعاينة/);
-  assert.match(atlasEditor, /setPreviewScale\(Number\(event\.target\.value\) \/ 100\)/);
+  assert.match(atlasEditor, /setPreviewScale\\(Number\\(event\\.target\\.value\\) \\/ 100\\)/);
   assert.match(atlasEditor, /زووم المكتبة/);
-  assert.match(atlasEditor, /setLibraryZoom\(Number\(event\.target\.value\) \/ 100\)/);
-  assert.match(atlasEditor, /zoom=\{libraryZoom\}/);
+  assert.match(atlasEditor, /min="50" max="500" step="10"/);
+  assert.match(atlasEditor, /setLibraryZoom\\(Math\\.max\\(0\\.5, Math\\.min\\(5,/);
+  assert.match(atlasEditor, /zoom=\\{libraryZoom\\}/);
+  assert.match(atlasImportCss, /flex:0 0 calc\\(clamp\\(142px,15vw,184px\\) \\* var\\(--atlas-library-zoom,1\\)\\)/);
+  assert.match(atlasImportCss, /overflow-x:auto;overflow-y:hidden/);
+  assert.match(atlasImportCss, /max-height:calc\\(132px \\* var\\(--atlas-library-zoom,1\\)\\)!important/);
 });
 
 test("Atlas all-frames strip thumbnails crop transparent trim margins without changing logical preview sizing", () => {
