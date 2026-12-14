@@ -38,6 +38,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [audioFiles, setAudioFiles] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
+  const selectableCharacters = useMemo(() => (assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
+  const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
   const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
@@ -54,6 +56,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     for (const url of audioPreviewUrls.current) URL.revokeObjectURL(url);
     audioPreviewUrls.current.clear();
   }, []);
+
 
   const audioErrors = useMemo(() => getAtlasAudioValidationErrors(
     type, audioFiles, effectiveAnimations
@@ -254,16 +257,18 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
       <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. القذائف المرتبطة من المكتبة تبقى مستقلة، أما ملفات القذائف المرفقة والمملوكة للشخصية فتُحذف معها.</p>
       <label className="fx-atlas-character-picker">الشخصية
-        <select value={activeCharacterId} onChange={(event) => setActiveCharacterId(event.target.value)}>
+        <select value={selectedCharacter?.id || ""} onChange={(event) => setActiveCharacterId(event.target.value)}>
           <option value="">اختر نبتة أو وحشاً</option>
-          {(assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived").map((asset) =>
+          {selectableCharacters.map((asset) =>
             <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>
           )}
         </select>
       </label>
       {(() => {
-        const selected = (assets || []).find((asset) => asset.id === activeCharacterId && ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
-        return selected ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} /> : null;
+        const selected = selectedCharacter;
+        return selected
+          ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} />
+          : <div className="fx-atlas-projectile-empty-state"><strong>اختر شخصية لبدء ربط القذيفة</strong><p>بعد استيراد نبتة أو وحش، سيظهر هنا محرر القذيفة لاختيارها وضبط نقطة الإطلاق ومسارها ومعاينتها.</p></div>;
       })()}
     </section>
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
