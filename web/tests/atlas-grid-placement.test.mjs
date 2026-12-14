@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import gridCalibration from "../game/data/farm-grid-calibration.json" with { type: "json" };
 
-const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const gridCalibration = JSON.parse(read("../game/data/farm-grid-calibration.json"));
+const battleScene = read("../game/scenes/BattleScene.js");
 
 test("monster lane positions reuse calibrated cell-centroid paths without a second half-cell offset", () => {
   const method = battleScene.match(/monsterLanePoint\(localX, row\) \{([\s\S]*?)\n  \}/)?.[1] || "";
@@ -31,7 +32,7 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
     cy += (current.y + next.y) * cross;
   }
   const centerY = cy / (3 * twiceArea);
-  const lowerEdgeY = (nodes[2][3].y + nodes[2][4].y + nodes[3][3].y + nodes[3][4].y) / 4;
+  const lowerEdgeY = (nodes[3][3].y + nodes[3][4].y) / 2;
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
