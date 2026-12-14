@@ -33,8 +33,8 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.match(packageImporter, /await onImported\?\.\(data\.asset\.id\)/);
   assert.ok(packageImporter.includes("manifest.json"));
   assert.match(packageImporter, /استخدم مستورد Atlas أعلاه/);
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('<details id="atlas-package-import"'), "character Atlas remains the primary importer above package import");
-  assert.ok(importer.indexOf('<details id="atlas-package-import"') < importer.indexOf("<AtlasFolderImport"), "package import is positioned before the collapsed secondary folder workflow");
+  assert.ok(importer.indexOf("<AtlasFolderImport") < importer.indexOf('id="atlas-character-import"'), "collapsed folder workflow is positioned before the character Atlas importer");
+  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('<details id="atlas-package-import"'), "character Atlas remains above package import");
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
