@@ -312,3 +312,11 @@ test("Atlas animation range strips omit status and frame wording and maximize in
   assert.match(importPageCss, /grid-template-columns:minmax\(58px,\.55fr\) minmax\(0,5fr\) 48px!important/);
   assert.match(importPageCss, /padding:2px 3px!important/);
 });
+
+
+test("New character Atlas import form uses compact fields without shrinking the preview editor", () => {
+  assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-import>\.fx-upload-form\{[\s\S]*gap:8px 10px/);
+  assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-import>\.fx-upload-form>label:not\(\.fx-file-drop\) input,[\s\S]*min-height:34px;[\s\S]*height:34px/);
+  assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-import>\.fx-upload-form>\.fx-file-drop\{[\s\S]*min-height:64px;[\s\S]*height:64px/);
+  assert.match(atlasCss, /@media\(max-width:620px\)[\s\S]*\.fx-atlas-import-page \.fx-atlas-import>\.fx-upload-form\{[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
+});
