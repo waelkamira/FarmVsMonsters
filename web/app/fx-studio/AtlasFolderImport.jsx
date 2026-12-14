@@ -20,7 +20,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -64,7 +64,7 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" reviewAction={reviewAction} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -381,15 +381,16 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
+          reviewAction={<button type="button" className="fx-atlas-import-save" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((item) => item.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>{importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
         />)}
       </div>
       <div className="fx-atlas-folder-actions" aria-label="إتمام استيراد الشخصيات">
-        <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>
+        {!candidates.some((candidate) => candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed) && <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>
           {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
-        </button>
+        </button>}
       {sessionExpired && <form className="fx-atlas-session-reconnect" onSubmit={reconnectAndResume} role="group" aria-label="تجديد جلسة Studio ومتابعة الاستيراد">
         <strong>انتهت جلسة Studio</strong>
         <p className="fx-help">أدخل رمز Studio نفسه. لن نعيد فحص الملفات ولن نفقد تعديلات الحركات أو الأصوات؛ سيُستكمل الاستيراد من الشخصية التي توقفت عندها العملية.</p>
