@@ -1368,11 +1368,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     </nav>}
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
-        <b>معاينة الشخصية</b>
-        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
-        </div>
-        {previewMode === "import" && <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />}
         {previewMode === "import" && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
           <div className="fx-atlas-import-transport">
             <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
@@ -1388,12 +1383,29 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <button type="button" aria-label="تكبير المعاينة" onClick={() => setPreviewScale(Math.min(2, Math.round((previewZoom + 0.1) * 100) / 100))}>＋</button>
             <button type="button" aria-label="ملء الشاشة" onClick={() => phaserHostRef.current?.requestFullscreen?.()}>⛶</button>
           </div>
+          <label className="fx-atlas-import-toolbar-setting">FPS
+            <select aria-label="سرعة الحركة" value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
+              onChange={(event) => updateAnimationSettings(animationName, { fps: Number(event.target.value) })}>
+              {[6,8,10,12,15,18,24,30].map((fps) => <option key={fps} value={fps}>{fps}</option>)}
+            </select>
+          </label>
+          <label className="fx-atlas-import-toolbar-setting">
+            <input type="checkbox" aria-label="تكرار الصوت طوال الحركة" checked={(Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES).some((entry) => String(entry.state || "").toLowerCase() === String(animationName).toLowerCase() && entry.loop === true)}
+              onChange={(event) => onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry) =>
+                String(entry.state || "").toLowerCase() === String(animationName).toLowerCase()
+                  ? { ...entry, loop: event.target.checked } : entry))}/>
+            <span>تكرار الصوت</span>
+          </label>
+          {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
-        {previewMode === "import" && <AtlasFrameTimeline frames={frames} frameUsage={frameUsage}
-          currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName} selectedClip={selectedClip} image={image}
-          onSeek={seekToPosition} onAdd={(frame) => addFrameToAnimation(frame)} />}
+        <b>معاينة الشخصية</b>
+        <b>معاينة الشخصية</b>
+        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
+        </div>
+        {previewMode === "import" && <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />}
       </div>
-      <div className="fx-atlas-controls-column">
+      {previewMode !== "import" && <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
@@ -1468,7 +1480,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {currentAttackPosition != null && <p className="fx-atlas-hit-position" aria-live="polite">
           موضع attack المحدد: {currentAttackPosition} · hitFrame: {combat?.hitFrame ?? "غير محدد"}
         </p>}
-      </div>
+      </div>}
     </div>
 
     <AnimationCardsEditor
