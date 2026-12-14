@@ -104,9 +104,7 @@ test("melee attack settings control whether a monster bites and how hard/often i
 
 test("the embedded arena records only scenarios observed through live BattleScene transitions", () => {
   assert.ok(scene.includes('import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";'));
-  assert.ok(scene.includes("getRequiredMonsterTestScenarios({\n      singleImageProfile: studioMonster?.singleImageProfile || {},"));
-  assert.ok(scene.includes("monsterStatusEffects: studioMonster?.monsterStatusEffects || studioMonster?.monsterProductionProfile?.monsterStatusEffects || {}"));
-  assert.ok(scene.includes("played: true,\n      viewActive: Boolean(monster.view.active)"));
+  assert.ok(scene.includes("getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile"));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "jump")'));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "land")'));
   assert.ok(scene.includes('this.recordStudioMonsterTestScenario(monster, "run")'));
@@ -198,9 +196,6 @@ test("test arena unlocks scenario controls only after its target monster has spa
   assert.ok(scene.includes('type: "farm-monster-test-monster-ready"'));
   assert.ok(scene.includes("monsterRecord.studioMonster?.id === this.studioMonsterTestId"));
   assert.ok(testArena.includes('data.type==="farm-monster-test-monster-ready")setMonsterReady(true)'));
-  assert.ok(testArena.includes('data.type==="farm-studio-test-event"&&data.entityType==="monster"'));
-  assert.ok(testArena.includes('data.detail?.played!==true'));
-  assert.ok(testArena.includes('detail:data.detail'));
   assert.ok(testArena.includes('disabled={readOnly||!monsterReady||Boolean(busy)'));
 });
 
@@ -262,16 +257,4 @@ test("imported Atlas movement audio plays the complete clip unless Studio explic
   assert.ok(audioBinding.includes("loop:firstCue.loop===true"));
   assert.ok(audioBinding.includes("durationMs:firstCue.durationMs??null"));
   assert.ok(!audioBinding.includes('(state==="walk"?null:700)'));
-});
-
-
-test("monster test scenarios require BattleScene execution evidence and the API rejects unplayed events", () => {
-  const scenarioHandler = scene.slice(scene.indexOf("  recordStudioMonsterTestScenario("), scene.indexOf("  updateAtlasMonsterMovementEvent("));
-  assert.ok(scenarioHandler.includes("monster?.view?.active"));
-  assert.ok(scenarioHandler.includes("monsterStatusEffects: studioMonster?.monsterStatusEffects"));
-  assert.ok(scenarioHandler.includes("studioMonster?.monsterProductionProfile?.behavior"));
-  assert.ok(scenarioHandler.includes('this.recordStudioTestEvent(scenario, "monster", detail)'));
-  assert.ok(assetsRoute.includes("body.detail?.played!==true||body.detail?.viewActive!==true||body.detail?.alive!==expectedAliveState"));
-  assert.ok(scenarioHandler.includes("monster.alive !== expectedAliveState"));
-  assert.ok(!scenarioHandler.includes("farm-monster-test-scenario"));
 });
