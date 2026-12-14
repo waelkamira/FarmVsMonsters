@@ -4996,8 +4996,8 @@ export default class BattleScene extends Scene {
     // resolveStudioMonsterRuntimeProfile already folds the authored sizePercent
     // into widthScale/heightScale. Apply that factor only once to avoid oversized
     // imported Atlas monsters spilling across neighboring grid lanes.
-    const finalScaleX = monsterScale * profile.widthScale * 0.72;
-    const finalScaleY = monsterScale * profile.heightScale * 0.72;
+    const finalScaleX = monsterScale * profile.widthScale;
+    const finalScaleY = monsterScale * profile.heightScale;
     view.setScale(finalScaleX * 0.72, finalScaleY * 0.72);
     this.createMonsterArrivalEffect(spawn, laneGap, archetype);
     this.vfxManager?.play("spawn-pop", spawn.x, spawn.y + laneGap * 0.18, {
