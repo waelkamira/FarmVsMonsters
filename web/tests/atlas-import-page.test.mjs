@@ -437,3 +437,13 @@ test("Atlas authoring rehydrates saved controls whenever the selected asset revi
   const authoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
   assert.match(authoring, /key=\{\x60\$\{asset\.id\}:\$\{asset\.revision \|\| 1\}\x60\}/);
 });
+
+test("Atlas Import cards, dialogs, controls and workflow windows share the Studio green-lime palette", () => {
+  assert.match(importPageCss, /--atlas-studio-green:#68b301/);
+  assert.match(importPageCss, /--atlas-studio-lime:#f7f76e/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-conflict-dialog/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-character-workflow/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package/);
+  assert.match(importPageCss, /\.fx-atlas-import-page input:focus-visible/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-kit-live-preview/);
+});
