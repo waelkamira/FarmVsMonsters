@@ -124,3 +124,35 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   color:#f7fff3!important;-webkit-backdrop-filter:blur(14px) saturate(145%)!important;backdrop-filter:blur(14px) saturate(145%)!important;
   box-shadow:0 9px 24px rgba(8,38,21,.16),inset 0 1px rgba(255,255,255,.42)!important;
 }
+
+
+/* Homepage exception: the full-screen logo/button wrapper is a layout layer,
+   not a glass card. Keep the battlefield crisp and the START artwork stationary. */
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal > .codex-home-center{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .farm-game-logo-center{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .codex-start-image-button{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .codex-play-only:hover,
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .codex-play-only:active{
+  transform:translateX(-50%)!important;
+}
