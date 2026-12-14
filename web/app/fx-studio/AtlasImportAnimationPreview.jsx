@@ -510,7 +510,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null }) {
   const portalReady = useSyncExternalStore(subscribeToHydration, getClientPortalSnapshot, getServerPortalSnapshot);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -1254,6 +1254,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
           </div>}
+          {previewMode === "import" && identityFields}
           <div className="fx-atlas-import-stage-column">
           <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
