@@ -2551,3 +2551,27 @@
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary small,.fx-atlas-import-page .fx-atlas-dashboard-package>summary small{color:#b9d6a8;font-size:10px;font-weight:700}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary strong,.fx-atlas-import-page .fx-atlas-dashboard-package>summary strong{color:#fff4cf;font-size:14px;font-weight:900}
 .fx-atlas-import-page .fx-atlas-dashboard-folder-accordion>.fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion>.fx-atlas-dashboard-projectile{margin:0!important;border:0!important;border-top:1px solid rgba(151,190,112,.22)!important;border-radius:0!important;box-shadow:none!important}
+.fx-atlas-import-page .fx-atlas-saved-workspace{grid-column:1/-1!important;display:grid;gap:12px;margin:12px 0;padding:14px;border:1px solid rgba(180,222,145,.34);border-radius:14px;background:rgba(10,35,22,.94);color:#f5f4df}
+.fx-atlas-import-page .fx-atlas-saved-workspace .fx-atlas-character-picker{display:grid;grid-template-columns:minmax(120px,.35fr) minmax(220px,1fr);align-items:center;gap:10px;max-width:700px;color:#fff5d5;font-weight:800}
+.fx-atlas-import-page .fx-atlas-saved-workspace .fx-atlas-character-picker select{min-width:0}
+.fx-atlas-import-page .fx-atlas-saved-character-meta{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.fx-atlas-import-page .fx-atlas-saved-character-meta span{color:#c8dfc7;font-size:12px}
+.fx-atlas-import-page .fx-atlas-saved-workspace .fx-character-test-arena{margin-top:0!important;padding:14px!important}
+@media(max-width:620px){.fx-atlas-import-page .fx-atlas-saved-workspace .fx-atlas-character-picker{grid-template-columns:minmax(0,1fr)}}
+.fx-atlas-import-page .fx-character-combat-settings{display:grid;gap:12px;padding:14px;border:1px solid rgba(180,222,145,.25);border-radius:12px;background:rgba(5,24,15,.55);color:#f5f4df}
+.fx-atlas-import-page .fx-combat-heading,.fx-atlas-import-page .fx-combat-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fx-atlas-import-page .fx-combat-heading small{color:#b9d6a8;font-size:10px;font-weight:800;letter-spacing:.08em}
+.fx-atlas-import-page .fx-combat-heading h3{margin:3px 0;color:#fff4cf}
+.fx-atlas-import-page .fx-combat-heading>span{color:#c8dfc7;font-size:12px}
+.fx-atlas-import-page .fx-combat-mode{max-width:640px}
+.fx-atlas-import-page .fx-combat-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px}
+.fx-atlas-import-page .fx-combat-field{display:grid;gap:5px;min-width:0;color:#fff5d5;font-weight:700}
+.fx-atlas-import-page .fx-combat-field input,.fx-atlas-import-page .fx-combat-field select{width:100%;min-width:0;min-height:36px;padding:6px 8px;border:1px solid rgba(180,222,145,.34);border-radius:7px;background:#10271c;color:#f5f4df}
+.fx-atlas-import-page .fx-combat-field small,.fx-atlas-import-page .fx-combat-save-row small{color:#c8dfc7;font-size:12px;line-height:1.5}
+.fx-atlas-import-page .fx-combat-secondary{padding:10px 12px;border:1px solid rgba(180,222,145,.2);border-radius:9px;background:rgba(16,39,28,.55)}
+.fx-atlas-import-page .fx-combat-secondary>summary{cursor:pointer;color:#fff4cf;font-weight:800}
+.fx-atlas-import-page .fx-combat-secondary[open] .fx-combat-fields{margin-top:10px}
+.fx-atlas-import-page .fx-combat-save-row{padding-top:10px;border-top:1px solid rgba(180,222,145,.18)}
+.fx-atlas-import-page .fx-combat-save-row small{flex:1 1 300px}
+.fx-atlas-import-page .fx-combat-save-row button{min-height:38px;padding:7px 12px}
+@media(max-width:620px){.fx-atlas-import-page .fx-character-combat-settings{padding:10px}.fx-atlas-import-page .fx-combat-save-row button{width:100%}}
