@@ -350,13 +350,12 @@ test("Atlas Import dashboard controls, cards, and preview use compact dimensions
 });
 
 
-test("Atlas Import dashboard explicitly places the main importer full-width and secondary workflows beneath it", () => {
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\s*\{[^}]*grid-column:1\/-1!important/s);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder\s*\{[^}]*grid-column:1!important/s);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile\s*\{[^}]*grid-column:2!important/s);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\s*\{[^}]*grid-column:1\/-1!important/s);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-card\s*\{[^}]*align-self:stretch!important/s);
-  assert.match(importPageCss, /@media\(max-width:900px\)[\s\S]*?\.fx-atlas-dashboard-projectile[\s\S]*?grid-column:1!important;/);
+test("Atlas Import uses a single full-width primary row and vertically stacked accordion sections", () => {
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\{grid-area:atlas!important;grid-column:1\/-1!important\}/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\{grid-area:package!important;grid-column:1\/-1!important\}/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder-accordion\{grid-area:folder!important;grid-column:1\/-1!important\}/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile-accordion\{grid-area:projectile!important;grid-column:1\/-1!important\}/);
+  assert.match(importPageCss, /grid-template-areas:"atlas" "package" "folder" "projectile"!important/);
 });
 
 
