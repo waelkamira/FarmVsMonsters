@@ -8,6 +8,7 @@ import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
+import CharacterTestArena from "./CharacterTestArena.jsx";
 
 function displayMessage(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -29,7 +30,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [animations, setAnimations] = useState(null);
   const [validation, setValidation] = useState({ valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." });
   const [editedAnimations, setEditedAnimations] = useState(null);
-  const effectiveAnimations = editedAnimations ?? validation.parsed?.animations ?? {};
+  const effectiveAnimations = useMemo(() => editedAnimations ?? validation.parsed?.animations ?? {}, [editedAnimations, validation.parsed?.animations]);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [pendingConflict, setPendingConflict] = useState(null);
@@ -38,8 +39,33 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [audioFiles, setAudioFiles] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
+  const [characterActionBusy, setCharacterActionBusy] = useState(false);
   const selectableCharacters = useMemo(() => (assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
+
+  async function runCharacterAction(operation) {
+    if (!selectedCharacter) return;
+    setCharacterActionBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: selectedCharacter.id, operation })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الإجراء على الشخصية.");
+      await onImported(selectedCharacter.id);
+      setMessage(operation === "prepare-test"
+        ? "تم تجهيز المسودة للاختبار. استخدم ساحة BattleScene أدناه لتشغيل الشخصية فعلياً."
+        : data.message || "تم إرسال طلب الاعتماد عبر مسار Studio الحالي.");
+    } catch (error) {
+      setMessage(displayMessage(error, "تعذر تنفيذ الإجراء على الشخصية."));
+    } finally {
+      setCharacterActionBusy(false);
+    }
+  }
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
   const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
@@ -252,11 +278,32 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }}
     />
     </section>
+
+    {selectedCharacter && <section className="fx-panel fx-atlas-saved-workspace" aria-labelledby="fx-atlas-saved-workspace-title">
+      <div className="fx-panel-heading">
+        <div><small>الخطوة 2 · تحرير واختبار الشخصية</small><h2 id="fx-atlas-saved-workspace-title">مساحة الشخصية المحفوظة</h2></div>
+        <span data-status={selectedCharacter.status}>{selectedCharacter.status === "draft" ? "مسودة" : selectedCharacter.status === "testing" ? "قيد الاختبار" : selectedCharacter.status}</span>
+      </div>
+      <label className="fx-atlas-character-picker">الشخصية النشطة
+        <select value={selectedCharacter.id} onChange={(event) => setActiveCharacterId(event.target.value)}>
+          {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبات"} · {asset.name || asset.id}</option>)}
+        </select>
+      </label>
+      <div className="fx-atlas-saved-character-meta"><strong>{selectedCharacter.name || selectedCharacter.id}</strong><span>{selectedCharacter.id} · الإصدار {selectedCharacter.revision || 1}</span></div>
+      {selectedCharacter.atlasFormat && Array.isArray(selectedCharacter.atlasFrames) && selectedCharacter.atlasFrames.length > 0
+        ? <AtlasAnimationPreview key={`${selectedCharacter.id}-atlas-${selectedCharacter.revision || 1}`} asset={selectedCharacter} onSaved={() => onImported(selectedCharacter.id)} />
+        : <p className="fx-help">هذه الشخصية لا تحتوي بيانات Atlas قابلة للتحرير. ملفاتها الحالية محفوظة؛ استورد حزمة متوافقة لإعداد الإطارات والحركات.</p>}
+      {selectedCharacter.status === "draft" && <button type="button" disabled={characterActionBusy} onClick={() => runCharacterAction("prepare-test")}>{characterActionBusy ? "جارٍ التجهيز…" : "تجهيز للاختبار"}</button>}
+      <p className="fx-help">ساحة الاختبار التالية تفتح BattleScene الفعلية؛ لا تغيّر موضع الشخصية في بيانات المرحلة.</p>
+      <CharacterTestArena key={`${selectedCharacter.id}-battle-${selectedCharacter.revision || 1}`} asset={selectedCharacter} />
+      {message && <p className="fx-help" role="status" aria-live="polite">{displayMessage(message)}</p>}
+    </section>}
+
     <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
       <summary><strong>استيراد حزمة تعريف جاهزة</strong></summary>
       <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
-    <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-projectile-accordion">
+    <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-projectile-accordion" open>
       <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
       <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
       <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>

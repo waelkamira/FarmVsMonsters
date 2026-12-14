@@ -325,7 +325,7 @@ test("Atlas Import opens folder import by default and keeps all other workflows 
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*\bopen>/);
   assert.doesNotMatch(importer, /<details id="atlas-package-import"[^>]*\bopen>/);
-  assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*\bopen>/);
+  assert.match(importer, /<details id="atlas-projectile-link"[^>]*\bopen>/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(folderImporter, /className="fx-atlas-folder-import fx-atlas-dashboard-card/);
   assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
@@ -360,6 +360,15 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
   assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
 });
 
+
+test("Atlas Import reuses the saved Atlas editor, projectile tools, and in-game test arena", () => {
+  assert.match(importer, /<AtlasAnimationPreview key=\{`\$\{selectedCharacter\.id\}-atlas-/);
+  assert.match(importer, /<CharacterTestArena key=\{`\$\{selectedCharacter\.id\}-battle-/);
+  assert.match(importer, /runCharacterAction\("prepare-test"\)/);
+  assert.match(importer, /<FxProjectileLibrary key=\{selected\.id/);
+  assert.match(importer, /fx-atlas-saved-workspace/);
+  assert.match(importPageCss, /fx-atlas-saved-workspace/);
+});
 
 test("Atlas import animation previews escape their source card and occupy the full viewport", () => {
   assert.match(preview, /import \{ createPortal \} from "react-dom"/);
