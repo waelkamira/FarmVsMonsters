@@ -384,4 +384,7 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action\s*\{[^}]*border-top:1px solid/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action>button\s*\{[^}]*width:100%!important/s);
   assert.match(folderImporter, /fx-atlas-session-reconnect/);
+  assert.match(folderImporter, /<label className="fx-atlas-review-check">[\\s\\S]*<input type="checkbox"[\\s\\S]*<span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد<\\/span>[\\s\\S]*<\\/label>/);
+  assert.match(importPageCss, /\.fx-atlas-folder-details \.fx-atlas-review-check\\s*\\{[^}]*display:inline-flex!important;[^}]*gap:9px!important/s);
+  assert.match(importPageCss, /\.fx-atlas-folder-details \.fx-atlas-review-check input\\s*\\{[^}]*flex:0 0 18px!important/);
 });
