@@ -282,3 +282,11 @@ test("Atlas preview character fit uses more of the preview canvas without changi
   assert.match(previewScene, /const scale = Math\.min\(360 \/ logicalWidth, 390 \/ logicalHeight\)/);
   assert.match(previewScene, /this\.sprite\.setScale\(scale\)/);
 });
+
+
+test("Atlas animation ranges render as four compact horizontal bars stacked vertically", () => {
+  assert.match(importPageCss, /\.fx-atlas-preview--import \.fx-atlas-import-all-ranges-grid\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
+  assert.match(importPageCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-row\s*\{[^}]*grid-template-columns:minmax\(76px,\.8fr\) minmax\(0,2fr\) minmax\(64px,\.62fr\)/s);
+  assert.match(importPageCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/s);
+  assert.match(importPageCss, /max-height:var\(--atlas-import-preview-height\)/);
+});

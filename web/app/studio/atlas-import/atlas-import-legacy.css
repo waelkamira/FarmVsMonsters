@@ -1626,3 +1626,86 @@
     padding:9px 10px;
   }
 }
+
+
+/* Present each animation range as one compact horizontal bar, stacked vertically. */
+.fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{
+  grid-template-columns:minmax(0,1fr);
+  grid-auto-rows:minmax(64px,1fr);
+  align-content:stretch;
+  gap:6px;
+  overflow-y:auto;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row{
+  grid-template-columns:minmax(76px,.8fr) minmax(0,2fr) minmax(64px,.62fr);
+  grid-template-rows:minmax(0,1fr);
+  align-items:center;
+  gap:9px;
+  min-height:64px;
+  padding:6px 9px;
+  border-radius:8px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row-heading{
+  grid-column:auto;
+  display:grid;
+  justify-content:start;
+  align-content:center;
+  gap:3px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-name strong{
+  font-size:12px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-status{
+  max-width:none;
+  font-size:9px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;
+  gap:7px;
+  min-width:0;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row label{
+  grid-template-columns:auto minmax(42px,1fr);
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+  font-size:10px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-row input{
+  height:32px;
+  padding:3px 5px;
+  font-size:13px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-apply{
+  grid-column:auto;
+  width:100%;
+  height:32px!important;
+  min-height:32px;
+  padding:0 6px!important;
+  font-size:10px;
+}
+@media(max-width:760px){
+  .fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:minmax(64px,auto);
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-row{
+    grid-template-columns:minmax(66px,.7fr) minmax(0,2fr) 62px;
+    gap:6px;
+    padding:6px;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-row label{
+    grid-template-columns:1fr;
+    gap:2px;
+  }
+}
+@media(max-width:420px){
+  .fx-atlas-preview--import .fx-atlas-import-range-row{
+    grid-template-columns:58px minmax(0,1fr) 54px;
+    gap:5px;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-row label{font-size:9px}
+  .fx-atlas-preview--import .fx-atlas-import-range-apply{font-size:9px}
+}
