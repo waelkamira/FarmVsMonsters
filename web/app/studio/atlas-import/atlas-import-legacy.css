@@ -2003,3 +2003,53 @@
     justify-content:flex-start;
   }
 }
+
+
+/* Compact only the new-character Atlas import form; leave preview and projectile tools unchanged. */
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form{
+  gap:8px 10px;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>label:not(.fx-file-drop){
+  gap:4px;
+  font-size:11px;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>label:not(.fx-file-drop) input,
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>label:not(.fx-file-drop) select{
+  min-height:34px;
+  height:34px;
+  padding:5px 9px!important;
+  border-radius:7px!important;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>.fx-file-drop{
+  min-height:64px;
+  height:64px;
+  gap:4px;
+  padding:7px 10px!important;
+  border-radius:9px!important;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>.fx-file-drop strong{
+  font-size:11px;
+  line-height:1.25;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>.fx-file-drop span{
+  font-size:10px;
+  line-height:1.25;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>.fx-file-drop input[type="file"]{
+  max-width:100%;
+  font-size:10px;
+  line-height:1.2;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>p{
+  margin:2px 0;
+}
+.fx-atlas-import-page .fx-atlas-import>.fx-upload-form>button[type="submit"]{
+  min-height:36px;
+  padding:7px 14px;
+}
+@media(max-width:620px){
+  .fx-atlas-import-page .fx-atlas-import>.fx-upload-form{
+    grid-template-columns:minmax(0,1fr);
+    gap:7px;
+  }
+}
