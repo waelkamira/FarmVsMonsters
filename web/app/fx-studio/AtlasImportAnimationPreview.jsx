@@ -1198,7 +1198,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
   const previewContent = <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
-      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3></div></div>
+      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3>{previewMode === "import" && identityFields}</div></div>
       {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
         : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
     </div>
@@ -1255,7 +1255,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         </div>}
           </div>}
           <div className="fx-atlas-import-stage-column">
-          {previewMode === "import" && identityFields}
           <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host is-preview-draggable" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
