@@ -71,7 +71,7 @@ export async function validateAtlasImageBytes(type, bytes) {
   const data = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes || []);
   try {
     const { default: sharp } = await import("sharp");
-    const options = { animated: true, failOn: "error", limitInputPixels: 64_000_000 };
+    const options = { failOn: "error", limitInputPixels: 64_000_000 };
     const metadata = await sharp(data, options).metadata();
     const expectedFormat = type === "image/png" ? "png" : "webp";
     if (metadata.format !== expectedFormat || !Number.isInteger(metadata.width) ||
@@ -79,7 +79,8 @@ export async function validateAtlasImageBytes(type, bytes) {
       throw new Error("Image format or dimensions do not match the uploaded file.");
     }
     const pages = Math.max(1, Number(metadata.pages) || 1);
-    if (metadata.width * metadata.height * pages > 64_000_000) {
+    if (pages !== 1) throw new Error("Atlas images must be static; animation belongs in Atlas frame metadata.");
+    if (metadata.width * metadata.height > 64_000_000) {
       throw new Error("Decoded Atlas image exceeds the 64-megapixel safety limit.");
     }
     const { data: decoded, info } = await sharp(data, options)
