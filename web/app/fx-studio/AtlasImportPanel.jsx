@@ -8,6 +8,7 @@ import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
+import CharacterCombatSettings from "./CharacterCombatSettings.jsx";
 import CharacterTestArena from "./CharacterTestArena.jsx";
 
 function displayMessage(value, fallback = "") {
@@ -293,6 +294,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       {selectedCharacter.atlasFormat && Array.isArray(selectedCharacter.atlasFrames) && selectedCharacter.atlasFrames.length > 0
         ? <AtlasAnimationPreview key={`${selectedCharacter.id}-atlas-${selectedCharacter.revision || 1}`} asset={selectedCharacter} onSaved={() => onImported(selectedCharacter.id)} />
         : <p className="fx-help">هذه الشخصية لا تحتوي بيانات Atlas قابلة للتحرير. ملفاتها الحالية محفوظة؛ استورد حزمة متوافقة لإعداد الإطارات والحركات.</p>}
+      <CharacterCombatSettings key={`${selectedCharacter.id}-combat-${selectedCharacter.revision || 1}`} asset={selectedCharacter} onSaved={() => onImported(selectedCharacter.id)} />
       {selectedCharacter.status === "draft" && <button type="button" disabled={characterActionBusy} onClick={() => runCharacterAction("prepare-test")}>{characterActionBusy ? "جارٍ التجهيز…" : "تجهيز للاختبار"}</button>}
       <p className="fx-help">ساحة الاختبار التالية تفتح BattleScene الفعلية؛ لا تغيّر موضع الشخصية في بيانات المرحلة.</p>
       <CharacterTestArena key={`${selectedCharacter.id}-battle-${selectedCharacter.revision || 1}`} asset={selectedCharacter} />

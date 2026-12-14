@@ -6,6 +6,7 @@ const page = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.
 const mainStudio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const importer = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const combatEditor = readFileSync(new URL("../app/fx-studio/CharacterCombatSettings.jsx", import.meta.url), "utf8");
 const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const packageImporter = readFileSync(new URL("../app/fx-studio/AtlasPackageImport.jsx", import.meta.url), "utf8");
 const scaleControl = readFileSync(new URL("../app/fx-studio/AtlasGameScaleControl.jsx", import.meta.url), "utf8");
@@ -368,6 +369,19 @@ test("Atlas Import reuses the saved Atlas editor, projectile tools, and in-game 
   assert.match(importer, /<FxProjectileLibrary key=\{selected\.id/);
   assert.match(importer, /fx-atlas-saved-workspace/);
   assert.match(importPageCss, /fx-atlas-saved-workspace/);
+});
+
+test("Atlas Import edits full combat profiles through the existing validated Studio asset route", () => {
+  assert.match(importer, /<CharacterCombatSettings key=/);
+  assert.match(combatEditor, /fetch\("\/api\/studio\/assets"/);
+  assert.match(combatEditor, /method: "POST"/);
+  assert.match(combatEditor, /replace: "true"/);
+  assert.match(combatEditor, /monsterProfile: JSON\.stringify\(draft\.monsterProfile\)/);
+  assert.match(combatEditor, /STUDIO_PLANT_BEHAVIORS/);
+  assert.match(combatEditor, /STUDIO_MONSTER_ARCHETYPES/);
+  assert.match(combatEditor, /MONSTER_STATUS_EFFECT_DEFINITIONS/);
+  assert.match(combatEditor, /فاصل الهجوم/);
+  assert.match(combatEditor, /مقياس التصادم الأفقي/);
 });
 
 test("Atlas import animation previews escape their source card and occupy the full viewport", () => {
