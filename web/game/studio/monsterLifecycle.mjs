@@ -24,9 +24,8 @@ export const MONSTER_STAGES = Object.freeze([
 export const REQUIRED_TEST_SCENARIOS = Object.freeze(["idle", "walk", "hurt", "death"]);
 
 export function getRequiredMonsterTestScenarios(config = {}) {
-  const productionProfile = config.monsterProductionProfile || {};
   const profile = config.singleImageProfile || {};
-  const behavior = productionProfile.behavior || config.monsterBehavior || config.behavior || {};
+  const behavior = config.monsterBehavior || config.behavior || {};
   const events = behavior.events || {};
   const configured = (id) => events[id]?.enabled !== false && Array.isArray(events[id]?.steps) && events[id].steps.length > 0;
   const hasMotionOverride = (state) => {
@@ -67,9 +66,8 @@ export function getRequiredMonsterTestScenarios(config = {}) {
   for (const [state, eventId] of statusScenarios) {
     if (stateEnabled(state) && (configured(eventId) || hasMotionOverride(state))) required.push(eventId);
   }
-  const monsterStatusEffects = config.monsterStatusEffects || productionProfile.monsterStatusEffects;
-  const statusProfile = monsterStatusEffects
-    ? createMonsterStatusEffectProfile(monsterStatusEffects)
+  const statusProfile = config.monsterStatusEffects
+    ? createMonsterStatusEffectProfile(config.monsterStatusEffects)
     : null;
   for (const [effectId, binding] of Object.entries(statusProfile?.effects || {})) {
     if (binding?.enabled === true && typeof effectId === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(effectId) &&

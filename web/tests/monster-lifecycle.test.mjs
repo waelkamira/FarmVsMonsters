@@ -307,7 +307,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
   assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
   assert.match(battle, /resolveSingleImageMonsterAuthoredMotion\(\{eventMotion:monster\.eventMotion,resolvedVisualState,statusHasPriority,alive:monster\.alive,now,jumpEnabled:isSingleImageMonsterJumpEnabled\(profile\)\}\)/);
-  assert.match(battle, /fxProfile: studioMonster\?\.fxProfile \|\| null/);
+  assert.match(battle, /fxProfile: monster\?\.studioMonster\?\.fxProfile \|\| null/);
   assert.match(battle, /isSingleImageMonsterJumpEnabled\(singleImageProfile\)/);
   assert.doesNotMatch(battle, /singleImageProfile\.jump === true \|\| jumpEventEnabled/);
     assert.match(battle, /const genericCommand = event\.data\?\.type === "farm-studio-test-command" && event\.data\?\.entityType === "monster"/);
@@ -475,18 +475,4 @@ test("Atlas audio files and cue edits invalidate a monster test record", () => {
   });
   assert.notEqual(computeMonsterConfigHash(config), computeMonsterConfigHash(changedCue));
   assert.equal(isTestRecordValidFor(record, changedCue), false);
-});
-
-
-test("required monster scenarios resolve production-profile behavior and status effects", () => {
-  const required = getRequiredMonsterTestScenarios({
-    monsterProductionProfile: {
-      behavior: { attacks: [], events: { jump: { enabled: true, steps: [{ kind: "motion", state: "jump" }] } } },
-      monsterStatusEffects: { effects: { hypno: { enabled: true, durationMs: 0, stateId: "hypno" } } }
-    },
-    singleImageProfile: { jump: false },
-    monsterBehavior: { attacks: [], events: {} }
-  });
-  assert.ok(required.includes("jump"));
-  assert.ok(required.includes("status-effect-hypno"));
 });

@@ -36,7 +36,7 @@ test("plant test mode previews the five standard events using the actual BattleS
 test("shared test protocol validates typed targets and logs actual scene events", async () => {
   const battle = await read("../game/scenes/BattleScene.js");
   const protocol = await read("../game/studio/studioTestProtocol.mjs");
-  assert.match(battle, /recordStudioTestEvent\(scenario, "monster", detail\)/);
+  assert.match(battle, /recordStudioTestEvent\(scenario, "monster"\)/);
   assert.match(battle, /recordStudioTestEvent\("spawn", "monster"\)/);
   assert.match(protocol, /farm-studio-test-event/);
   assert.match(protocol, /studioPlaytest/);
