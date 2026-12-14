@@ -271,6 +271,7 @@ test("monster test scenarios require BattleScene execution evidence and the API 
   assert.ok(scenarioHandler.includes("monsterStatusEffects: studioMonster?.monsterStatusEffects"));
   assert.ok(scenarioHandler.includes("studioMonster?.monsterProductionProfile?.behavior"));
   assert.ok(scenarioHandler.includes('this.recordStudioTestEvent(scenario, "monster", detail)'));
-  assert.ok(assetsRoute.includes("body.detail?.played!==true||body.detail?.viewActive!==true"));
+  assert.ok(assetsRoute.includes("body.detail?.played!==true||body.detail?.viewActive!==true||body.detail?.alive!==expectedAliveState"));
+  assert.ok(scenarioHandler.includes("monster.alive !== expectedAliveState"));
   assert.ok(!scenarioHandler.includes("farm-monster-test-scenario"));
 });
