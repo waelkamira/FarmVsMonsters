@@ -661,7 +661,9 @@ function initialCombat(asset) {
 export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
   const portalReady = useSyncExternalStore(subscribeToHydration, getClientPortalSnapshot, getServerPortalSnapshot);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (previewMode !== "import" || !portalReady) return undefined;
