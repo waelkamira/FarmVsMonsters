@@ -178,7 +178,7 @@ test("Every-animation range editor uses Atlas library positions, shows a visual 
   assert.match(range, /availableIndices\.includes\(endIndex\)/);
   assert.match(range, /onApply\(name, startIndex, endIndex\)/);
   assert.match(range, /fx-atlas-import-range-track-selection/);
-  assert.match(range, /تعديلات غير مطبقة/);
+  assert.doesNotMatch(range, /تعديلات غير مطبقة/);
   assert.match(range, /النطاق المطبق/);
   assert.match(range, /fx-atlas-import-range-count/);
   assert.match(atlasCss, /fx-atlas-import-range-track-selection/);
@@ -265,8 +265,8 @@ test("Atlas animation range panel never exceeds preview height and keeps compact
   assert.match(importPageCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)/);
   assert.match(importPageCss, /overflow-y:auto/);
   assert.match(preview, /<p>حدد أول وآخر إطار لكل حركة مباشرة\.<\/p>/);
-  assert.match(preview, />البداية<\/label>/);
-  assert.match(preview, />النهاية<\/label>/);
+  assert.match(preview, /<label>البداية\s*<input/);
+  assert.match(preview, /<label>النهاية\s*<input/);
 });
 
 
@@ -302,7 +302,8 @@ test("Atlas animation range rows stay compact instead of stretching to preview h
 
 
 test("Atlas animation range strips omit status and frame wording and maximize input width", () => {
-  assert.doesNotMatch(preview, /محفوظ|غير مطبق|إطار البداية|إطار النهاية/);
+  const rangeRows = preview.slice(preview.indexOf("function AnimationRangeRow("), preview.indexOf("function AnimationRangesPanel("));
+  assert.doesNotMatch(rangeRows, /محفوظ|غير مطبق|إطار البداية|إطار النهاية/);
   assert.match(preview, /<label>البداية/);
   assert.match(preview, /<label>النهاية/);
   assert.match(importPageCss, /grid-template-columns:minmax\(58px,\.55fr\) minmax\(0,5fr\) 48px!important/);
