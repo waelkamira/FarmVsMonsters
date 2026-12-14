@@ -1600,21 +1600,7 @@ async function setAssetFacingDirection(id,requested,expectedRevision){
 // Save the original FX Studio profile on the selected game asset revision.
 function invalidateMonsterLifecycleAfterFxChange(asset,updated){
  if(asset?.type!=="monster")return updated;
- const config={
-  path:updated.path,
-  singleImageProfile:updated.singleImageProfile||null,
-  cutoutRigProfile:updated.cutoutRigProfile||null,
-  monsterProfile:updated.monsterProfile||null,
-  combat:updated.combat||null,
-  monsterBehavior:updated.monsterProductionProfile?.behavior||updated.monsterBehavior||{},
-  monsterStatusEffects:updated.monsterStatusEffects||null,
-  stateAnimations:updated.stateAnimations||{},
-  fxProfile:updated.fxProfile||null,
-  effects:updated.effects||[],
-  effectAnchors:updated.effectAnchors||null,
-  projectileImpactAnchor:updated.projectileImpactAnchor||null,
-  flipX:Boolean(updated.flipX)
- };
+ const config=monsterProductionConfig(updated);
  const prior=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
  const lifecycle=prior.stage==="published"
   ?createMonsterLifecycle({stage:"draft"})
