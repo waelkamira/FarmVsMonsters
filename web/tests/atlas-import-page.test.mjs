@@ -230,3 +230,11 @@ test("Atlas Import uses full-width Studio styling and a viewport-filling preview
   assert.match(atlasCss, /#e8bd65/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-preview-toolbar/);
 });
+
+
+test("Atlas import preview forcibly spans the full page width with no side controls rail", () => {
+  assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-preview--import \.fx-atlas-source\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)!important/s);
+  assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-preview--import \.fx-atlas-controls-column\{display:none!important\}/);
+  assert.match(atlasCss, /height:clamp\(520px,78vh,1000px\)!important/);
+  assert.match(atlasCss, /grid-column:1\/-1!important/);
+});
