@@ -507,64 +507,10 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
   </article>;
 }
 
-function AnimationCardsEditor({
-  animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
-  history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
-  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
-  onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame,
-  suggestions = [], onApplySuggestion, importMode = false, onRange,
-  audioFiles = [], onAudioCueChange, onAudioCueRemove
-}) {
-  const [newName, setNewName] = useState("");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [libraryZoom, setLibraryZoom] = useState(1);
-  const animationNames = Object.keys(animations);
-  const filteredFrames = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return frames.filter((frame, index) => {
-      const key = String(frame.name ?? frame.index ?? index);
-      const usedBy = frameUsage[key] || [];
-      if (filter === "unused" && usedBy.length > 0) return false;
-      if (filter === "used" && usedBy.length === 0) return false;
-      if (!needle) return true;
-      const haystack = [key, frame.index, frame.width, frame.height, ...usedBy].join(" ").toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [frames, frameUsage, search, filter]);
-  const unassignedCount = frames.filter((frame, index) =>
-    (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length === 0
-  ).length;
 
-  return <>
-    <section className="fx-atlas-animation-cards" aria-label="بطاقات الحركات">
-      <div className="fx-atlas-animation-cards-heading">
-        <div><h4>الحركات</h4><small>كل حركة قائمة إطارات مستقلة. اسحب الإطارات لإعادة ترتيبها أو إضافتها، واستخدم النسخ/النقل لنقل المراجع بين الحركات.</small></div>
-        <div className="fx-atlas-history-controls">
-          <button type="button" disabled={!history.past.length} onClick={onUndo}>تراجع</button>
-          <button type="button" disabled={!history.future.length} onClick={onRedo}>إعادة</button>
-          <span>{animationNames.length} حركة</span>
-        </div>
-      </div>
-      <div className="fx-atlas-animation-create">
-        <label>اسم الحركة الجديدة<input value={newName} maxLength={80} placeholder="مثال: idle أو attack أو victory"
-          onChange={(event) => setNewName(event.target.value)} /></label>
-        <button type="button" disabled={!newName.trim() || frames.length === 0}
-          onClick={() => { onCreate(newName); setNewName(""); }}>إنشاء حركة من الإطار المعروض</button>
-      </div>
-      {suggestions.length > 0 && <section className="fx-atlas-animation-suggestions" aria-label="اقتراحات الحركات">
-        <div className="fx-atlas-animation-suggestions-heading">
-          <div><h5>اقتراحات تلقائية قابلة للمراجعة</h5>
-            <small>المصدر: أسماء الإطارات ذات اللاحقة الرقمية فقط. بيانات animations وframeTags الموثوقة تظهر كحركات مستوردة ولا تستبدلها هذه الاقتراحات.</small></div>
-          <span>{suggestions.length} اقتراح</span>
-        </div>
-        <ul>{suggestions.map((suggestion) => <li key={suggestion.name}>
-          <div><strong>{suggestion.name}</strong>
-            <small>{suggestion.frames.length} إطار · {suggestion.explanation}</small></div>
-          <button type="button" onClick={() => onApplySuggestion?.(suggestion)}>إنشاء بطاقة من الاقتراح</button>
-        </li>)}</ul>
-      </section>}
-      {importMode && <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
+function AnimationRangesPanel({ animations, frames, onRange }) {
+  const animationNames = Object.keys(animations);
+  return <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
         <div className="fx-atlas-import-all-ranges-heading">
           <div><h4>بداية ونهاية كل حركة</h4><p>اضبط نطاق كل حركة من صورة Atlas كاملة. الأرقام تبدأ من 1، ويمكنك تعديل كل الحركات من هنا دون التنقل بينها.</p></div>
           <span>{animationNames.length} حركات</span>
@@ -574,21 +520,26 @@ function AnimationCardsEditor({
             <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "") + ":" + frames.map((frame, index) => frameReferenceName(frame) ?? index).join("|")} name={name} clip={clip} frames={frames} onApply={onRange} />
           )}
         </div>
-      </section>}
-      <div className="fx-atlas-animation-cards-list">
-        {Object.entries(animations).filter(([name]) => !importMode || name === selectedAnimation).map(([name, clip]) => <AnimationCard key={name}
-          name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
-          selected={name === selectedAnimation} selectedSequencePosition={selectedSequencePosition}
-          onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
-          onRename={onRename} onDelete={onDelete} onInsert={onInsert}
-          onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
-          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove}
-          importMode={false} onRange={onRange}
-          audioFiles={audioFiles} onAudioCueChange={onAudioCueChange} onAudioCueRemove={onAudioCueRemove} />)}
-        {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
-      </div>
-    </section>
-    <section className="fx-atlas-frame-library" aria-label="مكتبة إطارات Atlas">
+      </section>;
+}
+
+function AtlasFrameLibrary({ frames, image, frameUsage, selectedAnimation, onAddLibraryFrame }) {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [libraryZoom, setLibraryZoom] = useState(1);
+  const filteredFrames = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return frames.filter((frame, index) => {
+      const key = String(frame.name ?? frame.index ?? index);
+      const usedBy = frameUsage[key] || [];
+      if (filter === "unused" && usedBy.length > 0) return false;
+      if (filter === "used" && usedBy.length === 0) return false;
+      if (!needle) return true;
+      return [key, frame.index, frame.width, frame.height, ...usedBy].join(" ").toLowerCase().includes(needle);
+    });
+  }, [frames, frameUsage, search, filter]);
+  const unassignedCount = frames.filter((frame, index) => (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length === 0).length;
+  return     <section className="fx-atlas-frame-library" aria-label="مكتبة إطارات Atlas">
       <div className="fx-atlas-frame-library-heading">
         <div><h4>مكتبة إطارات Atlas</h4>
           <small>{frames.length} إجمالي · {frames.length - unassignedCount} مستخدم · {unassignedCount} غير مستخدم · المعروض {filteredFrames.length}</small></div>
@@ -630,7 +581,62 @@ function AnimationCardsEditor({
         })}
         {filteredFrames.length === 0 && <p className="fx-help">لا توجد إطارات تطابق البحث أو عامل التصفية.</p>}
       </div>
+    </section>;
+}
+function AnimationCardsEditor({
+  animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
+  history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
+  onDelete, onInsert, onRemove, onReorder, onSettings, onDuration,
+  onDropLibraryFrame, onCopy, onMove, onAddLibraryFrame,
+  suggestions = [], onApplySuggestion, importMode = false, onRange,
+  audioFiles = [], onAudioCueChange, onAudioCueRemove
+}) {
+  const [newName, setNewName] = useState("");
+  const animationNames = Object.keys(animations);
+
+
+  return <>
+    <section className="fx-atlas-animation-cards" aria-label="بطاقات الحركات">
+      <div className="fx-atlas-animation-cards-heading">
+        <div><h4>الحركات</h4><small>كل حركة قائمة إطارات مستقلة. اسحب الإطارات لإعادة ترتيبها أو إضافتها، واستخدم النسخ/النقل لنقل المراجع بين الحركات.</small></div>
+        <div className="fx-atlas-history-controls">
+          <button type="button" disabled={!history.past.length} onClick={onUndo}>تراجع</button>
+          <button type="button" disabled={!history.future.length} onClick={onRedo}>إعادة</button>
+          <span>{animationNames.length} حركة</span>
+        </div>
+      </div>
+      <div className="fx-atlas-animation-create">
+        <label>اسم الحركة الجديدة<input value={newName} maxLength={80} placeholder="مثال: idle أو attack أو victory"
+          onChange={(event) => setNewName(event.target.value)} /></label>
+        <button type="button" disabled={!newName.trim() || frames.length === 0}
+          onClick={() => { onCreate(newName); setNewName(""); }}>إنشاء حركة من الإطار المعروض</button>
+      </div>
+      {suggestions.length > 0 && <section className="fx-atlas-animation-suggestions" aria-label="اقتراحات الحركات">
+        <div className="fx-atlas-animation-suggestions-heading">
+          <div><h5>اقتراحات تلقائية قابلة للمراجعة</h5>
+            <small>المصدر: أسماء الإطارات ذات اللاحقة الرقمية فقط. بيانات animations وframeTags الموثوقة تظهر كحركات مستوردة ولا تستبدلها هذه الاقتراحات.</small></div>
+          <span>{suggestions.length} اقتراح</span>
+        </div>
+        <ul>{suggestions.map((suggestion) => <li key={suggestion.name}>
+          <div><strong>{suggestion.name}</strong>
+            <small>{suggestion.frames.length} إطار · {suggestion.explanation}</small></div>
+          <button type="button" onClick={() => onApplySuggestion?.(suggestion)}>إنشاء بطاقة من الاقتراح</button>
+        </li>)}</ul>
+      </section>}
+      <div className="fx-atlas-animation-cards-list">
+        {Object.entries(animations).filter(([name]) => !importMode || name === selectedAnimation).map(([name, clip]) => <AnimationCard key={name}
+          name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
+          selected={name === selectedAnimation} selectedSequencePosition={selectedSequencePosition}
+          onSelect={() => onSelectAnimation(name)} onSelectFrame={onSelectFrame}
+          onRename={onRename} onDelete={onDelete} onInsert={onInsert}
+          onRemove={onRemove} onReorder={onReorder} onSettings={onSettings} onDuration={onDuration}
+          onDropLibraryFrame={onDropLibraryFrame} onCopy={onCopy} onMove={onMove}
+          importMode={false} onRange={onRange}
+          audioFiles={audioFiles} onAudioCueChange={onAudioCueChange} onAudioCueRemove={onAudioCueRemove} />)}
+        {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
+      </div>
     </section>
+
   </>;
 }
 
@@ -1361,11 +1367,24 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
-        <b>معاينة الشخصية</b>
+        <div className={"fx-atlas-import-preview-workspace" + (previewMode === "import" ? "" : " is-standard")}>
+          {previewMode === "import" && <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
+            try {
+              const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
+              commitAnimations(next);
+              if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
+              setMessage("");
+            } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
+          }} />}
+          <div className="fx-atlas-import-stage-column">
+          <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className={"fx-atlas-phaser-host" + (previewMode === "import" ? " is-preview-draggable" : "")} aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host is-preview-draggable" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
         {previewMode === "import" && <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />}
+          </div>
+        </div>
+        {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
@@ -1468,20 +1487,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       audioFiles={audioFiles}
       onAudioCueChange={(index, patch) => onAudioFilesChange?.((current) => current.map((entry, entryIndex) => entryIndex === index ? { ...entry, ...patch } : entry))}
       onAudioCueRemove={(index) => onAudioFilesChange?.((current) => current.filter((_, entryIndex) => entryIndex !== index))}
-      onRange={(name, start, end) => {
-        try {
-          const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
-          commitAnimations(next);
-          if (name === animationName) {
-            setSequencePosition(0);
-            sequencePositionRef.current = 0;
-            setSeekToken((value) => value + 1);
-          }
-          setMessage("");
-        } catch (error) {
-          setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة."));
-        }
-      }}
     />
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">

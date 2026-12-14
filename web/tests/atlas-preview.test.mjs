@@ -223,7 +223,7 @@ test("selected Atlas characters use the real animation preview and preserve orig
 
 test("Import Atlas uses the pre-timeline Phaser preview and independent animation cards", () => {
   assert.match(atlasImportEditor, /Promise\.all\(\[import\("phaser"\), import\("\.\.\/\.\.\/game\/studio\/atlasPreviewScene\.mjs"\)\]\)/);
-  assert.match(atlasImportEditor, /className="fx-atlas-phaser-host"/);
+  assert.match(atlasImportEditor, /className="fx-atlas-phaser-host(?:\s+[^"]*)?"/);
   assert.match(atlasImportEditor, /<AnimationCardsEditor/);
   assert.match(atlasImportEditor, /className="fx-atlas-frame-library"/);
   assert.doesNotMatch(atlasImportEditor, /AtlasPreviewStage|AtlasMultitrackTimeline|AtlasFrameStripEditor|fx-atlas-unified/);
@@ -305,7 +305,7 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.doesNotMatch(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range,[\s\S]*?display:none!important/);
   assert.match(atlasImportEditor, /تطبيق النطاق الشامل/);
   assert.match(atlasImportEditor, /importMode=\{previewMode === "import"\}/);
-  assert.match(atlasImportEditor, /onRange=\{\(name, start, end\) =>/);
+  assert.match(atlasImportEditor, /<AnimationRangesPanel animations=\{animations\} frames=\{frames\} onRange=\{/);
   assert.match(atlasImportCss, /\.fx-atlas-frame-library\{order:2/);
   assert.match(atlasImportCss, /\.fx-atlas-animation-cards\{order:3/);
   assert.match(atlasImportCss, /\.fx-atlas-library-grid\{max-height:none;overflow:visible\}/);
@@ -313,6 +313,21 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.match(atlasImportCss, /\.fx-atlas-preview>\.fx-atlas-readiness\{order:4\}/);
 });
 
+
+test("Import Atlas places compact animation ranges beside the preview and the frame library directly below game scale", () => {
+  const workspace = atlasImportEditor.indexOf("fx-atlas-import-preview-workspace");
+  const ranges = atlasImportEditor.indexOf("<AnimationRangesPanel", workspace);
+  const stage = atlasImportEditor.indexOf("fx-atlas-import-stage-column", workspace);
+  const scale = atlasImportEditor.indexOf("<AtlasGameScaleControl", stage);
+  const library = atlasImportEditor.indexOf("<AtlasFrameLibrary", scale);
+  const cards = atlasImportEditor.indexOf("<AnimationCardsEditor", library);
+  assert.ok(workspace >= 0 && ranges > workspace && stage > ranges);
+  assert.ok(scale > stage && library > scale && cards > library);
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-workspace{"));
+  assert.ok(atlasCss.includes("grid-template-columns:minmax(230px, min(30%, 340px)) minmax(0,1fr)"));
+  assert.ok(atlasCss.includes("max-height:clamp(420px,72vh,900px)"));
+  assert.ok(atlasCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px"));
+});
 
 test("Import Atlas frame library is a single horizontally scrollable row", () => {
   assert.match(atlasImportCss, /\.fx-atlas-library-grid\{[\s\S]*?display:flex;[\s\S]*?flex-flow:row nowrap;[\s\S]*?overflow-x:auto;[\s\S]*?overflow-y:hidden/);
