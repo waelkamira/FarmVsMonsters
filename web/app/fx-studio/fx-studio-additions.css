@@ -1481,3 +1481,6 @@
     min-height:360px!important;
   }
 }
+
+.fx-atlas-import-page .fx-atlas-phaser-host.is-preview-draggable canvas{cursor:grab}
+.fx-atlas-import-page .fx-atlas-phaser-host.is-preview-draggable canvas:active{cursor:grabbing}
