@@ -1357,7 +1357,7 @@
 
 
 /* Atlas import range panel: keep the complete panel no taller than the preview stage. */
-.fx-atlas-preview--import .fx-atlas-import-stage-column{
+.fx-atlas-preview--import .fx-atlas-import-preview-workspace{
   --atlas-import-preview-height:clamp(420px,72vh,900px);
 }
 .fx-atlas-preview--import .fx-atlas-import-stage-column .fx-atlas-stage--import{
@@ -1497,7 +1497,7 @@
 .fx-atlas-preview--import .fx-atlas-import-range-track-wrap,
 .fx-atlas-preview--import .fx-atlas-import-range-row-footer{display:none!important}
 @media(max-width:760px){
-  .fx-atlas-preview--import .fx-atlas-import-stage-column{
+  .fx-atlas-preview--import .fx-atlas-import-preview-workspace{
     --atlas-import-preview-height:clamp(300px,52vh,560px);
   }
   .fx-atlas-preview--import .fx-atlas-import-all-ranges{
