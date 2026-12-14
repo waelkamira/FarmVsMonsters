@@ -365,6 +365,14 @@ export function groupAtlasFolderFiles(files) {
     if (!image) errors.push("لم يتم العثور على صورة PNG أو WebP مطابقة.");
     if (!metadata) errors.push("لم يتم العثور على ملف JSON مطابق للصورة.");
     const folder = group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
+    const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\\\/g, "/");
+    const filename = relativeName.split("/").pop() || group.key.split("/").pop();
+    const filenameId = normalizeAtlasId(atlasFileStem(filename));
+    const folderId = normalizeAtlasId(folder.split("/").pop() || "");
+    // Avoid repeating a character's folder name when the Atlas filename already starts with it.
+    const id = folderId && (filenameId === folderId || filenameId.startsWith(folderId + "-"))
+      ? filenameId
+      : normalizeAtlasId(group.key);
     const audioFiles = [...(audioByFolder.get(folder) || [])]
       .sort((a, b) => a.state.localeCompare(b.state) || a.file.name.localeCompare(b.file.name));
     if (audioFiles.length && groupCountsByFolder.get(folder) > 1) {
@@ -380,14 +388,6 @@ export function groupAtlasFolderFiles(files) {
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
-    const relativeName = String(image?.webkitRelativePath || metadata?.webkitRelativePath || group.key).replace(/\\/g, "/");
-    const filename = relativeName.split("/").pop() || group.key.split("/").pop();
-    const filenameId = normalizeAtlasId(atlasFileStem(filename));
-    const folderId = normalizeAtlasId(folder.split("/").pop() || "");
-    // Avoid repeating a character's folder name when the Atlas filename already starts with it.
-    const id = folderId && (filenameId === folderId || filenameId.startsWith(folderId + "-"))
-      ? filenameId
-      : normalizeAtlasId(group.key);
     return {
       key: group.key, image, metadata, animations, audioFiles, id,
       warnings: [...(skippedAudioByFolder.get(folder) || [])].map((skipped) => skipped + ": لم يُستورد؛ صيغة Atlas الصوتية المدعومة حالياً هي OGG."),
