@@ -388,3 +388,4 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.ok(folderImporter.includes('<span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>'));
   assert.ok(importPageCss.includes(".fx-atlas-folder-details .fx-atlas-review-check"));
   assert.ok(importPageCss.includes("display:inline-flex!important") && importPageCss.includes("gap:9px!important"));
+});
