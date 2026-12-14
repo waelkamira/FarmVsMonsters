@@ -409,7 +409,7 @@ test("Atlas Import reuses the existing arenas and shows plant release only for a
   assert.match(importer, /<details className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow"[^>]*aria-labelledby="fx-atlas-test-title">/);
   assert.match(importer, /<summary className="fx-panel-heading">[\s\S]*الخطوة الأخيرة · الاختبار والجاهزية[\s\S]*اختبار الشخصية وحفظ حالتها/);
   assert.match(importPageCss, /fx-atlas-character-workflow>summary:after/);
-  assert.match(importPageCss, /fx-atlas-character-workflow\\[open\\]>summary:after/);
+  assert.match(importPageCss, /fx-atlas-character-workflow\[open\]>summary:after/);
   assert.match(importer, /<CharacterTestArena[\s\S]*managedTest[\s\S]*onAssetUpdated=\{onImported\}/);
   assert.match(importer, /isPlantTestRecordValidFor\(selectedCharacter\.plantTestProfile\?\.testRecord, selectedCharacter\)/);
   assert.match(importer, /plantTestPassed &&/);
