@@ -1,8 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAtlasImport } from "../game/studio/atlasImporter.mjs";
+import sharp from "sharp";
+import { parseAtlasImport, validateAtlasImageBytes } from "../game/studio/atlasImporter.mjs";
 
 const dimensions = { width: 64, height: 32 };
+
+test("fully decodes PNG and WebP Atlas uploads and rejects truncated image payloads", async () => {
+  const png = await sharp({ create: { width: 8, height: 6, channels: 4, background: "#35a7ff" } })
+    .png().toBuffer();
+  const webp = await sharp({ create: { width: 8, height: 6, channels: 4, background: "#35a7ff" } })
+    .webp().toBuffer();
+
+  assert.deepEqual(await validateAtlasImageBytes("image/png", png), { width: 8, height: 6, pages: 1 });
+  assert.deepEqual(await validateAtlasImageBytes("image/webp", webp), { width: 8, height: 6, pages: 1 });
+  await assert.rejects(
+    validateAtlasImageBytes("image/png", png.subarray(0, png.length - 8)),
+    (error) => error.code === "INVALID_IMAGE_DATA" && /fully decoded/.test(error.message)
+  );
+  await assert.rejects(
+    validateAtlasImageBytes("image/webp", webp.subarray(0, webp.length - 8)),
+    (error) => error.code === "INVALID_IMAGE_DATA" && /fully decoded/.test(error.message)
+  );
+});
+
 
 function texturePacker(frames, animations) {
   return {
