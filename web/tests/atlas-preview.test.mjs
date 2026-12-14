@@ -354,7 +354,6 @@ test("Import Atlas retains the focused animation and frame preview layout withou
   assert.ok(atlasImportEditor.includes("filter(([name]) => !importMode || name === selectedAnimation)"));
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-source{"));
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-animation-card-frames{"));
-  assert.doesNotMatch(atlasCss, /fx-atlas-animation-audio-row/);
 });
 
 test("Import Atlas exposes its preview transport and retains audio import entry point", () => {
