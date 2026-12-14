@@ -64,6 +64,39 @@ function readImageDimensions(type, bytes) {
   return null;
 }
 
+export async function validateAtlasImageBytes(type, bytes) {
+  if (!["image/png", "image/webp"].includes(type)) {
+    throw atlasError("INVALID_IMAGE_DATA", "Atlas images must be PNG or WebP.");
+  }
+  const data = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes || []);
+  try {
+    const { default: sharp } = await import("sharp");
+    const options = { animated: true, failOn: "error", limitInputPixels: 64_000_000 };
+    const metadata = await sharp(data, options).metadata();
+    const expectedFormat = type === "image/png" ? "png" : "webp";
+    if (metadata.format !== expectedFormat || !Number.isInteger(metadata.width) ||
+        !Number.isInteger(metadata.height) || metadata.width < 1 || metadata.height < 1) {
+      throw new Error("Image format or dimensions do not match the uploaded file.");
+    }
+    const pages = Math.max(1, Number(metadata.pages) || 1);
+    if (metadata.width * metadata.height * pages > 64_000_000) {
+      throw new Error("Decoded Atlas image exceeds the 64-megapixel safety limit.");
+    }
+    const { data: decoded, info } = await sharp(data, options)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    if (!decoded.length || !Number.isInteger(info.width) || !Number.isInteger(info.height) ||
+        info.width !== metadata.width || info.height !== metadata.height) {
+      throw new Error("Image pixel data could not be decoded completely.");
+    }
+    return { width: metadata.width, height: metadata.height, pages };
+  } catch (error) {
+    throw atlasError("INVALID_IMAGE_DATA",
+      "Atlas image is damaged or cannot be fully decoded. Re-export the PNG or WebP image and try again.",
+      { cause: error?.message || String(error) });
+  }
+}
+
 function animationSources(document, extra) {
   const sources = [];
   if (isRecord(document?.animations) || Array.isArray(document?.animations)) sources.push(document.animations);
