@@ -497,3 +497,12 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
   const legacyStandalone = importPageCss.slice(importPageCss.indexOf(".fx-atlas-import-page.fx-standalone{"), importPageCss.indexOf(".fx-atlas-import-page .fx-standalone-head{"));
   assert.doesNotMatch(legacyStandalone, /#(?:eef3f9|e7eef6|f5f7fb|17243a|356b4b|465a73)\\b/i);
 });
+
+
+test("Folder Atlas import passes the candidate identity into the preview heading", () => {
+  assert.match(folderImporter, /identityFields=\{<div className="fx-atlas-identity-fields"/);
+  assert.match(folderImporter, /نوع الشخصية<strong>\{candidate\.type === "monster" \? "وحش" : "نبات"\}<\/strong>/);
+  assert.match(folderImporter, /اسم الشخصية<strong>\{candidate\.name \|\| "—"\}<\/strong>/);
+  assert.match(folderImporter, /المعرّف البرمجي<strong><code>\{candidate\.id \|\| "—"\}<\/code><\/strong>/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-identity-fields/);
+});
