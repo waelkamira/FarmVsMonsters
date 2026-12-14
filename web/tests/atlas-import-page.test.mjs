@@ -317,19 +317,19 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 });
 
 
-test("Atlas Import dashboard keeps all four workflows in a compact primary-plus-secondary layout", () => {
+test("Atlas Import dashboard keeps Atlas primary and secondary workflows collapsed", () => {
   assert.match(importer, /fx-atlas-import-dashboard/);
-  assert.match(importer, /href="#atlas-character-import"/);
-  assert.match(importer, /href="#atlas-folder-import"/);
-  assert.match(importer, /href="#atlas-projectile-link"/);
-  assert.match(importer, /href="#atlas-package-import"/);
-  assert.match(importer, /fx-atlas-dashboard-atlas/);
-  assert.match(importer, /fx-atlas-dashboard-projectile/);
-  assert.match(folderImporter, /id="atlas-folder-import" className="fx-atlas-folder-import fx-atlas-dashboard-card/);
+  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-package-import"'));
+  assert.ok(importer.indexOf('id="atlas-package-import"') < importer.indexOf('id="atlas-folder-import"'));
+  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-projectile-link"'));
+  assert.match(importer, /<details id="atlas-package-import"/);
+  assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
+  assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
+  assert.match(folderImporter, /className="fx-atlas-folder-import fx-atlas-dashboard-card/);
   assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /fx-atlas-dashboard-package/);
-  assert.match(importPageCss, /grid-template-areas:"atlas atlas" "folder projectile" "package package"/);
+  assert.match(importPageCss, /grid-template-areas:"atlas" "package" "folder" "projectile"!important/);
   assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
   assert.match(importer, /selectableCharacters\[0\]/);
   assert.match(importer, /selectedCharacter\?\.id/);
