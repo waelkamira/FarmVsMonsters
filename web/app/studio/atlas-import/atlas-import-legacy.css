@@ -2266,3 +2266,130 @@
   .fx-atlas-dashboard-atlas>.fx-upload-form,
   .fx-atlas-dashboard-package .fx-upload-form{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Compact Atlas Import dashboard: reduce oversized controls and remove empty grid rows. */
+.fx-atlas-import-page{padding:8px clamp(8px,1vw,16px) 14px!important}
+.fx-atlas-import-dashboard{gap:7px}
+.fx-atlas-dashboard-banner{
+  min-height:76px;
+  grid-template-columns:64px minmax(0,1fr) 170px;
+  gap:8px;
+  padding:7px 14px;
+  border-width:2px;
+  border-radius:14px;
+}
+.fx-atlas-dashboard-mascot{font-size:46px}
+.fx-atlas-dashboard-title small{font-size:9px;letter-spacing:1.2px}
+.fx-atlas-dashboard-title h1{font-size:clamp(22px,2vw,30px)}
+.fx-atlas-dashboard-brand{padding:6px 10px;border-radius:10px}
+.fx-atlas-dashboard-brand strong{font-size:18px}
+.fx-atlas-dashboard-brand b{font-size:10px}
+.fx-atlas-dashboard-nav{gap:6px;padding:6px;border-width:1px;border-radius:12px}
+.fx-atlas-dashboard-nav a{min-height:46px;gap:7px;padding:5px 8px;border-width:1px;border-radius:10px;font-size:clamp(11px,.9vw,14px)}
+.fx-atlas-dashboard-nav a span{font-size:21px}
+.fx-atlas-dashboard-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:"atlas atlas" "folder projectile" "package package";
+  align-items:start;
+  gap:8px;
+}
+.fx-atlas-dashboard-card{
+  align-self:start;
+  border-width:1px!important;
+  border-radius:12px!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-card>.fx-panel-heading,
+.fx-atlas-import-page .fx-atlas-dashboard-card>header,
+.fx-atlas-dashboard-package>summary{
+  min-height:48px;
+  gap:8px;
+  padding:6px 12px!important;
+}
+.fx-atlas-dashboard-card .fx-panel-heading h2,
+.fx-atlas-dashboard-card .fx-panel-heading h3,
+.fx-atlas-dashboard-package>summary strong{font-size:clamp(15px,1.3vw,20px)!important}
+.fx-atlas-dashboard-card .fx-panel-heading small,
+.fx-atlas-dashboard-package>summary small{font-size:10px}
+.fx-atlas-dashboard-atlas>.fx-help{margin:5px 12px!important;font-size:11px;line-height:1.4}
+.fx-atlas-dashboard-atlas>.fx-upload-form{
+  gap:6px 8px!important;
+  padding:7px 12px 10px!important;
+}
+.fx-atlas-dashboard-atlas>.fx-upload-form>label:not(.fx-file-drop){gap:3px;font-size:11px}
+.fx-atlas-dashboard-atlas>.fx-upload-form>label:not(.fx-file-drop) input,
+.fx-atlas-dashboard-atlas>.fx-upload-form>label:not(.fx-file-drop) select,
+.fx-atlas-dashboard-card input:not([type="file"]):not([type="checkbox"]),
+.fx-atlas-dashboard-card select{
+  min-height:32px!important;
+  height:32px!important;
+  padding:4px 8px!important;
+  border-radius:7px!important;
+  font-size:12px!important;
+}
+.fx-atlas-dashboard-atlas>.fx-upload-form>.fx-file-drop,
+.fx-atlas-dashboard-folder>.fx-file-drop,
+.fx-atlas-dashboard-package .fx-file-drop{
+  min-height:48px!important;
+  gap:2px!important;
+  padding:5px 8px!important;
+  border-radius:8px!important;
+}
+.fx-atlas-dashboard-atlas .fx-file-drop strong,
+.fx-atlas-dashboard-folder .fx-file-drop strong,
+.fx-atlas-dashboard-package .fx-file-drop strong{font-size:11px}
+.fx-atlas-dashboard-atlas .fx-file-drop span,
+.fx-atlas-dashboard-folder .fx-file-drop span,
+.fx-atlas-dashboard-package .fx-file-drop span{font-size:9px;line-height:1.25}
+.fx-atlas-dashboard-atlas .fx-file-drop input,
+.fx-atlas-dashboard-folder .fx-file-drop input,
+.fx-atlas-dashboard-package .fx-file-drop input{height:20px;max-height:20px;font-size:9px}
+.fx-atlas-dashboard-atlas>.fx-upload-form>.fx-help{margin:2px 0!important;font-size:10px;line-height:1.4}
+.fx-atlas-dashboard-card button{min-height:32px;padding:5px 11px;font-size:11px}
+.fx-atlas-dashboard-atlas .fx-atlas-preview{margin:7px 0!important;padding:8px!important}
+.fx-atlas-dashboard-projectile{padding-bottom:8px!important}
+.fx-atlas-dashboard-projectile>.fx-panel-heading{margin-bottom:4px!important}
+.fx-atlas-dashboard-projectile>.fx-help{margin:5px 12px!important;font-size:10px;line-height:1.4}
+.fx-atlas-dashboard-projectile .fx-atlas-character-picker{gap:3px;margin:6px 12px;font-size:11px}
+.fx-atlas-dashboard-projectile .fx-projectile-panel{margin:6px 10px!important;padding:8px!important;border-radius:10px!important}
+.fx-atlas-dashboard-folder{padding-bottom:8px!important}
+.fx-atlas-dashboard-folder>.fx-panel-heading{margin-bottom:4px!important}
+.fx-atlas-dashboard-folder>.fx-help{margin:5px 12px!important;font-size:10px;line-height:1.4}
+.fx-atlas-dashboard-folder>.fx-file-drop{margin:5px 10px!important}
+.fx-atlas-dashboard-folder .fx-atlas-folder-list{gap:6px;margin:6px 10px!important}
+.fx-atlas-dashboard-package>summary{min-height:46px}
+.fx-atlas-dashboard-package>summary:before{flex-basis:30px;width:30px;height:30px;font-size:18px}
+.fx-atlas-dashboard-package[open]>.fx-atlas-package-import{padding:8px 10px!important}
+.fx-atlas-dashboard-package .fx-upload-form{gap:6px}
+.fx-atlas-dashboard-footer{min-height:38px;gap:6px;padding:6px 10px;border-width:1px;border-radius:10px;font-size:10px}
+.fx-atlas-dashboard-footer span{font-size:15px}
+.fx-atlas-import-page .fx-atlas-preview--import{
+  margin:8px 0!important;
+  padding:8px!important;
+  border-radius:10px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{
+  height:clamp(360px,48vh,560px)!important;
+  min-height:360px!important;
+  max-height:560px!important;
+  padding:8px!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-preview-toolbar{
+  min-height:40px;
+  gap:6px;
+  padding:5px 8px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-cards{margin:7px 0 0;padding:8px}
+@media(max-width:900px){
+  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"atlas" "folder" "projectile" "package";gap:7px}
+  .fx-atlas-dashboard-banner{min-height:68px;grid-template-columns:56px minmax(0,1fr) 130px;padding:6px 10px}
+  .fx-atlas-dashboard-mascot{font-size:40px}
+}
+@media(max-width:620px){
+  .fx-atlas-dashboard-banner{min-height:62px;grid-template-columns:44px minmax(0,1fr);padding:5px 8px}
+  .fx-atlas-dashboard-mascot{font-size:34px}
+  .fx-atlas-dashboard-title h1{font-size:21px}
+  .fx-atlas-dashboard-nav a{min-height:42px;font-size:10px}
+  .fx-atlas-dashboard-nav a span{font-size:18px}
+  .fx-atlas-dashboard-atlas>.fx-upload-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{height:clamp(300px,48vh,440px)!important;min-height:300px!important;max-height:440px!important}
+}
