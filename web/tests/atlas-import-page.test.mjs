@@ -108,7 +108,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(scaleControl, /type="range" min="100" max="1000" step="1"/);
   assert.match(scaleControl, /Array\.from\(\{ length: 10 \}/);
   assert.match(preview, /gameScalePercent = 100/);
-  assert.match(preview, /className="fx-atlas-import-range-column"[\\s\\S]*<AnimationRangesPanel[\\s\\S]*<AtlasGameScaleControl[\\s\\S]*fx-atlas-import-animation-tabs[\\s\\S]*fx-atlas-import-preview-toolbar[\\s\\S]*className="fx-atlas-import-stage-column"/);
+  assert.match(preview, /className="fx-atlas-import-range-column"[\s\S]*<AnimationRangesPanel[\s\S]*<AtlasGameScaleControl[\s\S]*fx-atlas-import-animation-tabs[\s\S]*fx-atlas-import-preview-toolbar[\s\S]*className="fx-atlas-import-stage-column"/);
   assert.doesNotMatch(importer, /validation\.parsed && previewVisible && <label className="fx-atlas-game-size-control/);
   assert.match(atlasCss, /\.fx-atlas-import-page \.fx-atlas-game-size-control--panel\s*\{[^}]*display:grid!important/s);
   assert.match(importPageCss, /fx-atlas-import-range-column\{[\s\S]*align-content:start/);
