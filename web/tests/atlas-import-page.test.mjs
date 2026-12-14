@@ -326,6 +326,8 @@ test("Atlas Import opens folder import by default and keeps all other workflows 
   assert.match(importer, /<details id="atlas-package-import"/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*\bopen>/);
+  assert.match(importer, /<details id="atlas-character-import"[^>]*fx-atlas-dashboard-accordion/);
+  assert.doesNotMatch(importer, /<details id="atlas-character-import"[^>]*\bopen>/);
   assert.doesNotMatch(importer, /<details id="atlas-package-import"[^>]*\bopen>/);
   assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*\bopen>/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
