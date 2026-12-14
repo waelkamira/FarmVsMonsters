@@ -402,3 +402,19 @@ test("Atlas Import reuses the existing arenas and shows plant release only for a
   assert.match(importer, /runCharacterAction\(selectedCharacter, "request-publish"\)/);
   assert.match(importPageCss, /\.fx-atlas-character-workflow/);
 });
+
+
+test("Atlas Import exposes the existing type-specific character authoring without duplicating previews or projectile trajectory controls", () => {
+  const authoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
+  assert.match(importer, /import TypeSpecificAuthoring from "\.\/TypeSpecificAuthoring\.jsx"/);
+  assert.match(importer, /<TypeSpecificAuthoring[\s\S]*variant="atlas"[\s\S]*asset=\{selectedCharacter\}[\s\S]*onSaved=/);
+  assert.match(authoring, /const atlasVariant = variant === "atlas"/);
+  assert.match(authoring, /!atlasVariant && <ImageInspector/);
+  assert.match(authoring, /!atlasVariant && \["plant", "monster"\]\.includes\(asset\.type\) && <CharacterTestArena/);
+  assert.match(authoring, /showProjectileTuning=\{!atlasVariant\}/);
+  assert.match(authoring, /showAnimationAvailability=\{!atlasVariant\}/);
+  assert.match(authoring, /profileType="plantCombat"/);
+  assert.match(authoring, /profileType="monsterCombat"/);
+  assert.match(authoring, /profileType="monsterBehavior"/);
+  assert.match(authoring, /profileType="monsterStatusEffects"/);
+});
