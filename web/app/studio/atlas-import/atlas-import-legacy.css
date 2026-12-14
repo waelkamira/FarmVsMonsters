@@ -2489,3 +2489,49 @@
   .fx-atlas-import-page .fx-atlas-dashboard-folder,
   .fx-atlas-import-page .fx-atlas-dashboard-projectile{height:auto;min-height:0}
 }
+
+
+/* Import animation editors escape their source card and own the full browser viewport. */
+.fx-atlas-import-page.fx-atlas-import-preview-overlay{
+  position:fixed!important;
+  inset:0!important;
+  z-index:10000!important;
+  display:block!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:clamp(8px,1vw,16px)!important;
+  overflow:auto!important;
+  overscroll-behavior:contain;
+  box-sizing:border-box!important;
+  background:rgba(5,12,8,.97)!important;
+  backdrop-filter:blur(8px);
+}
+.fx-atlas-import-preview-overlay>.fx-atlas-preview--import{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  min-height:100%!important;
+  margin:0!important;
+}
+.fx-atlas-import-preview-overlay .fx-atlas-import-preview-workspace{
+  width:100%!important;
+  max-width:none!important;
+}
+.fx-atlas-import-preview-overlay .fx-atlas-import-stage-column .fx-atlas-stage--import{
+  height:clamp(420px,68vh,900px)!important;
+  min-height:420px!important;
+  max-height:900px!important;
+}
+@media(max-width:760px){
+  .fx-atlas-import-preview-overlay{padding:6px!important}
+  .fx-atlas-import-preview-overlay .fx-atlas-import-stage-column .fx-atlas-stage--import{
+    height:clamp(300px,52vh,620px)!important;
+    min-height:300px!important;
+    max-height:620px!important;
+  }
+}
