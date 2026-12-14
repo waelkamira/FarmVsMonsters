@@ -357,3 +357,14 @@ test("Atlas Import dashboard explicitly places the main importer full-width and 
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-card\s*\{[^}]*align-self:stretch!important/s);
   assert.match(importPageCss, /@media\(max-width:900px\)[\s\S]*?\.fx-atlas-dashboard-projectile[\s\S]*?grid-column:1!important;/);
 });
+
+
+test("Atlas import animation previews escape their source card and occupy the full viewport", () => {
+  assert.match(preview, /import \{ createPortal \} from "react-dom"/);
+  assert.match(preview, /createPortal\([\s\S]*document\.body/);
+  assert.match(preview, /aria-modal="true"/);
+  assert.match(preview, /event\.key === "Escape"[\s\S]*onCloseRef\.current/);
+  assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
+  assert.match(importPageCss, /\.fx-atlas-import-page\.fx-atlas-import-preview-overlay\s*\{[^}]*position:fixed!important;[^}]*inset:0!important;[^}]*width:100vw!important;[^}]*height:100dvh!important;[^}]*max-width:none!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
+});
