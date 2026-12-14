@@ -34,7 +34,7 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.ok(packageImporter.includes("manifest.json"));
   assert.match(packageImporter, /استخدم مستورد Atlas أعلاه/);
   assert.ok(importer.indexOf("<AtlasFolderImport") < importer.indexOf("<AtlasPackageImport"), "Atlas ZIP import must be the primary visible folder importer before the specialized package importer");
-  assert.ok(importer.indexOf('<details className="fx-atlas-batch-import">') > importer.indexOf("<AtlasFolderImport"), "specialized package import must remain optional after the primary Atlas ZIP importer");
+  assert.ok(importer.indexOf('<details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">') > importer.indexOf("<AtlasFolderImport"), "specialized package import must remain optional after the primary Atlas ZIP importer");
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
@@ -199,7 +199,10 @@ test("Import Atlas range cards keep controls on separate rows and audio lanes sp
 
 
 test("Import Atlas preview uses a compact top toolbar without a side panel or all-frames timeline", () => {
-  assert.match(preview, /fx-atlas-import-preview-toolbar/);\n  assert.ok(preview.indexOf("fx-atlas-import-animation-tabs") > preview.indexOf("<AtlasGameScaleControl"));\n  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") > preview.indexOf("fx-atlas-import-animation-tabs"));\n  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") < preview.indexOf("fx-atlas-import-stage-column"));
+  assert.match(preview, /fx-atlas-import-preview-toolbar/);
+  assert.ok(preview.indexOf("fx-atlas-import-animation-tabs") > preview.indexOf("<AtlasGameScaleControl"));
+  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") > preview.indexOf("fx-atlas-import-animation-tabs"));
+  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") < preview.indexOf("fx-atlas-import-stage-column"));
   assert.match(preview, /previewMode !== "import" && <div className="fx-atlas-controls-column">/);
   assert.match(preview, /aria-label="سرعة الحركة"/);
   assert.match(preview, /aria-label="تكرار الصوت طوال الحركة"/);
