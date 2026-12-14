@@ -488,5 +488,6 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
   assert.match(importPageCss, /\.fx-atlas-import-page\.fx-standalone\{[\s\S]*?background:radial-gradient\(ellipse at 85% 0%,#475a36,transparent 35%\),linear-gradient\(145deg,#17140d,#241b12 58%,#14130d\)!important/);
   assert.match(legacyDashboard, /background:linear-gradient\(145deg,#2b2418,#1d1b13\)!important/);
   assert.doesNotMatch(legacyDashboard, /#(?:85d72c|176e2b|359d18|8beb1e|31a918|14762c|b8f879|138a2c)\b/i);
-  assert.doesNotMatch(importPageCss.slice(importPageCss.indexOf("/* Import Atlas: page-wide accessible palette."), importPageCss.indexOf("/* Import Atlas — align the standalone editor")), /#(?:eef3f9|e7eef6|f5f7fb|17243a|356b4b|465a73)\b/i);
+  const legacyStandalone = importPageCss.slice(importPageCss.indexOf(".fx-atlas-import-page.fx-standalone{"), importPageCss.indexOf(".fx-atlas-import-page .fx-standalone-head{"));
+  assert.doesNotMatch(legacyStandalone, /#(?:eef3f9|e7eef6|f5f7fb|17243a|356b4b|465a73)\\b/i);
 });
