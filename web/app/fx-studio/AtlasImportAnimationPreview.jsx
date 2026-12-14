@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
@@ -640,6 +640,9 @@ function AnimationCardsEditor({
 }
 
 const EMPTY_AUDIO_FILES = Object.freeze([]);
+const subscribeToHydration = () => () => {};
+const getClientPortalSnapshot = () => true;
+const getServerPortalSnapshot = () => false;
 
 function describeWarning(warning) {
   if (warning.code === "empty-animation") return `الحركة "${warning.animationName}" فارغة.`;
@@ -656,13 +659,9 @@ function initialCombat(asset) {
 }
 
 export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange }) {
-  const [portalReady, setPortalReady] = useState(false);
+  const portalReady = useSyncExternalStore(subscribeToHydration, getClientPortalSnapshot, getServerPortalSnapshot);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
 
   useEffect(() => {
     if (previewMode !== "import" || !portalReady) return undefined;
