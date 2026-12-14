@@ -79,7 +79,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
-        اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد
+        <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
       </label>}
     </div>
   </article>;
