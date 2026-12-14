@@ -1428,3 +1428,56 @@
   .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{height:clamp(360px,60vh,560px)!important;min-height:360px}
   .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-preview-toolbar{justify-content:center}
 }
+
+
+/* Definitive import-stage layout: one full-width preview, never a side-by-side controls rail. */
+.fx-atlas-import-page .fx-atlas-preview--import{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  grid-column:1/-1!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-source{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-preview-column{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  grid-column:1/-1!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-controls-column{display:none!important}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{
+  display:grid!important;
+  width:100%!important;
+  max-width:none!important;
+  height:clamp(520px,78vh,1000px)!important;
+  min-height:520px!important;
+  max-height:none!important;
+  grid-column:1/-1!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-phaser-host{
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-phaser-host canvas{
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+@media(max-width:700px){
+  .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{
+    height:clamp(360px,62vh,620px)!important;
+    min-height:360px!important;
+  }
+}
