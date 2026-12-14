@@ -238,3 +238,13 @@ test("Atlas import preview forcibly spans the full page width with no side contr
   assert.match(atlasCss, /height:clamp\(520px,78vh,1000px\)!important/);
   assert.match(atlasCss, /grid-column:1\/-1!important/);
 });
+
+
+test("Atlas import preview enables mouse dragging without writing a game position", () => {
+  assert.match(preview, /enablePreviewDrag: previewMode === "import"/);
+  assert.match(preview, /is-preview-draggable/);
+  assert.match(atlasScene, /this\.input\.setDraggable\(this\.sprite\)/);
+  assert.match(atlasScene, /this\.sprite\.setPosition\(dragX, dragY\)/);
+  assert.match(atlasScene, /enablePreviewDrag = false/);
+  assert.doesNotMatch(atlasScene, /asset\.position\s*=|asset\.x\s*=|asset\.y\s*=/);
+});
