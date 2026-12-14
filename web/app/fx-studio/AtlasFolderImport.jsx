@@ -64,7 +64,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" reviewAction={reviewAction} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -77,7 +77,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
         }} gameScalePercent={candidate.gameScalePercent ?? 100} onClose={() => setPreviewOpen(false)} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
       </details>}
       {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
-        <input type="checkbox" checked={candidate.reviewed === true} disabled={disabled}
+        <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
         اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد
       </label>}
@@ -94,6 +94,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const [sessionToken, setSessionToken] = useState("");
   const [sessionLoginBusy, setSessionLoginBusy] = useState(false);
   const [pendingImportIndex, setPendingImportIndex] = useState(null);
+  const [focusPendingReview, setFocusPendingReview] = useState(false);
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
@@ -105,6 +106,16 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
     imagePreviewUrls.current.clear();
   }, []);
+
+  useEffect(() => {
+    if (!focusPendingReview) return;
+    const checkbox = document.querySelector('input[data-atlas-review-pending="true"]');
+    if (checkbox) {
+      checkbox.scrollIntoView({ behavior: "smooth", block: "center" });
+      checkbox.focus({ preventScroll: true });
+    }
+    setFocusPendingReview(false);
+  }, [focusPendingReview]);
 
   async function inspectFiles(files) {
     for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);
@@ -381,16 +392,30 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
-          reviewAction={<button type="button" className="fx-atlas-import-save" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((item) => item.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>{importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>}
+          reviewAction={(closePreview) => <button type="button" className="fx-atlas-import-save" disabled={disabled || readyCount === 0 || candidates.some((item) => item.pendingConflict) || sessionExpired} onClick={() => {
+            if (unreviewedCount > 0) {
+              closePreview();
+              setFocusPendingReview(true);
+              return;
+            }
+            void importValidCandidates();
+          }}>{importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "انتقل لمراجعة الشخصية المتبقية (" + unreviewedCount + ")" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
         />)}
       </div>
       <div className="fx-atlas-folder-actions" aria-label="إتمام استيراد الشخصيات">
-        {!candidates.some((candidate) => candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed) && <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>
-          {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
-        </button>}
+        {!candidates.some((candidate) => candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed) && <button type="button" disabled={disabled || readyCount === 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => {
+          if (unreviewedCount > 0) {
+            const checkbox = document.querySelector('input[data-atlas-review-pending="true"]');
+            checkbox?.scrollIntoView({ behavior: "smooth", block: "center" });
+            checkbox?.focus({ preventScroll: true });
+            return;
+          }
+          void importValidCandidates();
+        }}>
+          {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "انتقل لمراجعة الشخصية المتبقية (" + unreviewedCount + ")" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>}
       {sessionExpired && <form className="fx-atlas-session-reconnect" onSubmit={reconnectAndResume} role="group" aria-label="تجديد جلسة Studio ومتابعة الاستيراد">
         <strong>انتهت جلسة Studio</strong>
         <p className="fx-help">أدخل رمز Studio نفسه. لن نعيد فحص الملفات ولن نفقد تعديلات الحركات أو الأصوات؛ سيُستكمل الاستيراد من الشخصية التي توقفت عندها العملية.</p>
