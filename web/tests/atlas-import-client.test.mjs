@@ -485,6 +485,88 @@ test("ZIP expansion extracts a stored file with a safe relative path and verifie
   }
 });
 
+
+
+function makeStoredZipBundle(entries) {
+  const localRecords = [];
+  const centralRecords = [];
+  let localOffset = 0;
+  for (const { filename, payload } of entries) {
+    const name = Buffer.from(filename);
+    const data = Buffer.from(payload);
+    let crc = 0xffffffff;
+    for (const byte of data) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    crc = (crc ^ 0xffffffff) >>> 0;
+
+    const local = Buffer.alloc(30 + name.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    name.copy(local, 30);
+    const localRecord = Buffer.concat([local, data]);
+    localRecords.push(localRecord);
+
+    const central = Buffer.alloc(46 + name.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(localOffset, 42);
+    name.copy(central, 46);
+    centralRecords.push(central);
+    localOffset += localRecord.length;
+  }
+
+  const centralDirectory = Buffer.concat(centralRecords);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(localOffset, 16);
+  return Buffer.concat([...localRecords, centralDirectory, end]);
+}
+
+test("ZIP import groups a complete Atlas character with its movement audio", async () => {
+  const OriginalFile = globalThis.File;
+  class MockFile extends Blob {
+    constructor(parts, name, options) { super(parts, options); this.name = name; }
+  }
+  globalThis.File = MockFile;
+  try {
+    const archive = makeStoredZipBundle([
+      { filename: "M004 (9)/M004 (9)_atlas.webp", payload: Buffer.from("RIFF-webp-image") },
+      { filename: "M004 (9)/M004 (9)_atlas.json", payload: Buffer.from('{"frames":{},"meta":{}}') },
+      { filename: "M004 (9)/audio/walk/steps.ogg", payload: Buffer.from("OggS-walk") },
+      { filename: "M004 (9)/audio/attack/bite.ogg", payload: Buffer.from("OggS-attack") }
+    ]);
+    const files = await expandAtlasZip({
+      size: archive.length,
+      arrayBuffer: async () => archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength)
+    });
+    const candidates = groupAtlasFolderFiles(files);
+
+    assert.equal(candidates.length, 1);
+    assert.equal(candidates[0].id, "m004-9-atlas");
+    assert.equal(candidates[0].image.name, "M004 (9)_atlas.webp");
+    assert.equal(candidates[0].metadata.name, "M004 (9)_atlas.json");
+    assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "walk"]);
+    assert.deepEqual(candidates[0].errors, []);
+  } finally {
+    if (OriginalFile === undefined) delete globalThis.File;
+    else globalThis.File = OriginalFile;
+  }
+});
+
 test("ZIP expansion rejects path traversal before extracting files", async () => {
   const archive = makeStoredZip("../outside.png", Buffer.from("unsafe"));
   await assert.rejects(expandAtlasZip({
