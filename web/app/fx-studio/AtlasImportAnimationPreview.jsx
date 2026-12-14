@@ -543,8 +543,9 @@ function AtlasFrameLibrary({ frames, image, frameUsage, selectedAnimation, onAdd
         <div><h4>مكتبة إطارات Atlas</h4>
           <small>{frames.length} إجمالي · {frames.length - unassignedCount} مستخدم · {unassignedCount} غير مستخدم · المعروض {filteredFrames.length}</small></div>
         <label>زووم المكتبة · {Math.round(libraryZoom * 100)}%
-          <input type="range" min="50" max="200" step="10" value={Math.round(libraryZoom * 100)}
-            onChange={(event) => setLibraryZoom(Number(event.target.value) / 100)} />
+          <input type="range" min="50" max="500" step="10" value={Math.round(libraryZoom * 100)}
+            aria-label="تكبير إطارات مكتبة Atlas حتى 500 بالمئة"
+            onChange={(event) => setLibraryZoom(Math.max(0.5, Math.min(5, Number(event.target.value) / 100)))} />
         </label>
       </div>
       <div className="fx-atlas-frame-library-filters">
