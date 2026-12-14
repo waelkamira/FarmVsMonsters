@@ -330,7 +330,8 @@ test("Atlas Import dashboard keeps all four workflows in a compact primary-plus-
   assert.match(importer, /fx-atlas-dashboard-package/);
   assert.match(importPageCss, /grid-template-areas:"atlas atlas" "folder projectile" "package package"/);
   assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
-  assert.match(importer, /selectableCharacters\[0\]\.id/);
+  assert.match(importer, /selectableCharacters\[0\]/);
+  assert.match(importer, /selectedCharacter\?\.id/);
   assert.match(importer, /fx-atlas-projectile-empty-state/);
   assert.match(importPageCss, /--atlas-lime:#8af21b/);
   assert.match(importPageCss, /border-radius:19px/);
