@@ -509,5 +509,9 @@ test("Folder Atlas identity fields are editable and update the candidate that wi
   assert.match(folderImporter, /function changeId\\(key, id\\)/);
   assert.match(folderImporter, /onNameChange=\\{changeName\\}/);
   assert.match(folderImporter, /onIdChange=\\{changeId\\}/);
+  assert.match(folderImporter, /identityError: !nextId/);
+  assert.match(folderImporter, /هذا المعرّف مستخدم لشخصية أخرى في الحزمة/);
+  assert.match(folderImporter, /required maxLength=\\{100\\}/);
   assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-identity-fields/);
+  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-identity-fields input/);
 });
