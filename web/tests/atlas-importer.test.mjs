@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { parseAtlasImport, validateAtlasImageBytes } from "../game/studio/atlasImporter.mjs";
+import { parseAtlasImport } from "../game/studio/atlasImporter.mjs";
+import { validateAtlasImageBytes } from "../game/studio/atlasImageValidation.server.mjs";
 
 const dimensions = { width: 64, height: 32 };
 
