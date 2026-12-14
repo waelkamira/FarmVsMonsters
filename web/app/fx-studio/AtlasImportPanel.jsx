@@ -182,12 +182,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       <div className="fx-atlas-dashboard-title"><small>FARM VS MONSTERS · STUDIO</small><h1>استيراد الشخصيات</h1></div>
       <div className="fx-atlas-dashboard-brand"><strong>FARM <span>vs</span> MONSTERS</strong><b>STUDIO</b></div>
     </header>
-    <nav className="fx-atlas-dashboard-nav" aria-label="مسارات استيراد الشخصيات">
-      <a className="is-primary" href="#atlas-character-import"><span aria-hidden="true">⬇</span> استيراد أطلس الشخصية</a>
-      <a href="#atlas-folder-import"><span aria-hidden="true">📁</span> استيراد مجلد</a>
-      <a href="#atlas-projectile-link"><span aria-hidden="true">🚀</span> ربط قذيفة بالشخصية</a>
-      <a href="#atlas-package-import"><span aria-hidden="true">📦</span> استيراد حزمة تعريف جاهزة</a>
-    </nav>
+
     <div className="fx-atlas-dashboard-grid">
     <section id="atlas-character-import" className="fx-panel fx-atlas-import fx-atlas-dashboard-card fx-atlas-dashboard-atlas" aria-labelledby="fx-atlas-import-title">
     <div className="fx-panel-heading"><div><small>الخطوة 1 · الشخصية وملفاتها</small><h2 id="fx-atlas-import-title">استيراد أطلس الشخصية</h2></div><span>PNG / WebP + JSON</span></div>
@@ -253,7 +248,9 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       }}
     />
     </section>
-    <section id="atlas-projectile-link" className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
+    <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-projectile-accordion">
+      <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
+      <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
       <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
       <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. القذائف المرتبطة من المكتبة تبقى مستقلة، أما ملفات القذائف المرفقة والمملوكة للشخصية فتُحذف معها.</p>
       <label className="fx-atlas-character-picker">الشخصية
@@ -270,8 +267,13 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
           ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} />
           : <div className="fx-atlas-projectile-empty-state"><strong>اختر شخصية لبدء ربط القذيفة</strong><p>بعد استيراد نبتة أو وحش، سيظهر هنا محرر القذيفة لاختيارها وضبط نقطة الإطلاق ومسارها ومعاينتها.</p></div>;
       })()}
-    </section>
+      </section>
+    </details>
+    <details id="atlas-folder-import" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-folder-accordion">
+      <summary><span><small>استيراد دفعة واحدة</small><strong>استيراد مجلد</strong></span></summary>
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+    </details>
+
     <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
       <summary><span><small>استيراد ملفات التعريف</small><strong>استيراد حزمة تعريف جاهزة</strong></span></summary>
       <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
