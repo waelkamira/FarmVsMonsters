@@ -1262,3 +1262,169 @@
 .fx-atlas-preview--import .fx-atlas-import-toolbar-setting{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px}
 .fx-atlas-preview--import .fx-atlas-import-toolbar-setting select{min-width:58px;width:auto}
 .fx-atlas-preview--import .fx-atlas-import-toolbar-setting input{width:auto}
+
+
+/* Atlas Import — match the main Studio olive, charcoal and warm-gold design. */
+.fx-atlas-import-page{
+  box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin:0;
+  padding:18px clamp(12px,2vw,30px) 28px;
+  background:radial-gradient(ellipse at 82% 0%,rgba(107,151,68,.16),transparent 42%),linear-gradient(145deg,#172019,#101610 62%,#1d2619);
+  color:#f4f0df;
+}
+.fx-atlas-import-page>*{max-width:none}
+.fx-atlas-import-page .fx-standalone-head{width:100%;max-width:none}
+.fx-atlas-import-page .fx-atlas-import,
+.fx-atlas-import-page .fx-panel,
+.fx-atlas-import-page .fx-atlas-preview,
+.fx-atlas-import-page .fx-atlas-folder-import,
+.fx-atlas-import-page .fx-atlas-folder-list,
+.fx-atlas-import-page .fx-upload-form{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+.fx-atlas-import-page .fx-panel,
+.fx-atlas-import-page .fx-atlas-preview,
+.fx-atlas-import-page .fx-atlas-folder-import,
+.fx-atlas-import-page .fx-atlas-folder-item,
+.fx-atlas-import-page .fx-atlas-animation-cards,
+.fx-atlas-import-page .fx-atlas-animation-card,
+.fx-atlas-import-page .fx-atlas-combat-editor,
+.fx-atlas-import-page .fx-atlas-validation-details{
+  border-color:rgba(220,190,125,.2)!important;
+  background:rgba(15,24,18,.78)!important;
+  color:#f4f0df!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.14);
+}
+.fx-atlas-import-page :is(h1,h2,h3,h4,strong,b){color:#f5e8c9}
+.fx-atlas-import-page :is(p,small,label,span){color:inherit}
+.fx-atlas-import-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
+  border:1px solid rgba(220,190,125,.28)!important;
+  border-radius:8px!important;
+  background:#121b15!important;
+  color:#f6edda!important;
+  color-scheme:dark;
+}
+.fx-atlas-import-page :is(input,select,textarea):focus-visible{
+  outline:2px solid rgba(232,189,101,.35);
+  outline-offset:1px;
+  border-color:#e8bd65!important;
+}
+.fx-atlas-import-page input[type=range],
+.fx-atlas-import-page input[type=checkbox]{accent-color:#e8bd65}
+.fx-atlas-import-page button{
+  border-color:rgba(220,190,125,.3);
+  border-radius:9px;
+  background:#405b37;
+  color:#fff4d8;
+}
+.fx-atlas-import-page button:hover:not(:disabled){filter:brightness(1.12)}
+.fx-atlas-import-page button:disabled{opacity:.48}
+.fx-atlas-import-page .fx-atlas-preview--import{
+  width:100%;
+  max-width:none;
+  margin:12px 0;
+  padding:14px;
+  border:1px solid rgba(220,190,125,.24)!important;
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(18,34,25,.98),rgba(10,20,16,.98))!important;
+  color:#eee6d0!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-source{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%;
+  max-width:none;
+  gap:10px!important;
+  padding:0!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-preview-column{
+  display:grid;
+  grid-template-rows:auto minmax(520px,1fr);
+  width:100%;
+  max-width:none;
+  min-width:0;
+  gap:8px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{
+  width:100%;
+  max-width:none;
+  height:clamp(520px,76vh,900px)!important;
+  min-height:520px;
+  padding:14px;
+  border:1px solid rgba(220,190,125,.22);
+  border-radius:12px;
+  background:radial-gradient(ellipse at 50% 85%,#344b32 0%,#1c3023 48%,#101b14 100%)!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import canvas{
+  width:100%;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  object-position:center;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-preview-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  width:100%;
+  min-height:58px;
+  padding:8px 12px;
+  border:1px solid rgba(220,190,125,.22);
+  border-radius:11px;
+  background:#17251c!important;
+  color:#f4f0df!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-preview-toolbar :is(button,select){
+  border:1px solid rgba(220,190,125,.3)!important;
+  border-radius:8px;
+  background:#263d2b!important;
+  color:#fff4d8!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-transport button.is-primary{
+  border-color:#d8b96f!important;
+  background:linear-gradient(135deg,#e7c477,#b17e3e)!important;
+  color:#261b0e!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-transport>span{
+  border:1px solid rgba(220,190,125,.18);
+  background:#101a15!important;
+  color:#e9dfc5!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-zoom button{
+  min-width:40px;
+  min-height:40px;
+  font-size:20px;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-cards{
+  margin:12px 0 0;
+  padding:14px;
+  border:1px solid rgba(220,190,125,.2)!important;
+  border-radius:12px;
+  background:rgba(8,15,13,.44)!important;
+  color:#f4f0df!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-card{
+  border-color:rgba(220,190,125,.2)!important;
+  background:rgba(23,34,29,.82)!important;
+  color:#f4f0df!important;
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-card.is-selected{
+  border-color:#e8bd65!important;
+  box-shadow:0 0 0 1px rgba(232,189,101,.35);
+}
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-frame-library,
+.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio{
+  border-color:rgba(220,190,125,.2)!important;
+  background:#17251c!important;
+  color:#f4f0df!important;
+}
+@media(max-width:700px){
+  .fx-atlas-import-page{padding:14px 10px 22px}
+  .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-preview-column{grid-template-rows:auto minmax(360px,1fr)}
+  .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{height:clamp(360px,60vh,560px)!important;min-height:360px}
+  .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-import-preview-toolbar{justify-content:center}
+}
