@@ -1290,6 +1290,7 @@ export async function PATCH(req){
     const scenario=String(body.scenario||"");
     const required=getRequiredMonsterTestScenarios(config);
     if(!required.includes(scenario))return NextResponse.json({error:"سيناريو الاختبار غير مطلوب أو غير معروف."},{status:400});
+    if(body.detail?.played!==true||body.detail?.viewActive!==true)return NextResponse.json({error:"لم تؤكد BattleScene تشغيل سيناريو الوحش على شخصية ظاهرة داخل الساحة."},{status:409});
     const observedScenarios=[...new Set([...(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]),scenario])];
     const updated={...asset,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),activeTestSession:{...activeSession,observedScenarios},configHash},updatedAt:new Date().toISOString()};
     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
