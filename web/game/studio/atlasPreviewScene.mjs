@@ -141,6 +141,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       this.lastSeekToken = -1;
       this.sprite = null;
       this.fitScale = 1;
+      this.enablePreviewDrag = enablePreviewDrag === true;
     }
 
     create() {
@@ -174,6 +175,14 @@ export function createStudioAtlasPreviewScene(Phaser, {
         this.sprite = this.add.sprite(WIDTH / 2, HEIGHT / 2, this.textureKey, firstFrameName)
           .setOrigin(0.5, 0.5);
         this.fitSprite();
+        if (this.enablePreviewDrag) {
+          this.sprite.setInteractive({ useHandCursor: true });
+          this.input.setDraggable(this.sprite);
+          this.input.on("drag", (_pointer, gameObject, dragX, dragY) => {
+            if (gameObject !== this.sprite) return;
+            this.sprite.setPosition(dragX, dragY);
+          });
+        }
         this.sprite.on("animationupdate", (animation, animationFrame) => {
           const index = Number(animationFrame?.index);
           if (Number.isInteger(index)) onFrame?.(this.animationName, index);

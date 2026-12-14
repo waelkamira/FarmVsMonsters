@@ -248,3 +248,10 @@ test("Atlas import preview enables mouse dragging without writing a game positio
   assert.match(previewScene, /enablePreviewDrag = false/);
   assert.doesNotMatch(previewScene, /asset\.position\s*=|asset\.x\s*=|asset\.y\s*=/);
 });
+
+
+test("Atlas preview scene wires Phaser drag input only when preview dragging is enabled", () => {
+  assert.match(previewScene, /this\.enablePreviewDrag = enablePreviewDrag === true/);
+  assert.match(previewScene, /if \(this\.enablePreviewDrag\)\s*\{[\s\S]*?this\.sprite\.setInteractive\(\{ useHandCursor: true \}\)[\s\S]*?this\.input\.setDraggable\(this\.sprite\)[\s\S]*?this\.input\.on\("drag"/);
+  assert.match(previewScene, /this\.sprite\.setPosition\(dragX, dragY\)/);
+});
