@@ -255,3 +255,16 @@ test("Atlas preview scene wires Phaser drag input only when preview dragging is 
   assert.match(previewScene, /if \(this\.enablePreviewDrag\)\s*\{[\s\S]*?this\.sprite\.setInteractive\(\{ useHandCursor: true \}\)[\s\S]*?this\.input\.setDraggable\(this\.sprite\)[\s\S]*?this\.input\.on\("drag"/);
   assert.match(previewScene, /this\.sprite\.setPosition\(dragX, dragY\)/);
 });
+
+
+test("Atlas animation range panel never exceeds preview height and keeps compact usable controls", () => {
+  assert.match(importPageCss, /\.fx-atlas-preview--import \.fx-atlas-import-preview-workspace\s*\{[^}]*--atlas-import-preview-height:clamp\(420px,72vh,900px\)/s);
+  assert.match(importPageCss, /height:var\(--atlas-import-preview-height\)/);
+  assert.match(importPageCss, /max-height:var\(--atlas-import-preview-height\)/);
+  assert.match(importPageCss, /grid-template-rows:auto minmax\(0,1fr\)/);
+  assert.match(importPageCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)/);
+  assert.match(importPageCss, /overflow-y:auto/);
+  assert.match(preview, /<p>حدد أول وآخر إطار لكل حركة مباشرة\.<\/p>/);
+  assert.match(preview, />البداية<\/label>/);
+  assert.match(preview, />النهاية<\/label>/);
+});
