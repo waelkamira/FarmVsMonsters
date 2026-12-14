@@ -299,8 +299,8 @@ test("Import Atlas preview no longer inherits the later compact-stage override c
 
 test("Import Atlas places the complete frame library under the preview and applies inclusive per-animation frame ranges", () => {
   assert.match(atlasImportEditor, /setStudioAtlasAnimationFrameRange/);
-  assert.match(atlasImportEditor, /إطار البداية \(0-based\)/);
-  assert.match(atlasImportEditor, /إطار النهاية \(0-based\)/);
+  assert.match(atlasImportEditor, /<label>البداية \(0-based\)/);
+  assert.match(atlasImportEditor, /<label>النهاية \(0-based\)/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range\{\s*display:flex!important/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range,[\s\S]*?display:none!important/);
   assert.match(atlasImportEditor, /تطبيق النطاق الشامل/);
