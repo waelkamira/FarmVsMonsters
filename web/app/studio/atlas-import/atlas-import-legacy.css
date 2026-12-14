@@ -2579,3 +2579,30 @@
   min-height:44px!important;
   margin:0!important;
 }
+
+
+/* Keep the review checkbox and its Arabic label as one compact, clickable control. */
+.fx-atlas-import-page .fx-atlas-folder-details .fx-atlas-review-check{
+  display:inline-flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  align-self:flex-start!important;
+  gap:9px!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  cursor:pointer!important;
+  direction:rtl!important;
+}
+.fx-atlas-import-page .fx-atlas-folder-details .fx-atlas-review-check input{
+  display:block!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  height:18px!important;
+  margin:0!important;
+}
+.fx-atlas-import-page .fx-atlas-folder-details .fx-atlas-review-check span{
+  display:block!important;
+  min-width:0!important;
+  line-height:1.5!important;
+}
