@@ -2393,3 +2393,39 @@
   .fx-atlas-dashboard-atlas>.fx-upload-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-stage--import{height:clamp(300px,48vh,440px)!important;min-height:300px!important;max-height:440px!important}
 }
+
+
+/* Enforce the intended dashboard order independently of legacy named-grid rules. */
+.fx-atlas-import-page .fx-atlas-dashboard-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:start!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-atlas{
+  grid-column:1/-1!important;
+  grid-row:auto!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-folder{
+  grid-column:1!important;
+  grid-row:auto!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-projectile{
+  grid-column:2!important;
+  grid-row:auto!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-package{
+  grid-column:1/-1!important;
+  grid-row:auto!important;
+}
+@media(max-width:900px){
+  .fx-atlas-import-page .fx-atlas-dashboard-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .fx-atlas-import-page .fx-atlas-dashboard-atlas,
+  .fx-atlas-import-page .fx-atlas-dashboard-folder,
+  .fx-atlas-import-page .fx-atlas-dashboard-projectile,
+  .fx-atlas-import-page .fx-atlas-dashboard-package{
+    grid-column:1!important;
+  }
+}
