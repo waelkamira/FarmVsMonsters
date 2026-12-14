@@ -290,3 +290,12 @@ test("Atlas animation ranges render as four compact horizontal bars stacked vert
   assert.match(importPageCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/s);
   assert.match(importPageCss, /max-height:var\(--atlas-import-preview-height\)/);
 });
+
+
+test("Atlas animation range rows stay compact instead of stretching to preview height", () => {
+  assert.match(importPageCss, /height:auto!important;[\s\S]*?max-height:min\(260px,var\(--atlas-import-preview-height,72vh\)\)!important/);
+  assert.match(importPageCss, /grid-auto-rows:46px!important/);
+  assert.match(importPageCss, /height:46px!important/);
+  assert.match(importPageCss, /grid-template-columns:minmax\(62px,\.72fr\) minmax\(0,2\.4fr\) 58px!important/);
+  assert.match(importPageCss, /height:27px!important/);
+});
