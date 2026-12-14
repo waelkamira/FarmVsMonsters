@@ -249,7 +249,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     />
     </section>
     <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
-      <summary><span><small>استيراد ملفات التعريف</small><strong>استيراد حزمة تعريف جاهزة</strong></span></summary>
+      <summary><strong>استيراد حزمة تعريف جاهزة</strong></summary>
       <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
     <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-projectile-accordion">
