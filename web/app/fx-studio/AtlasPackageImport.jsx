@@ -174,10 +174,10 @@ export default function AtlasPackageImport({ busy = false, onImported }) {
 
   return <section className="fx-panel fx-atlas-package-import" aria-labelledby="fx-atlas-package-import-title">
     <div className="fx-panel-heading">
-      <div><small>استيراد الحزم · ZIP</small><h3 id="fx-atlas-package-import-title">حزمة شخصية كاملة</h3></div>
+      <div><small>صيغة حزم التعريف الجاهزة · ZIP</small><h3 id="fx-atlas-package-import-title">Plant/Monster Package أو Universal</h3></div>
       <span>ملفات التعريف وRig والقذيفة المرفقة</span>
     </div>
-    <p className="fx-help">استخدم هذا المسار للحزم الجاهزة. يحتفظ مستورد النبات والوحش ببيانات الحزمة الأصلية وإعداداتها، دون الحاجة إلى صفحة أخرى.</p>
+    <p className="fx-help">هذا المسار مخصص حصراً لحزم Plant Package وMonster Cutout Package أو Universal التي تحتوي manifest.json وملفات التعريف الخاصة بها. لا ترفع هنا ZIP الخاص بـ Atlas الذي يحتوي صورة PNG/WebP وملف JSON وأصوات audio/؛ استخدم مستورد Atlas أعلاه، فهو يفك ZIP ويفحص كل شخصية قبل الاستيراد.</p>
     <form className="fx-upload-form" onSubmit={importPackage}>
       <label>نوع الحزمة
         <select value={packageMode} onChange={(event) => { setPackageMode(event.target.value); setMessage(""); resetUniversalReview(); setAsset(null); }} disabled={working || busy}>

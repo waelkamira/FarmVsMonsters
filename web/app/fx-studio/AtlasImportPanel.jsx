@@ -252,10 +252,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         return selected ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} /> : null;
       })()}
     </section>
+    <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     <details className="fx-atlas-batch-import">
-      <summary>استيراد حزم ZIP أو مجموعة شخصيات (اختياري)</summary>
+      <summary>استيراد حزم تعريف جاهزة بصيغة Plant/Monster Package أو Universal (اختياري)</summary>
       <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
-      <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
   </section>;
 }
