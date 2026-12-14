@@ -270,11 +270,11 @@ function AnimationCard({
     </div>
     {importMode && <div className="fx-atlas-animation-range" aria-label={"نطاق إطارات الحركة " + name}>
       <strong>نطاق الحركة على Atlas</strong>
-      <label>إطار البداية (0-based)
+      <label>البداية (0-based)
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames) >= 0 ? atlasFrameIndex(frame, frames) : index))}
           value={rangeStart} onChange={(event) => setRangeStartDraft(event.target.value === "" ? "" : Number(event.target.value))} />
       </label>
-      <label>إطار النهاية (0-based)
+      <label>النهاية (0-based)
         <input type="number" min="0" max={Math.max(0, ...frames.map((frame, index) => atlasFrameIndex(frame, frames) >= 0 ? atlasFrameIndex(frame, frames) : index))}
           value={rangeEnd} onChange={(event) => setRangeEndDraft(event.target.value === "" ? "" : Number(event.target.value))} />
       </label>
@@ -475,9 +475,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
     <header className="fx-atlas-import-range-row-heading">
       <div className="fx-atlas-import-range-name">
         <strong>{labels[name] || name}</strong>
-        <small>{currentCount ? currentCount + " إطار مطبق" : "لم يُحدد نطاق لهذه الحركة بعد"}</small>
       </div>
-      <span className="fx-atlas-import-range-status">{applied ? "محفوظ" : "غير مطبق"}</span>
     </header>
     <div className="fx-atlas-import-range-fields">
       <label>إطار البداية
