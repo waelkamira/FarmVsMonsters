@@ -1487,7 +1487,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       audioFiles={audioFiles}
       onAudioCueChange={(index, patch) => onAudioFilesChange?.((current) => current.map((entry, entryIndex) => entryIndex === index ? { ...entry, ...patch } : entry))}
       onAudioCueRemove={(index) => onAudioFilesChange?.((current) => current.filter((_, entryIndex) => entryIndex !== index))}
-}
     />
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
