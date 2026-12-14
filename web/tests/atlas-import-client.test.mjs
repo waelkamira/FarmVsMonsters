@@ -293,6 +293,21 @@ test("folder pairing attaches audio files by movement state to the matching char
   assert.deepEqual(candidates[0].errors, []);
 });
 
+test("folder pairing warns about skipped non-OGG audio without blocking valid Atlas imports", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidate = groupAtlasFolderFiles([
+    withAudio("M004/atlas.webp", "image/webp"),
+    withAudio("M004/atlas.json", "application/json"),
+    withAudio("M004/audio/walk/steps.ogg", "audio/ogg"),
+    withAudio("M004/audio/attack/bite.mp3", "audio/mpeg")
+  ])[0];
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk"]);
+  assert.deepEqual(candidate.errors, []);
+  assert.ok(candidate.warnings.some((warning) => warning.includes("bite.mp3") && warning.includes("OGG")));
+});
+
 test("folder pairing recognizes monster runtime event folders and filename suffixes", () => {
   const withAudio = (relativePath, type, size = 32) => ({
     ...folderFile(relativePath), type, size

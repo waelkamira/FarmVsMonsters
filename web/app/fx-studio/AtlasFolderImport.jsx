@@ -56,6 +56,9 @@ function FolderCandidate({ candidate, existing, disabled, defaultPreviewOpen = f
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
       </label>}
+      {candidate.warnings?.length > 0 && <div className="fx-atlas-audio-errors" role="status">
+        {candidate.warnings.map((warning, index) => <p key={index} className="fx-help fx-warning">{displayText(warning, "تم تجاهل ملف صوت غير مدعوم.")}</p>)}
+      </div>}
       {candidate.audioErrors?.length > 0 && <div className="fx-atlas-audio-errors" role="alert">
         {candidate.audioErrors.map((error, index) => <p key={index} className="fx-help fx-warning">{displayText(error, "خطأ غير معروف في ملف الصوت.")}</p>)}
       </div>}

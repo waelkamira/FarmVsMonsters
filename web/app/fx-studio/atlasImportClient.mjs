@@ -296,6 +296,7 @@ export function groupAtlasFolderFiles(files) {
   const groups = new Map();
   const audioByFolder = new Map();
   const unsupportedAudioByFolder = new Map();
+  const skippedAudioByFolder = new Map();
   for (const file of selectedFiles) {
     const relative = String(file.webkitRelativePath || file.name).replace(/\\/g, "/");
     const parts = relative.split("/");
@@ -307,8 +308,14 @@ export function groupAtlasFolderFiles(files) {
     if (audioIndex >= 0) {
       const stateFolder = parts[audioIndex + 1]?.toLowerCase();
       const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
-      // Audio imports intentionally accept OGG only; other formats are ignored.
-      if (!/\.ogg$/i.test(filename)) continue;
+      // Atlas audio currently accepts OGG only. Keep the character import usable,
+      // but report skipped formats so package contents are never silently lost.
+      if (!/\.ogg$/i.test(filename)) {
+        const skipped = skippedAudioByFolder.get(folder) || [];
+        skipped.push(filename);
+        skippedAudioByFolder.set(folder, skipped);
+        continue;
+      }
       const supportedAudio = true;
       const directAudioFile = audioIndex === parts.length - 1;
       const filenameState = filename.match(new RegExp("(?:^|[._ -])(" + AUDIO_STATE_PATTERN + ")(?=\\.[^.]+$)", "i"))?.[1]?.toLowerCase();
@@ -332,7 +339,7 @@ export function groupAtlasFolderFiles(files) {
     else if (/\.json$/i.test(filename)) addGroupFile(groups, groupKey(atlasPairStem(filename)).toLowerCase(), "metadata", file);
   }
 
-  const audioFolders = new Set([...audioByFolder.keys(), ...unsupportedAudioByFolder.keys()]);
+  const audioFolders = new Set([...audioByFolder.keys(), ...unsupportedAudioByFolder.keys(), ...skippedAudioByFolder.keys()]);
   const folderForGroup = (group) => group.key.includes("/") ? group.key.slice(0, group.key.lastIndexOf("/")) : "";
   for (const folder of audioFolders) {
     if (![...groups.values()].some((group) => folderForGroup(group) === folder)) {
@@ -378,6 +385,7 @@ export function groupAtlasFolderFiles(files) {
     const filename = relativeName.split("/").pop() || group.key.split("/").pop();
     return {
       key: group.key, image, metadata, animations, audioFiles, id,
+      warnings: [...(skippedAudioByFolder.get(folder) || [])].map((skipped) => skipped + ": لم يُستورد؛ صيغة Atlas الصوتية المدعومة حالياً هي OGG."),
       name: atlasFileStem(filename).replace(/[-_]+/g, " "),
       errors, validation: { valid: false, message: errors.join(" ") || "جارٍ التحقق…" }, result: null
     };
