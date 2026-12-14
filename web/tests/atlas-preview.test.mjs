@@ -318,11 +318,11 @@ test("Import Atlas places compact animation ranges beside the preview and the fr
   const workspace = atlasImportEditor.indexOf("fx-atlas-import-preview-workspace");
   const ranges = atlasImportEditor.indexOf("<AnimationRangesPanel", workspace);
   const stage = atlasImportEditor.indexOf("fx-atlas-import-stage-column", workspace);
-  const scale = atlasImportEditor.indexOf("<AtlasGameScaleControl", stage);
+  const scale = atlasImportEditor.indexOf("<AtlasGameScaleControl", ranges);
   const library = atlasImportEditor.indexOf("<AtlasFrameLibrary", scale);
   const cards = atlasImportEditor.indexOf("<AnimationCardsEditor", library);
   assert.ok(workspace >= 0 && ranges > workspace && stage > ranges);
-  assert.ok(scale > stage && library > scale && cards > library);
+  assert.ok(scale > ranges && stage > scale && library > scale && cards > library);
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-workspace{"));
   assert.ok(atlasCss.includes("grid-template-columns:minmax(230px, min(30%, 340px)) minmax(0,1fr)"));
   assert.ok(atlasCss.includes("max-height:clamp(420px,72vh,900px)"));
