@@ -305,8 +305,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       </section>
     </details>
 
-    {selectedCharacter && <section className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow" aria-labelledby="fx-atlas-test-title">
-      <div className="fx-panel-heading"><div><small>الخطوة الأخيرة · الاختبار والجاهزية</small><h2 id="fx-atlas-test-title">اختبار الشخصية وحفظ حالتها</h2></div><span>{selectedCharacter.status === "published" ? "منشور" : selectedCharacter.status === "testing" ? "قيد الاختبار" : "مسودة"}</span></div>
+    {selectedCharacter && <details className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow" aria-labelledby="fx-atlas-test-title">
+      <summary className="fx-panel-heading"><div><small>الخطوة الأخيرة · الاختبار والجاهزية</small><h2 id="fx-atlas-test-title">اختبار الشخصية وحفظ حالتها</h2></div><span>{selectedCharacter.status === "published" ? "منشور" : selectedCharacter.status === "testing" ? "قيد الاختبار" : "مسودة"}</span></summary>
       <div className="fx-atlas-workflow-toolbar">
         <label>الشخصية النشطة<select value={selectedCharacter.id} onChange={(event) => setActiveCharacterId(event.target.value)}>
           {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
@@ -332,7 +332,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         </>
         : <div className="fx-atlas-projectile-empty-state"><strong>ابدأ الاختبار من BattleScene</strong><p>جهّز النبات أولاً؛ بعدها تظهر ساحة اللعبة الفعلية وتسجّل أحداثه في سجل Studio.</p></div>}
       {message && <p className="fx-help" role="status" aria-live="polite">{message}</p>}
-    </section>}
+    </details>}
 
     </div>
     <footer className="fx-atlas-dashboard-footer"><span aria-hidden="true">ⓘ</span> جميع الملفات يجب أن تكون بصيغة PNG أو WebP مع ملف JSON مطابق. ملفات الحزم الجاهزة تستخدم ZIP.</footer>
