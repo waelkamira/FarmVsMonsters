@@ -1529,3 +1529,6 @@
   .fx-atlas-preview--import .fx-atlas-import-stage-column{grid-row:1}
   .fx-atlas-preview--import .fx-atlas-import-stage-column .fx-atlas-stage--import{height:clamp(300px,52vh,560px);min-height:300px}
 }
+
+.fx-atlas-preview--import .fx-atlas-import-preview-workspace.is-standard{grid-template-columns:minmax(0,1fr)}
+.fx-atlas-preview--import .fx-atlas-import-preview-workspace.is-standard .fx-atlas-import-stage-column{grid-column:1/-1}
