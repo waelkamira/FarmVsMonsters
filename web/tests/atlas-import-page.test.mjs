@@ -317,12 +317,15 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 });
 
 
-test("Atlas Import dashboard keeps Atlas primary and secondary workflows collapsed", () => {
+test("Atlas Import opens folder import by default and keeps all other workflows collapsed", () => {
   assert.match(importer, /fx-atlas-import-dashboard/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-package-import"'));
   assert.match(importer, /<details id="atlas-package-import"/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
+  assert.match(importer, /<details id="atlas-folder-import"[^>]*\bopen>/);
+  assert.doesNotMatch(importer, /<details id="atlas-package-import"[^>]*\bopen>/);
+  assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*\bopen>/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(folderImporter, /className="fx-atlas-folder-import fx-atlas-dashboard-card/);
   assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
