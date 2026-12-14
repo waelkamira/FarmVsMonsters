@@ -215,8 +215,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       <summary><span><small>استيراد دفعة واحدة</small><strong>استيراد مجلد</strong></span></summary>
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
-    <section id="atlas-character-import" className="fx-panel fx-atlas-import fx-atlas-dashboard-card fx-atlas-dashboard-atlas" aria-labelledby="fx-atlas-import-title">
-    <div className="fx-panel-heading"><div><small>الخطوة 1 · الشخصية وملفاتها</small><h2 id="fx-atlas-import-title">استيراد أطلس الشخصية</h2></div><span>PNG / WebP + JSON</span></div>
+    <details id="atlas-character-import" className="fx-panel fx-atlas-import fx-atlas-dashboard-card fx-atlas-dashboard-atlas fx-atlas-dashboard-accordion">
+    <summary><span><small>الخطوة 1 · الشخصية وملفاتها</small><strong>استيراد أطلس الشخصية</strong></span><span>PNG / WebP + JSON</span></summary>
     <p className="fx-help">يدعم TexturePacker وPhaser وJSON الشبكة الصريحة وAtlas المقتطع من extract_atlas_small.py؛ تُقرأ الإحداثيات والإزاحات الفعلية دون افتراض شبكة موحّدة.</p>
     <form className="fx-upload-form" onSubmit={importAtlas}>
       <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
@@ -278,7 +278,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         setMessage("لم تتم إعادة الاستيراد؛ لم تُغيّر بيانات Atlas الحالية.");
       }}
     />
-    </section>
+    </details>
     <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
       <summary><strong>استيراد حزمة تعريف جاهزة</strong></summary>
       <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
