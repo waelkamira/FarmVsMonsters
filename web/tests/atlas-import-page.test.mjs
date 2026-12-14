@@ -491,10 +491,13 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
 });
 
 
-test("Folder Atlas import passes the candidate identity into the preview heading", () => {
-  assert.match(folderImporter, /identityFields=\{<div className="fx-atlas-identity-fields"/);
-  assert.match(folderImporter, /نوع الشخصية<strong>\{candidate\.type === "monster" \? "وحش" : "نبات"\}<\/strong>/);
-  assert.match(folderImporter, /اسم الشخصية<strong>\{candidate\.name \|\| "—"\}<\/strong>/);
-  assert.match(folderImporter, /المعرّف البرمجي<strong><code>\{candidate\.id \|\| "—"\}<\/code><\/strong>/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-identity-fields/);
-});
+test("Folder Atlas import exposes editable character type, name, and programmatic ID in the preview heading", () => {
+  assert.match(folderImporter, /identityFields=\\{<div className="fx-atlas-identity-fields"/);
+  assert.match(folderImporter, /aria-label="نوع الشخصية" value=\\{candidate\\.type\\}[^>]*onChange=\\{\\(event\\) => onIdentityChange\\(candidate\\.key, "type", event\\.target\\.value\\)\\}/);
+  assert.match(folderImporter, /aria-label="اسم الشخصية" type="text" value=\\{candidate\\.name \\|\\| ""\\}[^>]*onChange=\\{\\(event\\) => onIdentityChange\\(candidate\\.key, "name", event\\.target\\.value\\)\\}/);
+  assert.match(folderImporter, /aria-label="المعرّف البرمجي" type="text" value=\\{candidate\\.id \\|\\| ""\\}[^>]*onChange=\\{\\(event\\) => onIdentityChange\\(candidate\\.key, "id", event\\.target\\.value\\.toLowerCase\\(\\)\\)\\}/);
+  assert.match(folderImporter, /function changeIdentity\\(key, field, value\\)/);
+  assert.match(folderImporter, /next\\.audioErrors = getAtlasAudioValidationErrors\\(value/);
+  assert.match(folderImporter, /next\\.existing = \\(assets \\|\\| \\[\\]\\)\\.some/);
+  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-identity-fields input/);
+});;
