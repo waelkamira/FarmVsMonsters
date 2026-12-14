@@ -478,11 +478,11 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
       </div>
     </header>
     <div className="fx-atlas-import-range-fields">
-      <label>إطار البداية
+      <label>البداية
         <input aria-label={"بداية حركة " + name} type="number" inputMode="numeric" min={minFrameNumber} max={maxFrameNumber} value={start}
           onChange={(event) => setStart(event.target.value)} />
       </label>
-      <label>إطار النهاية
+      <label>النهاية
         <input aria-label={"نهاية حركة " + name} type="number" inputMode="numeric" min={minFrameNumber} max={maxFrameNumber} value={end}
           onChange={(event) => setEnd(event.target.value)} />
       </label>
