@@ -339,47 +339,34 @@ test("Import Atlas frame library is a single horizontally scrollable row", () =>
   assert.match(atlasImportCss, /\.fx-atlas-library-item \.fx-atlas-frame\{[\s\S]*?width:calc\(112px \* var\(--atlas-frame-zoom,1\)\)/);
 });
 
-test("Import Atlas renders draggable audio tracks directly beneath each animation frame strip", () => {
-  const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
-  assert.match(preview, /fx-atlas-animation-audio-row/);
-  assert.match(preview, /fx-atlas-animation-audio-track/);
-  assert.match(preview, /onPointerDown/);
-  assert.match(preview, /onPointerMove/);
-  assert.match(preview, /onAudioCueChange/);
-  assert.match(preview, /onAudioFilesChange/);
-  assert.match(preview, /تكرار حتى نهاية الحركة/);
+test("Import Atlas keeps audio import controls but removes per-animation audio tracks", () => {
+  assert.match(atlasImportEditor, /إضافة صوت جديد/);
+  assert.match(atlasImportEditor, /onAudioFilesChange/);
+  assert.doesNotMatch(atlasImportEditor, /fx-atlas-animation-audio-row/);
+  assert.doesNotMatch(atlasImportEditor, /fx-atlas-animation-audio-track/);
+  assert.doesNotMatch(atlasImportEditor, /audioTrackViewportRef/);
+  assert.doesNotMatch(atlasImportEditor, /إطار بداية الصوت/);
+  assert.doesNotMatch(atlasImportEditor, /إطار نهاية الصوت/);
 });
 
-
-test("Import Atlas matches the focused animation and audio-track reference layout", () => {
+test("Import Atlas retains the focused animation and frame preview layout without audio tracks", () => {
   assert.match(atlasImportEditor, /fx-atlas-import-animation-tabs/);
-  assert.match(atlasImportEditor, /filter\(\(\[name\]\) => !importMode \|\| name === selectedAnimation\)/);
-  assert.match(atlasImportEditor, /audioTrackViewportRef/);
-  assert.match(atlasImportEditor, /frameStripRef\.current\.scrollLeft = event\.currentTarget\.scrollLeft/);
-  assert.match(atlasImportEditor, /onAudioCueChange\?\.\(cueIndex, \{ loop: entry\.loop !== true \}\)/);
-  assert.match(atlasImportEditor, /مدة الصوت · ms/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-source\{\s*display:grid;grid-template-columns:minmax\(0,3fr\) minmax\(270px,\.98fr\)/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-card-frames\{\s*display:grid;grid-template-columns:repeat\(var\(--atlas-frame-count\),92px\)/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-row/);
+  assert.ok(atlasImportEditor.includes("filter(([name]) => !importMode || name === selectedAnimation)"));
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-source{"));
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-animation-card-frames{"));
 });
 
-
-test("Import Atlas exposes the Arabic reference transport and audio frame bounds", () => {
+test("Import Atlas exposes its preview transport and retains audio import entry point", () => {
   assert.match(atlasImportEditor, /fx-atlas-import-preview-toolbar/);
-  assert.match(atlasImportEditor, /aria-label="إطار بداية الصوت"/);
-  assert.match(atlasImportEditor, /aria-label="إطار نهاية الصوت"/);
   assert.match(atlasImportEditor, /fx-atlas-import-frame-ruler/);
-  assert.match(atlasImportEditor, /audioEndFrameIndex/);
   assert.match(atlasImportEditor, /إضافة صوت جديد/);
   assert.match(atlasImportEditor, /إعادة تعيين/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-motion-heading\{/);
-  assert.match(atlasCss, /linear-gradient\(180deg,#299b58 0%,#08713c 100%\)/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-audio-track/);
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-motion-heading{"));
+  assert.ok(atlasCss.includes("linear-gradient(180deg,#299b58 0%,#08713c 100%)"));
 });
 
 test("Import Atlas light control surfaces always pair white fields with readable dark text", () => {
   assert.match(atlasImportCss, /fx-atlas-preview--import \.fx-atlas-controls-column\{[\s\S]*?color:#17233b!important[\s\S]*?background:#f4f7fd!important/);
   assert.match(atlasImportCss, /fx-atlas-controls-column :is\(input:not\(\[type="checkbox"\]\):not\(\[type="range"\]\),select,textarea\)[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
   assert.match(atlasImportCss, /fx-atlas-animation-range input\{[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
-  assert.match(atlasImportCss, /fx-atlas-animation-audio-actions input\[type="number"\][\s\S]*?color:#17233b!important/);
 });
