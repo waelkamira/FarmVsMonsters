@@ -386,9 +386,10 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action\s*\{[^}]*border-top:1px solid/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action>button\s*\{[^}]*width:100%!important/s);
   assert.match(folderImporter, /fx-atlas-session-reconnect/);
-  assert.ok(folderImporter.includes('<label className="fx-atlas-review-check">'));
-  assert.ok(folderImporter.includes('<span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>'));
+  assert.match(folderImporter, /reviewAction=\{\(closePreview\) => <>[\\s\\S]*?<label className="fx-atlas-review-check">[\\s\\S]*?اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد[\\s\\S]*?<button type="button" className="fx-atlas-import-save"/);
+  assert.match(folderImporter, /!previewOpen && candidate\.validation\.valid && candidate\.audioErrors\?\.length === 0 && <label className="fx-atlas-review-check">/);
   assert.ok(importPageCss.includes(".fx-atlas-folder-details .fx-atlas-review-check"));
+  assert.ok(importPageCss.includes(".fx-atlas-preview-review-action .fx-atlas-review-check"));
   assert.ok(importPageCss.includes("display:inline-flex!important") && importPageCss.includes("gap:9px!important"));
 });
 
