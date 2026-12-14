@@ -64,6 +64,7 @@ function readImageDimensions(type, bytes) {
   return null;
 }
 
+
 function animationSources(document, extra) {
   const sources = [];
   if (isRecord(document?.animations) || Array.isArray(document?.animations)) sources.push(document.animations);

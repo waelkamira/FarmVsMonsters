@@ -44,7 +44,8 @@ import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 import {updateStudioAuthoringProfile} from "../../../../game/studio/authoringProfiles.mjs";
-import {parseAtlasImport,readImageDimensions,validateAtlasStudioData,getAtlasReimportConflicts,resolveAtlasReimportEdits} from "../../../../game/studio/atlasImporter.mjs";
+import {parseAtlasImport,validateAtlasStudioData,getAtlasReimportConflicts,resolveAtlasReimportEdits} from "../../../../game/studio/atlasImporter.mjs";
+import {validateAtlasImageBytes} from "../../../../game/studio/atlasImageValidation.server.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -147,7 +148,12 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   metadata=JSON.parse(metadataBytes.toString("utf8"));
   externalAnimations=animationBytes?JSON.parse(animationBytes.toString("utf8")):null;
  }catch(error){return NextResponse.json({error:"Atlas metadata is invalid JSON: "+error.message,code:"INVALID_JSON"},{status:400});}
- const dimensions=readImageDimensions(image.type,imageBytes);
+ let dimensions;
+ try {
+  dimensions=await validateAtlasImageBytes(image.type,imageBytes);
+ }catch(error){
+  return NextResponse.json({error:error.message||"Atlas image is damaged or cannot be decoded.",code:error.code||"INVALID_IMAGE_DATA"},{status:415});
+ }
  let parsed;
  try{parsed=parseAtlasImport({imageDimensions:dimensions,metadata,animations:externalAnimations,sourceName:metadataFile.name});}
  catch(error){return NextResponse.json({error:error.message||"Atlas metadata is not supported.",code:error.code||"INVALID_STRUCTURE",
