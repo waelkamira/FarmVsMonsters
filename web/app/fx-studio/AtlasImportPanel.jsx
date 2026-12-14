@@ -10,6 +10,7 @@ import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/s
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import CharacterTestArena from "./CharacterTestArena.jsx";
 import MonsterTestArena from "../studio/single-image/MonsterTestArena.jsx";
+import TypeSpecificAuthoring from "./TypeSpecificAuthoring.jsx";
 import { isPlantTestRecordValidFor } from "../../game/studio/plantTestLifecycle.mjs";
 
 function displayMessage(value, fallback = "") {
@@ -304,6 +305,20 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       })()}
       </section>
     </details>
+
+    {selectedCharacter && <details id="atlas-character-authoring" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-authoring">
+      <summary><span><small>إعدادات الشخصية</small><strong>القتال والحركات والسلوك</strong></span></summary>
+      <section className="fx-panel fx-atlas-dashboard-card fx-atlas-character-authoring-panel">
+        <TypeSpecificAuthoring
+          variant="atlas"
+          asset={selectedCharacter}
+          assets={assets || []}
+          readOnly={busy || importing || workflowBusy}
+          onSaved={async (updated) => { if (updated?.id) setActiveCharacterId(updated.id); await onImported(updated?.id || selectedCharacter.id); }}
+          onRefreshAssets={async () => onImported(selectedCharacter.id)}
+        />
+      </section>
+    </details>}
 
     {selectedCharacter && <section className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow" aria-labelledby="fx-atlas-test-title">
       <div className="fx-panel-heading"><div><small>الخطوة الأخيرة · الاختبار والجاهزية</small><h2 id="fx-atlas-test-title">اختبار الشخصية وحفظ حالتها</h2></div><span>{selectedCharacter.status === "published" ? "منشور" : selectedCharacter.status === "testing" ? "قيد الاختبار" : "مسودة"}</span></div>
