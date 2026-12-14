@@ -20,7 +20,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onIdentityChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -64,7 +64,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<strong>{candidate.type === "monster" ? "وحش" : "نبات"}</strong></label><label>اسم الشخصية<strong>{candidate.name || "—"}</strong></label><label>المعرّف البرمجي<strong><code>{candidate.id || "—"}</code></strong></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<select aria-label="نوع الشخصية" value={candidate.type} disabled={disabled} onChange={(event) => onIdentityChange(candidate.key, "type", event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label><label>اسم الشخصية<input aria-label="اسم الشخصية" type="text" value={candidate.name || ""} maxLength={80} required disabled={disabled} onChange={(event) => onIdentityChange(candidate.key, "name", event.target.value)} /></label><label>المعرّف البرمجي<input aria-label="المعرّف البرمجي" type="text" value={candidate.id || ""} maxLength={64} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" disabled={disabled} onChange={(event) => onIdentityChange(candidate.key, "id", event.target.value.toLowerCase())} /></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -339,6 +339,18 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     } : candidate));
   }
 
+  function changeIdentity(key, field, value) {
+    setCandidates((current) => current.map((candidate) => {
+      if (candidate.key !== key) return candidate;
+      const next = { ...candidate, [field]: value, reviewed: false, pendingConflict: null, result: null };
+      if (field === "type") {
+        next.audioErrors = getAtlasAudioValidationErrors(value, candidate.audioFiles, candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {});
+      }
+      if (field === "id") next.existing = (assets || []).some((asset) => asset.id === value);
+      return next;
+    }));
+  }
+
   function changeAnimations(key, animations) {
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
@@ -389,6 +401,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
+          onIdentityChange={changeIdentity}
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
