@@ -356,7 +356,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     } : candidate));
   }
 
-  return <section id="atlas-folder-import" className="fx-atlas-folder-import fx-atlas-dashboard-card fx-atlas-dashboard-folder" aria-labelledby="fx-atlas-folder-title">
+  return <section className="fx-atlas-folder-import fx-atlas-dashboard-card fx-atlas-dashboard-folder" aria-labelledby="fx-atlas-folder-title">
     <div className="fx-panel-heading"><div><small>استيراد متعدد</small><h3 id="fx-atlas-folder-title">استيراد مجلد</h3></div></div>
     <p className="fx-help">اختر مجلداً كاملاً أو ZIP. تُطابق ملفات Atlas حسب الاسم والمسار. توضع الأصوات داخل audio/{"{event}"}/ أو مباشرة داخل audio مع لاحقة اسم الحدث؛ أحداث الوحوش تشمل حالات Runtime مثل spawn وprojectile-impact وstatus-burn، أما النباتات فتدعم walk وattack وhurt وdeath.</p>
     <label className="fx-file-drop" htmlFor="fx-atlas-folder">
