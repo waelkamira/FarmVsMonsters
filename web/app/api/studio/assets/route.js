@@ -20,6 +20,7 @@ import {createMonsterStatusEffectProfile} from "../../../../game/studio/monsterS
 import {normalizeMonsterBehavior,MAX_SOUNDS_PER_STEP,MAX_STEPS_PER_EVENT} from "../../../../game/studio/monsterEventRuntime.mjs";
 import {getAtlasAudioStates,getAtlasAnimationFrameStartMs} from "../../../../game/studio/atlasAudioCues.mjs";
 import {createMonsterLifecycle,applyConfigChange,legacyStatusForStage,computeMonsterConfigHash,transitionMonsterStage,createTestRecord,attachTestRecord,isTestRecordValidFor,getRequiredMonsterTestScenarios,createMonsterProductionConfig} from "../../../../game/studio/monsterLifecycle.mjs";
+import {REQUIRED_PLANT_TEST_SCENARIOS,computePlantTestConfigHash,createPlantTestRecord,isPlantTestRecordValidFor} from "../../../../game/studio/plantTestLifecycle.mjs";
 import {isKnownEffectId} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import soundAssets from "../../../../game/data/sound-assets.json" with { type: "json" };
 import effectSoundAssets from "../../../../game/data/effect-sound-assets.json" with { type: "json" };
@@ -1249,7 +1250,15 @@ export async function PATCH(req){
     return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
    }
    if(operation==="begin-test-session"){
-    if(asset.type!=="monster")return NextResponse.json({error:"Live arena sessions are supported for monsters only."},{status:400});
+    if(asset.type==="plant"){
+     if(asset.status!=="testing")return NextResponse.json({error:"يجب تجهيز النبات للاختبار قبل بدء جلسة جديدة."},{status:409});
+     const configHash=computePlantTestConfigHash(asset),sessionId=randomUUID(),startedAt=new Date().toISOString();
+     const plantTestProfile={...(asset.plantTestProfile||{}),version:1,configHash,testRecord:null,activeTestSession:{id:sessionId,configHash,startedAt,observedScenarios:[]}};
+     const updated={...asset,plantTestProfile,updatedAt:startedAt};
+     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+     return NextResponse.json({success:true,operation,sessionId,configHash,asset:updated,storage:"local"});
+    }
+    if(asset.type!=="monster")return NextResponse.json({error:"Live arena sessions are supported for plants and monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
     if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل بدء جلسة جديدة."},{status:409});
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config),sessionId=randomUUID(),startedAt=new Date().toISOString();
@@ -1259,7 +1268,20 @@ export async function PATCH(req){
     return NextResponse.json({success:true,operation,sessionId,configHash,asset:updated,storage:"local"});
    }
    if(operation==="record-test-scenario"){
-    if(asset.type!=="monster")return NextResponse.json({error:"Arena scenario observations are supported for monsters only."},{status:400});
+    if(asset.type==="plant"){
+     const profile=asset.plantTestProfile||{},activeSession=profile.activeTestSession;
+     const configHash=computePlantTestConfigHash(asset);
+     if(asset.status!=="testing")return NextResponse.json({error:"يجب تجهيز النبات للاختبار قبل تسجيل السيناريو."},{status:409});
+     if(profile.version!==1||!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash||profile.configHash!==configHash)return NextResponse.json({error:"جلسة اختبار النبات غير صالحة أو لا تطابق إعداداته الحالية."},{status:409});
+     const scenario=String(body.scenario||"");
+     if(!REQUIRED_PLANT_TEST_SCENARIOS.includes(scenario))return NextResponse.json({error:"سيناريو اختبار النبات غير مطلوب أو غير معروف."},{status:400});
+     if(["idle","attack"].includes(scenario)&&body.detail?.played!==true)return NextResponse.json({error:"لم تؤكد ساحة BattleScene تشغيل حركة النبات المطلوبة."},{status:409});
+     const observedScenarios=[...new Set([...(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]),scenario])];
+     const updated={...asset,plantTestProfile:{...profile,activeTestSession:{...activeSession,observedScenarios},configHash},updatedAt:new Date().toISOString()};
+     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+     return NextResponse.json({success:true,operation,scenario,observedScenarios,requiredScenarios:REQUIRED_PLANT_TEST_SCENARIOS,asset:updated,storage:"local"});
+    }
+    if(asset.type!=="monster")return NextResponse.json({error:"Arena scenario observations are supported for plants and monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
     if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل السيناريو."},{status:409});
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
@@ -1274,7 +1296,21 @@ export async function PATCH(req){
     return NextResponse.json({success:true,operation,scenario,observedScenarios,requiredScenarios:required,asset:updated,storage:"local"});
    }
    if(operation==="record-test"){
-    if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for monsters only."},{status:400});
+    if(asset.type==="plant"){
+     const profile=asset.plantTestProfile||{},activeSession=profile.activeTestSession;
+     const configHash=computePlantTestConfigHash(asset);
+     if(asset.status!=="testing")return NextResponse.json({error:"يجب تجهيز النبات للاختبار قبل تسجيل النتيجة."},{status:409});
+     if(profile.version!==1||!activeSession?.id||body.sessionId!==activeSession.id||activeSession.configHash!==configHash||profile.configHash!==configHash)return NextResponse.json({error:"جلسة اختبار النبات غير صالحة أو لا تطابق إعداداته الحالية. ابدأ جلسة جديدة."},{status:409});
+     const observed=new Set(Array.isArray(activeSession.observedScenarios)?activeSession.observedScenarios:[]);
+     const missingScenarios=REQUIRED_PLANT_TEST_SCENARIOS.filter((scenario)=>!observed.has(scenario));
+     if(missingScenarios.length)return NextResponse.json({error:"لم تسجل BattleScene جميع سيناريوهات النبات المطلوبة فعلياً.",missingScenarios},{status:409});
+     const record=createPlantTestRecord({asset,sessionId:activeSession.id,observedScenarios:[...observed]});
+     const plantTestProfile={...profile,version:1,configHash,testRecord:record,activeTestSession:null};
+     const updated={...asset,plantTestProfile,updatedAt:record.testedAt};
+     registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+     return NextResponse.json({success:true,operation,passed:record.passed,requiredScenarios:record.requiredScenarios,record,asset:updated,storage:"local"});
+    }
+    if(asset.type!=="monster")return NextResponse.json({error:"Arena test records are currently supported for plants and monsters only."},{status:400});
     const lifecycle=asset.monsterProductionProfile?.lifecycle||createMonsterLifecycle({}, {legacyStatus:asset.status});
     if(asset.status!=="testing"||lifecycle.stage!=="ready-to-test")return NextResponse.json({error:"يجب تجهيز الوحش للاختبار قبل تسجيل نتيجة المحاكاة."},{status:409});
     const config=monsterProductionConfig(asset),configHash=computeMonsterConfigHash(config);
@@ -1316,7 +1352,14 @@ export async function PATCH(req){
       registry.assets[index]=migrated;await saveLocalRegistry(registry,registrySha);
       return NextResponse.json({success:true,operation,asset:migrated,alreadyPrepared:true,migratedLifecycle:true,storage:"local"});
     }
-    if(asset.status==="testing"&&(!currentLifecycle||currentLifecycle.stage==="ready-to-test"||currentLifecycle.stage==="passed-test"))return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
+    if(asset.status==="testing"&&asset.type==="plant"){
+   const configHash=computePlantTestConfigHash(asset),profile=asset.plantTestProfile||{};
+   if(profile.configHash===configHash)return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
+   const updated={...asset,releaseRequest:null,plantTestProfile:{...profile,version:1,configHash,testRecord:null,activeTestSession:null},updatedAt:new Date().toISOString()};
+   registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);
+   return NextResponse.json({success:true,operation,asset:updated,alreadyPrepared:true,testInvalidated:true,storage:"local"});
+  }
+  if(asset.status==="testing"&&(!currentLifecycle||currentLifecycle.stage==="ready-to-test"||currentLifecycle.stage==="passed-test"))return NextResponse.json({success:true,operation,asset,alreadyPrepared:true,storage:"local"});
     if(asset.status!=="draft"&&!(asset.type==="monster"&&currentLifecycle?.stage==="preparing"))return NextResponse.json({error:"Only draft assets can be prepared for local testing."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
     if(readiness?.readiness==="blocked")return NextResponse.json({error:"الأصل غير مكتمل ولا يمكن اختباره.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});
@@ -1336,12 +1379,16 @@ export async function PATCH(req){
      const updated={...asset,status:legacyStatusForStage(nextLifecycle.stage),testingAt:new Date().toISOString(),releaseRequest:null,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{},lifecycle:nextLifecycle,configHash:computeMonsterConfigHash(config)}};
      registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
     }
-    const updated={...asset,status:"testing",testingAt:new Date().toISOString(),releaseRequest:null};registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
+    const testingAt=new Date().toISOString();
+  const updated={...asset,status:"testing",testingAt,releaseRequest:null,...(asset.type==="plant"?{plantTestProfile:{...(asset.plantTestProfile||{}),version:1,configHash:computePlantTestConfigHash(asset),testRecord:null,activeTestSession:null}}:{})};
+  registry.assets[index]=updated;await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:updated,storage:"local"});
    }
    if(operation==="request-publish"){
     if(asset.type==="monster"&&Array.isArray(asset.cutoutRigProfile?.needsReview)&&asset.cutoutRigProfile.needsReview.length){return NextResponse.json({error:"لا يمكن نشر الوحش قبل مراجعة حركات Cutout Rig التالية: "+asset.cutoutRigProfile.needsReview.join("، ")},{status:409});}
     const monsterReady=asset.type==="monster"&&asset.status==="approved"&&asset.monsterProductionProfile?.lifecycle?.stage==="ready-to-publish"&&isTestRecordValidFor(asset.monsterProductionProfile?.lifecycle?.testRecord,monsterProductionConfig(asset));
-    if(((asset.type==="monster"&&monsterReady)||(asset.type!=="monster"&&asset.status==="testing"))&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
+    const plantReady=asset.type==="plant"&&asset.status==="testing"&&isPlantTestRecordValidFor(asset.plantTestProfile?.testRecord,asset);
+    if(asset.type==="plant"&&!plantReady)return NextResponse.json({error:"يجب تسجيل اجتياز اختبار BattleScene للنبات بإعداداته الحالية قبل طلب الاعتماد.",code:"PLANT_TEST_REQUIRED"},{status:409});
+    if(((asset.type==="monster"&&monsterReady)||(asset.type==="plant"&&plantReady)||(asset.type!=="monster"&&asset.type!=="plant"&&asset.status==="testing"))&&asset.releaseRequest?.scope==="local-release-center")return NextResponse.json({success:true,operation,asset,alreadyRequested:true,storage:"local",message:"طلب الاعتماد محفوظ محلياً بالفعل. استخدم مركز الإصدار عند اكتمال مراجعة جميع التعديلات."});
     if(asset.type==="monster"?!monsterReady:asset.status!=="testing")return NextResponse.json({error:"يجب اجتياز اختبار الوحش وفحص جاهزيته قبل تسجيل طلب النشر."},{status:409});
     const readiness=auditStudioAssetRegistry(registry.assets).assets.find((entry)=>entry.id===id);
     if(readiness?.readiness==="blocked")return NextResponse.json({error:"لا يمكن طلب الاعتماد لأصل غير مكتمل.",code:"STUDIO_ASSET_NOT_READY",missing:readiness.errors},{status:409});

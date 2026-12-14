@@ -361,13 +361,13 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(360px,48vh,560px\)!important/s);
 });
 
-test("Atlas Import embeds real character testing, tracks plant scenarios, and keeps monster lifecycle controls", () => {
+test("Atlas Import reuses the existing arenas and shows plant release only for a current server pass", () => {
   assert.match(importer, /import CharacterTestArena from "\.\/CharacterTestArena\.jsx"/);
   assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
   assert.match(importer, /<MonsterTestArena asset=\{selectedCharacter\} onAssetUpdated=\{onImported\}/);
-  assert.match(importer, /<CharacterTestArena[\s\S]*onEventsChange=\{handlePlantTestEvent\}/);
-  assert.match(importer, /\["spawn", "idle", "attack", "hit", "death"\]/);
-  assert.match(importer, /JSON\.stringify\(\{ id: character\.id, operation \}\)/);
+  assert.match(importer, /<CharacterTestArena[\s\S]*managedTest[\s\S]*onAssetUpdated=\{onImported\}/);
+  assert.match(importer, /isPlantTestRecordValidFor\(selectedCharacter\.plantTestProfile\?\.testRecord, selectedCharacter\)/);
+  assert.match(importer, /plantTestPassed &&/);
   assert.match(importer, /runCharacterAction\(selectedCharacter, "prepare-test"\)/);
   assert.match(importer, /runCharacterAction\(selectedCharacter, "request-publish"\)/);
   assert.match(importPageCss, /\.fx-atlas-character-workflow/);

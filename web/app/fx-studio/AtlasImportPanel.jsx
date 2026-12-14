@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasPackageImport from "./AtlasPackageImport.jsx";
@@ -10,6 +10,7 @@ import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/s
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import CharacterTestArena from "./CharacterTestArena.jsx";
 import MonsterTestArena from "../studio/single-image/MonsterTestArena.jsx";
+import { isPlantTestRecordValidFor } from "../../game/studio/plantTestLifecycle.mjs";
 
 function displayMessage(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -41,13 +42,9 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
   const [workflowBusy, setWorkflowBusy] = useState(false);
-  const [plantTestProgress, setPlantTestProgress] = useState({ key: "", events: [] });
   const selectableCharacters = useMemo(() => (assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
-  const handlePlantTestEvent = useCallback((event) => {
-    const key = `${selectedCharacter?.id}:${selectedCharacter?.revision || 1}`;
-    setPlantTestProgress((current) => ({ key, events: event ? [...(current.key === key ? current.events : []), event.event] : [] }));
-  }, [selectedCharacter?.id, selectedCharacter?.revision]);
+  const plantTestPassed = selectedCharacter?.type === "plant" && isPlantTestRecordValidFor(selectedCharacter.plantTestProfile?.testRecord, selectedCharacter);
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
   const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
@@ -311,28 +308,29 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     {selectedCharacter && <section className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow" aria-labelledby="fx-atlas-test-title">
       <div className="fx-panel-heading"><div><small>الخطوة الأخيرة · الاختبار والجاهزية</small><h2 id="fx-atlas-test-title">اختبار الشخصية وحفظ حالتها</h2></div><span>{selectedCharacter.status === "published" ? "منشور" : selectedCharacter.status === "testing" ? "قيد الاختبار" : "مسودة"}</span></div>
       <div className="fx-atlas-workflow-toolbar">
-        <label>الشخصية النشطة<select value={selectedCharacter.id} onChange={(event) => { setActiveCharacterId(event.target.value); setPlantTestProgress({ key: "", events: [] }); }}>
+        <label>الشخصية النشطة<select value={selectedCharacter.id} onChange={(event) => setActiveCharacterId(event.target.value)}>
           {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
         </select></label>
-        {selectedCharacter.type !== "monster" && selectedCharacter.status === "draft" && <button type="button" disabled={workflowBusy || busy || importing} onClick={() => runCharacterAction(selectedCharacter, "prepare-test")}>{workflowBusy ? "جارٍ التجهيز…" : "تجهيز للاختبار داخل اللعبة"}</button>}
+        {selectedCharacter.type === "plant" && selectedCharacter.status === "draft" && <button type="button" disabled={workflowBusy || busy || importing} onClick={() => runCharacterAction(selectedCharacter, "prepare-test")}>{workflowBusy ? "جارٍ التجهيز…" : "تجهيز للاختبار داخل اللعبة"}</button>}
       </div>
       {selectedCharacter.type === "monster"
         ? <MonsterTestArena asset={selectedCharacter} onAssetUpdated={onImported} />
         : selectedCharacter.status === "testing" ? <>
           <CharacterTestArena
-            key={`${selectedCharacter.id}:${selectedCharacter.revision || 1}`}
+            key={`${selectedCharacter.id}:${selectedCharacter.revision || 1}:${selectedCharacter.plantTestProfile?.activeTestSession?.id || "no-session"}`}
             asset={selectedCharacter}
-            onEventsChange={handlePlantTestEvent}
+            managedTest
+            onAssetUpdated={onImported}
           />
-          <div className="fx-atlas-plant-test-gate">
-            <p>يُطلب تسجيل الظهور والخمول والهجوم والإصابة والموت من BattleScene قبل إتاحة طلب الاعتماد.</p>
-            <span role="status">{["spawn", "idle", "attack", "hit", "death"].filter((event) => plantTestProgress.key === `${selectedCharacter.id}:${selectedCharacter.revision || 1}` && plantTestProgress.events.includes(event)).length} / 5 أحداث اختبار مرصودة</span>
+          {plantTestPassed && <div className="fx-atlas-plant-test-gate">
+            <span role="status">اجتاز النبات اختباره المرتبط ببصمة الإعدادات الحالية.</span>
             {selectedCharacter.releaseRequest?.scope === "local-release-center"
               ? <b>تم حفظ طلب الاعتماد محلياً.</b>
-              : <button type="button" disabled={workflowBusy || busy || importing || plantTestProgress.key !== `${selectedCharacter.id}:${selectedCharacter.revision || 1}` || !["spawn", "idle", "attack", "hit", "death"].every((event) => plantTestProgress.events.includes(event))} onClick={() => runCharacterAction(selectedCharacter, "request-publish")}>{workflowBusy ? "جارٍ الإرسال…" : "طلب اعتماد بعد نجاح الاختبار"}</button>}
-          </div>
+              : <button type="button" disabled={workflowBusy || busy || importing} onClick={() => runCharacterAction(selectedCharacter, "request-publish")}>{workflowBusy ? "جارٍ الإرسال…" : "طلب اعتماد بعد نجاح الاختبار"}</button>}
+          </div>}
+          {!plantTestPassed && <p className="fx-help" role="status">لن يظهر طلب الاعتماد قبل حفظ نتيجة ناجحة في سجل Studio على الخادم.</p>}
         </>
-        : <div className="fx-atlas-projectile-empty-state"><strong>ابدأ الاختبار من BattleScene</strong><p>جهّز النبات أولاً؛ بعدها تظهر ساحة اللعبة الفعلية وتسجّل أحداثه هنا.</p></div>}
+        : <div className="fx-atlas-projectile-empty-state"><strong>ابدأ الاختبار من BattleScene</strong><p>جهّز النبات أولاً؛ بعدها تظهر ساحة اللعبة الفعلية وتسجّل أحداثه في سجل Studio.</p></div>}
       {message && <p className="fx-help" role="status" aria-live="polite">{message}</p>}
     </section>}
 
