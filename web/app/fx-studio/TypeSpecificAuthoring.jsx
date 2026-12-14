@@ -390,7 +390,7 @@ function UniversalComponentEditor({ asset, onSaved, readOnly }) {
 export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, variant = "full" }) {
   if (!asset) return null;
   const atlasVariant = variant === "atlas";
-  return <div className="fx-unified-authoring" key={asset.id}>
+  return <div className="fx-unified-authoring" key={`${asset.id}:${asset.revision || 1}`}>
     {!atlasVariant && <ImageInspector asset={asset} />}
     {!atlasVariant && ["plant", "monster"].includes(asset.type) && <CharacterTestArena asset={asset} />}
     {getUniversalAuthoringSchema(asset).length > 0 && (
