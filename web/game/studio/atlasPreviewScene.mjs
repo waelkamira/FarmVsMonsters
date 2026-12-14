@@ -122,7 +122,8 @@ export function createStudioAtlasPreviewScene(Phaser, {
   onFrame,
   onComplete,
   onError,
-  createCanvas
+  createCanvas,
+  enablePreviewDrag = false
 }) {
   if (!Phaser?.Scene) throw new TypeError("Phaser.Scene is required to create the Atlas preview.");
   const textureKey = TEXTURE_PREFIX + String(asset?.id || "asset").replace(/[^a-zA-Z0-9_-]/g, "-");
