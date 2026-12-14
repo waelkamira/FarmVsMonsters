@@ -268,3 +268,17 @@ test("Atlas animation range panel never exceeds preview height and keeps compact
   assert.match(preview, />البداية<\/label>/);
   assert.match(preview, />النهاية<\/label>/);
 });
+
+
+test("Atlas gameplay scale control shows one scale value and keeps the gameplay effect explicit", () => {
+  assert.match(scaleControl, /<output>\{\(percent \/ 100\)\.toFixed\(2\)\}×<\/output>/);
+  assert.doesNotMatch(scaleControl, /\{percent\}%/);
+  assert.match(scaleControl, /يغيّر الحجم الفعلي لهذه الشخصية في ساحة اللعب/);
+  assert.match(importPageCss, /fx-atlas-game-size-control--panel\{[\s\S]*?background:linear-gradient\(145deg,rgba\(49,58,43/);
+  assert.match(importPageCss, /font-size:20px/);
+});
+
+test("Atlas preview character fit uses more of the preview canvas without changing aspect ratio", () => {
+  assert.match(previewScene, /const scale = Math\.min\(360 \/ logicalWidth, 390 \/ logicalHeight\)/);
+  assert.match(previewScene, /this\.sprite\.setScale\(scale\)/);
+});
