@@ -343,3 +343,12 @@ test("Atlas Import dashboard controls, cards, and preview use compact dimensions
   assert.match(importPageCss, /\.fx-atlas-dashboard-card input:not\(\[type="file"\]\):not\(\[type="checkbox"\]\),[\s\S]*?height:32px!important/s);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(360px,48vh,560px\)!important/s);
 });
+
+
+test("Atlas Import dashboard explicitly places the main importer full-width and secondary workflows beneath it", () => {
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\s*\{[^}]*grid-column:1\/-1!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder\s*\{[^}]*grid-column:1!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile\s*\{[^}]*grid-column:2!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\s*\{[^}]*grid-column:1\/-1!important/s);
+  assert.match(importPageCss, /@media\(max-width:900px\)[\s\S]*?\.fx-atlas-dashboard-projectile[\s\S]*?grid-column:1!important;/);
+});
