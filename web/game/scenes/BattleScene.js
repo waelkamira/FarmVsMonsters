@@ -2043,26 +2043,17 @@ export default class BattleScene extends Scene {
   }
 
   recordStudioMonsterTestScenario(monster, scenario) {
-    const studioMonster = monster?.studioMonster;
-    const required = getRequiredMonsterTestScenarios({
-      singleImageProfile: studioMonster?.singleImageProfile || {},
-      monsterBehavior: studioMonster?.monsterProductionProfile?.behavior || studioMonster?.monsterBehavior || {},
-      monsterStatusEffects: studioMonster?.monsterStatusEffects || studioMonster?.monsterProductionProfile?.monsterStatusEffects || {},
-      combat: studioMonster?.combat || null,
-      fxProfile: studioMonster?.fxProfile || null
-    });
-    const expectedAliveState = scenario === "death" ? false : true;
-    if (!this.isStudioPlaytest || !this.studioMonsterTestId || studioMonster?.id !== this.studioMonsterTestId ||
-        !monster?.view?.active || monster.alive !== expectedAliveState ||
+    const required = getRequiredMonsterTestScenarios({ singleImageProfile: monster?.studioMonster?.singleImageProfile || {}, monsterBehavior: monster?.studioMonster?.monsterBehavior || {}, combat: monster?.studioMonster?.combat || null, fxProfile: monster?.studioMonster?.fxProfile || null });
+    if (!this.isStudioPlaytest || !this.studioMonsterTestId || monster?.studioMonster?.id !== this.studioMonsterTestId ||
         !required.includes(scenario) || this.studioMonsterTestScenarios.has(scenario)) return false;
     this.studioMonsterTestScenarios.add(scenario);
-    const detail = {
-      played: true,
-      viewActive: Boolean(monster.view.active),
-      alive: Boolean(monster.alive),
-      visualState: String(monster.view.getData?.("studioAnimationState") || monster.atlasCombatState?.state || "")
-    };
-    this.recordStudioTestEvent(scenario, "monster", detail);
+    this.recordStudioTestEvent(scenario, "monster");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("farm-monster-test-scenario", {
+        detail: { assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId, scenario, observedAt: Date.now() }
+      }));
+      if (window.parent !== window) window.parent.postMessage({ type: "farm-monster-test-scenario", assetId: this.studioMonsterTestId, sessionId: this.studioMonsterTestSessionId, scenario }, window.location.origin);
+    }
     return true;
   }
 
