@@ -443,8 +443,8 @@
    Keep the preview stage green, but make every form, editor panel, label and
    editable control readable regardless of the inherited FX Studio theme. */
 .fx-atlas-import-page.fx-standalone{
-  color:#17243a!important;
-  background:linear-gradient(145deg,#eef3f9 0%,#e7eef6 52%,#f5f7fb 100%)!important;
+  color:#f5e8c9!important;
+  background:radial-gradient(ellipse at 85% 0%,#475a36,transparent 35%),linear-gradient(145deg,#17140d,#241b12 58%,#14130d)!important;
 }
 .fx-atlas-import-page .fx-standalone-head{
   border-bottom:1px solid #cbd6e4!important;
@@ -452,7 +452,7 @@
 .fx-atlas-import-page .fx-standalone-head small,
 .fx-atlas-import-page .fx-panel-heading small,
 .fx-atlas-import-page .fx-selected-character small,
-.fx-atlas-import-page .fx-publish-panel small{color:#356b4b!important}
+.fx-atlas-import-page .fx-publish-panel small{color:#d6a653!important}
 .fx-atlas-import-page .fx-standalone-head h1,
 .fx-atlas-import-page .fx-panel-heading h2,
 .fx-atlas-import-page .fx-panel-heading h3,
@@ -460,14 +460,14 @@
 .fx-atlas-import-page .fx-atlas-import h2,
 .fx-atlas-import-page h3,
 .fx-atlas-import-page h4,
-.fx-atlas-import-page h5{color:#172b45!important}
+.fx-atlas-import-page h5{color:#f5e8c9!important}
 .fx-atlas-import-page .fx-standalone-head p,
 .fx-atlas-import-page .fx-login p,
 .fx-atlas-import-page .fx-help,
-.fx-atlas-import-page .fx-panel-heading>span{color:#465a73!important}
+.fx-atlas-import-page .fx-panel-heading>span{color:#c4b58f!important}
 .fx-atlas-import-page .fx-standalone-head nav a,
 .fx-atlas-import-page .fx-standalone-head nav button{
-  color:#24435f!important;background:#fff!important;border:1px solid #b9c9dc!important;
+  color:#f1d792!important;background:linear-gradient(145deg,#302719,#211b12)!important;border:1px solid #655333!important;
 }
 .fx-atlas-import-page .fx-panel,
 .fx-atlas-import-page .fx-atlas-import,
@@ -477,8 +477,8 @@
 .fx-atlas-import-page .fx-atlas-review-check,
 .fx-atlas-import-page .fx-atlas-readiness,
 .fx-atlas-import-page .fx-atlas-editor-warnings{
-  color:#17243a!important;background:#fff!important;border-color:#c8d4e2!important;
-  box-shadow:0 8px 24px rgba(27,48,75,.08);
+  color:#f5e8c9!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important;border-color:#55442b!important;
+  box-shadow:0 12px 30px #0004;
 }
 .fx-atlas-import-page .fx-upload-form label,
 .fx-atlas-import-page .fx-login label,
@@ -488,16 +488,16 @@
 .fx-atlas-import-page .fx-atlas-animation-cards label,
 .fx-atlas-import-page .fx-atlas-frame-library label,
 .fx-atlas-import-page .fx-atlas-audio-cue-editor label{
-  color:#263b56!important;
+  color:#c4b58f!important;
 }
 .fx-atlas-import-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 .fx-atlas-import-page select,
 .fx-atlas-import-page textarea{
-  color:#17243a!important;background:#fff!important;border:1px solid #9fb1c8!important;
-  caret-color:#17243a!important;box-shadow:inset 0 1px 2px rgba(20,40,65,.06);
+  color:#fff1ce!important;background:#17160f!important;border:1px solid #655333!important;
+  caret-color:#fff1ce!important;box-shadow:none;
 }
 .fx-atlas-import-page input::placeholder,
-.fx-atlas-import-page textarea::placeholder{color:#687b93!important;opacity:1!important}
+.fx-atlas-import-page textarea::placeholder{color:#9f9272!important;opacity:1!important}
 .fx-atlas-import-page select option{color:#17243a!important;background:#fff!important}
 .fx-atlas-import-page input[type="file"]{color:#263b56!important}
 .fx-atlas-import-page input[type="file"]::file-selector-button{
@@ -2110,24 +2110,24 @@
   margin:0!important;
   padding:10px 18px!important;
   border:0!important;
-  border-bottom:1px solid #7fae4c!important;
+  border-bottom:1px solid #55442b!important;
   border-radius:0!important;
-  background:linear-gradient(90deg,#176e2b,#359d18)!important;
-  color:#fff5cb!important;
+  background:linear-gradient(145deg,#302719,#211b12)!important;
+  color:#f5e8c9!important;
 }
 .fx-atlas-dashboard-card .fx-panel-heading h2,
 .fx-atlas-dashboard-card .fx-panel-heading h3,
 .fx-atlas-dashboard-package>summary strong{
   margin:0!important;
-  color:#fff4c4!important;
+  color:#f1cc7e!important;
   font-size:clamp(18px,1.8vw,27px)!important;
-  font-weight:1000!important;
-  text-shadow:0 2px 2px #17441d;
+  font-weight:900!important;
+  text-shadow:none;
 }
 .fx-atlas-dashboard-card .fx-panel-heading small,
-.fx-atlas-dashboard-package>summary small{display:block;color:#e3ffc0;font-size:11px;font-weight:800}
-.fx-atlas-dashboard-card .fx-panel-heading>span{padding:5px 9px;border:1px solid #a3d66b;border-radius:20px;background:#153b26;color:#e9ffca;font-size:11px}
-.fx-atlas-dashboard-card .fx-help{color:#d5e8d3;font-size:12px;line-height:1.55}
+.fx-atlas-dashboard-package>summary small{display:block;color:#d6a653;font-size:11px;font-weight:800}
+.fx-atlas-dashboard-card .fx-panel-heading>span{padding:5px 9px;border:1px solid #655333;border-radius:20px;background:#17170f;color:#f1cc7e;font-size:11px}
+.fx-atlas-dashboard-card .fx-help{color:#c4b58f;font-size:12px;line-height:1.55}
 .fx-atlas-dashboard-atlas>.fx-help{margin:8px 16px!important}
 .fx-atlas-dashboard-atlas>.fx-upload-form{
   display:grid!important;
@@ -2138,7 +2138,7 @@
 .fx-atlas-dashboard-atlas>.fx-upload-form>label:not(.fx-file-drop){
   display:grid;
   gap:4px;
-  color:#fff4cf;
+  color:#c4b58f;
   font-size:12px;
   font-weight:800;
 }
@@ -2150,11 +2150,11 @@
   min-height:38px!important;
   height:38px!important;
   padding:6px 10px!important;
-  border:1px solid #54765b!important;
+  border:1px solid #655333!important;
   border-radius:10px!important;
-  background:#10251c!important;
-  color:#fff!important;
-  box-shadow:inset 0 2px 5px #0008!important;
+  background:#17160f!important;
+  color:#fff1ce!important;
+  box-shadow:none!important;
 }
 .fx-atlas-dashboard-atlas>.fx-upload-form>.fx-file-drop,
 .fx-atlas-dashboard-folder>.fx-file-drop,
@@ -2165,10 +2165,10 @@
   align-content:center;
   gap:4px!important;
   padding:8px 10px!important;
-  border:1px solid #668b62!important;
+  border:1px solid #655333!important;
   border-radius:12px!important;
-  background:linear-gradient(145deg,#294b32,#172e22)!important;
-  color:#fff!important;
+  background:linear-gradient(145deg,#211d14,#17170f)!important;
+  color:#f5e8c9!important;
   text-align:center;
 }
 .fx-atlas-dashboard-atlas .fx-file-drop strong,
@@ -2176,7 +2176,7 @@
 .fx-atlas-dashboard-package .fx-file-drop strong{font-size:13px;color:#fff9df}
 .fx-atlas-dashboard-atlas .fx-file-drop span,
 .fx-atlas-dashboard-folder .fx-file-drop span,
-.fx-atlas-dashboard-package .fx-file-drop span{font-size:10px;color:#c7dfc4}
+.fx-atlas-dashboard-package .fx-file-drop span{font-size:10px;color:#c4b58f}
 .fx-atlas-dashboard-atlas .fx-file-drop input,
 .fx-atlas-dashboard-folder .fx-file-drop input,
 .fx-atlas-dashboard-package .fx-file-drop input{max-width:100%;font-size:10px}
@@ -2188,11 +2188,11 @@
 .fx-atlas-dashboard-card button{
   min-height:38px;
   padding:7px 14px;
-  border:1px solid #a5eb48!important;
-  border-radius:22px!important;
-  background:linear-gradient(180deg,#8beb1e,#31a918 62%,#14762c)!important;
-  box-shadow:inset 0 2px 0 #cfff87,0 3px 0 #0b481e!important;
-  color:white!important;
+  border:1px solid #d6b66e!important;
+  border-radius:9px!important;
+  background:linear-gradient(135deg,#e8bd65,#a97835)!important;
+  box-shadow:none!important;
+  color:#25190b!important;
   font-weight:900!important;
 }
 .fx-atlas-dashboard-card button:disabled{opacity:.5;filter:saturate(.55)}
@@ -2201,11 +2201,11 @@
 .fx-atlas-dashboard-projectile>.fx-panel-heading{margin-bottom:8px!important}
 .fx-atlas-dashboard-projectile>.fx-help{margin:8px 16px!important}
 .fx-atlas-dashboard-projectile .fx-atlas-character-picker{display:grid;gap:5px;margin:10px 16px;color:#fff5d5;font-weight:800}
-.fx-atlas-dashboard-projectile .fx-projectile-panel{margin:10px 14px!important;padding:12px!important;border:1px solid #658e52!important;border-radius:14px!important;background:#102d1e!important;color:#fff!important}
+.fx-atlas-dashboard-projectile .fx-projectile-panel{margin:10px 14px!important;padding:12px!important;border:1px solid #55442b!important;border-radius:14px!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important;color:#f5e8c9!important}
 .fx-atlas-dashboard-projectile .fx-projectile-panel h2,
 .fx-atlas-dashboard-projectile .fx-projectile-panel h3{color:#fff4c7!important}
 .fx-atlas-dashboard-projectile .fx-projectile-panel p,
-.fx-atlas-dashboard-projectile .fx-projectile-panel small{color:#c8dfc7}
+.fx-atlas-dashboard-projectile .fx-projectile-panel small{color:#c4b58f}
 .fx-atlas-dashboard-folder{padding-bottom:14px!important}
 .fx-atlas-dashboard-folder>.fx-panel-heading{margin-bottom:8px!important}
 .fx-atlas-dashboard-folder>.fx-help{margin:8px 16px!important}
@@ -2213,7 +2213,7 @@
 .fx-atlas-dashboard-folder .fx-atlas-folder-list{margin:8px 14px!important}
 .fx-atlas-dashboard-package>summary{list-style:none;cursor:pointer}
 .fx-atlas-dashboard-package>summary::-webkit-details-marker{display:none}
-.fx-atlas-dashboard-package>summary:before{content:"4";display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#ffcf35;color:#173b25;font-size:25px;font-weight:1000}
+.fx-atlas-dashboard-package>summary:before{content:"4";display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#e8bd65,#a97835);color:#25190b;font-size:25px;font-weight:1000}
 .fx-atlas-dashboard-package>summary>span:last-child{flex:1}
 .fx-atlas-dashboard-package[open]>.fx-atlas-package-import{margin:0!important;padding:12px 14px!important;border:0!important;background:transparent!important;box-shadow:none!important}
 .fx-atlas-dashboard-package .fx-panel-heading{display:none!important}
@@ -2532,15 +2532,15 @@
 .fx-atlas-import-page .fx-atlas-dashboard-package{grid-area:package!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-folder-accordion{grid-area:folder!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion{grid-area:projectile!important;grid-column:1/-1!important}
-.fx-atlas-import-page .fx-atlas-dashboard-accordion,.fx-atlas-import-page .fx-atlas-dashboard-package{min-width:0!important;align-self:start!important;overflow:hidden!important;border:1px solid rgba(151,190,112,.42)!important;border-radius:14px!important;background:linear-gradient(145deg,rgba(24,49,34,.98),rgba(12,31,22,.98))!important}
+.fx-atlas-import-page .fx-atlas-dashboard-accordion,.fx-atlas-import-page .fx-atlas-dashboard-package{min-width:0!important;align-self:start!important;overflow:hidden!important;border:1px solid #55442b!important;border-radius:14px!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary,.fx-atlas-import-page .fx-atlas-dashboard-package>summary{display:flex!important;align-items:center!important;gap:10px!important;min-height:48px!important;padding:7px 12px!important;cursor:pointer!important;list-style:none!important;color:#fff4cf!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary::-webkit-details-marker,.fx-atlas-import-page .fx-atlas-dashboard-package>summary::-webkit-details-marker{display:none!important}
-.fx-atlas-import-page .fx-atlas-dashboard-accordion>summary:after,.fx-atlas-import-page .fx-atlas-dashboard-package>summary:after{content:"＋";display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:rgba(138,242,27,.14);color:#b8f879;font-size:19px;font-weight:900}
+.fx-atlas-import-page .fx-atlas-dashboard-accordion>summary:after,.fx-atlas-import-page .fx-atlas-dashboard-package>summary:after{content:"＋";display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#3b3020;color:#f1cc7e;border:1px solid #80683e;font-size:19px;font-weight:900}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion[open]>summary:after,.fx-atlas-import-page .fx-atlas-dashboard-package[open]>summary:after{content:"−"}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary span,.fx-atlas-import-page .fx-atlas-dashboard-package>summary span{display:grid;gap:2px;flex:1;min-width:0}
-.fx-atlas-import-page .fx-atlas-dashboard-accordion>summary small,.fx-atlas-import-page .fx-atlas-dashboard-package>summary small{color:#b9d6a8;font-size:10px;font-weight:700}
+.fx-atlas-import-page .fx-atlas-dashboard-accordion>summary small,.fx-atlas-import-page .fx-atlas-dashboard-package>summary small{color:#d6a653;font-size:10px;font-weight:700}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary strong,.fx-atlas-import-page .fx-atlas-dashboard-package>summary strong{color:#fff4cf;font-size:14px;font-weight:900}
-.fx-atlas-import-page .fx-atlas-dashboard-folder-accordion>.fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion>.fx-atlas-dashboard-projectile{margin:0!important;border:0!important;border-top:1px solid rgba(151,190,112,.22)!important;border-radius:0!important;box-shadow:none!important}
+.fx-atlas-import-page .fx-atlas-dashboard-folder-accordion>.fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion>.fx-atlas-dashboard-projectile{margin:0!important;border:0!important;border-top:1px solid rgba(214,166,83,.22)!important;border-radius:0!important;box-shadow:none!important}
 
 /* Keep the folder review/import action visually attached to its character list. */
 .fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions{
@@ -2548,7 +2548,7 @@
   gap:9px!important;
   margin:12px 14px 0!important;
   padding:12px 0 0!important;
-  border-top:1px solid rgba(151,190,112,.24)!important;
+  border-top:1px solid rgba(214,166,83,.24)!important;
 }
 .fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions>button{
   width:100%!important;
@@ -3358,4 +3358,28 @@
 }
 .fx-atlas-import-page .fx-atlas-dashboard-footer span{
   color:#f1cc7e!important;
+}
+
+/* Canonical Studio palette must win over the legacy standalone specificity. */
+.fx-atlas-import-page.fx-standalone{
+  color:#f5e8c9!important;
+  background:radial-gradient(ellipse at 85% 0%,#475a36,transparent 35%),linear-gradient(145deg,#17140d,#241b12 58%,#14130d)!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-card>.fx-panel-heading,
+.fx-atlas-import-page .fx-atlas-dashboard-card>header,
+.fx-atlas-import-page .fx-atlas-dashboard-package>summary{
+  border-color:#55442b!important;
+  background:linear-gradient(145deg,#302719,#211b12)!important;
+  color:#f5e8c9!important;
+  box-shadow:none!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-card .fx-panel-heading h2,
+.fx-atlas-import-page .fx-atlas-dashboard-card .fx-panel-heading h3,
+.fx-atlas-import-page .fx-atlas-dashboard-package>summary strong{color:#f1cc7e!important;text-shadow:none!important}
+.fx-atlas-import-page .fx-atlas-dashboard-card .fx-file-drop,
+.fx-atlas-import-page .fx-atlas-dashboard-card .fx-file-drop input{
+  border-color:#655333!important;background:#17170f!important;color:#f5e8c9!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-card button:not(:disabled){
+  border:1px solid #d6b66e!important;background:linear-gradient(135deg,#e8bd65,#a97835)!important;color:#25190b!important;box-shadow:none!important;
 }
