@@ -378,7 +378,7 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.match(folderImporter, /data-atlas-review-pending=\{candidate\.reviewed !== true && !candidate\.result\?\.ok \? "true" : undefined\}/);
   assert.match(folderImporter, /document\.querySelector\('input\[data-atlas-review-pending="true"\]'\)/);
   assert.match(folderImporter, /disabled=\{disabled \|\| readyCount === 0 \|\| candidates\.some\(\(item\) => item\.pendingConflict\) \|\| sessionExpired\}/);
-  assert.match(folderImporter, /reviewAction=\{reviewAction\}/);
+  assert.match(folderImporter, /reviewAction=\{reviewAction\(\(\) => setPreviewOpen\(false\)\)\}/);
   assert.match(preview, /reviewAction = null/);
   assert.match(preview, /fx-atlas-save-row[\s\S]*fx-atlas-preview-review-action[\s\S]*reviewAction/);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action\s*\{[^}]*border-top:1px solid/s);
