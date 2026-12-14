@@ -319,8 +319,8 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 
 test("Atlas Import dashboard keeps Atlas primary and secondary workflows collapsed", () => {
   assert.match(importer, /fx-atlas-import-dashboard/);
+  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-package-import"'));
-  assert.ok(importer.indexOf('id="atlas-package-import"') < importer.indexOf('id="atlas-folder-import"'));
   assert.match(importer, /<details id="atlas-package-import"/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
@@ -328,7 +328,7 @@ test("Atlas Import dashboard keeps Atlas primary and secondary workflows collaps
   assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /fx-atlas-dashboard-package/);
-  assert.match(importPageCss, /grid-template-areas:"atlas" "package" "folder" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
   assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
   assert.match(importer, /selectableCharacters\[0\]/);
   assert.match(importer, /selectedCharacter\?\.id/);
