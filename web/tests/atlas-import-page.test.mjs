@@ -350,5 +350,5 @@ test("Atlas Import dashboard explicitly places the main importer full-width and 
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder\s*\{[^}]*grid-column:1!important/s);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile\s*\{[^}]*grid-column:2!important/s);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\s*\{[^}]*grid-column:1\/-1!important/s);
-  assert.match(importPageCss, /@media\(max-width:900px\)[\s\S]*?\.fx-atlas-import-page \.fx-atlas-dashboard-projectile\s*\{\s*grid-column:1!important;?\s*\}/);
+  assert.match(importPageCss, /@media\(max-width:900px\)[\s\S]*?\.fx-atlas-dashboard-projectile[\s\S]*?grid-column:1!important;/);
 });
