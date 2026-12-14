@@ -1102,3 +1102,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The Web quality gate completed successfully: dependency installation, Phase 1 gameplay tests, ESLint, and production build all passed.
 - The run's single `validate` job and all listed steps reported `completed/success`. This verifies the code and regression test at c4b77da; it does not establish Chrome gameplay/rendering verification or validate later documentation-only commits.
 - No source behavior changed in this entry.
+
+## 2026-12-14 — Retained shared audio cache ownership regression
+
+- Added a two-scene PhaserAssetManager regression test for audio cache entries retained with `destroy({ unload: false })`.
+- The test shares the Phaser Game-scoped audio cache across scenes, verifies that the second manager reuses the retained entry without queueing another load, and confirms the final release removes the manager-owned audio.
+- This complements the existing retained-texture test and covers the audio branch of the same ownership lifecycle.
+- Validation is pending the workflow triggered by this test commit. No local npm execution or Chrome audio playback test is claimed.
