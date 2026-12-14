@@ -347,20 +347,20 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   }
 
   function changeId(key, id) {
-    const nextId = id.trim();
-    setCandidates((current) => current.map((candidate) => {
-      if (candidate.key !== key) return candidate;
-      const duplicate = Boolean(nextId) && current.some((item) => item.key !== key && item.id.trim() === nextId);
-      return {
-        ...candidate,
-        id,
-        existing: existingIds.has(nextId),
-        identityError: !nextId ? "المعرّف البرمجي مطلوب." : duplicate ? "هذا المعرّف مستخدم لشخصية أخرى في الحزمة." : "",
-        reviewed: false,
-        result: null,
-        pendingConflict: null
-      };
-    }));
+    setCandidates((current) => {
+      const updated = current.map((candidate) => candidate.key === key
+        ? { ...candidate, id, reviewed: false, result: null, pendingConflict: null }
+        : candidate);
+      return updated.map((candidate) => {
+        const nextId = candidate.id.trim();
+        const duplicate = Boolean(nextId) && updated.some((item) => item.key !== candidate.key && item.id.trim() === nextId);
+        return {
+          ...candidate,
+          existing: existingIds.has(nextId),
+          identityError: !nextId ? "المعرّف البرمجي مطلوب." : duplicate ? "هذا المعرّف مستخدم لشخصية أخرى في الحزمة." : ""
+        };
+      });
+    });
   }
 
   function changeAnimations(key, animations) {
