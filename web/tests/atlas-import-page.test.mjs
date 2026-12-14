@@ -26,6 +26,15 @@ test("new plant and monster imports have one entry point through Atlas Import", 
   assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
 });
 
+test("Atlas Import places character identity fields directly before the animation preview", () => {
+  const typeField = importer.indexOf("<label>نوع الشخصية");
+  const nameField = importer.indexOf("<label>اسم الشخصية");
+  const idField = importer.indexOf("<label>المعرّف البرمجي");
+  const previewPosition = importer.indexOf("validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview");
+  assert.ok(typeField >= 0 && nameField > typeField && idField > nameField, "identity fields stay in the requested order");
+  assert.ok(previewPosition > idField, "identity fields appear before the Atlas preview");
+});
+
 test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
   assert.match(importer, /<AtlasPackageImport/);
   assert.match(packageImporter, /\/api\/studio\/plant-package-import/);
