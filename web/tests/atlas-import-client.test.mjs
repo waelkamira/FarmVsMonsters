@@ -276,6 +276,20 @@ test("folder pairing reads movement suffixes from audio files placed directly in
   assert.deepEqual(candidates[0].errors, []);
 });
 
+test("folder import does not duplicate a character folder prefix in the generated asset ID", () => {
+  const withAudio = (relativePath, type, size = 32) => ({
+    ...folderFile(relativePath), type, size
+  });
+  const candidate = groupAtlasFolderFiles([
+    withAudio("M004 (9)/M004 (9)_atlas.webp", "image/webp"),
+    withAudio("M004 (9)/M004 (9)_atlas.json", "application/json"),
+    withAudio("M004 (9)/audio/M004 (9)_walk.ogg", "audio/ogg")
+  ])[0];
+  assert.equal(candidate.id, "m004-9-atlas");
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk"]);
+  assert.deepEqual(candidate.errors, []);
+});
+
 test("folder pairing attaches audio files by movement state to the matching character directory", () => {
   const withAudio = (relativePath, type, size = 32) => ({
     ...folderFile(relativePath), type, size
