@@ -476,3 +476,17 @@ test("Atlas audio files and cue edits invalidate a monster test record", () => {
   assert.notEqual(computeMonsterConfigHash(config), computeMonsterConfigHash(changedCue));
   assert.equal(isTestRecordValidFor(record, changedCue), false);
 });
+
+
+test("required monster scenarios include production-profile behavior and canonical status-effect bindings", () => {
+  const required = getRequiredMonsterTestScenarios({
+    monsterProductionProfile: {
+      behavior: { attacks: [], events: { jump: { enabled: true, steps: [{ kind: "motion", state: "jump" }] } } },
+      monsterStatusEffects: { effects: { hypno: { enabled: true, durationMs: 0, stateId: "hypno" } } }
+    },
+    singleImageProfile: { jump: false },
+    monsterBehavior: { attacks: [], events: {} }
+  });
+  assert.ok(required.includes("jump"));
+  assert.ok(required.includes("status-effect-hypno"));
+});
