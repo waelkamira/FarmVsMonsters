@@ -314,7 +314,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
           asset={selectedCharacter}
           assets={assets || []}
           readOnly={busy || importing || workflowBusy}
-          onSaved={async (updated) => { if (updated?.id) setActiveCharacterId(updated.id); await onImported(updated?.id || selectedCharacter.id); }}
+          onSaved={async (updated) => { if (updated?.id) setActiveCharacterId(updated.id); setMessage("تم حفظ إعدادات الشخصية وتحديث المحرر من الإصدار الجديد."); await onImported(updated?.id || selectedCharacter.id); }}
           onRefreshAssets={async () => onImported(selectedCharacter.id)}
         />
       </section>
