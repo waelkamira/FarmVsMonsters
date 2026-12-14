@@ -507,6 +507,78 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
   </article>;
 }
 
+
+function AnimationRangesPanel({ animations, frames, onRange }) {
+  return <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
+        <div className="fx-atlas-import-all-ranges-heading">
+          <div><h4>بداية ونهاية كل حركة</h4><p>اضبط نطاق كل حركة من صورة Atlas كاملة. الأرقام تبدأ من 1، ويمكنك تعديل كل الحركات من هنا دون التنقل بينها.</p></div>
+          <span>{animationNames.length} حركات</span>
+        </div>
+        <div className="fx-atlas-import-all-ranges-grid">
+          {Object.entries(animations).map(([name, clip]) =>
+            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "") + ":" + frames.map((frame, index) => frameReferenceName(frame) ?? index).join("|")} name={name} clip={clip} frames={frames} onApply={onRange} />
+          )}
+        </div>
+      </section>;
+}
+
+function AtlasFrameLibrary({ frames, image, frameUsage, selectedAnimation, onAddLibraryFrame }) {
+  const filteredFrames = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return frames.filter((frame, index) => {
+      const key = String(frame.name ?? frame.index ?? index);
+      const usedBy = frameUsage[key] || [];
+      if (filter === "unused" && usedBy.length > 0) return false;
+      if (filter === "used" && usedBy.length === 0) return false;
+      if (!needle) return true;
+      return [key, frame.index, frame.width, frame.height, ...usedBy].join(" ").toLowerCase().includes(needle);
+    });
+  }, [frames, frameUsage, search, filter]);
+  const unassignedCount = frames.filter((frame, index) => (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length === 0).length;
+  return     <section className="fx-atlas-frame-library" aria-label="مكتبة إطارات Atlas">
+      <div className="fx-atlas-frame-library-heading">
+        <div><h4>مكتبة إطارات Atlas</h4>
+          <small>{frames.length} إجمالي · {frames.length - unassignedCount} مستخدم · {unassignedCount} غير مستخدم · المعروض {filteredFrames.length}</small></div>
+        <label>زووم المكتبة · {Math.round(libraryZoom * 100)}%
+          <input type="range" min="50" max="200" step="10" value={Math.round(libraryZoom * 100)}
+            onChange={(event) => setLibraryZoom(Number(event.target.value) / 100)} />
+        </label>
+      </div>
+      <div className="fx-atlas-frame-library-filters">
+        <label>بحث بالاسم أو الحركة أو الأبعاد
+          <input type="search" value={search} placeholder="اسم الإطار، رقم، عرض، ارتفاع، حركة…"
+            onChange={(event) => setSearch(event.target.value)} />
+        </label>
+        <label>عرض
+          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">جميع الإطارات</option>
+            <option value="unused">غير المستخدمة فقط</option>
+            <option value="used">المستخدمة فقط</option>
+          </select>
+        </label>
+      </div>
+      <div className="fx-atlas-library-grid">
+        {filteredFrames.map((frame) => {
+          const originalIndex = frames.indexOf(frame);
+          const key = String(frame.name ?? frame.index ?? originalIndex);
+          const usedBy = frameUsage[key] || [];
+          return <div className="fx-atlas-library-item" key={key} style={{ "--atlas-library-zoom": libraryZoom }} draggable
+            onDragStart={(event) => {
+              event.dataTransfer.effectAllowed = "copy";
+              event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-library-frame", frameName: key }));
+            }}>
+            <FrameCanvas image={image} frame={frame} frameNumber={originalIndex + 1} zoom={libraryZoom} selected={false} maxWidth={104} maxHeight={86}
+              onSelect={() => onAddLibraryFrame(frame)}
+              actionLabel={selectedAnimation ? "إضافة إلى " + selectedAnimation : "اختر حركة أولاً"} />
+            <small className={usedBy.length ? "fx-atlas-frame-used" : "fx-atlas-frame-unused"}>
+              {usedBy.length ? "مستخدم في: " + usedBy.join("، ") : "غير مستخدم"}
+            </small>
+          </div>;
+        })}
+        {filteredFrames.length === 0 && <p className="fx-help">لا توجد إطارات تطابق البحث أو عامل التصفية.</p>}
+      </div>
+    </section>;
+}
 function AnimationCardsEditor({
   animations, frames, image, frameUsage, selectedAnimation, selectedSequencePosition,
   history, onUndo, onRedo, onCreate, onSelectAnimation, onSelectFrame, onRename,
@@ -564,17 +636,6 @@ function AnimationCardsEditor({
           <button type="button" onClick={() => onApplySuggestion?.(suggestion)}>إنشاء بطاقة من الاقتراح</button>
         </li>)}</ul>
       </section>}
-      {importMode && <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
-        <div className="fx-atlas-import-all-ranges-heading">
-          <div><h4>بداية ونهاية كل حركة</h4><p>اضبط نطاق كل حركة من صورة Atlas كاملة. الأرقام تبدأ من 1، ويمكنك تعديل كل الحركات من هنا دون التنقل بينها.</p></div>
-          <span>{animationNames.length} حركات</span>
-        </div>
-        <div className="fx-atlas-import-all-ranges-grid">
-          {Object.entries(animations).map(([name, clip]) =>
-            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "") + ":" + frames.map((frame, index) => frameReferenceName(frame) ?? index).join("|")} name={name} clip={clip} frames={frames} onApply={onRange} />
-          )}
-        </div>
-      </section>}
       <div className="fx-atlas-animation-cards-list">
         {Object.entries(animations).filter(([name]) => !importMode || name === selectedAnimation).map(([name, clip]) => <AnimationCard key={name}
           name={name} clip={clip} frames={frames} image={image} animationNames={animationNames}
@@ -588,49 +649,7 @@ function AnimationCardsEditor({
         {animationNames.length === 0 && <p className="fx-help">لا توجد حركات بعد. أنشئ أول بطاقة من الإطار المعروض.</p>}
       </div>
     </section>
-    <section className="fx-atlas-frame-library" aria-label="مكتبة إطارات Atlas">
-      <div className="fx-atlas-frame-library-heading">
-        <div><h4>مكتبة إطارات Atlas</h4>
-          <small>{frames.length} إجمالي · {frames.length - unassignedCount} مستخدم · {unassignedCount} غير مستخدم · المعروض {filteredFrames.length}</small></div>
-        <label>زووم المكتبة · {Math.round(libraryZoom * 100)}%
-          <input type="range" min="50" max="200" step="10" value={Math.round(libraryZoom * 100)}
-            onChange={(event) => setLibraryZoom(Number(event.target.value) / 100)} />
-        </label>
-      </div>
-      <div className="fx-atlas-frame-library-filters">
-        <label>بحث بالاسم أو الحركة أو الأبعاد
-          <input type="search" value={search} placeholder="اسم الإطار، رقم، عرض، ارتفاع، حركة…"
-            onChange={(event) => setSearch(event.target.value)} />
-        </label>
-        <label>عرض
-          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="all">جميع الإطارات</option>
-            <option value="unused">غير المستخدمة فقط</option>
-            <option value="used">المستخدمة فقط</option>
-          </select>
-        </label>
-      </div>
-      <div className="fx-atlas-library-grid">
-        {filteredFrames.map((frame) => {
-          const originalIndex = frames.indexOf(frame);
-          const key = String(frame.name ?? frame.index ?? originalIndex);
-          const usedBy = frameUsage[key] || [];
-          return <div className="fx-atlas-library-item" key={key} style={{ "--atlas-library-zoom": libraryZoom }} draggable
-            onDragStart={(event) => {
-              event.dataTransfer.effectAllowed = "copy";
-              event.dataTransfer.setData("text/plain", JSON.stringify({ type: "atlas-library-frame", frameName: key }));
-            }}>
-            <FrameCanvas image={image} frame={frame} frameNumber={originalIndex + 1} zoom={libraryZoom} selected={false} maxWidth={104} maxHeight={86}
-              onSelect={() => onAddLibraryFrame(frame)}
-              actionLabel={selectedAnimation ? "إضافة إلى " + selectedAnimation : "اختر حركة أولاً"} />
-            <small className={usedBy.length ? "fx-atlas-frame-used" : "fx-atlas-frame-unused"}>
-              {usedBy.length ? "مستخدم في: " + usedBy.join("، ") : "غير مستخدم"}
-            </small>
-          </div>;
-        })}
-        {filteredFrames.length === 0 && <p className="fx-help">لا توجد إطارات تطابق البحث أو عامل التصفية.</p>}
-      </div>
-    </section>
+
   </>;
 }
 
@@ -1361,11 +1380,24 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
-        <b>معاينة الشخصية</b>
+        <div className="fx-atlas-import-preview-workspace">
+          <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
+            try {
+              const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
+              commitAnimations(next);
+              if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
+              setMessage("");
+            } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
+          }} />
+          <div className="fx-atlas-import-stage-column">
+          <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className={"fx-atlas-phaser-host" + (previewMode === "import" ? " is-preview-draggable" : "")} aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
         {previewMode === "import" && <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />}
+          </div>
+        </div>
+        {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
@@ -1468,20 +1500,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       audioFiles={audioFiles}
       onAudioCueChange={(index, patch) => onAudioFilesChange?.((current) => current.map((entry, entryIndex) => entryIndex === index ? { ...entry, ...patch } : entry))}
       onAudioCueRemove={(index) => onAudioFilesChange?.((current) => current.filter((_, entryIndex) => entryIndex !== index))}
-      onRange={(name, start, end) => {
-        try {
-          const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
-          commitAnimations(next);
-          if (name === animationName) {
-            setSequencePosition(0);
-            sequencePositionRef.current = 0;
-            setSeekToken((value) => value + 1);
-          }
-          setMessage("");
-        } catch (error) {
-          setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة."));
-        }
-      }}
+}
     />
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
