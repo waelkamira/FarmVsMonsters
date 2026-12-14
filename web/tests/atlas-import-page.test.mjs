@@ -463,6 +463,12 @@ test("Atlas Import removes inherited green accents from every interactive surfac
     ".fx-atlas-import-audio-loop-setting input:checked",
     ".fx-atlas-import-transport button.is-primary",
     ".fx-atlas-import-range-row button",
+    ".fx-atlas-preview--import .fx-atlas-preview-heading",
+    ".fx-atlas-import-animation-tabs button.is-active",
+    ".fx-atlas-animation-audio-track",
+    ".fx-atlas-animation-audio-waveform i",
+    ".fx-atlas-import-all-ranges",
+    ".fx-atlas-import-preview-overlay",
     ".fx-atlas-import-page button:hover"
   ]) assert.ok(finalPalette.includes(selector), "missing final Studio palette override for " + selector);
   assert.match(finalPalette, /accent-color:#d6a653!important/);
