@@ -249,11 +249,12 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         )}</ul>}
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
-      <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
-      <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
-      <label>المعرّف البرمجي<input value={id} onChange={(event) => setId(event.target.value.toLowerCase())} maxLength={64} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
-      {duplicate && <p className="fx-help fx-warning" role="alert">هذا المعرّف موجود. يلزم تأكيد صريح؛ سيُنشأ إصدار جديد وتُحفظ إعدادات FX والقتال الحالية في سجل الإصدارات.</p>}
-      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
+      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview identityFields={<div className="fx-atlas-identity-fields">
+        <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
+        <label>المعرّف البرمجي<input value={id} onChange={(event) => setId(event.target.value.toLowerCase())} maxLength={64} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
+        {duplicate && <p className="fx-help fx-warning" role="alert">هذا المعرّف موجود. يلزم تأكيد صريح؛ سيُنشأ إصدار جديد وتُحفظ إعدادات FX والقتال الحالية في سجل الإصدارات.</p>}
+      </div>} previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
         type,
         name: name || id || image?.name,
