@@ -8,9 +8,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const homePage = readFileSync(resolve(here, "../app/page.js"), "utf8");
 
 test("homepage utility links render as JSX elements without literal newline escapes", () => {
-  const nav = homePage.match(/<nav className="codex-home-utility-links"[\\s\\S]*?<\\/nav>/)?.[0];
-  assert.ok(nav, "homepage utility navigation exists");
-  assert.match(nav, /<a href="\\/stages">/);
-  assert.match(nav, /<a href="\\/account">/);
-  assert.doesNotMatch(nav, /\\\\n/);
+  const start = homePage.indexOf('<nav className="codex-home-utility-links"');
+  const end = homePage.indexOf("</nav>", start);
+  assert.notEqual(start, -1, "homepage utility navigation exists");
+  assert.notEqual(end, -1, "homepage utility navigation closes");
+  const nav = homePage.slice(start, end + "</nav>".length);
+  assert.ok(nav.includes('<a href="/stages">'));
+  assert.ok(nav.includes('<a href="/account">'));
+  assert.equal(nav.includes(String.raw`\\n`), false);
 });
