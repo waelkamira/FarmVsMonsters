@@ -199,7 +199,10 @@ test("Import Atlas range cards keep controls on separate rows and audio lanes sp
 
 
 test("Import Atlas preview uses a compact top toolbar without a side panel or all-frames timeline", () => {
-  assert.match(preview, /fx-atlas-import-preview-toolbar/);\n  assert.ok(preview.indexOf("fx-atlas-import-animation-tabs") > preview.indexOf("<AtlasGameScaleControl"));\n  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") > preview.indexOf("fx-atlas-import-animation-tabs"));\n  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") < preview.indexOf("fx-atlas-import-stage-column"));
+  assert.match(preview, /fx-atlas-import-preview-toolbar/);
+  assert.ok(preview.indexOf("fx-atlas-import-animation-tabs") > preview.indexOf("<AtlasGameScaleControl"));
+  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") > preview.indexOf("fx-atlas-import-animation-tabs"));
+  assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") < preview.indexOf("fx-atlas-import-stage-column"));
   assert.match(preview, /previewMode !== "import" && <div className="fx-atlas-controls-column">/);
   assert.match(preview, /aria-label="سرعة الحركة"/);
   assert.match(preview, /aria-label="تكرار الصوت طوال الحركة"/);
