@@ -202,7 +202,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
         Number(frame.logicalWidth ?? frame.sourceSize?.w ?? frame.width) || 1));
       const logicalHeight = Math.max(1, ...this.atlasFrames.map((frame) =>
         Number(frame.logicalHeight ?? frame.sourceSize?.h ?? frame.height) || 1));
-      const scale = Math.min(300 / logicalWidth, 330 / logicalHeight);
+      const scale = Math.min(360 / logicalWidth, 390 / logicalHeight);
       this.fitScale = scale;
       this.sprite.setScale(scale);
     }
