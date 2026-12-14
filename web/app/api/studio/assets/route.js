@@ -44,7 +44,8 @@ import {createDeletionPlanToken,verifyDeletionPlanToken} from "../../../../game/
 import {readLocalRegistrySnapshot,writeLocalRegistryAtomically} from "../../../../game/studio/localRegistryStore.mjs";
 import {withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
 import {updateStudioAuthoringProfile} from "../../../../game/studio/authoringProfiles.mjs";
-import {parseAtlasImport,validateAtlasImageBytes,validateAtlasStudioData,getAtlasReimportConflicts,resolveAtlasReimportEdits} from "../../../../game/studio/atlasImporter.mjs";
+import {parseAtlasImport,validateAtlasStudioData,getAtlasReimportConflicts,resolveAtlasReimportEdits} from "../../../../game/studio/atlasImporter.mjs";
+import {validateAtlasImageBytes} from "../../../../game/studio/atlasImageValidation.server.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
