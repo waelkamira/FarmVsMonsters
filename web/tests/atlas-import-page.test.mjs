@@ -299,3 +299,12 @@ test("Atlas animation range rows stay compact instead of stretching to preview h
   assert.match(importPageCss, /grid-template-columns:minmax\(62px,\.72fr\) minmax\(0,2\.4fr\) 58px!important/);
   assert.match(importPageCss, /height:27px!important/);
 });
+
+
+test("Atlas animation range strips omit status and frame wording and maximize input width", () => {
+  assert.doesNotMatch(preview, /محفوظ|غير مطبق|إطار البداية|إطار النهاية/);
+  assert.match(preview, /<label>البداية/);
+  assert.match(preview, /<label>النهاية/);
+  assert.match(importPageCss, /grid-template-columns:minmax\(58px,\.55fr\) minmax\(0,5fr\) 48px!important/);
+  assert.match(importPageCss, /padding:2px 3px!important/);
+});
