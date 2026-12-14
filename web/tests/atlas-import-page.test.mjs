@@ -347,7 +347,7 @@ test("Atlas Import opens folder import by default and keeps all other workflows 
   assert.match(importer, /selectedCharacter\?\.id/);
   assert.match(importer, /fx-atlas-projectile-empty-state/);
   assert.match(importPageCss, /--atlas-lime:#8af21b/);
-  assert.match(importPageCss, /border-radius:19px/);
+  assert.match(importPageCss, /border-radius:17px/);
   assert.match(importPageCss, /min-height:66px/);
 });
 
@@ -407,7 +407,7 @@ test("Atlas Import reuses the existing arenas and shows plant release only for a
   assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
   assert.match(importer, /<MonsterTestArena asset=\{selectedCharacter\} onAssetUpdated=\{onImported\}/);
   assert.match(importer, /<details className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow"[^>]*aria-labelledby="fx-atlas-test-title">/);
-  assert.match(importer, /<summary className="fx-panel-heading">[\\s\\S]*الخطوة الأخيرة · الاختبار والجاهزية[\\s\\S]*اختبار الشخصية وحفظ حالتها/);
+  assert.match(importer, /<summary className="fx-panel-heading">[\s\S]*الخطوة الأخيرة · الاختبار والجاهزية[\s\S]*اختبار الشخصية وحفظ حالتها/);
   assert.match(importPageCss, /fx-atlas-character-workflow>summary:after/);
   assert.match(importPageCss, /fx-atlas-character-workflow\\[open\\]>summary:after/);
   assert.match(importer, /<CharacterTestArena[\s\S]*managedTest[\s\S]*onAssetUpdated=\{onImported\}/);
@@ -419,23 +419,15 @@ test("Atlas Import reuses the existing arenas and shows plant release only for a
 });
 
 
-test("Atlas Import exposes the existing type-specific character authoring without duplicating previews or projectile trajectory controls", () => {
-  const authoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
-  assert.match(importer, /import TypeSpecificAuthoring from "\.\/TypeSpecificAuthoring\.jsx"/);
-  assert.match(importer, /<TypeSpecificAuthoring[\s\S]*variant="atlas"[\s\S]*asset=\{selectedCharacter\}[\s\S]*onSaved=/);
-  assert.match(authoring, /const atlasVariant = variant === "atlas"/);
-  assert.match(authoring, /!atlasVariant && <ImageInspector/);
-  assert.match(authoring, /!atlasVariant && \["plant", "monster"\]\.includes\(asset\.type\) && <CharacterTestArena/);
-  assert.match(authoring, /showProjectileTuning=\{!atlasVariant\}/);
-  assert.match(authoring, /showProjectileBinding=\{!atlasVariant\}/);
-  assert.match(typeAuthoring, /showProjectileBinding && combat\.behavior === "projectile"/);
-  assert.match(typeAuthoring, /showProjectileBinding && combat\.mode === "projectile"/);
-  assert.match(projectileLibrary, /useState\(initial\.assetId\|\|asset\.combat\?\.projectile\?\.id\|\|""\)/);
-  assert.match(authoring, /showAnimationAvailability=\{!atlasVariant\}/);
-  assert.match(authoring, /profileType="plantCombat"/);
-  assert.match(authoring, /profileType="monsterCombat"/);
-  assert.match(authoring, /profileType="monsterBehavior"/);
-  assert.match(authoring, /profileType="monsterStatusEffects"/);
+test("Atlas Import connects the projectile library and type-specific game test arenas without duplicating previews", () => {
+  assert.match(importer, /import FxProjectileLibrary from "\.\/FxProjectileLibrary\.jsx"/);
+  assert.match(importer, /<FxProjectileLibrary[\s\S]*asset=\{selected\}[\s\S]*onSaved=/);
+  assert.match(importer, /import CharacterTestArena from "\.\/CharacterTestArena\.jsx"/);
+  assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
+  assert.match(importer, /selectedCharacter\.type === "monster"[\s\S]*<MonsterTestArena asset=\{selectedCharacter\}/);
+  assert.match(importer, /selectedCharacter\.status === "testing"[\s\S]*<CharacterTestArena[\s\S]*managedTest/);
+  assert.match(importer, /isPlantTestRecordValidFor\(selectedCharacter\.plantTestProfile\?\.testRecord, selectedCharacter\)/);
+  assert.match(projectileLibrary, /ProjectileTrajectoryEditor/);
 });
 
 
