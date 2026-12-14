@@ -262,8 +262,8 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.ok(route.includes('asset.type==="plant"&&plantReady'));
   assert.ok(route.includes('asset.type==="plant"&&!plantReady'));
   assert.ok(route.includes("PLANT_TEST_REQUIRED"));
-  assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\\(asset,updated\\)/g) || []).length >= 5, true);
-  assert.match(route, /const config=monsterProductionConfig\\(updated\\)/);
+  assert.equal((route.match(/invalidateMonsterLifecycleAfterFxChange\(asset,updated\)/g) || []).length >= 5, true);
+  assert.match(route, /const config=monsterProductionConfig\(updated\)/);
   assert.match(route, /function monsterProductionConfig\(asset\)\{return createMonsterProductionConfig\(asset\);\}/);
   const lifecyclePath = fileURLToPath(new URL("../game/studio/monsterLifecycle.mjs", import.meta.url));
   const lifecycleSource = await readFile(lifecyclePath, "utf8");
