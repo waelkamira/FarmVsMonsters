@@ -184,7 +184,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     </header>
 
     <div className="fx-atlas-dashboard-grid">
-    <details id="atlas-folder-import" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-folder-accordion">
+    <details id="atlas-folder-import" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-folder-accordion" open>
       <summary><span><small>استيراد دفعة واحدة</small><strong>استيراد مجلد</strong></span></summary>
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
