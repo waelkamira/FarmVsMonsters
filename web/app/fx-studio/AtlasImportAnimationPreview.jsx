@@ -199,44 +199,6 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, frameNumbe
   </button>;
 }
 
-function AtlasFrameTimeline({ frames, frameUsage, currentFrame, currentSequencePosition, animationName, selectedClip, image, onSeek, onAdd }) {
-  const currentSequenceIndex = Number.isInteger(currentSequencePosition) ? currentSequencePosition : -1;
-  const [showUsedOnly, setShowUsedOnly] = useState(false);
-  const visibleFrames = showUsedOnly
-    ? frames.filter((frame, index) => (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length > 0)
-    : frames;
-  return <section className="fx-atlas-frame-timeline" aria-label="المسار الزمني لجميع إطارات Atlas">
-    <header className="fx-atlas-frame-timeline-heading">
-      <div><strong>المسار الزمني لجميع الإطارات</strong>
-        <small>{frames.length} إطار Atlas · الحركة الحالية: {animationName || "غير محددة"} · الإطار النشط: {currentSequenceIndex >= 0 ? currentSequenceIndex + 1 : "—"}</small></div>
-      <label><input type="checkbox" checked={showUsedOnly} onChange={(event) => setShowUsedOnly(event.target.checked)} /> إظهار الإطارات المستخدمة فقط</label>
-    </header>
-    <div className="fx-atlas-frame-timeline-track" role="list" aria-label="إطارات Atlas مرتبة">
-      {visibleFrames.map((frame) => {
-        const atlasIndex = frames.indexOf(frame);
-        const key = String(frame.name ?? frame.index ?? atlasIndex);
-        const usedBy = frameUsage[key] || [];
-        const sequenceIndex = Array.isArray(selectedClip?.frames)
-          ? selectedClip.frames.findIndex((reference) => findAtlasFrame(reference, frames) === frame)
-          : -1;
-        const active = frame === currentFrame && sequenceIndex >= 0;
-        return <article className={"fx-atlas-frame-timeline-item" + (active ? " is-current" : "")} key={key} role="listitem">
-          <button type="button" className="fx-atlas-frame-timeline-select" onClick={() => sequenceIndex >= 0 && onSeek(sequenceIndex)}
-            disabled={sequenceIndex < 0} aria-current={active ? "step" : undefined}
-            title={sequenceIndex >= 0 ? "الانتقال إلى هذا الإطار في " + animationName : "هذا الإطار غير موجود في الحركة الحالية"}>
-            <FrameCanvas image={image} frame={frame} selected={active} compact maxWidth={72} maxHeight={74}/>
-            <strong>#{Number.isInteger(Number(frame.index)) ? Number(frame.index) + 1 : atlasIndex + 1}</strong>
-            <small>{frame.name || "إطار " + (atlasIndex + 1)}</small>
-            <small className="fx-atlas-frame-timeline-membership">{usedBy.length ? usedBy.join("، ") : "غير مستخدم"}</small>
-          </button>
-          {sequenceIndex < 0 && <button type="button" className="fx-atlas-frame-timeline-add" onClick={() => onAdd(frame)} disabled={!animationName}>إضافة إلى {animationName || "الحركة"}</button>}
-        </article>;
-      })}
-    </div>
-    <footer className="fx-atlas-frame-timeline-help">الإطار المضيء هو موضع التشغيل الحالي. اختر إطاراً من الحركة الحالية للانتقال إليه، أو أضف إطاراً آخر إلى الحركة بزر الإضافة.</footer>
-  </section>;
-}
-
 function readAtlasDragPayload(event) {
   try {
     const raw = event.dataTransfer?.getData("text/plain");
