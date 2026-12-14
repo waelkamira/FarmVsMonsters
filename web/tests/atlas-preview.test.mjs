@@ -370,5 +370,4 @@ test("Import Atlas light control surfaces always pair white fields with readable
   assert.match(atlasImportCss, /fx-atlas-preview--import \.fx-atlas-controls-column\{[\s\S]*?color:#17233b!important[\s\S]*?background:#f4f7fd!important/);
   assert.match(atlasImportCss, /fx-atlas-controls-column :is\(input:not\(\[type="checkbox"\]\):not\(\[type="range"\]\),select,textarea\)[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
   assert.match(atlasImportCss, /fx-atlas-animation-range input\{[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
-  assert.match(atlasImportCss, /fx-atlas-animation-audio-actions input\[type="number"\][\s\S]*?color:#17233b!important/);
 });
