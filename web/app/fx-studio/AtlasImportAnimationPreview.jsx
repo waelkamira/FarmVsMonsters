@@ -199,44 +199,6 @@ function FrameCanvas({ image, frame, selected, onSelect, actionLabel, frameNumbe
   </button>;
 }
 
-function AtlasFrameTimeline({ frames, frameUsage, currentFrame, currentSequencePosition, animationName, selectedClip, image, onSeek, onAdd }) {
-  const currentSequenceIndex = Number.isInteger(currentSequencePosition) ? currentSequencePosition : -1;
-  const [showUsedOnly, setShowUsedOnly] = useState(false);
-  const visibleFrames = showUsedOnly
-    ? frames.filter((frame, index) => (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length > 0)
-    : frames;
-  return <section className="fx-atlas-frame-timeline" aria-label="المسار الزمني لجميع إطارات Atlas">
-    <header className="fx-atlas-frame-timeline-heading">
-      <div><strong>المسار الزمني لجميع الإطارات</strong>
-        <small>{frames.length} إطار Atlas · الحركة الحالية: {animationName || "غير محددة"} · الإطار النشط: {currentSequenceIndex >= 0 ? currentSequenceIndex + 1 : "—"}</small></div>
-      <label><input type="checkbox" checked={showUsedOnly} onChange={(event) => setShowUsedOnly(event.target.checked)} /> إظهار الإطارات المستخدمة فقط</label>
-    </header>
-    <div className="fx-atlas-frame-timeline-track" role="list" aria-label="إطارات Atlas مرتبة">
-      {visibleFrames.map((frame) => {
-        const atlasIndex = frames.indexOf(frame);
-        const key = String(frame.name ?? frame.index ?? atlasIndex);
-        const usedBy = frameUsage[key] || [];
-        const sequenceIndex = Array.isArray(selectedClip?.frames)
-          ? selectedClip.frames.findIndex((reference) => findAtlasFrame(reference, frames) === frame)
-          : -1;
-        const active = frame === currentFrame && sequenceIndex >= 0;
-        return <article className={"fx-atlas-frame-timeline-item" + (active ? " is-current" : "")} key={key} role="listitem">
-          <button type="button" className="fx-atlas-frame-timeline-select" onClick={() => sequenceIndex >= 0 && onSeek(sequenceIndex)}
-            disabled={sequenceIndex < 0} aria-current={active ? "step" : undefined}
-            title={sequenceIndex >= 0 ? "الانتقال إلى هذا الإطار في " + animationName : "هذا الإطار غير موجود في الحركة الحالية"}>
-            <FrameCanvas image={image} frame={frame} selected={active} compact maxWidth={72} maxHeight={74}/>
-            <strong>#{Number.isInteger(Number(frame.index)) ? Number(frame.index) + 1 : atlasIndex + 1}</strong>
-            <small>{frame.name || "إطار " + (atlasIndex + 1)}</small>
-            <small className="fx-atlas-frame-timeline-membership">{usedBy.length ? usedBy.join("، ") : "غير مستخدم"}</small>
-          </button>
-          {sequenceIndex < 0 && <button type="button" className="fx-atlas-frame-timeline-add" onClick={() => onAdd(frame)} disabled={!animationName}>إضافة إلى {animationName || "الحركة"}</button>}
-        </article>;
-      })}
-    </div>
-    <footer className="fx-atlas-frame-timeline-help">الإطار المضيء هو موضع التشغيل الحالي. اختر إطاراً من الحركة الحالية للانتقال إليه، أو أضف إطاراً آخر إلى الحركة بزر الإضافة.</footer>
-  </section>;
-}
-
 function readAtlasDragPayload(event) {
   try {
     const raw = event.dataTransfer?.getData("text/plain");
@@ -1368,11 +1330,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     </nav>}
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
-        <b>معاينة الشخصية</b>
-        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
-          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
-        </div>
-        {previewMode === "import" && <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />}
         {previewMode === "import" && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
           <div className="fx-atlas-import-transport">
             <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
@@ -1388,12 +1345,28 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <button type="button" aria-label="تكبير المعاينة" onClick={() => setPreviewScale(Math.min(2, Math.round((previewZoom + 0.1) * 100) / 100))}>＋</button>
             <button type="button" aria-label="ملء الشاشة" onClick={() => phaserHostRef.current?.requestFullscreen?.()}>⛶</button>
           </div>
+          <label className="fx-atlas-import-toolbar-setting">FPS
+            <select aria-label="سرعة الحركة" value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
+              onChange={(event) => updateAnimationSettings(animationName, { fps: Number(event.target.value) })}>
+              {[6,8,10,12,15,18,24,30].map((fps) => <option key={fps} value={fps}>{fps}</option>)}
+            </select>
+          </label>
+          <label className="fx-atlas-import-toolbar-setting">
+            <input type="checkbox" aria-label="تكرار الصوت طوال الحركة" checked={(Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES).some((entry) => String(entry.state || "").toLowerCase() === String(animationName).toLowerCase() && entry.loop === true)}
+              onChange={(event) => onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry) =>
+                String(entry.state || "").toLowerCase() === String(animationName).toLowerCase()
+                  ? { ...entry, loop: event.target.checked } : entry))}/>
+            <span>تكرار الصوت</span>
+          </label>
+          {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
-        {previewMode === "import" && <AtlasFrameTimeline frames={frames} frameUsage={frameUsage}
-          currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName} selectedClip={selectedClip} image={image}
-          onSeek={seekToPosition} onAdd={(frame) => addFrameToAnimation(frame)} />}
+        <b>معاينة الشخصية</b>
+        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
+          {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
+        </div>
+        {previewMode === "import" && <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />}
       </div>
-      <div className="fx-atlas-controls-column">
+      {previewMode !== "import" && <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
@@ -1468,7 +1441,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {currentAttackPosition != null && <p className="fx-atlas-hit-position" aria-live="polite">
           موضع attack المحدد: {currentAttackPosition} · hitFrame: {combat?.hitFrame ?? "غير محدد"}
         </p>}
-      </div>
+      </div>}
     </div>
 
     <AnimationCardsEditor

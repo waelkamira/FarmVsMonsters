@@ -195,16 +195,13 @@ test("Import Atlas range cards keep controls on separate rows and audio lanes sp
 });
 
 
-test("Import Atlas shows every atlas frame in a playback-synchronized timeline below preview controls", () => {
-  assert.match(preview, /function AtlasFrameTimeline\(/);
-  assert.match(preview, /aria-label="المسار الزمني لجميع إطارات Atlas"/);
-  assert.ok(preview.includes("currentFrame={currentFrame} currentSequencePosition={currentSequencePosition} animationName={animationName}"));
-  assert.match(preview, /onSeek=\{seekToPosition\} onAdd=\{\(frame\) => addFrameToAnimation\(frame\)\}/);
-  assert.match(preview, /fx-atlas-frame-timeline-membership/);
-  assert.match(preview, /إضافة إلى \{animationName/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-track\s*\{[^}]*flex-flow:row nowrap/s);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-frame-timeline-item\.is-current/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(280px,38vh,440px\)/s);
+test("Import Atlas preview uses a compact top toolbar without a side panel or all-frames timeline", () => {
+  assert.match(preview, /fx-atlas-import-preview-toolbar/);
+  assert.match(preview, /previewMode !== "import" && <div className="fx-atlas-controls-column">/);
+  assert.match(preview, /aria-label="سرعة الحركة"/);
+  assert.match(preview, /aria-label="تكرار الصوت طوال الحركة"/);
+  assert.doesNotMatch(preview, /AtlasFrameTimeline|المسار الزمني لجميع إطارات Atlas/);
+  assert.match(atlasCss, /\\.fx-atlas-preview--import \\.fx-atlas-import-preview-toolbar/);
 });
 
 
