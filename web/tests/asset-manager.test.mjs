@@ -493,3 +493,28 @@ test("claims ownership when reloading a retained externally-owned cache key", as
   firstManager.destroy();
   nextManager.destroy();
 });
+
+test("destroy with unload false preserves shared audio ownership for a later scene release", async () => {
+  const game = {};
+  const firstScene = createScene(game);
+  const secondScene = createScene(game, firstScene.textures);
+  // Phaser's audio cache is game-scoped and must be shared across scenes.
+  secondScene.cache.audio = firstScene.cache.audio;
+  const manifest = {
+    groups: { sounds: [{ key: "retained-victory", url: "/assets/audio/victory.ogg", type: "audio" }] }
+  };
+  const firstManager = new PhaserAssetManager(firstScene, { manifest });
+
+  await firstManager.loadGroup("sounds");
+  firstManager.destroy({ unload: false });
+  assert.equal(firstScene.cache.audio.exists("retained-victory"), true);
+
+  const nextManager = new PhaserAssetManager(secondScene, { manifest });
+  const result = await nextManager.loadGroup("sounds");
+  assert.deepEqual(result, { group: "sounds", loaded: 0, skipped: 1 });
+
+  nextManager.releaseGroup("sounds");
+  assert.equal(firstScene.cache.audio.exists("retained-victory"), false);
+  firstManager.destroy();
+  nextManager.destroy();
+});
