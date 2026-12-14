@@ -1965,7 +1965,7 @@ export default class BattleScene extends Scene {
     this.plants = (this.plants || []).filter((entry) => !entry.studioTestTarget);
     this.plants.push(plant);
     this.updatePlantIdleMotion(plant, 0);
-    this.recordStudioTestEvent("spawn", "plant");
+    this.recordStudioTestEvent("spawn", "plant", { played: Boolean(view.active) });
     if (typeof window !== "undefined" && window.parent !== window) {
       window.parent.postMessage({
         type: "farm-studio-test-ready",
@@ -2001,7 +2001,7 @@ export default class BattleScene extends Scene {
     if (!plant.alive || !plant.view?.active) return false;
     if (command === "idle") {
       const played = this.playStudioTestPlantState(plant, "idle");
-      this.recordStudioTestEvent("idle", "plant", { played });
+      if (played) this.recordStudioTestEvent("idle", "plant", { played: true });
       return played;
     }
     if (command === "attack") {
@@ -2011,8 +2011,8 @@ export default class BattleScene extends Scene {
     }
     if (command === "hit") {
       const played = this.playStudioTestPlantState(plant, "hit");
-      if (!played) this.applyPlantHitStop(plant);
-      this.recordStudioTestEvent("hit", "plant", { played: Boolean(played) });
+      if (!played) return false;
+      this.recordStudioTestEvent("hit", "plant", { played: true });
       return true;
     }
     if (command === "death") {
@@ -2035,9 +2035,8 @@ export default class BattleScene extends Scene {
           const durationMs = Math.max(450, Math.min(6000, 1000 / Math.max(0.1, Number(definition.freq) || 1)));
           this.time.delayedCall(durationMs, finishDeath);
         }
-      } else this.destroyPlant(plant);
-      this.recordStudioTestEvent("death", "plant");
-      return true;
+      } else return false;
+      this.recordStudioTestEvent("death", "plant", { played: true });
       return true;
     }
     return false;

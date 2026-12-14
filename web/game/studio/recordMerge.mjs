@@ -14,7 +14,7 @@ const MERGED_RECORD_FIELDS = Object.freeze([
 
 export const STUDIO_OWNED_RECORD_FIELDS = Object.freeze([
   "combat", "animationProfile", "stateAnimations", "animationStates",
-  "rigProfile", "cutoutRigProfile", "fxProfile", "monsterProfile",
+  "rigProfile", "cutoutRigProfile", "fxProfile", "monsterProfile", "plantTestProfile",
   "monsterBehavior", "monsterProductionProfile", "monsterStatusEffects",
   "effects", "effectAnchors", "projectileImpactAnchor", "pvzRigProfile",
   "pvzEffectsProfile", "singleImageProfile", "flipX", "dependencies",

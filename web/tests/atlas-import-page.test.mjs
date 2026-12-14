@@ -389,3 +389,16 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.ok(importPageCss.includes(".fx-atlas-folder-details .fx-atlas-review-check"));
   assert.ok(importPageCss.includes("display:inline-flex!important") && importPageCss.includes("gap:9px!important"));
 });
+
+
+test("Atlas Import reuses the existing arenas and shows plant release only for a current server pass", () => {
+  assert.match(importer, /import CharacterTestArena from "\.\/CharacterTestArena\.jsx"/);
+  assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
+  assert.match(importer, /<MonsterTestArena asset=\{selectedCharacter\} onAssetUpdated=\{onImported\}/);
+  assert.match(importer, /<CharacterTestArena[\s\S]*managedTest[\s\S]*onAssetUpdated=\{onImported\}/);
+  assert.match(importer, /isPlantTestRecordValidFor\(selectedCharacter\.plantTestProfile\?\.testRecord, selectedCharacter\)/);
+  assert.match(importer, /plantTestPassed &&/);
+  assert.match(importer, /runCharacterAction\(selectedCharacter, "prepare-test"\)/);
+  assert.match(importer, /runCharacterAction\(selectedCharacter, "request-publish"\)/);
+  assert.match(importPageCss, /\.fx-atlas-character-workflow/);
+});

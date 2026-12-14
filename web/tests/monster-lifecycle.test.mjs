@@ -259,7 +259,9 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(route, /asset\.type==="monster"&&\(operation==="restore"\|\|operation==="archive"\)[\s\S]*?lifecycle:createMonsterLifecycle\(\{stage:"draft"\}\),activeTestSession:null,configHash:null/);
   assert.match(route, /asset\.status!=="testing"\|\|lifecycle\.stage!=="ready-to-test"/);
   assert.match(route, /asset\.status==="approved"&&asset\.monsterProductionProfile\?\.lifecycle\?\.stage==="ready-to-publish"/);
-  assert.match(route, /asset\.type==="monster"&&monsterReady\)\|\|\(asset\.type!=="monster"&&asset\.status==="testing"/);
+  assert.ok(route.includes('asset.type==="plant"&&plantReady'));
+  assert.ok(route.includes('asset.type==="plant"&&!plantReady'));
+  assert.ok(route.includes("PLANT_TEST_REQUIRED"));
   for (const field of ["effects","effectAnchors","projectileImpactAnchor"]) {
     assert.match(route, new RegExp(field + ":updated\\."));
   }

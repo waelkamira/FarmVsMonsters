@@ -26,8 +26,8 @@ test("plant test mode previews the five standard events using the actual BattleS
   assert.match(battle, /handleStudioPlantTestCommand\(command\)/);
   assert.match(battle, /playStudioTestPlantState\(plant, "idle"\)/);
   assert.match(battle, /playStudioTestPlantState\(plant, "attack"\)/);
-  assert.match(battle, /applyPlantHitStop\(plant\)/);
-  assert.match(battle, /destroyPlant\(plant\)/);
+  assert.match(battle, /if \(!played\) return false/);
+  assert.match(battle, /} else return false/);
   for (const event of ["spawn", "idle", "attack", "hit", "death"]) {
     assert.ok(battle.includes(`recordStudioTestEvent("${event}", "plant"`), `missing plant ${event} event`);
   }

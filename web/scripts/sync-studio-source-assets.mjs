@@ -24,14 +24,14 @@ function git(args, cwd = repoRoot, allowFailure = false) {
   }
 }
 
-function fingerprint(asset) {
+function fingerprint(asset, includePlantTestProfile = true) {
   const identity = {
     id: asset?.id, type: asset?.type, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
     effects: asset?.effects, effectAnchors: asset?.effectAnchors, atlasAudioAssets: asset?.atlasAudioAssets, atlasAudioCues: asset?.atlasAudioCues,
-    monsterStatusEffects: asset?.monsterStatusEffects,
+    plantTestProfile: includePlantTestProfile ? asset?.plantTestProfile : undefined, monsterStatusEffects: asset?.monsterStatusEffects,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
   };
   return identity;
@@ -137,7 +137,8 @@ function sync() {
         if (existing.releaseRequest?.number && existing.releaseRequest.state !== "merged" && existingFingerprint !== nextFingerprint) {
           throw new Error("Asset " + asset.id + " has an open release request on " + sourceBranch + "; resolve it before syncing another revision.");
         }
-        if (existingFingerprint !== nextFingerprint && localRevision <= remoteRevision) {
+        const contentFingerprintChanged = JSON.stringify(fingerprint(existing, false)) !== JSON.stringify(fingerprint(asset, false));
+        if (contentFingerprintChanged && localRevision <= remoteRevision) {
           throw new Error("Asset " + asset.id + " differs from " + sourceBranch + " without a higher local revision. Resolve this conflict manually.");
         }
         if (existingFingerprint !== nextFingerprint || (selectedIds.has(asset.id) && existing.status !== "published" && existing.status !== "approved")) {
