@@ -312,3 +312,21 @@ test("Atlas animation range strips omit status and frame wording and maximize in
   assert.match(importPageCss, /grid-template-columns:minmax\(58px,\.55fr\) minmax\(0,5fr\) 48px!important/);
   assert.match(importPageCss, /padding:2px 3px!important/);
 });
+
+
+test("Atlas Import dashboard keeps all four import workflows visible in the approved two-column layout", () => {
+  assert.match(importer, /fx-atlas-import-dashboard/);
+  assert.match(importer, /href="#atlas-character-import"/);
+  assert.match(importer, /href="#atlas-folder-import"/);
+  assert.match(importer, /href="#atlas-projectile-link"/);
+  assert.match(importer, /href="#atlas-package-import"/);
+  assert.match(importer, /fx-atlas-dashboard-atlas/);
+  assert.match(importer, /fx-atlas-dashboard-projectile/);
+  assert.match(folderImporter, /id="atlas-folder-import" className="fx-atlas-folder-import fx-atlas-dashboard-card/);
+  assert.match(importer, /<AtlasFolderImport/);
+  assert.match(importer, /fx-atlas-dashboard-package/);
+  assert.match(importPageCss, /grid-template-areas:"atlas folder" "projectile package"/);
+  assert.match(importPageCss, /--atlas-lime:#8af21b/);
+  assert.match(importPageCss, /border-radius:19px/);
+  assert.match(importPageCss, /min-height:66px/);
+});
