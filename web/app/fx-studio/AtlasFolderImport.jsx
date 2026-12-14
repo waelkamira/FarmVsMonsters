@@ -386,9 +386,10 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           onCancelConflict={cancelCandidateConflict}
         />)}
       </div>
-      <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>
-        {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
-      </button>
+      <div className="fx-atlas-folder-actions" aria-label="إتمام استيراد الشخصيات">
+        <button type="button" disabled={disabled || readyCount === 0 || unreviewedCount > 0 || candidates.some((candidate) => candidate.pendingConflict) || sessionExpired} onClick={() => importValidCandidates()}>
+          {importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "اختبر وراجع جميع الشخصيات أولاً (" + unreviewedCount + " متبقية)" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}
+        </button>
       {sessionExpired && <form className="fx-atlas-session-reconnect" onSubmit={reconnectAndResume} role="group" aria-label="تجديد جلسة Studio ومتابعة الاستيراد">
         <strong>انتهت جلسة Studio</strong>
         <p className="fx-help">أدخل رمز Studio نفسه. لن نعيد فحص الملفات ولن نفقد تعديلات الحركات أو الأصوات؛ سيُستكمل الاستيراد من الشخصية التي توقفت عندها العملية.</p>
@@ -397,6 +398,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
         </label>
         <button type="submit" disabled={sessionLoginBusy || !sessionToken.trim()}>{sessionLoginBusy ? "جارٍ تسجيل الدخول والمتابعة…" : "تسجيل الدخول ومتابعة الاستيراد"}</button>
       </form>}
+      </div>
     </>}
     {message && <p className="fx-help" role="status">{displayText(message, "حدث خطأ أثناء الاستيراد.")}</p>}
   </section>;

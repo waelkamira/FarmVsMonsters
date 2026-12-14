@@ -2551,3 +2551,25 @@
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary small,.fx-atlas-import-page .fx-atlas-dashboard-package>summary small{color:#b9d6a8;font-size:10px;font-weight:700}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary strong,.fx-atlas-import-page .fx-atlas-dashboard-package>summary strong{color:#fff4cf;font-size:14px;font-weight:900}
 .fx-atlas-import-page .fx-atlas-dashboard-folder-accordion>.fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion>.fx-atlas-dashboard-projectile{margin:0!important;border:0!important;border-top:1px solid rgba(151,190,112,.22)!important;border-radius:0!important;box-shadow:none!important}
+
+/* Keep the folder review/import action visually attached to its character list. */
+.fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions{
+  display:grid!important;
+  gap:9px!important;
+  margin:12px 14px 0!important;
+  padding:12px 0 0!important;
+  border-top:1px solid rgba(151,190,112,.24)!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions>button{
+  width:100%!important;
+  margin:0!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions .fx-atlas-session-reconnect{
+  margin:0!important;
+}
+@media(max-width:620px){
+  .fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions{
+    margin:8px 10px 0!important;
+    padding-top:9px!important;
+  }
+}

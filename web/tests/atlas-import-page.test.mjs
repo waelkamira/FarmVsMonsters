@@ -370,3 +370,10 @@ test("Atlas import animation previews escape their source card and occupy the fu
   assert.match(importPageCss, /\.fx-atlas-import-page\.fx-atlas-import-preview-overlay\s*\{[^}]*position:fixed!important;[^}]*inset:0!important;[^}]*width:100vw!important;[^}]*height:100dvh!important;[^}]*max-width:none!important/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
 });
+
+
+test("Folder review and import action stays inside the folder card as its closing action", () => {
+  assert.match(folderImporter, /<div className="fx-atlas-folder-actions" aria-label="إتمام استيراد الشخصيات">[\s\S]*اختبر وراجع جميع الشخصيات أولاً[\s\S]*fx-atlas-session-reconnect[\s\S]*<\/div>/);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-folder \.fx-atlas-folder-actions\s*\{[^}]*border-top:1px solid/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-folder \.fx-atlas-folder-actions>button\s*\{[^}]*width:100%!important/s);
+});
