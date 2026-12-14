@@ -2023,7 +2023,7 @@
   --atlas-card:#153b27;
   --atlas-gold:#ffd64d;
   width:100%;
-  max-width:1540px;
+  max-width:none;
   margin:0 auto;
   display:grid;
   gap:12px;
@@ -2400,7 +2400,7 @@
   display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
   grid-auto-flow:row!important;
-  align-items:start!important;
+  align-items:stretch!important;
 }
 .fx-atlas-import-page .fx-atlas-dashboard-atlas{
   grid-column:1/-1!important;
@@ -2428,4 +2428,64 @@
   .fx-atlas-import-page .fx-atlas-dashboard-package{
     grid-column:1!important;
   }
+}
+
+
+/* Atlas Import layout correction: use the full viewport and stretch both secondary columns. */
+.fx-atlas-import-page .fx-atlas-import-dashboard{
+  width:100%;
+  max-width:none!important;
+  min-width:0;
+  margin:0;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-grid{
+  width:100%;
+  align-items:stretch!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-card{
+  min-width:0;
+  align-self:stretch!important;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-folder,
+.fx-atlas-import-page .fx-atlas-dashboard-projectile{
+  height:100%;
+  min-height:100%;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-projectile{
+  display:flex;
+  flex-direction:column;
+}
+.fx-atlas-import-page .fx-atlas-dashboard-projectile .fx-projectile-panel{
+  flex:1 1 auto;
+  min-height:0;
+}
+.fx-atlas-import-page .fx-atlas-projectile-empty-state{
+  display:grid;
+  flex:1 1 auto;
+  min-height:180px;
+  place-content:center;
+  justify-items:center;
+  gap:8px;
+  margin:8px 12px 12px;
+  padding:24px;
+  border:1px dashed rgba(160,218,115,.45);
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(18,55,34,.72),rgba(8,28,19,.58));
+  color:#e7f2d9;
+  text-align:center;
+}
+.fx-atlas-import-page .fx-atlas-projectile-empty-state strong{
+  color:#f6d77e;
+  font-size:15px;
+}
+.fx-atlas-import-page .fx-atlas-projectile-empty-state p{
+  max-width:48ch;
+  margin:0;
+  color:#d1dfc9;
+  font-size:12px;
+  line-height:1.6;
+}
+@media(max-width:900px){
+  .fx-atlas-import-page .fx-atlas-dashboard-folder,
+  .fx-atlas-import-page .fx-atlas-dashboard-projectile{height:auto;min-height:0}
 }
