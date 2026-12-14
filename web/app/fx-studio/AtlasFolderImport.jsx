@@ -20,7 +20,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onIdChange, onAudioChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
@@ -52,7 +52,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
         onCancel={() => onCancelConflict(candidate.key)}
       />
       {candidate.validation.valid && <label>نوع الشخصية
-        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || existing}>
+        <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}>
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
       </label>}
@@ -64,7 +64,7 @@ function FolderCandidate({ candidate, existing, disabled, reviewAction, defaultP
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<strong>{candidate.type === "monster" ? "وحش" : "نبات"}</strong></label><label>اسم الشخصية<strong>{candidate.name || "—"}</strong></label><label>المعرّف البرمجي<strong><code>{candidate.id || "—"}</code></strong></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label><label>اسم الشخصية<input type="text" value={candidate.name || ""} maxLength={100} onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label><label>المعرّف البرمجي<input type="text" value={candidate.id || ""} maxLength={100} onChange={(event) => onIdChange(candidate.key, event.target.value)} disabled={disabled} /></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -339,6 +339,19 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
     } : candidate));
   }
 
+  function changeName(key, name) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key
+      ? { ...candidate, name, reviewed: false }
+      : candidate));
+  }
+
+  function changeId(key, id) {
+    const nextId = id.trim();
+    setCandidates((current) => current.map((candidate) => candidate.key === key
+      ? { ...candidate, id, existing: existingIds.has(nextId), reviewed: false, result: null, pendingConflict: null }
+      : candidate));
+  }
+
   function changeAnimations(key, animations) {
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
@@ -389,6 +402,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
+          onNameChange={changeName}
+          onIdChange={changeId}
           onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
