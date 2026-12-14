@@ -9,6 +9,13 @@ import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
 // Never pass those objects directly into React text children.
+function hasValidCandidateIdentity(candidate, candidates) {
+  const name = typeof candidate.name === "string" ? candidate.name.trim() : "";
+  const id = typeof candidate.id === "string" ? candidate.id : "";
+  return Boolean(name && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) &&
+    candidates.filter((item) => item.id === id).length === 1);
+}
+
 function displayText(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
   if (value instanceof Error && typeof value.message === "string") return value.message;
@@ -98,8 +105,8 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
-  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok).length;
-  const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && candidate.reviewed !== true).length;
+  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && hasValidCandidateIdentity(candidate, candidates)).length;
+  const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && !candidate.result?.ok && hasValidCandidateIdentity(candidate, candidates) && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing || sessionLoginBusy;
 
   useEffect(() => () => {
