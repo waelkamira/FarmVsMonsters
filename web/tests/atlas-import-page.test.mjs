@@ -375,7 +375,7 @@ test("Atlas import animation previews escape their source card and occupy the fu
 
 
 test("Folder-wide review action stays visible and navigates to the next unreviewed character", () => {
-  assert.match(folderImporter, /reviewAction=\{\(closePreview\) => <button[\s\S]*انتقل لمراجعة الشخصية المتبقية/);
+  assert.match(folderImporter, /reviewAction=\{\(closePreview\) => <>[\s\S]*?<label className="fx-atlas-review-check">[\s\S]*?اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد[\s\S]*?<button type="button" className="fx-atlas-import-save"[\s\S]*?انتقل لمراجعة الشخصية المتبقية/);
   assert.match(folderImporter, /closePreview\(\);[\s\S]*setFocusPendingReview\(true\)/);
   assert.match(folderImporter, /data-atlas-review-pending=\{candidate\.reviewed !== true && !candidate\.result\?\.ok \? "true" : undefined\}/);
   assert.match(folderImporter, /document\.querySelector\('input\[data-atlas-review-pending="true"\]'\)/);
@@ -386,9 +386,10 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action\s*\{[^}]*border-top:1px solid/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action>button\s*\{[^}]*width:100%!important/s);
   assert.match(folderImporter, /fx-atlas-session-reconnect/);
-  assert.ok(folderImporter.includes('<label className="fx-atlas-review-check">'));
-  assert.ok(folderImporter.includes('<span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>'));
+
+  assert.match(folderImporter, /!previewOpen && candidate\.validation\.valid && candidate\.audioErrors\?\.length === 0 && <label className="fx-atlas-review-check">/);
   assert.ok(importPageCss.includes(".fx-atlas-folder-details .fx-atlas-review-check"));
+  assert.ok(importPageCss.includes(".fx-atlas-preview-review-action .fx-atlas-review-check"));
   assert.ok(importPageCss.includes("display:inline-flex!important") && importPageCss.includes("gap:9px!important"));
 });
 
