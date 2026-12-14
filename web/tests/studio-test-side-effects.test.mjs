@@ -31,7 +31,7 @@ test("the generic Studio test arena uses only the authenticated read-only game r
   assert.match(page, /fetch\("\/api\/studio\/session"/);
   assert.match(page, /isStudioCharacterTestArena && authorizedStudioPlaytest/);
   assert.match(arena, /type:"farm-studio-test-command"/);
-  assert.match(arena, /if \\(!managedPlantTest\\) return;/);
+  assert.ok(arena.includes("if (!managedPlantTest) return;"));
   assert.match(arena, /operation: "record-test-scenario"/);
   assert.doesNotMatch(arena, /localStorage/);
 });
