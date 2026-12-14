@@ -33,8 +33,8 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.match(packageImporter, /await onImported\?\.\(data\.asset\.id\)/);
   assert.ok(packageImporter.includes("manifest.json"));
   assert.match(packageImporter, /استخدم مستورد Atlas أعلاه/);
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('<details id="atlas-package-import"'), "character Atlas remains the primary importer above package import");
-  assert.ok(importer.indexOf('<details id="atlas-package-import"') < importer.indexOf("<AtlasFolderImport"), "package import is positioned before the collapsed secondary folder workflow");
+  assert.ok(importer.indexOf("<AtlasFolderImport") < importer.indexOf('id="atlas-character-import"'), "collapsed folder workflow is positioned before the character Atlas importer");
+  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('<details id="atlas-package-import"'), "character Atlas remains above package import");
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
@@ -319,8 +319,8 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 
 test("Atlas Import dashboard keeps Atlas primary and secondary workflows collapsed", () => {
   assert.match(importer, /fx-atlas-import-dashboard/);
+  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-package-import"'));
-  assert.ok(importer.indexOf('id="atlas-package-import"') < importer.indexOf('id="atlas-folder-import"'));
   assert.match(importer, /<details id="atlas-package-import"/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
@@ -328,7 +328,7 @@ test("Atlas Import dashboard keeps Atlas primary and secondary workflows collaps
   assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /fx-atlas-dashboard-package/);
-  assert.match(importPageCss, /grid-template-areas:"atlas" "package" "folder" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
   assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
   assert.match(importer, /selectableCharacters\[0\]/);
   assert.match(importer, /selectedCharacter\?\.id/);
@@ -354,7 +354,7 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\{grid-area:package!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder-accordion\{grid-area:folder!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile-accordion\{grid-area:projectile!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /grid-template-areas:"atlas" "package" "folder" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
 });
 
 
