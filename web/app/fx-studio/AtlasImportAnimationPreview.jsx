@@ -509,6 +509,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
 
 
 function AnimationRangesPanel({ animations, frames, onRange }) {
+  const animationNames = Object.keys(animations);
   return <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
         <div className="fx-atlas-import-all-ranges-heading">
           <div><h4>بداية ونهاية كل حركة</h4><p>اضبط نطاق كل حركة من صورة Atlas كاملة. الأرقام تبدأ من 1، ويمكنك تعديل كل الحركات من هنا دون التنقل بينها.</p></div>
@@ -523,6 +524,9 @@ function AnimationRangesPanel({ animations, frames, onRange }) {
 }
 
 function AtlasFrameLibrary({ frames, image, frameUsage, selectedAnimation, onAddLibraryFrame }) {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [libraryZoom, setLibraryZoom] = useState(1);
   const filteredFrames = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return frames.filter((frame, index) => {
@@ -588,9 +592,6 @@ function AnimationCardsEditor({
   audioFiles = [], onAudioCueChange, onAudioCueRemove
 }) {
   const [newName, setNewName] = useState("");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [libraryZoom, setLibraryZoom] = useState(1);
   const animationNames = Object.keys(animations);
   const filteredFrames = useMemo(() => {
     const needle = search.trim().toLowerCase();
