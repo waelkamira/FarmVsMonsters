@@ -431,15 +431,6 @@
 .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-range button{
   color:#fff!important;background:#16834d!important;
 }
-.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio-actions{
-  color:#17233b!important;
-}
-.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio-actions :is(label,small,span){
-  color:#263956!important;
-}
-.fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-audio-actions input[type="number"]{
-  color:#17233b!important;background:#fff!important;border-color:#aebed4!important;
-}
 .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-frame-duration{
   color:#43516c!important;
 }
@@ -1158,8 +1149,7 @@
 .fx-atlas-import-page .fx-atlas-animation-range,
 .fx-atlas-import-page .fx-atlas-import-motion-settings,
 .fx-atlas-import-page .fx-atlas-audio-cue-editor,
-.fx-atlas-import-page .fx-atlas-audio-cue-row,
-.fx-atlas-import-page .fx-atlas-animation-audio-row{
+.fx-atlas-import-page .fx-atlas-audio-cue-row{
   border-color:#5d4b30!important;
   border-radius:10px!important;
   background:linear-gradient(145deg,#282216,#19180f)!important;
