@@ -34,7 +34,7 @@ test("Atlas Import keeps complete plant and monster ZIP package import on the sa
   assert.ok(packageImporter.includes("manifest.json"));
   assert.match(packageImporter, /استخدم مستورد Atlas أعلاه/);
   assert.ok(importer.indexOf("<AtlasFolderImport") < importer.indexOf("<AtlasPackageImport"), "Atlas ZIP import must be the primary visible folder importer before the specialized package importer");
-  assert.ok(importer.indexOf('<details className="fx-atlas-batch-import">') > importer.indexOf("<AtlasFolderImport"), "specialized package import must remain optional after the primary Atlas ZIP importer");
+  assert.ok(importer.indexOf('<details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">') > importer.indexOf("<AtlasFolderImport"), "specialized package import must remain optional after the primary Atlas ZIP importer");
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
