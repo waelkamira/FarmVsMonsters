@@ -97,7 +97,7 @@ test("character scale is persisted in Studio data and applied to real plant and 
   const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
   assert.match(catalogRecords, /combat: asset\.combat/);
   assert.match(battle, /studioPlant\.combat\?\.sizePercent/);
-  assert.match(battle, /studioMonster\.combat\?\.sizePercent/);
+  assert.match(battle, /resolveStudioMonsterRuntimeProfile\(baseProfile, studioMonster\.monsterProfile, studioMonster\.combat\)/);
   assert.match(battle, /finalScaleX = monsterScale \* profile\.widthScale/);
   assert.match(battle, /finalScaleY = monsterScale \* profile\.heightScale/);
   assert.doesNotMatch(battle, /finalScale[XY] = monsterScale \* profile\.\w+Scale \* gameScaleFactor/);
