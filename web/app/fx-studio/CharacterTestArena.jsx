@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 const COMMANDS = ["idle", "attack", "hit", "death", "spawn"];
 const LABELS = { idle:"خمول", attack:"هجوم", hit:"إصابة", death:"موت", spawn:"ظهور" };
 
-export default function CharacterTestArena({ asset }) {
+export default function CharacterTestArena({ asset, onEventsChange }) {
   const iframeRef = useRef(null);
   const instanceId = useId();
   const [frameKey, setFrameKey] = useState(0);
@@ -30,11 +30,12 @@ export default function CharacterTestArena({ asset }) {
       }
       if (data.type === "farm-studio-test-event") {
         setEvents((current) => [...current, data].slice(-30));
+        onEventsChange?.(data);
       }
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [asset.id, asset.type, sessionId]);
+  }, [asset.id, asset.type, sessionId, onEventsChange]);
 
   function send(command) {
     if (command === "spawn" && asset.type === "monster") {
@@ -53,6 +54,7 @@ export default function CharacterTestArena({ asset }) {
   function restart() {
     setReady(false);
     setEvents([]);
+    onEventsChange?.(null);
     setFrameKey((value) => value + 1);
   }
 

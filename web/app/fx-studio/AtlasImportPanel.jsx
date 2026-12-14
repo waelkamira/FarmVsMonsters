@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasPackageImport from "./AtlasPackageImport.jsx";
@@ -8,6 +8,8 @@ import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
+import CharacterTestArena from "./CharacterTestArena.jsx";
+import MonsterTestArena from "../studio/single-image/MonsterTestArena.jsx";
 
 function displayMessage(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -29,7 +31,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [animations, setAnimations] = useState(null);
   const [validation, setValidation] = useState({ valid: false, message: "اختر صورة Atlas وملف JSON مطابقاً لها." });
   const [editedAnimations, setEditedAnimations] = useState(null);
-  const effectiveAnimations = editedAnimations ?? validation.parsed?.animations ?? {};
+  const effectiveAnimations = useMemo(() => editedAnimations ?? validation.parsed?.animations ?? {}, [editedAnimations, validation.parsed?.animations]);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [pendingConflict, setPendingConflict] = useState(null);
@@ -38,8 +40,14 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [audioFiles, setAudioFiles] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
+  const [workflowBusy, setWorkflowBusy] = useState(false);
+  const [plantTestProgress, setPlantTestProgress] = useState({ key: "", events: [] });
   const selectableCharacters = useMemo(() => (assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
+  const handlePlantTestEvent = useCallback((event) => {
+    const key = `${selectedCharacter?.id}:${selectedCharacter?.revision || 1}`;
+    setPlantTestProgress((current) => ({ key, events: event ? [...(current.key === key ? current.events : []), event.event] : [] }));
+  }, [selectedCharacter?.id, selectedCharacter?.revision]);
   const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
   const savedScale = Number(existingAssetForId?.combat?.sizePercent);
   const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
@@ -175,6 +183,28 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     setAudioFiles((current) => current.filter((_, fileIndex) => fileIndex !== index));
   }
 
+  async function runCharacterAction(character, operation) {
+    if (!character) return;
+    setWorkflowBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: character.id, operation })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الإجراء.");
+      setMessage(operation === "prepare-test" ? "تم تجهيز الشخصية للاختبار داخل BattleScene." : data.message || "تم إرسال طلب الاعتماد إلى مركز الإصدار.");
+      await onImported(character.id);
+    } catch (error) {
+      setMessage(error.message || "تعذر تنفيذ الإجراء.");
+    } finally {
+      setWorkflowBusy(false);
+    }
+  }
+
   const duplicate = Boolean(id && existingIds.has(id.trim()));
   return <div className="fx-atlas-import-dashboard">
     <header className="fx-atlas-dashboard-banner">
@@ -278,7 +308,33 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       </section>
     </details>
 
-
+    {selectedCharacter && <section className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow" aria-labelledby="fx-atlas-test-title">
+      <div className="fx-panel-heading"><div><small>الخطوة الأخيرة · الاختبار والجاهزية</small><h2 id="fx-atlas-test-title">اختبار الشخصية وحفظ حالتها</h2></div><span>{selectedCharacter.status === "published" ? "منشور" : selectedCharacter.status === "testing" ? "قيد الاختبار" : "مسودة"}</span></div>
+      <div className="fx-atlas-workflow-toolbar">
+        <label>الشخصية النشطة<select value={selectedCharacter.id} onChange={(event) => { setActiveCharacterId(event.target.value); setPlantTestProgress({ key: "", events: [] }); }}>
+          {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
+        </select></label>
+        {selectedCharacter.type !== "monster" && selectedCharacter.status === "draft" && <button type="button" disabled={workflowBusy || busy || importing} onClick={() => runCharacterAction(selectedCharacter, "prepare-test")}>{workflowBusy ? "جارٍ التجهيز…" : "تجهيز للاختبار داخل اللعبة"}</button>}
+      </div>
+      {selectedCharacter.type === "monster"
+        ? <MonsterTestArena asset={selectedCharacter} onAssetUpdated={onImported} />
+        : selectedCharacter.status === "testing" ? <>
+          <CharacterTestArena
+            key={`${selectedCharacter.id}:${selectedCharacter.revision || 1}`}
+            asset={selectedCharacter}
+            onEventsChange={handlePlantTestEvent}
+          />
+          <div className="fx-atlas-plant-test-gate">
+            <p>يُطلب تسجيل الظهور والخمول والهجوم والإصابة والموت من BattleScene قبل إتاحة طلب الاعتماد.</p>
+            <span role="status">{["spawn", "idle", "attack", "hit", "death"].filter((event) => plantTestProgress.key === `${selectedCharacter.id}:${selectedCharacter.revision || 1}` && plantTestProgress.events.includes(event)).length} / 5 أحداث اختبار مرصودة</span>
+            {selectedCharacter.releaseRequest?.scope === "local-release-center"
+              ? <b>تم حفظ طلب الاعتماد محلياً.</b>
+              : <button type="button" disabled={workflowBusy || busy || importing || plantTestProgress.key !== `${selectedCharacter.id}:${selectedCharacter.revision || 1}` || !["spawn", "idle", "attack", "hit", "death"].every((event) => plantTestProgress.events.includes(event))} onClick={() => runCharacterAction(selectedCharacter, "request-publish")}>{workflowBusy ? "جارٍ الإرسال…" : "طلب اعتماد بعد نجاح الاختبار"}</button>}
+          </div>
+        </>
+        : <div className="fx-atlas-projectile-empty-state"><strong>ابدأ الاختبار من BattleScene</strong><p>جهّز النبات أولاً؛ بعدها تظهر ساحة اللعبة الفعلية وتسجّل أحداثه هنا.</p></div>}
+      {message && <p className="fx-help" role="status" aria-live="polite">{message}</p>}
+    </section>}
 
     </div>
     <footer className="fx-atlas-dashboard-footer"><span aria-hidden="true">ⓘ</span> جميع الملفات يجب أن تكون بصيغة PNG أو WebP مع ملف JSON مطابق. ملفات الحزم الجاهزة تستخدم ZIP.</footer>

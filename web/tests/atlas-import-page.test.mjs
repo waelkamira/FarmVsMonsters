@@ -353,11 +353,24 @@ test("Atlas Import dashboard controls, cards, and preview use compact dimensions
 
 
 test("Atlas Import uses a single full-width primary row and vertically stacked accordion sections", () => {
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\{grid-area:atlas!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\{grid-area:package!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder-accordion\{grid-area:folder!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile-accordion\{grid-area:projectile!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-grid\s*\{[^}]*align-items:stretch!important/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-banner\s*\{[^}]*min-height:76px/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-nav a\s*\{[^}]*min-height:46px/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-atlas>\.fx-upload-form>\.fx-file-drop\s*,[\s\S]*?min-height:48px!important/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-card input:not\(\[type="file"\]\):not\(\[type="checkbox"\]\),[\s\S]*?height:32px!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-preview--import \.fx-atlas-stage--import\s*\{[^}]*height:clamp\(360px,48vh,560px\)!important/s);
+});
+
+test("Atlas Import embeds real character testing, tracks plant scenarios, and keeps monster lifecycle controls", () => {
+  assert.match(importer, /import CharacterTestArena from "\.\/CharacterTestArena\.jsx"/);
+  assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
+  assert.match(importer, /<MonsterTestArena asset=\{selectedCharacter\} onAssetUpdated=\{onImported\}/);
+  assert.match(importer, /<CharacterTestArena[\s\S]*onEventsChange=\{handlePlantTestEvent\}/);
+  assert.match(importer, /\["spawn", "idle", "attack", "hit", "death"\]/);
+  assert.match(importer, /JSON\.stringify\(\{ id: character\.id, operation \}\)/);
+  assert.match(importer, /runCharacterAction\(selectedCharacter, "prepare-test"\)/);
+  assert.match(importer, /runCharacterAction\(selectedCharacter, "request-publish"\)/);
+  assert.match(importPageCss, /\.fx-atlas-character-workflow/);
 });
 
 

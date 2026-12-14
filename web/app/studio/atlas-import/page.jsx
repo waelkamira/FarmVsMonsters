@@ -5,6 +5,7 @@ import AtlasImportPanel from "../../fx-studio/AtlasImportPanel.jsx";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
 import "../../fx-studio/fx-studio-additions.css";
+import "../single-image/single-image.css";
 import "./atlas-import-legacy.css";
 
 export default function AtlasImportPage() {
