@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const monsterLifecycle = readFileSync(new URL("../game/studio/monsterLifecycle.mjs", import.meta.url), "utf8");
 const testArena = readFileSync(new URL("../app/studio/single-image/MonsterTestArena.jsx", import.meta.url), "utf8");
 const count = (needle) => scene.split(needle).length - 1;
 
@@ -188,7 +189,8 @@ test("Single Image facing control persists direction and BattleScene applies it 
   assert.ok(page.includes("flipXRef.current?-1:1"));
   assert.ok(scene.includes("monster01Sprite.setFlipX(Boolean(studioMonster.flipX))"));
   assert.ok(assetsRoute.split('flipX:form.get("flipX")==="true"').length-1>=2,"direction must be included in production lifecycle and saved asset records");
-  assert.ok(assetsRoute.includes('flipX:Boolean(updated.flipX)'));
+  assert.ok(assetsRoute.includes("const config=monsterProductionConfig(updated);"));
+  assert.ok(monsterLifecycle.includes("flipX: Boolean(asset?.flipX)"));
 });
 test("test arena unlocks scenario controls only after its target monster has spawned", () => {
   assert.ok(scene.includes('type: "farm-monster-test-monster-ready"'));
