@@ -1381,15 +1381,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
-        <div className="fx-atlas-import-preview-workspace">
-          <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
+        <div className={"fx-atlas-import-preview-workspace" + (previewMode === "import" ? "" : " is-standard")}>
+          {previewMode === "import" && <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
             try {
               const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
               commitAnimations(next);
               if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
               setMessage("");
             } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
-          }} />
+          }} />}
           <div className="fx-atlas-import-stage-column">
           <b>معاينة الشخصية</b>
         <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
