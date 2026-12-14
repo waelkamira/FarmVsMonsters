@@ -593,21 +593,7 @@ function AnimationCardsEditor({
 }) {
   const [newName, setNewName] = useState("");
   const animationNames = Object.keys(animations);
-  const filteredFrames = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return frames.filter((frame, index) => {
-      const key = String(frame.name ?? frame.index ?? index);
-      const usedBy = frameUsage[key] || [];
-      if (filter === "unused" && usedBy.length > 0) return false;
-      if (filter === "used" && usedBy.length === 0) return false;
-      if (!needle) return true;
-      const haystack = [key, frame.index, frame.width, frame.height, ...usedBy].join(" ").toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [frames, frameUsage, search, filter]);
-  const unassignedCount = frames.filter((frame, index) =>
-    (frameUsage[String(frame.name ?? frame.index ?? index)] || []).length === 0
-  ).length;
+
 
   return <>
     <section className="fx-atlas-animation-cards" aria-label="بطاقات الحركات">
