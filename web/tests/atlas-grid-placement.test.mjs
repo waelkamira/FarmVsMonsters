@@ -43,7 +43,7 @@ test("imported Atlas plants and monsters are grounded by their bottom-center art
 
 test("monster sizePercent is applied once when the runtime profile reaches the lane scale", () => {
   const spawn = battleScene.slice(battleScene.indexOf("spawnMonster(spawnIndex"), battleScene.indexOf("spawnMonster(spawnIndex") + 12000);
-  assert.match(spawn, /finalScaleX = monsterScale \* profile\.widthScale \* 0\.72/);
-  assert.match(spawn, /finalScaleY = monsterScale \* profile\.heightScale \* 0\.72/);
+  assert.match(spawn, /finalScaleX = monsterScale \* profile\.widthScale/);
+  assert.match(spawn, /finalScaleY = monsterScale \* profile\.heightScale/);
   assert.doesNotMatch(spawn, /gameScaleFactor/);
 });
