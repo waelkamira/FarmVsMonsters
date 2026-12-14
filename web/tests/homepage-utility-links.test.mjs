@@ -15,5 +15,5 @@ test("homepage utility links render as JSX elements without literal newline esca
   const nav = homePage.slice(start, end + "</nav>".length);
   assert.ok(nav.includes('<a href="/stages">'));
   assert.ok(nav.includes('<a href="/account">'));
-  assert.equal(nav.includes(String.raw`\\n`), false);
+  assert.equal(nav.includes("\\n"), false);
 });
