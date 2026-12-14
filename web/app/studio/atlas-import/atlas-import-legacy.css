@@ -1952,3 +1952,54 @@
   .fx-atlas-preview--import .fx-atlas-import-range-column{grid-row:2}
   .fx-atlas-preview--import .fx-atlas-import-stage-column{grid-row:1}
 }
+
+
+/* Keep animation tabs and preview controls directly below gameplay scale in Atlas Import. */
+.fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-import-animation-tabs{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  min-width:0;
+  margin:0;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-import-animation-tabs button{
+  min-width:0;
+  min-height:42px;
+  padding:6px 8px;
+  white-space:normal;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-import-preview-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:7px;
+  min-width:0;
+  margin:0;
+  padding:7px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-import-transport,
+.fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-import-zoom{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px;
+  min-width:0;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-import-preview-toolbar button{
+  min-width:30px;
+  min-height:32px;
+  padding:4px 8px;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-column .fx-atlas-import-toolbar-setting{
+  gap:4px;
+  font-size:10px;
+}
+@media(max-width:760px){
+  .fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-import-animation-tabs{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-column>.fx-atlas-import-preview-toolbar{
+    justify-content:flex-start;
+  }
+}

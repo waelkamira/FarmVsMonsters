@@ -1326,6 +1326,20 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
         : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
     </div>
+    <div className="fx-atlas-source">
+      <div className="fx-atlas-preview-column">
+
+        <div className={"fx-atlas-import-preview-workspace" + (previewMode === "import" ? "" : " is-standard")}>
+          {previewMode === "import" && <div className="fx-atlas-import-range-column">
+            <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
+              try {
+                const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
+                commitAnimations(next);
+                if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
+                setMessage("");
+              } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
+            }} />
+            <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />
     {previewMode === "import" && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
       {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
         aria-pressed={name === animationName} onClick={() => selectAnimation(name, 0)}>
@@ -1333,8 +1347,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
       </button>)}
     </nav>}
-    <div className="fx-atlas-source">
-      <div className="fx-atlas-preview-column">
         {previewMode === "import" && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
           <div className="fx-atlas-import-transport">
             <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
@@ -1365,17 +1377,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
         </div>}
-        <div className={"fx-atlas-import-preview-workspace" + (previewMode === "import" ? "" : " is-standard")}>
-          {previewMode === "import" && <div className="fx-atlas-import-range-column">
-            <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
-              try {
-                const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
-                commitAnimations(next);
-                if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
-                setMessage("");
-              } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
-            }} />
-            <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />
           </div>}
           <div className="fx-atlas-import-stage-column">
           <b>معاينة الشخصية</b>
