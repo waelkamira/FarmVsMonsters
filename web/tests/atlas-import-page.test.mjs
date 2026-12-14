@@ -372,8 +372,12 @@ test("Atlas import animation previews escape their source card and occupy the fu
 });
 
 
-test("Folder review and import action stays inside the folder card as its closing action", () => {
-  assert.match(folderImporter, /<div className="fx-atlas-folder-actions" aria-label="إتمام استيراد الشخصيات">[\s\S]*اختبر وراجع جميع الشخصيات أولاً[\s\S]*fx-atlas-session-reconnect[\s\S]*<\/div>/);
-  assert.match(importPageCss, /\.fx-atlas-dashboard-folder \.fx-atlas-folder-actions\s*\{[^}]*border-top:1px solid/s);
-  assert.match(importPageCss, /\.fx-atlas-dashboard-folder \.fx-atlas-folder-actions>button\s*\{[^}]*width:100%!important/s);
+test("Folder-wide review action remains visible directly below the save/reset/audio controls in the open Atlas preview", () => {
+  assert.match(folderImporter, /reviewAction=\{<button[\s\S]*اختبر وراجع جميع الشخصيات أولاً/);
+  assert.match(folderImporter, /reviewAction=\{reviewAction\}/);
+  assert.match(preview, /reviewAction = null/);
+  assert.match(preview, /fx-atlas-save-row[\s\S]*fx-atlas-preview-review-action[\s\S]*reviewAction/);
+  assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action\s*\{[^}]*border-top:1px solid/s);
+  assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action>button\s*\{[^}]*width:100%!important/s);
+  assert.match(folderImporter, /fx-atlas-session-reconnect/);
 });
