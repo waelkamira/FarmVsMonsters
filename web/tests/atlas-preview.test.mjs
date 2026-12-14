@@ -323,9 +323,10 @@ test("Import Atlas places compact animation ranges beside the preview and the fr
   const cards = atlasImportEditor.indexOf("<AnimationCardsEditor", library);
   assert.ok(workspace >= 0 && ranges > workspace && stage > ranges);
   assert.ok(scale > stage && library > scale && cards > library);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-preview-workspace\\s*\\{[\\s\\S]*?grid-template-columns:minmax\\(230px/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-all-ranges\\s*\\{[\\s\\S]*?max-height:clamp\\(420px,72vh,900px\\)/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-row\\s*\\{[\\s\\S]*?grid-template-columns:minmax\\(0,1fr\\) minmax\\(0,1fr\\)/);
+  assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-workspace{"));
+  assert.ok(atlasCss.includes("grid-template-columns:minmax(230px, min(30%, 340px)) minmax(0,1fr)"));
+  assert.ok(atlasCss.includes("max-height:clamp(420px,72vh,900px)"));
+  assert.ok(atlasCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px"));
 });
 
 test("Import Atlas frame library is a single horizontally scrollable row", () => {
