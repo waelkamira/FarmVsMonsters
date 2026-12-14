@@ -491,10 +491,15 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
 });
 
 
-test("Folder Atlas import passes the candidate identity into the preview heading", () => {
-  assert.match(folderImporter, /identityFields=\{<div className="fx-atlas-identity-fields"/);
-  assert.match(folderImporter, /نوع الشخصية<strong>\{candidate\.type === "monster" \? "وحش" : "نبات"\}<\/strong>/);
-  assert.match(folderImporter, /اسم الشخصية<strong>\{candidate\.name \|\| "—"\}<\/strong>/);
-  assert.match(folderImporter, /المعرّف البرمجي<strong><code>\{candidate\.id \|\| "—"\}<\/code><\/strong>/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-identity-fields/);
+test("Folder Atlas identity fields are editable and update the candidate that will be imported", () => {
+  assert.ok(folderImporter.includes('identityFields={<div className="fx-atlas-identity-fields"'));
+  assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
+  assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
+  assert.ok(folderImporter.includes('onIdChange(candidate.key, event.target.value)'));
+  assert.ok(folderImporter.includes('function changeName(key, name)'));
+  assert.ok(folderImporter.includes('function changeId(key, id)'));
+  assert.ok(folderImporter.includes('identityError: !nextId'));
+  assert.ok(folderImporter.includes('هذا المعرّف مستخدم لشخصية أخرى في الحزمة'));
+  assert.ok(folderImporter.includes('required maxLength={100}'));
+  assert.ok(atlasCss.includes('.fx-atlas-preview--import .fx-atlas-identity-fields input'));
 });
