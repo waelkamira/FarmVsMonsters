@@ -329,6 +329,9 @@ test("Atlas Import dashboard keeps all four workflows in a compact primary-plus-
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /fx-atlas-dashboard-package/);
   assert.match(importPageCss, /grid-template-areas:"atlas atlas" "folder projectile" "package package"/);
+  assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
+  assert.match(importer, /selectableCharacters\[0\]\.id/);
+  assert.match(importer, /fx-atlas-projectile-empty-state/);
   assert.match(importPageCss, /--atlas-lime:#8af21b/);
   assert.match(importPageCss, /border-radius:19px/);
   assert.match(importPageCss, /min-height:66px/);
@@ -336,7 +339,7 @@ test("Atlas Import dashboard keeps all four workflows in a compact primary-plus-
 
 
 test("Atlas Import dashboard controls, cards, and preview use compact dimensions", () => {
-  assert.match(importPageCss, /\.fx-atlas-dashboard-grid\s*\{[^}]*align-items:start/s);
+  assert.match(importPageCss, /\.fx-atlas-dashboard-grid\s*\{[^}]*align-items:stretch!important/s);
   assert.match(importPageCss, /\.fx-atlas-dashboard-banner\s*\{[^}]*min-height:76px/s);
   assert.match(importPageCss, /\.fx-atlas-dashboard-nav a\s*\{[^}]*min-height:46px/s);
   assert.match(importPageCss, /\.fx-atlas-dashboard-atlas>\.fx-upload-form>\.fx-file-drop\s*,[\s\S]*?min-height:48px!important/s);
@@ -350,5 +353,6 @@ test("Atlas Import dashboard explicitly places the main importer full-width and 
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder\s*\{[^}]*grid-column:1!important/s);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile\s*\{[^}]*grid-column:2!important/s);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\s*\{[^}]*grid-column:1\/-1!important/s);
+  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-card\s*\{[^}]*align-self:stretch!important/s);
   assert.match(importPageCss, /@media\(max-width:900px\)[\s\S]*?\.fx-atlas-dashboard-projectile[\s\S]*?grid-column:1!important;/);
 });
