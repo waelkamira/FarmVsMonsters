@@ -16,7 +16,7 @@ test("legacy plant package imports allocate internal Studio IDs and retain packa
 
 test("cutout monster imports allocate internal Studio IDs and retain package IDs externally", () => {
   assert.match(cutoutRoute, /createStudioCharacterIdentity/);
-  assert.match(cutoutRoute, /externalId:\s*validated\.externalId/);
+  assert.match(cutoutRoute, /packageExternalId\s*=\s*String\(validated\.externalId\s*\|\|\s*validated\.id\)/);
   assert.match(cutoutRoute, /id:\s*studioAssetId/);
   assert.doesNotMatch(cutoutRoute, /createImmutableAssetPath\("monsters",\s*validated\.id/);
 });
