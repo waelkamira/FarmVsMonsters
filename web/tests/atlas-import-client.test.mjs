@@ -153,7 +153,7 @@ test("re-import conflict responses retain choices and post the explicit keep or 
 
   try {
     for (const decision of ["keep", "apply"]) {
-      await assert.rejects(uploadAtlasFiles(candidate, true, decision), (error) => {
+      await assert.rejects(uploadAtlasFiles(candidate, decision), (error) => {
         assert.equal(error.code, "ATLAS_MANUAL_EDITS_CONFIRMATION_REQUIRED");
         assert.deepEqual(error.conflicts, [{ field: "atlasCombat", reason: "user-edited" }]);
         assert.deepEqual(error.choices, [{ value: "keep" }, { value: "apply" }]);
@@ -193,6 +193,9 @@ test("reviewed animation-card drafts are sent with the original Atlas files for 
       parsedAnimations: draft, animationDraftEdited: true
     });
     assert.deepEqual(JSON.parse(submitted.get("atlasAnimationDraft")), draft);
+    assert.equal(submitted.get("id"), undefined);
+    assert.equal(submitted.get("type"), "monster");
+    assert.equal(submitted.get("name"), "Hero");
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.FormData = previousFormData;

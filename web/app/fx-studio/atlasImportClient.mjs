@@ -397,16 +397,16 @@ export function groupAtlasFolderFiles(files) {
   });
 }
 
-export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null, restoreDeletedAtlas = false) {
+export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
   if (atlasEditResolution != null && !["keep", "apply"].includes(atlasEditResolution)) {
     throw new TypeError('atlasEditResolution must be "keep" or "apply".');
   }
   const form = new FormData();
-  if (restoreDeletedAtlas === true) form.set("restoreDeletedAtlas", "true");
+  const characterName = String(candidate.name || "").trim();
+  if (!characterName) throw new TypeError("اسم الشخصية مطلوب قبل الاستيراد.");
   form.set("type", candidate.type);
-  form.set("id", candidate.id.trim());
-  form.set("name", candidate.name.trim() || candidate.id.trim());
-  form.set("replaceAtlas", String(replaceExisting));
+  form.set("name", characterName);
+  form.set("replaceAtlas", "false");
   if (candidate.gameScaleEdited === true) form.set("gameScalePercent", String(candidate.gameScalePercent));
   form.set("atlasImage", candidate.image);
   form.set("atlasMetadata", candidate.metadata);

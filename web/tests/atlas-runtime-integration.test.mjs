@@ -16,6 +16,7 @@ import { buildAssetDependencyReport } from "../game/studio/assetDependencies.mjs
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const require = createRequire(import.meta.url);
 
@@ -101,11 +102,16 @@ test("both original Atlas source files participate in dependencies, revisions, a
   assert.equal(edited.versions[0].atlasAnimationMetadataPath, asset.atlasAnimationMetadataPath);
 });
 
-test("Studio importer atomically stores sources and requires confirmation for re-import", () => {
-  assert.match(api, /saveAtlasImport\(form,old,registrySha,id,type,existing\)/);
+test("Studio assigns Atlas identities server-side and exposes only type and display name", () => {
+  assert.match(api, /createStudioCharacterIdentity\(type/);
+  assert.match(api, /readAtlasIdentityCatalogRecords/);
+  assert.match(api, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
+  assert.match(api, /deletedAssetIds:Array\.isArray/);
   assert.match(api, /withFileRollback\(transactionPaths/);
-  assert.match(api, /replaceAtlas/);
-  assert.match(api, /Confirm re-import to preserve its Studio edits in a new revision/);
+  assert.match(atlasImportPanel, /اسم الشخصية/);
+  assert.doesNotMatch(atlasImportPanel, /المعرّف البرمجي/);
+  assert.match(atlasFolderImport, /اسم الشخصية/);
+  assert.doesNotMatch(atlasFolderImport, /المعرّف البرمجي/);
 });
 
 test("Atlas combat configuration survives drafts, revision restore, cloning, and catalog publication", () => {
