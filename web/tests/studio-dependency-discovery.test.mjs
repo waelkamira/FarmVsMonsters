@@ -197,7 +197,7 @@ test("static code reference detection ignores identity examples in comments but 
     " */",
     "export function normalizeIdentity(value) { return String(value).toLowerCase(); }",
     ""
-  ].join("\\n");
+  ].join("\n");
   writeFileSync(path.join(root, "game/studio/studioAssetIdentity.mjs"), identitySource);
 
   const commentOnly = await planDeletion("m004", { projectRoot: root, mode: "local-draft" });
@@ -206,7 +206,7 @@ test("static code reference detection ignores identity examples in comments but 
 
   writeFileSync(
     path.join(root, "game/studio/studioAssetIdentity.mjs"),
-    'export const character = { id: "m004" };\\n'
+    'export const character = { id: "m004" };\n'
   );
   const executableReference = await planDeletion("m004", { projectRoot: root, mode: "local-draft" });
   assert.ok(executableReference.codeReferences.some((reference) =>
