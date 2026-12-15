@@ -83,7 +83,7 @@ function FolderCandidate({ candidate, disabled, reviewAction, defaultPreviewOpen
   </article>;
 }
 
-export default function AtlasFolderImport({ assets, busy, defaultType, onImported }) {
+export default function AtlasFolderImport({ busy, defaultType, onImported }) {
   const [candidates, setCandidates] = useState([]);
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -183,7 +183,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
       let waitingForDecision = false;
       for (let index = startIndex; index < candidates.length; index += 1) {
         const candidate = candidates[index];
-        if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.identityError || candidate.result?.ok || candidate.reviewed !== true) continue;
+        if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok || candidate.reviewed !== true) continue;
         const resolution = index === startIndex ? firstResolution : null;
         const replaceExisting = false;
         if (replaceExisting && !resolution && !window.confirm(
@@ -426,12 +426,9 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           key={candidate.key}
           candidate={candidate}
           defaultPreviewOpen={Boolean(candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
-          existing={candidate.existing}
           disabled={disabled}
           onTypeChange={changeType}
           onNameChange={changeName}
-          onIdChange={changeId}
-          onAudioChange={changeAudioFiles}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
           reviewAction={(closePreview) => <>
