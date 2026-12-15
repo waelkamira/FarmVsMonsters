@@ -508,7 +508,7 @@ test("Folder Atlas identity fields let the user edit type and display name only"
   assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
-  assert.ok(folderImporter.includes('required maxLength={80}'));
+  assert.ok(folderImporter.includes('maxLength={80} required'));
   assert.doesNotMatch(folderImporter, /onIdChange|function changeId|المعرّف البرمجي/);
   assert.ok(atlasCss.includes('.fx-atlas-preview--import .fx-atlas-identity-fields input'));
 });
