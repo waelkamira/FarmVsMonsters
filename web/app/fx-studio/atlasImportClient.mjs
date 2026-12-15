@@ -397,11 +397,12 @@ export function groupAtlasFolderFiles(files) {
   });
 }
 
-export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null) {
+export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null, restoreDeletedAtlas = false) {
   if (atlasEditResolution != null && !["keep", "apply"].includes(atlasEditResolution)) {
     throw new TypeError('atlasEditResolution must be "keep" or "apply".');
   }
   const form = new FormData();
+  if (restoreDeletedAtlas === true) form.set("restoreDeletedAtlas", "true");
   form.set("type", candidate.type);
   form.set("id", candidate.id.trim());
   form.set("name", candidate.name.trim() || candidate.id.trim());

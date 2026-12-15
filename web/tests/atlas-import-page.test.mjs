@@ -32,6 +32,17 @@ test("Atlas Import renders identity fields immediately above the visible preview
   const identityPosition = preview.indexOf('{previewMode === "import" && identityFields}');
   assert.ok(identityPosition >= 0 && stagePosition > identityPosition, "identity fields render directly before the preview stage");
 });
+test("Atlas folder import requires explicit confirmation before restoring a deleted ID with a different character type", () => {
+  assert.match(folderImporter, /ATLAS_ASSET_TYPE_MISMATCH[\s\S]*?ATLAS_ASSET_DELETION_TOMBSTONE/);
+  assert.match(folderImporter, /هل تؤكد استعادة هذا المعرّف بالنوع الجديد/);
+  assert.match(folderImporter, /replaceExisting, resolution, true/);
+  assert.match(atlasClient, /restoreDeletedAtlas = false/);
+  assert.match(atlasClient, /form\.set\("restoreDeletedAtlas", "true"\)/);
+  assert.match(assetsRoute, /deletionTombstone\.type!==type&&!restoreDeletedAtlas/);
+  assert.match(assetsRoute, /deletionTombstone\.releaseRequest/);
+  assert.match(assetsRoute, /restoreDeletedAssetTombstones\(next,restoredTombstoneIds,now\)/);
+});
+
 test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
   assert.match(importer, /<AtlasPackageImport/);
   assert.match(packageImporter, /\/api\/studio\/plant-package-import/);

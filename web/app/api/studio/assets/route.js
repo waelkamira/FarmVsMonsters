@@ -92,7 +92,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const deletionTombstone=findAssetDeletionTombstone(registry,id);
  if(deletionTombstone){
   if(deletionTombstone.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد؛ لا يمكن استعادته عبر استيراد Atlas المحلي.",code:"ATLAS_ASSET_PRODUCTION_DELETION_LOCKED",asset:{id,type:deletionTombstone.type}},{status:409});
-  if(deletionTombstone.type&&deletionTombstone.type!==type)return NextResponse.json({error:"نوع الشخصية لا يطابق نوع سجل الحذف السابق.",code:"ATLAS_ASSET_TYPE_MISMATCH",asset:{id,type:deletionTombstone.type}},{status:409});
+  if(deletionTombstone.type&&deletionTombstone.type!==type&&!restoreDeletedAtlas)return NextResponse.json({
+   error:"نوع الشخصية يختلف عن نوع سجل الحذف السابق ("+deletionTombstone.type+"). إذا كان هذا تغييراً مقصوداً، أكّد استعادة المعرّف بالنوع الجديد.",
+   code:"ATLAS_ASSET_TYPE_MISMATCH",canRestore:true,asset:{id,type:deletionTombstone.type},requestedType:type
+  },{status:409});
   if(!restoreDeletedAtlas)return NextResponse.json({error:"هذا المعرّف محذوف محلياً. هل تريد استعادة الشخصية من ملفات Atlas الحالية مع الاحتفاظ بسجل الحذف؟",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id,type}},{status:409});
  }else if(restoreDeletedAtlas)return NextResponse.json({error:"لم يعد سجل الحذف موجوداً. حدّث المكتبة وأعد المحاولة دون خيار الاستعادة.",code:"ATLAS_DELETION_TOMBSTONE_NOT_FOUND",asset:{id}},{status:409});
  if(!image||typeof image.arrayBuffer!=="function"||image.size<1||!metadataFile||typeof metadataFile.arrayBuffer!=="function"||metadataFile.size<1)return NextResponse.json({error:"Choose both an Atlas image and its JSON metadata."},{status:400});
