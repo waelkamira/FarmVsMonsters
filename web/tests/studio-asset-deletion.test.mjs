@@ -223,3 +223,64 @@ test("manifest cleanup removes the deleted asset identity while preserving anoth
   assert.deepEqual(result.assets.map((item) => item.key), ["birch"]);
   assert.deepEqual(result.groups.plants.map((item) => item.key), ["birch"]);
 });
+
+
+test("post-delete verification does not treat a longer hyphenated identity as a deleted identity", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-delete-verify-prefix-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const writeJson = async (relative, value) => {
+    const target = path.join(root, relative);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, JSON.stringify(value));
+  };
+
+  await writeJson("game/data/studioAssetRegistry.json", { assets: [], deletedAssetIds: [{ id: "m004" }] });
+  await writeJson("game/data/stageEncounterConfig.json", {
+    stages: { one: { plants: [{ id: "m004-9-m004-9-atlas" }], monsters: [] } }
+  });
+  await writeJson("public/assets/studio-plant-catalog.json", { plants: [] });
+  await writeJson("public/assets/studio-monster-catalog.json", { monsters: [] });
+  await writeJson("public/assets/studio-background-catalog.json", { backgrounds: [] });
+  await writeJson("public/assets/studio-test/plant-catalog.json", { plants: [] });
+  await writeJson("public/assets/asset-manifest.json", { assets: [] });
+  await writeJson("public/assets/asset-audit.json", {});
+
+  const result = await verifyLocalAssetDeletion({
+    projectRoot: root,
+    closureIds: ["m004"],
+    filesToDelete: []
+  });
+  assert.deepEqual(result, { ok: true, issues: [] });
+});
+
+test("post-delete verification still detects an exact deleted identity in a stage roster", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-delete-verify-exact-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const writeJson = async (relative, value) => {
+    const target = path.join(root, relative);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, JSON.stringify(value));
+  };
+
+  await writeJson("game/data/studioAssetRegistry.json", { assets: [], deletedAssetIds: [{ id: "m004" }] });
+  await writeJson("game/data/stageEncounterConfig.json", {
+    stages: { one: { plants: [{ id: "m004" }], monsters: [] } }
+  });
+  await writeJson("public/assets/studio-plant-catalog.json", { plants: [] });
+  await writeJson("public/assets/studio-monster-catalog.json", { monsters: [] });
+  await writeJson("public/assets/studio-background-catalog.json", { backgrounds: [] });
+  await writeJson("public/assets/studio-test/plant-catalog.json", { plants: [] });
+  await writeJson("public/assets/asset-manifest.json", { assets: [] });
+  await writeJson("public/assets/asset-audit.json", {});
+
+  const result = await verifyLocalAssetDeletion({
+    projectRoot: root,
+    closureIds: ["m004"],
+    filesToDelete: []
+  });
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some(issue =>
+    issue.source === "game/data/stageEncounterConfig.json" &&
+    issue.value === "m004"
+  ));
+});
