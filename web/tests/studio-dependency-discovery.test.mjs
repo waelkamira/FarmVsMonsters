@@ -190,6 +190,7 @@ test("static code reference detection ignores identity examples in comments but 
   const { root } = fixture(t, {
     assets: [{ id: "m004", type: "monster", status: "draft", path: "/assets/monsters/m004.png" }]
   });
+  mkdirSync(path.join(root, "game/studio"), { recursive: true });
   const identitySource = [
     "/**",
     " * Separators and case are ignored so M004, m-004, m 004 and m004.png",
