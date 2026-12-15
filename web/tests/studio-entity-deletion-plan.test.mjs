@@ -37,6 +37,23 @@ test("Atlas movement audio assets owned by a character are included in its delet
   assert.ok(plan.filesToDelete.includes(audio.path));
 });
 
+test("ownerAssetId alone includes every owned record, including archived Atlas audio, in deletion closure", () => {
+  const root = plant();
+  const owned = [
+    { id: "old-attack-audio", type: "audio", name: "صوت هجوم قديم مؤرشف", ownerAssetId: root.id, status: "archived", path: "/assets/audio/old-attack.ogg" },
+    { id: "old-hurt-audio", type: "audio", ownerAssetId: root.id, status: "draft", path: "/assets/audio/old-hurt.ogg" }
+  ];
+  const registry = { assets: [root, ...owned] };
+  const plan = planDeletion(root.id, {
+    assets: registry.assets,
+    dataSources: { "game/data/studioAssetRegistry.json": registry }
+  });
+  assert.ok(owned.every((item) => plan.entityIdsInDeletionClosure.includes(item.id)));
+  assert.ok(owned.every((item) => plan.filesToDelete.includes(item.path)));
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
 test("nested owned rig parts are traversed transitively", () => {
   const root = plant({ rigProfile: { bones: [{ id: "body", part: { assetId: "part-body", ownership: "owned" } }] } });
   const body = { id: "part-body", type: "item", path: "/assets/parts/body.png", dependencies: [{ id: "part-leaf", ownership: "owned" }] };
