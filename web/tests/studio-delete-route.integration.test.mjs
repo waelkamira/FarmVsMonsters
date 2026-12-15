@@ -243,3 +243,20 @@ test("PATCH verification failure rolls back every changed file and removes recov
   await access(path.join(root, "public", asset.path.slice(1)));
   await assert.rejects(access(path.join(root, ".studio-deletion-recovery")), { code: "ENOENT" });
 });
+
+test("plan-delete includes every historical revision file in its executable plan", async (t) => {
+  const asset = {
+    id: "m015", type: "monster", status: "draft", path: "/assets/monsters/m015.png",
+    versions: [
+      { path: "/assets/monsters/m015-v1.png" },
+      { path: "/assets/monsters/m015-v2.png", universalPackage: { resourcePaths: { atlas: "/assets/monsters/m015-v2-atlas.png" } } }
+    ]
+  };
+  const { call } = await project(t, [asset]);
+  const preview = await call({ id: "m015", operation: "plan-delete" });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.data.canDelete, true, JSON.stringify(preview.data.plan?.blockers));
+  for (const file of [asset.path, ...asset.versions.map((version) => version.path), asset.versions[1].universalPackage.resourcePaths.atlas]) {
+    assert.ok(preview.data.plan.filesToDelete.includes(file), `historical file missing from deletion plan: ${file}`);
+  }
+});
