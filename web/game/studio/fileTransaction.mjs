@@ -66,10 +66,15 @@ export async function withFileTransaction({
     }
     await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "committed", committedAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
     let backupCleanupError = null;
-    for (const entry of entries) {
-      if (!entry.backupFile) continue;
-      try { await fsOps.unlink(path.join(backupDir, entry.backupFile)); }
-      catch (cleanupError) { if (cleanupError.code !== "ENOENT") backupCleanupError ||= cleanupError; }
+    try {
+      await fsOps.rm(backupDir, { recursive: true, force: true });
+      try {
+        await (fsOps.rmdir || rmdir)(base);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT" && cleanupError.code !== "ENOTEMPTY" && cleanupError.code !== "EEXIST") throw cleanupError;
+      }
+    } catch (cleanupError) {
+      backupCleanupError = cleanupError;
     }
     return { result, transactionId, backupDir, backedUpFiles: entries.length, backupCleanupError };
   } catch (error) {
