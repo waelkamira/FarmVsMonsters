@@ -1,7 +1,7 @@
 const list = (value) => Array.isArray(value) ? value : [];
 const addPath = (output, value, role, ownedByRecord = true) => {
   if (typeof value !== "string" || !value.trim()) return;
-  output.push({ path: value.trim(), role, ownedByRecord });
+  output.push({ path: value, role, ownedByRecord });
 };
 
 /**
