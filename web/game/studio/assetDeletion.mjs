@@ -124,7 +124,7 @@ const getReferenceId = (value) => typeof value === "string" ? value : value?.id 
 export function findStaticCodeReferences(sourceFiles, entityId, paths = [], aliases = []) {
   const id = String(entityId);
   const shortNumericId = /^\d{1,3}$/.test(id);
-  const identityValues = shortNumericId ? aliases.map(String) : [id, ...aliases.map(String)];
+  const identityValues = [id, ...aliases.map(String)];
   const pathValues = paths.filter((value) => typeof value === "string" && value);
   const references = [];
 
