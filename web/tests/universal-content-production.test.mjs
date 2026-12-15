@@ -561,7 +561,8 @@ test("universal package preview builds a temporary in-memory registry without wr
     assert.equal(data.temporaryRegistry.storage,"memory");
     assert.equal(data.temporaryRegistry.persistent,false);
     assert.equal(data.temporaryRegistry.assets.length,1);
-    assert.equal(data.temporaryRegistry.assets[0].id,"memory-preview-tower");
+    assert.equal(data.temporaryRegistry.assets[0].id,"m001");
+    assert.equal(data.temporaryRegistry.assets[0].externalId,"memory-preview-tower");
     assert.ok(data.temporaryRegistry.assets[0].path.startsWith("memory://"));
     assert.match(data.preview.dataUrl,/^data:image\/png;base64,/);
     assert.ok(data.resources.some((resource)=>resource.id==="tower-bolt-image"&&resource.storage==="memory-metadata"));
@@ -616,7 +617,8 @@ test("real API import, Studio save, disk reload and runtime integration includin
     const importResponse = await importPOST(importRequest);
     const importData = await importResponse.json();
     assert.equal(importResponse.status,201,JSON.stringify(importData));
-    assert.equal(importData.asset.id,"api-mechanical-tower");
+    assert.equal(importData.asset.id,"m001");
+    assert.equal(importData.asset.externalId,"api-mechanical-tower");
     assert.equal(importData.validation.valid,true);
     assert.ok(importData.resourcePaths["tower-preview"]);
     assert.ok(importData.resourcePaths["tower-bolt-image"]);
@@ -629,7 +631,7 @@ test("real API import, Studio save, disk reload and runtime integration includin
     const loadedResponse = await assetsGET(loadedRequest);
     const loadedData = await loadedResponse.json();
     assert.equal(loadedResponse.status,200);
-    const loaded = (loadedData.assets || []).find((asset)=>asset.id==="api-mechanical-tower");
+    const loaded = (loadedData.assets || []).find((asset)=>asset.externalId==="api-mechanical-tower");
     assert.ok(loaded);
 
     const editedComponents = loaded.universalPackage.manifest.components.map((component)=>component.id==="tower-melee"
@@ -639,7 +641,7 @@ test("real API import, Studio save, disk reload and runtime integration includin
       method:"PATCH",
       headers:{cookie,"content-type":"application/json"},
       body:JSON.stringify({
-        id:"api-mechanical-tower",
+        id:importData.asset.id,
         operation:"set-authoring-profile",
         profileType:"universalComponents",
         profile:editedComponents,
@@ -655,7 +657,7 @@ test("real API import, Studio save, disk reload and runtime integration includin
     const reloadedRequest = new NextRequest("http://localhost/api/studio/assets",{headers:{cookie}});
     const reloadedResponse = await assetsGET(reloadedRequest);
     const reloadedData = await reloadedResponse.json();
-    const reloaded = (reloadedData.assets || []).find((asset)=>asset.id==="api-mechanical-tower");
+    const reloaded = (reloadedData.assets || []).find((asset)=>asset.externalId==="api-mechanical-tower");
     assert.equal(reloaded.universalPackage.manifest.components.find((component)=>component.id==="tower-melee").config.range,210);
     const hydrated = hydrateUniversalMonsterBehavior(reloaded,reloaded.monsterBehavior);
     assert.equal(hydrated.attacks.length,2);
@@ -687,7 +689,7 @@ test("real API import, Studio save, disk reload and runtime integration includin
 
     const registryDiskPath = path.join(tempRoot, "game/data/studioAssetRegistry.json");
     const registryAfterConflict = JSON.parse(await readFile(registryDiskPath, "utf8"));
-    const recordAfterConflict = registryAfterConflict.assets.find((asset) => asset.id === "api-mechanical-tower");
+    const recordAfterConflict = registryAfterConflict.assets.find((asset) => asset.externalId === "api-mechanical-tower");
     recordAfterConflict.combat = { mode: "melee", damage: 99 };
     await writeFile(registryDiskPath, JSON.stringify(registryAfterConflict, null, 2) + "\n");
 
@@ -808,4 +810,27 @@ test("cross-component references reject dangling resources rig ids attachments a
     assets:[{...complexPackage.assets[0],previewResourceId:"missing-preview"}]
   }, ["manifest.json","preview.png","resources/tower-bolt.png"], []);
   assert.ok(danglingPreview.correctable_errors.some((error)=>/missing preview resource/.test(error)));
+});
+
+test("new universal character imports allocate a Studio identity and preserve the package identity externally", async () => {
+  const png = new Uint8Array([137,80,78,71,13,10,26,10]);
+  const files = new Map([
+    ["manifest.json", new TextEncoder().encode(JSON.stringify(complexPackage))],
+    ["preview.png", png],
+    ["resources/tower-bolt.png", png]
+  ]);
+  const result = await executeUniversalImportWorkflow({
+    manifest: complexPackage,
+    files,
+    existingAssets: [{ id: "m004", type: "monster", status: "archived" }],
+    additionalIds: [{ id: "m009", type: "monster", status: "published" }],
+    registry: { version: 1, assets: [{ id: "m004", type: "monster", status: "archived" }], deletedAssetIds: [{ id: "m006" }] },
+    previewOnly: true
+  });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.record.id, "m010");
+  assert.equal(result.record.externalId, "synthetic-mechanical-tower");
+  assert.equal(result.record.filename, "m010.png");
+  assert.equal(result.record.universalPackage.packageId, "synthetic-mechanical-tower");
+  assert.ok(Object.values(result.record.universalPackage.resourcePaths).every((value) => value.includes("/m010/")));
 });
