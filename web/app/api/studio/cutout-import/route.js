@@ -31,7 +31,8 @@ async function readIdentityCatalogRecords() {
   const records = [];
   for (const [file, key] of [
     ["public/assets/studio-plant-catalog.json", "plants"],
-    ["public/assets/studio-monster-catalog.json", "monsters"]
+    ["public/assets/studio-monster-catalog.json", "monsters"],
+    ["public/assets/studio-background-catalog.json", "backgrounds"]
   ]) {
     try {
       const document = JSON.parse(await readFile(path.join(process.cwd(), file), "utf8"));
