@@ -138,14 +138,26 @@ function declaredDependencies(asset, byId) {
 }
 function collectFileUses(assets) {
   const uses = new Map();
-  for (const asset of asList(assets)) {
+  const records = asList(assets);
+  const byId = new Map(records.filter((asset) => asset?.id).map((asset) => [String(asset.id), asset]));
+  for (const asset of records) {
+    const snapshots = [asset, ...asList(asset?.versions)];
+    const managedProjectilePaths = new Set(snapshots.flatMap((snapshot) => {
+      const projectile = snapshot?.combat?.projectile;
+      const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
+      const managed = projectile?.managed === true ||
+        (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
+      return managed && typeof projectile?.path === "string" ? [projectile.path.trim()] : [];
+    }).filter(Boolean));
     for (const file of enumerateRecordFiles(asset)) {
+      // Managed projectiles are asset-to-asset relations, not a second file
+      // use owned by the character that references them.
+      if (file.role.endsWith("projectile") && managedProjectilePaths.has(file.path)) continue;
       if (!uses.has(file.path)) uses.set(file.path, []);
       uses.get(file.path).push({
         assetId: asset.id,
         assetName: asset.name || asset.id,
-        role: file.role,
-        ownedByRecord: file.ownedByRecord
+        role: file.role
       });
     }
   }
