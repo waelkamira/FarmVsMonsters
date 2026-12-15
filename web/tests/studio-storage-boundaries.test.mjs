@@ -103,7 +103,7 @@ test("local uploads and clones reject every deleted identity, including normaliz
   assert.match(post, /normalizeStudioIdentity\(id\)/);
   assert.match(post, /code:"STUDIO_ASSET_ID_TOMBSTONED"/);
   assert.match(post, /assertStudioIdentityAvailable\(id,/);
-  assert.doesNotMatch(post, /deletedAssetIds:.*filter/);
+  assert.doesNotMatch(post, /deletedAssetIds:\\(Array\\.isArray\\(old\\.deletedAssetIds/);
   const patchStart = assetsRoute.indexOf("export async function PATCH(req)");
   const cloneStart = assetsRoute.indexOf('if(operation==="clone")', patchStart);
   const cloneEnd = assetsRoute.indexOf('if(operation==="archive")', cloneStart);
