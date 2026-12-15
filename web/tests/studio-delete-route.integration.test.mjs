@@ -25,7 +25,7 @@ async function project(t, assets, options = {}) {
   });
   await mkdir(path.join(root, "game/data"), { recursive: true });
   await mkdir(path.join(root, "public/assets/studio-test"), { recursive: true });
-  await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), json({ version: 1, assets, deletedAssetIds: [] }));
+  await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), json({ version: 1, assets, deletedAssetIds: options.deletedAssetIds || [] }));
   await writeFile(path.join(root, "game/data/stageEncounterConfig.json"), json(options.stageConfig || { stages: {} }));
   for (const [file, key] of [
     ["studio-plant-catalog.json", "plants"],
