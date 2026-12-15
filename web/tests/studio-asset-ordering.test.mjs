@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const apiRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
@@ -147,4 +149,38 @@ test("the existing in-game Studio roster has persisted numeric order without cha
       if (animation?.path) assert.ok(animation.path.split("/").at(-1).startsWith(character.id + "-"));
     }
   }
+});
+
+
+test("all active character and dependent asset paths exist and identities are unique", () => {
+  const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
+  const ids = new Set();
+  const referencedPaths = [];
+  const publicAssetExists = (assetPath) => {
+    assert.equal(typeof assetPath, "string");
+    assert.ok(assetPath.startsWith("/assets/"));
+    assert.ok(!assetPath.includes(".."));
+    assert.ok(existsSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/assets", assetPath.slice("/assets/".length)) ), assetPath);
+    referencedPaths.push(assetPath);
+  };
+
+  for (const asset of registry.assets) {
+    assert.ok(!ids.has(asset.id), "Duplicate active asset ID: " + asset.id);
+    ids.add(asset.id);
+    if (asset.path) publicAssetExists(asset.path);
+    if (asset.atlasMetadataPath) publicAssetExists(asset.atlasMetadataPath);
+    if (asset.atlasAnimationMetadataPath) publicAssetExists(asset.atlasAnimationMetadataPath);
+    for (const animation of Object.values(asset.stateAnimations || {})) {
+      if (animation?.path) publicAssetExists(animation.path);
+    }
+    for (const animation of asset.animationStates || []) {
+      if (animation?.path) publicAssetExists(animation.path);
+    }
+    if (asset.combat?.projectile?.path) publicAssetExists(asset.combat.projectile.path);
+    if (asset.ownerAssetId) {
+      const owner = registry.assets.find((candidate) => candidate.id === asset.ownerAssetId);
+      assert.ok(owner && ["plant", "monster"].includes(owner.type), "Missing character owner for " + asset.id);
+    }
+  }
+  assert.ok(referencedPaths.length > 0);
 });
