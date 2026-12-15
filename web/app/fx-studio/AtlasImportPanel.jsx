@@ -45,7 +45,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
   const plantTestPassed = selectedCharacter?.type === "plant" && isPlantTestRecordValidFor(selectedCharacter.plantTestProfile?.testRecord, selectedCharacter);
   const [gameScaleSelection, setGameScaleSelection] = useState(null);
-  const gameScaleEdited = Number.isFinite(gameScaleSelection);
+  const gameScaleEdited = gameScaleSelection !== null;
   const gameScalePercent = gameScaleEdited ? gameScaleSelection : 100;
   const audioPreviewUrls = useRef(new Set());
 
