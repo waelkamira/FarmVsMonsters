@@ -213,7 +213,7 @@ export default function AtlasFolderImport({ busy, defaultType, onImported }) {
             break;
           }
           const failureMessage = error.message || "تعذر استيراد هذه الشخصية.";
-          setNotice({ type: "error", message: "فشل استيراد الشخصية " + (candidate.name || candidate.id) + ": " + failureMessage });
+          setNotice({ type: "error", message: "فشل استيراد الشخصية " + (candidate.name) + ": " + failureMessage });
           setCandidates((current) => current.map((item) => item.key === candidate.key
             ? { ...item, pendingConflict: null, result: { ok: false, message: failureMessage } }
             : item));
