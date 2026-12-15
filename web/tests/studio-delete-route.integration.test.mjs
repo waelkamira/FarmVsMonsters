@@ -5,12 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server.js";
 import { createStudioSession } from "../game/studio/signedSession.mjs";
-import { planDeletion } from "../game/studio/assetDeletion.mjs";
+import { planDeletion, verifyLocalAssetDeletion } from "../game/studio/assetDeletion.mjs";
+import { collectProjectDependencies } from "../game/studio/dependencyDiscovery.mjs";
+import { enumerateRecordFiles } from "../game/studio/assetRecordFiles.mjs";
 
 const secret = "studio-delete-route-integration-secret";
 const json = (value) => JSON.stringify(value, null, 2) + "\n";
 
-async function project(t, assets) {
+async function project(t, assets, options = {}) {
   const previous = { cwd: process.cwd(), secret: process.env.STUDIO_SESSION_SECRET, env: process.env.NODE_ENV };
   const root = await mkdtemp(path.join(os.tmpdir(), "fvm-delete-route-"));
   t.after(async () => {
@@ -24,26 +26,20 @@ async function project(t, assets) {
   await mkdir(path.join(root, "game/data"), { recursive: true });
   await mkdir(path.join(root, "public/assets/studio-test"), { recursive: true });
   await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), json({ version: 1, assets, deletedAssetIds: [] }));
-  await writeFile(path.join(root, "game/data/stageEncounterConfig.json"), json({ stages: {} }));
+  await writeFile(path.join(root, "game/data/stageEncounterConfig.json"), json(options.stageConfig || { stages: {} }));
   for (const [file, key] of [
     ["studio-plant-catalog.json", "plants"],
     ["studio-monster-catalog.json", "monsters"],
     ["studio-background-catalog.json", "backgrounds"]
-  ]) await writeFile(path.join(root, "public/assets", file), json({ [key]: [] }));
-  await writeFile(path.join(root, "public/assets/studio-test/plant-catalog.json"), json({ plants: [] }));
-  await writeFile(path.join(root, "public/assets/asset-manifest.json"), json({ assets: [], groups: {}, assetCount: 0, totalBytes: 0 }));
-  await writeFile(path.join(root, "public/assets/asset-audit.json"), json({ assetCount: 0, totalBytes: 0, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [] }));
+   ]) await writeFile(path.join(root, "public/assets", file), json(options.catalogs?.[file] || { [key]: [] }));
+  await writeFile(path.join(root, "public/assets/studio-test/plant-catalog.json"), json(options.studioTestCatalog || { plants: [] }));
+  await writeFile(path.join(root, "public/assets/asset-manifest.json"), json(options.manifest || { assets: [], groups: {}, assetCount: 0, totalBytes: 0 }));
+  await writeFile(path.join(root, "public/assets/asset-audit.json"), json(options.audit || { assetCount: 0, totalBytes: 0, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [] }));
   for (const asset of assets) {
-    for (const value of [asset.path, ...(asset.versions || []).map((version) => version.path)]) {
-      if (!value) continue;
-      const target = path.join(root, "public", value.slice(1));
+    for (const file of enumerateRecordFiles(asset).filter((entry) => entry.ownedByRecord && entry.path.startsWith("/assets/"))) {
+      const target = path.join(root, "public", file.path.slice(1));
       await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, Buffer.from("asset:" + value));
-    }
-    for (const value of Object.values(asset.universalPackage?.resourcePaths || {})) {
-      const target = path.join(root, "public", value.slice(1));
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, Buffer.from("asset:" + value));
+      await writeFile(target, Buffer.from("asset:" + file.path));
     }
   }
   process.env.STUDIO_SESSION_SECRET = secret;
