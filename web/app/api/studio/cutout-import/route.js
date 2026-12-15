@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { createImmutableAssetPath } from "../../../../game/studio/immutableAssetPath.mjs";
 import { createStudioAssetRevision } from "../../../../game/studio/assetVersions.mjs";
+import { createStudioCharacterIdentity } from "../../../../game/studio/studioAssetIdentity.mjs";
 import { createStudioMonsterProfile } from "../../../../game/studio/monsterProfiles.mjs";
 import { createStudioPlantCombatProfile } from "../../../../game/studio/plantProfiles.mjs";
 import { normalizeMonsterBehavior } from "../../../../game/studio/monsterEventRuntime.mjs";
@@ -23,6 +24,24 @@ const registryPath = () => path.join(process.cwd(), "game/data/studioAssetRegist
 
 function authorized(request) {
   return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "", request.cookies.get(COOKIE)?.value || "");
+}
+
+
+async function readIdentityCatalogRecords() {
+  const records = [];
+  for (const [file, key] of [
+    ["public/assets/studio-plant-catalog.json", "plants"],
+    ["public/assets/studio-monster-catalog.json", "monsters"],
+    ["public/assets/studio-background-catalog.json", "backgrounds"]
+  ]) {
+    try {
+      const document = JSON.parse(await readFile(path.join(process.cwd(), file), "utf8"));
+      if (Array.isArray(document[key])) records.push(...document[key]);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return records;
 }
 
 export async function POST(request) {
@@ -45,20 +64,26 @@ export async function POST(request) {
   return withLocalStudioStateLock(async () => {
     const snapshot = await readLocalRegistrySnapshot(registryPath());
     const registry = snapshot.registry;
-    const existing = registry.assets.find((asset) => asset.id === validated.id);
+    const packageExternalId = String(validated.externalId || validated.id);
+    const matches = registry.assets.filter((asset) => asset.externalId === packageExternalId || (asset.id === packageExternalId && !asset.externalId));
+    if (matches.length > 1) return NextResponse.json({ error: "أكثر من شخصية Studio مرتبطة بمعرّف الحزمة هذا.", code: "STUDIO_EXTERNAL_ID_AMBIGUOUS" }, { status: 409 });
+    const existing = matches[0] || null;
     const replaceExisting = String(form.get("replace") || "false") === "true";
     const tombstones = Array.isArray(registry.deletedAssetIds) ? registry.deletedAssetIds : [];
-    if (tombstones.some((entry) => (typeof entry === "string" ? entry : entry?.id) === validated.id)) {
-      return NextResponse.json({ error: "هذا المعرّف محذوف ومسجل كعلامة حذف. لا يمكن إعادة إدخاله من مستورد الحزم." }, { status: 409 });
+    const studioAssetId = existing?.id || createStudioCharacterIdentity("monster", {
+      assets: registry.assets, deletedAssetIds: tombstones, additionalIds: await readIdentityCatalogRecords()
+    }).id;
+    if (tombstones.some((entry) => (typeof entry === "string" ? entry : entry?.id) === studioAssetId)) {
+      return NextResponse.json({ error: "هذه الهوية محذوفة ومسجلة كعلامة حذف ولا يمكن إحياؤها من مستورد الحزم." }, { status: 409 });
     }
     if (existing && !replaceExisting) {
-      return NextResponse.json({ error: "المعرّف " + validated.id + " موجود مسبقاً. فعّل خيار استبدال النسخة الحالية إذا كنت تقصد تحديث حزمة هذا الوحش." , code: "ASSET_EXISTS" }, { status: 409 });
+      return NextResponse.json({ error: "الوحش المرتبط بالحزمة موجود مسبقاً. فعّل خيار استبدال النسخة الحالية لحفظ إصدار جديد.", code: "ASSET_EXISTS" }, { status: 409 });
     }
-    if (existing && (existing.type !== "monster" || (existing.externalId && existing.externalId !== validated.externalId))) {
-      return NextResponse.json({ error: "الأصل الموجود لا يطابق نوع الحزمة أو رمزها الخارجي؛ لم يتم استبداله." }, { status: 409 });
+    if (existing && existing.type !== "monster") {
+      return NextResponse.json({ error: "الأصل الموجود ليس وحشاً؛ لم يتم استبداله." }, { status: 409 });
     }
 
-    const relative = createImmutableAssetPath("monsters", validated.id, ".png", extracted.previewBytes);
+    const relative = createImmutableAssetPath("monsters", studioAssetId, ".png", extracted.previewBytes);
     const assetPath = "/assets/" + relative;
     const now = new Date().toISOString();
     const monsterProfile = existing?.monsterProfile || createStudioMonsterProfile({});
@@ -90,8 +115,8 @@ export async function POST(request) {
     };
     const nextRecord = {
       ...(existing || {}),
-      id: validated.id, externalId: validated.externalId, type: "monster", name: validated.name,
-      filename: validated.id + ".png", path: assetPath, rows: 1, columns: 1, frameCount: 1,
+      id: studioAssetId, externalId: packageExternalId, type: "monster", name: validated.name,
+      filename: studioAssetId + ".png", path: assetPath, rows: 1, columns: 1, frameCount: 1,
       spriteSheet: false, animationProfile: null, rigProfile: null, singleImageProfile: null,
       stateAnimations: {}, animationStates: [],
       status: legacyStatusForStage("draft"), releaseRequest: null,
@@ -104,7 +129,7 @@ export async function POST(request) {
     const next = {
       ...registry, version: 1,
       assets: existing
-        ? registry.assets.map((asset) => asset.id === validated.id ? record : asset)
+        ? registry.assets.map((asset) => asset.id === studioAssetId ? record : asset)
         : [...registry.assets, record],
       deletedAssetIds: tombstones
     };
