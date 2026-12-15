@@ -254,3 +254,7 @@ test("release path collection walks nested dependencies and fails closed on miss
 test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {
   assert.ok(route.includes('if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);'));
 });
+
+test("local deletion plans explicitly include historical revision files for cleanup", () => {
+  assert.match(route, /planDeletion\\(id,\\{projectRoot:process\\.cwd\\(\\),mode:"local-draft",keepHistoricalVersions:false\\}\\)/);
+});
