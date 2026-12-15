@@ -206,3 +206,20 @@ test("post-delete verification accepts clean indexes and a deletion tombstone", 
   const result = await verifyLocalAssetDeletion({ projectRoot: root, closureIds: ["oak"], filesToDelete: ["/assets/plants/oak.png"] });
   assert.deepEqual(result, { ok: true, issues: [] });
 });
+
+test("manifest cleanup removes the deleted asset identity while preserving another owner of its shared path", () => {
+  const sharedPath = "/assets/plants/shared.png";
+  const manifest = {
+    assets: [
+      { key: "oak", url: sharedPath, group: "plants", bytes: 100 },
+      { key: "birch", url: sharedPath, group: "plants", bytes: 100 }
+    ],
+    groups: { plants: [
+      { key: "oak", url: sharedPath, group: "plants", bytes: 100 },
+      { key: "birch", url: sharedPath, group: "plants", bytes: 100 }
+    ] }
+  };
+  const result = removeManifestAssetReferences(manifest, [], ["oak"]);
+  assert.deepEqual(result.assets.map((item) => item.key), ["birch"]);
+  assert.deepEqual(result.groups.plants.map((item) => item.key), ["birch"]);
+});
