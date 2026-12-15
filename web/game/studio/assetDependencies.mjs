@@ -23,17 +23,6 @@ function normalizedRelation(owner, reference, byId, defaults = {}) {
 }
 function declaredDependencies(asset, byId) {
   const dependencies = [];
-  // Ownership is authoritative: a child remains owned even when its ID is
-  // missing from the parent's optional Atlas audio index or it is archived.
-  for (const candidate of byId.values()) {
-    if (candidate.id === asset.id || String(candidate.ownerAssetId || "") !== String(asset.id)) continue;
-    dependencies.push(normalizedRelation(asset, {
-      id: String(candidate.id),
-      relation: candidate.type === "audio" ? "owned-audio-record" : "owned-asset-record",
-      source: "ownerAssetId",
-      ownership: "owned"
-    }, byId, { ownership: "owned" }));
-  }
   const effectIds = [
     ...asList(asset?.effects),
     ...asList(asset?.combat?.effects),
@@ -114,7 +103,7 @@ function declaredDependencies(asset, byId) {
     for (const id of asList(ids).length ? asList(ids) : ids ? [ids] : []) {
       const target = byId.get(String(id));
       dependencies.push(target && target.type === "audio" && target.ownerAssetId === asset.id &&
-        target.ownerAudioState === state && target.status !== "archived"
+        target.ownerAudioState === state
         ? { ...normalizedRelation(asset, { id: String(id), relation: "atlas-movement-audio", source: "atlasAudioAssets." + state, ownership: "owned" }, byId, { ownership: "owned" }), targetName: target.name || target.id, targetType: "audio", path: normalizePath(target.path), resolved: true }
         : { ...normalizedRelation(asset, { id: String(id), relation: "atlas-movement-audio", source: "atlasAudioAssets." + state, ownership: "owned" }, byId, { ownership: "owned" }), targetType: "audio", resolved: false });
     }
