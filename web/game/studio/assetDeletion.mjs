@@ -567,9 +567,9 @@ export async function removeAssetManifestReferencesFromBranch({ assetPaths, bran
   return { changed };
 }
 
-function cleanManifestEntry(item, removed) {
+function cleanManifestEntry(item, removed, removedIds = new Set()) {
   if (!item || typeof item !== "object") return item;
-  if (removed.has(item.url)) return null;
+  if (removed.has(item.url) || [item.key, item.id, item.assetId].some((id) => id != null && removedIds.has(String(id)))) return null;
   const next = { ...item };
   if (removed.has(next.atlasMetadataPath)) delete next.atlasMetadataPath;
   if (removed.has(next.atlasAnimationMetadataPath)) delete next.atlasAnimationMetadataPath;
@@ -580,18 +580,19 @@ function cleanManifestEntry(item, removed) {
   return next;
 }
 
-function cleanManifestList(items, removed) {
-  return items.map((item) => cleanManifestEntry(item, removed)).filter(Boolean);
+function cleanManifestList(items, removed, removedIds) {
+  return items.map((item) => cleanManifestEntry(item, removed, removedIds)).filter(Boolean);
 }
 
-export function removeManifestAssetReferences(manifest, assetPaths) {
+export function removeManifestAssetReferences(manifest, assetPaths, assetIds = []) {
   const removed = new Set(assetPaths);
+  const removedIds = new Set(assetIds.map(String));
   if (Array.isArray(manifest.assets)) {
-    manifest.assets = cleanManifestList(manifest.assets, removed);
+    manifest.assets = cleanManifestList(manifest.assets, removed, removedIds);
   }
   if (manifest.groups && typeof manifest.groups === "object") {
     for (const [group, items] of Object.entries(manifest.groups)) {
-      if (Array.isArray(items)) manifest.groups[group] = cleanManifestList(items, removed);
+      if (Array.isArray(items)) manifest.groups[group] = cleanManifestList(items, removed, removedIds);
     }
   }
   const all = manifestEntries(manifest);
@@ -601,9 +602,10 @@ export function removeManifestAssetReferences(manifest, assetPaths) {
   return manifest;
 }
 
-export function synchronizeAssetAudit(audit, manifest) {
+export function synchronizeAssetAudit(audit, manifest, removedAssetIds = []) {
   const all = manifestEntries(manifest);
   const liveUrls = new Set(all.map((item) => item.url));
+  const removedIds = new Set(removedAssetIds.map(String));
   audit.assetCount = all.length;
   audit.totalBytes = all.reduce((total, item) => total + (Number(item?.bytes) || 0), 0);
   const groupTotals = new Map();
@@ -615,9 +617,10 @@ export function synchronizeAssetAudit(audit, manifest) {
     groupTotals.set(name, current);
   }
   audit.groups = Object.fromEntries(groupTotals);
-  audit.largeFiles = (audit.largeFiles || []).filter((item) => liveUrls.has(item.url));
-  audit.spritesheets = (audit.spritesheets || []).filter((item) => liveUrls.has(item.url));
+  audit.largeFiles = (audit.largeFiles || []).filter((item) => liveUrls.has(item.url) && ![item.key, item.id, item.assetId].some((id) => id != null && removedIds.has(String(id))));
+  audit.spritesheets = (audit.spritesheets || []).filter((item) => liveUrls.has(item.url) && ![item.key, item.id, item.assetId].some((id) => id != null && removedIds.has(String(id))));
   audit.exactDuplicates = (audit.exactDuplicates || []).filter((item) =>
+    ![item.key, item.id, item.assetId].some((id) => id != null && removedIds.has(String(id))) &&
     liveUrls.has("/assets/" + item.file) && liveUrls.has("/assets/" + item.identicalTo)
   );
   audit.generatedAt = manifest.generatedAt || new Date().toISOString();
