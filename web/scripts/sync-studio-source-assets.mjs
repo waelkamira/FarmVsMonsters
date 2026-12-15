@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { assetOwnedPaths } from "../game/studio/assetDeletion.mjs";
 import { safeAssetPath } from "../game/studio/assetReadiness.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
+import { ensureStudioLibrarySortOrders, sortStudioAssetsByLibraryOrder } from "../game/studio/studioAssetOrdering.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(scriptDir, "..");
@@ -26,7 +27,7 @@ function git(args, cwd = repoRoot, allowFailure = false) {
 
 function fingerprint(asset, includePlantTestProfile = true) {
   const identity = {
-    id: asset?.id, type: asset?.type, revision: asset?.revision || 1, path: asset?.path,
+    id: asset?.id, type: asset?.type, sortOrder: asset?.sortOrder, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
@@ -85,7 +86,8 @@ function validateDeclaredPaths(asset) {
 }
 
 function sync() {
-  const localRegistry = readJson(localRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
+  const rawLocalRegistry = readJson(localRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
+  const localRegistry = { ...rawLocalRegistry, assets: sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(rawLocalRegistry.assets || [])) };
   const roots = (localRegistry.assets || []).filter((asset) =>
     ["plant", "monster", "background"].includes(asset.type) && asset.status === "testing"
   );
@@ -118,12 +120,13 @@ function sync() {
 
     const branchRegistryPath = path.join(worktreePath, "web/game/data/studioAssetRegistry.json");
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
-    branchRegistry.assets = Array.isArray(branchRegistry.assets) ? branchRegistry.assets : [];
+    const originalBranchAssets = JSON.stringify(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []);
+    branchRegistry.assets = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []));
     branchRegistry.deletedAssetIds = Array.isArray(branchRegistry.deletedAssetIds) ? branchRegistry.deletedAssetIds : [];
     const tombstones = new Set(branchRegistry.deletedAssetIds.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
     const copiedPaths = new Set();
     const registryById = new Map(branchRegistry.assets.map((asset) => [asset.id, asset]));
-    let registryChanged = false;
+    let registryChanged = JSON.stringify(branchRegistry.assets) !== originalBranchAssets;
 
     for (const asset of closure) {
       validateDeclaredPaths(asset);
@@ -192,12 +195,16 @@ function sync() {
       const definition = catalogDefinitions[asset.type];
       const catalogPath = path.join(worktreePath, definition.path);
       const catalog = readJson(catalogPath, { version: 1, [definition.key]: [] });
-      const collection = Array.isArray(catalog[definition.key]) ? catalog[definition.key] : [];
+      const rawCollection = Array.isArray(catalog[definition.key]) ? catalog[definition.key] : [];
+      const collection = ensureStudioLibrarySortOrders(rawCollection.map((item, index) => {
+        const sourceAsset = branchRegistry.assets.find((entry) => entry.id === item.id);
+        return { ...item, type: asset.type, sortOrder: sourceAsset?.sortOrder ?? item.sortOrder ?? index + 1 };
+      })).map((item) => { const catalogRecord = { ...item }; delete catalogRecord.type; return catalogRecord; });
       const previous = collection.find((item) => item.id === asset.id);
       const pathConflict = collection.find((item) => item.id !== asset.id && item.path === asset.path);
       if (pathConflict) throw new Error("Asset path " + asset.path + " is already owned by " + pathConflict.id + " in " + definition.path + ".");
       const record = createStudioCatalogRecord(asset, closure, asset.updatedAt || previous?.publishedAt || new Date().toISOString());
-      const nextCollection = [...collection.filter((item) => item.id !== asset.id), record];
+      const nextCollection = [...collection.filter((item) => item.id !== asset.id), record].sort((left, right) => Number(left.sortOrder || 0) - Number(right.sortOrder || 0));
       if (JSON.stringify(collection) !== JSON.stringify(nextCollection) || catalog.version !== 1) {
         catalog[definition.key] = nextCollection;
         catalog.version = 1;

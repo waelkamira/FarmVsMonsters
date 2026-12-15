@@ -5,6 +5,7 @@ import {createHash,randomUUID} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {createStudioCharacterIdentity} from "../../../../game/studio/studioAssetIdentity.mjs";
+import {ensureStudioLibrarySortOrders,nextStudioAssetSortOrder,sortStudioAssetsByLibraryOrder} from "../../../../game/studio/studioAssetOrdering.mjs";
 import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESERVED_PLANT_IDS,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
 import {createStudioPlantCombatProfile} from "../../../../game/studio/plantProfiles.mjs";
 import {assertExpectedContentSha} from "../../../../game/studio/registryConcurrency.mjs";
@@ -357,7 +358,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  const atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
  const recordData={
-  ...(existing||{}),id,type,name,filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
+  ...(existing||{}),id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
   atlasAnimations:resolvedAtlasEdits.atlasAnimations,atlasCombat:resolvedAtlasEdits.atlasCombat||undefined,
   atlasUserEdits:resolvedAtlasEdits.atlasUserEdits,
@@ -396,6 +397,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   try{next=restoreDeletedAssetTombstones(next,restoredTombstoneIds,now);}
   catch(error){return NextResponse.json({error:error.message,code:error.code||"ATLAS_RESTORE_FAILED"},{status:409});}
  }
+ next.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(next.assets));
  const transactionPaths=[
   path.join(process.cwd(),"public/assets",imageRelative),path.join(process.cwd(),"public/assets",metadataRelative),
   ...(animationRelative?[path.join(process.cwd(),"public/assets",animationRelative)]:[]),
@@ -584,7 +586,11 @@ function stageReferenceConflict(id,config,assetPath=null){
  return `\u0644\u0627 \u064a\u0645\u0643\u0646 \u062d\u0630\u0641 \u0627\u0644\u0623\u0635\u0644 \u0644\u0623\u0646\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0631\u0627\u062d\u0644: ${locations}. \u0623\u0632\u0644 \u0645\u0631\u0627\u062c\u0639 \u0627\u0644\u0645\u0631\u062d\u0644\u0629 \u0623\u0648\u0644\u0627\u064b.`;
 }
 const localRegistryPath=()=>path.join(process.cwd(),"game/data/studioAssetRegistry.json");
-async function localRegistrySnapshot(){return readLocalRegistrySnapshot(localRegistryPath());}
+async function localRegistrySnapshot(){
+ const snapshot=await readLocalRegistrySnapshot(localRegistryPath());
+ const registry=snapshot.registry||{version:1,assets:[]};
+ return {...snapshot,registry:{...registry,assets:sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]))}};
+}
 async function localRegistry(){return (await localRegistrySnapshot()).registry;}
 async function saveLocalRegistry(registry,expectedSha){if(expectedSha===undefined)throw new TypeError("Expected registry content hash is required.");return writeLocalRegistryAtomically(localRegistryPath(),registry,expectedSha);}
 async function studioRegistryWriteSnapshot(){
@@ -600,6 +606,7 @@ async function studioRegistryWriteSnapshot(){
  let registry;
  try{registry=JSON.parse(document.content);}catch{throw new Error("سجل أصول Studio في GitHub ليس JSON صالحاً.");}
  if(!registry||!Array.isArray(registry.assets))throw new Error("سجل أصول Studio في GitHub غير صالح.");
+ registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets));
  return {
   registry,storage:"github",
   save:(nextRegistry)=>githubPut(REGISTRY_PATH,Buffer.from(JSON.stringify(nextRegistry,null,2),"utf8"),"studio: save Atlas editor changes",token,branch,document.sha)
@@ -678,6 +685,7 @@ export async function GET(req){
    try{
     const raw=await githubGet(REGISTRY_PATH,token,branch);
     const registry=raw?JSON.parse(raw):{version:1,assets:[]};
+    registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
     const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="monster"&&asset.status==="testing").map(async asset=>{
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
@@ -690,6 +698,7 @@ export async function GET(req){
    try{
     const raw=await githubGet(REGISTRY_PATH,token,branch);
     const registry=raw?JSON.parse(raw):{version:1,assets:[]};
+    registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
     const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="plant"&&asset.status==="testing").map(async asset=>{
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
@@ -742,6 +751,7 @@ export async function GET(req){
   try{
     const document=await githubGetDocument(REGISTRY_PATH,token,branch);
     const registry=document?JSON.parse(document.content):{version:1,assets:[]};
+    registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
     const productionDocument=branch===(process.env.STUDIO_PUBLISH_BRANCH||"main")?document:await githubGetDocument(REGISTRY_PATH,token,process.env.STUDIO_PUBLISH_BRANCH||"main");
     if(!productionDocument)throw new Error("Production Studio registry is unavailable; deletion state cannot be verified.");
     const productionRegistry=JSON.parse(productionDocument.content);
@@ -1035,9 +1045,11 @@ export async function POST(req,{expectedType=null}={}){
   };
  }
  const now=new Date().toISOString();
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
+ const librarySortOrder=nextStudioAssetSortOrder(type,old.assets);
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),...(librarySortOrder!=null?{sortOrder:existing?.sortOrder??librarySortOrder}:{}),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record],deletedAssetIds:(Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[]).filter(entry=>(typeof entry==="string"?entry:entry?.id)!==id)};
+ next.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(next.assets));
  const transactionPaths=[
   ...(hasFile?[path.join(process.cwd(),"public/assets",relative)]:[]),
   ...(hasStateAnimation?[path.join(process.cwd(),"public/assets",stateRelative)]:[]),
@@ -1143,7 +1155,7 @@ export async function PATCH(req){
    try{monsterCatalog.monsters=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/studio-monster-catalog.json"),"utf8")).monsters||[];}catch(error){if(error.code!=="ENOENT")throw error;}
    const plants=importManifestPlants(registry,manifest,{...catalog,...monsterCatalog});
    const monsters=importManifestMonsters(plants.registry,manifest,{...catalog,...monsterCatalog});
-   const result={registry:monsters.registry,imported:plants.imported+monsters.imported,skippedDeleted:[...new Set([...plants.skippedDeleted,...monsters.skippedDeleted])]};
+   const result={registry:{...monsters.registry,assets:sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(monsters.registry.assets||[]))},imported:plants.imported+monsters.imported,skippedDeleted:[...new Set([...plants.skippedDeleted,...monsters.skippedDeleted])]};
    if(result.imported)await saveLocalRegistry(result.registry,registrySha);
    return NextResponse.json({success:true,operation,imported:result.imported,skippedDeleted:result.skippedDeleted,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
@@ -1439,7 +1451,7 @@ export async function PATCH(req){
     return NextResponse.json({success:true,operation,asset:updated,storage:"local",message:"تم حفظ طلب اعتماد الشخصية محلياً على جهازك. لن يتم الاتصال بـ GitHub أو نشر أي شيء للاعبين الآن. انشر جميع التعديلات لاحقاً من مركز الإصدار."});
    }
    if(operation==="delete")return NextResponse.json({error:"Local deletion requires a dependency preview. Use plan-delete and confirm-delete.",code:"STUDIO_DELETE_PLAN_REQUIRED"},{status:409});
-   if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);registry.assets.push(clone);await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
+   if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});if(registry.assets.some(item=>item.id===newId)||(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===newId:entry?.id===newId))return NextResponse.json({error:"Asset ID already exists or is tombstoned."},{status:409});const clone=cloneStudioAsset(asset,newId,body.newName);const cloneSortOrder=nextStudioAssetSortOrder(clone.type,registry.assets);if(cloneSortOrder!=null)clone.sortOrder=cloneSortOrder;registry.assets.push(clone);registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets));await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
    if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}

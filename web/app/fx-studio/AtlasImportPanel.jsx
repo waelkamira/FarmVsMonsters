@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { sortStudioAssetsByLibraryOrder } from "../../game/studio/studioAssetOrdering.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasPackageImport from "./AtlasPackageImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
@@ -41,7 +42,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
   const [workflowBusy, setWorkflowBusy] = useState(false);
-  const selectableCharacters = useMemo(() => (assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
+  const selectableCharacters = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived")), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
   const plantTestPassed = selectedCharacter?.type === "plant" && isPlantTestRecordValidFor(selectedCharacter.plantTestProfile?.testRecord, selectedCharacter);
   const [gameScaleSelection, setGameScaleSelection] = useState(null);
