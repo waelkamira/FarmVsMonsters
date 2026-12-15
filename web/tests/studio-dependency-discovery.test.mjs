@@ -87,6 +87,40 @@ test("unparseable relevant source is recorded as unresolved rather than ignored"
   assert.equal(plan.canDelete, false);
 });
 
+test("deletion discovery includes archived Atlas audio owned by the character", async (t) => {
+  const audio = Array.from({ length: 8 }, (_, index) => ({
+    id: `m004-audio-${index + 1}`,
+    type: "audio",
+    name: `m004 atlas audio ${index + 1}`,
+    ownerAssetId: "m004",
+    ownerAudioState: ["attack", "death", "hurt", "walk"][Math.floor(index / 2)],
+    status: index % 2 ? "archived" : "draft",
+    path: `/assets/audio/m004-${index + 1}.ogg`
+  }));
+  const character = {
+    id: "m004",
+    type: "monster",
+    status: "draft",
+    name: "m004 (10) atlas",
+    path: "/assets/monsters/m004.png",
+    atlasAudioAssets: {
+      attack: ["m004-audio-1", "m004-audio-2"],
+      death: ["m004-audio-3", "m004-audio-4"],
+      hurt: ["m004-audio-5", "m004-audio-6"],
+      walk: ["m004-audio-7", "m004-audio-8"]
+    }
+  };
+  const { root } = fixture(t, { assets: [character, ...audio] });
+  const plan = await planDeletion("m004", { projectRoot: root, mode: "local-draft" });
+
+  for (const child of audio) {
+    assert.ok(plan.entityIdsInDeletionClosure.includes(child.id), child.id);
+    assert.ok(plan.filesToDelete.includes(child.path), child.path);
+  }
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
 test("production discovery excludes local testing assets absent from published catalogs", async (t) => {
   const { root } = fixture(t, { assets: [{ id: "local-only-testing", type: "plant", status: "testing", path: "/assets/plants/local-only.png" }] });
   const local = await collectProjectDependencies("local-only-testing", { projectRoot: root, mode: "local-draft" });
