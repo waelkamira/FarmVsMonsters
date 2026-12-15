@@ -66,7 +66,7 @@ export function importManifestPlants(registry, manifest, catalog, now = new Date
     known.add(normalizeStudioIdentity(id));
     imported += 1;
   }
-  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(id)) };
+  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(normalizeStudioIdentity(id))) };
 }
 
 /** Import missing manifest/catalog monsters without mutating existing records. */
@@ -112,7 +112,7 @@ export function importManifestMonsters(registry, manifest, catalog, now = new Da
     known.add(normalizeStudioIdentity(id));
     imported += 1;
   }
-  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(id)) };
+  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(normalizeStudioIdentity(id))) };
 }
 
 export function importManifestAssets(registry, manifest, catalog, now) {
