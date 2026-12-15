@@ -89,8 +89,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
 
   async function performAtlasImport(atlasEditResolution = null) {
     if (!validation.valid || !image || !metadata || !name.trim() || audioErrors.length) return;
-    if (replaceExisting && !atlasEditResolution &&
-        !window.confirm("سيُحفظ إصدار جديد من Atlas. تظل إعدادات FX والقتال وتاريخ Studio محفوظة في سجل الإصدارات. هل تريد المتابعة؟")) return;
     setImporting(true);
     setMessage(atlasEditResolution ? "جارٍ تطبيق قرار التعارض والحفظ كمسودة…" : "جارٍ التحقق والحفظ كمسودة…");
     try {
