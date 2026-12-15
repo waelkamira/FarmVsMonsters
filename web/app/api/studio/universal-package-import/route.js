@@ -14,6 +14,7 @@ import { withFileRollback } from "../../../../game/studio/fileTransaction.mjs";
 import { validatePlantPackage } from "../../../../game/studio/plantPackageImporter.mjs";
 import { validateCutoutCharacterPackage } from "../../../../game/studio/cutoutPackageImporter.mjs";
 import { executeUniversalImportWorkflow } from "../../../../game/studio/universalImportWorkflow.mjs";
+import { createStudioCharacterIdentity } from "../../../../game/studio/studioAssetIdentity.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -188,6 +189,19 @@ export async function POST(request) {
         const legacy = legacyRecord(extracted, registry);
         record = legacy.result;
         previewBytes = legacy.previewBytes;
+        const packageExternalId = String(legacy.externalId || record.externalId || record.id || "");
+        const externalMatches = registry.assets.filter((asset) => asset.externalId === packageExternalId);
+        const legacyMatches = registry.assets.filter((asset) => asset.id === packageExternalId && !asset.externalId);
+        const matches = [...externalMatches, ...legacyMatches];
+        if (matches.length > 1) return NextResponse.json({ error: "More than one Studio asset is linked to this package identity.", code: "STUDIO_EXTERNAL_ID_AMBIGUOUS" }, { status: 409 });
+        const existingLegacyAsset = matches[0] || null;
+        if (existingLegacyAsset && existingLegacyAsset.type !== record.type) return NextResponse.json({ error: "Existing asset type conflicts with the package asset type.", code: "ASSET_TYPE_CONFLICT" }, { status: 409 });
+        const identity = existingLegacyAsset?.id || createStudioCharacterIdentity(record.type, {
+          assets: registry.assets,
+          deletedAssetIds: registry.deletedAssetIds || [],
+          additionalIds: await readIdentityCatalogRecords()
+        }).id;
+        record = { ...record, id: identity, externalId: packageExternalId };
         if (legacy.projectileBytes && legacy.packageProjectile) {
           const projectileRelative = createImmutableAssetPath("projectiles/plants", legacy.packageProjectile.id, ".png", legacy.projectileBytes);
           projectileWrite = { bytes: legacy.projectileBytes, relative: projectileRelative };
@@ -206,13 +220,13 @@ export async function POST(request) {
           packageFormat: "fvm-universal-package",
           packageVersion: 1,
           schemaVersion: "1.0",
-          packageId: record.id,
+          packageId: packageExternalId,
           manifest: {
             packageFormat: "fvm-universal-package",
             packageVersion: 1,
             schemaVersion: "1.0",
-            metadata: { packageId: record.id, name: record.name },
-            assets: [{ id: record.id, type: record.type, name: record.name, componentIds: [] }],
+            metadata: { packageId: packageExternalId, name: record.name },
+            assets: [{ id: packageExternalId, type: record.type, name: record.name, componentIds: [] }],
             components: [],
             capabilities: [],
             relationships: [],
