@@ -1,4 +1,4 @@
-import { readFile, unlink, mkdir, rm } from "node:fs/promises";
+import { readFile, unlink, mkdir, rm, rmdir } from "node:fs/promises";
 import { atomicWriteFile } from "./atomicFile.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
@@ -86,6 +86,13 @@ export async function withFileTransaction({
       await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "rollback-failed", files: entries, errors: rollbackErrors.map((item) => item.message) }, null, 2) + "\n").catch(() => {});
     } else if (backupComplete) {
       await fsOps.rm(backupDir, { recursive: true, force: true }).catch((cleanupError) => { error.backupCleanupError = cleanupError; });
+      try {
+        await (fsOps.rmdir || rmdir)(base);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT" && cleanupError.code !== "ENOTEMPTY" && cleanupError.code !== "EEXIST") {
+          error.backupCleanupError ||= cleanupError;
+        }
+      }
     }
     throw error;
   }
