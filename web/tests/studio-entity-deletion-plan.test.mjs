@@ -231,3 +231,25 @@ test("identifier-only manifest references are not treated as cleaned path indexe
   assert.equal(plan.canDelete, false);
   assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/asset-manifest.json"));
 });
+
+test("AST discovery results prevent comment-only character IDs from blocking deletion", () => {
+  const root = plant({ id: "m004" });
+  const plan = planDeletion(root.id, {
+    assets: [root],
+    // The full-project discovery pass parses JavaScript and returns an empty
+    // authoritative reference list. This comment-only mention is not a use.
+    codeReferences: [],
+    sourceFiles: [{
+      path: "game/studio/studioAssetIdentity.mjs",
+      content: [
+        'const CHARACTER_PREFIXES = Object.freeze({ plant: "p", monster: "m" });',
+        '/**',
+        ' * Separators and case are ignored so M004, m-004, m 004 and m004.png',
+        ' * cannot become separate identities.',
+        ' */'
+      ].join("\n")
+    }]
+  });
+  assert.equal(plan.codeReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});

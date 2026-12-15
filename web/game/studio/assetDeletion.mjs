@@ -240,12 +240,14 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     ))
   );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
-  const codeReferences = [
-    ...closureEntities.flatMap((closureEntity) => findStaticCodeReferences(
+  // Project discovery supplies AST-based references. Prefer that authoritative
+  // result: the text fallback also scans comments and documentation examples,
+  // which can mention an ID without creating a runtime dependency.
+  const codeReferences = Array.isArray(context.codeReferences)
+    ? context.codeReferences.filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)))
+    : closureEntities.flatMap((closureEntity) => findStaticCodeReferences(
       context.sourceFiles, closureEntity.id, assetOwnedPaths(closureEntity), aliasesForEntity(closureEntity)
-    )),
-    ...(context.codeReferences || []).filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)))
-  ];
+    ));
   unresolvedDependencies.push(...codeReferences.filter((reference) => reference.unresolved));
   const stageReferences = dataReferences.filter((reference) => reference.stageId != null);
   const affectedStages = [...new Map(stageReferences.map((reference) => [String(reference.stageId), { stageId: reference.stageId, references: stageReferences.filter((item) => String(item.stageId) === String(reference.stageId)) }])).values()];
