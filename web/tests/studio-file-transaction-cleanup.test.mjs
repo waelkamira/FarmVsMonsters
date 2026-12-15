@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, readFile, rm, unlink, writeFile, access } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { withFileTransaction } from "../game/studio/fileTransaction.mjs";
+import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
+
+test("injected mid-transaction failure with successful rollback removes the entire recovery directory", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-transaction-clean-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const registry = path.join(root, "registry.json");
+  const asset = path.join(root, "asset.png");
+  const backupRoot = path.join(root, ".studio-deletion-recovery");
+  const registryBefore = Buffer.from("original");
+  const assetBefore = Buffer.from("asset-bytes");
+  await writeFile(registry, registryBefore);
+  await writeFile(asset, assetBefore);
+  const fsOps = { readFile, unlink, mkdir, rm, atomicWriteFile };
+  await assert.rejects(withFileTransaction({
+    mutationPaths: [registry, asset],
+    backupRoot,
+    transactionId: "successful-rollback",
+    fsOps,
+    operation: async () => {
+      await unlink(asset);
+      await atomicWriteFile(registry, "partially-written");
+      throw new Error("injected failure after writes");
+    }
+  }), /injected failure after writes/);
+  assert.deepEqual(await readFile(registry), registryBefore);
+  assert.deepEqual(await readFile(asset), assetBefore);
+  await assert.rejects(access(backupRoot), { code: "ENOENT" });
+});
