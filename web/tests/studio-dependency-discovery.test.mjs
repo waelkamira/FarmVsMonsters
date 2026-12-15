@@ -50,6 +50,22 @@ test("automatically discovers plant sheet, projectile, stable-ID code refs and p
   assert.ok(plan.dataReferences.some((reference) => reference.source === "public/assets/asset-audit.json"));
 });
 
+test("local deletion discovery retains archived records owned by the selected character", async (t) => {
+  const { root } = fixture(t, { assets: [
+    { id: "atlas-parent", type: "plant", status: "draft", path: "/assets/plants/parent.png" },
+    { id: "legacy-attack-audio", type: "audio", name: "صوت هجوم قديم مؤرشف", ownerAssetId: "atlas-parent", status: "archived", path: "/assets/audio/legacy-attack.ogg" },
+    { id: "unrelated-archived", type: "audio", status: "archived", path: "/assets/audio/unrelated.ogg" }
+  ] });
+  const collected = await collectProjectDependencies("atlas-parent", { projectRoot: root, mode: "local-draft" });
+  assert.ok(collected.assets.some((asset) => asset.id === "legacy-attack-audio"));
+  assert.ok(!collected.assets.some((asset) => asset.id === "unrelated-archived"));
+  const plan = await planDeletion("atlas-parent", { projectRoot: root, mode: "local-draft" });
+  assert.ok(plan.entityIdsInDeletionClosure.includes("legacy-attack-audio"));
+  assert.ok(plan.filesToDelete.includes("/assets/audio/legacy-attack.ogg"));
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.canDelete, true);
+});
+
 test("automatically finds a monster's states, rig chain, effects and sound references", async (t) => {
   const { root } = fixture(t, { assets: [
     { id: "monster-alpha", type: "monster", status: "draft", path: "/assets/monsters/alpha.png", stateAnimations: { frozen: { path: "/assets/monsters/alpha-frozen.png" } }, rigProfile: { bones: [{ id: "head", part: { assetId: "head-part", ownership: "owned" } }] }, effects: ["freeze"], sounds: ["monster-hit"] },
