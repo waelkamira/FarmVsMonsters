@@ -48,19 +48,6 @@ function matchesDeletedReference(value, ids, paths) {
   });
 }
 
-function collectExactDeletionReferences(value, targets, source, pointer = "$", output = []) {
-  if (typeof value === "string" && targets.has(value)) output.push({ source, pointer, value });
-  if (!value || typeof value !== "object") return output;
-  for (const [key, child] of Object.entries(value)) {
-    if (targets.has(key)) output.push({ source, pointer: pointer + "." + key, value: key });
-    collectExactDeletionReferences(child, targets, source, pointer + "." + key, output);
-  }
-  return output;
-}");
-    return new RegExp("(^|[^a-z0-9])" + escaped + "(?=$|[^a-z0-9])", "i").test(value);
-  });
-}
-
 function collectExactDeletionReferences(value, ids, paths, source, pointer = "$", output = []) {
   if (typeof value === "string" && matchesDeletedReference(value, ids, paths)) {
     output.push({ source, pointer, value });
