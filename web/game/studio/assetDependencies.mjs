@@ -142,19 +142,21 @@ function collectFileUses(assets) {
   const byId = new Map(records.filter((asset) => asset?.id).map((asset) => [String(asset.id), asset]));
   for (const asset of records) {
     const snapshots = [asset, ...asList(asset?.versions)];
-    const managedProjectilePaths = new Set(snapshots.flatMap((snapshot) => {
+    const managedProjectileKeys = new Set(snapshots.flatMap((snapshot, index) => {
       const projectile = snapshot?.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
       const managed = projectile?.managed === true ||
         (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
-      return managed && typeof projectile?.path === "string" ? [projectile.path.trim()] : [];
-    }).filter(Boolean));
+      if (!managed || typeof projectile?.path !== "string" || !projectile.path.trim()) return [];
+      const prefix = index === 0 ? "" : `version-${index}:`;
+      return [prefix + "projectile\\u0000" + projectile.path.trim()];
+    }));
     for (const file of enumerateRecordFiles(asset)) {
       const normalized = normalizePath(file.path);
       if (!normalized) continue;
       // Managed projectiles are asset-to-asset relations, not a second file
       // use owned by the character that references them.
-      if (file.role.endsWith("projectile") && managedProjectilePaths.has(normalized)) continue;
+      if (managedProjectileKeys.has(file.role + "\\u0000" + normalized)) continue;
       if (!uses.has(normalized)) uses.set(normalized, []);
       uses.get(normalized).push({
         assetId: asset.id,
