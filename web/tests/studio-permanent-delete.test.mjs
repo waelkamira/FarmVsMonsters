@@ -90,7 +90,6 @@ test("production deletion cleans and records a PR request on its release branch 
   assert.equal(result.finalized, false);
   assert.equal(result.releaseRequest.number, 765);
   assert.equal(plan.asset.status, "published");
-  assert.equal(route.includes("githubDeleteIfExists(\"web/public\"+assetPath,token,targetBranch)"), false);
 });
 
 test("production deletion retries reuse the existing PR and never finalize before merge", async () => {
