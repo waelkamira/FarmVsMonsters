@@ -397,7 +397,7 @@ export function groupAtlasFolderFiles(files) {
   });
 }
 
-export async function uploadAtlasFiles(candidate, replaceExisting = false, atlasEditResolution = null, restoreDeletedAtlas = false) {
+export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
   if (atlasEditResolution != null && !["keep", "apply"].includes(atlasEditResolution)) {
     throw new TypeError('atlasEditResolution must be "keep" or "apply".');
   }
