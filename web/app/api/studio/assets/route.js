@@ -397,6 +397,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   try{next=restoreDeletedAssetTombstones(next,restoredTombstoneIds,now);}
   catch(error){return NextResponse.json({error:error.message,code:error.code||"ATLAS_RESTORE_FAILED"},{status:409});}
  }
+ next.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(next.assets));
  const transactionPaths=[
   path.join(process.cwd(),"public/assets",imageRelative),path.join(process.cwd(),"public/assets",metadataRelative),
   ...(animationRelative?[path.join(process.cwd(),"public/assets",animationRelative)]:[]),
@@ -1048,6 +1049,7 @@ export async function POST(req,{expectedType=null}={}){
  const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),...(librarySortOrder!=null?{sortOrder:existing?.sortOrder??librarySortOrder}:{}),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record],deletedAssetIds:(Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[]).filter(entry=>(typeof entry==="string"?entry:entry?.id)!==id)};
+ next.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(next.assets));
  const transactionPaths=[
   ...(hasFile?[path.join(process.cwd(),"public/assets",relative)]:[]),
   ...(hasStateAnimation?[path.join(process.cwd(),"public/assets",stateRelative)]:[]),
