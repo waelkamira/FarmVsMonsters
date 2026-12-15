@@ -27,6 +27,11 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
   assert.match(page, /onClick=\{\(\)=>beginDeleteAsset\(a\)\}/);
   assert.match(page, /deletePlan\?\.canDelete/);
   assert.match(page, /تفاصيل الاعتماديات غير المحسومة/);
+  assert.match(page, /الخطوة 1 من 3/);
+  assert.match(page, /الخطوة 2 من 3/);
+  assert.match(page, /الخطوة 3 من 3/);
+  assert.match(page, /item\.record\?\.name\|\|item\.record\?\.id/);
+  assert.doesNotMatch(page, /notify\("error","الحذف محظور بسبب مراجع قائمة/);
   assert.match(page, /مراجع البيانات التي تمنع الحذف/);
   assert.match(page, /مراجع الشيفرة التي تحتاج مراجعة/);
   assert.doesNotMatch(page, /deletePlan\?"confirm-delete":"plan-delete"/);
