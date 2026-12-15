@@ -3,7 +3,7 @@ import { buildAssetDependencyReport, getAssetDependents } from "./assetDependenc
 import { getStageAssetReferences } from "./stageMonsterReferences.mjs";
 import { normalizeStudioLifecycleContext } from "./releaseLifecycle.mjs";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 
 function snapshotsFor(asset) {
@@ -36,6 +36,79 @@ export function assetOwnedPaths(asset) {
     ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).filter((dependency) => dependency?.ownership === "owned").map((dependency) => dependency.path)),
     ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object" && dependency.ownership === "owned").map((dependency) => dependency.path) : [])
   ]).filter((value) => typeof value === "string" && safeAssetPath(value)))];
+}
+
+
+const LOCAL_DELETION_VERIFICATION_DOCUMENTS = [
+  { path: "game/data/studioAssetRegistry.json", kind: "registry", required: true },
+  { path: "game/data/stageEncounterConfig.json", kind: "references", required: true },
+  { path: "public/assets/studio-plant-catalog.json", kind: "catalog", collection: "plants", required: true },
+  { path: "public/assets/studio-monster-catalog.json", kind: "catalog", collection: "monsters", required: true },
+  { path: "public/assets/studio-background-catalog.json", kind: "catalog", collection: "backgrounds", required: true },
+  { path: "public/assets/studio-test/plant-catalog.json", kind: "catalog", collection: "plants", required: false },
+  { path: "public/assets/asset-manifest.json", kind: "references", required: false },
+  { path: "public/assets/asset-audit.json", kind: "references", required: false }
+];
+
+function collectExactDeletionReferences(value, targets, source, pointer = "$", output = []) {
+  if (typeof value === "string" && targets.has(value)) output.push({ source, pointer, value });
+  if (!value || typeof value !== "object") return output;
+  for (const [key, child] of Object.entries(value)) {
+    if (targets.has(key)) output.push({ source, pointer: pointer + "." + key, value: key });
+    collectExactDeletionReferences(child, targets, source, pointer + "." + key, output);
+  }
+  return output;
+}
+
+export async function verifyLocalAssetDeletion({ projectRoot = process.cwd(), closureIds = [], filesToDelete = [] } = {}) {
+  const root = path.resolve(projectRoot);
+  const ids = new Set(closureIds.map(String));
+  const paths = new Set(filesToDelete.filter((value) => typeof value === "string" && safeAssetPath(value)));
+  const targets = new Set([...ids, ...paths]);
+  const issues = [];
+
+  for (const document of LOCAL_DELETION_VERIFICATION_DOCUMENTS) {
+    const absolute = path.join(root, document.path);
+    let parsed;
+    try {
+      parsed = JSON.parse(await readFile(absolute, "utf8"));
+    } catch (error) {
+      if (error.code === "ENOENT" && !document.required) continue;
+      issues.push({ source: document.path, message: error.code === "ENOENT" ? "Required verification document is missing." : "Verification document is unreadable: " + error.message });
+      continue;
+    }
+
+    if (document.kind === "registry") {
+      const remaining = (Array.isArray(parsed?.assets) ? parsed.assets : []).filter((asset) => ids.has(String(asset?.id || "")));
+      for (const asset of remaining) issues.push({ source: document.path, message: "Deleted asset remains in the active registry.", value: asset.id });
+      continue;
+    }
+    if (document.kind === "catalog") {
+      const remaining = (Array.isArray(parsed?.[document.collection]) ? parsed[document.collection] : []).filter((asset) => ids.has(String(asset?.id || "")));
+      for (const asset of remaining) issues.push({ source: document.path, message: "Deleted asset remains in a catalog.", value: asset.id });
+      continue;
+    }
+    issues.push(...collectExactDeletionReferences(parsed, targets, document.path).map((reference) => ({
+      ...reference, message: "A deleted identity or file path remains referenced."
+    })));
+  }
+
+  for (const assetPath of paths) {
+    const absolute = path.resolve(root, "public", assetPath.slice(1));
+    const publicRoot = path.resolve(root, "public") + path.sep;
+    if (!absolute.startsWith(publicRoot)) {
+      issues.push({ source: "file", value: assetPath, message: "Deletion path escapes the public assets directory." });
+      continue;
+    }
+    try {
+      await access(absolute);
+      issues.push({ source: "file", value: assetPath, message: "Deleted file still exists." });
+    } catch (error) {
+      if (error.code !== "ENOENT") issues.push({ source: "file", value: assetPath, message: "Unable to verify deleted file: " + error.message });
+    }
+  }
+
+  return { ok: issues.length === 0, issues };
 }
 
 export function assetPathStillUsed(assets, assetPath) {
