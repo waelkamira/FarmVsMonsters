@@ -121,3 +121,30 @@ test("non-library catalog records do not receive a fake sequence", () => {
   });
   assert.equal(Object.hasOwn(record, "sortOrder"), false);
 });
+
+
+test("the existing in-game Studio roster has persisted numeric order without changing IDs or asset paths", () => {
+  const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
+  const plants = registry.assets.filter((asset) => asset.type === "plant");
+  const monsters = registry.assets.filter((asset) => asset.type === "monster");
+  const projectiles = registry.assets.filter((asset) => ["projectile", "plantProjectile", "monsterProjectile"].includes(asset.type));
+  assert.deepEqual(plants.map((asset) => asset.sortOrder), [1, 2, 3]);
+  assert.deepEqual(monsters.map((asset) => asset.sortOrder), [1, 2, 3]);
+  assert.deepEqual(projectiles.map((asset) => asset.sortOrder), [1]);
+  for (const asset of [...plants, ...monsters, ...projectiles]) {
+    assert.ok(asset.path.startsWith("/assets/"));
+    assert.ok(asset.path.split("/").at(-1).startsWith(asset.id + "-"));
+  }
+  for (const character of [...plants, ...monsters]) {
+    const linkedProjectile = character.combat?.projectile;
+    if (linkedProjectile?.path) {
+      assert.ok(linkedProjectile.path.split("/").at(-1).startsWith(linkedProjectile.id + "-"));
+    }
+    for (const animation of character.animationStates || []) {
+      assert.ok(animation.path.split("/").at(-1).startsWith(character.id + "-"));
+    }
+    for (const animation of Object.values(character.stateAnimations || {})) {
+      if (animation?.path) assert.ok(animation.path.split("/").at(-1).startsWith(character.id + "-"));
+    }
+  }
+});
