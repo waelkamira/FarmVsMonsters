@@ -33,9 +33,9 @@ const LOCAL_DELETION_VERIFICATION_DOCUMENTS = [
 
 function matchesDeletedReference(value, ids, paths) {
   if (typeof value !== "string") return false;
-  if (paths.some((assetPath) => value.includes(assetPath))) return true;
+  if ([...paths].some((assetPath) => value.includes(assetPath))) return true;
   const normalizedValue = value.toLowerCase();
-  return ids.some((id) => {
+  return [...ids].some((id) => {
     const needle = String(id).toLowerCase();
     let index = normalizedValue.indexOf(needle);
     while (index !== -1) {
