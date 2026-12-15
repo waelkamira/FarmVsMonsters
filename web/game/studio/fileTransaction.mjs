@@ -65,7 +65,13 @@ export async function withFileTransaction({
       if (actualHash !== expectedHash) throw stale(filePath, expectedHash, actualHash);
     }
     await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "committed", committedAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
-    return { result, transactionId, backupDir, backedUpFiles: entries.length };
+    let backupCleanupError = null;
+    for (const entry of entries) {
+      if (!entry.backupFile) continue;
+      try { await fsOps.unlink(path.join(backupDir, entry.backupFile)); }
+      catch (cleanupError) { if (cleanupError.code !== "ENOENT") backupCleanupError ||= cleanupError; }
+    }
+    return { result, transactionId, backupDir, backedUpFiles: entries.length, backupCleanupError };
   } catch (error) {
     const rollbackErrors = [];
     for (const [filePath, bytes] of [...snapshots.entries()].reverse()) {

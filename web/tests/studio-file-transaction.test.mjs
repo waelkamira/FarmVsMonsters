@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
+import { access, mkdtemp, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { withFileTransaction } from "../game/studio/fileTransaction.mjs";
@@ -57,7 +57,7 @@ test("transaction rejects stale source hashes before the first mutation", async 
   assert.deepEqual(await readFile(asset), Buffer.from([1, 2, 3, 4]));
 });
 
-test("transaction keeps durable recovery copies after a successful commit", async (t) => {
+test("successful transaction removes recovery backup copies but keeps its committed journal", async (t) => {
   const { registry, asset, source, backupRoot } = await setup(t);
   const registryBefore = await readFile(registry);
   const assetBefore = await readFile(asset);
@@ -68,9 +68,46 @@ test("transaction keeps durable recovery copies after a successful commit", asyn
     operation: async () => { await unlink(asset); await atomicWriteFile(registry, "committed-registry"); }
   });
   assert.equal(result.backedUpFiles, 2);
-  assert.deepEqual(await readFile(path.join(result.backupDir, "0000.backup")), registryBefore);
-  assert.deepEqual(await readFile(path.join(result.backupDir, "0001.backup")), assetBefore);
-  assert.equal(JSON.parse(await readFile(path.join(result.backupDir, "transaction.json"), "utf8")).status, "committed");
+  assert.equal(await readFile(registry, "utf8"), "committed-registry");
+  await assert.rejects(access(path.join(result.backupDir, "0000.backup")), { code: "ENOENT" });
+  const journal = JSON.parse(await readFile(path.join(result.backupDir, "transaction.json"), "utf8"));
+  assert.equal(journal.status, "committed");
+});
+
+test("failed rollback retains a recovery journal marked rollback-failed", async (t) => {
+  const { registry, asset, source, backupRoot } = await setup(t);
+  const registryBefore = await readFile(registry);
+  const assetBefore = await readFile(asset);
+  const fsOps = {
+    readFile,
+    unlink,
+    mkdir,
+    rm,
+    atomicWriteFile: async (target, bytes) => {
+      if (target === asset && Buffer.from(bytes).equals(assetBefore)) {
+        throw new Error("injected restore failure");
+      }
+      return atomicWriteFile(target, bytes);
+    }
+  };
+  await assert.rejects(withFileTransaction({
+    mutationPaths: [registry, asset],
+    expectedFingerprints: { [registry]: digest(registryBefore), [asset]: digest(assetBefore), [source]: digest(await readFile(source)) },
+    backupRoot, transactionId: "rollback-failed-case", fsOps,
+    operation: async () => {
+      await unlink(asset);
+      await atomicWriteFile(registry, "partial-registry");
+      throw new Error("injected transaction failure");
+    }
+  }), (error) => {
+    assert.match(error.message, /injected transaction failure/);
+    assert.equal(error.rollbackErrors.length, 1);
+    return true;
+  });
+  const recoveryDir = path.join(backupRoot, "rollback-failed-case");
+  const journal = JSON.parse(await readFile(path.join(recoveryDir, "transaction.json"), "utf8"));
+  assert.equal(journal.status, "rollback-failed");
+  assert.deepEqual(await readFile(path.join(recoveryDir, "0001.backup")), assetBefore);
 });
 
 test("transaction detects source changes during execution and rolls back mutation paths", async (t) => {
