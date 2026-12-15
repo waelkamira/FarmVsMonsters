@@ -57,7 +57,7 @@ test("transaction rejects stale source hashes before the first mutation", async 
   assert.deepEqual(await readFile(asset), Buffer.from([1, 2, 3, 4]));
 });
 
-test("successful transaction removes recovery backup copies but keeps its committed journal", async (t) => {
+test("successful transaction removes recovery folders and persists a committed replay guard", async (t) => {
   const { registry, asset, source, backupRoot } = await setup(t);
   const registryBefore = await readFile(registry);
   const assetBefore = await readFile(asset);
@@ -70,8 +70,10 @@ test("successful transaction removes recovery backup copies but keeps its commit
   assert.equal(result.backedUpFiles, 2);
   assert.equal(await readFile(registry, "utf8"), "committed-registry");
   await assert.rejects(access(path.join(result.backupDir, "0000.backup")), { code: "ENOENT" });
-  const journal = JSON.parse(await readFile(path.join(result.backupDir, "transaction.json"), "utf8"));
-  assert.equal(journal.status, "committed");
+  await assert.rejects(access(result.backupDir), { code: "ENOENT" });
+  await assert.rejects(access(backupRoot), { code: "ENOENT" });
+  const ledger = JSON.parse(await readFile(path.join(root, ".studio-deletion-committed.json"), "utf8"));
+  assert.ok(ledger.transactionIds.includes("committed-case"));
 });
 
 test("failed rollback retains a recovery journal marked rollback-failed", async (t) => {
@@ -125,7 +127,7 @@ test("transaction detects source changes during execution and rolls back mutatio
   assert.equal(await readFile(source, "utf8"), "changed mid-transaction");
 });
 
-test("transaction IDs cannot be replayed into an existing recovery journal", async (t) => {
+test("transaction IDs cannot be replayed after the committed recovery journal is cleaned", async (t) => {
   const { registry, asset, source, backupRoot } = await setup(t);
   const registryBefore = await readFile(registry);
   const assetBefore = await readFile(asset);
@@ -137,4 +139,19 @@ test("transaction IDs cannot be replayed into an existing recovery journal", asy
   };
   await withFileTransaction(args);
   await assert.rejects(withFileTransaction(args), { code: "EEXIST" });
+});
+
+test("committed transaction ledger is outside the recovery directory and survives cleanup", async (t) => {
+  const { root, registry, asset, backupRoot } = await setup(t);
+  const transactionId = "ledger-case";
+  await withFileTransaction({
+    mutationPaths: [registry, asset],
+    backupRoot,
+    transactionId,
+    operation: async () => {}
+  });
+  const ledger = JSON.parse(await readFile(path.join(root, ".studio-deletion-committed.json"), "utf8"));
+  assert.deepEqual(ledger.transactionIds, [transactionId]);
+  await assert.rejects(access(path.join(backupRoot, transactionId)), { code: "ENOENT" });
+  await assert.rejects(access(backupRoot), { code: "ENOENT" });
 });
