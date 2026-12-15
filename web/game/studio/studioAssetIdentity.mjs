@@ -1,5 +1,5 @@
 const CHARACTER_PREFIXES = Object.freeze({ plant: "p", monster: "m" });
-const KNOWN_FILE_EXTENSION = /\\.(?:png|webp|jpe?g|gif|json|ogg|mp3|wav|m4a)$/i;
+const KNOWN_FILE_EXTENSION = /\.(?:png|webp|jpe?g|gif|json|ogg|mp3|wav|m4a)$/i;
 
 function identityError(code, message, details = {}) {
   const error = new TypeError(message);
@@ -18,7 +18,7 @@ export function normalizeStudioIdentity(value) {
     .trim()
     .replace(KNOWN_FILE_EXTENSION, "")
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 }
