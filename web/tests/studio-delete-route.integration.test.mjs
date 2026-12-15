@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server.js";
 import { createStudioSession } from "../game/studio/signedSession.mjs";
+import { planDeletion } from "../game/studio/assetDeletion.mjs";
 
 const secret = "studio-delete-route-integration-secret";
 const json = (value) => JSON.stringify(value, null, 2) + "\n";
@@ -102,4 +103,21 @@ test("PATCH plan-delete blocks a file dependency with unknown ownership", async 
   assert.equal(preview.data.canDelete, false);
   assert.ok(preview.data.plan.blockers.some((message) => /ownership is unknown/i.test(message)));
   assert.ok(preview.data.plan.unresolvedDependencies.some((item) => item.path === "/assets/unknown/shared-or-owned.bin"));
+});
+
+test("production deletion closure includes owned draft and archived child records", async () => {
+  const parent = { id: "m010", type: "monster", status: "published", path: "/assets/monsters/m010.png" };
+  const draftChild = { id: "m010-draft-audio", type: "audio", status: "draft", ownerAssetId: "m010", path: "/assets/audio/m010-draft.ogg" };
+  const archivedChild = { id: "m010-archived-audio", type: "audio", status: "archived", ownerAssetId: "m010", path: "/assets/audio/m010-archived.ogg" };
+  const plan = await planDeletion("m010", {
+    assets: [parent, draftChild, archivedChild],
+    mode: "production-release",
+    stageConfig: { stages: {} },
+    sourceFiles: [],
+    dataSources: {}
+  });
+  assert.ok(plan.entityIdsInDeletionClosure.includes("m010-draft-audio"));
+  assert.ok(plan.entityIdsInDeletionClosure.includes("m010-archived-audio"));
+  assert.ok(plan.filesToDelete.includes(draftChild.path));
+  assert.ok(plan.filesToDelete.includes(archivedChild.path));
 });
