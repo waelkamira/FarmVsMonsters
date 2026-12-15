@@ -155,3 +155,18 @@ test("committed transaction ledger is outside the recovery directory and survive
   await assert.rejects(access(path.join(backupRoot, transactionId)), { code: "ENOENT" });
   await assert.rejects(access(backupRoot), { code: "ENOENT" });
 });
+
+
+test("committed transaction ledger preserves all historical replay IDs without trimming", async (t) => {
+  const { root, registry, asset, backupRoot } = await setup(t);
+  const historicalIds = Array.from({ length: 1001 }, (_, index) => `historical-${index}`);
+  await writeFile(path.join(root, ".studio-deletion-committed.json"), JSON.stringify({ version: 1, transactionIds: historicalIds }));
+  await withFileTransaction({
+    mutationPaths: [registry, asset],
+    backupRoot,
+    transactionId: "new-commit-after-history",
+    operation: async () => {}
+  });
+  const ledger = JSON.parse(await readFile(path.join(root, ".studio-deletion-committed.json"), "utf8"));
+  assert.deepEqual(ledger.transactionIds, [...historicalIds, "new-commit-after-history"]);
+});
