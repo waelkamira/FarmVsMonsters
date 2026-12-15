@@ -21,7 +21,9 @@ export async function withFileTransaction({
   if (!Array.isArray(mutationPaths) || typeof operation !== "function" || !backupRoot) throw new TypeError("Mutation paths, backup root, and operation are required.");
   const base = path.resolve(backupRoot);
   // A compact committed-ID ledger prevents transaction replay without keeping
-  // a committed journal or backup directory under the recovery root.
+  // a committed journal or backup directory under the recovery root. The ledger
+  // is intentionally append-only and is not trimmed: dropping an old ID would
+  // allow a previously committed transaction ID to be replayed.
   const committedLedgerPath = path.join(path.dirname(base), ".studio-deletion-committed.json");
   const requestedPaths = [...new Set(mutationPaths.map((item) => path.resolve(item)))];
   const paths = [...new Set([...requestedPaths, committedLedgerPath])];
