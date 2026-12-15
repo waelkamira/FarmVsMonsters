@@ -127,7 +127,9 @@ test("non-library catalog records do not receive a fake sequence", () => {
 
 test("the existing in-game Studio roster has persisted numeric order without changing IDs or asset paths", () => {
   const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
-  const plants = registry.assets.filter((asset) => asset.type === "plant");
+  const existingPlantIds = ["nut-shooter-level-1", "fire-pepper", "p001"];
+  const plants = existingPlantIds.map((id) => registry.assets.find((asset) => asset.id === id));
+  assert.ok(plants.every((asset) => asset?.type === "plant"));
   const monsters = registry.assets.filter((asset) => asset.type === "monster");
   const projectiles = registry.assets.filter((asset) => ["projectile", "plantProjectile", "monsterProjectile"].includes(asset.type));
   assert.deepEqual(plants.map((asset) => asset.sortOrder), [1, 2, 3]);

@@ -102,7 +102,7 @@ async function main() {
     let actual;
     try { actual = await readFile(OUTPUT, "utf8"); }
     catch { throw new Error("capabilities.json is missing; run npm run capabilities:build."); }
-    if (actual !== expected) throw new Error("capabilities.json is stale; run npm run capabilities:build and commit the generated file.");
+    if (actual.replace(/\r\n/g, "\n") !== expected) throw new Error("capabilities.json is stale; run npm run capabilities:build and commit the generated file.");
     process.stdout.write("Capability registry is up to date.\n");
     return;
   }

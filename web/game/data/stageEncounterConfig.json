@@ -51,6 +51,13 @@
           "visible": true,
           "enabled": true,
           "unlocked": true
+        },
+        {
+          "id": "m004-9-m004-9-atlas",
+          "count": 7,
+          "visible": true,
+          "enabled": true,
+          "unlocked": true
         }
       ],
       "background": "/assets/backgrounds/farm-battlefield-clean.svg",

@@ -9,7 +9,7 @@ const registryPath = resolve(dirname(fileURLToPath(import.meta.url)), "../game/s
 
 test("generated capability registry matches live registration sources", async () => {
   const committed = await readFile(registryPath, "utf8");
-  assert.equal(committed, renderCapabilities());
+  assert.equal(committed.replace(/\r\n/g, "\n"), renderCapabilities());
 });
 
 test("every registered capability starts declared and carries source evidence", () => {
