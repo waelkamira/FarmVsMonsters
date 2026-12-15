@@ -264,6 +264,7 @@ test("local delete preview and execution both clean Studio test catalog and veri
   const registryWrite = route.indexOf("await saveLocalRegistry(registry,registrySha)", transactionStart);
   const verification = route.indexOf("verifyLocalAssetDeletion", transactionStart);
   assert.ok(route.includes('path.join(root,"public/assets/studio-test/plant-catalog.json")'));
+  assert.ok(route.includes("removeLocalAssetManifestReferences(plan.filesToDelete,[...closureIds])"));
   assert.ok(route.includes('["public/assets/studio-test/plant-catalog.json","plants"]'));
   assert.ok(transactionStart >= 0 && registryWrite > transactionStart && verification > registryWrite);
 });
