@@ -199,7 +199,7 @@ function sync() {
       const collection = ensureStudioLibrarySortOrders(rawCollection.map((item, index) => {
         const sourceAsset = branchRegistry.assets.find((entry) => entry.id === item.id);
         return { ...item, type: asset.type, sortOrder: sourceAsset?.sortOrder ?? item.sortOrder ?? index + 1 };
-      })).map(({ type: _type, ...item }) => item);
+      })).map((item) => { const catalogRecord = { ...item }; delete catalogRecord.type; return catalogRecord; });
       const previous = collection.find((item) => item.id === asset.id);
       const pathConflict = collection.find((item) => item.id !== asset.id && item.path === asset.path);
       if (pathConflict) throw new Error("Asset path " + asset.path + " is already owned by " + pathConflict.id + " in " + definition.path + ".");
