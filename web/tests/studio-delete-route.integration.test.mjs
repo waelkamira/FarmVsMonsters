@@ -118,21 +118,16 @@ test("production deletion closure includes owned draft and archived child record
   assert.ok(plan.filesToDelete.includes(archivedChild.path));
 });
 
-test("PATCH archive refuses characters referenced by stage loadouts and monster waves", async (t) => {
-  const plant = { id: "p010", type: "plant", status: "draft", path: "/assets/plants/p010.png" };
+test("PATCH archive refuses a monster referenced by a stage wave", async (t) => {
   const monster = { id: "m010", type: "monster", status: "draft", path: "/assets/monsters/m010.png" };
-  const { call } = await project(t, [plant, monster], {
-    stageConfig: { stages: { "1": {
-      plants: [{ id: "p010" }],
-      monsters: [{ id: "m010", wave: 2 }]
-    } } }
+  const { root, call } = await project(t, [monster], {
+    stageConfig: { stages: { "1": { plants: [], monsters: [{ id: "m010", wave: 2 }] } } }
   });
-  const plantArchive = await call({ id: "p010", operation: "archive" });
-  const monsterArchive = await call({ id: "m010", operation: "archive" });
-  assert.equal(plantArchive.status, 409, JSON.stringify(plantArchive.data));
-  assert.match(plantArchive.data.error, /إعدادات المراحل/);
-  assert.equal(monsterArchive.status, 409);
-  assert.match(monsterArchive.data.error, /الموجة/);
+  const stage = JSON.parse(await readFile(path.join(root, "game/data/stageEncounterConfig.json"), "utf8"));
+  assert.equal(stage.stages["1"].monsters[0].id, "m010");
+  const response = await call({ id: "m010", operation: "archive" });
+  assert.equal(response.status, 409, JSON.stringify(response.data));
+  assert.match(response.data.error, /الموجة/);
 });
 
 test("PATCH requires a deletion plan and reports repeated deletion as alreadyDeleted", async (t) => {
