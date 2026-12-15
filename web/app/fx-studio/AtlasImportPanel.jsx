@@ -99,7 +99,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         parsedAnimations: effectiveAnimations,
         animationDraftEdited: editedAnimations !== null,
         validation
-      }, false, atlasEditResolution);
+      }, atlasEditResolution);
       setPendingConflict(null);
       const importedId = result.asset?.id;
       const successMessage = "تم استيراد " + (result.asset?.name || name.trim()) + " بنجاح كمسودة مع إنشاء معرّف تلقائي.";
