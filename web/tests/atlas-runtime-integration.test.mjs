@@ -103,11 +103,11 @@ test("both original Atlas source files participate in dependencies, revisions, a
 });
 
 test("Studio assigns Atlas identities server-side and exposes only type and display name", () => {
-  assert.match(api, /createStudioCharacterIdentity\\(type/);
+  assert.match(api, /createStudioCharacterIdentity\(type/);
   assert.match(api, /readAtlasIdentityCatalogRecords/);
-  assert.match(api, /saveAtlasImport\\(form,old,registrySha,identity\\.id,type,null\\)/);
-  assert.match(api, /deletedAssetIds:Array\\.isArray/);
-  assert.match(api, /withFileRollback\\(transactionPaths/);
+  assert.match(api, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
+  assert.match(api, /deletedAssetIds:Array\.isArray/);
+  assert.match(api, /withFileRollback\(transactionPaths/);
   assert.match(atlasImportPanel, /اسم الشخصية/);
   assert.doesNotMatch(atlasImportPanel, /المعرّف البرمجي/);
   assert.match(atlasFolderImport, /اسم الشخصية/);
