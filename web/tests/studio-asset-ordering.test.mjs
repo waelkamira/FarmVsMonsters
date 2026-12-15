@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const apiRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
@@ -158,7 +160,7 @@ test("all active character and dependent asset paths exist and identities are un
     assert.equal(typeof assetPath, "string");
     assert.ok(assetPath.startsWith("/assets/"));
     assert.ok(!assetPath.includes(".."));
-    assert.ok(existsSync(new URL("../public/" + assetPath.slice("/assets/".length), import.meta.url)), assetPath);
+    assert.ok(existsSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public", assetPath.slice("/assets/".length)) ), assetPath);
     referencedPaths.push(assetPath);
   };
 
