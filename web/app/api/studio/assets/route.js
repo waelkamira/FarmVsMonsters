@@ -1218,7 +1218,7 @@ export async function PATCH(req){
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
    const asset=registry.assets[index];
    if(operation==="plan-delete"||operation==="confirm-delete"){
-    const plan=await planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft"});
+    const plan=await planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft",keepHistoricalVersions:false});
     if(!plan.entity)return NextResponse.json({error:"Asset not found in the dependency snapshot."},{status:404});
     if(operation==="plan-delete"){
      const planToken=plan.canDelete?createDeletionPlanToken(plan,process.env.STUDIO_SESSION_SECRET||""):null;
