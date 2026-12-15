@@ -6,6 +6,7 @@ import { normalizeStudioLifecycleContext } from "./releaseLifecycle.mjs";
 import { createHash } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
+import * as espree from "espree";
 
 function manifestEntries(manifest) {
   if (Array.isArray(manifest?.assets)) return manifest.assets;
@@ -123,24 +124,92 @@ const getReferenceId = (value) => typeof value === "string" ? value : value?.id 
 export function findStaticCodeReferences(sourceFiles, entityId, paths = [], aliases = []) {
   const id = String(entityId);
   const shortNumericId = /^\d{1,3}$/.test(id);
-  const identityValues = shortNumericId ? aliases : [id, ...aliases];
-  const escapeRegex = (value) => String(value).replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    ...identityValues.map((value) => new RegExp("(?<![a-zA-Z0-9_-])" + escapeRegex(value) + "(?![a-zA-Z0-9_-])", "g")),
-    ...paths.filter(Boolean).map((value) => new RegExp(escapeRegex(value), "g"))
-  ];
-  return (Array.isArray(sourceFiles) ? sourceFiles : []).flatMap((file) => {
+  const identityValues = [id, ...aliases.map(String)];
+  const pathValues = paths.filter((value) => typeof value === "string" && value);
+  const references = [];
+
+  const hasNumericIdentityContext = (ancestors) => {
+    const identityProperties = new Set(["id", "assetid", "monsterid", "plantid", "entityid", "targetid", "sourceid"]);
+    const property = [...ancestors].reverse().find((node) => node.type === "Property");
+    const key = property ? String(property.key?.name ?? property.key?.value ?? "").toLowerCase() : "";
+    if (identityProperties.has(key)) return true;
+    const declaration = [...ancestors].reverse().find((node) => node.type === "VariableDeclarator");
+    if (/(asset|monster|plant|entity|stage|roster).*id/i.test(declaration?.id?.name || "")) return true;
+    const call = [...ancestors].reverse().find((node) => node.type === "CallExpression");
+    return /(asset|monster|plant|entity|stage|roster)/i.test(call?.callee?.name || call?.callee?.property?.name || "");
+  };
+
+  for (const file of Array.isArray(sourceFiles) ? sourceFiles : []) {
     const content = typeof file?.content === "string" ? file.content : "";
-    if (!content) return [];
-    const matches = patterns.flatMap((pattern) => [...content.matchAll(pattern)]).sort((a, b) => a.index - b.index);
-    const unique = matches.filter((match, index) => index === 0 || match.index !== matches[index - 1].index);
-    return unique.map((match) => ({
-      entityId: id,
-      file: String(file.path || "unknown"),
-      line: content.slice(0, match.index).split("\n").length,
-      source: "static-source-scan"
-    }));
-  });
+    if (!content) continue;
+    const filePath = String(file.path || "unknown");
+    let ast;
+    try {
+      ast = espree.parse(content, {
+        ecmaVersion: "latest",
+        sourceType: "module",
+        loc: true,
+        ecmaFeatures: { jsx: true }
+      });
+    } catch {
+      // Malformed source remains conservative: preserve the old textual
+      // blocker rather than treating an unparseable file as reference-free.
+      const values = [...identityValues, ...pathValues];
+      for (const value of values) {
+        if (!value) continue;
+        const escaped = String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const match = new RegExp("(?<![a-zA-Z0-9_-])" + escaped + "(?![a-zA-Z0-9_-])").exec(content);
+        if (match) references.push({
+          entityId: id, matchedValue: String(value), file: filePath,
+          line: content.slice(0, match.index).split("\n").length,
+          source: "static-source-scan", unresolved: true
+        });
+      }
+      continue;
+    }
+
+    const visit = (node, ancestors = []) => {
+      if (!node || typeof node !== "object") return;
+      if (node.type === "Literal" && typeof node.value === "string") {
+        const value = node.value;
+        const identityMatch = identityValues.includes(value) &&
+          (!shortNumericId || value !== id || hasNumericIdentityContext(ancestors));
+        const pathMatch = pathValues.includes(value);
+        if (identityMatch || pathMatch) references.push({
+          entityId: id, matchedValue: value, file: filePath,
+          line: node.loc?.start?.line || null,
+          column: node.loc?.start?.column || null,
+          source: "static-source-ast"
+        });
+      } else if (node.type === "TemplateLiteral") {
+        const quasiText = node.quasis?.map((part) => part.value?.cooked || "").join("") || "";
+        const identityMatch = identityValues.some((value) =>
+          quasiText.includes(value) && (!shortNumericId || value !== id || hasNumericIdentityContext(ancestors))
+        );
+        const pathMatch = pathValues.some((value) => quasiText.includes(value));
+        if (identityMatch || pathMatch) {
+          references.push({
+            entityId: id, matchedValue: quasiText, file: filePath,
+            line: node.loc?.start?.line || null,
+            column: node.loc?.start?.column || null,
+            source: "static-source-ast",
+            ...(node.expressions?.length ? { unresolved: true } : {})
+          });
+        }
+      }
+      for (const [key, value] of Object.entries(node)) {
+        if (["parent", "loc", "range", "tokens", "comments"].includes(key)) continue;
+        if (Array.isArray(value)) value.forEach((child) => child && typeof child.type === "string" && visit(child, [...ancestors, node]));
+        else if (value && typeof value.type === "string") visit(value, [...ancestors, node]);
+      }
+    };
+    visit(ast);
+  }
+
+  return [...new Map(references.map((reference) => [
+    JSON.stringify([reference.file, reference.line, reference.column, reference.matchedValue, reference.unresolved]),
+    reference
+  ])).values()];
 }
 
 function findDataReferences(data, entityId, source, paths = [], aliases = []) {

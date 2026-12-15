@@ -184,3 +184,42 @@ test("production dependency discovery retains all asset records for shared-use s
   });
   assert.ok(plan.sharedFilesToKeep.some(({ path }) => path === "/assets/plants/root.png"));
 });
+
+
+test("static code reference detection ignores identity examples in comments but blocks executable references", async (t) => {
+  const { root } = fixture(t, {
+    assets: [{ id: "m004", type: "monster", status: "draft", path: "/assets/monsters/m004.png" }]
+  });
+  mkdirSync(path.join(root, "game/studio"), { recursive: true });
+  const identitySource = [
+    "/**",
+    " * Separators and case are ignored so M004, m-004, m 004 and m004.png",
+    " * cannot become separate identities.",
+    " */",
+    "export function normalizeIdentity(value) { return String(value).toLowerCase(); }",
+    ""
+  ].join("\n");
+  writeFileSync(path.join(root, "game/studio/studioAssetIdentity.mjs"), identitySource);
+
+  const commentOnly = await planDeletion("m004", { projectRoot: root, mode: "local-draft" });
+  assert.equal(commentOnly.codeReferences.some((reference) => reference.file === "game/studio/studioAssetIdentity.mjs"), false);
+  assert.equal(commentOnly.canDelete, true);
+
+  writeFileSync(
+    path.join(root, "game/studio/studioAssetIdentity.mjs"),
+    'export const character = { id: "m004" };\n'
+  );
+  const executableReference = await planDeletion("m004", { projectRoot: root, mode: "local-draft" });
+  assert.ok(executableReference.codeReferences.some((reference) =>
+    reference.file === "game/studio/studioAssetIdentity.mjs" && reference.matchedValue === "m004"
+  ));
+  assert.equal(executableReference.canDelete, false);
+
+  const snapshotFallback = planDeletion("m004", {
+    assets: [{ id: "m004", type: "monster", status: "draft", path: "/assets/monsters/m004.png" }],
+    sourceFiles: [{ path: "game/studio/studioAssetIdentity.mjs", content: identitySource }],
+    stageConfig: { stages: {} }
+  });
+  assert.equal(snapshotFallback.codeReferences.length, 0);
+  assert.equal(snapshotFallback.canDelete, true);
+});
