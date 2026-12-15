@@ -95,14 +95,34 @@ test("manifest import adds only absent assets and preserves tombstoned and exist
   assert.equal(repeated.registry.assets.length, result.registry.assets.length);
 });
 
-test("local uploads can reuse IDs from local-only deletions but cannot revive production-deleted IDs", () => {
+test("local uploads and clones reject every deleted identity, including normalized variants", () => {
   const start = assetsRoute.search(/export async function POST\(req(?:,|\))/);
   const end = assetsRoute.indexOf("export async function PATCH(req)", start);
   const post = assetsRoute.slice(start, end);
-  assert.match(post, /const deletionTombstone=findAssetDeletionTombstone\(old,id\)/);
-  assert.match(post, /if\(deletionTombstone\?\.releaseRequest\)/);
-  assert.match(post, /deletedAssetIds:\(Array\.isArray\(old\.deletedAssetIds\)\?old\.deletedAssetIds:\[\]\)\.filter\(entry=>\(typeof entry==="string"\?entry:entry\?\.id\)!==id\)/);
+  assert.match(post, /tombstoneKeys=new Set/);
+  assert.match(post, /normalizeStudioIdentity\(id\)/);
+  assert.match(post, /code:"STUDIO_ASSET_ID_TOMBSTONED"/);
+  assert.match(post, /assertStudioIdentityAvailable\(id,/);
+  assert.doesNotMatch(post, /deletedAssetIds:.*filter/);
+  const patchStart = assetsRoute.indexOf("export async function PATCH(req)");
+  const cloneStart = assetsRoute.indexOf('if(operation==="clone")', patchStart);
+  const cloneEnd = assetsRoute.indexOf('if(operation==="archive")', cloneStart);
+  const clone = assetsRoute.slice(cloneStart, cloneEnd);
+  assert.match(clone, /assertStudioIdentityAvailable\(newId,/);
+  assert.match(clone, /deletedAssetIds:registry\.deletedAssetIds/);
   assert.match(assetsRoute, /const tombstone=\{id:asset\.id,type:asset\.type,path:asset\.path,filename:asset\.filename,deletedAt:asset\.deletedAt\|\|releaseRequest\.requestedAt\|\|new Date\(\)\.toISOString\(\),releaseRequest:\{\.\.\.releaseRequest,operation:"delete"\}\}/);
+});
+
+test("manifest import compares tombstones and existing IDs after normalization", () => {
+  const registry = { version: 1, assets: [], deletedAssetIds: [{ id: "M-004" }] };
+  const manifest = { assets: [
+    { url: "/assets/plants/m004.png", group: "plants" },
+    { url: "/assets/plants/m005.png", group: "plants" }
+  ] };
+  const result = importManifestPlants(registry, manifest, { plants: [] }, "2026-11-27T00:00:00.000Z");
+  assert.equal(result.imported, 1);
+  assert.equal(result.registry.assets[0].id, "m005");
+  assert.deepEqual(result.skippedDeleted, ["m004"]);
 });
 
 test("explicit import preserves real grouped Manifest Atlas and animation metadata", () => {
