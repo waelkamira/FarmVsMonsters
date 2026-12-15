@@ -117,3 +117,129 @@ test("production deletion closure includes owned draft and archived child record
   assert.ok(plan.filesToDelete.includes(draftChild.path));
   assert.ok(plan.filesToDelete.includes(archivedChild.path));
 });
+
+test("PATCH archive refuses characters referenced by stage loadouts and monster waves", async (t) => {
+  const plant = { id: "p010", type: "plant", status: "draft", path: "/assets/plants/p010.png" };
+  const monster = { id: "m010", type: "monster", status: "draft", path: "/assets/monsters/m010.png" };
+  const { call } = await project(t, [plant, monster], {
+    stageConfig: { stages: { "1": {
+      plants: [{ id: "p010" }],
+      waves: [{ monsters: [{ id: "m010" }] }]
+    } } }
+  });
+  const plantArchive = await call({ id: "p010", operation: "archive" });
+  const monsterArchive = await call({ id: "m010", operation: "archive" });
+  assert.equal(plantArchive.status, 409);
+  assert.match(plantArchive.data.error, /إعدادات المراحل/);
+  assert.equal(monsterArchive.status, 409);
+  assert.match(monsterArchive.data.error, /الموجة/);
+});
+
+test("PATCH requires a deletion plan and reports repeated deletion as alreadyDeleted", async (t) => {
+  const asset = { id: "m012", type: "monster", status: "draft", path: "/assets/monsters/m012.png" };
+  const { call } = await project(t, [asset]);
+  const unplanned = await call({ id: "m012", operation: "delete" });
+  assert.equal(unplanned.status, 409);
+  assert.equal(unplanned.data.code, "STUDIO_DELETE_PLAN_REQUIRED");
+
+  const preview = await call({ id: "m012", operation: "plan-delete" });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.data.canDelete, true);
+  const deleted = await call({ id: "m012", operation: "confirm-delete", planToken: preview.data.planToken });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.data));
+  const repeated = await call({ id: "m012", operation: "delete" });
+  assert.equal(repeated.status, 200);
+  assert.equal(repeated.data.alreadyDeleted, true);
+});
+
+test("PATCH deletion cleans populated catalogs, stage background, Manifest, Audit, and Studio test catalog", async (t) => {
+  const monster = { id: "m013", type: "monster", status: "draft", path: "/assets/monsters/m013.png" };
+  const background = { id: "m013-background", type: "background", status: "archived", ownerAssetId: "m013", path: "/assets/backgrounds/m013-bg.png" };
+  const { root, call } = await project(t, [monster, background], {
+    stageConfig: { stages: { "1": { background: background.path, plants: [], monsters: [] } } },
+    catalogs: {
+      "studio-plant-catalog.json": { plants: [] },
+      "studio-monster-catalog.json": { monsters: [{ id: "m013", path: monster.path }] },
+      "studio-background-catalog.json": { backgrounds: [{ id: background.id, path: background.path }] }
+    },
+    studioTestCatalog: { plants: [{ id: "m013", path: monster.path }] },
+    manifest: { assets: [
+      { id: "m013", url: monster.path, group: "monsters", bytes: 11 },
+      { id: background.id, url: background.path, group: "backgrounds", bytes: 12 }
+    ], assetCount: 2, totalBytes: 23, groups: {} },
+    audit: {
+      assetCount: 2, totalBytes: 23, groups: {},
+      largeFiles: [{ id: "m013", url: monster.path }],
+      spritesheets: [{ id: "m013", url: monster.path }],
+      exactDuplicates: []
+    }
+  });
+  const preview = await call({ id: "m013", operation: "plan-delete" });
+  assert.equal(preview.status, 200, JSON.stringify(preview.data));
+  assert.equal(preview.data.canDelete, true, JSON.stringify(preview.data.plan?.blockers));
+  assert.ok(preview.data.plan.entityIdsInDeletionClosure.includes(background.id));
+  const result = await call({ id: "m013", operation: "confirm-delete", planToken: preview.data.planToken });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+
+  const readJson = async (relative) => JSON.parse(await readFile(path.join(root, relative), "utf8"));
+  assert.deepEqual((await readJson("public/assets/studio-monster-catalog.json")).monsters, []);
+  assert.deepEqual((await readJson("public/assets/studio-background-catalog.json")).backgrounds, []);
+  assert.deepEqual((await readJson("public/assets/studio-test/plant-catalog.json")).plants, []);
+  const stage = await readJson("game/data/stageEncounterConfig.json");
+  assert.equal(stage.stages["1"].background, undefined);
+  const manifest = await readJson("public/assets/asset-manifest.json");
+  const audit = await readJson("public/assets/asset-audit.json");
+  assert.equal(manifest.assetCount, 0);
+  assert.equal(audit.assetCount, 0);
+  assert.deepEqual(audit.largeFiles, []);
+  assert.deepEqual(audit.spritesheets, []);
+  await assert.rejects(access(path.join(root, "public", monster.path.slice(1))), { code: "ENOENT" });
+  await assert.rejects(access(path.join(root, "public", background.path.slice(1))), { code: "ENOENT" });
+
+  const rediscovered = await collectProjectDependencies("m013", { projectRoot: root });
+  assert.deepEqual(rediscovered.codeReferences, []);
+  assert.equal(rediscovered.assets.some((asset) => asset.id === "m013" || asset.id === background.id), false);
+  assert.equal(rediscovered.referenceAssets.some((asset) => asset.id === "m013" || asset.id === background.id), false);
+  for (const [source, document] of Object.entries(rediscovered.dataSources)) {
+    if (source === "game/data/studioAssetRegistry.json") continue; // tombstones intentionally retain deleted identity history
+    assert.equal(JSON.stringify(document).includes('"m013"'), false, source);
+    assert.equal(JSON.stringify(document).includes(monster.path), false, source);
+    assert.equal(JSON.stringify(document).includes(background.path), false, source);
+  }
+  const verification = await verifyLocalAssetDeletion({
+    projectRoot: root,
+    closureIds: ["m013", background.id],
+    filesToDelete: [monster.path, background.path]
+  });
+  assert.equal(verification.ok, true, JSON.stringify(verification.issues));
+});
+
+test("PATCH verification failure rolls back every changed file and removes recovery directories", async (t) => {
+  const asset = { id: "m014", type: "monster", status: "draft", path: "/assets/monsters/m014.png" };
+  const { root, call } = await project(t, [asset], {
+    catalogs: { "studio-monster-catalog.json": { monsters: [{ id: "m014", path: asset.path }] } },
+    manifest: { assets: [{ id: "m014", url: asset.path, group: "monsters", bytes: 8 }], assetCount: 1, totalBytes: 8, groups: {} },
+    audit: {
+      assetCount: 1, totalBytes: 8, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [],
+      preservedDiagnosticIdentity: "m014"
+    }
+  });
+  const paths = [
+    "game/data/studioAssetRegistry.json",
+    "game/data/stageEncounterConfig.json",
+    "public/assets/studio-monster-catalog.json",
+    "public/assets/asset-manifest.json",
+    "public/assets/asset-audit.json",
+    "public/assets/studio-test/plant-catalog.json"
+  ];
+  const before = new Map(await Promise.all(paths.map(async (relative) => [relative, await readFile(path.join(root, relative)])));
+  const preview = await call({ id: "m014", operation: "plan-delete" });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.data.canDelete, true, JSON.stringify(preview.data.plan?.blockers));
+  const result = await call({ id: "m014", operation: "confirm-delete", planToken: preview.data.planToken });
+  assert.notEqual(result.status, 200);
+  assert.equal(result.data.code, "STUDIO_DELETE_VERIFICATION_FAILED");
+  for (const [relative, bytes] of before) assert.deepEqual(await readFile(path.join(root, relative)), bytes, relative);
+  await access(path.join(root, "public", asset.path.slice(1)));
+  await assert.rejects(access(path.join(root, ".studio-deletion-recovery")), { code: "ENOENT" });
+});
