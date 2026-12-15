@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, unlink, stat } from "node:fs/promises";
 import { validateUniversalPackage } from "./universalPackageValidator.mjs";
 import { buildUniversalResourceWrites } from "./universalResourcePersistence.mjs";
 import { createStudioAssetRevision } from "./assetVersions.mjs";
+import { createStudioCharacterIdentity } from "./studioAssetIdentity.mjs";
 import { mergeRecord } from "./recordMerge.mjs";
 
 async function readBytes(filePath) {
@@ -17,6 +18,7 @@ export async function executeUniversalImportWorkflow({
   replaceExisting = false,
   conflictResolutions = {},
   existingAssets = [],
+  additionalIds = [],
   registry = null,
   projectRoot,
   registryPath,
@@ -35,10 +37,18 @@ export async function executeUniversalImportWorkflow({
   if (existingAsset && !replaceExisting) {
     return { ok:false, code:"ASSET_EXISTS", validation, error:"Asset ID already exists. Enable replace to create a versioned update." };
   }
+  if (!["plant", "monster"].includes(primary.type)) {
+    return { ok: false, code: "UNSUPPORTED_CHARACTER_TYPE", validation, error: "Universal character imports support plants and monsters only." };
+  }
   if (existingAsset && existingAsset.type !== primary.type) {
     return { ok:false, code:"ASSET_TYPE_CONFLICT", validation, error:"Existing asset type conflicts with the package asset type." };
   }
-  const writes = buildUniversalResourceWrites(resolved.metadata.packageId, resolved.resources, files);
+  const studioAssetId = existingAsset?.id || createStudioCharacterIdentity(primary.type, {
+    assets: existingAssets,
+    deletedAssetIds: registry?.deletedAssetIds || [],
+    additionalIds
+  }).id;
+  const writes = buildUniversalResourceWrites(studioAssetId, resolved.resources, files);
   const previewResource = resolved.resources.find((resource) => resource.id === primary.previewResourceId) ||
     resolved.resources.find((resource) => resource.type === "image");
   if (!previewResource) throw new TypeError("Universal package requires a preview image resource.");
@@ -47,11 +57,11 @@ export async function executeUniversalImportWorkflow({
 
   const now = new Date().toISOString();
   const incomingRecord = {
-    id: primary.id,
+    id: studioAssetId,
     externalId: primary.id,
     type: primary.type,
     name: primary.name,
-    filename: primary.id + ".png",
+    filename: studioAssetId + ".png",
     path: previewWrite.path,
     rows: 1,
     columns: 1,
@@ -92,8 +102,8 @@ export async function executeUniversalImportWorkflow({
     ...(registry || { version:1, assets:[] }),
     version: 1,
     assets: existingAsset
-      ? (registry.assets || []).map((asset) => asset.id === primary.id ? record : asset)
-      : [...(registry.assets || []), record],
+      ? (registry?.assets || existingAssets || []).map((asset) => asset.id === existingAsset.id ? record : asset)
+      : [...(registry?.assets || existingAssets || []), record],
     deletedAssetIds: Array.isArray(registry?.deletedAssetIds) ? registry.deletedAssetIds : []
   };
 
