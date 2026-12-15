@@ -214,6 +214,35 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
             ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
             : item));
         } catch (error) {
+          if (error?.canRestore === true && ["ATLAS_ASSET_TYPE_MISMATCH", "ATLAS_ASSET_DELETION_TOMBSTONE"].includes(error.code)) {
+            const previousType = error.asset?.type;
+            const requestedType = candidate.type;
+            const prompt = error.code === "ATLAS_ASSET_TYPE_MISMATCH"
+              ? "المعرّف " + candidate.id + " محفوظ في سجل الحذف السابق كـ" + (previousType === "plant" ? "نبات" : "وحش") +
+                "، بينما النوع المحدد الآن هو " + (requestedType === "plant" ? "نبات" : "وحش") +
+                ". هل تؤكد استعادة هذا المعرّف بالنوع الجديد؟ سيُزال سجل الحذف المحلي لهذا المعرّف فقط."
+              : "الشخصية " + candidate.id + " محذوفة محلياً. هل تريد استعادتها من ملفات Atlas الحالية؟";
+            if (!window.confirm(prompt)) {
+              setCandidates((current) => current.map((item) => item.key === candidate.key
+                ? { ...item, result: { ok: false, message: "تم إلغاء الاستعادة؛ لم تتغير بيانات سجل الحذف." } }
+                : item));
+              continue;
+            }
+            try {
+              const result = await uploadAtlasFiles({
+                ...candidate,
+                parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
+                animationDraftEdited: candidate.editedAnimations != null
+              }, replaceExisting, resolution, true);
+              importedIds.current.add(result.asset?.id || candidate.id);
+              setCandidates((current) => current.map((item) => item.key === candidate.key
+                ? { ...item, pendingConflict: null, result: { ok: true, message: "تمت استعادة الشخصية واستيرادها كمسودة." } }
+                : item));
+              continue;
+            } catch (restoreError) {
+              error = restoreError;
+            }
+          }
           if (isAtlasExistingAssetConfirmationRequired(error)) {
             const registeredType = error.asset.type;
             if (registeredType && registeredType !== candidate.type) {
