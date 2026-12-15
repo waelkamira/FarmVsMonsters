@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { access, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { NextRequest } from "next/server";
+import { NextRequest } from "next/server.js";
 import { createStudioSession } from "../game/studio/signedSession.mjs";
 import { REQUIRED_TEST_SCENARIOS, createTestRecord, attachTestRecord, transitionMonsterStage, legacyStatusForStage } from "../game/studio/monsterLifecycle.mjs";
 import { applyProductionDeletionTombstones } from "../game/studio/releaseLifecycle.mjs";
