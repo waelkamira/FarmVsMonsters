@@ -5,6 +5,7 @@
       "id": "monster-1",
       "name": "monster-1",
       "path": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+      "sortOrder": 1,
       "publishedAt": "2026-12-01T17:19:35.942Z",
       "rows": 3,
       "columns": 4,
@@ -68,6 +69,7 @@
       ],
       "singleImageProfile": null,
       "monsterStatusEffects": null,
+      "atlasAudio": [],
       "monsterProfile": {
         "baseArchetype": "standard",
         "hpMultiplier": 1,
@@ -79,7 +81,25 @@
         "spawnWeight": 0,
         "firstWave": 1
       },
-      "projectile": null
+      "projectile": null,
+      "monsterProductionProfile": {
+        "version": 3,
+        "behavior": {
+          "version": 2,
+          "attacks": [
+            {
+              "id": "primary",
+              "label": "الهجوم الأساسي",
+              "kind": "melee",
+              "enabled": true,
+              "cooldownMs": 1800,
+              "damageMultiplier": 1,
+              "projectile": null
+            }
+          ],
+          "events": {}
+        }
+      }
     },
     {
       "id": "monster-3",
@@ -787,7 +807,8 @@
         "energyIntervalMs": 12000,
         "sizePercent": 100
       },
-      "projectile": null
+      "projectile": null,
+      "sortOrder": 2
     },
     {
       "id": "m003",
@@ -1925,7 +1946,8 @@
         "energyIntervalMs": 12000,
         "sizePercent": 100
       },
-      "projectile": null
+      "projectile": null,
+      "sortOrder": 3
     }
   ]
 }

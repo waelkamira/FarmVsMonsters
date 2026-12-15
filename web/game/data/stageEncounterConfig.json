@@ -6,9 +6,9 @@
         {
           "key": "entry-mx4t8lw1-i80kw",
           "id": "monster-1",
-          "count": 1,
+          "count": 2,
           "wave": 1,
-          "spawnIntervalMs": 5000,
+          "spawnIntervalMs": 8400,
           "firstSpawnDelayMs": 0,
           "hpMultiplier": 1,
           "speedMultiplier": 1,
@@ -17,11 +17,24 @@
           "enabled": true
         },
         {
-          "key": "entry-mx71q60v-dligm",
-          "id": "m003",
-          "count": 4,
+          "key": "entry-mxp0ntnw-x1u1i",
+          "id": "monster-1",
+          "count": 1,
           "wave": 1,
-          "spawnIntervalMs": 5000,
+          "spawnIntervalMs": 5500,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "entry-mxp0o7mj-20r10",
+          "id": "monster-1",
+          "count": 2,
+          "wave": 1,
+          "spawnIntervalMs": 100,
           "firstSpawnDelayMs": 0,
           "hpMultiplier": 1,
           "speedMultiplier": 1,
@@ -32,13 +45,6 @@
       ],
       "plants": [
         {
-          "id": "nut-shooter-level-1",
-          "count": 20,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
-        },
-        {
           "id": "fire-pepper",
           "count": 22,
           "visible": true,
@@ -46,11 +52,18 @@
           "unlocked": true
         },
         {
-          "id": "p001",
-          "count": 17,
+          "id": "m004-9-m004-9-atlas",
+          "count": 7,
           "visible": true,
           "enabled": true,
           "unlocked": true
+        },
+        {
+          "visible": true,
+          "unlocked": true,
+          "id": "p002",
+          "count": 6,
+          "enabled": true
         }
       ],
       "background": "/assets/backgrounds/farm-battlefield-clean.svg",
