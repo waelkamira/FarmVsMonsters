@@ -521,3 +521,15 @@ test("Folder Atlas identity fields are editable and update the candidate that wi
   assert.ok(folderImporter.includes('required maxLength={100}'));
   assert.ok(atlasCss.includes('.fx-atlas-preview--import .fx-atlas-identity-fields input'));
 });
+
+
+test("Atlas character imports show accessible success and failure notifications", () => {
+  assert.match(importer, /fx-atlas-import-notice is-\" \+ notice\.type/);
+  assert.match(importer, /setNotice\(\{ type: \"success\", message: successMessage \}\)/);
+  assert.match(importer, /setNotice\(\{ type: \"error\", message: \"فشل استيراد الشخصية:/);
+  assert.match(folderImporter, /fx-atlas-import-notice is-\" \+ notice\.type/);
+  assert.match(folderImporter, /setNotice\(\{ type: \"success\", message: summaryMessage \}\)/);
+  assert.match(folderImporter, /setNotice\(\{ type: \"error\", message: \"فشل استيراد الشخصية \"/);
+  assert.match(atlasCss, /\.fx-atlas-import-notice\.is-success/);
+  assert.match(atlasCss, /\.fx-atlas-import-notice\.is-error/);
+});
