@@ -32,3 +32,21 @@ test("injected mid-transaction failure with successful rollback removes the enti
   assert.deepEqual(await readFile(asset), assetBefore);
   await assert.rejects(access(backupRoot), { code: "ENOENT" });
 });
+
+test("successful transaction removes its transaction directory and empty recovery root", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-transaction-commit-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const registry = path.join(root, "registry.json");
+  const backupRoot = path.join(root, ".studio-deletion-recovery");
+  await writeFile(registry, "before");
+  const result = await withFileTransaction({
+    mutationPaths: [registry],
+    backupRoot,
+    transactionId: "successful-commit",
+    operation: async () => writeFile(registry, "after")
+  });
+  assert.equal(result.backupCleanupError, null);
+  assert.equal(await readFile(registry, "utf8"), "after");
+  await assert.rejects(access(path.join(backupRoot, "successful-commit")), { code: "ENOENT" });
+  await assert.rejects(access(backupRoot), { code: "ENOENT" });
+});
