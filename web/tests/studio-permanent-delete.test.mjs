@@ -258,3 +258,12 @@ test("local archive rejects assets still referenced by stage loadouts or monster
 test("local deletion plans explicitly include historical revision files for cleanup", () => {
   assert.ok(route.includes('planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft",keepHistoricalVersions:false})'));
 });
+
+test("local delete preview and execution both clean Studio test catalog and verify before commit", () => {
+  const transactionStart = route.indexOf("const transaction=await withFileTransaction");
+  const registryWrite = route.indexOf("await saveLocalRegistry(registry,registrySha)", transactionStart);
+  const verification = route.indexOf("verifyLocalAssetDeletion", transactionStart);
+  assert.ok(route.includes('path.join(root,"public/assets/studio-test/plant-catalog.json")'));
+  assert.ok(route.includes('["public/assets/studio-test/plant-catalog.json","plants"]'));
+  assert.ok(transactionStart >= 0 && registryWrite > transactionStart && verification > registryWrite);
+});
