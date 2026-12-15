@@ -160,7 +160,7 @@ test("all active character and dependent asset paths exist and identities are un
     assert.equal(typeof assetPath, "string");
     assert.ok(assetPath.startsWith("/assets/"));
     assert.ok(!assetPath.includes(".."));
-    assert.ok(existsSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public", assetPath.slice("/assets/".length)) ), assetPath);
+    assert.ok(existsSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/assets", assetPath.slice("/assets/".length)) ), assetPath);
     referencedPaths.push(assetPath);
   };
 
