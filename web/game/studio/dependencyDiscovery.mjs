@@ -48,8 +48,12 @@ async function readUtf8(filePath) {
 function collectAssetRecords(registry, dataSources, mode, effectLibrary = []) {
   const byId = new Map();
   for (const asset of Array.isArray(registry?.assets) ? registry.assets : []) {
-    if (!asset?.id || asset.status === "archived") continue;
-    if (mode === "production-release" && asset.status !== "published") continue;
+    if (!asset?.id) continue;
+    // Owned child records remain part of their parent's deletion closure even
+    // when archived or unpublished; ownerAssetId is the canonical relation.
+    const isOwnedChild = Boolean(asset.ownerAssetId);
+    if (asset.status === "archived" && !isOwnedChild) continue;
+    if (mode === "production-release" && asset.status !== "published" && !isOwnedChild) continue;
     byId.set(String(asset.id), { ...asset });
   }
   const catalogs = [
