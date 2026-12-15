@@ -23,6 +23,17 @@ function normalizedRelation(owner, reference, byId, defaults = {}) {
 }
 function declaredDependencies(asset, byId) {
   const dependencies = [];
+  // Ownership is authoritative: a child remains owned even when its ID is
+  // missing from the parent's optional Atlas audio index or it is archived.
+  for (const candidate of byId.values()) {
+    if (candidate.id === asset.id || String(candidate.ownerAssetId || "") !== String(asset.id)) continue;
+    dependencies.push(normalizedRelation(asset, {
+      id: String(candidate.id),
+      relation: candidate.type === "audio" ? "owned-audio-record" : "owned-asset-record",
+      source: "ownerAssetId",
+      ownership: "owned"
+    }, byId, { ownership: "owned" }));
+  }
   const effectIds = [
     ...asList(asset?.effects),
     ...asList(asset?.combat?.effects),
