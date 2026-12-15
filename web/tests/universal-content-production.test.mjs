@@ -587,7 +587,7 @@ test("real API import, Studio save, disk reload and runtime integration includin
   const registryPath = path.join(tempRoot, "game/data/studioAssetRegistry.json");
   await writeFile(registryPath, JSON.stringify({version:1,assets:[{
     id:"existing-valid",type:"monster",name:"Existing",revision:1,status:"draft",path:"/assets/monsters/existing.png",combat:{hp:150,mode:"melee"}
-  }]},null,2)+"\n");
+  }],deletedAssetIds:[{id:"m001",type:"monster",deletedAt:"2026-12-15T00:00:00.000Z"}]},null,2)+"\n");
 
   process.env.STUDIO_SESSION_SECRET = "universal-api-integration-secret";
   process.env.NODE_ENV = "test";
@@ -617,7 +617,9 @@ test("real API import, Studio save, disk reload and runtime integration includin
     const importResponse = await importPOST(importRequest);
     const importData = await importResponse.json();
     assert.equal(importResponse.status,201,JSON.stringify(importData));
-    assert.equal(importData.asset.id,"m001");
+    assert.equal(importData.asset.id,"m002");
+    const registryWithTombstone = JSON.parse(await readFile(registryPath,"utf8"));
+    assert.equal(registryWithTombstone.deletedAssetIds.some((entry)=>entry.id==="m001"),true);
     assert.equal(importData.asset.externalId,"api-mechanical-tower");
     assert.equal(importData.validation.valid,true);
     assert.ok(importData.resourcePaths["tower-preview"]);
