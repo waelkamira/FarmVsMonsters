@@ -78,6 +78,7 @@ test("PATCH plan-delete and confirm-delete remove real owned files and preserve 
   assert.ok(preview.data.plan.sharedFilesToKeep.some((item) => item.path === shared));
   const result = await call({ id: "m004", operation: "confirm-delete", planToken: preview.data.planToken });
   assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(Object.hasOwn(result.data, "recoveryBackupDir"), false);
   for (const file of [
     rootAsset.path, rootAsset.versions[0].path,
     ...Object.values(rootAsset.universalPackage.resourcePaths),
