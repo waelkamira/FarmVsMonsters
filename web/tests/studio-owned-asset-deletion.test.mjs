@@ -6,7 +6,6 @@ test("ownerAssetId alone includes every owned Atlas audio record in deletion clo
   const character = {
     id: "m004", type: "monster", name: "m004 (10) atlas",
     path: "/assets/monsters/m004.png",
-    atlasAudioAssets: { attack: ["only-one-indexed-audio"] }
   };
   const owned = Array.from({ length: 8 }, (_, index) => ({
     id: `m004-${index + 1}-audio`,
