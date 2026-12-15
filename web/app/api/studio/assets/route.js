@@ -64,21 +64,16 @@ function withStudioRegistryWriteLock(operation){
 }
 async function readAtlasIdentityCatalogRecords(){
  const records=[];
- const catalogPaths=[
-  "public/assets/studio-plant-catalog.json",
-  "public/assets/studio-monster-catalog.json",
-  "public/assets/studio-background-catalog.json",
-  "public/assets/studio-test/plant-catalog.json"
+ const catalogs=[
+  {file:"public/assets/studio-plant-catalog.json",key:"plants"},
+  {file:"public/assets/studio-monster-catalog.json",key:"monsters"},
+  {file:"public/assets/studio-background-catalog.json",key:"backgrounds"}
  ];
- const visit=(value)=>{
-  if(Array.isArray(value)){for(const entry of value)visit(entry);return;}
-  if(!value||typeof value!=="object")return;
-  if(value.id!=null)records.push(value);
-  for(const child of Object.values(value))if(child&&typeof child==="object")visit(child);
- };
- for(const relative of catalogPaths){
-  try{visit(JSON.parse(await readFile(path.join(process.cwd(),relative),"utf8")));}
-  catch(error){if(error.code!=="ENOENT")throw error;}
+ for(const catalog of catalogs){
+  try{
+   const document=JSON.parse(await readFile(path.join(process.cwd(),catalog.file),"utf8"));
+   if(Array.isArray(document[catalog.key]))records.push(...document[catalog.key]);
+  }catch(error){if(error.code!=="ENOENT")throw error;}
  }
  return records;
 }
