@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import {
   assetOwnedPaths,
   assetPathStillUsed,
   removeManifestAssetReferences,
   synchronizeAssetAudit,
-  createProductionAssetDeletionPlan
+  createProductionAssetDeletionPlan,
+  verifyLocalAssetDeletion
 } from "../game/studio/assetDeletion.mjs";
 
 test("owned paths include current files, atlas metadata, audio, projectiles, and historical versions", () => {
@@ -152,4 +156,70 @@ test("universal package resource paths are owned and participate in shared-use c
   assert.deepEqual(assetOwnedPaths(asset), ["/assets/universal/preview.png", "/assets/universal/atlas.json"]);
   const consumer = { id: "universal-two", universalPackage: { resourcePaths: { shared: "/assets/universal/atlas.json" } } };
   assert.equal(assetPathStillUsed([consumer], "/assets/universal/atlas.json"), true);
+});
+
+test("post-delete verification detects stale records, stage references, manifest paths and files", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-delete-verify-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const writeJson = async (relative, value) => {
+    const target = path.join(root, relative);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, JSON.stringify(value));
+  };
+  const deletedPath = "/assets/plants/oak.png";
+  await writeJson("game/data/studioAssetRegistry.json", { assets: [{ id: "oak", path: deletedPath }], deletedAssetIds: [{ id: "oak" }] });
+  await writeJson("game/data/stageEncounterConfig.json", { stages: { one: { plants: [{ id: "oak" }] } } });
+  await writeJson("public/assets/studio-plant-catalog.json", { plants: [{ id: "oak", path: deletedPath }] });
+  await writeJson("public/assets/studio-monster-catalog.json", { monsters: [] });
+  await writeJson("public/assets/studio-background-catalog.json", { backgrounds: [] });
+  await writeJson("public/assets/studio-test/plant-catalog.json", { plants: [{ id: "oak", path: deletedPath }] });
+  await writeJson("public/assets/asset-manifest.json", { assets: [{ key: "oak", url: deletedPath }] });
+  await writeJson("public/assets/asset-audit.json", { largeFiles: [{ url: deletedPath }] });
+  const image = path.join(root, "public/assets/plants/oak.png");
+  await mkdir(path.dirname(image), { recursive: true });
+  await writeFile(image, "still here");
+
+  const result = await verifyLocalAssetDeletion({ projectRoot: root, closureIds: ["oak"], filesToDelete: [deletedPath] });
+  assert.equal(result.ok, false);
+  const sources = result.issues.map((issue) => issue.source);
+  for (const source of ["game/data/studioAssetRegistry.json", "game/data/stageEncounterConfig.json", "public/assets/studio-plant-catalog.json", "public/assets/studio-test/plant-catalog.json", "public/assets/asset-manifest.json", "public/assets/asset-audit.json", "file"]) {
+    assert.ok(sources.includes(source), source);
+  }
+});
+
+test("post-delete verification accepts clean indexes and a deletion tombstone", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-delete-verify-clean-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const writeJson = async (relative, value) => {
+    const target = path.join(root, relative);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, JSON.stringify(value));
+  };
+  await writeJson("game/data/studioAssetRegistry.json", { assets: [], deletedAssetIds: [{ id: "oak" }] });
+  await writeJson("game/data/stageEncounterConfig.json", { stages: { one: { plants: [] } } });
+  await writeJson("public/assets/studio-plant-catalog.json", { plants: [] });
+  await writeJson("public/assets/studio-monster-catalog.json", { monsters: [] });
+  await writeJson("public/assets/studio-background-catalog.json", { backgrounds: [] });
+  await writeJson("public/assets/studio-test/plant-catalog.json", { plants: [] });
+  await writeJson("public/assets/asset-manifest.json", { assets: [] });
+  await writeJson("public/assets/asset-audit.json", { largeFiles: [] });
+  const result = await verifyLocalAssetDeletion({ projectRoot: root, closureIds: ["oak"], filesToDelete: ["/assets/plants/oak.png"] });
+  assert.deepEqual(result, { ok: true, issues: [] });
+});
+
+test("manifest cleanup removes the deleted asset identity while preserving another owner of its shared path", () => {
+  const sharedPath = "/assets/plants/shared.png";
+  const manifest = {
+    assets: [
+      { key: "oak", url: sharedPath, group: "plants", bytes: 100 },
+      { key: "birch", url: sharedPath, group: "plants", bytes: 100 }
+    ],
+    groups: { plants: [
+      { key: "oak", url: sharedPath, group: "plants", bytes: 100 },
+      { key: "birch", url: sharedPath, group: "plants", bytes: 100 }
+    ] }
+  };
+  const result = removeManifestAssetReferences(manifest, [], ["oak"]);
+  assert.deepEqual(result.assets.map((item) => item.key), ["birch"]);
+  assert.deepEqual(result.groups.plants.map((item) => item.key), ["birch"]);
 });

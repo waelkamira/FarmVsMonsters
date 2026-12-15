@@ -30,7 +30,7 @@ import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import {auditStudioAssetRegistry,safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
-import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion} from "../../../../game/studio/assetDeletion.mjs";
+import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion,verifyLocalAssetDeletion} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
@@ -552,14 +552,14 @@ async function writeProductionRegistryRelease(token,branch,asset,releaseRequest)
  if(document?.content===content)return;
  await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record delete request for "+asset.id,token,branch,document?.sha??null);
 }
-async function removeLocalAssetManifestReferences(assetPaths){
+async function removeLocalAssetManifestReferences(assetPaths,assetIds=[]){
   const target=path.join(process.cwd(),"public/assets/asset-manifest.json");
   try{
-   const manifest=removeManifestAssetReferences(JSON.parse(await readFile(target,"utf8")),assetPaths);
+   const manifest=removeManifestAssetReferences(JSON.parse(await readFile(target,"utf8")),assetPaths,assetIds);
    await atomicWriteFile(target,JSON.stringify(manifest,null,2)+"\n");
    const auditPath=path.join(process.cwd(),"public/assets/asset-audit.json");
    try{
-    const audit=synchronizeAssetAudit(JSON.parse(await readFile(auditPath,"utf8")),manifest);
+    const audit=synchronizeAssetAudit(JSON.parse(await readFile(auditPath,"utf8")),manifest,assetIds);
     await atomicWriteFile(auditPath,JSON.stringify(audit,null,2)+"\n");
    }catch(error){if(error.code!=="ENOENT")throw error;}
   }catch(error){if(error.code!=="ENOENT")throw error;}
@@ -1246,6 +1246,7 @@ export async function PATCH(req){
      path.join(root,"public/assets/studio-plant-catalog.json"),
      path.join(root,"public/assets/studio-monster-catalog.json"),
      path.join(root,"public/assets/studio-background-catalog.json"),
+     path.join(root,"public/assets/studio-test/plant-catalog.json"),
      path.join(root,"game/data/stageEncounterConfig.json")
     ];
     for(const assetPath of plan.filesToDelete){
@@ -1259,7 +1260,7 @@ export async function PATCH(req){
      mutationPaths,expectedFingerprints,
      backupRoot:path.join(root,".studio-deletion-recovery"),
      operation:async()=>{
-      await removeLocalAssetManifestReferences(plan.filesToDelete);
+      await removeLocalAssetManifestReferences(plan.filesToDelete,[...closureIds]);
       const stageConfigPath=path.join(root,"game/data/stageEncounterConfig.json");
       try{
        const stageConfig=JSON.parse(await readFile(stageConfigPath,"utf8"));
@@ -1275,7 +1276,7 @@ export async function PATCH(req){
        }
        if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"\n");
       }catch(error){if(error.code!=="ENOENT")throw error;}
-      for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"]]){
+      for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"],["public/assets/studio-test/plant-catalog.json","plants"]]){
        const target=path.join(root,catalogPath);
        try{
         const catalog=JSON.parse(await readFile(target,"utf8"));
@@ -1297,6 +1298,8 @@ export async function PATCH(req){
        }
       }
       await saveLocalRegistry(registry,registrySha);
+      const verification=await verifyLocalAssetDeletion({projectRoot:root,closureIds:[...closureIds],filesToDelete:plan.filesToDelete});
+      if(!verification.ok){const error=new Error("Post-delete verification failed: "+verification.issues.map(issue=>issue.source+" — "+issue.message).join("; "));error.code="STUDIO_DELETE_VERIFICATION_FAILED";error.verificationIssues=verification.issues;throw error;}
      }
     });
     return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
