@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { enumerateRecordFiles } from "../game/studio/assetRecordFiles.mjs";
+import { buildAssetDependencyReport } from "../game/studio/assetDependencies.mjs";
+import { assetOwnedPaths } from "../game/studio/assetDeletion.mjs";
 
 test("enumerateRecordFiles is the single complete inventory for owned character files", () => {
   const record = {
@@ -48,4 +50,44 @@ test("shared and unknown-ownership dependencies are enumerated but not claimed a
     ]
   });
   assert.deepEqual(files.map((item) => item.ownedByRecord), [false, false]);
+});
+
+test("legacy roles, version prefixes, arbitrary paths, and projectile ownership semantics remain stable", () => {
+  const record = {
+    id: "m010",
+    path: "legacy-relative/path.png",
+    stateAnimations: { walk: { path: "/legacy/state.png" } },
+    animationStates: [{ id: "run", path: "/legacy/run.png" }],
+    dependencies: [{ relation: "custom-relation", path: "legacy-dependency.bin", ownership: "owned" }],
+    monsterBehavior: { events: { hit: { steps: [{ kind: "sound", sounds: [{ path: "/legacy/hit.ogg" }] }] } } },
+    versions: [{
+      stateAnimations: { idle: { path: "/legacy/v1-idle.png" } },
+      animationStates: [{ id: "attack", path: "/legacy/v1-attack.png" }],
+      dependencies: [{ relation: "legacy-v1-dependency", path: "legacy-v1.bin", ownership: "owned" }],
+      monsterBehavior: { events: { death: { steps: [{ kind: "sound", sounds: [{ path: "/legacy/death.ogg" }] }] } } }
+    }]
+  };
+  const files = enumerateRecordFiles(record);
+  const byPath = new Map(files.map((file) => [file.path, file.role]));
+  assert.equal(byPath.get("/legacy/state.png"), "animation:walk");
+  assert.equal(byPath.get("/legacy/run.png"), "animation:run");
+  assert.equal(byPath.get("/legacy/hit.ogg"), "monster-audio:hit");
+  assert.equal(byPath.get("legacy-dependency.bin"), "custom-relation");
+  assert.equal(byPath.get("/legacy/v1-idle.png"), "version-1:animation:idle");
+  assert.equal(byPath.get("/legacy/v1-attack.png"), "version-1:animation:attack");
+  assert.equal(byPath.get("/legacy/death.ogg"), "version-1:monster-audio:death");
+  assert.equal(byPath.get("legacy-v1.bin"), "version-1:legacy-v1-dependency");
+  assert.ok(assetOwnedPaths(record).includes("legacy-relative/path.png") === false, "unsafe legacy paths remain enumerable but are not deletable");
+  assert.ok(files.some((file) => file.path === "legacy-relative/path.png"), "enumeration must not drop paths previously accepted by dependency discovery");
+  
+  const managedProjectile = { id: "shot", type: "projectile", path: "/assets/projectiles/shot.png" };
+  const managedOwner = { id: "plant-a", type: "plant", combat: { projectile: { id: "shot", path: managedProjectile.path, managed: true } } };
+  const managedReport = buildAssetDependencyReport([managedOwner, managedProjectile], "plant-a");
+  assert.equal(managedReport.sharedFiles.some((item) => item.path === managedProjectile.path), false);
+
+  const embeddedOwner = { id: "plant-b", type: "plant", combat: { projectile: { path: "/assets/projectiles/shared.png", managed: false, ownership: "shared" } } };
+  const embeddedOther = { id: "plant-c", type: "plant", path: "/assets/projectiles/shared.png" };
+  const embeddedReport = buildAssetDependencyReport([embeddedOwner, embeddedOther], "plant-b");
+  assert.ok(assetOwnedPaths(embeddedOwner).includes("/assets/projectiles/shared.png"));
+  assert.equal(embeddedReport.sharedFiles.some((item) => item.path === "/assets/projectiles/shared.png"), true);
 });
