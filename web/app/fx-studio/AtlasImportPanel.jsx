@@ -259,7 +259,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasAnimations: effectiveAnimations
       }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
       {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
-      <p className="fx-help">يُنشئ Studio معرّفاً برمجياً فريداً ويسمي الملفات ويربطها تلقائياً؛ اختر النوع واكتب الاسم الظاهر داخل اللعبة فقط.</p>
+      <p className="fx-help">ينشئ Studio معرّفاً برمجياً فريداً ويسمي الملفات التابعة تلقائياً؛ اختر النوع واكتب الاسم الظاهر داخل اللعبة، أما ربط الإطارات والحركات والأصوات والقذائف فيبقى بيدك.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !name.trim() || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : "استيراد الشخصية"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
     </form>
