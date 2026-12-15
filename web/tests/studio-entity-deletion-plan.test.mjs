@@ -253,3 +253,37 @@ test("AST discovery results prevent comment-only character IDs from blocking del
   assert.equal(plan.codeReferences.length, 0);
   assert.equal(plan.canDelete, true);
 });
+
+test("local deletion can include historical revision files when explicitly requested", () => {
+  const root = plant({ versions: [{ versionNumber: 1, path: "/assets/plants/one-v1.png" }] });
+  const plan = planDeletion(root.id, { assets: [root], keepHistoricalVersions: false });
+  assert.ok(plan.filesToDelete.includes("/assets/plants/one-v1.png"));
+  assert.ok(!plan.sharedFilesToKeep.some(({ path }) => path === "/assets/plants/one-v1.png"));
+});
+
+test("production deletion includes unpublished owned children in the deletion closure", () => {
+  const root = plant({ status: "published" });
+  const child = { id: "owned-audio", type: "audio", status: "draft", ownerAssetId: root.id, path: "/assets/audio/owned.ogg" };
+  const plan = planDeletion(root.id, { assets: [root, child], mode: "production-release" });
+  assert.ok(plan.entityIdsInDeletionClosure.includes(child.id));
+  assert.ok(plan.filesToDelete.includes(child.path));
+});
+
+test("production deletion retains files referenced by draft and archived assets", () => {
+  const root = plant({ status: "published" });
+  const draftConsumer = plant({ id: "draft-consumer", status: "draft", path: root.path });
+  const archivedConsumer = plant({ id: "archived-consumer", status: "archived", path: root.path });
+  for (const consumer of [draftConsumer, archivedConsumer]) {
+    const plan = planDeletion(root.id, { assets: [root, consumer], mode: "production-release" });
+    assert.ok(plan.sharedFilesToKeep.some(({ path }) => path === root.path));
+    assert.ok(!plan.filesToDelete.includes(root.path));
+  }
+});
+
+test("unknown dependency ownership blocks deletion even when its target exists", () => {
+  const root = plant({ dependencies: [{ id: "uncertain-child" }] });
+  const child = { id: "uncertain-child", type: "item", path: "/assets/items/uncertain.png" };
+  const plan = planDeletion(root.id, { assets: [root, child] });
+  assert.equal(plan.canDelete, false);
+  assert.ok(plan.blockers.some((message) => /ownership|ملكية|مالك/i.test(message)));
+});

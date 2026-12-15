@@ -166,3 +166,21 @@ test("effect library is loaded through a static module dependency during deletio
   assert.ok(collected.assets.some((asset) => asset.id === "freeze"));
   assert.equal(collected.discoveryUnresolved.some((entry) => entry.source === "game/vfx/effects/effectLibrary.mjs"), false);
 });
+
+test("production dependency discovery retains all asset records for shared-use safety", async (t) => {
+  const { root } = fixture(t, { assets: [
+    { id: "published-root", type: "plant", status: "published", path: "/assets/plants/root.png" },
+    { id: "draft-consumer", type: "plant", status: "draft", path: "/assets/plants/root.png" },
+    { id: "archived-consumer", type: "plant", status: "archived", path: "/assets/plants/root.png" }
+  ], plants: [{ id: "published-root", path: "/assets/plants/root.png" }] });
+  const collected = await collectProjectDependencies("published-root", {
+    approvedSnapshotRoot: root, mode: "production-release", approvedStageConfig: { stages: {} }
+  });
+  assert.ok(collected.assets.some((asset) => asset.id === "published-root"));
+  assert.ok(collected.referenceAssets.some((asset) => asset.id === "draft-consumer"));
+  assert.ok(collected.referenceAssets.some((asset) => asset.id === "archived-consumer"));
+  const plan = await planDeletion("published-root", {
+    approvedSnapshotRoot: root, mode: "production-release", approvedStageConfig: { stages: {} }
+  });
+  assert.ok(plan.sharedFilesToKeep.some(({ path }) => path === "/assets/plants/root.png"));
+});

@@ -47,8 +47,10 @@ async function readUtf8(filePath) {
 
 function collectAssetRecords(registry, dataSources, mode, effectLibrary = []) {
   const byId = new Map();
+  const referenceById = new Map();
   for (const asset of Array.isArray(registry?.assets) ? registry.assets : []) {
     if (!asset?.id) continue;
+    referenceById.set(String(asset.id), { ...asset });
     // Owned child records remain part of their parent's deletion closure even
     // when archived or unpublished; ownerAssetId is the canonical relation.
     const isOwnedChild = Boolean(asset.ownerAssetId);
@@ -70,6 +72,8 @@ function collectAssetRecords(registry, dataSources, mode, effectLibrary = []) {
       const existing = byId.get(id);
       const status = mode === "production-release" ? "published" : existing?.status || "published";
       byId.set(id, { ...row, ...existing, id, type: existing?.type || type, status });
+      const referenceExisting = referenceById.get(id);
+      referenceById.set(id, { ...row, ...referenceExisting, id, type: referenceExisting?.type || type, status: referenceExisting?.status || status });
     }
   }
   for (const source of ["game/data/sound-assets.json", "game/data/effect-sound-assets.json"]) {
@@ -77,19 +81,22 @@ function collectAssetRecords(registry, dataSources, mode, effectLibrary = []) {
     for (const row of Array.isArray(rows) ? rows : []) {
       const id = row?.id || row?.key;
       if (id && row?.path && !byId.has(String(id))) byId.set(String(id), { ...row, id: String(id), type: "audio", status: "published" });
+      if (id && row?.path && !referenceById.has(String(id))) referenceById.set(String(id), { ...row, id: String(id), type: "audio", status: "published" });
     }
   }
   for (const effect of effectLibrary) {
     if (byId.has(String(effect.id))) continue;
     const sound = effect.sound;
     const soundPath = sound && dataSources["game/data/effect-sound-assets.json"]?.assets?.find((row) => row.key === sound.key)?.path;
-    byId.set(String(effect.id), {
+    const effectRecord = {
       id: String(effect.id), type: "effect", name: effect.nameAr,
       path: `/assets/vfx-icons/${effect.id}.svg`, status: "published",
       sound: sound ? { ...sound, path: soundPath || "", ownership: "external" } : null
-    });
+    };
+    byId.set(String(effect.id), effectRecord);
+    referenceById.set(String(effect.id), effectRecord);
   }
-  return [...byId.values()];
+  return { assets: [...byId.values()], referenceAssets: [...referenceById.values()] };
 }
 
 function aliasesFor(assets, targetId) {
@@ -234,7 +241,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
   // The effect library is part of the application source, not a user-selected
   // module path. Import it statically so dependency discovery works in Node,
   // Next.js and restricted module resolvers without evaluating a dynamic path.
-  const assets = collectAssetRecords(registry, dataSources, mode, EFFECT_LIBRARY);
+  const { assets, referenceAssets } = collectAssetRecords(registry, dataSources, mode, EFFECT_LIBRARY);
   const entity = assets.find((asset) => String(asset.id) === String(entityId));
   const registeredAliases = aliasesFor(assets, entityId);
   const identityValues = [String(entityId), ...registeredAliases];
@@ -278,7 +285,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
   const stageConfig = options.approvedStageConfig || dataSources["game/data/stageEncounterConfig.json"] || null;
   if (options.approvedStageConfig) dataSources["game/data/stageEncounterConfig.json"] = options.approvedStageConfig;
   return {
-    mode, projectRoot: root, assets, stageConfig, dataSources,
+    mode, projectRoot: root, assets, referenceAssets, stageConfig, dataSources,
     identityAliases,
     sourceFingerprints,
     sourceFiles: parsedSourceFiles, codeReferences, discoveryUnresolved: unresolved,

@@ -18,6 +18,7 @@ function manifestEntries(manifest) {
 export function assetOwnedPaths(asset) {
   return [...new Set(snapshotsFor(asset).flatMap((snapshot) => [
     snapshot?.path,
+    ...Object.values(snapshot?.universalPackage?.resourcePaths || {}),
     snapshot?.atlasMetadataPath,
     snapshot?.atlasAnimationMetadataPath,
     snapshot?.atlas?.jsonPath,
@@ -41,6 +42,7 @@ export function assetPathStillUsed(assets, assetPath) {
   return (Array.isArray(assets) ? assets : []).some((asset) =>
     snapshotsFor(asset).some((snapshot) => [
       snapshot?.path,
+      ...Object.values(snapshot?.universalPackage?.resourcePaths || {}),
         snapshot?.atlasMetadataPath,
         snapshot?.atlasAnimationMetadataPath,
       snapshot?.atlas?.jsonPath,
@@ -130,7 +132,10 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   const allAssets = Array.isArray(context.assets) ? context.assets : Array.isArray(context.registry?.assets) ? context.registry.assets : [];
   const mode = normalizeStudioLifecycleContext(context);
   const entity = allAssets.find((item) => String(item?.id) === String(entityId));
-  const assets = mode === "production-release" ? allAssets.filter((item) => item?.status === "published") : allAssets;
+  const assets = mode === "production-release"
+    ? allAssets.filter((item) => item?.status === "published" || Boolean(item?.ownerAssetId))
+    : allAssets;
+  const referenceAssets = Array.isArray(context.referenceAssets) ? context.referenceAssets : allAssets;
   if (!entity) return {
     entityId: String(entityId), mode, entity: null, filesToDelete: [], sharedFilesToKeep: [],
     codeReferences: [], dataReferences: [], affectedStages: [], unresolvedDependencies: context.discoveryUnresolved || [],
@@ -206,7 +211,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   }
   const historicalSet = new Set(historicalFilesToKeep);
   for (const path of candidateFiles) {
-    const otherUse = assets.some((asset) => !deletionIds.has(String(asset?.id)) && assetPathStillUsed([asset], path));
+    const otherUse = referenceAssets.some((asset) => !deletionIds.has(String(asset?.id)) && assetPathStillUsed([asset], path));
     if (otherUse) sharedFilesToKeep.push({ path, reason: "referenced-by-retained-entity" });
     else if (retainedByPolicy.has(path)) sharedFilesToKeep.push({ path, reason: "dependency-policy-retain" });
     else if (historicalSet.has(path)) sharedFilesToKeep.push({ path, reason: "retained-for-version-restore" });
@@ -296,8 +301,10 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
     blockers.push(entity.status !== "published" ? "Production deletion requires a published entity." : "Published stage/data references must be resolved before production deletion.");
   }
+  const unknownOwnershipDependencies = closureDependencies.filter((dependency) => dependency.ownershipKnown === false);
+  if (unknownOwnershipDependencies.length) blockers.push("Dependency ownership is unknown; deletion is blocked until ownership is confirmed.");
   const directDependents = [...included].flatMap((deletedId) =>
-    (buildAssetDependencyReport(assets, String(deletedId))?.dependents || [])
+    (buildAssetDependencyReport(referenceAssets, String(deletedId))?.dependents || [])
       .filter((dependent) => !deletionIds.has(String(dependent.assetId)))
       .map((dependent) => ({ ...dependent, targetId: String(deletedId) }))
   );
@@ -306,7 +313,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     entityId: String(entityId), entity, mode, context: mode,
     entityIdsInDeletionClosure: [...included], candidateFiles, filesToDelete,
     sharedFilesToKeep, dependencies: closureDependencies,
-    dependents: buildAssetDependencyReport(assets, String(entityId))?.dependents || [],
+    dependents: buildAssetDependencyReport(referenceAssets, String(entityId))?.dependents || [],
     codeReferences, dataReferences, affectedStages,
     blockingDataReferences,
     unresolvedDependencies: uniqueUnresolved, cycles: [...new Map(cycles.map((cycle) => [cycle.join("->"), cycle])).values()], blockers: [...new Set(blockers)],

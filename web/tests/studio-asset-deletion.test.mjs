@@ -142,3 +142,14 @@ test("manifest cleanup removes stale atlas metadata links without removing the l
   assert.equal(result.assetCount, 1);
   assert.equal(result.totalBytes, 1200);
 });
+
+test("universal package resource paths are owned and participate in shared-use checks", () => {
+  const asset = {
+    id: "universal-one",
+    path: "/assets/universal/preview.png",
+    universalPackage: { resourcePaths: { preview: "/assets/universal/preview.png", atlas: "/assets/universal/atlas.json" } }
+  };
+  assert.deepEqual(assetOwnedPaths(asset), ["/assets/universal/preview.png", "/assets/universal/atlas.json"]);
+  const consumer = { id: "universal-two", universalPackage: { resourcePaths: { shared: "/assets/universal/atlas.json" } } };
+  assert.equal(assetPathStillUsed([consumer], "/assets/universal/atlas.json"), true);
+});
