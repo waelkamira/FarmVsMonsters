@@ -50,3 +50,9 @@ test("successful transaction removes its transaction directory and empty recover
   await assert.rejects(access(path.join(backupRoot, "successful-commit")), { code: "ENOENT" });
   await assert.rejects(access(backupRoot), { code: "ENOENT" });
 });
+
+
+test("web gitignore excludes the committed transaction ledger", async () => {
+  const gitignore = await readFile(new URL("../.gitignore", import.meta.url), "utf8");
+  assert.ok(gitignore.split(/\\r?\\n/).includes(".studio-deletion-committed.json"));
+});
