@@ -169,4 +169,8 @@ test("committed transaction ledger preserves all historical replay IDs without t
   });
   const ledger = JSON.parse(await readFile(path.join(root, ".studio-deletion-committed.json"), "utf8"));
   assert.deepEqual(ledger.transactionIds, [...historicalIds, "new-commit-after-history"]);
+  await assert.rejects(withFileTransaction({
+    mutationPaths: [registry, asset], backupRoot, transactionId: "historical-0",
+    operation: async () => {}
+  }), { code: "EEXIST" });
 });
