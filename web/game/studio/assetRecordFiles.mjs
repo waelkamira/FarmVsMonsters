@@ -35,7 +35,7 @@ export function enumerateRecordFiles(record) {
     const attacks = snapshot?.monsterProductionProfile?.behavior?.attacks || snapshot?.monsterBehavior?.attacks || [];
     for (const attack of list(attacks)) if (attack?.kind === "projectile") add(attack.projectile?.path, "monster-attack-projectile:" + attack.id);
     const projectile = snapshot?.combat?.projectile;
-    if (projectile?.managed !== true || projectile?.ownership !== "shared") add(projectile?.path, "combat-projectile", projectile?.ownership !== "shared");
+    add(projectile?.path, "combat-projectile", projectile?.ownership !== "shared" && projectile?.ownership !== "external");
     for (const [state, animation] of Object.entries(snapshot?.stateAnimations || {})) add(animation?.path, "state-animation:" + state);
     for (const animation of list(snapshot?.animationStates)) add(animation?.path, "animation-state:" + (animation?.id || "unknown"));
     for (const [relation, value] of Object.entries(snapshot?.dependencyRefs || {})) {
