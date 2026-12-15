@@ -5,6 +5,7 @@ import { executeUniversalImportWorkflow } from "../../../../game/studio/universa
 import { resolveUniversalCapabilities } from "../../../../game/studio/capabilityRuntime.mjs";
 import { readLocalRegistrySnapshot } from "../../../../game/studio/localRegistryStore.mjs";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,24 @@ const MIME_TYPES = Object.freeze({
 
 function json(body, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0" } });
+}
+
+
+async function readIdentityCatalogRecords() {
+  const records = [];
+  for (const [file, key] of [
+    ["public/assets/studio-plant-catalog.json", "plants"],
+    ["public/assets/studio-monster-catalog.json", "monsters"],
+    ["public/assets/studio-background-catalog.json", "backgrounds"]
+  ]) {
+    try {
+      const document = JSON.parse(await readFile(path.join(process.cwd(), file), "utf8"));
+      if (Array.isArray(document[key])) records.push(...document[key]);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return records;
 }
 
 export async function POST(request) {
@@ -42,13 +61,21 @@ export async function POST(request) {
     }
 
     const snapshot = await readLocalRegistrySnapshot(registryPath());
+    const packageExternalId = String(extracted.manifest.assets?.[0]?.id || "");
+    const externalMatches = snapshot.registry.assets.filter((asset) => asset.externalId === packageExternalId);
+    const legacyMatches = snapshot.registry.assets.filter((asset) => asset.id === packageExternalId && !asset.externalId);
+    const matches = [...externalMatches, ...legacyMatches];
+    if (matches.length > 1) return json({ error: "More than one Studio asset is linked to this package identity.", code: "STUDIO_EXTERNAL_ID_AMBIGUOUS" }, 409);
+    const existingAsset = matches[0] || null;
+    const additionalIds = await readIdentityCatalogRecords();
     const workflow = await executeUniversalImportWorkflow({
       manifest: extracted.manifest,
       files: extracted.files,
       unknownFiles: extracted.unknownFiles,
-      existingAsset: null,
+      existingAsset,
       replaceExisting: true,
       existingAssets: snapshot.registry.assets,
+      additionalIds,
       registry: snapshot.registry,
       projectRoot: process.cwd(),
       previewOnly: true
