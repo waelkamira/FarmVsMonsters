@@ -103,7 +103,7 @@ function declaredDependencies(asset, byId) {
     for (const id of asList(ids).length ? asList(ids) : ids ? [ids] : []) {
       const target = byId.get(String(id));
       dependencies.push(target && target.type === "audio" && target.ownerAssetId === asset.id &&
-        target.ownerAudioState === state && target.status !== "archived"
+        target.ownerAudioState === state
         ? { ...normalizedRelation(asset, { id: String(id), relation: "atlas-movement-audio", source: "atlasAudioAssets." + state, ownership: "owned" }, byId, { ownership: "owned" }), targetName: target.name || target.id, targetType: "audio", path: normalizePath(target.path), resolved: true }
         : { ...normalizedRelation(asset, { id: String(id), relation: "atlas-movement-audio", source: "atlasAudioAssets." + state, ownership: "owned" }, byId, { ownership: "owned" }), targetType: "audio", resolved: false });
     }
