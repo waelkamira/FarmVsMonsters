@@ -5,6 +5,7 @@ import { validateCharacterStateAnimation, validateCharacterStateAnimations } fro
 import { applyStudioAssetFileAudit } from "../game/studio/assetReadiness.mjs";
 import { cloneStudioAsset, createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
 import { assetOwnedPaths, assetPathStillUsed } from "../game/studio/assetDeletion.mjs";
+import { enumerateRecordFiles } from "../game/studio/assetRecordFiles.mjs";
 
 const validState = {
   stateId: "burn",
@@ -83,7 +84,7 @@ test("Studio exposes the workbench before effect assignment and persists status 
   assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
   assert.match(catalogRecords, /stateAnimations: asset\.stateAnimations \|\| \{\}/);
   assert.match(route, /addStatePreviewUrls/);
-  assert.match(deletion, /stateAnimations/);
+  assert.ok(enumerateRecordFiles({ stateAnimations: { burn: { path: "/assets/states/burn.png" } } }).some((file) => file.path === "/assets/states/burn.png" && file.role === "animation:burn"));
   assert.match(battle, /queueCharacterStateTextures/);
   assert.match(battle, /registerCharacterStateAnimations/);
   assert.match(battle, /applyCharacterStateFromEffects/);
@@ -141,7 +142,7 @@ test("expandable movement-state panel defines seven monster and four plant defau
   assert.match(panel, /عدد الإطارات/);
   assert.match(panel, /Number\(state\.frameCount\)\|\|9/);
   assert.match(route, /frameCount=Number\(item\?\.frameCount\?\?previous\?\.frameCount\?\?9\)/);
-  assert.match(deletion, /snapshot\?\.animationStates/);
+  assert.ok(enumerateRecordFiles({ animationStates: [{ id: "walk", path: "/assets/states/walk.png" }] }).some((file) => file.path === "/assets/states/walk.png" && file.role === "animation:walk"));
   const versions = readFileSync(new URL("../game/studio/assetVersions.mjs", import.meta.url), "utf8");
   assert.match(versions, /animationStates: copyJson\(asset\.animationStates\)/);
   assert.match(versions, /animationStates: copyJson\(target\.animationStates\)/);
