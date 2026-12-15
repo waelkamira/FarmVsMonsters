@@ -34,8 +34,21 @@ const LOCAL_DELETION_VERIFICATION_DOCUMENTS = [
 function matchesDeletedReference(value, ids, paths) {
   if (typeof value !== "string") return false;
   if (paths.some((assetPath) => value.includes(assetPath))) return true;
+  const normalizedValue = value.toLowerCase();
   return ids.some((id) => {
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\function collectExactDeletionReferences(value, targets, source, pointer = "$", output = []) {
+    const needle = String(id).toLowerCase();
+    let index = normalizedValue.indexOf(needle);
+    while (index !== -1) {
+      const before = index === 0 ? "" : normalizedValue[index - 1];
+      const after = normalizedValue[index + needle.length] || "";
+      if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+      index = normalizedValue.indexOf(needle, index + 1);
+    }
+    return false;
+  });
+}
+
+function collectExactDeletionReferences(value, targets, source, pointer = "$", output = []) {
   if (typeof value === "string" && targets.has(value)) output.push({ source, pointer, value });
   if (!value || typeof value !== "object") return output;
   for (const [key, child] of Object.entries(value)) {
