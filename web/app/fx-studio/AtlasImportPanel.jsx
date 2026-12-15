@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { normalizeAtlasId, atlasFileStem, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
 import AtlasPackageImport from "./AtlasPackageImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
@@ -25,7 +25,6 @@ function displayMessage(value, fallback = "") {
 
 export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [type, setType] = useState("plant");
-  const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [image, setImage] = useState(null);
   const [metadata, setMetadata] = useState(null);
@@ -37,7 +36,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState(null);
   const [pendingConflict, setPendingConflict] = useState(null);
-  const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [audioFiles, setAudioFiles] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(true);
@@ -46,12 +44,9 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const selectableCharacters = useMemo(() => (assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
   const plantTestPassed = selectedCharacter?.type === "plant" && isPlantTestRecordValidFor(selectedCharacter.plantTestProfile?.testRecord, selectedCharacter);
-  const existingAssetForId = useMemo(() => (assets || []).find((asset) => asset.id === id.trim()), [assets, id]);
-  const savedScale = Number(existingAssetForId?.combat?.sizePercent);
-  const defaultGameScalePercent = Number.isFinite(savedScale) && savedScale >= 100 && savedScale <= 1000 ? Math.round(savedScale) : 100;
   const [gameScaleSelection, setGameScaleSelection] = useState(null);
-  const gameScaleEdited = gameScaleSelection?.id === id.trim() && Number.isFinite(gameScaleSelection.value);
-  const gameScalePercent = gameScaleEdited ? gameScaleSelection.value : defaultGameScalePercent;
+  const gameScaleEdited = Number.isFinite(gameScaleSelection);
+  const gameScalePercent = gameScaleEdited ? gameScaleSelection : 100;
   const audioPreviewUrls = useRef(new Set());
 
   useEffect(() => () => {
@@ -89,25 +84,25 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }, [image, metadata, animations]);
 
   function changeGameScalePercent(value) {
-    setGameScaleSelection({ id: id.trim(), value: Math.max(100, Math.min(1000, Math.round(Number(value) || 100))) });
+    setGameScaleSelection(Math.max(100, Math.min(1000, Math.round(Number(value) || 100))));
   }
 
   async function performAtlasImport(atlasEditResolution = null) {
-    const replaceExisting = existingIds.has(id.trim());
-    if (!validation.valid || !image || !metadata || audioErrors.length) return;
+    if (!validation.valid || !image || !metadata || !name.trim() || audioErrors.length) return;
     if (replaceExisting && !atlasEditResolution &&
         !window.confirm("سيُحفظ إصدار جديد من Atlas. تظل إعدادات FX والقتال وتاريخ Studio محفوظة في سجل الإصدارات. هل تريد المتابعة؟")) return;
     setImporting(true);
     setMessage(atlasEditResolution ? "جارٍ تطبيق قرار التعارض والحفظ كمسودة…" : "جارٍ التحقق والحفظ كمسودة…");
     try {
       const result = await uploadAtlasFiles({
-        type, id, name, image, metadata, animations, audioFiles, gameScalePercent, gameScaleEdited,
+        type, name: name.trim(), image, metadata, animations, audioFiles, gameScalePercent, gameScaleEdited,
         parsedAnimations: effectiveAnimations,
         animationDraftEdited: editedAnimations !== null,
         validation
-      }, replaceExisting, atlasEditResolution);
+      }, false, atlasEditResolution);
       setPendingConflict(null);
-      const successMessage = "تم استيراد " + (result.asset?.name || id) + " بنجاح كمسودة مع حفظ مصادر Atlas الأصلية.";
+      const importedId = result.asset?.id;
+      const successMessage = "تم استيراد " + (result.asset?.name || name.trim()) + " بنجاح كمسودة مع إنشاء معرّف تلقائي.";
       setNotice({ type: "success", message: successMessage });
       setMessage(successMessage);
       setImage(null);
@@ -118,15 +113,14 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       for (const url of audioPreviewUrls.current) URL.revokeObjectURL(url);
       audioPreviewUrls.current.clear();
       setAudioFiles([]);
-      setId("");
       setGameScaleSelection(null);
       setName("");
       for (const inputId of ["fx-atlas-image", "fx-atlas-json", "fx-atlas-animations", "fx-atlas-audio"]) {
         const input = document.getElementById(inputId);
         if (input) input.value = "";
       }
-      await onImported(result.asset?.id || id.trim());
-      setActiveCharacterId(result.asset?.id || id.trim());
+      await onImported(importedId);
+      setActiveCharacterId(importedId);
     } catch (error) {
       if (isAtlasReimportConflict(error)) {
         setPendingConflict(error);
@@ -152,8 +146,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     setImage(next);
     setPreviewVisible(true);
     setImagePreviewUrl(next ? URL.createObjectURL(next) : "");
-    if (next && !id) setId(normalizeAtlasId(next.name));
-    if (next && !name) setName(atlasFileStem(next.name).replace(/[-_]+/g, " "));
     setMessage("");
   }
 
@@ -207,7 +199,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     }
   }
 
-  const duplicate = Boolean(id && existingIds.has(id.trim()));
   return <div className="fx-atlas-import-dashboard">
     {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
     <header className="fx-atlas-dashboard-banner">
@@ -258,12 +249,10 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview identityFields={<div className="fx-atlas-identity-fields">
         <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
-        <label>المعرّف البرمجي<input value={id} onChange={(event) => setId(event.target.value.toLowerCase())} maxLength={64} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
-        {duplicate && <p className="fx-help fx-warning" role="alert">هذا المعرّف موجود. يلزم تأكيد صريح؛ سيُنشأ إصدار جديد وتُحفظ إعدادات FX والقتال الحالية في سجل الإصدارات.</p>}
       </div>} previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
         type,
-        name: name || id || image?.name,
+        name: name || image?.name,
         path: imagePreviewUrl,
         previewUrl: imagePreviewUrl,
         atlasFormat: validation.parsed.format,
@@ -272,8 +261,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasAnimations: effectiveAnimations
       }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} onAudioFilesChange={setAudioFiles} />}
       {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
-      <p className="fx-help">تُحفظ ملفات الصورة وJSON الأصلية دون تعديل؛ إعادة الاستيراد لمعرّف موجود تتطلب تأكيداً صريحاً وتنشئ إصداراً جديداً مع إبقاء سجل Studio.</p>
-      <button type="submit" disabled={busy || importing || !validation.valid || !id || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : duplicate ? "إعادة الاستيراد مع حفظ المسودة" : "استيراد الشخصية"}</button>
+      <p className="fx-help">يُنشئ Studio معرّفاً برمجياً فريداً ويسمي الملفات ويربطها تلقائياً؛ اختر النوع واكتب الاسم الظاهر داخل اللعبة فقط.</p>
+      <button type="submit" disabled={busy || importing || !validation.valid || !name.trim() || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : "استيراد الشخصية"}</button>
       {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
     </form>
     <AtlasReimportConflictDialog
