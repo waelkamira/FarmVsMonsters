@@ -10,6 +10,7 @@ import {
   removeAssetManifestReferencesFromBranch
 } from "../game/studio/assetDeletion.mjs";
 
+const route = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/studio/studio.css", import.meta.url), "utf8");
 
@@ -90,6 +91,12 @@ test("production deletion cleans and records a PR request on its release branch 
   assert.equal(result.finalized, false);
   assert.equal(result.releaseRequest.number, 765);
   assert.equal(plan.asset.status, "published");
+  // The GitHub production route is intentionally checked at its integration
+  // boundary: exercising it requires authenticated remote branch/PR APIs.
+  assert.match(route, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
+  assert.match(route, /removeGithubAssetManifestReferences\(deletionPlan\.removablePaths,token,releaseBranch\)/);
+  assert.match(route, /githubDeleteIfExists\("web\/public"\+assetPath,[\s\S]*?releaseBranch\)/);
+  assert.equal(route.includes("githubDeleteIfExists(\"web/public\"+assetPath,token,targetBranch)"), false);
 });
 
 test("production deletion retries reuse the existing PR and never finalize before merge", async () => {
@@ -209,3 +216,9 @@ test("release path collection walks nested dependencies and fails closed on miss
 
 
 
+
+test("local and production Studio deletion surfaces keep their page and CSS states visible", () => {
+  assert.match(page, /studio-sync-state/);
+  assert.match(page, /syncStates/);
+  assert.match(css, /\.studio-sync-state/);
+});
