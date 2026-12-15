@@ -232,7 +232,7 @@ test("PATCH verification failure rolls back every changed file and removes recov
     "public/assets/asset-audit.json",
     "public/assets/studio-test/plant-catalog.json"
   ];
-  const before = new Map(await Promise.all(paths.map(async (relative) => [relative, await readFile(path.join(root, relative)])));
+  const before = new Map(await Promise.all(paths.map(async (relative) => [relative, await readFile(path.join(root, relative))])));
   const preview = await call({ id: "m014", operation: "plan-delete" });
   assert.equal(preview.status, 200);
   assert.equal(preview.data.canDelete, true, JSON.stringify(preview.data.plan?.blockers));
