@@ -150,6 +150,14 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     if (!asset) { unresolvedDependencies.push({ targetId: id, source: "dependency graph" }); return; }
     included.add(id); visiting.add(id);
     const report = buildAssetDependencyReport(assets, id);
+    // ownerAssetId is the canonical ownership relationship. Owned records are
+    // part of the deletion closure even when legacy indexes (such as
+    // atlasAudioAssets) no longer list them or the record is archived.
+    for (const child of assets.filter((candidate) =>
+      candidate?.id != null && String(candidate.ownerAssetId || "") === id
+    )) {
+      if (!included.has(String(child.id))) visit(String(child.id), [...trail, id]);
+    }
     for (const dependency of report?.dependencies || []) {
       if (!dependency.resolved) { unresolvedDependencies.push({ ...dependency, ownerId: id }); continue; }
       if (dependency.kind === "asset" && dependency.targetId && dependency.ownership === "owned" && dependency.onDelete !== "retain") {
