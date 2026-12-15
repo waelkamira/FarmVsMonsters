@@ -19,6 +19,8 @@ async function withPublicRoot(run) {
 test("version restore is allowed when its owned files and asset dependencies still exist", async () => {
   await withPublicRoot(async (publicRoot) => {
     await writeFile(path.join(publicRoot, "assets", "plants", "old.png"), "image");
+    await mkdir(path.join(publicRoot, "assets", "effects"), { recursive: true });
+    await writeFile(path.join(publicRoot, "assets", "effects", "shared.json"), "{}");
     const asset = {
       id: "p001", type: "plant", path: "/assets/plants/current.png",
       versions: [{
@@ -85,4 +87,40 @@ test("unknown versions remain distinguishable from unavailable historical files"
     asset: { id: "p001", versions: [] }, assets: [], versionNumber: 7
   });
   assert.equal(result.versionExists, false);
+});
+
+test("version restore is blocked when a referenced asset exists but its file is missing", async () => {
+  await withPublicRoot(async (publicRoot) => {
+    await writeFile(path.join(publicRoot, "assets", "plants", "old.png"), "image");
+    const asset = {
+      id: "p001", type: "plant", path: "/assets/plants/current.png",
+      versions: [{
+        versionNumber: 1, path: "/assets/plants/old.png",
+        dependencies: [{ id: "shared-effect", ownership: "shared" }]
+      }]
+    };
+    const shared = { id: "shared-effect", type: "effect", path: "/assets/effects/missing.json" };
+    const result = await validateStudioAssetRevisionAvailability({
+      asset, assets: [asset, shared], versionNumber: 1, publicRoot
+    });
+    assert.deepEqual(result.unavailableFiles, ["/assets/effects/missing.json"]);
+  });
+});
+
+test("version restore is blocked when a referenced asset is archived", async () => {
+  await withPublicRoot(async (publicRoot) => {
+    await writeFile(path.join(publicRoot, "assets", "plants", "old.png"), "image");
+    const asset = {
+      id: "p001", type: "plant", path: "/assets/plants/current.png",
+      versions: [{
+        versionNumber: 1, path: "/assets/plants/old.png",
+        dependencies: [{ id: "archived-effect", ownership: "shared" }]
+      }]
+    };
+    const archived = { id: "archived-effect", type: "effect", status: "archived", path: "/assets/effects/archived.json" };
+    const result = await validateStudioAssetRevisionAvailability({
+      asset, assets: [asset, archived], versionNumber: 1, publicRoot
+    });
+    assert.equal(result.unresolvedDependencies[0].reason, "archived");
+  });
 });
