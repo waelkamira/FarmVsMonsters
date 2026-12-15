@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  ensureStudioLibrarySortOrders,
+  getStudioAssetLibraryKey,
+  nextStudioAssetSortOrder,
+  sortStudioAssetsByLibraryOrder
+} from "../game/studio/studioAssetOrdering.mjs";
+
+test("legacy plant and monster records receive independent ascending order values", () => {
+  const assets = [
+    { id: "m-old", type: "monster" },
+    { id: "p-old", type: "plant" },
+    { id: "m-next", type: "monster" },
+    { id: "p-next", type: "plant" }
+  ];
+  const ordered = ensureStudioLibrarySortOrders(assets);
+  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [1, 1, 2, 2]);
+  assert.deepEqual(assets.map((asset) => asset.sortOrder), [undefined, undefined, undefined, undefined]);
+});
+
+test("shared, plant, and monster projectiles belong to one ordered projectile library", () => {
+  assert.equal(getStudioAssetLibraryKey("projectile"), "projectiles");
+  assert.equal(getStudioAssetLibraryKey("plantProjectile"), "projectiles");
+  assert.equal(getStudioAssetLibraryKey("monsterProjectile"), "projectiles");
+  const ordered = ensureStudioLibrarySortOrders([
+    { id: "p-shot", type: "plantProjectile" },
+    { id: "shared-shot", type: "projectile" },
+    { id: "m-shot", type: "monsterProjectile" }
+  ]);
+  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [1, 2, 3]);
+});
+
+test("existing explicit order values are preserved and legacy entries are appended after them", () => {
+  const ordered = ensureStudioLibrarySortOrders([
+    { id: "m-legacy", type: "monster" },
+    { id: "m-explicit", type: "monster", sortOrder: 8 },
+    { id: "m-archived", type: "monster", status: "archived" }
+  ]);
+  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [9, 8, 10]);
+});
+
+test("duplicate or invalid order values are repaired without changing asset identities", () => {
+  const ordered = ensureStudioLibrarySortOrders([
+    { id: "p-a", type: "plant", sortOrder: 2 },
+    { id: "p-b", type: "plant", sortOrder: 2 },
+    { id: "p-c", type: "plant", sortOrder: 0 }
+  ]);
+  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [2, 3, 4]);
+  assert.deepEqual(ordered.map((asset) => asset.id), ["p-a", "p-b", "p-c"]);
+});
+
+test("the next order is allocated independently and includes archived records", () => {
+  const assets = [
+    { id: "m-a", type: "monster", sortOrder: 4, status: "archived" },
+    { id: "p-a", type: "plant", sortOrder: 7 },
+    { id: "fx-a", type: "monsterProjectile", sortOrder: 12, status: "archived" }
+  ];
+  assert.equal(nextStudioAssetSortOrder("monster", assets), 5);
+  assert.equal(nextStudioAssetSortOrder("plant", assets), 8);
+  assert.equal(nextStudioAssetSortOrder("projectile", assets), 13);
+});
+
+test("library sorting is numeric, grouped by library, and stable for unrelated asset types", () => {
+  const sorted = sortStudioAssetsByLibraryOrder([
+    { id: "other-a", type: "background" },
+    { id: "m-2", type: "monster", sortOrder: 2 },
+    { id: "p-2", type: "plant", sortOrder: 2 },
+    { id: "fx-2", type: "plantProjectile", sortOrder: 2 },
+    { id: "p-1", type: "plant", sortOrder: 1 },
+    { id: "m-1", type: "monster", sortOrder: 1 },
+    { id: "fx-1", type: "monsterProjectile", sortOrder: 1 },
+    { id: "other-b", type: "effect" }
+  ]);
+  assert.deepEqual(sorted.map((asset) => asset.id), [
+    "p-1", "p-2", "m-1", "m-2", "fx-1", "fx-2", "other-a", "other-b"
+  ]);
+});
+
+test("unknown asset types are left unchanged and do not consume a library order", () => {
+  const ordered = ensureStudioLibrarySortOrders([
+    { id: "effect-a", type: "effect" },
+    { id: "plant-a", type: "plant" },
+    { id: "audio-a", type: "audio" }
+  ]);
+  assert.equal(ordered[0].sortOrder, undefined);
+  assert.equal(ordered[1].sortOrder, 1);
+  assert.equal(ordered[2].sortOrder, undefined);
+});
