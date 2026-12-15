@@ -256,5 +256,5 @@ test("local archive rejects assets still referenced by stage loadouts or monster
 });
 
 test("local deletion plans explicitly include historical revision files for cleanup", () => {
-  assert.match(route, /planDeletion\\(id,\\{projectRoot:process\\.cwd\\(\\),mode:"local-draft",keepHistoricalVersions:false\\}\\)/);
+  assert.ok(route.includes('planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft",keepHistoricalVersions:false})'));
 });
