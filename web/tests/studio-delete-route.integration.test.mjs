@@ -45,7 +45,7 @@ async function project(t, assets, options = {}) {
   process.env.STUDIO_SESSION_SECRET = secret;
   process.env.NODE_ENV = "test";
   process.chdir(root);
-  const { PATCH } = await import("../app/api/studio/assets/route.js");
+  const { POST, PATCH } = await import("../app/api/studio/assets/route.js");
   const session = createStudioSession(secret);
   const cookie = "fvm_studio_session=" + session;
   const call = async (body) => {
@@ -54,7 +54,13 @@ async function project(t, assets, options = {}) {
     }));
     return { status: response.status, data: await response.json() };
   };
-  return { root, call };
+  const post = async (form) => {
+    const response = await POST(new NextRequest("http://localhost/api/studio/assets", {
+      method: "POST", headers: { cookie }, body: form
+    }));
+    return { status: response.status, data: await response.json() };
+  };
+  return { root, call, post };
 }
 
 test("PATCH plan-delete and confirm-delete remove real owned files and preserve shared files", async (t) => {
@@ -288,4 +294,23 @@ test("PATCH restore-version refuses a deleted historical file without recreating
   await access(path.join(root, "public", asset.path.slice(1)));
   const registry = JSON.parse(await readFile(path.join(root, "game/data/studioAssetRegistry.json"), "utf8"));
   assert.equal(registry.assets[0].path, asset.path);
+});
+
+
+test("Atlas POST allocates past a tombstoned identity before validating the uploaded files", async (t) => {
+  const { root, post } = await project(t, [], {
+    deletedAssetIds: [{ id: "m001", type: "monster", deletedAt: "2026-12-15T00:00:00.000Z" }]
+  });
+  const form = new FormData();
+  form.set("type", "monster");
+  form.set("name", "Synthetic Atlas Import");
+  form.set("atlasImage", new Blob([], { type: "image/png" }), "atlas.png");
+
+  const result = await post(form);
+  assert.equal(result.status, 400, JSON.stringify(result.data));
+  assert.match(result.data.error, /Choose both an Atlas image and its JSON metadata/);
+  assert.notEqual(result.data.code, "STUDIO_ASSET_ID_TOMBSTONED");
+  const registry = JSON.parse(await readFile(path.join(root, "game/data/studioAssetRegistry.json"), "utf8"));
+  assert.deepEqual(registry.assets, []);
+  assert.equal(registry.deletedAssetIds.some((entry) => entry.id === "m001"), true);
 });
