@@ -1,5 +1,6 @@
 import path from "node:path";
 import { resolvePlantSpriteMetadata } from "./spriteSheetGrid.mjs";
+import { normalizeStudioIdentity } from "./studioAssetIdentity.mjs";
 
 function manifestEntries(source) {
   return [
@@ -18,14 +19,14 @@ function idFromUrl(url) {
 
 function deletedIdSet(registry) {
   return new Set((Array.isArray(registry?.deletedAssetIds) ? registry.deletedAssetIds : [])
-    .map((entry) => typeof entry === "string" ? entry : entry?.id)
+    .map((entry) => normalizeStudioIdentity(typeof entry === "string" ? entry : entry?.id))
     .filter(Boolean));
 }
 
 /** Import missing manifest/catalog plants without mutating existing records. */
 export function importManifestPlants(registry, manifest, catalog, now = new Date().toISOString()) {
   const next = { ...(registry || {}), version: registry?.version || 1, assets: [...(registry?.assets || [])] };
-  const known = new Set(next.assets.map((asset) => asset.id));
+  const known = new Set(next.assets.map((asset) => normalizeStudioIdentity(asset.id)));
   const deleted = deletedIdSet(next);
   const catalogItems = Array.isArray(catalog?.plants) ? catalog.plants : [];
   const catalogPlants = new Map(catalogItems.map((plant) => [plant.id, plant]));
@@ -46,7 +47,7 @@ export function importManifestPlants(registry, manifest, catalog, now = new Date
 
   let imported = 0;
   for (const [id, source] of candidates) {
-    if (known.has(id) || deleted.has(id) || source.tombstoned) continue;
+    if (known.has(normalizeStudioIdentity(id)) || deleted.has(normalizeStudioIdentity(id)) || source.tombstoned) continue;
     const published = source.publishedRecord || catalogPlants.get(id);
     const metadata = resolvePlantSpriteMetadata(source, published);
     next.assets.push({
@@ -62,16 +63,16 @@ export function importManifestPlants(registry, manifest, catalog, now = new Date
       createdAt: published?.publishedAt || now,
       updatedAt: now
     });
-    known.add(id);
+    known.add(normalizeStudioIdentity(id));
     imported += 1;
   }
-  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(id)) };
+  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(normalizeStudioIdentity(id))) };
 }
 
 /** Import missing manifest/catalog monsters without mutating existing records. */
 export function importManifestMonsters(registry, manifest, catalog, now = new Date().toISOString()) {
   const next = { ...(registry || {}), version: registry?.version || 1, assets: [...(registry?.assets || [])] };
-  const known = new Set(next.assets.map((asset) => asset.id));
+  const known = new Set(next.assets.map((asset) => normalizeStudioIdentity(asset.id)));
   const deleted = deletedIdSet(next);
   const catalogItems = Array.isArray(catalog?.monsters) ? catalog.monsters : [];
   const catalogById = new Map(catalogItems.map((monster) => [monster.id, monster]));
@@ -92,7 +93,7 @@ export function importManifestMonsters(registry, manifest, catalog, now = new Da
 
   let imported = 0;
   for (const [id, source] of candidates) {
-    if (known.has(id) || deleted.has(id) || source.tombstoned) continue;
+    if (known.has(normalizeStudioIdentity(id)) || deleted.has(normalizeStudioIdentity(id)) || source.tombstoned) continue;
     const published = source.publishedRecord || catalogById.get(id);
     const metadata = resolvePlantSpriteMetadata(source, published);
     next.assets.push({
@@ -108,10 +109,10 @@ export function importManifestMonsters(registry, manifest, catalog, now = new Da
       createdAt: published?.publishedAt || now,
       updatedAt: now
     });
-    known.add(id);
+    known.add(normalizeStudioIdentity(id));
     imported += 1;
   }
-  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(id)) };
+  return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(normalizeStudioIdentity(id))) };
 }
 
 export function importManifestAssets(registry, manifest, catalog, now) {
