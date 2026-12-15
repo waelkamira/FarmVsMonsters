@@ -123,7 +123,7 @@ const getReferenceId = (value) => typeof value === "string" ? value : value?.id 
 
 export function findStaticCodeReferences(sourceFiles, entityId, paths = [], aliases = []) {
   const id = String(entityId);
-  const shortNumericId = /^\\d{1,3}$/.test(id);
+  const shortNumericId = /^\d{1,3}$/.test(id);
   const identityValues = shortNumericId ? aliases.map(String) : [id, ...aliases.map(String)];
   const pathValues = paths.filter((value) => typeof value === "string" && value);
   const references = [];
@@ -161,7 +161,7 @@ export function findStaticCodeReferences(sourceFiles, entityId, paths = [], alia
         const match = new RegExp("(?<![a-zA-Z0-9_-])" + escaped + "(?![a-zA-Z0-9_-])").exec(content);
         if (match) references.push({
           entityId: id, matchedValue: String(value), file: filePath,
-          line: content.slice(0, match.index).split("\\n").length,
+          line: content.slice(0, match.index).split("\n").length,
           source: "static-source-scan", unresolved: true
         });
       }
@@ -187,7 +187,7 @@ export function findStaticCodeReferences(sourceFiles, entityId, paths = [], alia
           quasiText.includes(value) && (!shortNumericId || value !== id || hasNumericIdentityContext(ancestors))
         );
         const pathMatch = pathValues.some((value) => quasiText.includes(value));
-        if ((identityMatch || pathMatch) && (!node.expressions?.length || identityMatch || pathMatch)) {
+        if (identityMatch || pathMatch) {
           references.push({
             entityId: id, matchedValue: quasiText, file: filePath,
             line: node.loc?.start?.line || null,
