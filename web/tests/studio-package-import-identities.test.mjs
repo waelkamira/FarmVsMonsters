@@ -8,7 +8,7 @@ const identity = await readFile(new URL("../game/studio/studioAssetIdentity.mjs"
 
 test("legacy plant package imports allocate internal Studio IDs and retain package IDs externally", () => {
   assert.match(plantRoute, /createStudioCharacterIdentity/);
-  assert.match(plantRoute, /externalId:\s*packageId/);
+  assert.match(plantRoute, /externalId:\s*packageExternalId/);
   assert.match(plantRoute, /id:\s*studioAssetId/);
   assert.doesNotMatch(plantRoute, /createImmutableAssetPath\("plants",\s*validatedAssets\.id/);
   assert.match(identity, /createStudioCharacterIdentity/);
