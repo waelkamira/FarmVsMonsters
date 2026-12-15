@@ -1,4 +1,5 @@
 import { safeAssetPath } from "./assetReadiness.mjs";
+import { enumerateRecordFiles } from "./assetRecordFiles.mjs";
 import { buildAssetDependencyReport, getAssetDependents } from "./assetDependencies.mjs";
 import { getStageAssetReferences } from "./stageMonsterReferences.mjs";
 import { normalizeStudioLifecycleContext } from "./releaseLifecycle.mjs";
@@ -16,26 +17,10 @@ function manifestEntries(manifest) {
 }
 
 export function assetOwnedPaths(asset) {
-  return [...new Set(snapshotsFor(asset).flatMap((snapshot) => [
-    snapshot?.path,
-    ...Object.values(snapshot?.universalPackage?.resourcePaths || {}),
-    snapshot?.atlasMetadataPath,
-    snapshot?.atlasAnimationMetadataPath,
-    snapshot?.atlas?.jsonPath,
-    snapshot?.atlas?.imagePath,
-    snapshot?.audio?.path,
-    snapshot?.sound?.path,
-    ...(Array.isArray(snapshot?.sounds) ? snapshot.sounds.map((sound) => sound?.path) : []),
-    ...(Array.isArray(snapshot?.soundAssignments) ? snapshot.soundAssignments.map((sound) => sound?.path) : []),
-    ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
-      .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
-        .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
-    ...(snapshot?.combat?.projectile?.managed === true && snapshot?.combat?.projectile?.ownership === "shared" ? [] : [snapshot?.combat?.projectile?.path]),
-    ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
-    ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
-    ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).filter((dependency) => dependency?.ownership === "owned").map((dependency) => dependency.path)),
-    ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object" && dependency.ownership === "owned").map((dependency) => dependency.path) : [])
-  ]).filter((value) => typeof value === "string" && safeAssetPath(value)))];
+  return [...new Set(enumerateRecordFiles(asset)
+    .filter((file) => file.ownedByRecord)
+    .map((file) => file.path)
+    .filter(safeAssetPath))];
 }
 
 
@@ -113,26 +98,7 @@ export async function verifyLocalAssetDeletion({ projectRoot = process.cwd(), cl
 
 export function assetPathStillUsed(assets, assetPath) {
   return (Array.isArray(assets) ? assets : []).some((asset) =>
-    snapshotsFor(asset).some((snapshot) => [
-      snapshot?.path,
-      ...Object.values(snapshot?.universalPackage?.resourcePaths || {}),
-        snapshot?.atlasMetadataPath,
-        snapshot?.atlasAnimationMetadataPath,
-      snapshot?.atlas?.jsonPath,
-      snapshot?.atlas?.imagePath,
-      snapshot?.audio?.path,
-      snapshot?.sound?.path,
-      ...(Array.isArray(snapshot?.sounds) ? snapshot.sounds.map((sound) => sound?.path) : []),
-      ...(Array.isArray(snapshot?.soundAssignments) ? snapshot.soundAssignments.map((sound) => sound?.path) : []),
-      ...Object.values(snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {})
-        .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
-          .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
-      snapshot?.combat?.projectile?.path,
-      ...Object.values(snapshot?.stateAnimations || {}).map((state) => state?.path),
-    ...(Array.isArray(snapshot?.animationStates) ? snapshot.animationStates.map((state) => state?.path) : []),
-      ...Object.values(snapshot?.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path)),
-      ...(Array.isArray(snapshot?.dependencies) ? snapshot.dependencies.filter((dependency) => dependency && typeof dependency === "object").map((dependency) => dependency.path) : [])
-    ].includes(assetPath))
+    enumerateRecordFiles(asset).some((file) => file.path === assetPath)
   );
 }
 
