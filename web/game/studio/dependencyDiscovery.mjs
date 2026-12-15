@@ -48,7 +48,7 @@ async function readUtf8(filePath) {
 function collectAssetRecords(registry, dataSources, mode, effectLibrary = []) {
   const byId = new Map();
   for (const asset of Array.isArray(registry?.assets) ? registry.assets : []) {
-    if (!asset?.id || asset.status === "archived") continue;
+    if (!asset?.id || (asset.status === "archived" && !(mode === "local-draft" && asset.ownerAssetId))) continue;
     if (mode === "production-release" && asset.status !== "published") continue;
     byId.set(String(asset.id), { ...asset });
   }
