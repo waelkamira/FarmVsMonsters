@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { createImmutableAssetPath } from "../../../../game/studio/immutableAssetPath.mjs";
 import { createStudioAssetRevision } from "../../../../game/studio/assetVersions.mjs";
+import { createStudioCharacterIdentity } from "../../../../game/studio/studioAssetIdentity.mjs";
 import { readLocalRegistrySnapshot, writeLocalRegistryAtomically } from "../../../../game/studio/localRegistryStore.mjs";
 import { withLocalStudioStateLock } from "../../../../game/studio/localJsonStore.mjs";
 import { atomicWriteFile } from "../../../../game/studio/atomicFile.mjs";
@@ -16,6 +17,23 @@ export const dynamic = "force-dynamic";
 const COOKIE = "fvm_studio_session";
 const registryPath = () => path.join(process.cwd(), "game/data/studioAssetRegistry.json");
 const authorized = request => verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "", request.cookies.get(COOKIE)?.value || "");
+
+
+async function readIdentityCatalogRecords() {
+  const records = [];
+  for (const [file, key] of [
+    ["public/assets/studio-plant-catalog.json", "plants"],
+    ["public/assets/studio-monster-catalog.json", "monsters"]
+  ]) {
+    try {
+      const document = JSON.parse(await readFile(path.join(process.cwd(), file), "utf8"));
+      if (Array.isArray(document[key])) records.push(...document[key]);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return records;
+}
 
 export async function POST(request) {
   if (!authorized(request)) return NextResponse.json({ error: "سجّل الدخول إلى الاستديو أولاً." }, { status: 401 });
@@ -53,21 +71,28 @@ export async function POST(request) {
     } : null;
     try { validatedAssets = validatePlantPackage(extracted, registry.assets, packageProjectile); }
     catch (error) { return NextResponse.json({ error: error.message || "حزمة النبات غير صالحة." }, { status: 422 }); }
-    const existing = registry.assets.find(asset => asset.id === validatedAssets.id);
+    const packageExternalId = String(validatedAssets.id);
+    const matches = registry.assets.filter(asset => asset.externalId === packageExternalId || (asset.id === packageExternalId && !asset.externalId));
+    if (matches.length > 1) return NextResponse.json({ error: "أكثر من شخصية Studio مرتبطة بمعرّف الحزمة هذا.", code: "STUDIO_EXTERNAL_ID_AMBIGUOUS" }, { status: 409 });
+    const existing = matches[0] || null;
     const replaceExisting = String(form.get("replace") || "false") === "true";
     const tombstones = Array.isArray(registry.deletedAssetIds) ? registry.deletedAssetIds : [];
-    if (tombstones.some(entry => (typeof entry === "string" ? entry : entry?.id) === validatedAssets.id)) {
-      return NextResponse.json({ error: "هذا المعرّف محذوف ومسجل كعلامة حذف، ولا يمكن إحياؤه من مستورد الحزم." }, { status: 409 });
+    const studioAssetId = existing?.id || createStudioCharacterIdentity("plant", {
+      assets: registry.assets, deletedAssetIds: tombstones, additionalIds: await readIdentityCatalogRecords()
+    }).id;
+    if (tombstones.some(entry => (typeof entry === "string" ? entry : entry?.id) === studioAssetId)) {
+      return NextResponse.json({ error: "هذه الهوية محذوفة ومسجلة كعلامة حذف ولا يمكن إحياؤها من مستورد الحزم." }, { status: 409 });
     }
-    if (existing && !replaceExisting) return NextResponse.json({ error: "المعرّف " + validatedAssets.id + " موجود مسبقاً. فعّل خيار استبدال النسخة الحالية لتحديث النبات مع حفظ الإصدار السابق.", code: "ASSET_EXISTS" }, { status: 409 });
+    if (existing && !replaceExisting) return NextResponse.json({ error: "النبات المرتبط بالحزمة موجود مسبقاً. فعّل خيار استبدال النسخة الحالية لحفظ إصدار جديد.", code: "ASSET_EXISTS" }, { status: 409 });
     if (existing && existing.type !== "plant") return NextResponse.json({ error: "الأصل الموجود ليس نباتاً؛ لم يتم استبداله." }, { status: 409 });
+    validatedAssets = { ...validatedAssets, id: studioAssetId, externalId: packageExternalId };
 
-    const relative = createImmutableAssetPath("plants", validatedAssets.id, ".png", extracted.previewBytes);
+    const relative = createImmutableAssetPath("plants", studioAssetId, ".png", extracted.previewBytes);
     const assetPath = "/assets/" + relative;
     const now = new Date().toISOString();
     const nextRecord = {
       ...(existing || {}), ...validatedAssets,
-      filename: validatedAssets.id + ".png", path: assetPath,
+      filename: studioAssetId + ".png", path: assetPath,
       status: "draft", releaseRequest: null, publishedAt: null, testingAt: null, archivedAt: null,
       restoredFromVersion: null, createdAt: existing?.createdAt || now, updatedAt: now
     };
