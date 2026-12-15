@@ -10,7 +10,8 @@ test("single Atlas import opens the decision dialog only for an API conflict and
   assert.match(panel, /if \(isAtlasReimportConflict\(error\)\) \{\s*setPendingConflict\(error\)/);
   assert.match(panel, /<AtlasReimportConflictDialog[\s\S]*?conflict=\{pendingConflict\}/);
   assert.match(panel, /onResolve=\{\(resolution\) => performAtlasImport\(resolution\)\}/);
-  assert.ok(panel.includes("const failureMessage = displayMessage(error, \"تعذر استيراد Atlas.\")"));\n  assert.ok(panel.includes("setMessage(failureMessage)"));
+  assert.ok(panel.includes("const failureMessage = displayMessage(error, \"تعذر استيراد Atlas.\")"));
+  assert.ok(panel.includes("setMessage(failureMessage)"));
   assert.ok(panel.includes("تعذر استيراد Atlas."));
 });
 
