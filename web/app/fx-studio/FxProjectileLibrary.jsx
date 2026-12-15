@@ -4,6 +4,7 @@ import {useEffect,useState} from "react";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import ProjectileTrajectoryEditor from "./ProjectileTrajectoryEditor.jsx";
 import "./fx-projectile-library.css";
+import { sortStudioAssetsByLibraryOrder } from "../../game/studio/studioAssetOrdering.mjs";
 
 const PRESETS=[
 {id:"explosive-shell",name:"قذيفة متفجرة",icon:"💥",color:"#ff9c32",shape:"shell",effects:["muzzle-flare","explosion"]},
@@ -90,8 +91,8 @@ export default function FxProjectileLibrary({asset,onSaved}){
  const [launchX,setLaunchX]=useState((Number((initial.anchor||{x:defaultAnchorX}).x)-.5)*frameWidth),[launchY,setLaunchY]=useState((Number((initial.anchor||{y:.42}).y)-.5)*frameHeight),[playing,setPlaying]=useState(false);
  const imageUrl=asset.previewUrl||asset.path||"",projectilePrefix="fx-projectile-";
  const activeProjectile=library.find(item=>item.id===selectedId)||null;
- async function refresh(){const r=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");const items=(d.assets||[]).filter(item=>["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived");setLibrary(items);return items;}
- useEffect(()=>{let active=true;fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");if(active)setLibrary((d.assets||[]).filter(item=>["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived"));}).catch(error=>{if(active)setMessage(error.message||"تعذر قراءة مكتبة القذائف.");});return()=>{active=false;};},[kind]);
+ async function refresh(){const r=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");const items=sortStudioAssetsByLibraryOrder((d.assets||[]).filter(item=>["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived"));setLibrary(items);return items;}
+ useEffect(()=>{let active=true;fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");if(active)setLibrary(sortStudioAssetsByLibraryOrder((d.assets||[]).filter(item=>["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived")));}).catch(error=>{if(active)setMessage(error.message||"تعذر قراءة مكتبة القذائف.");});return()=>{active=false;};},[kind]);
  // Selecting a template only PREVIEWS it. Nothing is uploaded or committed until "تطبيق القالب" is pressed.
  useEffect(()=>{
   if(!pendingPreset){
