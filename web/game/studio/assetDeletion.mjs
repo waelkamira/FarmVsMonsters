@@ -7,10 +7,6 @@ import { createHash } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 
-function snapshotsFor(asset) {
-  return [asset, ...(Array.isArray(asset?.versions) ? asset.versions : [])];
-}
-
 function manifestEntries(manifest) {
   if (Array.isArray(manifest?.assets)) return manifest.assets;
   return Object.values(manifest?.groups || {}).flatMap((items) => Array.isArray(items) ? items : []);
