@@ -6,7 +6,7 @@ function normalizedRelation(owner, reference, byId, defaults = {}) {
   const id = typeof reference === "string" ? reference : reference?.targetId || reference?.assetId || reference?.id;
   const targetId = id == null ? "" : String(id);
   const target = targetId ? byId.get(targetId) : null;
-  const ownershipKnown = OWNERSHIP.has(reference?.ownership) || OWNERSHIP.has(defaults.ownership);
+  const ownershipKnown = OWNERSHIP.has(reference?.ownership) || (OWNERSHIP.has(defaults.ownership) && defaults.ownership !== "shared");
   const ownership = OWNERSHIP.has(reference?.ownership) ? reference.ownership : (defaults.ownership || "shared");
   return {
     kind: reference?.kind || defaults.kind || "asset",
