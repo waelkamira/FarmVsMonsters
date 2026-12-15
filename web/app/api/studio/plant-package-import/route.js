@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
