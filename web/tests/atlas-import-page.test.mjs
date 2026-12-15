@@ -41,6 +41,11 @@ test("Atlas folder import requires explicit confirmation before restoring a dele
   assert.match(assetsRoute, /deletionTombstone\.type!==type&&!restoreDeletedAtlas/);
   assert.match(assetsRoute, /deletionTombstone\.releaseRequest/);
   assert.match(assetsRoute, /restoreDeletedAssetTombstones\(next,restoredTombstoneIds,now\)/);
+  assert.match(assetsRoute, /Same-type local deletions are restored automatically/);
+  assert.match(assetsRoute, /Matching local tombstones are cleared atomically/);
+  assert.match(assetsRoute, /deletionTombstone\.releaseRequest/);
+  assert.doesNotMatch(assetsRoute, /هذا المعرّف محذوف محلياً\. هل تريد استعادة الشخصية/);
+  assert.doesNotMatch(assetsRoute, /توجد سجلات حذف محلية ضمن هذه الحزمة؛ أكّد الاستعادة قبل الحفظ/);
 });
 
 test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
