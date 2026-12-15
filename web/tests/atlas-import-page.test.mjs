@@ -14,6 +14,7 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+const identityModule = readFileSync(new URL("../game/studio/studioAssetIdentity.mjs", import.meta.url), "utf8");
 const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
 const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
@@ -26,28 +27,21 @@ test("new plant and monster imports have one entry point through Atlas Import", 
   assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
 });
 
-test("Atlas Import renders identity fields immediately above the visible preview stage", () => {
-  assert.match(importer, /<AtlasAnimationPreview identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية[\s\S]*?المعرّف البرمجي/);
+test("Atlas Import renders only character type and display name above the visible preview stage", () => {
+  assert.match(importer, /<AtlasAnimationPreview identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية/);
+  assert.doesNotMatch(importer, /المعرّف البرمجي/);
   const stagePosition = preview.indexOf('<div className="fx-atlas-import-stage-column">');
   const identityPosition = preview.indexOf('{previewMode === "import" && identityFields}');
   assert.ok(identityPosition >= 0 && stagePosition > identityPosition, "identity fields render directly before the preview stage");
 });
-test("Atlas folder import requires explicit confirmation before restoring a deleted ID with a different character type", () => {
-  assert.match(folderImporter, /ATLAS_ASSET_TYPE_MISMATCH[\s\S]*?ATLAS_ASSET_DELETION_TOMBSTONE/);
-  assert.match(folderImporter, /هل تؤكد استعادة هذا المعرّف بالنوع الجديد/);
-  assert.match(folderImporter, /replaceExisting, resolution, true/);
-  assert.match(atlasClient, /restoreDeletedAtlas = false/);
-  assert.match(atlasClient, /form\.set\("restoreDeletedAtlas", "true"\)/);
-  assert.match(atlasClient, /canRestore: result\.canRestore === true/);
-  assert.match(atlasClient, /requestedType: result\.requestedType/);
-  assert.match(assetsRoute, /deletionTombstone\.type!==type&&!restoreDeletedAtlas/);
-  assert.match(assetsRoute, /deletionTombstone\.releaseRequest/);
-  assert.match(assetsRoute, /restoreDeletedAssetTombstones\(next,restoredTombstoneIds,now\)/);
-  assert.match(assetsRoute, /Same-type local deletions are restored automatically/);
-  assert.match(assetsRoute, /Matching local tombstones are cleared atomically/);
-  assert.match(assetsRoute, /deletionTombstone\.releaseRequest/);
-  assert.doesNotMatch(assetsRoute, /هذا المعرّف محذوف محلياً\. هل تريد استعادة الشخصية/);
-  assert.doesNotMatch(assetsRoute, /توجد سجلات حذف محلية ضمن هذه الحزمة؛ أكّد الاستعادة قبل الحفظ/);
+
+test("Atlas import allocates new IDs server-side and never reuses deletion tombstones", () => {
+  assert.doesNotMatch(folderImporter, /المعرّف البرمجي/);
+  assert.doesNotMatch(atlasClient, /form\.set\("id"/);
+  assert.match(identityModule, /createStudioCharacterIdentity/);
+  assert.match(identityModule, /deletedAssetIds/);
+  assert.match(assetsRoute, /deletedAssetIds:Array\.isArray/);
+  assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
 
 test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
@@ -509,19 +503,15 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
 });
 
 
-test("Folder Atlas identity fields are editable and update the candidate that will be imported", () => {
+test("Folder Atlas identity fields let the user edit type and display name only", () => {
   assert.ok(folderImporter.includes('identityFields={<div className="fx-atlas-identity-fields"'));
   assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
-  assert.ok(folderImporter.includes('onIdChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
-  assert.ok(folderImporter.includes('function changeId(key, id)'));
-  assert.ok(folderImporter.includes('identityError: !nextId'));
-  assert.ok(folderImporter.includes('هذا المعرّف مستخدم لشخصية أخرى في الحزمة'));
-  assert.ok(folderImporter.includes('required maxLength={100}'));
+  assert.ok(folderImporter.includes('required maxLength={80}'));
+  assert.doesNotMatch(folderImporter, /onIdChange|function changeId|المعرّف البرمجي/);
   assert.ok(atlasCss.includes('.fx-atlas-preview--import .fx-atlas-identity-fields input'));
 });
-
 
 test("Atlas character imports show accessible success and failure notifications", () => {
   assert.match(importer, /fx-atlas-import-notice is-\" \+ notice\.type/);
