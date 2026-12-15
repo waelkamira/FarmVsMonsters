@@ -157,6 +157,14 @@ function planDeletionFromSnapshot(entityId, context = {}) {
         else if (!included.has(dependency.targetId)) visit(dependency.targetId, [...trail, id]);
       }
     }
+    // ownerAssetId is the canonical ownership relationship. It is not
+    // conditional on optional Atlas indexes, audio state, or archived status.
+    for (const child of assets) {
+      if (String(child?.ownerAssetId || "") !== id || !child?.id) continue;
+      const childId = String(child.id);
+      if (visiting.has(childId)) cycles.push([...trail, id, childId]);
+      else if (!included.has(childId)) visit(childId, [...trail, id]);
+    }
     visiting.delete(id);
   }
   visit(String(entityId));
