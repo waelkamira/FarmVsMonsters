@@ -26,7 +26,7 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
 
   await mkdir(path.join(root, "game/data"), { recursive: true });
   await mkdir(path.join(root, "public/assets"), { recursive: true });
-  await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), JSON.stringify({ version: 1, assets: [], deletedAssetIds: [] }));
+  await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), JSON.stringify({ version: 1, assets: [], deletedAssetIds: [{ id: "m002", type: "monster", deletedAt: "2026-12-15T00:00:00.000Z" }] }));
   for (const [file, key] of [
     ["studio-plant-catalog.json", "plants"],
     ["studio-monster-catalog.json", "monsters"],
@@ -54,9 +54,10 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
   };
 
   const imported = await importPackage(false);
-  assert.equal(imported.id, "m001");
+  assert.equal(imported.id, "m002");
+  assert.equal(imported.id === "m001", false, "a tombstoned identity must never be reused");
   assert.equal(imported.externalId, "M003");
-  assert.equal(imported.filename, "m001.png");
+  assert.equal(imported.filename, "m002.png");
   assert.equal(isPlayerReleaseEligibleAsset(imported), false);
 
   const reimported = await importPackage(true);
@@ -66,8 +67,9 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
 
   const registry = JSON.parse(await readFile(path.join(root, "game/data/studioAssetRegistry.json"), "utf8"));
   assert.equal(registry.assets.length, 1);
-  assert.equal(registry.assets[0].id, "m001");
+  assert.equal(registry.assets[0].id, "m002");
   assert.equal(registry.assets[0].externalId, "M003");
+  assert.equal(registry.deletedAssetIds.some((entry) => entry.id === "m001"), true, "the previous tombstone must remain reserved after import");
   assert.equal(await readFile(path.join(root, "public/assets", reimported.path.replace(/^\/assets\//, "")), "utf8").then(() => true).catch(() => false), true);
 
   const config = { motion: { idle: { speed: 1 } }, sounds: [] };
@@ -89,10 +91,10 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
   assert.equal(isPlayerReleaseEligibleAsset(published), true);
 
   const ownedAudio = {
-    id: "m001-walk-audio", type: "audio", ownerAssetId: "m001",
-    status: "draft", path: "/assets/audio/m001-walk.ogg"
+    id: "m002-walk-audio", type: "audio", ownerAssetId: "m002",
+    status: "draft", path: "/assets/audio/m002-walk.ogg"
   };
-  const deletionPlan = planDeletion("m001", {
+  const deletionPlan = planDeletion("m002", {
     assets: [published, ownedAudio],
     mode: "production-release",
     stageConfig: { stages: {} },
@@ -103,7 +105,7 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
 
   const archived = applyProductionDeletionTombstones(
     [{ ...published, releaseRequest: { number: 900, operation: "delete" } }],
-    [{ id: "m001", deletedAt: "2026-12-15T10:00:00.000Z", releaseRequest: { number: 900, state: "open", operation: "delete" } }]
+    [{ id: "m002", deletedAt: "2026-12-15T10:00:00.000Z", releaseRequest: { number: 900, state: "open", operation: "delete" } }]
   )[0];
   assert.equal(archived.status, "archived");
   assert.equal(isPlayerReleaseEligibleAsset(archived), false);
