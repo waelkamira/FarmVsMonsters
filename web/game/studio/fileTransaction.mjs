@@ -83,12 +83,18 @@ export async function withFileTransaction({
       const actualHash = bytes === null ? null : hashBytes(bytes);
       if (actualHash !== expectedHash) throw stale(filePath, expectedHash, actualHash);
     }
+    await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "committed", committedAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
     committedLedger = {
       ...committedLedger,
       transactionIds: [...committedLedger.transactionIds, transactionId]
     };
-    await fsOps.atomicWriteFile(committedLedgerPath, JSON.stringify(committedLedger, null, 2) + "\n");
-    await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "committed", committedAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
+    try {
+      await fsOps.atomicWriteFile(committedLedgerPath, JSON.stringify(committedLedger, null, 2) + "\n");
+    } catch (backupCleanupError) {
+      // The committed journal itself remains as a replay guard if the compact
+      // ledger cannot be persisted; leave recovery material for safe cleanup.
+      return { result, transactionId, backupDir, backedUpFiles: requestedPaths.length, backupCleanupError };
+    }
     let backupCleanupError = null;
     try {
       await fsOps.rm(backupDir, { recursive: true, force: true });
