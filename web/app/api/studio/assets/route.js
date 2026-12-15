@@ -684,6 +684,7 @@ export async function GET(req){
    try{
     const raw=await githubGet(REGISTRY_PATH,token,branch);
     const registry=raw?JSON.parse(raw):{version:1,assets:[]};
+    registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
     const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="monster"&&asset.status==="testing").map(async asset=>{
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
@@ -696,6 +697,7 @@ export async function GET(req){
    try{
     const raw=await githubGet(REGISTRY_PATH,token,branch);
     const registry=raw?JSON.parse(raw):{version:1,assets:[]};
+    registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
     const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="plant"&&asset.status==="testing").map(async asset=>{
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
