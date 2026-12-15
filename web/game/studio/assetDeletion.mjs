@@ -42,7 +42,10 @@ function matchesDeletedReference(value, ids, paths) {
     while (index !== -1) {
       const before = index === 0 ? "" : normalizedValue[index - 1];
       const after = normalizedValue[index + needle.length] || "";
-      if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+      // Hyphens and underscores are valid identity characters. Treating them
+      // as boundaries makes a short ID (for example, "m004") match a
+      // different ID that merely contains it (for example, "m004-9-atlas").
+      if (!/[a-z0-9_-]/.test(before) && !/[a-z0-9_-]/.test(after)) return true;
       index = normalizedValue.indexOf(needle, index + 1);
     }
     return false;
