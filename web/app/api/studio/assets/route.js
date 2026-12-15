@@ -96,7 +96,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    error:"نوع الشخصية يختلف عن نوع سجل الحذف السابق ("+deletionTombstone.type+"). إذا كان هذا تغييراً مقصوداً، أكّد استعادة المعرّف بالنوع الجديد.",
    code:"ATLAS_ASSET_TYPE_MISMATCH",canRestore:true,asset:{id,type:deletionTombstone.type},requestedType:type
   },{status:409});
-  if(!restoreDeletedAtlas)return NextResponse.json({error:"هذا المعرّف محذوف محلياً. هل تريد استعادة الشخصية من ملفات Atlas الحالية مع الاحتفاظ بسجل الحذف؟",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id,type}},{status:409});
+  // Same-type local deletions are restored automatically. Type changes still require explicit confirmation above.
  }else if(restoreDeletedAtlas)return NextResponse.json({error:"لم يعد سجل الحذف موجوداً. حدّث المكتبة وأعد المحاولة دون خيار الاستعادة.",code:"ATLAS_DELETION_TOMBSTONE_NOT_FOUND",asset:{id}},{status:409});
  if(!image||typeof image.arrayBuffer!=="function"||image.size<1||!metadataFile||typeof metadataFile.arrayBuffer!=="function"||metadataFile.size<1)return NextResponse.json({error:"Choose both an Atlas image and its JSON metadata."},{status:400});
  if(image.size>STUDIO_MAX_UPLOAD_BYTES||!["image/png","image/webp"].includes(image.type))return NextResponse.json({error:"Atlas images must be PNG or WebP up to 8 MB."},{status:415});
@@ -375,7 +375,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  let next={...registry,version:registry.version||1,assets:existing?nextAssets.map(asset=>asset.id===id?record:asset):[...nextAssets,record]};
  const restoredTombstoneIds=[id,...audioUploads.map(item=>item.record.id)].filter(assetId=>findAssetDeletionTombstone(registry,assetId));
  if(restoredTombstoneIds.length){
-  if(!restoreDeletedAtlas)return NextResponse.json({error:"توجد سجلات حذف محلية ضمن هذه الحزمة؛ أكّد الاستعادة قبل الحفظ.",code:"ATLAS_ASSET_DELETION_TOMBSTONE",canRestore:true,asset:{id}},{status:409});
+   // Matching local tombstones are cleared atomically as part of this import.
   try{next=restoreDeletedAssetTombstones(next,restoredTombstoneIds,now);}
   catch(error){return NextResponse.json({error:error.message,code:error.code||"ATLAS_RESTORE_FAILED"},{status:409});}
  }
