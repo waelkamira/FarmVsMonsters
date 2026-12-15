@@ -58,7 +58,7 @@ test("transaction rejects stale source hashes before the first mutation", async 
 });
 
 test("successful transaction removes recovery folders and persists a committed replay guard", async (t) => {
-  const { registry, asset, source, backupRoot } = await setup(t);
+  const { root, registry, asset, source, backupRoot } = await setup(t);
   const registryBefore = await readFile(registry);
   const assetBefore = await readFile(asset);
   const result = await withFileTransaction({
