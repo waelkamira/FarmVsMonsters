@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict, isAtlasExistingAssetConfirmationRequired } from "./atlasImportClient.mjs";
+import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
@@ -185,92 +185,18 @@ export default function AtlasFolderImport({ busy, defaultType, onImported }) {
         const candidate = candidates[index];
         if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok || candidate.reviewed !== true) continue;
         const resolution = index === startIndex ? firstResolution : null;
-        const replaceExisting = false;
-        if (replaceExisting && !resolution && !window.confirm(
-          "المعرّف " + candidate.id + " موجود. سيُحفظ إصدار Atlas جديد مع الإبقاء على إعدادات Studio وتاريخ الإصدارات. هل تريد المتابعة؟"
-        )) {
-          setCandidates((current) => current.map((item) => item.key === candidate.key
-            ? { ...item, pendingConflict: null, result: { ok: false, message: "تم تجاوز الاستيراد؛ لم تتم الموافقة على إعادة الإصدار." } }
-            : item));
-          continue;
-        }
         try {
           const result = await uploadAtlasFiles({
             ...candidate,
             parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
             animationDraftEdited: candidate.editedAnimations != null
-          }, replaceExisting, resolution);
+          }, resolution);
           importedIds.current.add(result.asset.id);
-          setNotice({ type: "success", message: "تم استيراد الشخصية " + (result.asset?.name || candidate.name || candidate.id) + " بنجاح كمسودة." });
+          setNotice({ type: "success", message: "تم استيراد الشخصية " + (result.asset?.name || candidate.name) + " بنجاح كمسودة." });
           setCandidates((current) => current.map((item) => item.key === candidate.key
             ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
             : item));
         } catch (error) {
-          if (error?.canRestore === true && ["ATLAS_ASSET_TYPE_MISMATCH", "ATLAS_ASSET_DELETION_TOMBSTONE"].includes(error.code)) {
-            const previousType = error.asset?.type;
-            const requestedType = candidate.type;
-            const prompt = error.code === "ATLAS_ASSET_TYPE_MISMATCH"
-              ? "المعرّف " + candidate.id + " محفوظ في سجل الحذف السابق كـ" + (previousType === "plant" ? "نبات" : "وحش") +
-                "، بينما النوع المحدد الآن هو " + (requestedType === "plant" ? "نبات" : "وحش") +
-                ". هل تؤكد استعادة هذا المعرّف بالنوع الجديد؟ سيُزال سجل الحذف المحلي لهذا المعرّف فقط."
-              : "الشخصية " + candidate.id + " محذوفة محلياً. هل تريد استعادتها من ملفات Atlas الحالية؟";
-            if (!window.confirm(prompt)) {
-              setCandidates((current) => current.map((item) => item.key === candidate.key
-                ? { ...item, result: { ok: false, message: "تم إلغاء الاستعادة؛ لم تتغير بيانات سجل الحذف." } }
-                : item));
-              continue;
-            }
-            try {
-              const result = await uploadAtlasFiles({
-                ...candidate,
-                parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
-                animationDraftEdited: candidate.editedAnimations != null
-              }, replaceExisting, resolution, true);
-              importedIds.current.add(result.asset.id);
-              setNotice({ type: "success", message: "تمت استعادة الشخصية " + (result.asset?.name || candidate.name || candidate.id) + " واستيرادها بنجاح." });
-              setCandidates((current) => current.map((item) => item.key === candidate.key
-                ? { ...item, pendingConflict: null, result: { ok: true, message: "تمت استعادة الشخصية واستيرادها كمسودة." } }
-                : item));
-              continue;
-            } catch (restoreError) {
-              error = restoreError;
-            }
-          }
-          if (isAtlasExistingAssetConfirmationRequired(error)) {
-            const registeredType = error.asset.type;
-            if (registeredType && registeredType !== candidate.type) {
-              setCandidates((current) => current.map((item) => item.key === candidate.key
-                ? { ...item, type: registeredType, existing: true, reviewed: false, pendingConflict: null,
-                    result: { ok: false, message: "تم العثور على الشخصية في المكتبة بنوع مختلف. راجع المعاينة والنوع ثم أكد المراجعة مجدداً." } }
-                : item));
-              waitingForDecision = true;
-              setMessage("اختلفت بيانات النوع في مكتبة Studio عن القائمة المحمّلة. تم تحديث النوع؛ أعد مراجعة الشخصية قبل استيرادها.");
-              break;
-            }
-            if (!window.confirm(
-              "الشخصية " + candidate.id + " موجودة في مكتبة Studio. سيُحفظ إصدار جديد مع الاحتفاظ بتعديلات Studio وسجل الإصدارات. هل تريد المتابعة؟"
-            )) {
-              setCandidates((current) => current.map((item) => item.key === candidate.key
-                ? { ...item, result: { ok: false, message: "تم تجاوز الاستيراد؛ لم تتم الموافقة على إعادة الإصدار." } }
-                : item));
-              continue;
-            }
-            try {
-              const result = await uploadAtlasFiles({
-                ...candidate,
-                parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
-                animationDraftEdited: candidate.editedAnimations != null
-              }, true, resolution);
-              importedIds.current.add(result.asset.id);
-              setNotice({ type: "success", message: "تم استيراد الشخصية " + (result.asset?.name || candidate.name || candidate.id) + " بنجاح كإصدار جديد." });
-              setCandidates((current) => current.map((item) => item.key === candidate.key
-                ? { ...item, existing: true, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة وإصدار جديد." } }
-                : item));
-              continue;
-            } catch (retryError) {
-              error = retryError;
-            }
-          }
           if (error?.status === 401 || error?.code === "STUDIO_SESSION_EXPIRED") {
             waitingForDecision = true;
             setPendingImportIndex(index);
@@ -397,14 +323,6 @@ export default function AtlasFolderImport({ busy, defaultType, onImported }) {
     } : candidate));
   }
 
-  function changeAudioFiles(key, audioFiles) {
-    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
-      ...candidate,
-      audioFiles,
-      reviewed: false,
-      audioErrors: getAtlasAudioValidationErrors(candidate.type, audioFiles, candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {})
-    } : candidate));
-  }
 
   return <section className="fx-atlas-folder-import fx-atlas-dashboard-card fx-atlas-dashboard-folder" aria-labelledby="fx-atlas-folder-title">
     {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
