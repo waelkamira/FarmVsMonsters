@@ -441,6 +441,8 @@ export async function uploadAtlasFiles(candidate, replaceExisting = false, atlas
       code: response.status === 401 ? "STUDIO_SESSION_EXPIRED" : result.code,
       details: result.details,
       asset: result.asset,
+      canRestore: result.canRestore === true,
+      requestedType: result.requestedType,
       conflicts: result.conflicts,
       choices: result.choices,
       status: response.status

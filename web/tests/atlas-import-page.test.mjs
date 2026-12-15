@@ -38,6 +38,8 @@ test("Atlas folder import requires explicit confirmation before restoring a dele
   assert.match(folderImporter, /replaceExisting, resolution, true/);
   assert.match(atlasClient, /restoreDeletedAtlas = false/);
   assert.match(atlasClient, /form\.set\("restoreDeletedAtlas", "true"\)/);
+  assert.match(atlasClient, /canRestore: result\.canRestore === true/);
+  assert.match(atlasClient, /requestedType: result\.requestedType/);
   assert.match(assetsRoute, /deletionTombstone\.type!==type&&!restoreDeletedAtlas/);
   assert.match(assetsRoute, /deletionTombstone\.releaseRequest/);
   assert.match(assetsRoute, /restoreDeletedAssetTombstones\(next,restoredTombstoneIds,now\)/);
