@@ -552,14 +552,14 @@ async function writeProductionRegistryRelease(token,branch,asset,releaseRequest)
  if(document?.content===content)return;
  await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record delete request for "+asset.id,token,branch,document?.sha??null);
 }
-async function removeLocalAssetManifestReferences(assetPaths){
+async function removeLocalAssetManifestReferences(assetPaths,assetIds=[]){
   const target=path.join(process.cwd(),"public/assets/asset-manifest.json");
   try{
-   const manifest=removeManifestAssetReferences(JSON.parse(await readFile(target,"utf8")),assetPaths);
+   const manifest=removeManifestAssetReferences(JSON.parse(await readFile(target,"utf8")),assetPaths,assetIds);
    await atomicWriteFile(target,JSON.stringify(manifest,null,2)+"\n");
    const auditPath=path.join(process.cwd(),"public/assets/asset-audit.json");
    try{
-    const audit=synchronizeAssetAudit(JSON.parse(await readFile(auditPath,"utf8")),manifest);
+    const audit=synchronizeAssetAudit(JSON.parse(await readFile(auditPath,"utf8")),manifest,assetIds);
     await atomicWriteFile(auditPath,JSON.stringify(audit,null,2)+"\n");
    }catch(error){if(error.code!=="ENOENT")throw error;}
   }catch(error){if(error.code!=="ENOENT")throw error;}
@@ -1260,7 +1260,7 @@ export async function PATCH(req){
      mutationPaths,expectedFingerprints,
      backupRoot:path.join(root,".studio-deletion-recovery"),
      operation:async()=>{
-      await removeLocalAssetManifestReferences(plan.filesToDelete);
+      await removeLocalAssetManifestReferences(plan.filesToDelete,[...closureIds]);
       const stageConfigPath=path.join(root,"game/data/stageEncounterConfig.json");
       try{
        const stageConfig=JSON.parse(await readFile(stageConfigPath,"utf8"));
