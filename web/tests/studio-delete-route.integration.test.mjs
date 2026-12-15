@@ -238,7 +238,7 @@ test("PATCH verification failure rolls back every changed file and removes recov
   assert.equal(preview.data.canDelete, true, JSON.stringify(preview.data.plan?.blockers));
   const result = await call({ id: "m014", operation: "confirm-delete", planToken: preview.data.planToken });
   assert.notEqual(result.status, 200);
-  assert.equal(result.data.code, "STUDIO_DELETE_VERIFICATION_FAILED");
+  assert.match(result.data.error, /Post-delete verification failed/);
   for (const [relative, bytes] of before) assert.deepEqual(await readFile(path.join(root, relative)), bytes, relative);
   await access(path.join(root, "public", asset.path.slice(1)));
   await assert.rejects(access(path.join(root, ".studio-deletion-recovery")), { code: "ENOENT" });
