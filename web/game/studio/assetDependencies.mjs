@@ -150,11 +150,13 @@ function collectFileUses(assets) {
       return managed && typeof projectile?.path === "string" ? [projectile.path.trim()] : [];
     }).filter(Boolean));
     for (const file of enumerateRecordFiles(asset)) {
+      const normalized = normalizePath(file.path);
+      if (!normalized) continue;
       // Managed projectiles are asset-to-asset relations, not a second file
       // use owned by the character that references them.
-      if (file.role.endsWith("projectile") && managedProjectilePaths.has(file.path)) continue;
-      if (!uses.has(file.path)) uses.set(file.path, []);
-      uses.get(file.path).push({
+      if (file.role.endsWith("projectile") && managedProjectilePaths.has(normalized)) continue;
+      if (!uses.has(normalized)) uses.set(normalized, []);
+      uses.get(normalized).push({
         assetId: asset.id,
         assetName: asset.name || asset.id,
         role: file.role
