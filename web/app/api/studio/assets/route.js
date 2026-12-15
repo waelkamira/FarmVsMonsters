@@ -4,6 +4,7 @@ import path from "node:path";
 import {createHash,randomUUID} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
+import {createStudioCharacterIdentity} from "../../../../game/studio/studioAssetIdentity.mjs";
 import {STUDIO_ASSET_TYPES,STUDIO_ID_PATTERN,STUDIO_MAX_UPLOAD_BYTES,STUDIO_RESERVED_PLANT_IDS,validateStudioAssetBytes} from "../../../../game/studio/assetTypes.mjs";
 import {createStudioPlantCombatProfile} from "../../../../game/studio/plantProfiles.mjs";
 import {assertExpectedContentSha} from "../../../../game/studio/registryConcurrency.mjs";
@@ -61,6 +62,26 @@ function withStudioRegistryWriteLock(operation){
  if(getStudioStorageDriver()==="local")return withLocalRegistryLock(operation);
  return Promise.resolve().then(operation).catch(error=>NextResponse.json({error:error.message||"تعذر حفظ تعديلات Studio في GitHub.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500}));
 }
+async function readAtlasIdentityCatalogRecords(){
+ const records=[];
+ const catalogPaths=[
+  "public/assets/studio-plant-catalog.json",
+  "public/assets/studio-monster-catalog.json",
+  "public/assets/studio-background-catalog.json",
+  "public/assets/studio-test/plant-catalog.json"
+ ];
+ const visit=(value)=>{
+  if(Array.isArray(value)){for(const entry of value)visit(entry);return;}
+  if(!value||typeof value!=="object")return;
+  if(value.id!=null)records.push(value);
+  for(const child of Object.values(value))if(child&&typeof child==="object")visit(child);
+ };
+ for(const relative of catalogPaths){
+  try{visit(JSON.parse(await readFile(path.join(process.cwd(),relative),"utf8")));}
+  catch(error){if(error.code!=="ENOENT")throw error;}
+ }
+ return records;
+}
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "",req.cookies.get(COOKIE)?.value||"");}
 function ext(type){return {"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"}[type]||"";}
 function hasAnimatedImagePayload(type,bytes){if(!Buffer.isBuffer(bytes))return false;if(type==="image/png")return bytes.includes(Buffer.from("acTL"));if(type==="image/webp")return bytes.includes(Buffer.from("ANIM"))||bytes.includes(Buffer.from("ANMF"));return false;}
@@ -80,7 +101,8 @@ function serializeAtlasAudioAssets(assets,asset){
 }
 async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const config=STUDIO_ASSET_TYPES[type],image=form.get("atlasImage"),metadataFile=form.get("atlasMetadata"),animationFile=form.get("atlasAnimationMetadata");
- const name=String(form.get("name")||id).trim().slice(0,80)||id;
+ const name=String(form.get("name")||"").trim().slice(0,80);
+ if(!name)return NextResponse.json({error:"اسم الشخصية مطلوب قبل الاستيراد.",code:"ATLAS_CHARACTER_NAME_REQUIRED"},{status:400});
  if(!["plant","monster"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants and monsters."},{status:400});
  if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
  const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
@@ -778,9 +800,10 @@ export async function POST(req,{expectedType=null}={}){
  if(!canWriteStudioStorage())return NextResponse.json({error:"لا يمكن إنشاء أو تعديل مسودة من واجهة الإنتاج. استخدم بيئة التطوير المحلية ثم راجع طلب النشر."},{status:403});
  return withLocalRegistryLock(async()=>{
  let form;try{form=await req.formData();}catch{return NextResponse.json({error:"Invalid multipart upload."},{status:400});}
- const id=String(form.get("id")||"").trim().toLowerCase(),type=String(form.get("type")||""),config=STUDIO_ASSET_TYPES[type],file=form.get("file"),projectileFile=form.get("projectileFile"),stateAnimationFile=form.get("stateAnimationFile"),stateId=String(form.get("stateId")||""),stateRows=Number(form.get("stateRows")||1),stateColumns=Number(form.get("stateColumns")||1),stateFrameCount=Number(form.get("stateFrameCount")||1),stateFps=Number(form.get("stateFps")||10),rows=Number(form.get("rows")||1),columns=Number(form.get("columns")||1),frameCount=Number(form.get("frameCount")||9),replace=String(form.get("replace")||"false")==="true";
+ const isAtlasImport=form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata");
+ const id=isAtlasImport?"":String(form.get("id")||"").trim().toLowerCase(),type=String(form.get("type")||""),config=STUDIO_ASSET_TYPES[type],file=form.get("file"),projectileFile=form.get("projectileFile"),stateAnimationFile=form.get("stateAnimationFile"),stateId=String(form.get("stateId")||""),stateRows=Number(form.get("stateRows")||1),stateColumns=Number(form.get("stateColumns")||1),stateFrameCount=Number(form.get("stateFrameCount")||1),stateFps=Number(form.get("stateFps")||10),rows=Number(form.get("rows")||1),columns=Number(form.get("columns")||1),frameCount=Number(form.get("frameCount")||9),replace=String(form.get("replace")||"false")==="true";
  if(expectedType&&type!==expectedType)return NextResponse.json({error:expectedType==="monster"?"هذا المسار مخصص لحفظ أصول الوحوش فقط.":"نوع الأصل غير مسموح في هذا المسار."},{status:400});
- if(!config||!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid category or ID. Use a lowercase slug up to 64 characters."},{status:400});
+ if(!config||(!isAtlasImport&&(!STUDIO_ID_PATTERN.test(id)||id.length>64))||(isAtlasImport&&!["plant","monster"].includes(type)))return NextResponse.json({error:"Invalid category or character type."},{status:400});
 
  const hasFile=Boolean(file&&typeof file.arrayBuffer==="function"&&file.size>0);
  const hasProjectile=Boolean(projectileFile&&typeof projectileFile.arrayBuffer==="function"&&projectileFile.size>0);
@@ -788,15 +811,24 @@ export async function POST(req,{expectedType=null}={}){
  const removeProjectile=String(form.get("removeProjectile")||"false")==="true";
  const driver="local";let old,registrySha;
  try{const snapshot=await localRegistrySnapshot();old=snapshot.registry;registrySha=snapshot.sha;}catch(error){return NextResponse.json({error:error.message},{status:502});}
+ if(isAtlasImport){
+  try{
+   const additionalIds=await readAtlasIdentityCatalogRecords();
+   const identity=createStudioCharacterIdentity(type,{
+    assets:Array.isArray(old.assets)?old.assets:[],
+    deletedAssetIds:Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[],
+    additionalIds
+   });
+   return await saveAtlasImport(form,old,registrySha,identity.id,type,null);
+  }catch(error){
+   return NextResponse.json({error:error.message||"تعذر إنشاء هوية فريدة للشخصية.",code:error.code||"ATLAS_IDENTITY_ALLOCATION_FAILED"},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:400});
+  }
+ }
   const deletionTombstone=findAssetDeletionTombstone(old,id);
   if(deletionTombstone?.releaseRequest)return NextResponse.json({error:"هذا المعرّف مرتبط بحذف إنتاجي معتمد؛ لا يمكن استعادته عبر استيراد Atlas المحلي. يجب إنشاء إصدار إنتاجي جديد بمسار المراجعة.",code:"ATLAS_ASSET_PRODUCTION_DELETION_LOCKED",asset:{id,type:deletionTombstone.type}},{status:409});
  const index=old.assets.findIndex(a=>a.id===id);let existing=index>=0?old.assets[index]:null;
  const preservesAtlas=Boolean(existing?.atlasFormat&&Array.isArray(existing.atlasFrames)&&existing.atlasFrames.length);
  if(preservesAtlas&&hasFile)return NextResponse.json({error:"استبدال صورة Atlas يجب أن يتم من مسار إعادة استيراد Atlas حتى لا تنفصل بيانات الإطارات عن الصورة."},{status:409});
- if(form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata")){
-  try{return await saveAtlasImport(form,old,registrySha,id,type,existing);}
-  catch(error){return NextResponse.json({error:error.message||"Atlas import failed.",code:error.code||"ATLAS_IMPORT_FAILED",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
- }
  if(existing?.releaseRequest?.number)return NextResponse.json({error:"Assets with an outstanding production release request cannot be edited locally."},{status:409});
  let singleImageProfile=null;
  if(type==="monster"&&(form.has("singleImageProfile")||existing?.singleImageProfile)){
