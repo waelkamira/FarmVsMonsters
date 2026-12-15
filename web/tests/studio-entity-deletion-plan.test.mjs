@@ -247,7 +247,7 @@ test("AST discovery results prevent comment-only character IDs from blocking del
         ' * Separators and case are ignored so M004, m-004, m 004 and m004.png',
         ' * cannot become separate identities.',
         ' */'
-      ].join("\\n")
+      ].join("\n")
     }]
   });
   assert.equal(plan.codeReferences.length, 0);
