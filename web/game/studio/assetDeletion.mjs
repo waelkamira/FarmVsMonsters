@@ -31,12 +31,33 @@ const LOCAL_DELETION_VERIFICATION_DOCUMENTS = [
   { path: "public/assets/asset-audit.json", kind: "references", required: false }
 ];
 
-function collectExactDeletionReferences(value, targets, source, pointer = "$", output = []) {
-  if (typeof value === "string" && targets.has(value)) output.push({ source, pointer, value });
+function matchesDeletedReference(value, ids, paths) {
+  if (typeof value !== "string") return false;
+  if ([...paths].some((assetPath) => value.includes(assetPath))) return true;
+  const normalizedValue = value.toLowerCase();
+  return [...ids].some((id) => {
+    const needle = String(id).toLowerCase();
+    let index = normalizedValue.indexOf(needle);
+    while (index !== -1) {
+      const before = index === 0 ? "" : normalizedValue[index - 1];
+      const after = normalizedValue[index + needle.length] || "";
+      if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+      index = normalizedValue.indexOf(needle, index + 1);
+    }
+    return false;
+  });
+}
+
+function collectExactDeletionReferences(value, ids, paths, source, pointer = "$", output = []) {
+  if (typeof value === "string" && matchesDeletedReference(value, ids, paths)) {
+    output.push({ source, pointer, value });
+  }
   if (!value || typeof value !== "object") return output;
   for (const [key, child] of Object.entries(value)) {
-    if (targets.has(key)) output.push({ source, pointer: pointer + "." + key, value: key });
-    collectExactDeletionReferences(child, targets, source, pointer + "." + key, output);
+    if (matchesDeletedReference(key, ids, paths)) {
+      output.push({ source, pointer: pointer + "." + key, value: key });
+    }
+    collectExactDeletionReferences(child, ids, paths, source, pointer + "." + key, output);
   }
   return output;
 }
@@ -45,7 +66,6 @@ export async function verifyLocalAssetDeletion({ projectRoot = process.cwd(), cl
   const root = path.resolve(projectRoot);
   const ids = new Set(closureIds.map(String));
   const paths = new Set(filesToDelete.filter((value) => typeof value === "string" && safeAssetPath(value)));
-  const targets = new Set([...ids, ...paths]);
   const issues = [];
 
   for (const document of LOCAL_DELETION_VERIFICATION_DOCUMENTS) {
@@ -69,7 +89,7 @@ export async function verifyLocalAssetDeletion({ projectRoot = process.cwd(), cl
       for (const asset of remaining) issues.push({ source: document.path, message: "Deleted asset remains in a catalog.", value: asset.id });
       continue;
     }
-    issues.push(...collectExactDeletionReferences(parsed, targets, document.path).map((reference) => ({
+    issues.push(...collectExactDeletionReferences(parsed, ids, paths, document.path).map((reference) => ({
       ...reference, message: "A deleted identity or file path remains referenced."
     })));
   }

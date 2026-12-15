@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile, access } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, access, unlink as fsUnlink, mkdir as fsMkdir, rm as fsRm } from "node:fs/promises";
+import sharp from "sharp";
 import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server.js";
@@ -8,6 +9,11 @@ import { createStudioSession } from "../game/studio/signedSession.mjs";
 import { planDeletion, verifyLocalAssetDeletion } from "../game/studio/assetDeletion.mjs";
 import { collectProjectDependencies } from "../game/studio/dependencyDiscovery.mjs";
 import { enumerateRecordFiles } from "../game/studio/assetRecordFiles.mjs";
+import { withFileTransaction, withFileRollback } from "../game/studio/fileTransaction.mjs";
+import { atomicWriteFile } from "../game/studio/atomicFile.mjs";
+import { createStudioAtlasAnimationDefinition } from "../game/studio/atlasRuntime.mjs";
+import { resolveAtlasAudioPreviewCues } from "../game/studio/atlasAudioCues.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const secret = "studio-delete-route-integration-secret";
 const json = (value) => JSON.stringify(value, null, 2) + "\n";
@@ -314,3 +320,233 @@ test("Atlas POST allocates past a tombstoned identity before validating the uplo
   assert.deepEqual(registry.assets, []);
   assert.equal(registry.deletedAssetIds.some((entry) => entry.id === "m001"), true);
 });
+
+
+test("deletion rollback restores an already-unlinked file when a later unlink fails, without rewriting the locked file", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-delete-unlink-rollback-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const registry = path.join(root, "registry.json");
+  const deletedFirst = path.join(root, "first.png");
+  const lockedLater = path.join(root, "locked.png");
+  const backupRoot = path.join(root, ".studio-deletion-recovery");
+  await writeFile(registry, "registry-before");
+  await writeFile(deletedFirst, "first-before");
+  await writeFile(lockedLater, "locked-before");
+
+  let lockedUnlinkAttempts = 0;
+  let lockedRewriteAttempts = 0;
+  const fsOps = {
+    readFile,
+    mkdir: fsMkdir,
+    rm: fsRm,
+    unlink: async (target) => {
+      if (path.resolve(target) === lockedLater) {
+        lockedUnlinkAttempts += 1;
+        throw Object.assign(new Error("EPERM: file is locked"), { code: "EPERM" });
+      }
+      return fsUnlink(target);
+    },
+    atomicWriteFile: async (target, bytes) => {
+      if (path.resolve(target) === lockedLater) lockedRewriteAttempts += 1;
+      return atomicWriteFile(target, bytes);
+    }
+  };
+
+  let failure;
+  try {
+    await withFileTransaction({
+      mutationPaths: [registry, deletedFirst, lockedLater],
+      backupRoot,
+      transactionId: "mid-delete-unlink-failure",
+      fsOps,
+      operation: async () => {
+        await fsOps.atomicWriteFile(registry, "registry-after");
+        await fsOps.unlink(deletedFirst);
+        await fsOps.unlink(lockedLater);
+      }
+    });
+  } catch (error) {
+    failure = error;
+  }
+
+  assert.ok(failure, "the locked-file unlink must fail the transaction");
+  assert.equal(failure.code, "EPERM");
+  assert.equal(lockedUnlinkAttempts, 1, "the transaction must actually attempt to unlink the locked file");
+  assert.equal(lockedRewriteAttempts, 0, "rollback must not rewrite the unchanged locked file");
+  assert.equal(failure.rollbackErrors, undefined, "the earlier unlink and registry mutation must roll back cleanly");
+  assert.equal(await readFile(registry, "utf8"), "registry-before");
+  assert.equal(await readFile(deletedFirst, "utf8"), "first-before", "the file deleted before the failure must be restored");
+  assert.equal(await readFile(lockedLater, "utf8"), "locked-before");
+  await assert.rejects(access(backupRoot), { code: "ENOENT" });
+});
+
+test("add rollback restores changed files and does not rewrite a file whose write failed before mutation", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fvm-add-write-rollback-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const written = path.join(root, "written.png");
+  const blocked = path.join(root, "blocked.json");
+  await writeFile(written, "written-before");
+  await writeFile(blocked, "blocked-before");
+  let blockedWriteAttempts = 0;
+  const fsOps = {
+    readFile,
+    unlink: fsUnlink,
+    atomicWriteFile: async (target, bytes) => {
+      if (path.resolve(target) === blocked) {
+        blockedWriteAttempts += 1;
+        throw Object.assign(new Error("EPERM: file is locked"), { code: "EPERM" });
+      }
+      return atomicWriteFile(target, bytes);
+    }
+  };
+  let failure;
+  try {
+    await withFileRollback([written, blocked], async () => {
+      await atomicWriteFile(written, "written-after");
+      await fsOps.atomicWriteFile(blocked, "blocked-after");
+    }, fsOps);
+  } catch (error) {
+    failure = error;
+  }
+  assert.ok(failure);
+  assert.equal(blockedWriteAttempts, 1, "the blocked write is attempted once; rollback must detect its unchanged bytes");
+  assert.equal(failure.rollbackErrors, undefined);
+  assert.equal(await readFile(written, "utf8"), "written-before");
+  assert.equal(await readFile(blocked, "utf8"), "blocked-before");
+});
+
+test("post-delete verification detects IDs and asset paths embedded inside JSON string values", async (t) => {
+  const { root } = await project(t, [], {
+    audit: {
+      assetCount: 0, totalBytes: 0, groups: {}, largeFiles: [], spritesheets: [], exactDuplicates: [],
+      customRecords: [{ description: "stale atlas URL /assets/plants/p901.png", note: "orphan identity p901 remains in metadata" }]
+    }
+  });
+  const result = await verifyLocalAssetDeletion({
+    projectRoot: root,
+    closureIds: ["p901"],
+    filesToDelete: ["/assets/plants/p901.png"]
+  });
+  assert.equal(result.ok, false, "embedded references must not be mistaken for clean deletion");
+  assert.ok(result.issues.some((issue) => String(issue.value).includes("/assets/plants/p901.png")));
+  assert.ok(result.issues.some((issue) => String(issue.value).includes("p901")));
+});
+
+async function createAtlasUploadForm(type, name, audioStates) {
+  const image = await sharp({
+    create: { width: 64, height: 32, channels: 4, background: "#35a7ff" }
+  }).png().toBuffer();
+  const metadata = {
+    frames: {
+      idle0: { frame: { x: 0, y: 0, w: 16, h: 16 }, sourceSize: { w: 16, h: 16 }, spriteSourceSize: { x: 0, y: 0, w: 16, h: 16 } },
+      idle1: { frame: { x: 16, y: 0, w: 16, h: 16 }, sourceSize: { w: 16, h: 16 }, spriteSourceSize: { x: 0, y: 0, w: 16, h: 16 } }
+    },
+    animations: {
+      idle: ["idle0", "idle1"],
+      walk: ["idle0", "idle1"],
+      attack: ["idle0", "idle1"],
+      hurt: ["idle0", "idle1"],
+      death: ["idle0", "idle1"]
+    },
+    meta: { app: "https://www.codeandweb.com/texturepacker", size: { w: 64, h: 32 } }
+  };
+  const form = new FormData();
+  form.set("type", type);
+  form.set("name", name);
+  form.set("atlasImage", new Blob([image], { type: "image/png" }), "atlas.png");
+  form.set("atlasMetadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }), "atlas.json");
+  if (audioStates.length) {
+    form.set("atlasAudioStates", JSON.stringify(audioStates));
+    audioStates.forEach((state, index) => {
+      const wav = Buffer.concat([
+        Buffer.from("RIFF"), Buffer.from([36, 0, 0, 0]), Buffer.from("WAVE"),
+        Buffer.from("fmt "), Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0]),
+        Buffer.from("data"), Buffer.from([0, 0, 0, 0])
+      ]);
+      form.append("atlasAudio", new Blob([wav], { type: "audio/wav" }), state + "-" + index + ".wav");
+    });
+  }
+  return form;
+}
+
+for (const type of ["plant", "monster"]) {
+  test("real Atlas import → Runtime/catalog audio binding → full deletion is consistent for " + type, async (t) => {
+    const prefix = type === "plant" ? "p" : "m";
+    const sibling = {
+      id: prefix + "900", type, name: "Synthetic sibling", status: "draft",
+      path: "/assets/" + (type === "plant" ? "plants" : "monsters") + "/" + prefix + "900.png"
+    };
+    const { root, call, post } = await project(t, [sibling]);
+    const audioStates = type === "monster" ? ["walk", "death"] : ["attack", "hurt"];
+    const imported = await post(await createAtlasUploadForm(type, "Synthetic imported " + type, audioStates));
+    assert.equal(imported.status, 200, JSON.stringify(imported.data));
+    const asset = imported.data.asset;
+    const audioAssets = imported.data.audioAssets;
+    assert.equal(asset.type, type);
+    assert.equal(asset.name, "Synthetic imported " + type);
+    assert.notEqual(asset.id, sibling.id);
+    assert.equal(asset.atlasFrames.length, 2);
+    assert.deepEqual(Object.keys(asset.atlasAnimations).sort(), ["attack", "death", "hurt", "idle", "walk"]);
+    const runtimeAnimation = createStudioAtlasAnimationDefinition(asset, "lifecycle-" + asset.id, "idle", "runtime");
+    assert.deepEqual(runtimeAnimation.frames.map((frame) => frame.frame), ["idle0", "idle1"]);
+    assert.equal(runtimeAnimation.repeat, -1);
+
+    assert.equal(audioAssets.length, 2);
+    for (const audio of audioAssets) {
+      assert.equal(audio.type, "audio");
+      assert.equal(audio.ownerAssetId, asset.id);
+      assert.ok(audioStates.includes(audio.ownerAudioState));
+      await access(path.join(root, "public", audio.path.slice(1)));
+      assert.ok((asset.atlasAudioAssets[audio.ownerAudioState] || []).includes(audio.id));
+    }
+    const catalogRecord = createStudioCatalogRecord(asset, [asset, ...audioAssets]);
+    assert.equal(catalogRecord.atlasAudio.length, 2);
+    for (const state of audioStates) {
+      const cue = catalogRecord.atlasAudio.find((item) => item.state === state);
+      assert.ok(cue, "catalog audio cue missing for " + state);
+      assert.ok(audioAssets.some((audio) => audio.id === cue.assetId));
+    }
+    const previewCues = resolveAtlasAudioPreviewCues({
+      asset: catalogRecord,
+      animationName: audioStates[0],
+      animations: asset.atlasAnimations
+    });
+    assert.equal(previewCues.length, 1);
+    assert.equal(previewCues[0].assetId, audioAssets[0].id);
+    assert.equal(previewCues[0].frameIndex, 0);
+
+    if (type === "monster") {
+      const walkSteps = asset.monsterProductionProfile.behavior.events.walk.steps;
+      const generatedSoundStep = walkSteps.find((step) => step.kind === "sound" && step.sounds?.length);
+      assert.ok(generatedSoundStep, "monster walk event must contain the imported sound");
+      assert.equal(generatedSoundStep.sounds[0].assetId, audioAssets.find((audio) => audio.ownerAudioState === "walk").id);
+    }
+
+    const preview = await call({ id: asset.id, operation: "plan-delete" });
+    assert.equal(preview.status, 200, JSON.stringify(preview.data));
+    assert.equal(preview.data.canDelete, true, JSON.stringify(preview.data.plan?.blockers));
+    for (const audio of audioAssets) assert.ok(preview.data.plan.entityIdsInDeletionClosure.includes(audio.id));
+    const deleted = await call({ id: asset.id, operation: "confirm-delete", planToken: preview.data.planToken });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.data));
+
+    const registry = JSON.parse(await readFile(path.join(root, "game/data/studioAssetRegistry.json"), "utf8"));
+    assert.deepEqual(registry.assets.map((item) => item.id), [sibling.id]);
+    for (const deletedId of [asset.id, ...audioAssets.map((audio) => audio.id)]) {
+      assert.ok(registry.deletedAssetIds.some((entry) => entry.id === deletedId), "missing reserved identity " + deletedId);
+    }
+    const ownedPaths = [
+      ...enumerateRecordFiles(asset).filter((entry) => entry.ownedByRecord).map((entry) => entry.path),
+      ...audioAssets.map((audio) => audio.path)
+    ];
+    for (const assetPath of ownedPaths) {
+      await assert.rejects(access(path.join(root, "public", assetPath.slice(1))), { code: "ENOENT" });
+    }
+    await access(path.join(root, "public", sibling.path.slice(1)));
+    const verification = await verifyLocalAssetDeletion({
+      projectRoot: root,
+      closureIds: [asset.id, ...audioAssets.map((audio) => audio.id)],
+      filesToDelete: ownedPaths
+    });
+    assert.equal(verification.ok, true, JSON.stringify(verification.issues));
+  });
+}

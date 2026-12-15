@@ -114,7 +114,16 @@ export async function withFileTransaction({
     for (const [filePath, bytes] of [...snapshots.entries()].reverse()) {
       try {
         if (bytes === null) await fsOps.unlink(filePath).catch((restoreError) => { if (restoreError.code !== "ENOENT") throw restoreError; });
-        else await fsOps.atomicWriteFile(filePath, bytes);
+        else {
+          // A file the operation never changed (for example one whose unlink
+          // failed because it is locked) needs no restoration. Rewriting it
+          // could fail for the same reason and falsely report a failed rollback.
+          // If reading fails, do not assume the file is unchanged: attempt the
+          // restore and preserve the error if the filesystem refuses it.
+          const current = await readSnapshot(filePath, fsOps).catch(() => undefined);
+          if (current && hashBytes(current) === hashBytes(bytes)) continue;
+          await fsOps.atomicWriteFile(filePath, bytes);
+        }
       } catch (restoreError) { rollbackErrors.push(restoreError); }
     }
     if (rollbackErrors.length) {
@@ -158,6 +167,12 @@ export async function withFileRollback(filePaths, operation, fsOps = { readFile,
         if (snapshot === null) {
           try { await fsOps.unlink(filePath); } catch (restoreError) { if (restoreError.code !== "ENOENT") throw restoreError; }
         } else {
+          // Skip files the failed operation never changed; rewriting them could
+          // fail for the same reason and falsely report a failed rollback.
+          // An unreadable file is not proof of equality, so restoration is
+          // still attempted and any failure remains visible on the error.
+          const current = await fsOps.readFile(filePath).catch(() => undefined);
+          if (current && hashBytes(current) === hashBytes(snapshot)) continue;
           await fsOps.atomicWriteFile(filePath, snapshot);
         }
       } catch (restoreError) { rollbackErrors.push(restoreError); }
