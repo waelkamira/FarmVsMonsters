@@ -27,7 +27,7 @@ function git(args, cwd = repoRoot, allowFailure = false) {
 
 function fingerprint(asset, includePlantTestProfile = true) {
   const identity = {
-    id: asset?.id, type: asset?.type, revision: asset?.revision || 1, path: asset?.path,
+    id: asset?.id, type: asset?.type, sortOrder: asset?.sortOrder, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
@@ -120,12 +120,13 @@ function sync() {
 
     const branchRegistryPath = path.join(worktreePath, "web/game/data/studioAssetRegistry.json");
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
+    const originalBranchAssets = JSON.stringify(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []);
     branchRegistry.assets = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []));
     branchRegistry.deletedAssetIds = Array.isArray(branchRegistry.deletedAssetIds) ? branchRegistry.deletedAssetIds : [];
     const tombstones = new Set(branchRegistry.deletedAssetIds.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
     const copiedPaths = new Set();
     const registryById = new Map(branchRegistry.assets.map((asset) => [asset.id, asset]));
-    let registryChanged = false;
+    let registryChanged = JSON.stringify(branchRegistry.assets) !== originalBranchAssets;
 
     for (const asset of closure) {
       validateDeclaredPaths(asset);
@@ -195,11 +196,10 @@ function sync() {
       const catalogPath = path.join(worktreePath, definition.path);
       const catalog = readJson(catalogPath, { version: 1, [definition.key]: [] });
       const rawCollection = Array.isArray(catalog[definition.key]) ? catalog[definition.key] : [];
-      const collection = rawCollection.map((item, index) => {
+      const collection = ensureStudioLibrarySortOrders(rawCollection.map((item, index) => {
         const sourceAsset = branchRegistry.assets.find((entry) => entry.id === item.id);
-        const order = Number(sourceAsset?.sortOrder ?? item.sortOrder);
-        return { ...item, sortOrder: Number.isSafeInteger(order) && order > 0 ? order : index + 1 };
-      });
+        return { ...item, type: asset.type, sortOrder: sourceAsset?.sortOrder ?? item.sortOrder ?? index + 1 };
+      })).map(({ type: _type, ...item }) => item);
       const previous = collection.find((item) => item.id === asset.id);
       const pathConflict = collection.find((item) => item.id !== asset.id && item.path === asset.path);
       if (pathConflict) throw new Error("Asset path " + asset.path + " is already owned by " + pathConflict.id + " in " + definition.path + ".");
