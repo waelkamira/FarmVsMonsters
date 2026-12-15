@@ -91,6 +91,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [sessionToken, setSessionToken] = useState("");
   const [sessionLoginBusy, setSessionLoginBusy] = useState(false);
@@ -210,6 +211,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
             animationDraftEdited: candidate.editedAnimations != null
           }, replaceExisting, resolution);
           importedIds.current.add(result.asset?.id || candidate.id);
+          setNotice({ type: "success", message: "تم استيراد الشخصية " + (result.asset?.name || candidate.name || candidate.id) + " بنجاح كمسودة." });
           setCandidates((current) => current.map((item) => item.key === candidate.key
             ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
             : item));
@@ -235,6 +237,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
                 animationDraftEdited: candidate.editedAnimations != null
               }, replaceExisting, resolution, true);
               importedIds.current.add(result.asset?.id || candidate.id);
+              setNotice({ type: "success", message: "تمت استعادة الشخصية " + (result.asset?.name || candidate.name || candidate.id) + " واستيرادها بنجاح." });
               setCandidates((current) => current.map((item) => item.key === candidate.key
                 ? { ...item, pendingConflict: null, result: { ok: true, message: "تمت استعادة الشخصية واستيرادها كمسودة." } }
                 : item));
@@ -269,6 +272,7 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
                 animationDraftEdited: candidate.editedAnimations != null
               }, true, resolution);
               importedIds.current.add(result.asset?.id || candidate.id);
+              setNotice({ type: "success", message: "تم استيراد الشخصية " + (result.asset?.name || candidate.name || candidate.id) + " بنجاح كإصدار جديد." });
               setCandidates((current) => current.map((item) => item.key === candidate.key
                 ? { ...item, existing: true, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة وإصدار جديد." } }
                 : item));
@@ -292,8 +296,10 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
             setMessage("اختر طريقة حل التعارض لهذه الشخصية للمتابعة مع بقية المجلد.");
             break;
           }
+          const failureMessage = error.message || "تعذر استيراد هذه الشخصية.";
+          setNotice({ type: "error", message: "فشل استيراد الشخصية " + (candidate.name || candidate.id) + ": " + failureMessage });
           setCandidates((current) => current.map((item) => item.key === candidate.key
-            ? { ...item, pendingConflict: null, result: { ok: false, message: error.message || "تعذر استيراد هذه الشخصية." } }
+            ? { ...item, pendingConflict: null, result: { ok: false, message: failureMessage } }
             : item));
         }
       }
@@ -303,17 +309,24 @@ export default function AtlasFolderImport({ assets, busy, defaultType, onImporte
           try {
             await onImported(completedIds[completedIds.length - 1]);
           } catch (error) {
-            setMessage("تم حفظ الاستيرادات، لكن تعذر تحديث مكتبة Studio: " + (error.message || "خطأ غير معروف."));
+            const refreshError = "تم حفظ الاستيرادات، لكن تعذر تحديث مكتبة Studio: " + (error.message || "خطأ غير معروف.");
+            setNotice({ type: "error", message: refreshError });
+            setMessage(refreshError);
             return;
           }
         }
-        setMessage(completedIds.length
-          ? "تم استيراد " + completedIds.length + " شخصية؛ بقيت نتائج التحقق والأخطاء ظاهرة لكل ملف."
-          : "لم يتم استيراد أي شخصية.");
+        const summaryMessage = completedIds.length
+          ? "تم استيراد " + completedIds.length + " شخصية بنجاح؛ بقيت نتائج التحقق والأخطاء ظاهرة لكل ملف."
+          : "لم يتم استيراد أي شخصية.";
+        if (completedIds.length) setNotice({ type: "success", message: summaryMessage });
+        else setNotice({ type: "error", message: summaryMessage });
+        setMessage(summaryMessage);
         importedIds.current.clear();
       }
     } catch (error) {
-      setMessage(displayText(error, "تعذر إكمال استيراد المجلد."));
+      const failureMessage = displayText(error, "تعذر إكمال استيراد المجلد.");
+      setNotice({ type: "error", message: failureMessage });
+      setMessage(failureMessage);
     } finally {
       setImporting(false);
     }
