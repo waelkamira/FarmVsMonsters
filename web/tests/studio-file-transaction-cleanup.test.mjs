@@ -54,5 +54,5 @@ test("successful transaction removes its transaction directory and empty recover
 
 test("web gitignore excludes the committed transaction ledger", async () => {
   const gitignore = await readFile(new URL("../.gitignore", import.meta.url), "utf8");
-  assert.ok(gitignore.split(/\\r?\\n/).includes(".studio-deletion-committed.json"));
+  assert.ok(gitignore.split(/\r?\n/).includes(".studio-deletion-committed.json"));
 });
