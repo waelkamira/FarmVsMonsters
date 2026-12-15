@@ -135,4 +135,16 @@ test("the existing in-game Studio roster has persisted numeric order without cha
     assert.ok(asset.path.startsWith("/assets/"));
     assert.ok(asset.path.split("/").at(-1).startsWith(asset.id + "-"));
   }
+  for (const character of [...plants, ...monsters]) {
+    const linkedProjectile = character.combat?.projectile;
+    if (linkedProjectile?.path) {
+      assert.ok(linkedProjectile.path.split("/").at(-1).startsWith(linkedProjectile.id + "-"));
+    }
+    for (const animation of character.animationStates || []) {
+      assert.ok(animation.path.split("/").at(-1).startsWith(character.id + "-"));
+    }
+    for (const animation of Object.values(character.stateAnimations || {})) {
+      if (animation?.path) assert.ok(animation.path.split("/").at(-1).startsWith(character.id + "-"));
+    }
+  }
 });
