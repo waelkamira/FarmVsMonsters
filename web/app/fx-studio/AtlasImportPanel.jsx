@@ -35,6 +35,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const effectiveAnimations = useMemo(() => editedAnimations ?? validation.parsed?.animations ?? {}, [editedAnimations, validation.parsed?.animations]);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState(null);
   const [pendingConflict, setPendingConflict] = useState(null);
   const existingIds = useMemo(() => new Set((assets || []).map((asset) => asset.id)), [assets]);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
@@ -106,7 +107,9 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         validation
       }, replaceExisting, atlasEditResolution);
       setPendingConflict(null);
-      setMessage("تم استيراد " + (result.asset?.name || id) + " كمسودة مع حفظ مصادر Atlas الأصلية.");
+      const successMessage = "تم استيراد " + (result.asset?.name || id) + " بنجاح كمسودة مع حفظ مصادر Atlas الأصلية.";
+      setNotice({ type: "success", message: successMessage });
+      setMessage(successMessage);
       setImage(null);
       setImagePreviewUrl("");
       setMetadata(null);
@@ -130,7 +133,9 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         setMessage("");
       } else {
         setPendingConflict(null);
-        setMessage(displayMessage(error, "تعذر استيراد Atlas."));
+        const failureMessage = displayMessage(error, "تعذر استيراد Atlas.");
+        setNotice({ type: "error", message: "فشل استيراد الشخصية: " + failureMessage });
+        setMessage(failureMessage);
       }
     } finally {
       setImporting(false);
@@ -204,6 +209,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
 
   const duplicate = Boolean(id && existingIds.has(id.trim()));
   return <div className="fx-atlas-import-dashboard">
+    {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
     <header className="fx-atlas-dashboard-banner">
       <div className="fx-atlas-dashboard-mascot" aria-hidden="true">🧑‍🌾</div>
       <div className="fx-atlas-dashboard-title"><small>FARM VS MONSTERS · STUDIO</small><h1>استيراد الشخصيات</h1></div>
