@@ -65,7 +65,8 @@ test("PATCH plan-delete and confirm-delete remove real owned files and preserve 
   const rootAsset = {
     id: "m004", type: "monster", status: "draft", path: "/assets/monsters/m004.png",
     versions: [{ path: "/assets/monsters/m004-v1.png" }],
-    universalPackage: { resourcePaths: { atlas: "/assets/universal/m004-atlas.png", audio: "/assets/universal/m004-audio.ogg" } }
+    universalPackage: { resourcePaths: { atlas: "/assets/universal/m004-atlas.png", audio: "/assets/universal/m004-audio.ogg" } },
+    dependencies: [{ kind: "embedded-file", path: shared, ownership: "shared" }]
   };
   const childDraft = { id: "m004-audio", type: "audio", status: "draft", ownerAssetId: "m004", path: "/assets/audio/m004.ogg" };
   const childArchived = { id: "m004-old", type: "audio", status: "archived", ownerAssetId: "m004", path: "/assets/audio/m004-old.ogg" };
