@@ -1,3 +1,4 @@
+import { enumerateRecordFiles } from "./assetRecordFiles.mjs";
 function asList(value) { return Array.isArray(value) ? value : []; }
 function normalizePath(value) { return typeof value === "string" ? value.trim() : ""; }
 const OWNERSHIP = new Set(["owned", "shared", "external"]);
@@ -137,42 +138,31 @@ function declaredDependencies(asset, byId) {
 }
 function collectFileUses(assets) {
   const uses = new Map();
-  const byId = new Map(asList(assets).filter((asset) => asset?.id).map((asset) => [String(asset.id), asset]));
-  const add = (asset, role, path) => {
-    const normalized = normalizePath(path);
-    if (!normalized) return;
-    if (!uses.has(normalized)) uses.set(normalized, []);
-    uses.get(normalized).push({ assetId: asset.id, assetName: asset.name || asset.id, role });
-  };
-  for (const asset of assets) {
+  const records = asList(assets);
+  const byId = new Map(records.filter((asset) => asset?.id).map((asset) => [String(asset.id), asset]));
+  for (const asset of records) {
     const snapshots = [asset, ...asList(asset?.versions)];
-    for (const snapshot of snapshots) {
-      add(asset, "primary", snapshot.path);
-      add(asset, "atlas-metadata", snapshot.atlasMetadataPath);
-      add(asset, "atlas-json", snapshot.atlas?.jsonPath);
-      add(asset, "atlas-image", snapshot.atlas?.imagePath);
-      add(asset, "audio", snapshot.audio?.path);
-      for (const attack of asList(snapshot.monsterProductionProfile?.behavior?.attacks || snapshot.monsterBehavior?.attacks)) {
-        if (attack?.kind === "projectile") add(asset, "monster-attack-projectile:" + attack.id, attack.projectile?.path);
-      }
-      const monsterEvents = snapshot.monsterProductionProfile?.behavior?.events || snapshot.monsterBehavior?.events || {};
-      for (const [eventId, event] of Object.entries(monsterEvents)) {
-        for (const step of asList(event?.steps)) {
-          if (step?.kind !== "sound") continue;
-          for (const sound of asList(step?.sounds)) add(asset, "monster-audio:" + eventId, sound?.path);
-        }
-      }
-      for (const [state, animation] of Object.entries(snapshot.stateAnimations || {})) add(asset, "animation:" + state, animation?.path);
-      add(asset, "atlas-animation-metadata", snapshot.atlasAnimationMetadataPath);
-      for (const animation of Array.isArray(snapshot.animationStates) ? snapshot.animationStates : []) add(asset, "animation:" + animation.id, animation?.path);
-      for (const dependency of asList(snapshot.dependencies)) add(asset, dependency?.relation || "dependency", dependency?.path);
-      for (const dependencyList of Object.values(snapshot.dependencyRefs || {})) {
-        for (const dependency of asList(dependencyList).length ? asList(dependencyList) : dependencyList ? [dependencyList] : []) add(asset, dependency?.relation || "dependency", dependency?.path);
-      }
-      const projectile = snapshot.combat?.projectile;
+    const managedProjectileKeys = new Set(snapshots.flatMap((snapshot, index) => {
+      const projectile = snapshot?.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
-      const managed = projectile?.managed === true || (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
-      if (!managed) add(asset, "projectile", projectile?.path);
+      const managed = projectile?.managed === true ||
+        (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
+      if (!managed || typeof projectile?.path !== "string" || !projectile.path.trim()) return [];
+      const prefix = index === 0 ? "" : `version-${index}:`;
+      return [prefix + "projectile\\u0000" + projectile.path.trim()];
+    }));
+    for (const file of enumerateRecordFiles(asset)) {
+      const normalized = normalizePath(file.path);
+      if (!normalized) continue;
+      // Managed projectiles are asset-to-asset relations, not a second file
+      // use owned by the character that references them.
+      if (managedProjectileKeys.has(file.role + "\\u0000" + normalized)) continue;
+      if (!uses.has(normalized)) uses.set(normalized, []);
+      uses.get(normalized).push({
+        assetId: asset.id,
+        assetName: asset.name || asset.id,
+        role: file.role
+      });
     }
   }
   return uses;

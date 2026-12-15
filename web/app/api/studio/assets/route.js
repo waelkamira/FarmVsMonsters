@@ -1302,7 +1302,7 @@ export async function PATCH(req){
       if(!verification.ok){const error=new Error("Post-delete verification failed: "+verification.issues.map(issue=>issue.source+" — "+issue.message).join("; "));error.code="STUDIO_DELETE_VERIFICATION_FAILED";error.verificationIssues=verification.issues;throw error;}
      }
     });
-    return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,recoveryBackupDir:transaction.backupDir,storage:"local"});
+    return NextResponse.json({success:true,operation:"delete",deletedId:id,deletedEntityIds:[...closureIds],deletedFiles:plan.filesToDelete,transactionId:transaction.transactionId,storage:"local"});
    }
    if(operation==="begin-test-session"){
     if(asset.type==="plant"){

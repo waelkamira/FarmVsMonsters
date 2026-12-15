@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { enumerateRecordFiles } from "../game/studio/assetRecordFiles.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -21,10 +22,12 @@ test("battle runtime loads, registers, and plays Studio movement-state sheets", 
 });
 
 test("movement state sprite files participate in asset cleanup and deployment", () => {
-  const dependencies = read("../game/studio/assetDependencies.mjs");
-  const discovery = read("../game/studio/dependencyDiscovery.mjs");
   const sync = read("../scripts/sync-studio-source-assets.mjs");
-  assert.match(dependencies, /snapshot\.animationStates/);
-  assert.match(discovery, /snapshot\.animationStates/);
+  const files = enumerateRecordFiles({
+    animationStates: [{ id: "walk", path: "/assets/monsters/states/walk.png" }],
+    versions: [{ animationStates: [{ id: "run", path: "/assets/monsters/states/run.png" }] }]
+  });
+  assert.ok(files.some((file) => file.path === "/assets/monsters/states/walk.png" && file.role === "animation:walk"));
+  assert.ok(files.some((file) => file.path === "/assets/monsters/states/run.png" && file.role === "version-1:animation:run"));
   assert.match(sync, /asset\.animationStates/);
 });

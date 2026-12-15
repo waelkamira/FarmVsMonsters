@@ -6,3 +6,4 @@ coverage/
 .env*
 !.env.example
 .studio-deletion-recovery/
+.studio-deletion-committed.json

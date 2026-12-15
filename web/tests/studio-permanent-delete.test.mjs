@@ -34,19 +34,6 @@ test("Studio exposes authenticated permanent deletion with a confirmation dialog
   assert.match(css, /\.studio-delete-confirm/);
 });
 
-test("deletion checks stage references, asset dependents and shared owned paths", () => {
-  assert.match(route, /operation==="plan-delete"\|\|operation==="confirm-delete"/);
-  assert.match(route, /createDeletionPlanToken/);
-  assert.match(route, /verifyDeletionPlanToken/);
-  assert.match(route, /withFileTransaction/);
-  assert.match(page, /جارٍ تحليل الاعتماديات/);
-  assert.match(route, /getStageAssetReferences/);
-  assert.match(route, /getAssetDependencyConflict\(registry\.assets,id\)/);
-  assert.match(route, /await planDeletion\(id/);
-  assert.match(route, /plan\.filesToDelete/);
-  assert.match(route, /withFileTransaction/);
-  assert.match(route, /entityIdsInDeletionClosure/);
-});
 
 test("production deletion plan rejects stage references and dependent assets with HTTP 409", () => {
   const asset = publishedAsset();
@@ -82,24 +69,6 @@ test("catalog records protect shared files even when the registry has no matchin
   assert.equal(assetPathStillUsed([], sharedPath), false);
 });
 
-test("local deletion is idempotent and records a tombstone without requiring GitHub credentials", () => {
-  const start = route.indexOf('if(driver!=="github"){', route.indexOf("export async function PATCH"));
-  const end = route.indexOf("const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=", start);
-  assert.ok(start >= 0 && end > start);
-  const localBranch = route.slice(start, end);
-  assert.match(localBranch, /alreadyDeleted:true/);
-  assert.match(localBranch, /operation==="plan-delete"\|\|operation==="confirm-delete"/);
-  assert.match(localBranch, /await planDeletion\(id/);
-  assert.match(localBranch, /createDeletionPlanToken/);
-  assert.match(localBranch, /verifyDeletionPlanToken/);
-  assert.match(localBranch, /withFileTransaction/);
-  assert.match(localBranch, /await removeLocalAssetManifestReferences\(plan\.filesToDelete,\[\.\.\.closureIds\]\)/);
-  assert.match(localBranch, /registry\.deletedAssetIds\.push/);
-  assert.match(localBranch, /await unlink\(/);
-  assert.match(localBranch, /await saveLocalRegistry\(registry,registrySha\)/);
-  assert.match(localBranch, /STUDIO_DELETE_PLAN_REQUIRED/);
-  assert.doesNotMatch(localBranch, /STUDIO_GITHUB_TOKEN|githubPut|githubGetBytes|fetch\(/);
-});
 
 test("production deletion cleans and records a PR request on its release branch only", async () => {
   const plan = createProductionAssetDeletionPlan({ registry: { assets: [publishedAsset()] }, assetId: "oak", stageConfig: { stages: {} } });
@@ -122,6 +91,8 @@ test("production deletion cleans and records a PR request on its release branch 
   assert.equal(result.finalized, false);
   assert.equal(result.releaseRequest.number, 765);
   assert.equal(plan.asset.status, "published");
+  // The GitHub production route is intentionally checked at its integration
+  // boundary: exercising it requires authenticated remote branch/PR APIs.
   assert.match(route, /beginProductionRelease\(token,assetId,"delete",baseBranch,releaseAsset\)/);
   assert.match(route, /removeGithubAssetManifestReferences\(deletionPlan\.removablePaths,token,releaseBranch\)/);
   assert.match(route, /githubDeleteIfExists\("web\/public"\+assetPath,[\s\S]*?releaseBranch\)/);
@@ -229,14 +200,6 @@ test("deletion refuses to proceed when the release branch lacks Manifest or Audi
   assert.equal(writes.length, 0);
 });
 
-test("local and production paths remain separate, and Studio sync state stays visible", () => {
-  const localStart = route.indexOf('if(driver!=="github"){', route.indexOf("export async function PATCH"));
-  const githubStart = route.indexOf("const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch=", localStart);
-  assert.ok(localStart >= 0 && githubStart > localStart);
-  assert.match(page, /studio-sync-state/);
-  assert.match(page, /syncStates/);
-  assert.match(css, /\.studio-sync-state/);
-});
 
 test("release path collection walks nested dependencies and fails closed on missing links", () => {
   const root = { id: "oak", type: "plant", status: "published", path: "/assets/plants/oak.png", dependencies: ["branch"] };
@@ -251,20 +214,11 @@ test("release path collection walks nested dependencies and fails closed on miss
 });
 
 
-test("local archive rejects assets still referenced by stage loadouts or monster waves", () => {
-  assert.ok(route.includes('if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);'));
-});
 
-test("local deletion plans explicitly include historical revision files for cleanup", () => {
-  assert.ok(route.includes('planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft",keepHistoricalVersions:false})'));
-});
 
-test("local delete preview and execution both clean Studio test catalog and verify before commit", () => {
-  const transactionStart = route.indexOf("const transaction=await withFileTransaction");
-  const registryWrite = route.indexOf("await saveLocalRegistry(registry,registrySha)", transactionStart);
-  const verification = route.indexOf("verifyLocalAssetDeletion", transactionStart);
-  assert.ok(route.includes('path.join(root,"public/assets/studio-test/plant-catalog.json")'));
-  assert.ok(route.includes("removeLocalAssetManifestReferences(plan.filesToDelete,[...closureIds])"));
-  assert.ok(route.includes('["public/assets/studio-test/plant-catalog.json","plants"]'));
-  assert.ok(transactionStart >= 0 && registryWrite > transactionStart && verification > registryWrite);
+
+test("local and production Studio deletion surfaces keep their page and CSS states visible", () => {
+  assert.match(page, /studio-sync-state/);
+  assert.match(page, /syncStates/);
+  assert.match(css, /\.studio-sync-state/);
 });

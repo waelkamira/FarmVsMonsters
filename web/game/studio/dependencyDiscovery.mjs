@@ -2,6 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { EFFECT_LIBRARY } from "../vfx/effects/effectLibrary.mjs";
+import { enumerateRecordFiles } from "./assetRecordFiles.mjs";
 
 const CORE_JSON = [
   "game/data/studioAssetRegistry.json",
@@ -245,14 +246,7 @@ export async function collectProjectDependencies(entityId, options = {}) {
   const entity = assets.find((asset) => String(asset.id) === String(entityId));
   const registeredAliases = aliasesFor(assets, entityId);
   const identityValues = [String(entityId), ...registeredAliases];
-  const paths = entity ? [entity, ...(Array.isArray(entity.versions) ? entity.versions : [])].flatMap((snapshot) => [
-    snapshot.path, snapshot.atlasMetadataPath, snapshot.atlas?.jsonPath, snapshot.atlas?.imagePath,
-    snapshot.audio?.path, snapshot.combat?.projectile?.path,
-    ...Object.values(snapshot.stateAnimations || {}).map((animation) => animation?.path),
-    ...(Array.isArray(snapshot.animationStates) ? snapshot.animationStates.map((animation) => animation?.path) : []),
-    ...(Array.isArray(snapshot.dependencies) ? snapshot.dependencies.map((dependency) => typeof dependency === "object" ? dependency.path : null) : []),
-    ...Object.values(snapshot.dependencyRefs || {}).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []).map((dependency) => dependency?.path))
-  ]).filter(Boolean) : [];
+  const paths = entity ? [...new Set(enumerateRecordFiles(entity).map((file) => file.path))] : [];
   const codeReferences = [];
   const parsedSourceFiles = [];
   const parsedAsts = [];

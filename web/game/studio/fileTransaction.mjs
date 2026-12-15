@@ -1,4 +1,4 @@
-import { readFile, unlink, mkdir, rm } from "node:fs/promises";
+import { readFile, unlink, mkdir, rm, rmdir } from "node:fs/promises";
 import { atomicWriteFile } from "./atomicFile.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
@@ -19,7 +19,14 @@ export async function withFileTransaction({
   fsOps = { readFile, unlink, mkdir, rm, atomicWriteFile }
 }) {
   if (!Array.isArray(mutationPaths) || typeof operation !== "function" || !backupRoot) throw new TypeError("Mutation paths, backup root, and operation are required.");
-  const paths = [...new Set(mutationPaths.map((item) => path.resolve(item)))];
+  const base = path.resolve(backupRoot);
+  // A compact committed-ID ledger prevents transaction replay without keeping
+  // a committed journal or backup directory under the recovery root. The ledger
+  // is intentionally append-only and is not trimmed: dropping an old ID would
+  // allow a previously committed transaction ID to be replayed.
+  const committedLedgerPath = path.join(path.dirname(base), ".studio-deletion-committed.json");
+  const requestedPaths = [...new Set(mutationPaths.map((item) => path.resolve(item)))];
+  const paths = [...new Set([...requestedPaths, committedLedgerPath])];
   const mutationSet = new Set(paths);
   const expected = expectedFingerprints instanceof Map ? [...expectedFingerprints] : Object.entries(expectedFingerprints);
   const snapshots = new Map();
@@ -34,7 +41,21 @@ export async function withFileTransaction({
   }
   for (const filePath of paths) if (!snapshots.has(filePath)) snapshots.set(filePath, await readSnapshot(filePath, fsOps));
 
-  const base = path.resolve(backupRoot);
+  const committedLedgerBytes = snapshots.get(committedLedgerPath);
+  let committedLedger = { version: 1, transactionIds: [] };
+  if (committedLedgerBytes !== null) {
+    try {
+      const parsed = JSON.parse(committedLedgerBytes.toString("utf8"));
+      if (parsed?.version !== 1 || !Array.isArray(parsed.transactionIds)) throw new Error("Committed transaction ledger is invalid.");
+      committedLedger = parsed;
+    } catch (error) {
+      error.code ||= "STUDIO_TRANSACTION_LEDGER_INVALID";
+      throw error;
+    }
+  }
+  if (committedLedger.transactionIds.includes(transactionId)) {
+    throw Object.assign(new Error("Transaction ID has already been committed."), { code: "EEXIST" });
+  }
   const backupDir = path.join(base, transactionId);
   await fsOps.mkdir(base, { recursive: true });
   await fsOps.mkdir(backupDir, { recursive: false });
@@ -65,13 +86,29 @@ export async function withFileTransaction({
       if (actualHash !== expectedHash) throw stale(filePath, expectedHash, actualHash);
     }
     await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "committed", committedAt: new Date().toISOString(), files: entries }, null, 2) + "\n");
-    let backupCleanupError = null;
-    for (const entry of entries) {
-      if (!entry.backupFile) continue;
-      try { await fsOps.unlink(path.join(backupDir, entry.backupFile)); }
-      catch (cleanupError) { if (cleanupError.code !== "ENOENT") backupCleanupError ||= cleanupError; }
+    committedLedger = {
+      ...committedLedger,
+      transactionIds: [...committedLedger.transactionIds, transactionId]
+    };
+    try {
+      await fsOps.atomicWriteFile(committedLedgerPath, JSON.stringify(committedLedger, null, 2) + "\n");
+    } catch (backupCleanupError) {
+      // The committed journal itself remains as a replay guard if the compact
+      // ledger cannot be persisted; leave recovery material for safe cleanup.
+      return { result, transactionId, backupDir, backedUpFiles: requestedPaths.length, backupCleanupError };
     }
-    return { result, transactionId, backupDir, backedUpFiles: entries.length, backupCleanupError };
+    let backupCleanupError = null;
+    try {
+      await fsOps.rm(backupDir, { recursive: true, force: true });
+      try {
+        await (fsOps.rmdir || rmdir)(base);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT" && cleanupError.code !== "ENOTEMPTY" && cleanupError.code !== "EEXIST") throw cleanupError;
+      }
+    } catch (cleanupError) {
+      backupCleanupError = cleanupError;
+    }
+    return { result, transactionId, backupDir, backedUpFiles: requestedPaths.length, backupCleanupError };
   } catch (error) {
     const rollbackErrors = [];
     for (const [filePath, bytes] of [...snapshots.entries()].reverse()) {
@@ -86,6 +123,13 @@ export async function withFileTransaction({
       await fsOps.atomicWriteFile(journalPath, JSON.stringify({ transactionId, status: "rollback-failed", files: entries, errors: rollbackErrors.map((item) => item.message) }, null, 2) + "\n").catch(() => {});
     } else if (backupComplete) {
       await fsOps.rm(backupDir, { recursive: true, force: true }).catch((cleanupError) => { error.backupCleanupError = cleanupError; });
+      try {
+        await (fsOps.rmdir || rmdir)(base);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT" && cleanupError.code !== "ENOTEMPTY" && cleanupError.code !== "EEXIST") {
+          error.backupCleanupError ||= cleanupError;
+        }
+      }
     }
     throw error;
   }
