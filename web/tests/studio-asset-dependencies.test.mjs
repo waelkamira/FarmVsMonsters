@@ -489,3 +489,9 @@ test("owned character sound references are included in permanent deletion plans"
   assert.ok(sounds.every((sound) => plan.entityIdsInDeletionClosure.includes(sound.id)));
   assert.ok(sounds.every((sound) => plan.filesToDelete.includes(sound.path)));
 });
+
+
+test("version restore rejects snapshots with missing files or unresolved dependencies", () => {
+  assert.match(routeSource, /validateStudioAssetRevisionAvailability\(\{asset,assets:registry\.assets,versionNumber:body\.versionNumber\}\)/);
+  assert.match(routeSource, /STUDIO_VERSION_RESTORE_UNAVAILABLE/);
+});
