@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
@@ -94,6 +94,7 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
   };
   const deletionPlan = planDeletion("m001", {
     assets: [published, ownedAudio],
+    mode: "production-release",
     stageConfig: { stages: {} },
     sourceFiles: [],
     dataSources: { "game/data/studioAssetRegistry.json": { assets: [published, ownedAudio] } }
