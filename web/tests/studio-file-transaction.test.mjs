@@ -57,7 +57,7 @@ test("transaction rejects stale source hashes before the first mutation", async 
   assert.deepEqual(await readFile(asset), Buffer.from([1, 2, 3, 4]));
 });
 
-test("successful transaction removes its recovery directory after commit", async (t) => {
+test("successful transaction removes recovery backup copies but keeps its committed journal", async (t) => {
   const { registry, asset, source, backupRoot } = await setup(t);
   const registryBefore = await readFile(registry);
   const assetBefore = await readFile(asset);
@@ -69,7 +69,9 @@ test("successful transaction removes its recovery directory after commit", async
   });
   assert.equal(result.backedUpFiles, 2);
   assert.equal(await readFile(registry, "utf8"), "committed-registry");
-  await assert.rejects(access(result.backupDir), { code: "ENOENT" });
+  await assert.rejects(access(path.join(result.backupDir, "0000.backup")), { code: "ENOENT" });
+  const journal = JSON.parse(await readFile(path.join(result.backupDir, "transaction.json"), "utf8"));
+  assert.equal(journal.status, "committed");
 });
 
 test("failed rollback retains a recovery journal marked rollback-failed", async (t) => {
