@@ -812,16 +812,20 @@ export async function POST(req,{expectedType=null}={}){
  const driver="local";let old,registrySha;
  try{const snapshot=await localRegistrySnapshot();old=snapshot.registry;registrySha=snapshot.sha;}catch(error){return NextResponse.json({error:error.message},{status:502});}
  if(isAtlasImport){
+  let identity;
   try{
    const additionalIds=await readAtlasIdentityCatalogRecords();
-   const identity=createStudioCharacterIdentity(type,{
+   identity=createStudioCharacterIdentity(type,{
     assets:Array.isArray(old.assets)?old.assets:[],
     deletedAssetIds:Array.isArray(old.deletedAssetIds)?old.deletedAssetIds:[],
     additionalIds
    });
-   return await saveAtlasImport(form,old,registrySha,identity.id,type,null);
   }catch(error){
-   return NextResponse.json({error:error.message||"تعذر إنشاء هوية فريدة للشخصية.",code:error.code||"ATLAS_IDENTITY_ALLOCATION_FAILED"},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:400});
+   return NextResponse.json({error:error.message||"تعذر إنشاء هوية فريدة للشخصية.",code:error.code||"ATLAS_IDENTITY_ALLOCATION_FAILED"},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});
+  }
+  try{return await saveAtlasImport(form,old,registrySha,identity.id,type,null);}
+  catch(error){
+   return NextResponse.json({error:error.message||"Atlas import failed.",code:error.code||"ATLAS_IMPORT_FAILED",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});
   }
  }
   const deletionTombstone=findAssetDeletionTombstone(old,id);
