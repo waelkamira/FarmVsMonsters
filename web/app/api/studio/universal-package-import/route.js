@@ -1,7 +1,7 @@
 import { NextResponse, NextRequest } from "next/server.js";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { extractUniversalPackageZip } from "../../../../game/studio/universalPackageZip.server.mjs";
 import { resolveUniversalCapabilities } from "../../../../game/studio/capabilityRuntime.mjs";
@@ -72,6 +72,24 @@ function legacyRecord(extracted, registry) {
   throw new TypeError("Legacy package assetType is not supported by the universal importer.");
 }
 
+
+async function readIdentityCatalogRecords() {
+  const records = [];
+  for (const [file, key] of [
+    ["public/assets/studio-plant-catalog.json", "plants"],
+    ["public/assets/studio-monster-catalog.json", "monsters"],
+    ["public/assets/studio-background-catalog.json", "backgrounds"]
+  ]) {
+    try {
+      const document = JSON.parse(await readFile(path.join(process.cwd(), file), "utf8"));
+      if (Array.isArray(document[key])) records.push(...document[key]);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return records;
+}
+
 export async function POST(request) {
   if (!authorized(request)) return NextResponse.json({ error: "سجّل الدخول إلى الاستديو أولاً." }, { status: 401 });
   if (process.env.NODE_ENV === "production") return NextResponse.json({ error: "استيراد الحزم متاح من بيئة التطوير المحلية فقط." }, { status: 403 });
@@ -94,7 +112,13 @@ export async function POST(request) {
       let validationReport = null;
 
       if (extracted.manifest.packageFormat === "fvm-universal-package") {
-        const existingAsset = registry.assets.find((asset) => asset.id === extracted.manifest.assets?.[0]?.id);
+        const packageExternalId = String(extracted.manifest.assets?.[0]?.id || "");
+        const externalMatches = registry.assets.filter((asset) => asset.externalId === packageExternalId);
+        const legacyMatches = registry.assets.filter((asset) => asset.id === packageExternalId && !asset.externalId);
+        const matches = [...externalMatches, ...legacyMatches];
+        if (matches.length > 1) return NextResponse.json({ error: "More than one Studio asset is linked to this package identity.", code: "STUDIO_EXTERNAL_ID_AMBIGUOUS" }, { status: 409 });
+        const existingAsset = matches[0] || null;
+        const additionalIds = await readIdentityCatalogRecords();
         let conflictResolutions = {};
         const rawResolutions = String(form.get("conflictResolutions") || "");
         const expectedConflictFingerprint = String(form.get("expectedConflictFingerprint") || "");
@@ -131,6 +155,7 @@ export async function POST(request) {
           replaceExisting: String(form.get("replace") || "false") === "true",
           conflictResolutions,
           existingAssets: registry.assets,
+          additionalIds,
           registry,
           projectRoot: process.cwd(),
           registryPath: registryPath(),
