@@ -57,6 +57,16 @@ test("identity collision checks are global across asset categories and normalize
   );
 });
 
+test("deleted identities remain reserved across case, separators, and file extensions", () => {
+  const sources = { deletedAssetIds: [{ id: "M-004.PNG" }] };
+  for (const candidate of ["m004", "m-004", "M 004.webp"]) {
+    assert.throws(
+      () => assertStudioIdentityAvailable(candidate, sources),
+      (error) => error.code === "STUDIO_ASSET_ID_COLLISION"
+    );
+  }
+});
+
 test("an existing identity can be checked during a same-record update only", () => {
   const sources = { assets: [{ id: "p003", type: "plant" }, { id: "m003", type: "monster" }] };
   assert.equal(assertStudioIdentityAvailable("P-003", sources, { ignoreId: "p003" }), "p003");
