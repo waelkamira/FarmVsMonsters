@@ -256,3 +256,36 @@ test("plan-delete includes every historical revision file in its executable plan
     assert.ok(preview.data.plan.filesToDelete.includes(file), `historical file missing from deletion plan: ${file}`);
   }
 });
+
+
+test("PATCH clone rejects a tombstoned identity even when its normalized form differs", async (t) => {
+  const asset = { id: "m020", type: "monster", status: "draft", path: "/assets/monsters/m020.png" };
+  const { root, call } = await project(t, [asset], {
+    deletedAssetIds: [{ id: "M-021.PNG", type: "monster", deletedAt: "2026-12-15T00:00:00.000Z" }]
+  });
+  const result = await call({ id: "m020", operation: "clone", newId: "m021", newName: "Clone must not be created" });
+  assert.equal(result.status, 409, JSON.stringify(result.data));
+  assert.equal(result.data.code, "STUDIO_ASSET_ID_COLLISION");
+  const registry = JSON.parse(await readFile(path.join(root, "game/data/studioAssetRegistry.json"), "utf8"));
+  assert.deepEqual(registry.assets.map((item) => item.id), ["m020"]);
+  assert.equal(registry.deletedAssetIds.length, 1);
+});
+
+test("PATCH restore-version refuses a deleted historical file without recreating it", async (t) => {
+  const asset = {
+    id: "m022", type: "monster", status: "draft",
+    path: "/assets/monsters/m022-current.png",
+    versions: [{ versionNumber: 1, path: "/assets/monsters/m022-deleted-v1.png" }]
+  };
+  const { root, call } = await project(t, [asset]);
+  const missingHistoricalPath = path.join(root, "public", asset.versions[0].path.slice(1));
+  await rm(missingHistoricalPath, { force: true });
+
+  const result = await call({ id: "m022", operation: "restore-version", versionNumber: 1 });
+  assert.equal(result.status, 409, JSON.stringify(result.data));
+  assert.equal(result.data.code, "STUDIO_VERSION_RESTORE_UNAVAILABLE");
+  await assert.rejects(access(missingHistoricalPath), { code: "ENOENT" });
+  await access(path.join(root, "public", asset.path.slice(1)));
+  const registry = JSON.parse(await readFile(path.join(root, "game/data/studioAssetRegistry.json"), "utf8"));
+  assert.equal(registry.assets[0].path, asset.path);
+});
