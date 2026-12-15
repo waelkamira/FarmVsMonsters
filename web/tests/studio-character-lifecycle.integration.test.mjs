@@ -26,7 +26,7 @@ test("cutout import keeps one Studio identity through reimport, testing, publica
 
   await mkdir(path.join(root, "game/data"), { recursive: true });
   await mkdir(path.join(root, "public/assets"), { recursive: true });
-  await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), JSON.stringify({ version: 1, assets: [], deletedAssetIds: [{ id: "m002", type: "monster", deletedAt: "2026-12-15T00:00:00.000Z" }] }));
+  await writeFile(path.join(root, "game/data/studioAssetRegistry.json"), JSON.stringify({ version: 1, assets: [], deletedAssetIds: [{ id: "m001", type: "monster", deletedAt: "2026-12-15T00:00:00.000Z" }] }));
   for (const [file, key] of [
     ["studio-plant-catalog.json", "plants"],
     ["studio-monster-catalog.json", "monsters"],
