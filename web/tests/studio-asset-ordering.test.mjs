@@ -1,5 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
+
+const apiRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const atlasPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
+const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
 import {
   ensureStudioLibrarySortOrders,
   getStudioAssetLibraryKey,
@@ -86,4 +93,31 @@ test("unknown asset types are left unchanged and do not consume a library order"
   assert.equal(ordered[0].sortOrder, undefined);
   assert.equal(ordered[1].sortOrder, 1);
   assert.equal(ordered[2].sortOrder, undefined);
+});
+
+
+test("Studio registry writes and reads persist ascending order for all three libraries", () => {
+  assert.match(apiRoute, /ensureStudioLibrarySortOrders/);
+  assert.match(apiRoute, /sortStudioAssetsByLibraryOrder/);
+  assert.match(apiRoute, /nextStudioAssetSortOrder\(type,registry\.assets\)/);
+  assert.match(apiRoute, /nextStudioAssetSortOrder\(type,old\.assets\)/);
+  assert.match(apiRoute, /cloneSortOrder=nextStudioAssetSortOrder/);
+  assert.match(atlasPanel, /sortStudioAssetsByLibraryOrder/);
+  assert.match(projectileLibrary, /sortStudioAssetsByLibraryOrder/);
+});
+
+test("published catalog records preserve the numeric library order", () => {
+  const record = createStudioCatalogRecord({
+    id: "p007", type: "plant", name: "Plant 7", path: "/assets/plants/p007.png", sortOrder: 7
+  });
+  assert.equal(record.sortOrder, 7);
+  assert.match(syncScript, /sortStudioAssetsByLibraryOrder/);
+  assert.match(syncScript, /sort\(\(left, right\) => Number\(left\.sortOrder/);
+});
+
+test("non-library catalog records do not receive a fake sequence", () => {
+  const record = createStudioCatalogRecord({
+    id: "background-1", type: "background", name: "Background", path: "/assets/backgrounds/field.png"
+  });
+  assert.equal(Object.hasOwn(record, "sortOrder"), false);
 });
