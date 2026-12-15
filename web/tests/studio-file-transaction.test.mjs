@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
+import { access, mkdtemp, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { withFileTransaction } from "../game/studio/fileTransaction.mjs";
@@ -69,7 +69,7 @@ test("successful transaction removes its recovery directory after commit", async
   });
   assert.equal(result.backedUpFiles, 2);
   assert.equal(await readFile(registry, "utf8"), "committed-registry");
-  await assert.rejects(readFile(result.backupDir), { code: "ENOENT" });
+  await assert.rejects(access(result.backupDir), { code: "ENOENT" });
 });
 
 test("failed rollback retains a recovery journal marked rollback-failed", async (t) => {
