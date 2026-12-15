@@ -26,15 +26,33 @@ export async function validateStudioAssetRevisionAvailability({
     revision
   ];
   const dependencyReport = buildAssetDependencyReport(registry, asset.id);
-  const unresolvedDependencies = dependencyReport?.unresolved || [];
+  const unresolvedDependencies = [...(dependencyReport?.unresolved || [])];
+  const referencedAssets = (dependencyReport?.dependencies || [])
+    .filter((dependency) => dependency?.targetId)
+    .map((dependency) => registry.find((item) => String(item?.id) === String(dependency.targetId)))
+    .filter(Boolean);
+  for (const dependency of dependencyReport?.dependencies || []) {
+    const referenced = dependency?.targetId
+      ? registry.find((item) => String(item?.id) === String(dependency.targetId))
+      : null;
+    if (referenced?.status === "archived") {
+      unresolvedDependencies.push({
+        targetId: referenced.id,
+        targetName: referenced.name || referenced.id,
+        source: dependency.source,
+        reason: "archived"
+      });
+    }
+  }
   const unavailableFiles = [];
   const assetsRoot = path.resolve(publicRoot, "assets") + path.sep;
+  const recordsToCheck = [revision, ...referencedAssets];
+  const allPaths = recordsToCheck.flatMap((record) =>
+    enumerateRecordFiles({ ...record, versions: [] }).map((entry) => entry.path)
+  );
+  const pathsToCheck = [...new Set(allPaths)];
 
-  const ownedPaths = [...new Set(enumerateRecordFiles({ ...target, versions: [] })
-    .filter((entry) => entry.ownedByRecord)
-    .map((entry) => entry.path))];
-
-  for (const assetPath of ownedPaths) {
+  for (const assetPath of pathsToCheck) {
     if (!safeAssetPath(assetPath)) {
       unavailableFiles.push(assetPath);
       continue;
