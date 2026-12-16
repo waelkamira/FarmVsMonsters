@@ -36,10 +36,13 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
-test("imported Atlas plants and monsters are grounded by their bottom-center artwork anchor", () => {
-  assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
-  assert.match(battleScene, /\.setOrigin\(0\.5, 1\)\.setFlipX\(true\)\.setScale\(0\.918\)/);
-});
+test("trimmed Atlas plants use their visible-frame planting anchor while monsters retain bottom-center grounding", () => {
+  assert.match(battleScene, /this\\.add\\.sprite\\(0, 2, textureKey, idleFrame\\)\\.setOrigin\\(0\\.5, 1\\)\\.setScale\\(uniformScale\\)/);
+  assert.match(battleScene, /applyStudioPlantAtlasFrameAnchor\\(artwork, studioPlant\\)/);
+  assert.match(battleScene, /artwork\\.on\\("animationupdate", applyFrameAnchor\\)/);
+  assert.match(battleScene, /this\\.add\\.sprite\\(0, 0, customMonsterTexture, customMonsterIdleFrame\\)[\\s\\S]*?\\.setOrigin\\(0\\.5, 1\\)\\.setFlipX\\(true\\)/);
+  assert.match(battleScene, /monster01Sprite\\.setScale\\(artworkScale\\)/);
+});;
 
 test("monster sizePercent is applied once when the runtime profile reaches the lane scale", () => {
   const spawn = battleScene.slice(battleScene.indexOf("spawnMonster(spawnIndex"), battleScene.indexOf("spawnMonster(spawnIndex") + 12000);
