@@ -359,7 +359,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   }
 
   function changeGameScale(key, value) {
-    const gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(value) || 100)));
+    const gameScalePercent = Math.max(25, Math.min(200, Math.round(Number(value) || 100)));
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
       gameScalePercent,
