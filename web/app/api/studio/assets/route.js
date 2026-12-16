@@ -899,7 +899,7 @@ export async function POST(req,{expectedType=null}={}){
  if(hasProjectile&&(!(type==="plant"||type==="monster")||!STUDIO_ASSET_TYPES[expectedProjectileType].accepts.includes(projectileFile.type)||projectileFile.size>STUDIO_MAX_UPLOAD_BYTES))return NextResponse.json({error:"Projectile must be a supported PNG/WebP/GIF file up to 8 MB and can only be attached to a plant or monster."},{status:415});
  const projectileBytes=hasProjectile?Buffer.from(await projectileFile.arrayBuffer()):null;
  if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});if(singleImageProfile&&hasAnimatedImagePayload(projectileFile.type,projectileBytes))return NextResponse.json({error:"قذيفة نظام الصورة الواحدة يجب أن تكون صورة ثابتة بإطار واحد."},{status:415});}
- let combatProfile=null;
+ let combatProfile=null,nextFxProfile=existing?.fxProfile||{version:1,profile:{}};
  if(type==="plant"||type==="monster"){
   const behavior=String(form.get("behavior")||existing?.combat?.mode||"melee");
   if(!behavior)return NextResponse.json({error:"اختر نظام القتال يدوياً قبل حفظ الشخصية."},{status:400});
@@ -930,7 +930,7 @@ export async function POST(req,{expectedType=null}={}){
     projectileAttachment={assetId:currentProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true};
    }catch(error){return NextResponse.json({error:error.message||"إعداد تثبيت القذيفة غير صالح."},{status:400});}
   }
-  const nextFxProfile=(()=>{
+  nextFxProfile=(()=>{
    const previous=existing?.fxProfile||{version:1,profile:{}};
    const profile={...(previous.profile||{})};
    if(projectileAttachment)profile.projectileAttachment=projectileAttachment;
