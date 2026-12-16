@@ -3593,7 +3593,8 @@ export default class BattleScene extends Scene {
         }
       }
       if (!rigRendered && this.textures.exists(textureKey)) {
-        const sheet = Boolean(studioPlant.spriteSheet);
+        const hasAtlasFrames = Boolean(studioPlant.atlasFormat && Array.isArray(studioPlant.atlasFrames) && studioPlant.atlasFrames.length);
+        const sheet = hasAtlasFrames || Boolean(studioPlant.spriteSheet);
         const frame = this.textures.getFrame(textureKey, sheet ? getStudioAtlasFrameName(studioPlant) : undefined);
         const uniformScale = calculateUniformFitScale(frame.realWidth, frame.realHeight, { fitWidth: maxWidth, fitHeight: height });
         const width = frame.realWidth * uniformScale;
@@ -5102,12 +5103,14 @@ export default class BattleScene extends Scene {
       }
     }
     const customMonsterIdleFrame = getStudioAtlasFrameName(studioMonster, Number(studioMonster.animationProfile?.idle?.startFrame ?? 0));
+    const hasMonsterAtlasFrames = Boolean(studioMonster.atlasFormat && Array.isArray(studioMonster.atlasFrames) && studioMonster.atlasFrames.length);
+    const usesMonsterFrame = hasMonsterAtlasFrames || (studioMonster.spriteSheet && Number(studioMonster.frameCount) > 1);
     const monster01Sprite = studioCutoutRig ? studioCutoutRig.sprite : studioRig ? null
-      : (studioMonster.spriteSheet && studioMonster.frameCount > 1
+      : (usesMonsterFrame
         ? this.add.sprite(0, 0, customMonsterTexture, customMonsterIdleFrame)
         : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true);
     if (monster01Sprite && this.textures.exists(customMonsterTexture)) {
-      const monsterFrame = this.textures.getFrame(customMonsterTexture, studioMonster.spriteSheet && studioMonster.frameCount > 1 ? customMonsterIdleFrame : undefined);
+      const monsterFrame = this.textures.getFrame(customMonsterTexture, usesMonsterFrame ? customMonsterIdleFrame : undefined);
       const artworkScale = calculateUniformFitScale(monsterFrame.realWidth, monsterFrame.realHeight, {
         fitWidth: characterFitSize,
         fitHeight: characterFitSize
