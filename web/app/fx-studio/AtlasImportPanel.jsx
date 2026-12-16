@@ -118,6 +118,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       setAudioFiles([]);
       setGameScaleSelection(null);
       setImportProjectileId("");
+      setCombatSettings({ behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: "" });
       setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
       setName("");
       for (const inputId of ["fx-atlas-image", "fx-atlas-json", "fx-atlas-animations", "fx-atlas-audio"]) {
@@ -184,6 +185,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
 
   const projectileLinkSection = (
   <>
+    <AtlasCombatSettings type={type} value={combatSettings} onChange={setCombatSettings} disabled={busy || importing} assets={assets} projectileId={importProjectileId} onProjectileChange={setImportProjectileId} />
     {validation.valid && selectedImportProjectile && <p className="fx-help">ستُحفظ القذيفة وموضع الإطلاق مع الشخصية المستوردة، وسيستخدمهما محرك اللعبة.</p>}
     <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
