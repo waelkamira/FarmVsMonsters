@@ -3,7 +3,7 @@ import "./projectile-attachment-editor.css";
 
 import { useMemo, useRef, useState } from "react";
 
-const DEFAULT_ATTACHMENT = Object.freeze({ anchor: { x: 0.22, y: 0.52 }, scale: 0.28, flipX: false });
+const DEFAULT_ATTACHMENT = Object.freeze({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
 
 function normalizeAttachment(value) {
   const anchor = value?.anchor || DEFAULT_ATTACHMENT.anchor;
