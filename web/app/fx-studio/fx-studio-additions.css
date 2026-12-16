@@ -1589,3 +1589,5 @@
 .fx-atlas-import-notice.is-error{border-color:rgba(207,105,87,.78);background:linear-gradient(135deg,rgba(69,35,29,.98),rgba(43,27,22,.98))}
 .fx-atlas-import-notice button{flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(232,189,101,.36);border-radius:8px;background:rgba(0,0,0,.2);color:#f4ead2;font:inherit;font-size:20px;line-height:1;cursor:pointer}
 .fx-atlas-import-notice button:hover{background:rgba(232,189,101,.16)}
+
+.fx-atlas-preview--import .fx-atlas-preview-projectile-link{grid-area:auto!important;grid-column:1/-1!important;}
