@@ -307,6 +307,9 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     // conditional on optional Atlas indexes, audio state, or archived status.
     for (const child of assets) {
       if (String(child?.ownerAssetId || "") !== id || !child?.id) continue;
+      // Projectile-library records are reusable independent assets. Legacy
+      // ownerAssetId values must never make a character deletion own them.
+      if (["projectile", "plantProjectile", "monsterProjectile"].includes(child.type)) continue;
       const childId = String(child.id);
       if (visiting.has(childId)) {
         cycles.push([...trail, id, childId]);
@@ -467,6 +470,17 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     canDelete: blockers.length === 0, readOnly: true,
     discovery: context.discovery || null
   };
+}
+
+export function detachDeletedCharacterFromProjectiles(assets, deletedEntityIds = []) {
+  const deletedIds = new Set([...deletedEntityIds].map(String));
+  return (Array.isArray(assets) ? assets : []).map((asset) => {
+    if (!["projectile", "plantProjectile", "monsterProjectile"].includes(asset?.type) ||
+        !deletedIds.has(String(asset?.ownerAssetId || ""))) return asset;
+    const detached = { ...asset };
+    delete detached.ownerAssetId;
+    return detached;
+  });
 }
 
 export function planDeletion(entityId, context = {}) {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planDeletion } from "../game/studio/assetDeletion.mjs";
+import { planDeletion, detachDeletedCharacterFromProjectiles } from "../game/studio/assetDeletion.mjs";
 
 const plant = (overrides = {}) => ({ id: "plant-one", type: "plant", status: "draft", path: "/assets/plants/one.png", ...overrides });
 
@@ -12,12 +12,14 @@ test("shared asset paths stay in the plan and are never marked for deletion", ()
   assert.ok(!plan.filesToDelete.includes(root.path));
 });
 
-test("owned managed projectile is included by stable ID in the deletion closure", () => {
-  const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
-  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
+test("managed projectile remains in the independent library when its only character is deleted", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", path: "/assets/projectiles/one.png", managed: true } } });
+  const projectile = { id: "shot-one", type: "plantProjectile", ownerAssetId: root.id, path: "/assets/projectiles/one.png" };
   const plan = planDeletion(root.id, { assets: [root, projectile] });
-  assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id, projectile.id]);
-  assert.ok(plan.filesToDelete.includes(projectile.path));
+  assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
+  assert.ok(!plan.filesToDelete.includes(projectile.path));
+  assert.ok(plan.sharedFilesToKeep.some(({ path }) => path === projectile.path));
+  assert.equal(plan.canDelete, true);
 });
 
 test("shared managed projectile remains independent when its character is deleted", () => {
@@ -27,6 +29,35 @@ test("shared managed projectile remains independent when its character is delete
   assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
   assert.ok(plan.sharedFilesToKeep.some(({ path }) => path === projectile.path));
   assert.ok(!plan.filesToDelete.includes(projectile.path));
+});
+
+
+
+test("one projectile can be linked to multiple characters and is blocked only when deleting the projectile itself", () => {
+  const first = plant({ combat: { projectile: { id: "shared-shot", path: "/assets/projectiles/shared.png", managed: true } } });
+  const second = plant({ id: "plant-two", combat: { projectile: { id: "shared-shot", path: "/assets/projectiles/shared.png", managed: true } } });
+  const monster = { id: "monster-one", type: "monster", combat: { projectile: { id: "shared-shot", path: "/assets/projectiles/shared.png", managed: true } } };
+  const projectile = { id: "shared-shot", type: "plantProjectile", path: "/assets/projectiles/shared.png" };
+  const assets = [first, second, monster, projectile];
+
+  for (const character of [first, second, monster]) {
+    const plan = planDeletion(character.id, { assets });
+    assert.deepEqual(plan.entityIdsInDeletionClosure, [character.id]);
+    assert.ok(!plan.filesToDelete.includes(projectile.path));
+    assert.equal(plan.canDelete, true);
+  }
+
+  const projectilePlan = planDeletion(projectile.id, { assets });
+  assert.equal(projectilePlan.canDelete, false);
+  assert.ok(projectilePlan.dependents.length >= 3);
+  assert.ok(projectilePlan.blockers.some((message) => message.includes("Retained entities depend")));
+});
+
+test("deleting a character detaches its projectile library record without deleting it", () => {
+  const projectile = { id: "shared-shot", type: "plantProjectile", ownerAssetId: "plant-one", path: "/assets/projectiles/shared.png" };
+  const detached = detachDeletedCharacterFromProjectiles([projectile], ["plant-one"]);
+  assert.deepEqual(detached, [{ id: "shared-shot", type: "plantProjectile", path: "/assets/projectiles/shared.png" }]);
+  assert.equal(projectile.ownerAssetId, "plant-one");
 });
 
 test("Atlas movement audio assets owned by a character are included in its deletion closure", () => {
