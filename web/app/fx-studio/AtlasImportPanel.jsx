@@ -224,69 +224,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       <summary><span><small>استيراد دفعة واحدة</small><strong>استيراد مجلد</strong></span></summary>
     <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
-    <details id="atlas-character-import" className="fx-panel fx-atlas-import fx-atlas-dashboard-card fx-atlas-dashboard-atlas fx-atlas-dashboard-accordion">
-    <summary><span><small>الخطوة 1 · الشخصية وملفاتها</small><strong>استيراد أطلس الشخصية</strong></span><span>PNG / WebP + JSON</span></summary>
-    <p className="fx-help">يدعم TexturePacker وPhaser وJSON الشبكة الصريحة وAtlas المقتطع من extract_atlas_small.py؛ تُقرأ الإحداثيات والإزاحات الفعلية دون افتراض شبكة موحّدة.</p>
-    <form className="fx-upload-form" onSubmit={importAtlas}>
-      <label className="fx-file-drop" htmlFor="fx-atlas-image"><strong>＋ اختر صورة Atlas</strong><span>{image ? image.name : "PNG أو WebP · حتى 8 MB"}</span><input id="fx-atlas-image" type="file" accept=".png,.webp,image/png,image/webp" onChange={chooseImage} required /></label>
-      <label className="fx-file-drop" htmlFor="fx-atlas-json"><strong>＋ اختر JSON المطابق</strong><span>{metadata ? metadata.name : "TexturePacker أو Phaser Atlas أو frameWidth/frameHeight"}</span><input id="fx-atlas-json" type="file" accept=".json,application/json" onChange={(event) => { setMetadata(event.target.files?.[0] || null); setMessage(""); }} required /></label>
-      <label className="fx-file-drop" htmlFor="fx-atlas-animations"><strong>＋ ملف أنيميشن منفصل (اختياري)</strong><span>{animations ? animations.name : "تعريفات animations إضافية بصيغة JSON"}</span><input id="fx-atlas-animations" type="file" accept=".json,application/json" onChange={(event) => { setAnimations(event.target.files?.[0] || null); setMessage(""); }} /></label>
-      <label className="fx-file-drop" htmlFor="fx-atlas-audio"><strong>＋ أصوات الحركات (اختياري، متعدد)</strong><span>{audioFiles.length ? audioFiles.length + " ملف صوتي" : "OGG فقط · حتى 16 ملفاً"}</span><input id="fx-atlas-audio" type="file" accept=".ogg,audio/ogg" multiple onChange={chooseAudioFiles} /></label>
-      <p className={validation.valid ? "fx-help" : "fx-help fx-warning"} role={validation.valid ? "status" : "alert"}>
-        {displayMessage(validation.category) && <strong>{displayMessage(validation.category)}: </strong>}{displayMessage(validation.message, "تعذر التحقق من ملفات Atlas.")}
-      </p>
-      {!validation.valid && validation.frameCount != null && <div className="fx-atlas-validation-details" role="status">
-        <p>{validation.format && <>الصيغة المكتشفة: <b>{validation.format}</b> · </>}
-          الأبعاد المعلنة: <b>{validation.declaredDimensions?.width}×{validation.declaredDimensions?.height}</b>
-          {" "}· أبعاد الصورة الفعلية: <b>{validation.actualDimensions?.width}×{validation.actualDimensions?.height}</b>
-          {" "}· {validation.frameCount} إطاراً · {validation.stateCount} حالة · {validation.fps} FPS
-        </p>
-        <ul>{(validation.states || []).map((state) =>
-          <li key={state.name}>{state.name}: {state.sequenceLength} موضعاً</li>
-        )}</ul>
-      </div>}
-      {audioErrors.length > 0 && <div className="fx-atlas-audio-errors" role="alert">
-        {audioErrors.map((error, index) => <p key={index} className="fx-help fx-warning">{displayMessage(error, "خطأ غير معروف في ملف الصوت.")}</p>)}
-      </div>}
-      {validation.valid && <div className="fx-atlas-validation-details">
-        <p>الصيغة المكتشفة: <b>{validation.format}</b> · الأبعاد الفعلية: <b>{validation.actualDimensions.width}×{validation.actualDimensions.height}</b>
-          {validation.declaredDimensions && <> · الأبعاد المعلنة: <b>{validation.declaredDimensions.width}×{validation.declaredDimensions.height}</b></>}
-          {" "}· {validation.frameCount} إطاراً · {validation.stateCount} حالة · {validation.fps || "—"} FPS
-        </p>
-        {validation.states?.length > 0 && <ul>{validation.states.map((state) =>
-          <li key={state.name}>{state.name}: {state.sequenceLength} موضعاً · {state.fps} FPS</li>
-        )}</ul>}
-        {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
-      </div>}
-      {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview identityFields={<div className="fx-atlas-identity-fields">
-        <label>نوع الشخصية<select value={type} onChange={(event) => { setType(event.target.value); setImportProjectileId(""); setCombatSettings(current => ({ ...current, behavior: "melee", statusEffectId: "" })); setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }); }}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
-        <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
-      </div>} previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
-        id: "atlas-import-preview",
-        type,
-        name: name || image?.name,
-        path: imagePreviewUrl,
-        previewUrl: imagePreviewUrl,
-        atlasFormat: validation.parsed.format,
-        atlasFrames: validation.parsed.frames,
-        atlasFrameConfig: validation.parsed.frameConfig,
-        atlasAnimations: effectiveAnimations
-      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} belowFrameLibrary={projectileLinkSection} projectileSrc={selectedImportProjectile?.previewUrl || selectedImportProjectile?.path || ""} projectileAttachment={importProjectileId ? importProjectileAttachment : null} onProjectileAttachmentChange={setImportProjectileAttachment} onAudioFilesChange={setAudioFiles} />}
-      {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
-      <p className="fx-help">ينشئ Studio معرّفاً برمجياً فريداً ويسمي الملفات التابعة تلقائياً؛ اختر النوع واكتب الاسم الظاهر داخل اللعبة، أما ربط الإطارات والحركات والأصوات والقذائف فيبقى بيدك.</p>
-      <button type="submit" disabled={busy || importing || !validation.valid || !name.trim() || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : "استيراد الشخصية"}</button>
-      {message && <p className="fx-help" role="status">{displayMessage(message, "حدث خطأ أثناء استيراد Atlas.")}</p>}
-    </form>
-    <AtlasReimportConflictDialog
-      conflict={pendingConflict}
-      disabled={importing}
-      onResolve={(resolution) => performAtlasImport(resolution)}
-      onCancel={() => {
-        setPendingConflict(null);
-        setMessage("لم تتم إعادة الاستيراد؛ لم تُغيّر بيانات Atlas الحالية.");
-      }}
-    />
-    </details>
+
 
 
 
