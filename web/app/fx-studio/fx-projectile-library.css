@@ -33,3 +33,14 @@
 .fx-projectile-baked{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid rgba(220,190,125,.22);border-radius:9px;color:#f0e5c7;background:rgba(10,18,12,.32);font-size:13px}
 .fx-projectile-baked input{accent-color:#a9c46a}
 .fx-projectile-baked-note{padding:12px;border-radius:9px;background:rgba(10,18,12,.35);color:#bdc9a8;font-size:13px;line-height:1.6}
+
+.fx-projectile-selected{display:grid;gap:10px;padding:12px;border:1px solid rgba(220,190,125,.24);border-radius:11px;background:rgba(10,18,12,.32)}
+.fx-projectile-selected-head{display:flex;align-items:center;gap:12px;min-width:0}
+.fx-projectile-selected-head>div:last-child{display:grid;gap:3px;min-width:0}
+.fx-projectile-selected-head strong{color:#f5e8c9;font-size:14px}
+.fx-projectile-selected-head small{color:#aeb99e;overflow-wrap:anywhere}
+.fx-projectile-selected-image{width:76px;height:58px;object-fit:contain;flex:0 0 auto;padding:4px;border:1px solid rgba(220,190,125,.18);border-radius:8px;background:rgba(0,0,0,.2)}
+.fx-projectile-effect-group{display:grid;gap:6px}
+.fx-projectile-effect-group>b{color:#d8b96f;font-size:11px}
+.fx-projectile-effect-group>div{display:flex;flex-wrap:wrap;gap:6px}
+.fx-projectile-effect-group span{padding:4px 8px;border:1px solid rgba(220,190,125,.2);border-radius:999px;background:rgba(216,185,111,.09);color:#e9dfc5;font-size:11px}
