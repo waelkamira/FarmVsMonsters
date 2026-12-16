@@ -347,7 +347,26 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
  if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
- const atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
+ let atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
+ let atlasFxProfile=existing?.fxProfile||{version:1,profile:{}};
+ const atlasProjectileAssetId=String(form.get("projectileAssetId")||"").trim();
+ if(atlasProjectileAssetId){
+  const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
+  const linkedProjectile=registry.assets.find(asset=>asset.id===atlasProjectileAssetId&&asset.type===expectedProjectileType);
+  if(!linkedProjectile)return NextResponse.json({error:"القذيفة المحددة غير موجودة أو لا تطابق نوع الشخصية."},{status:404});
+  if(linkedProjectile.status==="archived")return NextResponse.json({error:"لا يمكن ربط قذيفة مؤرشفة."},{status:409});
+  if(!linkedProjectile.path?.startsWith("/assets/")||linkedProjectile.path.includes(".."))return NextResponse.json({error:"مسار القذيفة المحددة غير صالح."},{status:400});
+  let submitted={};
+  try{submitted=JSON.parse(String(form.get("projectileAttachment")||"{}"));}catch{return NextResponse.json({error:"بيانات تثبيت القذيفة غير صالحة."},{status:400});}
+  const x=Number(submitted.anchor?.x??0.22),y=Number(submitted.anchor?.y??0.52),scale=Number(submitted.scale??0.28);
+  if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.08||scale>0.8)return NextResponse.json({error:"موضع القذيفة أو حجمها خارج النطاق المسموح."},{status:400});
+  try{
+   atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatProfile,behavior:"projectile",projectile:{id:linkedProjectile.id,path:linkedProjectile.path,filename:linkedProjectile.filename,managed:true,frameCount:linkedProjectile.frameCount??1,rows:linkedProjectile.rows??1,columns:linkedProjectile.columns??1},sizePercent:gameScalePercent});
+  }catch(error){return NextResponse.json({error:error.message||"إعداد القتال المرتبط بالقذيفة غير صالح."},{status:400});}
+  atlasFxProfile={...atlasFxProfile,version:atlasFxProfile.version||1,profile:{...(atlasFxProfile.profile||{}),projectileAttachment:{assetId:linkedProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true}},updatedAt:new Date().toISOString()};
+ } else if(String(form.get("behavior")||"")==="projectile"&&!existing?.combat?.projectile){
+  return NextResponse.json({error:"اختر قذيفة من المكتبة قبل استيراد شخصية بنظام إطلاق المقذوفات."},{status:400});
+ }
  const recordData={
   ...(existing||{}),id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
@@ -357,6 +376,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   atlasMetadataPath,atlasAnimationMetadataPath:animationRelative?"/assets/"+animationRelative:undefined,
   animationProfile:existing?.animationProfile||createStudioAnimationProfile({},frameCount),
   combat:atlasCombatProfile,
+  ...(atlasFxProfile?{fxProfile:atlasFxProfile}:{}),
   ...(type==="monster"?{monsterProfile:existing?.monsterProfile||createStudioMonsterProfile({})}:{}),
   ...(type==="monster"&&monsterBehavior?{monsterBehavior,monsterProductionProfile}:{}),
   ...(type==="monster"&&existing?.monsterProductionProfile&&!monsterBehavior?{
