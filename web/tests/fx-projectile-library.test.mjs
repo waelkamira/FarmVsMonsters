@@ -127,6 +127,7 @@ test("projectile preview resolves the selected library asset before rendering", 
 test("selecting a saved preset projectile keeps its matching effects preset in sync", () => {
   assert.match(component, /async function selectSavedProjectile\(id\)/);
   assert.match(component, /PRESETS\.find\(item=>\[projectilePrefix\+item\.id,"fx-plant-"\+item\.id,"fx-monster-"\+item\.id\]\.includes\(id\)\)/);
+  assert.match(component, /saved\.projectileProfile\?\.presetId\|\|matchingPreset\?\.id\|\|"custom-projectile"/);
   assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
   assert.match(component, /await saveLoadout\(saved,savedPreset/);
   assert.match(component, /getEffect\(id\)\?\.trigger===trigger/);
