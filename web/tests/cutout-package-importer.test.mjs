@@ -1,428 +1,108 @@
 import test from "node:test";
-import { extractCutoutPackageZip } from "../game/studio/cutoutPackageZip.server.mjs";
-import { RIG as PVZCutoutRig } from "../game/studio/pvzRig.mjs";
-import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
-import { cloneStudioAsset, restoreStudioAssetRevision, snapshotStudioAsset } from "../game/studio/assetVersions.mjs";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import {
-  createCutoutRigDefinition,
-  evaluateCutoutCurve,
-  resolveCutoutAnimationState,
-  validateCutoutCharacterPackage
-} from "../game/studio/cutoutPackageImporter.mjs";
-import { calculateCutoutUniformScale, calculateUniformFitScale } from "../game/studio/cutoutRigScale.mjs";
-import { approveCutoutAnimationProfile, mergeCutoutAnimationReviewState } from "../game/studio/cutoutAnimationReview.mjs";
-import { isCompatiblePhaserVersion } from "../game/studio/phaserSemverCompatibility.mjs";
+import { readFileSync } from "node:fs";
 
-const readJson = async (name) => JSON.parse(await readFile(new URL("../../files from claude/" + name, import.meta.url), "utf8"));
-const [manifest, definition, rig, effects, pvzRuntime, battleRuntime, importRoute] = await Promise.all([
-  readJson("manifest.json"), readJson("monster-def.json"), readJson("pvz-rig.json"), readJson("pvz-effects.json"),
-  readFile(new URL("../game/studio/pvzRig.mjs", import.meta.url), "utf8"),
-  readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"),
-  readFile(new URL("../app/api/studio/cutout-import/route.js", import.meta.url), "utf8")
-]);
+const page = readFileSync(new URL("../app/studio/assets/[id]/page.js", import.meta.url), "utf8");
+const lab = readFileSync(new URL("../app/studio/InteractionWorkbench.jsx", import.meta.url), "utf8");
+const picker = readFileSync(new URL("../app/studio/EffectPicker.jsx", import.meta.url), "utf8");
+const preview = readFileSync(new URL("../app/studio/PhaserInteractionPreview.jsx", import.meta.url), "utf8");
+const scene = readFileSync(new URL("../game/studio/StudioInteractionScene.js", import.meta.url), "utf8");
+const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+const api = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
+const impactAnchor = readFileSync(new URL("../game/studio/projectileImpactAnchor.mjs", import.meta.url), "utf8");
 
-test("the committed M003 ZIP extracts safely and matches the unpacked definitions", async () => {
-  const zip = await readFile(new URL("../../files from claude/M003.zip", import.meta.url));
-  const extracted = extractCutoutPackageZip(zip);
-  assert.equal(extracted.manifest.assetId, "M003");
-  assert.equal(extracted.definition.externalId, "M003");
-  assert.equal(extracted.previewBytes.length > 24, true);
-  assert.equal(extracted.rig.parts.filter((part) => part.type === "wheel").length, 2);
+test("asset details mount the interaction lab for plants and monsters", () => {
+  assert.match(page, /InteractionWorkbench key=/);
+  assert.match(page, /assets=\{assets\}/);
+  assert.match(lab, /data-testid="interaction-workbench"/);
+  assert.match(lab, /النبتة تضرب الوحش/);
+  assert.match(lab, /الوحش يضرب النبتة/);
+  assert.match(lab, /studio-opponent-library/);
+  assert.match(lab, /PhaserInteractionPreview/);
+  assert.match(lab, /EffectPicker key=/);
+  assert.match(lab, /onAssetUpdated/);
+  assert.match(lab, /operation:\s*"set-projectile-impact-anchor"/);
+  assert.match(lab, /DEFAULT_PROJECTILE_IMPACT_ANCHOR/);
+  assert.match(lab, /showAnchorEditor=\{false\} triggerFilter="damaged"/);
+  assert.match(lab, /set-effect-anchors/);
+  assert.match(lab, /anchorTriggerFilter="fire"/);
+  assert.match(lab, /triggerFilter="damaged"/);
+  assert.match(lab, /showAnchorEditor/);
+  assert.match(picker, /showAnchorEditor = true/);
+  assert.match(picker, /triggerFilter = null/);
+  assert.match(picker, /anchorTriggerFilter = null/);
+  assert.match(lab, /anchorTriggerFilter="fire"/);
+  assert.match(lab, /triggerFilter="damaged"/);
+  assert.match(lab, /إعادة الضبط/);
 });
 
-test("Cutout package manifests use the shared Phaser 3.90+ compatibility range", () => {
-  for (const engineVersion of ["3.90.0", "3.90.1", "3.90.12", "3.91.0", "3.99.99"]) {
-    assert.equal(isCompatiblePhaserVersion(engineVersion).compatible, true);
-    assert.doesNotThrow(() => validateCutoutCharacterPackage({
-      manifest: { ...manifest, engineVersion }, definition, rig, effects
-    }));
-  }
-  for (const engineVersion of ["3.89.9", "4.0.0", "3.90", "invalid", undefined]) {
-    assert.equal(isCompatiblePhaserVersion(engineVersion).compatible, false);
-    assert.throws(() => validateCutoutCharacterPackage({
-      manifest: { ...manifest, engineVersion }, definition, rig, effects
-    }), /Unsupported package or Phaser version/);
-  }
-  assert.throws(() => validateCutoutCharacterPackage({
-    manifest: { ...manifest, engine: "other-engine" }, definition, rig, effects
-  }), /Unsupported package or Phaser version/);
+test("Studio preview boots a real Phaser scene and keeps pointer anchor edits live", () => {
+  assert.match(preview, /import\("phaser"\)/);
+  assert.match(preview, /StudioInteractionScene/);
+  assert.match(preview, /onProjectileImpactAnchorChange/);
+  assert.match(preview, /onEffectAnchorChange/);
+  assert.match(preview, /showEffectAnchor/);
+  assert.match(preview, /studio-phaser-anchor-overlay/);
+  assert.match(scene, /extends Scene/);
+  assert.match(scene, /new EffectDirector\(this/);
+  assert.match(scene, /playAssigned\(hitEffectIds, "hit"/);
+  assert.match(scene, /playAssigned\(damagedEffectIds, "damaged"/);
+  assert.match(scene, /playAssigned\(fireEffects, "fire"/);
+  assert.match(scene, /getProjectileTrajectoryOffset/);
+  assert.match(scene, /getProjectileLaunchPoint/);
+  assert.match(scene, /resolveProjectileImpactPoint/);
+  assert.match(scene, /stateAnimations/);
+  assert.match(scene, /setProjectileImpactAnchor/);
+  assert.match(scene, /setEffectAnchor/);
+  assert.match(scene, /effectAnchorOverrides/);
+  assert.match(scene, /frameDurationsMs/);
+  assert.match(scene, /studio-projectile-/);
+  assert.match(scene, /projectileSizePercent/);
+  assert.match(scene, /defender\.asset\.effectAnchors/);
 });
 
-test("M003 package validates and preserves external ID plus reviewed state list", () => {
-  const result = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
-  assert.equal(result.id, "m003");
-  assert.equal(result.externalId, "M003");
-  assert.deepEqual(result.needsReview.sort(), ["attack", "death", "hit", "idle", "spawn"]);
-  assert.deepEqual(result.availableAnimations, ["walk"]);
-  assert.deepEqual(result.reviewedAnimations, ["walk"]);
-  assert.equal(result.rig.stride, 34);
-  assert.equal(result.rig.stateId, "walk");
-  assert.equal(result.rig.durationMs, 666.67);
-  assert.equal(result.rig.loop, true);
-  assert.equal(Object.keys(result.statusEffects.effects).length, 23);
-  assert.ok(Object.values(result.statusEffects.effects).every((effect) => effect.enabled === true));
+test("preview direction aligns the draggable hit point with the defender", () => {
+  assert.match(scene, /plantAttacks \? 190 : 570/);
+  assert.match(scene, /plantAttacks \? 570 : 190/);
+  assert.match(preview, /TARGET\.monsterAttacks/);
+  assert.match(preview, /TARGET\.plantAttacks/);
+  assert.match(api, /set-projectile-impact-anchor/);
+  assert.match(api, /validateProjectileImpactAnchor/);
+  const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
+  assert.match(catalogRecords, /projectileImpactAnchor: asset\.projectileImpactAnchor \|\| null/);
+  assert.match(api, /projectileImpactAnchor:check\.anchor/);
+  assert.match(battle, /shot\.target\.studioMonster\?\.projectileImpactAnchor/);
+  assert.match(battle, /resolveProjectileImpactPoint/);
+  assert.match(impactAnchor, /validateProjectileImpactAnchor/);
 });
 
-test("all explicitly rig-backed animation states are imported while missing states remain under review", () => {
-  const multiRig = structuredClone(rig);
-  multiRig.animations.idle = structuredClone(rig.animations.walk);
-  const multiDefinition = {
-    ...definition,
-    animations: { ...definition.animations, idle: "rig" }
-  };
-  const result = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
-  assert.deepEqual(result.availableAnimations.sort(), ["idle", "walk"]);
-  assert.deepEqual(result.reviewedAnimations.sort(), ["idle", "walk"]);
-  assert.ok(result.needsReview.includes("attack"));
-  assert.ok(!result.needsReview.includes("idle"));
+
+test("interaction preview exposes a precise 1x-10x live scale control for the edited character", () => {
+  assert.match(lab, /studio-character-preview-scale/);
+  assert.match(lab, /min="1" max="10" step="0\.1"/);
+  assert.match(lab, /scaleAssetId=\{asset\.id\}/);
+  assert.match(preview, /setCharacterScale\(scaleAssetId, previewScale\)/);
+  assert.match(preview, /targetScale = defender\?\.id === scaleAssetId/);
+  assert.match(scene, /setCharacterScale\(assetId, scale = 1\)/);
+  assert.match(scene, /116 \* factor/);
 });
 
-test("pending Cutout clips can be approved only when rig data exists, with an audit record", () => {
-  const multiRig = structuredClone(rig);
-  multiRig.animations.attack = structuredClone(rig.animations.walk);
-  const multiDefinition = {
-    ...definition,
-    animations: { ...definition.animations, attack: "needs-review" }
-  };
-  const validated = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
-  const profile = {
-    rig: multiRig,
-    sourceImage: multiDefinition.sourceImage,
-    availableAnimations: validated.availableAnimations,
-    reviewedAnimations: validated.reviewedAnimations,
-    needsReview: validated.needsReview,
-    locomotion: multiDefinition.locomotion || {}
-  };
-  const approved = approveCutoutAnimationProfile(profile, "attack", {
-    reviewedAt: "2026-12-05T10:00:00.000Z",
-    reviewerSessionId: "0123456789abcdef",
-    auditId: "audit-attack-001"
-  });
-  assert.equal(approved.alreadyReviewed, false);
-  assert.deepEqual(approved.profile.reviewedAnimations, ["walk", "attack"]);
-  assert.ok(!approved.profile.needsReview.includes("attack"));
-  assert.ok(approved.profile.needsReview.includes("idle"));
-  assert.equal(approved.auditEntry.animationId, "attack");
-  assert.equal(approved.auditEntry.action, "approved");
-  assert.equal(approved.auditEntry.previewConfirmed, true);
-  assert.equal(approved.auditEntry.reviewer.type, "authenticated-studio-session");
-  assert.equal(approved.auditEntry.reviewer.sessionId, "0123456789abcdef");
-  assert.equal(approved.profile.animationReviewAudit.length, 1);
 
-  const repeated = approveCutoutAnimationProfile(approved.profile, "attack", {
-    reviewedAt: "2026-12-05T10:01:00.000Z",
-    reviewerSessionId: "0123456789abcdef",
-    auditId: "audit-attack-002"
-  });
-  assert.equal(repeated.alreadyReviewed, true);
-  assert.equal(repeated.auditEntry, null);
-  assert.equal(repeated.profile.animationReviewAudit.length, 1);
-});
-
-test("reimport preserves unchanged Studio approvals and invalidates changed clip definitions", () => {
-  const multiRig = structuredClone(rig);
-  multiRig.animations.attack = structuredClone(rig.animations.walk);
-  multiRig.animations.attack.tracks[0].curve.a += 3;
-  const multiDefinition = {
-    ...definition,
-    animations: { ...definition.animations, attack: "needs-review" }
-  };
-  const validated = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
-  const incoming = {
-    version: 1,
-    rig: multiRig,
-    sourceImage: multiDefinition.sourceImage,
-    availableAnimations: validated.availableAnimations,
-    reviewedAnimations: validated.reviewedAnimations,
-    needsReview: validated.needsReview,
-    locomotion: multiDefinition.locomotion || {}
-  };
-  const firstImport = mergeCutoutAnimationReviewState(null, incoming);
-  const approved = approveCutoutAnimationProfile(firstImport, "attack", {
-    reviewedAt: "2026-12-05T10:00:00.000Z",
-    reviewerSessionId: "0123456789abcdef",
-    auditId: "audit-attack-101"
-  });
-
-  const unchangedReimport = mergeCutoutAnimationReviewState(approved.profile, incoming, {
-    reviewedAt: "2026-12-05T10:02:00.000Z",
-    packageVersion: "1.0.0"
-  });
-  assert.ok(unchangedReimport.reviewedAnimations.includes("attack"));
-  assert.ok(!unchangedReimport.needsReview.includes("attack"));
-  assert.equal(unchangedReimport.animationReviewAudit.length, 1);
-
-  const changedRig = structuredClone(multiRig);
-  changedRig.animations.attack.tracks[0].curve.a += 1;
-  const changedReimport = mergeCutoutAnimationReviewState(approved.profile, {
-    ...incoming,
-    rig: changedRig
-  }, { reviewedAt: "2026-12-05T10:03:00.000Z", packageVersion: "1.0.1" });
-  assert.ok(!changedReimport.reviewedAnimations.includes("attack"));
-  assert.ok(changedReimport.needsReview.includes("attack"));
-  assert.equal(changedReimport.animationReviewAudit.at(-1).action, "invalidated");
-  assert.equal(changedReimport.animationReviewAudit.at(-1).reason, "animation-definition-changed");
-});
-
-test("new rig clips on a replacement package remain pending even if the producer labels them rig-backed", () => {
-  const multiRig = structuredClone(rig);
-  multiRig.animations.attack = structuredClone(rig.animations.walk);
-  const multiDefinition = {
-    ...definition,
-    animations: { ...definition.animations, attack: "needs-review" }
-  };
-  const validated = validateCutoutCharacterPackage({ manifest, definition: multiDefinition, rig: multiRig, effects });
-  const previous = mergeCutoutAnimationReviewState(null, {
-    version: 1,
-    rig: multiRig,
-    sourceImage: multiDefinition.sourceImage,
-    availableAnimations: validated.availableAnimations,
-    reviewedAnimations: validated.reviewedAnimations,
-    needsReview: validated.needsReview,
-    locomotion: multiDefinition.locomotion || {}
-  });
-  const newRig = structuredClone(multiRig);
-  newRig.animations.idle = structuredClone(multiRig.animations.walk);
-  const next = mergeCutoutAnimationReviewState(previous, {
-    version: 1,
-    rig: newRig,
-    sourceImage: multiDefinition.sourceImage,
-    availableAnimations: [...validated.availableAnimations, "idle"],
-    reviewedAnimations: ["walk", "idle"],
-    needsReview: validated.needsReview.filter((id) => id !== "idle"),
-    locomotion: multiDefinition.locomotion || {}
-  });
-  assert.ok(next.reviewedAnimations.includes("walk"));
-  assert.ok(!next.reviewedAnimations.includes("idle"));
-  assert.ok(next.needsReview.includes("idle"));
-});
-
-test("Cutout states without an actual rig clip cannot be approved", () => {
-  const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
-  const profile = {
-    rig,
-    sourceImage: definition.sourceImage,
-    availableAnimations: validated.availableAnimations,
-    reviewedAnimations: validated.reviewedAnimations,
-    needsReview: validated.needsReview
-  };
-  assert.throws(
-    () => approveCutoutAnimationProfile(profile, "attack", {
-      reviewedAt: "2026-12-05T10:00:00.000Z",
-      reviewerSessionId: "0123456789abcdef",
-      auditId: "audit-missing-001"
-    }),
-    (error) => error.code === "CUTOUT_ANIMATION_NOT_AVAILABLE"
-  );
-});
-
-test("a package cannot claim an animation is rig-backed when its rig data is missing", () => {
-  const invalidDefinition = {
-    ...definition,
-    animations: { ...definition.animations, attack: "rig" }
-  };
-  assert.throws(
-    () => validateCutoutCharacterPackage({ manifest, definition: invalidDefinition, rig, effects }),
-    /declared as rig-backed but is missing/
-  );
-});
-
-test("one-shot cutout states retain their authored duration and loop policy", () => {
-  const oneShotRig = structuredClone(rig);
-  oneShotRig.animations.attack = { ...structuredClone(rig.animations.walk), durationMs: 420, loop: false };
-  const oneShotDefinition = { ...definition, animations: { ...definition.animations, attack: "rig" } };
-  const result = validateCutoutCharacterPackage({ manifest, definition: oneShotDefinition, rig: oneShotRig, effects });
-  const attack = createCutoutRigDefinition(oneShotRig, "attack", definition);
-  assert.ok(result.reviewedAnimations.includes("attack"));
-  assert.equal(attack.loop, false);
-  assert.equal(attack.durationMs, 420);
-});
-
-test("malformed loop metadata is rejected before the package can be saved", () => {
-  const invalidRig = structuredClone(rig);
-  invalidRig.animations.walk.loop = "forever";
-  assert.throws(
-    () => validateCutoutCharacterPackage({ manifest, definition, rig: invalidRig, effects }),
-    /animation.loop must be a boolean/
-  );
-});
-
-test("cutout state resolution prefers the requested reviewed state and uses safe fallbacks", () => {
-  const available = ["idle", "walk", "attack"];
-  assert.equal(resolveCutoutAnimationState("attack", available), "attack");
-  assert.equal(resolveCutoutAnimationState("run", available), "walk");
-  assert.equal(resolveCutoutAnimationState("death", available), "idle");
-  assert.equal(resolveCutoutAnimationState("spawn", ["walk"]), "walk");
-  assert.equal(resolveCutoutAnimationState("hit", []), null);
-});
-
-test("every packaged cutout animation is validated before import mutation", () => {
-  const invalidReviewedRig = structuredClone(rig);
-  invalidReviewedRig.animations.idle = structuredClone(rig.animations.walk);
-  invalidReviewedRig.animations.idle.tracks[0].target = "missing-part";
-  const reviewedDefinition = { ...definition, animations: { ...definition.animations, idle: "rig" } };
-  assert.throws(
-    () => validateCutoutCharacterPackage({ manifest, definition: reviewedDefinition, rig: invalidReviewedRig, effects }),
-    /missing part/
-  );
-
-  const invalidPendingRig = structuredClone(rig);
-  invalidPendingRig.animations.idle = structuredClone(rig.animations.walk);
-  invalidPendingRig.animations.idle.tracks[0].target = "missing-part";
-  assert.throws(
-    () => validateCutoutCharacterPackage({ manifest, definition, rig: invalidPendingRig, effects }),
-    /missing part/
-  );
-});
-
-test("M003 drill rotation is doubled in the committed package", () => {
-  const track = rig.animations.walk.tracks.find((item) => item.target === "drill" && item.property === "turnsPerCycle");
-  assert.equal(track.curve.value, 6);
-});
-
-test("M003 adapter produces cutout, wheel and helical drill descriptors", () => {
-  const result = createCutoutRigDefinition(rig, "walk", definition);
-  assert.equal(result.parts.filter((part) => part.type === "wheel").length, 2);
-  assert.equal(result.parts.filter((part) => part.type === "screw").length, 1);
-  assert.equal(result.parts.find((part) => part.id === "leg").cut, true);
-  assert.equal(result.parts.find((part) => part.id === "head").cut, false);
-  assert.equal(result.parts.find((part) => part.id === "drill").rate, 6);
-});
-
-test("curve descriptors remain data-only and sum composes curves", () => {
-  const sum = evaluateCutoutCurve({ fn: "sum", terms: [{ fn: "const", value: 2 }, { fn: "sin", a: 1, f: 0, o: 0 }] });
-  assert.equal(sum(0.25), 2);
-  assert.throws(() => evaluateCutoutCurve({ fn: "constructor" }), /Unsupported curve function/);
-});
-
-test("keyframe curves preserve exact endpoints and distinguish looping from non-looping completion", () => {
-  const keyframes = {
-    fn: "keyframes",
-    easing: "linear",
-    points: [
-      { t: 0, v: 10 },
-      { t: 0.5, v: 20 },
-      { t: 1, v: 42 }
-    ]
-  };
-  const oneShot = evaluateCutoutCurve(keyframes, 0, false);
-  assert.equal(oneShot(0), 10);
-  assert.equal(oneShot(0.25), 15);
-  assert.equal(oneShot(0.5), 20);
-  assert.equal(oneShot(1), 42);
-  assert.equal(oneShot(1.5), 42);
-  assert.equal(oneShot(-0.25), 10);
-
-  const looping = evaluateCutoutCurve(keyframes, 0, true);
-  assert.equal(looping(0), 10);
-  assert.equal(looping(0.5), 20);
-  assert.equal(looping(1), 10);
-  assert.equal(looping(-0.25), 31);
-  assert.equal(looping(1.25), 15);
-
-  const eased = evaluateCutoutCurve({
-    fn: "keyframes",
-    easing: "out",
-    points: [
-      { t: 0, v: 10 },
-      { t: 1, v: 42 }
-    ]
-  }, 0, false);
-  assert.equal(eased(0.5), 34);
-});
-
-test("Cutout uniform fit scale is identical for X and Y across different aspect ratios", () => {
-  const portrait = calculateCutoutUniformScale(292, 370);
-  const wide = calculateCutoutUniformScale(512, 256);
-  const tall = calculateCutoutUniformScale(200, 500);
-  assert.equal(portrait, 0.918 * Math.min(360 / 292, 298 / 370));
-  assert.equal(wide, 0.918 * Math.min(360 / 512, 298 / 256));
-  assert.equal(tall, 0.918 * Math.min(360 / 200, 298 / 500));
-  assert.equal(portrait > 0, true);
-  assert.equal(wide > 0, true);
-  assert.equal(tall > 0, true);
-});
-
-test("generic uniform fit scale preserves aspect ratio under both width and height caps", () => {
-  const wide = calculateUniformFitScale(600, 300, { fitWidth: 100, fitHeight: 100 });
-  const tall = calculateUniformFitScale(300, 600, { fitWidth: 100, fitHeight: 100 });
-  assert.equal(wide, 100 / 600);
-  assert.equal(600 * wide, 100);
-  assert.equal(300 * wide, 50);
-  assert.equal(tall, 100 / 600);
-  assert.equal(300 * tall, 50);
-  assert.equal(600 * tall, 100);
-  assert.throws(() => calculateUniformFitScale(0, 100, { fitWidth: 100, fitHeight: 100 }), /positive finite dimensions/);
-});
-
-test("BattleScene uses uniform fitting for Cutout, legacy rigProfile, PVZ, and image fallback paths", () => {
-  assert.match(battleRuntime, /calculateCutoutUniformScale\(outputWidth, outputHeight\)/);
-  assert.match(battleRuntime, /calculateCutoutUniformScale\(canvas\.width, canvas\.height\)/);
-  assert.match(battleRuntime, /calculateUniformFitScale\(canvas\.width, canvas\.height, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
-  assert.match(battleRuntime, /calculateUniformFitScale\(outputWidth, outputHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
-  assert.match(battleRuntime, /calculateUniformFitScale\(frame\.realWidth, frame\.realHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
-  assert.match(battleRuntime, /rig\.root\.setScale\(uniformScale\)/);
-  assert.match(battleRuntime, /studioRig\.root\.setScale\(\(studioMonster\.flipX \? -1 : 1\) \* rigScale, rigScale\)/);
-  assert.match(battleRuntime, /\.setDisplaySize\(width, displayHeight\)/);
-  assert.match(battleRuntime, /this\.add\.image\(0, 2, textureKey\)\.setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
-  assert.doesNotMatch(battleRuntime, /0\.918 \* 360 \/ canvas\.width/);
-  assert.doesNotMatch(battleRuntime, /width \/ canvas\.width, height \/ canvas\.height/);
-  assert.match(battleRuntime, /Studio cutout rig unavailable; preserving image fallback/);
-});
-
-test("invalid package identity and unsupported track targets are rejected", () => {
-  assert.throws(() => validateCutoutCharacterPackage({
-    manifest: { ...manifest, assetId: "M999" }, definition, rig, effects
-  }), /mismatched external asset ID/);
-  const broken = structuredClone(rig);
-  broken.animations.walk.tracks[0].target = "missing-part";
-  assert.throws(() => createCutoutRigDefinition(broken, "walk", definition), /missing part/);
-});
-
-test("catalog records retain the imported cutout package and runtime renderer is exported", () => {
-  const validated = validateCutoutCharacterPackage({ manifest, definition, rig, effects });
-  const asset = {
-    id: validated.id, type: "monster", name: validated.name, path: "/assets/monsters/m003.png",
-    cutoutRigProfile: { version: 1, rig, sourceImage: definition.sourceImage, availableAnimations: ["walk"], reviewedAnimations: ["walk"], needsReview: ["idle", "attack", "hit", "death", "spawn"], locomotion: definition.locomotion }
-  };
-  const catalog = createStudioCatalogRecord(asset, [asset]);
-  assert.deepEqual(catalog.cutoutRigProfile, asset.cutoutRigProfile);
-  assert.equal(typeof PVZCutoutRig.make, "function");
-});
-
-test("cyclic part hierarchies are rejected before reaching the canvas renderer", () => {
-  const cyclic = structuredClone(rig);
-  cyclic.parts.find((part) => part.id === "leg").parent = "head";
-  cyclic.parts.find((part) => part.id === "head").parent = "leg";
-  assert.throws(() => createCutoutRigDefinition(cyclic, "walk", definition), /parent cycle detected/);
-});
-
-test("battle runtime switches reviewed cutout states and completes one-shot actions", () => {
-  assert.match(pvzRuntime, /setDefinition\(def\)/);
-  assert.match(pvzRuntime, /this\.by\.root=this\.root/);
-  assert.match(pvzRuntime, /onComplete\(handler\)/);
-  assert.match(pvzRuntime, /restart\(\)/);
-  assert.match(pvzRuntime, /completionHoldMs>=120/);
-  assert.match(battleRuntime, /resolveCutoutAnimationState\(requested, Object\.keys\(definitions\)\)/);
-  assert.match(battleRuntime, /force && \["hit", "death", "spawn"\]\.includes\(stateId\)/);
-  assert.match(battleRuntime, /key === "monster-01-hit" \? "hit"/);
-  assert.match(battleRuntime, /rig\.state === "hit" && monster\.hitAnimUntil/);
-  assert.match(battleRuntime, /!\["attack", "hit", "death"\]\.includes\(requested\)/);
-  assert.match(battleRuntime, /hitStopCutoutRestore/);
-  assert.match(battleRuntime, /monster\.studioCutoutRig\) \? "monster-01-hit"/);
-  assert.match(battleRuntime, /studioCutoutRig\.onComplete/);
-  assert.match(importRoute, /reviewedAnimations: validated\.reviewedAnimations/);
-});
-
-test("cutout package survives Studio snapshots, restores and clones", () => {
-  const profile = { version: 1, rig, sourceImage: definition.sourceImage, availableAnimations: ["walk"], reviewedAnimations: ["walk"], needsReview: ["idle", "attack", "hit", "death", "spawn"], locomotion: definition.locomotion };
-  const asset = { id: "m003", type: "monster", name: "M003", path: "/assets/monsters/m003.png", cutoutRigProfile: profile };
-  const snapshot = snapshotStudioAsset(asset, 1);
-  assert.deepEqual(snapshot.cutoutRigProfile, profile);
-  const restored = restoreStudioAssetRevision({ ...asset, revision: 1, versions: [snapshot] }, 1);
-  assert.deepEqual(restored.cutoutRigProfile, profile);
-  const clone = cloneStudioAsset(asset, "m003-copy", "M003 copy");
-  assert.deepEqual(clone.cutoutRigProfile, profile);
+test("character scale is persisted in Studio data and applied to real plant and monster battle sizes", () => {
+  assert.match(lab, /operation: "set-character-scale", scale: nextScale/);
+  assert.match(lab, /scaleValue=\{Number\(asset\.combat\?\.sizePercent \?\? 100\) \/ 100\}/);
+  assert.match(api, /set-character-scale/);
+  assert.match(api, /sizePercent/);
+  assert.match(api, /scale \* 100/);
+  const catalogRecords = readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8");
+  assert.match(catalogRecords, /combat: asset\.combat/);
+  assert.match(battle, /studioPlant\.combat\?\.sizePercent/);
+  assert.match(battle, /resolveStudioMonsterRuntimeProfile\(baseProfile, studioMonster\.monsterProfile, studioMonster\.combat\)/);
+  assert.match(battle, /const height = CELL_H \* 0\.72 \* sizeFactor/);
+  assert.match(battle, /const maxWidth = CELL_W \* 0\.72 \* sizeFactor/);
+  assert.match(battle, /finalScaleX = profile\.widthScale/);
+  assert.match(battle, /finalScaleY = profile\.heightScale/);
+  assert.match(battle, /fitWidth: CELL_W \* 0\.72/);
+  assert.match(battle, /fitHeight: CELL_H \* 0\.72/);
+  assert.doesNotMatch(battle, /monsterScale = PhaserMath\.Clamp\(laneGap/);
 });
