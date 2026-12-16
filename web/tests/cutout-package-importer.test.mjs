@@ -367,7 +367,6 @@ test("BattleScene uses uniform fitting for Cutout, legacy rigProfile, PVZ, and i
   assert.match(battleRuntime, /fitHeight: characterFitSize/);
   assert.match(battleRuntime, /const REFERENCE_CELL_SIZE = 160/);
   assert.match(battleRuntime, /const CHARACTER_CELL_OCCUPANCY = 0\.72/);
-  assert.match(battleRuntime, /const CHARACTER_CELL_OCCUPANCY = 0\.72/);
   assert.match(battleRuntime, /monsterFrame\.realWidth \* artworkScale/);
   assert.doesNotMatch(battleRuntime, /setScale\(0\.918\)/);
   assert.match(battleRuntime, /rig\.root\.setScale\(uniformScale\)/);
