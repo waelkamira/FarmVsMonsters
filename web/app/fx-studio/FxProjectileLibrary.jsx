@@ -77,7 +77,7 @@ const LOB_PRESETS=["explosive-shell","incendiary-shell","rocket","bomb","firebal
 export default function FxProjectileLibrary({asset,onSaved}){
  const kind="projectile",attachmentKind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
- const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||asset.combat?.projectile?.id||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell");
+ const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||asset.combat?.projectile?.id||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell"),[libraryHeight,setLibraryHeight]=useState(720);
  const [projectileFrameCount,setProjectileFrameCount]=useState(1),[projectileRows,setProjectileRows]=useState(1),[projectileColumns,setProjectileColumns]=useState(1);
  const [pendingPreset,setPendingPreset]=useState(null),[pendingUrl,setPendingUrl]=useState("");
  const frameWidth=Math.max(1,Number(asset.atlasFrameConfig?.frameWidth||asset.atlasFrameConfig?.frame?.w||asset.atlasFrames?.[0]?.w||asset.frameWidth||asset.width/Math.max(1,Number(asset.columns)||1))||128);
@@ -174,11 +174,12 @@ export default function FxProjectileLibrary({asset,onSaved}){
   finally{setBusy(false);}
 }
  async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
- return <section className="fx-projectile-panel fx-projectile-library" data-testid="fx-projectile-library">
+ return <section className="fx-projectile-panel fx-projectile-library" data-testid="fx-projectile-library" style={{"--fx-projectile-library-height":`${libraryHeight}px`}}>
   <header className="fx-projectile-library-header">
    <div><small>PROJECTILE WORKSHOP</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر قذيفة لربطها مباشرة بهذه الشخصية، أو أضف قذيفة جديدة. تُحفظ القذائف ومؤثراتها كأصول مشتركة يمكن استخدامها مع النباتات والوحوش.</p></div>
    <div className="fx-projectile-library-count"><strong>{library.length}</strong><span>قذيفة محفوظة</span></div>
   </header>
+  <div className="fx-projectile-library-height-control"><label htmlFor="fx-projectile-library-height">ارتفاع المكتبة</label><input id="fx-projectile-library-height" type="range" min="420" max="1100" step="20" value={libraryHeight} onChange={event=>setLibraryHeight(Number(event.target.value))} aria-label="تحديد ارتفاع مكتبة القذائف"/><output htmlFor="fx-projectile-library-height">{libraryHeight} px</output></div>
 
   <section className="fx-projectile-library-section" aria-label="القذائف المحفوظة">
    <div className="fx-projectile-library-section-heading"><div><h3>القذائف المحفوظة</h3><p>اضغط على بطاقة القذيفة لربطها بالشخصية فوراً.</p></div><span>{library.length} عنصر</span></div>
