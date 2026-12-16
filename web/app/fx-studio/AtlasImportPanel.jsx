@@ -213,22 +213,11 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
 
   return <div className="fx-atlas-import-dashboard">
     {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
-    <header className="fx-atlas-dashboard-banner">
-      <div className="fx-atlas-dashboard-mascot" aria-hidden="true">🧑‍🌾</div>
-      <div className="fx-atlas-dashboard-title"><small>FARM VS MONSTERS · STUDIO</small><h1>استيراد الشخصيات</h1></div>
-      <div className="fx-atlas-dashboard-brand"><strong>FARM <span>vs</span> MONSTERS</strong><b>STUDIO</b></div>
-    </header>
-
-    <div className="fx-atlas-dashboard-grid">
-    <details id="atlas-folder-import" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-folder-accordion" open>
-      <summary><span><small>استيراد دفعة واحدة</small><strong>استيراد مجلد</strong></span></summary>
-    <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
-    </details>
-
-
-
-
-    </div>
-    <footer className="fx-atlas-dashboard-footer"><span aria-hidden="true">ⓘ</span> جميع الملفات يجب أن تكون بصيغة PNG أو WebP مع ملف JSON مطابق. ملفات الحزم الجاهزة تستخدم ZIP.</footer>
+    <section id="atlas-folder-import" className="fx-atlas-import-workspace" aria-labelledby="fx-atlas-import-workspace-title">
+      <header className="fx-atlas-import-workspace-heading">
+        <div><small>استيراد جماعي · Atlas</small><h2 id="fx-atlas-import-workspace-title">إضافة الشخصيات من مجلد أو ZIP</h2><p>اختر مصدراً واحداً؛ ستظهر نتائج الفحص والمعاينة هنا في الصفحة نفسها.</p></div>
+      </header>
+      <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
+    </section>
   </div>;
 }
