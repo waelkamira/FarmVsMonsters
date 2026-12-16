@@ -69,6 +69,14 @@ test("projectile loadouts persist validated asset references and effect-library 
   assert.match(dependencies, /relation: \"fx-projectile\"/);
 });
 
+test("projectile linking refreshes the latest character revision and preserves its latest profile", () => {
+  assert.match(component, /const latestResponse=await fetch\("\/api\/studio\/assets",\{cache:"no-store",credentials:"same-origin"\}\)/);
+  assert.match(component, /const latestAsset=\(latestData\.assets\|\|\[\]\)\.find\(item=>item\.id===asset\.id\)/);
+  assert.match(component, /const latestCombat=latestAsset\.combat\|\|\{\}/);
+  assert.match(component, /const previous=latestAsset\.fxProfile\?\.profile\|\|\{\}/);
+  assert.match(component, /expectedRevision:latestAsset\.revision\|\|1/);
+  assert.match(component, /const uniqueEffects=\[\.\.\.new Set\(Array\.isArray\(latestAsset\.effects\)\?latestAsset\.effects:\[\]\)\]/);
+});
 test("projectile effects and trail profile are owned by the reusable projectile asset", () => {
   assert.match(route, /projectileProfile:requestedProjectileProfile/);
   assert.match(route, /usesSharedProjectile/);
