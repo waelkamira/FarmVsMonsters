@@ -239,13 +239,11 @@ test("monster combat trajectory preview launches from the monster side toward pl
   assert.match(editor, /targetLabel/);
 });
 
-test("main Studio edit screen exposes plant and monster animation-state upload beside the character sprite", () => {
+test("main Studio edit screen does not render the character movement-states section", () => {
   const page = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
-  assert.match(page, /import CharacterAnimationStates from "\.\/CharacterAnimationStates\.jsx"/);
-  assert.match(page, /studio-main-animation-states/);
-  assert.match(page, /editingAsset&&\(type==="plant"\|\|type==="monster"\)/);
-  assert.match(page, /setEditingAsset\(current=>current\?\(\{\.\.\.current,\.\.\.updated\}\):current\)/);
-  assert.match(page, /setAssets\(current=>current\.map\(item=>item\.id===updated\.id/);
+  assert.doesNotMatch(page, /CharacterAnimationStates/);
+  assert.doesNotMatch(page, /studio-main-animation-states/);
+  assert.doesNotMatch(page, /رفع حالات حركة الشخصية/);
 });
 
 test("Studio uploads multiple named character states in one atomic character revision", () => {
