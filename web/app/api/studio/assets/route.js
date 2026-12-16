@@ -919,6 +919,24 @@ export async function POST(req,{expectedType=null}={}){
     :null;
   try{combatProfile=readCombatForm(form,currentProjectile,existing);}catch(error){return NextResponse.json({error:error.message},{status:400});}
   if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
+  let projectileAttachment=null;
+  if(combatProfile.mode==="projectile"&&currentProjectile){
+   try{
+    const rawAttachment=String(form.get("projectileAttachment")||"");
+    const submitted=rawAttachment?JSON.parse(rawAttachment):existing?.fxProfile?.profile?.projectileAttachment||{};
+    const anchor=submitted.anchor||{};
+    const x=Number(anchor.x??0.22),y=Number(anchor.y??0.52),scale=Number(submitted.scale??0.28);
+    if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.08||scale>0.8)throw new Error("موضع القذيفة أو حجمها خارج النطاق المسموح.");
+    projectileAttachment={assetId:currentProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true};
+   }catch(error){return NextResponse.json({error:error.message||"إعداد تثبيت القذيفة غير صالح."},{status:400});}
+  }
+  const nextFxProfile=(()=>{
+   const previous=existing?.fxProfile||{version:1,profile:{}};
+   const profile={...(previous.profile||{})};
+   if(projectileAttachment)profile.projectileAttachment=projectileAttachment;
+   else if(combatProfile.mode!=="projectile")delete profile.projectileAttachment;
+   return { ...previous,version:previous.version||1,profile,updatedAt:new Date().toISOString() };
+  })();
   if(rigProfile&&combatProfile.mode==="projectile"&&!rigProfile.attachments.some(item=>item.id==="muzzle"))return NextResponse.json({error:"الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle لإطلاق القذيفة من فوهة السلاح."},{status:400});
  }
  let monsterProfile=null;
@@ -1012,7 +1030,7 @@ export async function POST(req,{expectedType=null}={}){
   const productionConfig={
    path:hasFile?"/assets/"+relative:existing?.path,
    singleImageProfile,cutoutRigProfile:existing?.cutoutRigProfile||null,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
-   stateAnimations,fxProfile:existing?.fxProfile||null,
+   stateAnimations,fxProfile:nextFxProfile,
    ...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrameConfig:existing.atlasFrameConfig||null,atlasAnimations:existing.atlasAnimations||{},atlasCombat:existing.atlasCombat||null}:{}),
    effects:existing?.effects||[],
    effectAnchors:existing?.effectAnchors||null,
@@ -1035,7 +1053,7 @@ export async function POST(req,{expectedType=null}={}){
  }
  const now=new Date().toISOString();
  const librarySortOrder=nextStudioAssetSortOrder(type,old.assets);
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),...(librarySortOrder!=null?{sortOrder:existing?.sortOrder??librarySortOrder}:{}),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),...(librarySortOrder!=null?{sortOrder:existing?.sortOrder??librarySortOrder}:{}),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...((type==="plant"||type==="monster")?{fxProfile:nextFxProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record]};
  next.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(next.assets));
