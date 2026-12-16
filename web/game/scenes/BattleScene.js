@@ -3517,7 +3517,7 @@ export default class BattleScene extends Scene {
     const textureKey = studioPlant.textureKey || "studio-plant-published-" + studioPlant.id;
     const container = this.add.container(x, y).setDepth(11);
     const perspectiveScale = getLanePerspectiveScale(this.laneYs, row);
-    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 1, 10);
+    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 0.25, 2);
     const characterFitSize = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY * perspectiveScale * sizeFactor;
     const height = characterFitSize;
     const maxWidth = characterFitSize;
@@ -5014,7 +5014,7 @@ export default class BattleScene extends Scene {
     // the outer container after the base artwork has been fitted to the cell.
     const finalScaleX = profile.widthScale;
     const finalScaleY = profile.heightScale;
-    view.setScale(finalScaleX * 0.72, finalScaleY * 0.72);
+    view.setScale(finalScaleX, finalScaleY);
     this.createMonsterArrivalEffect(spawn, laneGap, archetype);
     this.vfxManager?.play("spawn-pop", spawn.x, spawn.y + laneGap * 0.18, {
       tint: 0xffe39b,
