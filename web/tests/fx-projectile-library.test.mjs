@@ -58,6 +58,10 @@ test("all saved projectiles render as selectable thumbnail cards", () => {
 
 test("projectile loadouts persist validated asset references and effect-library IDs", () => {
   assert.match(route, /projectileAttachment/);
+  assert.match(route, /path:linked\.path/);
+  assert.match(route, /previewUrl:linked\.previewUrl\|\|linked\.path/);
+  assert.match(route, /flipX:attachment\.flipX===true\|\|linked\.projectileProfile/);
+  assert.match(component, /projectileAttachment:\{assetId:projectileId,path:projectileRecord\.path/);
   assert.match(route, /getEffect\(effectId\)/);
   assert.match(route, /set-projectile-loadout/);
   assert.match(route, /monsterProjectile/);
