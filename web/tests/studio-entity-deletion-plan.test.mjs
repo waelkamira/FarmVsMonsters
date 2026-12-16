@@ -294,7 +294,7 @@ test("data reference blockers identify the exact source field and retaining enti
   const retained = plant({
     id: "retained-plant",
     name: "Retained Plant",
-    combat: { projectile: { id: "proj-magma-nut" } }
+    dependencies: [{ id: root.id, ownership: "shared" }]
   });
   const plan = planDeletion(root.id, {
     assets: [root, retained],
