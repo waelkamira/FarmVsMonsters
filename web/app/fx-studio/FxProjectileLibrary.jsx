@@ -161,7 +161,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const saved=library.find(item=>item.id===id);
   if(!saved)return;
   const matchingPreset=PRESETS.find(item=>[projectilePrefix+item.id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(id));
-  const savedPreset=saved.projectileProfile?.presetId||matchingPreset?.id||presetId;
+  const savedPreset=saved.projectileProfile?.presetId||matchingPreset?.id||"custom-projectile";
   setPresetId(savedPreset);
   setProjectileFrameCount(Math.max(1,Number(saved.frameCount)||1));
   setProjectileRows(Math.max(1,Number(saved.rows)||1));
