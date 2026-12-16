@@ -98,7 +98,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         type, name: name.trim(), image, metadata, animations, audioFiles, gameScalePercent, gameScaleEdited,
         parsedAnimations: effectiveAnimations,
         animationDraftEdited: editedAnimations !== null,
-        projectileAssetId: importProjectileId,
+        projectileAssetId: combatSettings.behavior === "projectile" ? importProjectileId : "",
+        combatSettings,
         projectileAttachment: importProjectileAttachment,
         validation
       }, atlasEditResolution);
