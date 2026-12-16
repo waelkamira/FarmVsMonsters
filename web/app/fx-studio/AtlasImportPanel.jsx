@@ -8,6 +8,7 @@ import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
+import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 
 function displayMessage(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -45,6 +46,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const selectableCharacters = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived")), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
   const [gameScaleSelection, setGameScaleSelection] = useState(null);
+  const [combatSettings, setCombatSettings] = useState({ behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: "" });
   const gameScaleEdited = gameScaleSelection !== null;
   const gameScalePercent = gameScaleEdited ? gameScaleSelection : 100;
   const audioPreviewUrls = useRef(new Set());
@@ -263,7 +265,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
       {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview identityFields={<div className="fx-atlas-identity-fields">
-        <label>نوع الشخصية<select value={type} onChange={(event) => { setType(event.target.value); setImportProjectileId(""); setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }); }}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>نوع الشخصية<select value={type} onChange={(event) => { setType(event.target.value); setImportProjectileId(""); setCombatSettings(current => ({ ...current, behavior: "melee", statusEffectId: "" })); setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }); }}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
       </div>} previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
