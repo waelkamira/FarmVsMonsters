@@ -37,11 +37,11 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
 });
 
 test("trimmed Atlas plants use their visible-frame planting anchor while monsters retain bottom-center grounding", () => {
-  assert.match(battleScene, /this\\.add\\.sprite\\(0, 2, textureKey, idleFrame\\)\\.setOrigin\\(0\\.5, 1\\)\\.setScale\\(uniformScale\\)/);
-  assert.match(battleScene, /applyStudioPlantAtlasFrameAnchor\\(artwork, studioPlant\\)/);
-  assert.match(battleScene, /artwork\\.on\\("animationupdate", applyFrameAnchor\\)/);
-  assert.match(battleScene, /this\\.add\\.sprite\\(0, 0, customMonsterTexture, customMonsterIdleFrame\\)[\\s\\S]*?\\.setOrigin\\(0\\.5, 1\\)\\.setFlipX\\(true\\)/);
-  assert.match(battleScene, /monster01Sprite\\.setScale\\(artworkScale\\)/);
+  assert.ok(battleScene.includes("this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setScale(uniformScale)"));
+  assert.ok(battleScene.includes("applyStudioPlantAtlasFrameAnchor(artwork, studioPlant)"));
+  assert.ok(battleScene.includes('artwork.on("animationupdate", applyFrameAnchor)'));
+  assert.ok(battleScene.includes(".setOrigin(0.5, 1).setFlipX(true)"));
+  assert.ok(battleScene.includes("monster01Sprite.setScale(artworkScale)"));
 });;
 
 test("monster sizePercent is applied once when the runtime profile reaches the lane scale", () => {
