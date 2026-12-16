@@ -27,7 +27,7 @@ test("source-branch catalog records preserve Studio-authored plant, monster, rig
     rows: 2, columns: 4, spriteSheet: true, animationProfile: { idle: { startFrame: 0, endFrame: 2, fps: 8 } },
     rigProfile: { bones: [{ id: "head", part: { assetId: "oak-head", frame: 2 } }] },
     combat: { mode: "projectile", projectile: { id: "oak-seed", path: "/assets/projectiles/oak-seed.png" } },
-    fxProfile: { version: 1, profile: { projectileAttachment: { assetId: "oak-seed", anchor: { x: 0.31, y: 0.64 }, scale: 0.3, flipX: true } } },
+    fxProfile: { version: 1, profile: { projectileAttachment: { assetId: "oak-seed", anchor: { x: 0.31, y: 0.64 }, scale: 1.25, flipX: true } } },
     flipX: true, effects: ["burn"], effectAnchors: { burn: { x: 0.4, y: 0.5 } },
     projectileImpactAnchor: { x: 0.6, y: 0.3 }, stateAnimations: { burn: { path: "/assets/plants/states/oak-burn.png" } }
   };
@@ -39,6 +39,7 @@ test("source-branch catalog records preserve Studio-authored plant, monster, rig
   assert.deepEqual(plantRecord.stateAnimations, plant.stateAnimations);
   assert.deepEqual(plantRecord.animationProfile, plant.animationProfile);
   assert.deepEqual(plantRecord.projectile.anchor, { x: 0.31, y: 0.64 });
+  assert.equal(plantRecord.projectile.projectileProfile, null);
   assert.equal(plantRecord.projectile.assetId, "oak-seed");
   assert.equal(plantRecord.fxProfile.profile.projectileAttachment.path, projectileAsset.path);
   const monsterRecord = createStudioCatalogRecord({ id: "brute", type: "monster", path: "/assets/monsters/brute.png", monsterProfile: { baseArchetype: "standard" } });
@@ -291,6 +292,8 @@ test("projectile attachment editor uses a normalized image anchor in Studio and 
   assert.match(assetsRoute, /profile\.projectileAttachment=projectileAttachment/);
   assert.match(battleScene, /bodyBounds\.left \+ bodyBounds\.width \* attachment\.anchor\.x/);
   assert.match(battleScene, /bodyBounds\.top \+ bodyBounds\.height \* attachment\.anchor\.y/);
+  assert.match(battleScene, /attachmentScale = Math\.max\(0\.25, Math\.min\(2\.5, Number\(attachment\?\.scale \?\? 1\)\)\)/);
+  assert.match(battleScene, /sprite\.setFlipX\(attachment\?\.flipX === true\)/);
   assert.match(atlasImportPanel, /setImportProjectileAttachment/);
   assert.match(atlasImportPanel, /projectileAttachment=\{importProjectileId \? importProjectileAttachment : null\}/);
   assert.match(atlasImportPreview, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, currentFrame, width, height\)/);
