@@ -29,12 +29,16 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   assert.match(component, /toBlob\(/);
 });
 
-test("saved projectile cards use a taller 320px outer frame with a 240px uncropped image area and full name", () => {
-  assert.match(projectileStyles, /grid-template-rows:240px minmax\(48px,auto\)/);
-  assert.match(projectileStyles, /min-height:320px/);
-  assert.match(projectileStyles, /\.fx-projectile-library-thumb\{[^}]*height:240px;object-fit:contain/);
-  assert.match(projectileStyles, /\.fx-projectile-library-grid button span\{overflow-wrap:anywhere/);
-});
+test("reusable projectile library uses a redesigned full-height card layout", () => {
+  assert.match(component, /fx-projectile-library-section/);
+  assert.match(component, /fx-projectile-library-card-media/);
+  assert.match(component, /fx-projectile-library-card-name/);
+  assert.match(component, /fx-projectile-library-card-status/);
+  assert.match(projectileStyles, /height:420px!important;min-height:420px!important;max-height:420px!important/);
+  assert.match(projectileStyles, /grid-template-rows:minmax\\(0,1fr\\) auto auto!important/);
+  assert.match(projectileStyles, /height:100%!important;[^}]*object-fit:contain!important/);
+  assert.match(projectileStyles, /@media\\(max-width:760px\\)/);
+});;
 
 test("all saved projectiles render as selectable thumbnail cards", () => {
   assert.match(component, /fx-projectile-library-grid/);
