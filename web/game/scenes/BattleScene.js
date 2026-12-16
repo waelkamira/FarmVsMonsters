@@ -3601,11 +3601,14 @@ export default class BattleScene extends Scene {
         const displayHeight = frame.realHeight * uniformScale;
         container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width, height: displayHeight });
         const idleFrame = getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0));
-        // Anchor every plant artwork at its planting point so attack recoil,
-        // squash/stretch, and rotation never make the roots slide off the cell.
+        // Phaser's trimmed frame keeps the visible cut size as frame.width/height.
+        // Scale by the logical canvas size and move the origin beyond the cut
+        // rectangle so the original canvas bottom-center stays on the cell.
+        const originX = frame.realWidth / (2 * frame.width);
+        const originY = frame.realHeight / frame.height;
         const artwork = sheet
-          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, displayHeight)
-          : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, displayHeight);
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(originX, originY).setScale(uniformScale)
+          : this.add.image(0, 2, textureKey).setOrigin(originX, originY).setScale(uniformScale);
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
         artwork.setData("studioPlantSpriteSheet", sheet);
