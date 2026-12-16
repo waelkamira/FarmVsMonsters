@@ -2524,51 +2524,6 @@
   line-height:1.5!important;
 }
 
-/* Atlas character test workflow. */
-.fx-atlas-import-page .fx-atlas-character-workflow{display:grid;gap:12px;min-width:0;padding:14px;border:1px solid rgba(151,190,112,.42);border-radius:14px;background:linear-gradient(145deg,rgba(24,49,34,.98),rgba(12,31,22,.98));color:#f3f7e8}
-.fx-atlas-import-page .fx-atlas-character-workflow>.fx-panel-heading{margin:0;padding:0 0 9px;border-bottom:1px solid rgba(151,190,112,.22)}
-.fx-atlas-import-page .fx-atlas-workflow-toolbar{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.fx-atlas-import-page .fx-atlas-workflow-toolbar label{display:grid;gap:5px;min-width:min(280px,100%);flex:1}
-.fx-atlas-import-page .fx-atlas-workflow-toolbar select{max-width:100%;min-height:38px;padding:7px 10px;border:1px solid rgba(151,190,112,.42);border-radius:8px;background:#172b1e;color:#f3f7e8}
-.fx-atlas-import-page .fx-atlas-workflow-toolbar button,.fx-atlas-import-page .fx-atlas-plant-test-gate button{min-height:38px;padding:7px 12px;border:1px solid #8caf69;border-radius:8px;background:#294b32;color:#f3f7e8;font:inherit;font-weight:800}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena{margin:0;padding:14px;border-color:rgba(151,190,112,.42);background:#102d1e;color:#f3f7e8}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena .single-section-head>span{background:#294b32;color:#f3f7e8}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena .single-note{color:#d5e5cf}
-.fx-atlas-import-page .fx-atlas-plant-test-gate{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid rgba(151,190,112,.3);border-radius:10px;background:rgba(8,15,13,.35)}
-.fx-atlas-import-page .fx-atlas-plant-test-gate p{flex:1 1 100%;margin:0;color:#d5e5cf;line-height:1.5}
-.fx-atlas-import-page .fx-atlas-plant-test-gate span{font-weight:800;color:#cde7aa}
-.fx-atlas-import-page .fx-atlas-plant-test-gate button:disabled{opacity:.48;cursor:not-allowed}
-@media(max-width:620px){.fx-atlas-import-page .fx-atlas-workflow-toolbar{align-items:stretch}.fx-atlas-import-page .fx-atlas-workflow-toolbar label{min-width:100%}.fx-atlas-import-page .fx-atlas-workflow-toolbar>button{width:100%}}
-
-/* The final character test workflow is an accordion, collapsed until requested. */
-.fx-atlas-import-page .fx-atlas-character-workflow>summary{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:12px!important;
-  cursor:pointer!important;
-  list-style:none!important;
-  margin:0!important;
-  padding:0 0 9px!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow>summary::-webkit-details-marker{display:none!important}
-.fx-atlas-import-page .fx-atlas-character-workflow>summary:after{
-  content:"＋";
-  display:grid;
-  place-items:center;
-  flex:0 0 26px;
-  width:26px;
-  height:26px;
-  border-radius:50%;
-  background:rgba(138,242,27,.14);
-  color:#b8f879;
-  font-size:19px;
-  font-weight:900;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow[open]>summary:after{content:"−"}
-.fx-atlas-import-page .fx-atlas-character-workflow>summary>div{min-width:0}
-.fx-atlas-import-page .fx-atlas-character-workflow>summary h2{margin:0}
-
 
 /* Match the original Studio home page palette exactly across the Atlas import workspace. */
 .fx-atlas-import-page{
@@ -2619,7 +2574,6 @@
 .fx-atlas-import-page .fx-atlas-dashboard-folder,
 .fx-atlas-import-page .fx-atlas-dashboard-accordion,
 .fx-atlas-import-page .fx-atlas-dashboard-package,
-.fx-atlas-import-page .fx-atlas-character-workflow,
 .fx-atlas-import-page .fx-projectile-panel,
 .fx-atlas-import-page .fx-kit-advanced,
 .fx-atlas-import-page .fx-kit-live-preview,
@@ -2666,8 +2620,6 @@
 .fx-atlas-import-page .fx-publish-actions button,
 .fx-atlas-import-page .fx-kit-save-button,
 .fx-atlas-import-page .fx-frame-save-button,
-.fx-atlas-import-page .fx-atlas-workflow-toolbar button,
-.fx-atlas-import-page .fx-atlas-plant-test-gate button,
 .fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions>button{
   border:0!important;
   background:linear-gradient(135deg,#e8bd65,#a97835)!important;
@@ -2699,14 +2651,6 @@
   border-color:#719b65!important;
   background:linear-gradient(120deg,#192319,#1b261b)!important;
 }
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena{
-  border-color:#719b65!important;background:#192319!important;color:#f5e8c9!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena .single-section-head>span{
-  background:#294126!important;color:#d8f3c8!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena .single-note,
-.fx-atlas-import-page .fx-atlas-plant-test-gate p{color:#c4b58f!important}
 .fx-atlas-import-page .fx-atlas-conflict-dialog::backdrop,
 .fx-atlas-import-preview-overlay::backdrop{background:rgba(10,8,5,.82)!important}
 .fx-atlas-import-page .fx-atlas-save-row,
@@ -2768,7 +2712,6 @@
 .fx-atlas-import-page .fx-atlas-dashboard-grid{color:var(--atlas-home-text)!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion,
 .fx-atlas-import-page .fx-atlas-dashboard-package,
-.fx-atlas-import-page .fx-atlas-character-workflow,
 .fx-atlas-import-page .fx-atlas-dashboard-folder,
 .fx-atlas-import-page .fx-atlas-dashboard-projectile,
 .fx-atlas-import-page .fx-atlas-dashboard-card{
@@ -2778,33 +2721,28 @@
   box-shadow:0 12px 30px #0004!important;
 }
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary,
-.fx-atlas-import-page .fx-atlas-dashboard-package>summary,
-.fx-atlas-import-page .fx-atlas-character-workflow>summary{
+.fx-atlas-import-page .fx-atlas-dashboard-package>summary{
   color:var(--atlas-home-text)!important;
   border-color:rgba(214,166,83,.22)!important;
 }
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary:after,
-.fx-atlas-import-page .fx-atlas-dashboard-package>summary:after,
-.fx-atlas-import-page .fx-atlas-character-workflow>summary:after{
+.fx-atlas-import-page .fx-atlas-dashboard-package>summary:after{
   border:1px solid #80683e!important;
   background:#3b3020!important;
   color:#f1cc7e!important;
 }
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary:hover,
-.fx-atlas-import-page .fx-atlas-dashboard-package>summary:hover,
-.fx-atlas-import-page .fx-atlas-character-workflow>summary:hover{
+.fx-atlas-import-page .fx-atlas-dashboard-package>summary:hover{
   background:#302719!important;
 }
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary small,
-.fx-atlas-import-page .fx-atlas-dashboard-package>summary small,
-.fx-atlas-import-page .fx-atlas-character-workflow>summary small{
+.fx-atlas-import-page .fx-atlas-dashboard-package>summary small{
   color:#d6a653!important;
 }
 .fx-atlas-import-page .fx-atlas-appearance-controls,
 .fx-atlas-import-page .fx-atlas-import-motion-settings,
 .fx-atlas-import-page .fx-atlas-import-game-size,
 .fx-atlas-import-page .fx-atlas-game-size-control,
-.fx-atlas-import-page .fx-atlas-plant-test-gate,
 .fx-atlas-import-page .fx-atlas-review-check{
   border-color:#655333!important;
   background:linear-gradient(145deg,#302719,#211b12)!important;
@@ -2814,7 +2752,6 @@
 .fx-atlas-import-page .fx-atlas-import-motion-settings :is(label,span,strong,small),
 .fx-atlas-import-page .fx-atlas-import-game-size :is(label,span,strong,small),
 .fx-atlas-import-page .fx-atlas-game-size-control :is(label,span,strong,small),
-.fx-atlas-import-page .fx-atlas-plant-test-gate :is(label,span,strong,small,p),
 .fx-atlas-import-page .fx-atlas-review-check :is(label,span,strong,small){
   color:var(--atlas-home-muted)!important;
 }
@@ -2875,7 +2812,6 @@
 }
 .fx-atlas-import-page .fx-atlas-frame-used,
 .fx-atlas-import-page .fx-atlas-readiness-ok,
-.fx-atlas-import-page .fx-atlas-plant-test-gate span,
 .fx-atlas-import-page .fx-atlas-frame>b{
   color:#f1cc7e!important;
 }
@@ -2884,36 +2820,6 @@
   border-color:#80683e!important;
   background:#302719!important;
   color:#f5e8c9!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-controls,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-gate,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-frame-wrap,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-progress>div{
-  border-color:#655333!important;
-  background:linear-gradient(145deg,#211d14,#17170f)!important;
-  color:var(--atlas-home-text)!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-arena .single-section-head>span,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-actions button,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-toolbar button,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-gate button,
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-record{
-  border:1px solid #80683e!important;
-  background:linear-gradient(145deg,#302719,#211b12)!important;
-  color:#f1cc7e!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-actions button[data-passed="true"],
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-record{
-  border-color:#d6a653!important;
-  background:linear-gradient(135deg,#e8bd65,#a97835)!important;
-  color:#25190b!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow .monster-test-progress i{
-  background:linear-gradient(90deg,#e8bd65,#a97835)!important;
-}
-.fx-atlas-import-page .fx-atlas-character-workflow :is(.single-note,.monster-test-controls small,.monster-test-progress){
-  color:var(--atlas-home-muted)!important;
 }
 .fx-atlas-import-page button:not(:disabled):not(.fx-atlas-frame):not(.fx-atlas-animation-card-title):not([data-danger="true"]),
 .fx-atlas-import-preview-overlay button:not(:disabled){
@@ -2933,8 +2839,6 @@
 .fx-atlas-import-page .fx-publish-actions button,
 .fx-atlas-import-page .fx-kit-save-button,
 .fx-atlas-import-page .fx-frame-save-button,
-.fx-atlas-import-page .fx-atlas-workflow-toolbar button,
-.fx-atlas-import-page .fx-atlas-plant-test-gate button,
 .fx-atlas-import-page .fx-atlas-folder-actions>button,
 .fx-atlas-import-page .fx-atlas-import-save,
 .fx-atlas-import-page .fx-atlas-import-range-apply,
