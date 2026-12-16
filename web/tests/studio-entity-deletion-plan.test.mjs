@@ -211,13 +211,23 @@ test("stage references to owned dependency assets block deletion of the whole cl
   assert.ok(plan.blockingDataReferences.some((reference) => reference.entityId === projectile.id));
 });
 
-test("an owned dependency retained by another entity blocks the full deletion closure", () => {
-  const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
-  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
-  const consumer = plant({ id: "plant-two", combat: { projectile: { id: "shot-one", managed: true } } });
-  const plan = planDeletion(root.id, { assets: [root, projectile, consumer] });
-  assert.equal(plan.canDelete, false);
-  assert.ok(plan.blockers.some((message) => message.includes("Retained entities depend")));
+test("an owned projectile shared with a retained entity is preserved while its owner can be deleted", () => {
+  const root = plant({ combat: { projectile: { id: "shot-one", path: "/assets/projectiles/one.png", managed: true } } });
+  const projectile = { id: "shot-one", type: "plantProjectile", ownerAssetId: root.id, path: "/assets/projectiles/one.png" };
+  const consumer = plant({ id: "plant-two", combat: { projectile: { id: "shot-one", path: projectile.path, managed: true } } });
+  const plan = planDeletion(root.id, {
+    assets: [root, projectile, consumer],
+    dataSources: {
+      "game/data/studioAssetRegistry.json": {
+        assets: [root, projectile, consumer]
+      }
+    }
+  });
+  assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
+  assert.equal(plan.canDelete, true);
+  assert.ok(!plan.filesToDelete.includes(projectile.path));
+  assert.equal(plan.blockingDataReferences.length, 0);
+  assert.equal(plan.blockers.some((message) => message.includes("Retained entities depend")), false);
 });
 
 test("identifier-only manifest references are not treated as cleaned path indexes", () => {
