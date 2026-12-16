@@ -128,7 +128,10 @@ test("selecting a saved preset projectile keeps its matching effects preset in s
   assert.match(component, /async function selectSavedProjectile\(id\)/);
   assert.match(component, /PRESETS\.find\(item=>\[projectilePrefix\+item\.id,"fx-plant-"\+item\.id,"fx-monster-"\+item\.id\]\.includes\(id\)\)/);
   assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
-  assert.match(component, /await saveLoadout\(saved,savedPreset/);\n  assert.match(component, /getEffect\(id\)\?\.trigger===trigger/);\n  assert.match(component, /مؤثرات الإطلاق/);\n  assert.match(component, /مؤثرات الإصابة/);
+  assert.match(component, /await saveLoadout\(saved,savedPreset/);
+  assert.match(component, /getEffect\(id\)\?\.trigger===trigger/);
+  assert.match(component, /مؤثرات الإطلاق/);
+  assert.match(component, /مؤثرات الإصابة/);
 });
 
 test("ranged monsters hold their firing line instead of walking into bite range", () => {
