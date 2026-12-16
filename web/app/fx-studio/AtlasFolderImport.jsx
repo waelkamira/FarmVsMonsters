@@ -166,6 +166,8 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           : [];
         candidate.gameScalePercent = 100;
         candidate.gameScaleEdited = false;
+        candidate.combatSettings = { behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: "" };
+        candidate.projectileAssetId = "";
         inspected.push(candidate);
       }
       setCandidates(inspected);
