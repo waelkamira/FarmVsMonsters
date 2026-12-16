@@ -9,7 +9,7 @@ import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
-import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
+import { applyStudioAtlasLogicalBottomCenterOrigin, getStudioAtlasAnimationDefinitions, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../studio/cutoutRigScale.mjs";
@@ -3601,14 +3601,18 @@ export default class BattleScene extends Scene {
         const displayHeight = frame.realHeight * uniformScale;
         container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width, height: displayHeight });
         const idleFrame = getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0));
-        // Phaser's trimmed frame keeps the visible cut size as frame.width/height.
-        // Scale by the logical canvas size and move the origin beyond the cut
-        // rectangle so the original canvas bottom-center stays on the cell.
-        const originX = frame.realWidth / (2 * frame.width);
-        const originY = frame.realHeight / frame.height;
+        // Keep the logical canvas bottom-center on the planting point. Atlas
+        // animations can contain frames with different trim rectangles, so
+        // refresh the origin whenever Phaser advances to another frame.
         const artwork = sheet
-          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(originX, originY).setScale(uniformScale)
-          : this.add.image(0, 2, textureKey).setOrigin(originX, originY).setScale(uniformScale);
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setScale(uniformScale)
+          : this.add.image(0, 2, textureKey).setScale(uniformScale);
+        applyStudioAtlasLogicalBottomCenterOrigin(artwork);
+        if (sheet && typeof artwork.on === "function") {
+          artwork.on("animationupdate", (_animation, animationFrame) => {
+            applyStudioAtlasLogicalBottomCenterOrigin(artwork, animationFrame?.frame || artwork.frame);
+          });
+        }
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
         artwork.setData("studioPlantSpriteSheet", sheet);
