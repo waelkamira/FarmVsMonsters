@@ -1571,6 +1571,11 @@
   background:rgba(12,14,18,.72);color:#fff;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;
   outline:none;
 }
+.fx-atlas-preview--import .fx-atlas-identity-fields input[type="text"]{
+  flex:0 1 280px;width:clamp(220px,26vw,360px);min-width:min(220px,42vw);
+  direction:rtl;text-align:right;unicode-bidi:plaintext;
+  font-family:"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+}
 .fx-atlas-preview--import .fx-atlas-identity-fields input:focus,
 .fx-atlas-preview--import .fx-atlas-identity-fields select:focus{
   border-color:#d5c27b;box-shadow:0 0 0 2px rgba(213,194,123,.2);
