@@ -3593,7 +3593,7 @@ export default class BattleScene extends Scene {
         }
       }
       if (!rigRendered && this.textures.exists(textureKey)) {
-        const hasAtlasFrames = Boolean(studioPlant.atlasFormat && Array.isArray(studioPlant.atlasFrames) && studioPlant.atlasFrames.length);
+        const hasAtlasFrames = Boolean(Array.isArray(studioPlant.atlasFrames) && studioPlant.atlasFrames.length);
         const sheet = hasAtlasFrames || Boolean(studioPlant.spriteSheet);
         const frame = this.textures.getFrame(textureKey, sheet ? getStudioAtlasFrameName(studioPlant) : undefined);
         const uniformScale = calculateUniformFitScale(frame.realWidth, frame.realHeight, { fitWidth: maxWidth, fitHeight: height });
@@ -5103,7 +5103,7 @@ export default class BattleScene extends Scene {
       }
     }
     const customMonsterIdleFrame = getStudioAtlasFrameName(studioMonster, Number(studioMonster.animationProfile?.idle?.startFrame ?? 0));
-    const hasMonsterAtlasFrames = Boolean(studioMonster.atlasFormat && Array.isArray(studioMonster.atlasFrames) && studioMonster.atlasFrames.length);
+    const hasMonsterAtlasFrames = Boolean(Array.isArray(studioMonster.atlasFrames) && studioMonster.atlasFrames.length);
     const usesMonsterFrame = hasMonsterAtlasFrames || (studioMonster.spriteSheet && Number(studioMonster.frameCount) > 1);
     const monster01Sprite = studioCutoutRig ? studioCutoutRig.sprite : studioRig ? null
       : (usesMonsterFrame
