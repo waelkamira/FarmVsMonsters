@@ -335,7 +335,16 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     } : candidate));
   }
 
-  function changeCombatSettings(key, value, projectileAssetId) {\n    setCandidates((current) => current.map((candidate) => candidate.key === key ? { ...candidate, combatSettings: value, projectileAssetId: projectileAssetId ?? candidate.projectileAssetId, reviewed: false } : candidate));\n  }\n\n  function changeGameScale(key, value) {
+  function changeCombatSettings(key, value, projectileAssetId) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      combatSettings: value,
+      projectileAssetId: projectileAssetId ?? candidate.projectileAssetId,
+      reviewed: false
+    } : candidate));
+  }
+
+  function changeGameScale(key, value) {
     const gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(value) || 100)));
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
