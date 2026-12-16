@@ -298,6 +298,9 @@ test("projectile attachment editor uses a normalized image anchor in Studio and 
   assert.match(battleScene, /asset\?\.fxProfile\?\.profile\?\.projectileAttachment \|\| \(asset\?\.projectile\?\.anchor \? asset\.projectile : null\)/);
   assert.match(battleScene, /plant\.studioPlant\.fxProfile\?\.profile\?\.projectileAttachment \|\| \(plant\.studioPlant\.projectile\?\.anchor/);
   assert.match(atlasImportPanel, /setImportProjectileAttachment/);
+  assert.match(studioPage, /\["projectile",type==="monster"\?"monsterProjectile":"plantProjectile"\]\.includes\(asset\.type\)/);
+  assert.match(atlasImportPanel, /\["projectile", importProjectileType\]\.includes\(asset\.type\)/);
+  assert.match(assetsRoute, /asset\.type===expectedProjectileType\|\|asset\.type==="projectile"/);
   assert.match(assetsRoute, /atlasProjectileAssetId/);
   assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatProfile,behavior:"projectile"/);
   assert.match(assetsRoute, /atlasFxProfile=\{\.\.\.atlasFxProfile,version:atlasFxProfile\.version\|\|1/);
