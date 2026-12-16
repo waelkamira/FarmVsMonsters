@@ -7202,10 +7202,6 @@ export default class BattleScene extends Scene {
         this.add.image(850, 246, "phase-one-princess-rescued")
           .setDisplaySize(76, 112).setDepth(63);
       }
-      this.add.text(560, 225, locale === "ar" ? "عادت الزوجة إلى المزرعة!" : "SHE IS HOME!", {
-        fontFamily: "Arial", fontSize: locale === "ar" ? "30px" : "34px",
-        color: "#f2fff1", fontStyle: "bold", stroke: "#17442d", strokeThickness: 4
-      }).setOrigin(0.5).setDepth(64);
       this.add.text(560, 275, translate("VICTORY!", locale), {
         fontFamily: "Arial", fontSize: "48px", color: "#ffffff", fontStyle: "bold",
         stroke: "#17442d", strokeThickness: 5
