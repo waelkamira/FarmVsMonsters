@@ -258,11 +258,14 @@ export default class BattleScene extends Scene {
           queueStudioCharacterTexture(hydratedEntry, plantTextureKey);
           queueRigPartTextures(hydratedEntry, variant);
           queueCharacterStateTextures(hydratedEntry, variant, "plant");
-          if (hydratedEntry.combat?.mode === "projectile" && hydratedEntry.combat.projectile?.path && (hydratedEntry.combat.projectile.path.startsWith("/assets/") || hydratedEntry.combat.projectile.path.startsWith("/api/studio/assets?preview="))) {
+          const combatProjectilePath = hydratedEntry.combat?.projectile?.previewUrl || hydratedEntry.combat?.projectile?.path;
+          if (hydratedEntry.combat?.mode === "projectile" && typeof combatProjectilePath === "string" &&
+              (combatProjectilePath.startsWith("/assets/") || combatProjectilePath.startsWith("/api/studio/assets?preview=")) &&
+              !combatProjectilePath.includes("..")) {
             const projectileTextureKey = "studio-projectile-" + variant + "-" + hydratedEntry.id;
             clearStudioTexture(projectileTextureKey);
             clearStudioAnimation("studio-projectile-" + hydratedEntry.id);
-            this.load.image(projectileTextureKey, hydratedEntry.combat.projectile.path);
+            this.load.image(projectileTextureKey, combatProjectilePath);
           }
           const behaviorAttacks = hydratedEntry.monsterProductionProfile?.behavior?.attacks || hydratedEntry.monsterBehavior?.attacks || [];
           for (const attack of behaviorAttacks) {
@@ -273,10 +276,13 @@ export default class BattleScene extends Scene {
             this.load.image(projectile.key, projectile.path);
           }
           const attachment = hydratedEntry.fxProfile?.profile?.projectileAttachment;
-          if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
+          const attachmentPath = attachment?.previewUrl || attachment?.path || combatProjectilePath;
+          if (attachment?.assetId && typeof attachmentPath === "string" &&
+              (attachmentPath.startsWith("/assets/") || attachmentPath.startsWith("/api/studio/assets?preview=")) &&
+              !attachmentPath.includes("..")) {
             const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + hydratedEntry.id;
             clearStudioTexture(attachmentKey);
-            this.load.image(attachmentKey, attachment.path);
+            this.load.image(attachmentKey, attachmentPath);
           }
           const fxProjectile = hydratedEntry.fxProfile?.profile?.projectile;
           if (fxProjectile?.source === "custom" && typeof fxProjectile.custom === "string" && /^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(fxProjectile.custom)) {
@@ -336,12 +342,15 @@ export default class BattleScene extends Scene {
             this.load.image(projectile.key, projectilePath);
           }
           const attachment = entry.fxProfile?.profile?.projectileAttachment;
-          if (attachment?.path && (attachment.path.startsWith("/assets/") || attachment.path.startsWith("/api/studio/assets?preview="))) {
+          const combatProjectilePath = entry.combat?.projectile?.previewUrl || entry.combat?.projectile?.path;
+          const attachmentPath = attachment?.previewUrl || attachment?.path || combatProjectilePath;
+          if (attachment?.assetId && typeof attachmentPath === "string" &&
+              (attachmentPath.startsWith("/assets/") || attachmentPath.startsWith("/api/studio/assets?preview=")) &&
+              !attachmentPath.includes("..")) {
             const attachmentKey = "studio-fx-loadout-projectile-" + variant + "-" + entry.id;
             clearStudioTexture(attachmentKey);
-            this.load.image(attachmentKey, attachment.path);
+            this.load.image(attachmentKey, attachmentPath);
           }
-          const combatProjectilePath = entry.combat?.projectile?.previewUrl || entry.combat?.projectile?.path;
           if (typeof combatProjectilePath === "string" &&
               (combatProjectilePath.startsWith("/assets/") || combatProjectilePath.startsWith("/api/studio/assets?preview=")) &&
               !combatProjectilePath.includes("..")) {

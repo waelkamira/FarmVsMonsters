@@ -708,7 +708,7 @@ export async function GET(req){
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
     }));
-    const plants=candidates.filter(asset=>asset.status==="testing").map(asset=>({
+    const plants=candidates.filter(asset=>["testing","draft"].includes(asset.status)).map(asset=>({
      ...addStatePreviewUrls(asset),
      path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),
      rigParts:serializeRigParts(registry.assets||[],asset),
