@@ -177,7 +177,7 @@ test("ranged monsters hold their firing line instead of walking into bite range"
 test("linking a reusable projectile forces a separate visible projectile instead of retaining baked mode", () => {
   assert.match(component, /async function saveLoadout\(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false\)/);
   assert.match(component, /projectileBaked:forceSeparateProjectile\?false:projectileBaked/);
-  assert.match(component, /await saveLoadout\(saved,savedPreset,[\\s\\S]*?false,true\)/);
+  assert.ok(component.includes("await saveLoadout(saved,savedPreset,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true)"));
   assert.ok(component.includes("if(forceSeparateProjectile)setProjectileBaked(false)"));
   assert.ok(battle.includes("sprite.setVisible(!profile.projectileBaked)"));
 });
