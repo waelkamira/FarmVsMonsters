@@ -237,10 +237,10 @@ test("published Studio plants are included in the default six-slot loadout",()=>
   assert.match(selector,/MAX_SEEDS = 6/);
 });
 
-test("Studio persists validated idle and attack animation profiles into Phaser runtime",()=>{
+test("Studio hides the game animation settings editor while retaining the default Phaser animation profile",()=>{
   assert.match(studioPage,/animationProfile:JSON\.stringify\(animationProfile\)/);
-  assert.match(studioPage,/studio-animation-profile-editor/);
-  assert.match(studioPage,/أول إطار للهجوم/);
+  assert.doesNotMatch(studioPage,/studio-animation-profile-editor/);
+  assert.doesNotMatch(studioPage,/إعدادات الأنيميشن التي ستستخدمها اللعبة/);
   assert.match(assetsRoute,/createStudioAnimationProfile/);
   assert.match(assetsRoute,/config\.spriteSheet&&\(type==="plant"\|\|type==="monster"\)/);
   assert.match(catalogRecords,/animationProfile: asset\.animationProfile \|\| null/);
