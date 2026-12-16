@@ -1608,3 +1608,15 @@
 .fx-atlas-projectile-link>summary small{color:#d6a653;font-size:11px;font-weight:800}
 .fx-atlas-projectile-link>summary strong{color:#fff;font-size:16px;font-weight:900}
 .fx-atlas-projectile-link[open]>:not(summary){margin-top:14px}
+
+/* Shared combat authoring controls for single and batch Atlas import. */
+.fx-atlas-combat-settings{display:grid;gap:12px;margin:14px 0;padding:16px;border:1px solid rgba(214,166,83,.34);border-radius:14px;background:linear-gradient(145deg,rgba(43,36,24,.96),rgba(29,27,19,.96));color:#f4ead2}
+.fx-atlas-combat-settings .fx-panel-heading{margin:0}
+.fx-atlas-combat-settings .fx-panel-heading h2{margin:3px 0;color:#fff;font-size:17px}
+.fx-atlas-combat-settings>label{display:grid;gap:6px;color:#f4ead2;font-size:13px;font-weight:800}
+.fx-atlas-combat-settings input,.fx-atlas-combat-settings select{width:100%;min-width:0;min-height:38px;padding:7px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(12,14,18,.72);color:#fff;font:inherit}
+.fx-atlas-combat-settings select option{background:#242321;color:#fff}
+.fx-atlas-combat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fx-atlas-combat-grid label{display:grid;gap:5px;color:#f4ead2;font-size:12px;font-weight:700}
+.fx-atlas-combat-settings .fx-help{margin:0;color:#c1cbbd;font-size:11px}
+@media(max-width:760px){.fx-atlas-combat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

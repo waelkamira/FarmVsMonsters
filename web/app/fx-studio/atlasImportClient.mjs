@@ -407,6 +407,10 @@ export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
   form.set("type", candidate.type);
   form.set("name", characterName);
   form.set("replaceAtlas", "false");
+  if (candidate.combatSettings && typeof candidate.combatSettings === "object") {
+    form.set("behavior", String(candidate.combatSettings.behavior || "melee"));
+    form.set("combatSettings", JSON.stringify(candidate.combatSettings));
+  }
   if (candidate.projectileAssetId) {
     form.set("behavior", "projectile");
     form.set("projectileAssetId", String(candidate.projectileAssetId));

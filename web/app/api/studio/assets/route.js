@@ -347,9 +347,21 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
  if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
- let atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
+ let submittedCombatSettings={};
+ try{submittedCombatSettings=JSON.parse(String(form.get("combatSettings")||"{}"));}catch{return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});}
+ if(!submittedCombatSettings||typeof submittedCombatSettings!=="object"||Array.isArray(submittedCombatSettings))return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});
+ const atlasBehavior=String(form.get("behavior")||submittedCombatSettings.behavior||existing?.combat?.mode||"melee");
+ const atlasCombatInput={...(existing?.combat||{}),...submittedCombatSettings,behavior:atlasBehavior,sizePercent:gameScalePercent};
+ let atlasCombatProfile=null;
+ if(atlasBehavior!=="projectile"){
+  try{atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatInput,projectile:null});}
+  catch(error){return NextResponse.json({error:error.message||"إعدادات القتال غير صالحة."},{status:400});}
+ }else if(existing?.combat?.projectile){
+  try{atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatInput,projectile:existing.combat.projectile});}
+  catch(error){return NextResponse.json({error:error.message||"إعدادات القتال غير صالحة."},{status:400});}
+ }
  let atlasFxProfile=existing?.fxProfile||{version:1,profile:{}};
- const atlasProjectileAssetId=String(form.get("projectileAssetId")||existing?.fxProfile?.profile?.projectileAttachment?.assetId||"").trim();
+ const atlasProjectileAssetId=String(form.has("projectileAssetId")?form.get("projectileAssetId"):(atlasBehavior==="projectile"?(existing?.fxProfile?.profile?.projectileAttachment?.assetId||""):"")).trim();
  if(atlasProjectileAssetId){
   const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
   const linkedProjectile=registry.assets.find(asset=>asset.id===atlasProjectileAssetId&&(asset.type===expectedProjectileType||asset.type==="projectile"));
@@ -361,10 +373,10 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   const x=Number(submitted.anchor?.x??0.22),y=Number(submitted.anchor?.y??0.52),scale=Number(submitted.scale??1);
   if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.25||scale>2.5)return NextResponse.json({error:"موضع القذيفة أو حجمها خارج النطاق المسموح."},{status:400});
   try{
-   atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatProfile,behavior:"projectile",projectile:{id:linkedProjectile.id,path:linkedProjectile.path,filename:linkedProjectile.filename,managed:true,frameCount:linkedProjectile.frameCount??1,rows:linkedProjectile.rows??1,columns:linkedProjectile.columns??1},sizePercent:gameScalePercent});
+   atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatInput,behavior:"projectile",projectile:{id:linkedProjectile.id,path:linkedProjectile.path,filename:linkedProjectile.filename,managed:true,frameCount:linkedProjectile.frameCount??1,rows:linkedProjectile.rows??1,columns:linkedProjectile.columns??1},sizePercent:gameScalePercent});
   }catch(error){return NextResponse.json({error:error.message||"إعداد القتال المرتبط بالقذيفة غير صالح."},{status:400});}
   atlasFxProfile={...atlasFxProfile,version:atlasFxProfile.version||1,profile:{...(atlasFxProfile.profile||{}),projectileAttachment:{assetId:linkedProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true}},updatedAt:new Date().toISOString()};
- } else if(String(form.get("behavior")||"")==="projectile"&&!existing?.combat?.projectile){
+ } else if(atlasBehavior==="projectile"&&!existing?.combat?.projectile){
   return NextResponse.json({error:"اختر قذيفة من المكتبة قبل استيراد شخصية بنظام إطلاق المقذوفات."},{status:400});
  }
  const recordData={
