@@ -671,11 +671,11 @@ export async function GET(req){
     const raw=await githubGet(REGISTRY_PATH,token,branch);
     const registry=raw?JSON.parse(raw):{version:1,assets:[]};
     registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
-    const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="monster"&&asset.status==="testing").map(async asset=>{
+    const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="monster"&&["testing","draft"].includes(asset.status)).map(async asset=>{
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
     }));
-    const monsters=candidates.filter(asset=>asset.status==="testing").map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset),atlasAudio:serializeAtlasAudioAssets(registry.assets||[],asset)}));
+    const monsters=candidates.filter(asset=>["testing","draft"].includes(asset.status)).map(asset=>({...addStatePreviewUrls(asset),testOnly:true,path:"/api/studio/assets?preview="+encodeURIComponent(asset.path),rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset),atlasAudio:serializeAtlasAudioAssets(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
    }catch(error){return NextResponse.json({error:error.message||"Could not load testing monster catalog."},{status:502});}
   }
@@ -684,7 +684,7 @@ export async function GET(req){
     const raw=await githubGet(REGISTRY_PATH,token,branch);
     const registry=raw?JSON.parse(raw):{version:1,assets:[]};
     registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets||[]));
-    const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="plant"&&asset.status==="testing").map(async asset=>{
+    const candidates=await Promise.all((registry.assets||[]).filter(asset=>asset.type==="plant"&&["testing","draft"].includes(asset.status)).map(async asset=>{
      if(!asset.releaseRequest?.number)return asset;
      try{return resolveStudioReleaseAsset(asset,await githubGetPullRequest(asset.releaseRequest.number,token));}catch{return asset;}
     }));
@@ -773,7 +773,7 @@ export async function GET(req){
   try{
    const registry=await localRegistry();
    const type=localCatalog==="testing-monsters"?"monster":"plant";
-   const candidates=(registry.assets||[]).filter(asset=>asset.type===type&&asset.status==="testing");
+   const candidates=(registry.assets||[]).filter(asset=>asset.type===type&&["testing","draft"].includes(asset.status));
    if(type==="monster"){
     const monsters=candidates.map(asset=>({...addStatePreviewUrls(asset),testOnly:true,rigParts:serializeRigParts(registry.assets||[],asset),fxProfile:serializeAssetFxProfile(registry.assets||[],asset)}));
     return NextResponse.json({version:1,monsters},{headers:{"Cache-Control":"private, no-store"}});
