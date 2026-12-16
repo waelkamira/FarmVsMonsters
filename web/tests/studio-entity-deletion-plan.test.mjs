@@ -215,10 +215,18 @@ test("an owned projectile shared with a retained entity is preserved while its o
   const root = plant({ combat: { projectile: { id: "shot-one", path: "/assets/projectiles/one.png", managed: true } } });
   const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
   const consumer = plant({ id: "plant-two", combat: { projectile: { id: "shot-one", path: projectile.path, managed: true } } });
-  const plan = planDeletion(root.id, { assets: [root, projectile, consumer] });
+  const plan = planDeletion(root.id, {
+    assets: [root, projectile, consumer],
+    dataSources: {
+      "game/data/studioAssetRegistry.json": {
+        assets: [root, projectile, consumer]
+      }
+    }
+  });
   assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
   assert.equal(plan.canDelete, true);
   assert.ok(!plan.filesToDelete.includes(projectile.path));
+  assert.equal(plan.blockingDataReferences.length, 0);
   assert.equal(plan.blockers.some((message) => message.includes("Retained entities depend")), false);
 });
 
