@@ -369,6 +369,10 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   }
 
 
+  const firstPreviewIndex = candidates.findIndex((candidate) =>
+    candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed
+  );
+
   return <section className="fx-atlas-folder-import fx-atlas-dashboard-card fx-atlas-dashboard-folder" aria-labelledby="fx-atlas-folder-title">
     {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
     <div className="fx-panel-heading"><div><small>مصدر الملفات</small><h3 id="fx-atlas-folder-title">اختر طريقة الاستيراد</h3></div></div>
@@ -393,7 +397,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           key={candidate.key}
           candidate={candidate}
           assets={assets}
-          defaultPreviewOpen={Boolean(index === 0 && candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
+          defaultPreviewOpen={index === firstPreviewIndex}
           disabled={disabled}
           onTypeChange={changeType}
           onNameChange={changeName}
