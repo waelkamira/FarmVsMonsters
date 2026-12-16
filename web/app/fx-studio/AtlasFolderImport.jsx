@@ -7,6 +7,7 @@ import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
+import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
 // Never pass those objects directly into React text children.
@@ -21,7 +22,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
@@ -67,6 +68,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         onResolve={(resolution) => onResolveConflict(candidate.key, resolution)}
         onCancel={() => onCancelConflict(candidate.key)}
       />
+      {candidate.validation.valid && <AtlasCombatSettings type={candidate.type} value={candidate.combatSettings} onChange={(value) => onCombatSettingsChange(candidate.key, value)} assets={assets} projectileId={candidate.projectileAssetId || ""} onProjectileChange={(value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value)} disabled={disabled} />}
       {candidate.validation.valid && <label>نوع الشخصية
         <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}>
           <option value="plant">نبات</option><option value="monster">وحش</option>
@@ -331,7 +333,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     } : candidate));
   }
 
-  function changeGameScale(key, value) {
+  function changeCombatSettings(key, value, projectileAssetId) {\n    setCandidates((current) => current.map((candidate) => candidate.key === key ? { ...candidate, combatSettings: value, projectileAssetId: projectileAssetId ?? candidate.projectileAssetId, reviewed: false } : candidate));\n  }\n\n  function changeGameScale(key, value) {
     const gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(value) || 100)));
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
