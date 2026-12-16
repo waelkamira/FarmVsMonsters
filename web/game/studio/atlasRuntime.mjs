@@ -88,3 +88,37 @@ export function getStudioAtlasAnimationDefinitions(asset, textureKey, keyPrefix)
 export function getStudioAtlasFrameName(asset, index = 0) {
   return asset?.atlasFrames?.[index]?.name == null ? String(index) : String(asset.atlasFrames[index].name);
 }
+
+
+export function getStudioAtlasFrameAnchor(asset, frameReference = 0) {
+  const frames = Array.isArray(asset?.atlasFrames) ? asset.atlasFrames : [];
+  const frame = typeof frameReference === "number"
+    ? frames[frameReference]
+    : frames.find((item) => String(item?.name ?? item?.index) === String(frameReference));
+  if (!frame) return { x: 0.5, y: 1 };
+
+  const pivot = frame.pivot;
+  if (Number.isFinite(Number(pivot?.x)) && Number.isFinite(Number(pivot?.y)) &&
+      Number(pivot.x) >= 0 && Number(pivot.x) <= 1 &&
+      Number(pivot.y) >= 0 && Number(pivot.y) <= 1) {
+    return { x: Number(pivot.x), y: Number(pivot.y) };
+  }
+
+  const sourceSize = frame.sourceSize || {};
+  const spriteSourceSize = frame.spriteSourceSize || {};
+  const logicalWidth = Number(frame.logicalWidth ?? sourceSize.w ?? sourceSize.width ?? frame.width);
+  const logicalHeight = Number(frame.logicalHeight ?? sourceSize.h ?? sourceSize.height ?? frame.height);
+  const cropWidth = Number(spriteSourceSize.w ?? (frame.rotated ? frame.height : frame.width));
+  const cropHeight = Number(spriteSourceSize.h ?? (frame.rotated ? frame.width : frame.height));
+  const offsetX = Number(frame.offsetX ?? spriteSourceSize.x ?? 0);
+  const offsetY = Number(frame.offsetY ?? spriteSourceSize.y ?? 0);
+  if (![logicalWidth, logicalHeight, cropWidth, cropHeight, offsetX, offsetY].every(Number.isFinite) ||
+      logicalWidth <= 0 || logicalHeight <= 0 || cropWidth <= 0 || cropHeight <= 0) {
+    return { x: 0.5, y: 1 };
+  }
+
+  return {
+    x: Math.max(0, Math.min(1, (offsetX + cropWidth / 2) / logicalWidth)),
+    y: Math.max(0, Math.min(1, (offsetY + cropHeight) / logicalHeight))
+  };
+}
