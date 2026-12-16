@@ -86,7 +86,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }, [image, metadata, animations]);
 
   function changeGameScalePercent(value) {
-    setGameScaleSelection(Math.max(100, Math.min(1000, Math.round(Number(value) || 100))));
+    setGameScaleSelection(Math.max(25, Math.min(200, Math.round(Number(value) || 100))));
   }
 
   async function performAtlasImport(atlasEditResolution = null) {
