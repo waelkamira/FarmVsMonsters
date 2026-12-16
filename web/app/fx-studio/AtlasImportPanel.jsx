@@ -210,7 +210,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     })()}
     </section>
   </details>
-  );
   </>
   );
 
