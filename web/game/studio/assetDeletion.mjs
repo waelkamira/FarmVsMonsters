@@ -472,6 +472,17 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   };
 }
 
+export function detachDeletedCharacterFromProjectiles(assets, deletedEntityIds = []) {
+  const deletedIds = new Set([...deletedEntityIds].map(String));
+  return (Array.isArray(assets) ? assets : []).map((asset) => {
+    if (!["projectile", "plantProjectile", "monsterProjectile"].includes(asset?.type) ||
+        !deletedIds.has(String(asset?.ownerAssetId || ""))) return asset;
+    const detached = { ...asset };
+    delete detached.ownerAssetId;
+    return detached;
+  });
+}
+
 export function planDeletion(entityId, context = {}) {
   if (!context.projectRoot && !context.approvedSnapshotRoot && !context.productionRoot) return planDeletionFromSnapshot(entityId, context);
   return import("./dependencyDiscovery.mjs").then(({ collectProjectDependencies }) =>
