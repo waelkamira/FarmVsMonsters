@@ -44,6 +44,18 @@ export function createStudioAtlasAnimationDefinition(asset, textureKey, animatio
   return definition;
 }
 
+export function applyStudioAtlasLogicalBottomCenterOrigin(sprite, frame = sprite?.frame) {
+  const logicalWidth = Number(frame?.realWidth);
+  const logicalHeight = Number(frame?.realHeight);
+  const croppedWidth = Number(frame?.width);
+  const croppedHeight = Number(frame?.height);
+  if (!sprite || typeof sprite.setOrigin !== "function" ||
+      ![logicalWidth, logicalHeight, croppedWidth, croppedHeight].every(Number.isFinite) ||
+      logicalWidth < 1 || logicalHeight < 1 || croppedWidth < 1 || croppedHeight < 1) return false;
+  sprite.setOrigin(logicalWidth / (2 * croppedWidth), logicalHeight / croppedHeight);
+  return true;
+}
+
 export function registerStudioTrimmedAtlasFrames(texture, frames) {
   if (!texture || typeof texture.add !== "function" || !Array.isArray(frames) || !frames.length) return false;
   for (const frame of frames) {
