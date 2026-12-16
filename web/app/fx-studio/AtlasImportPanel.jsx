@@ -114,6 +114,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       audioPreviewUrls.current.clear();
       setAudioFiles([]);
       setGameScaleSelection(null);
+      setImportProjectileId("");
+      setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
       setName("");
       for (const inputId of ["fx-atlas-image", "fx-atlas-json", "fx-atlas-animations", "fx-atlas-audio"]) {
         const input = document.getElementById(inputId);
