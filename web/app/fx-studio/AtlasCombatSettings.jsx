@@ -5,7 +5,10 @@ import { MONSTER_STATUS_EFFECT_DEFINITIONS } from "../../game/studio/monsterStat
 const DEFAULTS = Object.freeze({
   behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800,
   damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000,
-  statusEffectId: ""
+  statusEffectId: "",
+  projectileSpeed: 280, projectileHeight: 0, projectileSizePercent: 100,
+  projectileCollisionRadius: 24, projectileRotation: 0,
+  projectileTrajectoryType: "arc", projectileEffectColor: "#ffc247"
 });
 
 export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {} }) {
