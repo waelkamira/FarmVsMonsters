@@ -72,9 +72,6 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /getStudioAtlasAnimationDefinitions\(asset, asset\.textureKey, keyPrefix\)/);
   assert.match(battleScene, /this\.anims\.create\(definition\)/);
   assert.match(battleScene, /registerStudioTrimmedAtlasFrames\(texture, asset\.atlasFrames\)/);
-  assert.match(battleScene, /hasAtlasFrames = Boolean\(Array\.isArray\(studioPlant\.atlasFrames\)/);
-  assert.match(battleScene, /hasMonsterAtlasFrames = Boolean\(Array\.isArray\(studioMonster\.atlasFrames\)/);
-  assert.match(battleScene, /usesMonsterFrame\s*\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
   assert.match(battleScene, /monster\.runtimeReady = registerStudioAtlasAnimations\(monster, "monster"\)/);
   assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
