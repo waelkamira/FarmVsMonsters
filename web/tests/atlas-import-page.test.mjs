@@ -384,6 +384,8 @@ test("Atlas folder import opens only the first valid preview and wires audio upl
 test("Atlas import animation previews render inline inside their character card", () => {
   assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
   assert.match(folderImporter, /onAudioFilesChange=\{\(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
+  assert.match(preview, /onClose, previewMode = "workspace"/);
+  assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
   assert.doesNotMatch(importPageCss, /\.fx-atlas-import-preview-overlay[^{]*\{[^}]*position:fixed/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
 });
