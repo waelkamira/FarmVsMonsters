@@ -510,7 +510,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, belowFrameLibrary = null }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null }) {
   const portalReady = useSyncExternalStore(subscribeToHydration, getClientPortalSnapshot, getServerPortalSnapshot);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -678,6 +678,17 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   }, [frames, animations]);
   const currentReference = selectedClip?.frames?.[sequencePosition] ?? null;
   const currentFrame = (currentReference ? findAtlasFrame(currentReference, frames) : null) || frames[0] || null;
+  const [attachmentCharacterPreview, setAttachmentCharacterPreview] = useState("");
+  useEffect(() => {
+    if (!image || !currentFrame) { setAttachmentCharacterPreview(""); return; }
+    const width = Math.max(1, Number(currentFrame.logicalWidth) || Number(currentFrame.width) || 1);
+    const height = Math.max(1, Number(currentFrame.logicalHeight) || Number(currentFrame.height) || 1);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    drawAtlasFrame(canvas.getContext("2d"), image, currentFrame, width, height);
+    setAttachmentCharacterPreview(canvas.toDataURL("image/png"));
+  }, [image, currentFrame]);
   const missingFrames = Object.entries(animations).flatMap(([name, clip]) =>
     (Array.isArray(clip?.frames) ? clip.frames : []).flatMap((reference, index) => {
       const frame = findAtlasFrame(reference, frames);
@@ -1263,6 +1274,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         </div>
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {previewMode === "import" && belowFrameLibrary}
+        {previewMode === "import" && projectileAttachment && onProjectileAttachmentChange && <ProjectileAttachmentEditor
+          characterSrc={attachmentCharacterPreview}
+          projectileSrc={projectileSrc}
+          value={projectileAttachment}
+          onChange={onProjectileAttachmentChange}
+          disabled={!attachmentCharacterPreview || !projectileSrc}
+          title="تثبيت القذيفة على إطار الشخصية الحالي"
+        />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">
