@@ -680,7 +680,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const currentFrame = (currentReference ? findAtlasFrame(currentReference, frames) : null) || frames[0] || null;
   const [attachmentCharacterPreview, setAttachmentCharacterPreview] = useState("");
   useEffect(() => {
-    if (!image || !currentFrame) {\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      setAttachmentCharacterPreview(""); return;\n    }
+    if (!image || !currentFrame) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAttachmentCharacterPreview(""); return;
+    }
     const width = Math.max(1, Number(currentFrame.logicalWidth) || Number(currentFrame.width) || 1);
     const height = Math.max(1, Number(currentFrame.logicalHeight) || Number(currentFrame.height) || 1);
     const canvas = document.createElement("canvas");
