@@ -5,6 +5,7 @@ import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import ProjectileTrajectoryEditor from "./ProjectileTrajectoryEditor.jsx";
 import "./fx-projectile-library.css";
 import { sortStudioAssetsByLibraryOrder } from "../../game/studio/studioAssetOrdering.mjs";
+import { getEffect } from "../../game/vfx/effects/effectLibrary.mjs";
 
 const PRESETS=[
 {id:"explosive-shell",name:"قذيفة متفجرة",icon:"💥",color:"#ff9c32",shape:"shell",effects:["muzzle-flare","explosion"]},
@@ -154,14 +155,31 @@ export default function FxProjectileLibrary({asset,onSaved}){
    const projectile=existing||await uploadAsset(id,file.name,file,{frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns});
   setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
  }catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
- function selectSavedProjectile(id){setSelectedId(id);setPendingPreset(null);setFile(null);const saved=library.find(item=>item.id===id);const matchingPreset=PRESETS.find(item=>[projectilePrefix+item.id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(id));const savedPreset=saved?.projectileProfile?.presetId||matchingPreset?.id;if(savedPreset)setPresetId(savedPreset);setProjectileFrameCount(Math.max(1,Number(saved?.frameCount)||1));setProjectileRows(Math.max(1,Number(saved?.rows)||1));setProjectileColumns(Math.max(1,Number(saved?.columns)||1));}
+ async function selectSavedProjectile(id){
+  setSelectedId(id);setPendingPreset(null);setFile(null);
+  if(!id)return;
+  const saved=library.find(item=>item.id===id);
+  if(!saved)return;
+  const matchingPreset=PRESETS.find(item=>[projectilePrefix+item.id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(id));
+  const savedPreset=saved.projectileProfile?.presetId||matchingPreset?.id||presetId;
+  setPresetId(savedPreset);
+  setProjectileFrameCount(Math.max(1,Number(saved.frameCount)||1));
+  setProjectileRows(Math.max(1,Number(saved.rows)||1));
+  setProjectileColumns(Math.max(1,Number(saved.columns)||1));
+  setBusy(true);setMessage("");
+  try{
+    await saveLoadout(saved,savedPreset,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);
+    setMessage(`تم اختيار «${saved.name||saved.id}» وربطها بالشخصية وحفظ مؤثراتها.`);
+  }catch(error){setMessage(error.message||"تعذر ربط القذيفة المحددة.");}
+  finally{setBusy(false);}
+}
  async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
-  <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر من 24 قالباً، أو ارفع صورة قذيفة خاصة. القذيفة وتأثيراتها محفوظة كأصل مشترك؛ تعديلها ينعكس على كل الشخصيات المرتبطة بها، وحذف الشخصية لا يحذفها.</p></div><b>{library.length} محفوظة</b></header>
+  <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر قذيفة محفوظة لتطبيقها فوراً، أو استخدم أحد القوالب أو ارفع صورة خاصة. القذيفة ومؤثرات الإطلاق والإصابة محفوظة كأصل مشترك ويمكن ربطها بأي نبتة أو وحش.</p></div><b>{library.length} محفوظة</b></header>
   <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>[projectilePrefix+p.id,"fx-plant-"+p.id,"fx-monster-"+p.id].includes(item.id));return <button type="button" key={p.id} disabled={busy} className={(pendingPreset?.id||presetId)===p.id?"active":""} onClick={()=>setPendingPreset(p)}>{saved?.previewUrl||saved?.path?<StudioAssetThumbnail asset={saved} src={saved.previewUrl||saved.path} alt="" decorative className="fx-projectile-preset-thumb"/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
   {pendingPreset&&<div className="fx-projectile-controls"><span>معاينة «{pendingPreset.name}» — لم يُحفظ شيء بعد.</span>{pendingUrl&&<img className="fx-projectile-pending-preview" src={pendingUrl} alt={pendingPreset.name}/>}<button type="button" disabled={busy} onClick={()=>choosePreset(pendingPreset)}>تطبيق القالب على الشخصية</button><button type="button" disabled={busy} onClick={()=>setPendingPreset(null)}>إلغاء</button></div>}
   <div className="fx-projectile-controls">
-   <label>قذيفة محفوظة<select value={selectedId} onChange={e=>selectSavedProjectile(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
+   <label>اختر قذيفة محفوظة لتطبيقها مباشرة<select value={selectedId} disabled={busy} onChange={e=>selectSavedProjectile(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
    <label>رفع صورة قذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>{setFile(e.target.files?.[0]||null);setProjectileFrameCount(1);setProjectileRows(1);setProjectileColumns(1);}}/></label>
    <button type="button" disabled={busy||!file} onClick={uploadCustom}>رفع وربط الصورة</button>
   </div>
