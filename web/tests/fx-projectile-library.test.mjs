@@ -29,9 +29,9 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   assert.match(component, /toBlob\(/);
 });
 
-test("saved projectile cards provide a 200px uncropped image area above the full name", () => {
-  assert.match(projectileStyles, /grid-template-rows:200px auto/);
-  assert.match(projectileStyles, /\.fx-projectile-library-thumb\{[^}]*height:200px;object-fit:contain/);
+test("saved projectile cards provide a 300px outer frame with a 240px uncropped image area above the full name", () => {
+  assert.match(projectileStyles, /grid-template-rows:240px minmax\\(2\\.8em,auto\\)/);
+  assert.match(projectileStyles, /\.fx-projectile-library-thumb\{[^}]*height:240px;object-fit:contain/);
   assert.match(projectileStyles, /\.fx-projectile-library-grid button\{[^}]*min-height:300px/);\n  assert.match(projectileStyles, /\.fx-projectile-library-grid button span\{overflow-wrap:anywhere/);
 });
 
