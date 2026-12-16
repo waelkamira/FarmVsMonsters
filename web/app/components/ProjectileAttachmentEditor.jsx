@@ -1,4 +1,5 @@
 "use client";
+import "./projectile-attachment-editor.css";
 
 import { useMemo, useRef, useState } from "react";
 
@@ -64,7 +65,7 @@ export default function ProjectileAttachmentEditor({
           alt="صورة الشخصية"
           draggable="false"
           onLoad={event => setImageSize({ width: event.currentTarget.naturalWidth || 4, height: event.currentTarget.naturalHeight || 3 })}
-          style={{ transform: "scaleX(" + (attachment.flipX ? -1 : 1) + ")" }}
+          
         /> : <div className="projectile-attachment-empty">ارفع صورة الشخصية أولاً</div>}
         {projectileSrc && <img
           className="projectile-attachment-projectile"
