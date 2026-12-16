@@ -73,6 +73,13 @@ async function confirmDeleteAsset(){if(!deleteDialog)return;const asset=deleteDi
  async function importManifestAssets(){setBusy(true);try{const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"import-manifest"})}),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر استيراد الأصول");notify("success","اكتمل الاستيراد المحلي. أضيف "+d.imported+" أصل، وتُركت الأصول المحذوفة أو الموجودة دون تغيير.");await load();}catch(error){notify("error","فشل استيراد الفهرس المحلي: "+error.message);}finally{setBusy(false);}}
  const sprite=type==="plant"||type==="monster"||type==="plantProjectile"||type==="monsterProjectile";
  const attachmentCharacterSource=previewUrl||editingAsset?.previewUrl||editingAsset?.path||"";
+
+
+ const safeAnimationRow=animationRow===0?0:Math.min(rows,Math.max(1,animationRow));
+ const previewFrameCount=animationRow===0?rows*columns:columns;
+ const safePreviewFrame=previewFrameCount>0?previewFrameColumn%previewFrameCount:0;
+ const previewRowIndex=animationRow===0?Math.floor(safePreviewFrame/columns):safeAnimationRow-1;
+ const previewColumnIndex=animationRow===0?safePreviewFrame%columns:safePreviewFrame;
  useEffect(()=>{
   let active=true;
   if((type!=="plant"&&type!=="monster")||!attachmentCharacterSource){
@@ -91,12 +98,6 @@ async function confirmDeleteAsset(){if(!deleteDialog)return;const asset=deleteDi
   else {const image=new Image();image.onload=()=>draw(image);image.onerror=()=>{if(active)setAttachmentCharacterPreviewUrl("");};image.src=attachmentCharacterSource;}
   return()=>{active=false;};
  },[attachmentCharacterSource,file,type,rows,columns,previewRowIndex,previewColumnIndex]);
-
- const safeAnimationRow=animationRow===0?0:Math.min(rows,Math.max(1,animationRow));
- const previewFrameCount=animationRow===0?rows*columns:columns;
- const safePreviewFrame=previewFrameCount>0?previewFrameColumn%previewFrameCount:0;
- const previewRowIndex=animationRow===0?Math.floor(safePreviewFrame/columns):safeAnimationRow-1;
- const previewColumnIndex=animationRow===0?safePreviewFrame%columns:safePreviewFrame;
  const spriteRowPosition=rows>1?(previewRowIndex/(rows-1))*100:0;
  const spriteColumnPosition=columns>1?(previewColumnIndex/(columns-1))*100:0;
  return <main className="studio-shell" dir="rtl">{notice&&<div className={"studio-toast studio-toast-"+notice.kind} role={notice.kind==="error"?"alert":"status"} aria-live="polite"><span>{notice.kind==="success"?"✓":"✕"}</span><p>{notice.text}</p><button type="button" onClick={()=>setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}<header className="studio-head"><div><small>FARM VS MONSTERS · PRIVATE TOOL</small><h1>استوديو إنتاج اللعبة</h1><p>إدارة الأصول المسجلة ومراجعتها.</p></div><Link className="studio-atlas-import-entry" href="/studio/atlas-import">استيراد النباتات والوحوش عبر Atlas ↗</Link></header><div className="studio-sync-state" aria-label="حالة المزامنة">{[...syncStates,...(assets.some(asset=>asset.status==="published")?["Published"]:[]),...(message.toLowerCase().includes("conflict")||message.includes("تغير")?["Conflict"]:[])].map(status=><span key={status}>{status}</span>)}</div>{gitStatus?.available&&<details className="studio-git-details"><summary>تفاصيل Git · {gitStatus.branch||"Detached HEAD"} · {gitStatus.changedFiles.length} تغيير محلي</summary><p>الفرع المحلي: <b>{gitStatus.branch||"غير محدد"}</b> · التتبع: <b>{gitStatus.upstream||"غير مضبوط"}</b></p><p>مقارنة الفرع المحلي بـ studio/assets: {gitStatus.localToStudioAhead??"—"} متقدم · {gitStatus.localToStudioBehind??"—"} متأخر.</p><p>مقارنة studio/assets بـ main: {gitStatus.productionAhead??"—"} commits خاصة بـ main · {gitStatus.productionBehind??"—"} commits خاصة بـ studio/assets.</p><p>المراجع البعيدة المعروضة مخزنة محلياً؛ لا ينفذ Studio fetch أو pull أو push تلقائياً.</p><button type="button" className="studio-sync-source-button" disabled={!authenticated||busy||storage!=="local"||!gitStatus.available} onClick={syncSourceAssets}>مزامنة الأصول المختبرة وإعدادات المراحل إلى studio/assets</button>{gitStatus.changedFiles.length>0&&<><b>تغييرات Working Tree</b><ul>{gitStatus.changedFiles.map(file=><li key={file.status+":"+file.path}><code>{file.status}</code> {file.path}</li>)}</ul></>}{gitStatus.localToStudioChangedFiles?.length>0&&<><b>Diff: المحلي ↔ studio/assets</b><ul>{gitStatus.localToStudioChangedFiles.slice(0,30).map(file=><li key={file.status+":"+file.path}><code>{file.status}</code> {file.path}</li>)}</ul></>}{gitStatus.productionChangedFiles?.length>0&&<><b>Diff: main ↔ studio/assets</b><ul>{gitStatus.productionChangedFiles.slice(0,30).map(file=><li key={file.status+":"+file.path}><code>{file.status}</code> {file.path}</li>)}</ul></>}</details>}{gitStatus?.error&&<p className="studio-git-error" role="status">{gitStatus.error}</p>}
