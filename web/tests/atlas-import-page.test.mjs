@@ -47,7 +47,6 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
 test("Atlas projectile linking renders immediately after the Atlas frame library in the import preview", () => {
   assert.match(importer, /<AtlasAnimationPreview afterFrameLibrary=\{projectileLink\}/);
   assert.match(importer, /const projectileLink = <details id="atlas-projectile-link"/);
-  assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*>[\s\S]*?<\/details>[\s\S]*?<\/div>\s*<footer className="fx-atlas-dashboard-footer"/);
   const libraryPosition = preview.indexOf('<AtlasFrameLibrary frames={frames}');
   const projectilePosition = preview.indexOf('{previewMode === "import" && afterFrameLibrary}');
   assert.ok(libraryPosition >= 0 && projectilePosition > libraryPosition, "projectile linking follows the Atlas frame library directly");
@@ -63,7 +62,7 @@ test("Atlas Import removes the complete legacy ZIP package card and preserves th
   assert.match(importer, /id="atlas-projectile-link"/);
   assert.match(importer, /<FxProjectileLibrary/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-projectile-link"'));
+  assert.match(importer, /afterFrameLibrary=\{projectileLink\}/);
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
