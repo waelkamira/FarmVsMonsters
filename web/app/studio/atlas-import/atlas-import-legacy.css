@@ -2132,7 +2132,7 @@
 }
 .fx-atlas-dashboard-footer span{font-size:20px;color:#70c8ff}
 @media(max-width:900px){
-  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas" "package" "projectile"}
+  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas" "projectile"}
   .fx-atlas-dashboard-banner{grid-template-columns:80px minmax(0,1fr) 120px;padding:10px}
   .fx-atlas-dashboard-mascot{font-size:54px}
   .fx-atlas-dashboard-brand strong{font-size:16px}
@@ -2263,7 +2263,7 @@
 }
 .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-cards{margin:7px 0 0;padding:8px}
 @media(max-width:900px){
-  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas" "package" "projectile";gap:7px}
+  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas" "projectile";gap:7px}
   .fx-atlas-dashboard-banner{min-height:68px;grid-template-columns:56px minmax(0,1fr) 130px;padding:6px 10px}
   .fx-atlas-dashboard-mascot{font-size:40px}
 }
@@ -2420,7 +2420,7 @@
 }
 
 /* Atlas Import compact single-column accordion layout. */
-.fx-atlas-import-page .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"folder" "atlas" "package" "projectile"!important;gap:8px!important}
+.fx-atlas-import-page .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"folder" "atlas" "projectile"!important;gap:8px!important}
 .fx-atlas-import-page .fx-atlas-dashboard-atlas{grid-area:atlas!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-package{grid-area:package!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-folder-accordion{grid-area:folder!important;grid-column:1/-1!important}
