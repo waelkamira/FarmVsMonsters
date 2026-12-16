@@ -3510,12 +3510,11 @@ export default class BattleScene extends Scene {
     const laneGap = rowIndex < LANES - 1
       ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
       : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
-    const perspective = PhaserMath.Clamp(laneGap / 54, 0.62, 1.08);
     const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 1, 10);
-    this.addGroundContactShadow(container, Math.min(92 * perspective * sizeFactor, 132), 22 * perspective, 0.2);
+    const height = CELL_H * 0.72 * sizeFactor;
+    const maxWidth = CELL_W * 0.72 * sizeFactor;
+    this.addGroundContactShadow(container, Math.min(CELL_W * 0.56 * sizeFactor, 132), CELL_H * 0.14, 0.2);
     if (studioPlant.rigProfile || this.textures.exists(textureKey)) {
-      const height = 88 * perspective * sizeFactor;
-      const maxWidth = 100 * perspective * sizeFactor;
       const rigCanvas = studioPlant.rigProfile?.canvas;
       if (rigCanvas?.width > 0 && rigCanvas?.height > 0) {
         const baseScale = calculateUniformFitScale(rigCanvas.width, rigCanvas.height, { fitWidth: maxWidth, fitHeight: height });
@@ -4990,23 +4989,18 @@ export default class BattleScene extends Scene {
     const speed = profile.speed;
     const spawn = this.monsterLanePoint(SPAWN_LOCAL_X, row);
     const view = this.add.container(spawn.x, spawn.y).setDepth(10 + spawn.y / 1000);
-    this.addGroundContactShadow(view, 82 * profile.widthScale, 24 * profile.heightScale, 0.24);
+    this.addGroundContactShadow(view, CELL_W * 0.52, CELL_H * 0.14, 0.24);
     if (studioMonster.id) {
       view.setData("studioMonsterId", studioMonster.id);
-      view.setData("studioCharacterBounds", { x: 0, y: 0, width: 360, height: 298 });
+      view.setData("studioCharacterBounds", { x: 0, y: 0, width: CELL_W * 0.72, height: CELL_H * 0.72 });
     }
     view.setAlpha(0);
 
-    // Scale each creature against the measured gap of its perspective lane.
-    const laneGap = row < LANES - 1
-      ? this.laneYs[row + 1] - this.laneYs[row]
-      : this.laneYs[row] - this.laneYs[row - 1];
-    const monsterScale = PhaserMath.Clamp(laneGap / 108, 0.28, 0.62);
-    // resolveStudioMonsterRuntimeProfile already folds the authored sizePercent
-    // into widthScale/heightScale. Apply that factor only once to avoid oversized
-    // imported Atlas monsters spilling across neighboring grid lanes.
-    const finalScaleX = monsterScale * profile.widthScale;
-    const finalScaleY = monsterScale * profile.heightScale;
+    // All Studio plants and monsters share the same cell-relative artwork box.
+    // The source aspect ratio is preserved; authored Studio scale is applied by
+    // the outer container after the base artwork has been fitted to the cell.
+    const finalScaleX = profile.widthScale;
+    const finalScaleY = profile.heightScale;
     view.setScale(finalScaleX * 0.72, finalScaleY * 0.72);
     this.createMonsterArrivalEffect(spawn, laneGap, archetype);
     this.vfxManager?.play("spawn-pop", spawn.x, spawn.y + laneGap * 0.18, {
@@ -5061,7 +5055,7 @@ export default class BattleScene extends Scene {
         const root = profile.rig.root?.pivot || { x: source.width / 2, y: source.height };
         const outputWidth = source.width + pad * 2;
         const outputHeight = source.height + pad * 2;
-        const cutoutScale = calculateCutoutUniformScale(outputWidth, outputHeight);
+        const cutoutScale = calculateCutoutUniformScale(outputWidth, outputHeight, { fitWidth: CELL_W * 0.72, fitHeight: CELL_H * 0.72, baseScale: 1 });
         const displayWidth = outputWidth * cutoutScale;
         const displayHeight = outputHeight * cutoutScale;
         studioCutoutRig.sprite
@@ -5079,7 +5073,7 @@ export default class BattleScene extends Scene {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
-        const rigScale = calculateCutoutUniformScale(canvas.width, canvas.height);
+        const rigScale = calculateCutoutUniformScale(canvas.width, canvas.height, { fitWidth: CELL_W * 0.72, fitHeight: CELL_H * 0.72, baseScale: 1 });
         const displayWidth = canvas.width * rigScale;
         const displayHeight = canvas.height * rigScale;
         studioRig.root.setPosition(-displayWidth / 2, -displayHeight);
@@ -5098,7 +5092,20 @@ export default class BattleScene extends Scene {
     const monster01Sprite = studioCutoutRig ? studioCutoutRig.sprite : studioRig ? null
       : (studioMonster.spriteSheet && studioMonster.frameCount > 1
         ? this.add.sprite(0, 0, customMonsterTexture, customMonsterIdleFrame)
-        : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true).setScale(0.918);
+        : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true);
+    if (monster01Sprite && this.textures.exists(customMonsterTexture)) {
+      const monsterFrame = this.textures.getFrame(customMonsterTexture, studioMonster.spriteSheet && studioMonster.frameCount > 1 ? customMonsterIdleFrame : undefined);
+      const artworkScale = calculateUniformFitScale(monsterFrame.realWidth, monsterFrame.realHeight, {
+        fitWidth: CELL_W * 0.72,
+        fitHeight: CELL_H * 0.72
+      });
+      monster01Sprite.setScale(artworkScale);
+      view.setData("studioCharacterBounds", {
+        x: 0, y: 0,
+        width: monsterFrame.realWidth * artworkScale,
+        height: monsterFrame.realHeight * artworkScale
+      });
+    }
     const tierTint = MONSTER_TIER_TINTS[archetype] ?? 0xffffff;
     // Monster visuals must always use the authored monster 01 artwork. Never show
     // the old programmatically drawn creature as a fallback.
