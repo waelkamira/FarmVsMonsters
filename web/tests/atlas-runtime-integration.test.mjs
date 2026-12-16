@@ -91,9 +91,9 @@ test("published Atlas characters keep logical frame metadata and render their in
   assert.equal(catalog.atlasFormat, asset.atlasFormat);
   assert.match(battleScene, /hasAtlasFrames = Boolean\(Array\.isArray\(studioPlant\.atlasFrames\)/);
   assert.match(battleScene, /hasMonsterAtlasFrames = Boolean\(Array\.isArray\(studioMonster\.atlasFrames\)/);
-  assert.match(battleScene, /usesMonsterFrame\\s*\\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
-  assert.match(battleScene, /getFrame\(textureKey, sheet \\? getStudioAtlasFrameName\(studioPlant\)/);
-  assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \\? customMonsterIdleFrame/);
+  assert.match(battleScene, /usesMonsterFrame\s*\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
+  assert.match(battleScene, /getFrame\(textureKey, sheet \? getStudioAtlasFrameName\(studioPlant\)/);
+  assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
 });
 
 test("Atlas import API validates reviewed animation drafts and uses them for cue timing", () => {
