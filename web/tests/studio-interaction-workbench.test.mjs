@@ -98,7 +98,11 @@ test("character scale is persisted in Studio data and applied to real plant and 
   assert.match(catalogRecords, /combat: asset\.combat/);
   assert.match(battle, /studioPlant\.combat\?\.sizePercent/);
   assert.match(battle, /resolveStudioMonsterRuntimeProfile\(baseProfile, studioMonster\.monsterProfile, studioMonster\.combat\)/);
-  assert.match(battle, /finalScaleX = monsterScale \* profile\.widthScale/);
-  assert.match(battle, /finalScaleY = monsterScale \* profile\.heightScale/);
-  assert.doesNotMatch(battle, /finalScale[XY] = monsterScale \* profile\.\w+Scale \* gameScaleFactor/);
+  assert.match(battle, /const height = CELL_H \* 0\.72 \* sizeFactor/);
+  assert.match(battle, /const maxWidth = CELL_W \* 0\.72 \* sizeFactor/);
+  assert.match(battle, /finalScaleX = profile\.widthScale/);
+  assert.match(battle, /finalScaleY = profile\.heightScale/);
+  assert.match(battle, /fitWidth: CELL_W \* 0\.72/);
+  assert.match(battle, /fitHeight: CELL_H \* 0\.72/);
+  assert.doesNotMatch(battle, /monsterScale = PhaserMath\.Clamp\(laneGap/);
 });
