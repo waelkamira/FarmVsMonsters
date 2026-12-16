@@ -352,7 +352,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const atlasProjectileAssetId=String(form.get("projectileAssetId")||"").trim();
  if(atlasProjectileAssetId){
   const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
-  const linkedProjectile=registry.assets.find(asset=>asset.id===atlasProjectileAssetId&&asset.type===expectedProjectileType);
+  const linkedProjectile=registry.assets.find(asset=>asset.id===atlasProjectileAssetId&&(asset.type===expectedProjectileType||asset.type==="projectile"));
   if(!linkedProjectile)return NextResponse.json({error:"القذيفة المحددة غير موجودة أو لا تطابق نوع الشخصية."},{status:404});
   if(linkedProjectile.status==="archived")return NextResponse.json({error:"لا يمكن ربط قذيفة مؤرشفة."},{status:409});
   if(!linkedProjectile.path?.startsWith("/assets/")||linkedProjectile.path.includes(".."))return NextResponse.json({error:"مسار القذيفة المحددة غير صالح."},{status:400});
@@ -860,7 +860,7 @@ export async function POST(req,{expectedType=null}={}){
  if(type==="plant"&&STUDIO_RESERVED_PLANT_IDS.includes(id)&&!existing)return NextResponse.json({error:"هذا المعرّف محجوز لنبتة أساسية في اللعبة. اختر معرّفاً جديداً."},{status:409});
  const projectileAssetId=String(form.get("projectileAssetId")||"").trim();
  const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
-  const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&asset.type===expectedProjectileType):null;
+  const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&(asset.type===expectedProjectileType||asset.type==="projectile")):null;
  if(projectileAssetId&&type!=="plant"&&type!=="monster")return NextResponse.json({error:"يمكن ربط القذائف بالشخصيات فقط."},{status:400});
  if(projectileAssetId&&!selectedProjectileAsset)return NextResponse.json({error:"القذيفة المحددة غير موجودة في مكتبة Studio."},{status:404});
  if(selectedProjectileAsset?.status==="archived")return NextResponse.json({error:"لا يمكن استخدام قذيفة مؤرشفة."},{status:409});
@@ -935,7 +935,7 @@ export async function POST(req,{expectedType=null}={}){
       ?{id:id+"-projectile",filename:id+"-projectile"+ext(projectileFile.type),path:"/assets/"+createImmutableAssetPath(type==="monster"?"projectiles/monsters":"projectiles/plants",id+"-projectile",ext(projectileFile.type),projectileBytes),managed:false,frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns}
       :(selectedProjectileAsset
         ?{id:selectedProjectileAsset.id,filename:selectedProjectileAsset.filename,path:selectedProjectileAsset.path,managed:true,frameCount:selectedProjectileAsset.frameCount??1,rows:selectedProjectileAsset.rows??1,columns:selectedProjectileAsset.columns??1}
-        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&item.type===expectedProjectileType)}:null))))
+        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&(item.type===expectedProjectileType||item.type==="projectile"))}:null))))
     :null;
   try{combatProfile=readCombatForm(form,currentProjectile,existing);}catch(error){return NextResponse.json({error:error.message},{status:400});}
   if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
