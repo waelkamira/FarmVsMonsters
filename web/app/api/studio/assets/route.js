@@ -1600,7 +1600,7 @@ async function setAssetEffectAnchors(id,requested){
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ مواضع التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
-// Persist the authored plant/monster size as a gameplay property (100%-1000%).
+// Persist the authored plant/monster size as a gameplay property (25%-200%).
 async function setAssetCharacterScale(id, requested) {
  if (!canWriteStudioStorage()) return NextResponse.json({error:"حفظ حجم الشخصية متاح من بيئة التطوير المحلية فقط."},{status:403});
  const scale = Number(requested);
