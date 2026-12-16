@@ -29,12 +29,16 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   assert.match(component, /toBlob\(/);
 });
 
-test("saved projectile cards use a taller 320px outer frame with a 240px uncropped image area and full name", () => {
-  assert.match(projectileStyles, /grid-template-rows:240px minmax\(48px,auto\)/);
-  assert.match(projectileStyles, /min-height:320px/);
-  assert.match(projectileStyles, /\.fx-projectile-library-thumb\{[^}]*height:240px;object-fit:contain/);
-  assert.match(projectileStyles, /\.fx-projectile-library-grid button span\{overflow-wrap:anywhere/);
-});
+test("reusable projectile library uses a redesigned full-height card layout", () => {
+  assert.match(component, /fx-projectile-library-section/);
+  assert.match(component, /fx-projectile-library-card-media/);
+  assert.match(component, /fx-projectile-library-card-name/);
+  assert.match(component, /fx-projectile-library-card-status/);
+  assert.match(projectileStyles, /height:420px!important;min-height:420px!important;max-height:420px!important/);
+  assert.ok(projectileStyles.includes("grid-template-rows:minmax(0,1fr) auto auto!important"));
+  assert.ok(projectileStyles.includes("height:100%!important;min-height:0!important;max-height:none!important;object-fit:contain!important"));
+  assert.ok(projectileStyles.includes("@media(max-width:760px)"));
+});;
 
 test("all saved projectiles render as selectable thumbnail cards", () => {
   assert.match(component, /fx-projectile-library-grid/);
@@ -143,7 +147,7 @@ test("selecting a saved preset projectile keeps its matching effects preset in s
   assert.match(component, /async function selectSavedProjectile\(id\)/);
   assert.match(component, /PRESETS\.find\(item=>\[projectilePrefix\+item\.id,"fx-plant-"\+item\.id,"fx-monster-"\+item\.id\]\.includes\(id\)\)/);
   assert.match(component, /saved\.projectileProfile\?\.presetId\|\|matchingPreset\?\.id\|\|"custom-projectile"/);
-  assert.match(component, /onChange=\{e=>selectSavedProjectile\(e\.target\.value\)\}/);
+  assert.ok(component.includes("onClick={()=>selectSavedProjectile(projectile.id)}"));
   assert.match(component, /await saveLoadout\(saved,savedPreset/);
   assert.match(component, /getEffect\(id\)\?\.trigger===trigger/);
   assert.match(component, /مؤثرات الإطلاق/);
