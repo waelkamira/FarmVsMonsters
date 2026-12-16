@@ -28,6 +28,13 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   assert.match(component, /toBlob\(/);
 });
 
+test("all saved projectiles render as selectable thumbnail cards", () => {
+  assert.match(component, /fx-projectile-library-grid/);
+  assert.match(component, /library\.map\(projectile=>/);
+  assert.match(component, /<StudioAssetThumbnail asset=\{projectile\}/);
+  assert.match(component, /onClick=\{\(\)=>selectSavedProjectile\(projectile\.id\)\}/);
+});
+
 test("projectile loadouts persist validated asset references and effect-library IDs", () => {
   assert.match(route, /projectileAttachment/);
   assert.match(route, /getEffect\(effectId\)/);
