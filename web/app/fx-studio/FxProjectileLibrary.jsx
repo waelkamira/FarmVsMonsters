@@ -174,37 +174,52 @@ export default function FxProjectileLibrary({asset,onSaved}){
   finally{setBusy(false);}
 }
  async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
- return <section className="fx-projectile-panel" data-testid="fx-projectile-library">
-  <header><div><small>PROJECTILE LOADOUT</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر قذيفة محفوظة لتطبيقها فوراً، أو استخدم أحد القوالب أو ارفع صورة خاصة. القذيفة ومؤثرات الإطلاق والإصابة محفوظة كأصل مشترك ويمكن ربطها بأي نبتة أو وحش.</p></div><b>{library.length} محفوظة</b></header>
-  <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>[projectilePrefix+p.id,"fx-plant-"+p.id,"fx-monster-"+p.id].includes(item.id));return <button type="button" key={p.id} disabled={busy} className={(pendingPreset?.id||presetId)===p.id?"active":""} onClick={()=>setPendingPreset(p)}>{saved?.previewUrl||saved?.path?<StudioAssetThumbnail asset={saved} src={saved.previewUrl||saved.path} alt="" decorative className="fx-projectile-preset-thumb"/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
-  {pendingPreset&&<div className="fx-projectile-controls"><span>معاينة «{pendingPreset.name}» — لم يُحفظ شيء بعد.</span>{pendingUrl&&<img className="fx-projectile-pending-preview" src={pendingUrl} alt={pendingPreset.name}/>}<button type="button" disabled={busy} onClick={()=>choosePreset(pendingPreset)}>تطبيق القالب على الشخصية</button><button type="button" disabled={busy} onClick={()=>setPendingPreset(null)}>إلغاء</button></div>}
-  {library.length>0&&<div className="fx-projectile-library-grid" aria-label="القذائف المحفوظة">{library.map(projectile=><button type="button" key={projectile.id} disabled={busy} className={selectedId===projectile.id?"active":""} onClick={()=>selectSavedProjectile(projectile.id)}><StudioAssetThumbnail asset={projectile} src={projectile.previewUrl||projectile.path} alt={projectile.name||projectile.id} className="fx-projectile-library-thumb"/><span>{projectile.name||projectile.id}</span></button>)}</div>}
-  <div className="fx-projectile-controls">
-   <label>اختر قذيفة محفوظة لتطبيقها مباشرة<select value={selectedId} disabled={busy} onChange={e=>selectSavedProjectile(e.target.value)}><option value="">اختر من المكتبة</option>{library.map(p=><option key={p.id} value={p.id}>{p.name||p.id}</option>)}</select></label>
-   <label>رفع صورة قذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>{setFile(e.target.files?.[0]||null);setProjectileFrameCount(1);setProjectileRows(1);setProjectileColumns(1);}}/></label>
-   <button type="button" disabled={busy||!file} onClick={uploadCustom}>رفع وربط الصورة</button>
-  </div>
-  {file&&<div className="fx-projectile-grid" aria-label="إعداد إطارات القذيفة"><label>عدد الإطارات<input type="number" min="1" max="24" value={projectileFrameCount} onChange={event=>setProjectileFrameCount(Number(event.target.value))}/></label><label>الصفوف<input type="number" min="1" max="24" value={projectileRows} onChange={event=>setProjectileRows(Number(event.target.value))}/></label><label>الأعمدة<input type="number" min="1" max="24" value={projectileColumns} onChange={event=>setProjectileColumns(Number(event.target.value))}/></label><small>يجب أن يساوي عدد الإطارات حاصل ضرب الصفوف والأعمدة.</small></div>}
-  <small>ملاحظة: يُستخدم GIF كصورة ثابتة (الإطار الأول). للحركة استخدم PNG أو Sprite Sheet.</small>
-  {activeProjectile&&<>
-   <div className="fx-projectile-selected">
-    <div className="fx-projectile-selected-head">
-     <StudioAssetThumbnail asset={activeProjectile} src={activeProjectile.previewUrl||activeProjectile.path} alt={activeProjectile.name||activeProjectile.id} className="fx-projectile-selected-image"/>
-     <div><strong>{activeProjectile.name||activeProjectile.id}</strong><small>قذيفة مشتركة · {activeProjectile.id}</small></div>
-    </div>
-    {["fire","hit"].map(trigger=>{
-      const effects=[...new Set([...(activeProjectile.projectileProfile?.effects||[]),...(activeProjectile.effects||[])])].filter(id=>getEffect(id)?.trigger===trigger);
-      return effects.length?<div className="fx-projectile-effect-group" key={trigger}><b>{trigger==="fire"?"مؤثرات الإطلاق":"مؤثرات الإصابة"}</b><div>{effects.map(id=><span key={id}>{getEffect(id)?.nameAr||id}</span>)}</div></div>:null;
-    })}
+ return <section className="fx-projectile-panel fx-projectile-library" data-testid="fx-projectile-library">
+  <header className="fx-projectile-library-header">
+   <div><small>PROJECTILE WORKSHOP</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر قذيفة لربطها مباشرة بهذه الشخصية، أو أضف قذيفة جديدة. تُحفظ القذائف ومؤثراتها كأصول مشتركة يمكن استخدامها مع النباتات والوحوش.</p></div>
+   <div className="fx-projectile-library-count"><strong>{library.length}</strong><span>قذيفة محفوظة</span></div>
+  </header>
+
+  <section className="fx-projectile-library-section" aria-label="القذائف المحفوظة">
+   <div className="fx-projectile-library-section-heading"><div><h3>القذائف المحفوظة</h3><p>اضغط على بطاقة القذيفة لربطها بالشخصية فوراً.</p></div><span>{library.length} عنصر</span></div>
+   {library.length>0?<div className="fx-projectile-library-grid" aria-label="القذائف المحفوظة">{library.map(projectile=><button type="button" key={projectile.id} disabled={busy} className={selectedId===projectile.id?"active":""} aria-pressed={selectedId===projectile.id} onClick={()=>selectSavedProjectile(projectile.id)}>
+    <span className="fx-projectile-library-card-media"><StudioAssetThumbnail asset={projectile} src={projectile.previewUrl||projectile.path} alt={projectile.name||projectile.id} className="fx-projectile-library-thumb"/></span>
+    <span className="fx-projectile-library-card-name">{projectile.name||projectile.id}</span>
+    <span className="fx-projectile-library-card-status">{selectedId===projectile.id?"محددة لهذه الشخصية":"اختيار وربط القذيفة"}</span>
+   </button>)}</div>:<div className="fx-projectile-library-empty">لا توجد قذائف محفوظة بعد. اختر قالباً أو ارفع صورة لإضافة أول قذيفة.</div>}
+  </section>
+
+  <section className="fx-projectile-library-section" aria-label="قوالب القذائف">
+   <div className="fx-projectile-library-section-heading"><div><h3>قوالب جاهزة</h3><p>أنشئ قذيفة من قالب، ثم طبّقها على الشخصية.</p></div><span>{PRESETS.length} قالب</span></div>
+   <div className="fx-projectile-presets">{PRESETS.map(p=>{const saved=library.find(item=>[projectilePrefix+p.id,"fx-plant-"+p.id,"fx-monster-"+p.id].includes(item.id));return <button type="button" key={p.id} disabled={busy} className={(pendingPreset?.id||presetId)===p.id?"active":""} onClick={()=>setPendingPreset(p)}>{saved?.previewUrl||saved?.path?<StudioAssetThumbnail asset={saved} src={saved.previewUrl||saved.path} alt="" decorative className="fx-projectile-preset-thumb"/>:<strong>{p.icon}</strong>}<span>{p.name}</span></button>;})}</div>
+   {pendingPreset&&<div className="fx-projectile-library-pending"><div><strong>معاينة القالب: {pendingPreset.name}</strong><span>لم يتم إنشاء القذيفة أو حفظ أي تغيير بعد.</span></div>{pendingUrl&&<img className="fx-projectile-pending-preview" src={pendingUrl} alt={pendingPreset.name}/>}<div className="fx-projectile-library-pending-actions"><button type="button" disabled={busy} onClick={()=>choosePreset(pendingPreset)}>تطبيق القالب وربطه</button><button type="button" disabled={busy} onClick={()=>setPendingPreset(null)}>إلغاء</button></div></div>}
+  </section>
+
+  <section className="fx-projectile-library-section" aria-label="إضافة قذيفة">
+   <div className="fx-projectile-library-section-heading"><div><h3>إضافة قذيفة جديدة</h3><p>ارفع صورة PNG أو WebP أو GIF؛ يمكن إضافة Sprite Sheet متعدد الإطارات.</p></div></div>
+   <div className="fx-projectile-library-upload">
+    <label className="fx-projectile-library-file">صورة القذيفة<input type="file" accept="image/png,image/webp,image/gif" onChange={e=>{setFile(e.target.files?.[0]||null);setProjectileFrameCount(1);setProjectileRows(1);setProjectileColumns(1);}}/></label>
+    {file&&<div className="fx-projectile-grid" aria-label="إعداد إطارات القذيفة"><label>عدد الإطارات<input type="number" min="1" max="24" value={projectileFrameCount} onChange={event=>setProjectileFrameCount(Number(event.target.value))}/></label><label>الصفوف<input type="number" min="1" max="24" value={projectileRows} onChange={event=>setProjectileRows(Number(event.target.value))}/></label><label>الأعمدة<input type="number" min="1" max="24" value={projectileColumns} onChange={event=>setProjectileColumns(Number(event.target.value))}/></label><small>يجب أن يساوي عدد الإطارات حاصل ضرب الصفوف والأعمدة.</small></div>}
+    <button type="button" className="fx-projectile-library-upload-button" disabled={busy||!file} onClick={uploadCustom}>{busy?"جارٍ الرفع والربط…":"رفع القذيفة وربطها"}</button>
    </div>
-   <label className="fx-projectile-baked"><input type="checkbox" checked={projectileBaked} onChange={event=>setProjectileBaked(event.target.checked)}/> القذيفة مرسومة مسبقاً داخل إطارات الشخصية</label><small>فعّل هذا الخيار يدوياً إذا كانت القذيفة ظاهرة بالفعل داخل صور أطلس الشخصية.</small>
-   {projectileBaked?<div className="fx-projectile-baked-note">لن يرسم المحرك قذيفة ثانية أثناء المعركة. سيبقى أصل القذيفة وتأثيراته المشتركة محفوظة، بينما تظهر القذيفة المرسومة داخل أطلس الشخصية.</div>:<section className="fx-atlas-trajectory">
-   <h3>ضبط مسار القذيفة داخل اللعبة</h3>
-   <ProjectileTrajectoryEditor imageUrl={activeProjectile.previewUrl||activeProjectile.path} plantUrl={imageUrl} frameCount={Math.max(1,Number(activeProjectile.frameCount)||1)} rows={Math.max(1,Number(activeProjectile.rows)||1)} columns={Math.max(1,Number(activeProjectile.columns)||1)} plantFrameCount={Math.max(1,Number(asset.frameCount)||Number(asset.rows||1)*Number(asset.columns||1))} plantRows={Math.max(1,Number(asset.rows)||1)} plantColumns={Math.max(1,Number(asset.columns)||1)} plantSizePercent={Number(asset.combat?.sizePercent)||100} characterLabel={asset.type==="monster"?"الوحش":"النبتة"} targetLabel={asset.type==="monster"?"النبتة":"الوحش"} direction={asset.type==="monster"?(asset.flipX?"left-to-right":"right-to-left"):(asset.flipX?"right-to-left":"left-to-right")} points={pathPoints} setPoints={setPathPoints} plantFps={Number(asset.fps)||8} speed={speed} setSpeed={setSpeed} collisionRadius={collisionRadius} setCollisionRadius={setCollisionRadius} projectileSizePercent={projectileSizePercent} setProjectileSizePercent={setProjectileSizePercent} height={height} setHeight={setHeight} rotation={rotation} setRotation={setRotation} rotationMode={rotationMode} setRotationMode={setRotationMode} rotationOffset={rotationOffset} setRotationOffset={setRotationOffset} rotationSmoothing={rotationSmoothing} setRotationSmoothing={setRotationSmoothing} rotationKeyframes={rotationKeyframes} setRotationKeyframes={setRotationKeyframes} launchX={launchX} setLaunchX={value=>{setLaunchX(value);setAnchor(current=>({...current,x:Math.max(0,Math.min(1,.5+Number(value||0)/frameWidth))}));}} launchY={launchY} setLaunchY={value=>{setLaunchY(value);setAnchor(current=>({...current,y:Math.max(0,Math.min(1,.5+Number(value||0)/frameHeight))}));}} playing={playing} setPlaying={setPlaying}/>
-  </section>}
+   <p className="fx-projectile-library-note">يُستخدم GIF كصورة ثابتة (الإطار الأول). للحركة استخدم PNG أو WebP على هيئة Sprite Sheet.</p>
+  </section>
+
+  {activeProjectile&&<>
+   <section className="fx-projectile-library-section fx-projectile-library-active" aria-label="القذيفة المرتبطة">
+    <div className="fx-projectile-library-section-heading"><div><h3>القذيفة المرتبطة بالشخصية</h3><p>تفاصيل القذيفة ومؤثراتها المحفوظة.</p></div><span className="fx-projectile-library-linked">مرتبطة</span></div>
+    <div className="fx-projectile-selected">
+     <div className="fx-projectile-selected-head"><StudioAssetThumbnail asset={activeProjectile} src={activeProjectile.previewUrl||activeProjectile.path} alt={activeProjectile.name||activeProjectile.id} className="fx-projectile-selected-image"/><div><strong>{activeProjectile.name||activeProjectile.id}</strong><small>قذيفة مشتركة · {activeProjectile.id}</small></div></div>
+     {["fire","hit"].map(trigger=>{const effects=[...new Set([...(activeProjectile.projectileProfile?.effects||[]),...(activeProjectile.effects||[])])].filter(id=>getEffect(id)?.trigger===trigger);return effects.length?<div className="fx-projectile-effect-group" key={trigger}><b>{trigger==="fire"?"مؤثرات الإطلاق":"مؤثرات الإصابة"}</b><div>{effects.map(id=><span key={id}>{getEffect(id)?.nameAr||id}</span>)}</div></div>:null;})}
+    </div>
+    <label className="fx-projectile-baked"><input type="checkbox" checked={projectileBaked} onChange={event=>setProjectileBaked(event.target.checked)}/> القذيفة مرسومة مسبقاً داخل إطارات الشخصية</label><small>فعّل هذا الخيار إذا كانت القذيفة ظاهرة بالفعل داخل صور أطلس الشخصية.</small>
+    {projectileBaked?<div className="fx-projectile-baked-note">لن يرسم المحرك قذيفة ثانية أثناء المعركة. سيبقى أصل القذيفة وتأثيراته المشتركة محفوظة.</div>:<section className="fx-atlas-trajectory"><h3>ضبط مسار القذيفة داخل اللعبة</h3>
+     <ProjectileTrajectoryEditor imageUrl={activeProjectile.previewUrl||activeProjectile.path} plantUrl={imageUrl} frameCount={Math.max(1,Number(activeProjectile.frameCount)||1)} rows={Math.max(1,Number(activeProjectile.rows)||1)} columns={Math.max(1,Number(activeProjectile.columns)||1)} plantFrameCount={Math.max(1,Number(asset.frameCount)||Number(asset.rows||1)*Number(asset.columns||1))} plantRows={Math.max(1,Number(asset.rows)||1)} plantColumns={Math.max(1,Number(asset.columns)||1)} plantSizePercent={Number(asset.combat?.sizePercent)||100} characterLabel={asset.type==="monster"?"الوحش":"النبتة"} targetLabel={asset.type==="monster"?"النبتة":"الوحش"} direction={asset.type==="monster"?(asset.flipX?"left-to-right":"right-to-left"):(asset.flipX?"right-to-left":"left-to-right")} points={pathPoints} setPoints={setPathPoints} plantFps={Number(asset.fps)||8} speed={speed} setSpeed={setSpeed} collisionRadius={collisionRadius} setCollisionRadius={setCollisionRadius} projectileSizePercent={projectileSizePercent} setProjectileSizePercent={setProjectileSizePercent} height={height} setHeight={setHeight} rotation={rotation} setRotation={setRotation} rotationMode={rotationMode} setRotationMode={setRotationMode} rotationOffset={rotationOffset} setRotationOffset={setRotationOffset} rotationSmoothing={rotationSmoothing} setRotationSmoothing={setRotationSmoothing} rotationKeyframes={rotationKeyframes} setRotationKeyframes={setRotationKeyframes} launchX={launchX} setLaunchX={value=>{setLaunchX(value);setAnchor(current=>({...current,x:Math.max(0,Math.min(1,.5+Number(value||0)/frameWidth))}));}} launchY={launchY} setLaunchY={value=>{setLaunchY(value);setAnchor(current=>({...current,y:Math.max(0,Math.min(1,.5+Number(value||0)/frameHeight))}));}} playing={playing} setPlaying={setPlaying}/>
+    </section>}
+    <button className="fx-projectile-save" type="button" disabled={busy||!selectedId||!activeProjectile} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":projectileBaked?"حفظ ربط القذيفة وتأثيراتها":"حفظ القذيفة ومسارها مع الشخصية"}</button>
+   </section>
   </>}
-  <button className="fx-projectile-save" type="button" disabled={busy||!selectedId||!activeProjectile} onClick={saveCurrent}>{busy?"جارٍ الحفظ…":projectileBaked?"حفظ ربط القذيفة وتأثيراتها":"حفظ القذيفة ومسارها مع الشخصية"}</button>
-  {message&&<p role="status">{message}</p>}
-  <small>القذيفة أصل مشترك بين النباتات والوحوش؛ حذف الشخصية لا يحذف القذيفة أو تأثيراتها.</small>
+  {message&&<p className="fx-projectile-message" role="status">{message}</p>}
+  <p className="fx-projectile-library-footnote">القذيفة أصل مشترك بين النباتات والوحوش؛ حذف الشخصية لا يحذف القذيفة أو تأثيراتها.</p>
  </section>;
 }
