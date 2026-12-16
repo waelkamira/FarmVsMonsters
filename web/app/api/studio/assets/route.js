@@ -31,7 +31,7 @@ import {isRetiredEnemyAsset} from "../../../../game/studio/retiredMonsterFilter.
 import {serializeFxProfileForCatalog} from "../../../../game/studio/fxProfileSerialization.mjs";
 import {getEffect} from "../../../../game/vfx/effects/effectLibrary.mjs";
 import {auditStudioAssetRegistry,safeAssetPath} from "../../../../game/studio/assetReadiness.mjs";
-import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion,verifyLocalAssetDeletion} from "../../../../game/studio/assetDeletion.mjs";
+import {createProductionAssetDeletionPlan,getAssetDependencyConflict,requestProductionAssetDeletion,removeAssetManifestReferencesFromBranch,removeManifestAssetReferences,synchronizeAssetAudit,productionDeletionMessages,planDeletion,verifyLocalAssetDeletion,detachDeletedCharacterFromProjectiles} from "../../../../game/studio/assetDeletion.mjs";
 import {validateEffectSelection} from "../../../../game/vfx/effects/effectAssignments.mjs";
 import {validateEffectAnchors} from "../../../../game/vfx/effects/effectAnchors.mjs";
 import {validateProjectileImpactAnchor} from "../../../../game/studio/projectileImpactAnchor.mjs";
@@ -1336,7 +1336,7 @@ export async function PATCH(req){
       for(const assetPath of plan.filesToDelete){
        try{await unlink(path.resolve(root,"public",assetPath.slice(1)));}catch(error){if(error.code!=="ENOENT")throw error;}
       }
-      registry.assets=remaining;
+      registry.assets=detachDeletedCharacterFromProjectiles(remaining,closureIds);
       registry.deletedAssetIds=Array.isArray(registry.deletedAssetIds)?registry.deletedAssetIds:[];
       for(const deletedId of closureIds){
        if(!registry.deletedAssetIds.some(entry=>typeof entry==="string"?entry===deletedId:entry?.id===deletedId)){
