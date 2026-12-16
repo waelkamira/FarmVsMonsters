@@ -407,6 +407,11 @@ export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
   form.set("type", candidate.type);
   form.set("name", characterName);
   form.set("replaceAtlas", "false");
+  if (candidate.projectileAssetId) {
+    form.set("behavior", "projectile");
+    form.set("projectileAssetId", String(candidate.projectileAssetId));
+    form.set("projectileAttachment", JSON.stringify(candidate.projectileAttachment || { anchor: { x: 0.22, y: 0.52 }, scale: 0.28, flipX: false }));
+  }
   if (candidate.gameScaleEdited === true) form.set("gameScalePercent", String(candidate.gameScalePercent));
   form.set("atlasImage", candidate.image);
   form.set("atlasMetadata", candidate.metadata);
