@@ -82,7 +82,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label><label>اسم الشخصية<input type="text" value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" onClose={() => setPreviewOpen(false)} identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label><label>اسم الشخصية<input type="text" value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -369,6 +369,10 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   }
 
 
+  const firstPreviewIndex = candidates.findIndex((candidate) =>
+    candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed
+  );
+
   return <section className="fx-atlas-folder-import fx-atlas-dashboard-card fx-atlas-dashboard-folder" aria-labelledby="fx-atlas-folder-title">
     {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
     <div className="fx-panel-heading"><div><small>مصدر الملفات</small><h3 id="fx-atlas-folder-title">اختر طريقة الاستيراد</h3></div></div>
@@ -393,7 +397,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           key={candidate.key}
           candidate={candidate}
           assets={assets}
-          defaultPreviewOpen={Boolean(index === 0 && candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
+          defaultPreviewOpen={index === firstPreviewIndex}
           disabled={disabled}
           onTypeChange={changeType}
           onNameChange={changeName}

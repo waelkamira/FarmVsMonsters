@@ -374,7 +374,7 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
 
 
 test("Atlas folder import opens only the first valid preview and wires audio uploads to its candidate", () => {
-  assert.match(folderImporter, /defaultPreviewOpen=\{Boolean\(index === 0 && candidate\.validation\.valid/);
+  assert.match(folderImporter, /const firstPreviewIndex = candidates\.findIndex\(\(candidate\) =>[\s\S]*?candidate\.validation\.valid && candidate\.imagePreviewUrl && candidate\.validation\.parsed/);\n  assert.match(folderImporter, /defaultPreviewOpen=\{index === firstPreviewIndex\}/);
   assert.match(folderImporter, /onAudioFilesChange=\{changeAudioFiles\}/);
   assert.match(folderImporter, /function changeAudioFiles\(key, update\)[\s\S]*?getAtlasAudioValidationErrors[\s\S]*?reviewed: false/);
   assert.match(preview, /function addAudioFiles\(event\)[\s\S]*?state: animationName[\s\S]*?onAudioFilesChange\?\./);
@@ -384,6 +384,8 @@ test("Atlas folder import opens only the first valid preview and wires audio upl
 test("Atlas import animation previews render inline inside their character card", () => {
   assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
   assert.match(folderImporter, /onAudioFilesChange=\{\(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
+  assert.match(preview, /onClose, previewMode = "workspace"/);
+  assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
   assert.doesNotMatch(importPageCss, /\.fx-atlas-import-preview-overlay[^{]*\{[^}]*position:fixed/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
 });
