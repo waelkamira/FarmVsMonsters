@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasPreviewStage from "./AtlasPreviewStage.jsx";
+import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 
 import {
   getStudioAtlasAnimationWarnings,
@@ -1239,6 +1240,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
           onSelectFrame={(name, index) => selectAnimation(name, index)}
           onSetFrameRange={applyAnimationFrameRange}
         />
+        {["plant", "monster"].includes(asset.type) && <details id="atlas-projectile-link" className="fx-atlas-projectile-link">
+          <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
+          <FxProjectileLibrary asset={asset} onSaved={() => onSaved?.(asset.id)} />
+        </details>}
       </div>
       <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">

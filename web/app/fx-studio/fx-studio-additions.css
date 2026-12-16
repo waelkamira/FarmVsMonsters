@@ -1589,3 +1589,22 @@
 .fx-atlas-import-notice.is-error{border-color:rgba(207,105,87,.78);background:linear-gradient(135deg,rgba(69,35,29,.98),rgba(43,27,22,.98))}
 .fx-atlas-import-notice button{flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(232,189,101,.36);border-radius:8px;background:rgba(0,0,0,.2);color:#f4ead2;font:inherit;font-size:20px;line-height:1;cursor:pointer}
 .fx-atlas-import-notice button:hover{background:rgba(232,189,101,.16)}
+
+
+/* Projectile linking is available in the existing-character Atlas editor directly below its frame library. */
+.fx-atlas-projectile-link{
+  margin:16px 0 0;padding:16px;border:1px solid rgba(214,166,83,.34);
+  border-radius:14px;background:linear-gradient(145deg,rgba(43,36,24,.96),rgba(29,27,19,.96));
+  color:#f4ead2;box-shadow:0 10px 24px rgba(0,0,0,.16);
+}
+.fx-atlas-projectile-link>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:42px;cursor:pointer;list-style:none;
+}
+.fx-atlas-projectile-link>summary::-webkit-details-marker{display:none}
+.fx-atlas-projectile-link>summary:after{content:"＋";color:#e8bd65;font-size:20px;font-weight:800}
+.fx-atlas-projectile-link[open]>summary:after{content:"−"}
+.fx-atlas-projectile-link>summary span{display:grid;gap:3px}
+.fx-atlas-projectile-link>summary small{color:#d6a653;font-size:11px;font-weight:800}
+.fx-atlas-projectile-link>summary strong{color:#fff;font-size:16px;font-weight:900}
+.fx-atlas-projectile-link[open]>:not(summary){margin-top:14px}

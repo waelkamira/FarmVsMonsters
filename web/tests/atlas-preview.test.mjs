@@ -24,6 +24,7 @@ const atlasTimelineCss = readFileSync(new URL("../app/fx-studio/fx-studio.css", 
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const atlasPreviewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 const atlasPreviewStage = readFileSync(new URL("../app/fx-studio/AtlasPreviewStage.jsx", import.meta.url), "utf8");
+const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
 const fxWorkspace = readFileSync(new URL("../app/fx-studio/FxStudioWorkspace.jsx", import.meta.url), "utf8");
 const fxFrame = readFileSync(new URL("../app/studio/fx-kit/FxStudioFrame.jsx", import.meta.url), "utf8");
 const fxKit = readFileSync(new URL("../public/fx-kit/fx_studio.html", import.meta.url), "utf8");
@@ -369,4 +370,19 @@ test("Import Atlas light control surfaces always pair white fields with readable
   assert.match(atlasImportCss, /fx-atlas-preview--import \.fx-atlas-controls-column\{[\s\S]*?color:#17233b!important[\s\S]*?background:#f4f7fd!important/);
   assert.match(atlasImportCss, /fx-atlas-controls-column :is\(input:not\(\[type="checkbox"\]\):not\(\[type="range"\]\),select,textarea\)[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
   assert.match(atlasImportCss, /fx-atlas-animation-range input\{[\s\S]*?color:#17233b!important[\s\S]*?background:#fff!important/);
+});
+
+
+test("Existing Atlas character editor exposes projectile linking immediately below the full frame library", () => {
+  assert.match(atlasEditor, /import FxProjectileLibrary from "\.\/FxProjectileLibrary\.jsx"/);
+  const libraryStart = atlasEditor.indexOf("<AtlasFrameStripEditor");
+  const libraryEnd = atlasEditor.indexOf("/>", libraryStart);
+  const projectileStart = atlasEditor.indexOf('<details id="atlas-projectile-link"');
+  assert.ok(libraryStart >= 0 && libraryEnd > libraryStart);
+  assert.ok(projectileStart > libraryEnd);
+  assert.equal(atlasEditor.slice(libraryEnd + 2, projectileStart).trim(), '{["plant", "monster"].includes(asset.type) &&');
+  assert.match(atlasEditor.slice(projectileStart), /<FxProjectileLibrary asset=\{asset\} onSaved=\{\(\) => onSaved\?\.\(asset\.id\)\}/);
+  assert.match(projectileLibrary, /projectileAttachment/);
+  assert.match(projectileLibrary, /ProjectileTrajectoryEditor/);
+  assert.match(fxWorkspace, /<AtlasAnimationPreview[\s\S]*?asset=\{selected\}[\s\S]*?onSaved=\{\(\) => refresh\(selected\.id\)\}/);
 });
