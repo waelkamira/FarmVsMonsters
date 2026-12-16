@@ -40,6 +40,8 @@ test("source-branch catalog records preserve Studio-authored plant, monster, rig
   assert.deepEqual(plantRecord.animationProfile, plant.animationProfile);
   assert.deepEqual(plantRecord.projectile.anchor, { x: 0.31, y: 0.64 });
   assert.equal(plantRecord.projectile.assetId, "oak-seed");
+  assert.equal(plantRecord.projectile.scale, 1.25);
+  assert.equal(plantRecord.projectile.flipX, true);
   assert.equal(plantRecord.fxProfile.profile.projectileAttachment.path, projectileAsset.path);
   const monsterRecord = createStudioCatalogRecord({ id: "brute", type: "monster", path: "/assets/monsters/brute.png", monsterProfile: { baseArchetype: "standard" } });
   assert.deepEqual(monsterRecord.monsterProfile, { baseArchetype: "standard" });
@@ -293,7 +295,12 @@ test("projectile attachment editor uses a normalized image anchor in Studio and 
   assert.match(battleScene, /bodyBounds\.top \+ bodyBounds\.height \* attachment\.anchor\.y/);
   assert.match(battleScene, /attachmentScale = Math\.max\(0\.25, Math\.min\(2\.5, Number\(attachment\?\.scale \?\? 1\)\)\)/);
   assert.match(battleScene, /sprite\.setFlipX\(attachment\?\.flipX === true\)/);
+  assert.match(battleScene, /asset\?\.fxProfile\?\.profile\?\.projectileAttachment \|\| \(asset\?\.projectile\?\.anchor \? asset\.projectile : null\)/);
+  assert.match(battleScene, /plant\.studioPlant\.fxProfile\?\.profile\?\.projectileAttachment \|\| \(plant\.studioPlant\.projectile\?\.anchor/);
   assert.match(atlasImportPanel, /setImportProjectileAttachment/);
+  assert.match(assetsRoute, /atlasProjectileAssetId/);
+  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatProfile,behavior:"projectile"/);
+  assert.match(assetsRoute, /atlasFxProfile=\{\.\.\.atlasFxProfile,version:atlasFxProfile\.version\|\|1/);
   assert.match(atlasImportPanel, /projectileAttachment=\{importProjectileId \? importProjectileAttachment : null\}/);
   assert.match(atlasImportPreview, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, currentFrame, width, height\)/);
   assert.match(atlasImportClient, /form\.set\("projectileAssetId", String\(candidate\.projectileAssetId\)\)/);
