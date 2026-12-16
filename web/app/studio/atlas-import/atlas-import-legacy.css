@@ -2420,11 +2420,10 @@
 }
 
 /* Atlas Import compact single-column accordion layout. */
-.fx-atlas-import-page .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"folder" "atlas" "projectile"!important;gap:8px!important}
+.fx-atlas-import-page .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"folder" "atlas"!important;gap:8px!important}
 .fx-atlas-import-page .fx-atlas-dashboard-atlas{grid-area:atlas!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-package{grid-area:package!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-folder-accordion{grid-area:folder!important;grid-column:1/-1!important}
-.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion{grid-area:projectile!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion,.fx-atlas-import-page .fx-atlas-dashboard-package{min-width:0!important;align-self:start!important;overflow:hidden!important;border:1px solid #55442b!important;border-radius:14px!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary,.fx-atlas-import-page .fx-atlas-dashboard-package>summary{display:flex!important;align-items:center!important;gap:10px!important;min-height:48px!important;padding:7px 12px!important;cursor:pointer!important;list-style:none!important;color:#fff4cf!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary::-webkit-details-marker,.fx-atlas-import-page .fx-atlas-dashboard-package>summary::-webkit-details-marker{display:none!important}
