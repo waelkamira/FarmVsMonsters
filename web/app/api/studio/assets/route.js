@@ -1754,6 +1754,18 @@ async function setAssetFxProfile(id,requested,requestedEffects=null,expectedRevi
    if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return NextResponse.json({error:"موضع إطلاق القذيفة يجب أن يكون بين 0 و100%."},{status:400});
    if(!Array.isArray(attachment.effects)||attachment.effects.length>4||attachment.effects.some(effectId=>typeof effectId!=="string"||!getEffect(effectId)))return NextResponse.json({error:"تحتوي القذيفة على تأثيرات غير معروفة أو تتجاوز الحد المسموح."},{status:400});
    if(!Number.isFinite(attachment.scale)||attachment.scale<0.1||attachment.scale>4)return NextResponse.json({error:"حجم القذيفة خارج النطاق المسموح."},{status:400});
+   // Keep the selected shared asset's real file reference on the attachment.
+   // Phaser loads the FX attachment texture independently of the combat profile.
+   requested.projectileAttachment={
+    ...attachment,
+    path:linked.path,
+    previewUrl:linked.previewUrl||linked.path,
+    frameCount:Math.max(1,Number(linked.frameCount)||1),
+    rows:Math.max(1,Number(linked.rows)||1),
+    columns:Math.max(1,Number(linked.columns)||1),
+    flipX:attachment.flipX===true||linked.projectileProfile?.projectile?.flipX===true
+   };
+   serialized=JSON.stringify(requested);
   }
 
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات أصل مؤرشف. استعده أولاً."},{status:409});
