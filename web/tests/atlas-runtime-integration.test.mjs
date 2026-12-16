@@ -110,6 +110,8 @@ test("trimmed Atlas plant frames anchor their visible crop at the planting point
   assert.deepEqual(getStudioAtlasFrameAnchor({ atlasFrames: [{ name: "1", width: 100, height: 80 }] }, "1"), { x: 0.5, y: 1 });
   assert.match(battleScene, /applyStudioPlantAtlasFrameAnchor\(artwork, studioPlant\)/);
   assert.match(battleScene, /artwork\.on\("animationupdate", applyFrameAnchor\)/);
+  assert.match(battleScene, /this\.add\.sprite\(0, 2, textureKey, idleFrame\)\.setOrigin\(0\.5, 1\)\.setScale\(uniformScale\)/);
+  assert.doesNotMatch(battleScene, /this\.add\.sprite\(0, 2, textureKey, idleFrame\)[^\n]*\.setDisplaySize\(width, displayHeight\)/);
 });
 
 test("Atlas import API validates reviewed animation drafts and uses them for cue timing", () => {
