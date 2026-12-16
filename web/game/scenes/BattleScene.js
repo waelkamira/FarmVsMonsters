@@ -1670,7 +1670,7 @@ export default class BattleScene extends Scene {
         .filter((height) => Number.isFinite(height) && height > 0);
       referenceHeight = getFarmerSheetReferenceHeight(frameHeights);
       if (!referenceHeight) {
-        sprite.setOrigin(0.5, 1).setScale(0.63);
+        sprite.setOrigin(0.5, 1).setScale(FARMER_BASE_SCALE);
         return;
       }
       this.farmerTextureReferenceHeights.set(textureKey, referenceHeight);
@@ -1681,7 +1681,7 @@ export default class BattleScene extends Scene {
       this.farmerTargetDisplayHeight = referenceHeight * FARMER_BASE_SCALE;
     }
     if (this.farmerTargetDisplayHeight === null) {
-      this.farmerTargetDisplayHeight = referenceHeight * 0.63;
+      this.farmerTargetDisplayHeight = referenceHeight * FARMER_BASE_SCALE;
     }
 
     sprite.setOrigin(
@@ -1692,7 +1692,7 @@ export default class BattleScene extends Scene {
     let textureScale = this.farmerTextureScales.get(textureKey);
     if (!Number.isFinite(textureScale)) {
       textureScale = resolveFarmerSheetScale(this.farmerTargetDisplayHeight, [referenceHeight]);
-      if (!Number.isFinite(textureScale)) textureScale = 0.63;
+      if (!Number.isFinite(textureScale)) textureScale = FARMER_BASE_SCALE;
       this.farmerTextureScales.set(textureKey, textureScale);
     }
     sprite.setScale(textureScale);
