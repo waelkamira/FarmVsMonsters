@@ -109,7 +109,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   * @param applyPresetDefaults true when the user just applied a NEW template (use its defaults);
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
   */
- async function saveLoadout(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false){
+ async function saveLoadout(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false){
   const projectileId=projectileRecord.id;
   const effectivePresetKey=!applyPresetDefaults&&projectileRecord.projectileProfile?.presetId||presetKey;
   const selectedPreset=PRESETS.find(item=>item.id===effectivePresetKey)||PRESETS[0];
@@ -134,10 +134,11 @@ export default function FxProjectileLibrary({asset,onSaved}){
    projectile:{...prevProjectile,source:"sheet",scale:pick(prevProjectile.scale,defaults.scale),speed:pick(prevProjectile.speed,defaults.speed),arc:pick(prevProjectile.arc,defaults.arc),spin:pick(prevProjectile.spin,defaults.spin),
     trail:mergeBlock(prevProjectile.trail,defaults.trail),impact:mergeBlock(prevProjectile.impact,defaults.impact)},
    projectileAttachment:{assetId:projectileId,presetId:effectivePresetKey,anchor:anchorValue,scale:1,effects:projectileEffects,kind:attachmentKind}};
-  const requestedCombat={...combat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileBaked,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
+  const requestedCombat={...combat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileBaked:forceSeparateProjectile?false:projectileBaked,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
   const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat,expectedRevision:asset.revision||1})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
   onSaved?.(d.asset);
+  if(forceSeparateProjectile)setProjectileBaked(false);
   return {asset:d.asset,truncated:uniqueEffects.length>characterEffects.length};
  }
  async function choosePreset(item){
@@ -153,7 +154,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   const existing=library.find(item=>item.id===id);
   if(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount){setMessage("عدد الإطارات يجب أن يساوي الصفوف × الأعمدة، من 1 إلى 24.");return;}if(file.type==="image/gif"&&projectileFrameCount!==1){setMessage("يُستخدم GIF كإطار ثابت واحد؛ استخدم PNG أو WebP لشبكة إطارات متحركة.");return;}
    const projectile=existing||await uploadAsset(id,file.name,file,{frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns});
-  setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
+  setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
  }catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
  async function selectSavedProjectile(id){
   setSelectedId(id);setPendingPreset(null);setFile(null);
@@ -168,8 +169,8 @@ export default function FxProjectileLibrary({asset,onSaved}){
   setProjectileColumns(Math.max(1,Number(saved.columns)||1));
   setBusy(true);setMessage("");
   try{
-    await saveLoadout(saved,savedPreset,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);
-    setMessage(`تم اختيار «${saved.name||saved.id}» وربطها بالشخصية وحفظ مؤثراتها.`);
+    await saveLoadout(saved,savedPreset,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true);
+    setMessage(`تم اختيار «${saved.name||saved.id}» وربطها بالشخصية وحفظ مؤثراتها. تم إظهار القذيفة المنفصلة.`);
   }catch(error){setMessage(error.message||"تعذر ربط القذيفة المحددة.");}
   finally{setBusy(false);}
 }
