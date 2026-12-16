@@ -3179,3 +3179,22 @@
 .fx-atlas-import-page .fx-atlas-dashboard-card button:not(:disabled){
   border:1px solid #d6b66e!important;background:linear-gradient(135deg,#e8bd65,#a97835)!important;color:#25190b!important;box-shadow:none!important;
 }
+
+
+/* Atlas import: one page-level workspace and two equal source pickers. */
+.fx-atlas-import-page .fx-atlas-import-workspace{display:grid;gap:14px;width:100%;min-width:0;margin-top:18px}
+.fx-atlas-import-page .fx-atlas-import-workspace-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px}
+.fx-atlas-import-page .fx-atlas-import-workspace-heading h2{margin:4px 0;font-size:clamp(1.15rem,2vw,1.55rem)}
+.fx-atlas-import-page .fx-atlas-import-workspace-heading p{margin:4px 0 0;color:#aebdb4}
+.fx-atlas-import-page .fx-atlas-folder-import{margin-top:0;padding:16px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(15,24,28,.48)}
+.fx-atlas-import-page .fx-atlas-folder-import>.fx-panel-heading{margin-bottom:6px}
+.fx-atlas-import-page .fx-atlas-source-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.fx-atlas-import-page .fx-atlas-source-picker{position:relative;display:grid;align-content:center;justify-items:start;gap:7px;min-height:142px;margin:0;padding:18px;text-align:right;border:1px solid rgba(115,210,164,.28);border-radius:13px;background:linear-gradient(145deg,rgba(31,73,55,.72),rgba(17,35,30,.9));cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.fx-atlas-import-page .fx-atlas-source-picker:hover{border-color:#79d9a1;background:linear-gradient(145deg,rgba(39,94,66,.85),rgba(17,35,30,.96));transform:translateY(-1px)}
+.fx-atlas-import-page .fx-atlas-source-picker strong{font-size:1rem;color:#f4fff7}
+.fx-atlas-import-page .fx-atlas-source-picker span:not(.fx-atlas-source-picker-icon){color:#c2d2c8;font-size:.88rem}
+.fx-atlas-import-page .fx-atlas-source-picker-icon{font-size:1.6rem;line-height:1}
+.fx-atlas-import-page .fx-atlas-source-picker input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.fx-atlas-import-page .fx-atlas-source-picker:focus-within{outline:2px solid #8ce3ad;outline-offset:3px}
+.fx-atlas-import-page .fx-atlas-import-dashboard>.fx-atlas-import-notice{margin-bottom:14px}
+@media(max-width:680px){.fx-atlas-import-page .fx-atlas-source-picker-grid{grid-template-columns:minmax(0,1fr)}.fx-atlas-import-page .fx-atlas-source-picker{min-height:112px}.fx-atlas-import-page .fx-atlas-folder-import{padding:11px}}
