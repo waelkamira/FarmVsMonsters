@@ -42,6 +42,17 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
         {assets.filter(asset => ["projectile", type === "monster" ? "monsterProjectile" : "plantProjectile"].includes(asset.type) && asset.status !== "archived").map(asset => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}
       </select>
     </label>}
+    {settings.behavior === "projectile" && <div className="fx-atlas-combat-grid">
+      <label>سرعة القذيفة<input type="number" min="0" max="1200" value={settings.projectileSpeed} disabled={disabled} onChange={event => set("projectileSpeed", Number(event.target.value))}/></label>
+      <label>ارتفاع مسار القذيفة<input type="number" min="-300" max="300" value={settings.projectileHeight} disabled={disabled} onChange={event => set("projectileHeight", Number(event.target.value))}/></label>
+      <label>حجم القذيفة (%)<input type="number" min="25" max="200" value={settings.projectileSizePercent} disabled={disabled} onChange={event => set("projectileSizePercent", Number(event.target.value))}/></label>
+      <label>نصف قطر الإصابة<input type="number" min="4" max="100" value={settings.projectileCollisionRadius} disabled={disabled} onChange={event => set("projectileCollisionRadius", Number(event.target.value))}/></label>
+      <label>دوران القذيفة<input type="number" min="-360" max="360" value={settings.projectileRotation} disabled={disabled} onChange={event => set("projectileRotation", Number(event.target.value))}/></label>
+      <label>نوع المسار<select value={settings.projectileTrajectoryType} disabled={disabled} onChange={event => set("projectileTrajectoryType", event.target.value)}>
+        <option value="straight">مستقيم</option><option value="arc">قوسي</option><option value="sine">متموج</option><option value="bezier">منحنى Bézier</option><option value="custom">مخصص</option>
+      </select></label>
+      <label>لون تأثير القذيفة<input type="color" value={settings.projectileEffectColor} disabled={disabled} onChange={event => set("projectileEffectColor", event.target.value)}/></label>
+    </div>}
     {settings.behavior === "projectile" && type === "plant" && <label>تأثير الإصابة على الوحش
       <select value={settings.statusEffectId || ""} disabled={disabled} onChange={event => set("statusEffectId", event.target.value)}>
         <option value="">ضرر عادي دون حالة خاصة</option>
