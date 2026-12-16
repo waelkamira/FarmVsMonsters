@@ -29,7 +29,16 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   assert.match(component, /toBlob\(/);
 });
 
-test("reusable projectile library has an adjustable fixed-height scrolling viewport", () => {\n  assert.match(component, /\[libraryHeight,setLibraryHeight\]=useState\(720\)/);\n  assert.match(component, /type="range" min="420" max="1100" step="20"/);\n  assert.match(component, /style=\{\{["]--fx-projectile-library-height["]:`\$\{libraryHeight\}px`\}\}/);\n  assert.match(projectileStyles, /height:min\(var\(--fx-projectile-library-height,720px\),calc\(100vh - 24px\)\)/);\n  assert.match(projectileStyles, /overflow-y:auto/);\n  assert.match(projectileStyles, /position:sticky/);\n});\n\ntest("reusable projectile library uses a redesigned full-height card layout", () => {
+test("reusable projectile library has an adjustable fixed-height scrolling viewport", () => {
+  assert.match(component, /\[libraryHeight,setLibraryHeight\]=useState\(720\)/);
+  assert.match(component, /type="range" min="420" max="1100" step="20"/);
+  assert.match(component, /style=\{\{["]--fx-projectile-library-height["]:`\$\{libraryHeight\}px`\}\}/);
+  assert.match(projectileStyles, /height:min\(var\(--fx-projectile-library-height,720px\),calc\(100vh - 24px\)\)/);
+  assert.match(projectileStyles, /overflow-y:auto/);
+  assert.match(projectileStyles, /position:sticky/);
+});
+
+test("reusable projectile library uses a redesigned full-height card layout", () => {
   assert.match(component, /fx-projectile-library-section/);
   assert.match(component, /fx-projectile-library-card-media/);
   assert.match(component, /fx-projectile-library-card-name/);
