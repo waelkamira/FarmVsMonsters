@@ -403,6 +403,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           onNameChange={changeName}
           onAnimationsChange={changeAnimations}
           onGameScaleChange={changeGameScale}
+          onCombatSettingsChange={changeCombatSettings}
           reviewAction={(closePreview) => <>
             {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
               <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}

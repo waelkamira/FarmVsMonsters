@@ -488,6 +488,12 @@ test("Atlas folder character name input supports Arabic text direction and compo
   assert.match(atlasCss, /fx-atlas-identity-fields input\\[type="text"\\][\\s\\S]*?direction:rtl;text-align:right;unicode-bidi:plaintext/);
 });
 
+test("Folder Atlas passes the combat settings callback to each candidate", () => {
+  assert.match(folderImporter, /onCombatSettingsChange=\{changeCombatSettings\}/);
+  assert.match(folderImporter, /onChange=\{\(value\) => onCombatSettingsChange\(candidate\.key, value\)\}/);
+  assert.match(folderImporter, /onProjectileChange=\{\(value\) => onCombatSettingsChange\(candidate\.key,[\s\S]*?value\)\}/);
+});
+
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
   assert.ok(folderImporter.includes('identityFields={<div className="fx-atlas-identity-fields"'));
   assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
