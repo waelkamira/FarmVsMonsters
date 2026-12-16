@@ -32,6 +32,11 @@ const atlasImportPage = readFileSync(new URL("../app/studio/atlas-import/page.js
 
 test("folder import groups candidate files and renders each character preview", () => {
   assert.match(atlasFolderImport, /groupAtlasFolderFiles/);
+  assert.match(atlasFolderImport, /import FxProjectileLibrary from "\.\/FxProjectileLibrary\.jsx"/);
+  assert.match(atlasFolderImport, /assets=\{assets\}/);
+  assert.match(atlasFolderImport, /belowFrameLibrary=\{projectileLinkSection\}/);
+  assert.match(atlasFolderImport, /atlas-projectile-link-/);
+  assert.match(atlasImportPanel, /<AtlasFolderImport assets=\{assets\}/);
   assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
   assert.match(atlasFolderImport, /onChange=\{scanFolder\}/);
   assert.match(atlasFolderImport, /candidates\.map\(\(candidate\)/);
