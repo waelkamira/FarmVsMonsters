@@ -48,6 +48,17 @@ export function registerStudioTrimmedAtlasFrames(texture, frames) {
   if (!texture || typeof texture.add !== "function" || !Array.isArray(frames) || !frames.length) return false;
   for (const frame of frames) {
     const name = String(frame.name ?? frame.index);
+    // Custom trimmed Atlases use logicalWidth/offsetX; TexturePacker stores
+    // the same geometry in sourceSize/spriteSourceSize. Normalize both here
+    // so Phaser anchors the cropped pixels inside the original frame canvas.
+    const logicalWidth = Number(frame.logicalWidth ?? frame.sourceSize?.w ?? frame.width);
+    const logicalHeight = Number(frame.logicalHeight ?? frame.sourceSize?.h ?? frame.height);
+    const offsetX = Number(frame.offsetX ?? frame.spriteSourceSize?.x ?? 0);
+    const offsetY = Number(frame.offsetY ?? frame.spriteSourceSize?.y ?? 0);
+    if (![logicalWidth, logicalHeight, offsetX, offsetY].every(Number.isFinite) ||
+        logicalWidth < 1 || logicalHeight < 1 || offsetX < 0 || offsetY < 0) {
+      throw new TypeError("Atlas frame " + name + " has invalid logical trim geometry.");
+    }
     if (typeof texture.has === "function" && texture.has(name)) {
       const existing = texture.get(name);
       const sourceSize = existing?.data?.sourceSize;
@@ -55,8 +66,8 @@ export function registerStudioTrimmedAtlasFrames(texture, frames) {
       const matches = existing &&
         existing.cutX === frame.x && existing.cutY === frame.y &&
         existing.cutWidth === frame.width && existing.cutHeight === frame.height &&
-        sourceSize?.w === frame.logicalWidth && sourceSize?.h === frame.logicalHeight &&
-        spriteSourceSize?.x === frame.offsetX && spriteSourceSize?.y === frame.offsetY;
+        sourceSize?.w === logicalWidth && sourceSize?.h === logicalHeight &&
+        spriteSourceSize?.x === offsetX && spriteSourceSize?.y === offsetY;
       if (matches) continue;
       if (name === "__BASE" || typeof texture.remove !== "function" || !texture.remove(name)) {
         throw new TypeError("Phaser already contains a conflicting Atlas frame " + name + ".");
@@ -68,10 +79,10 @@ export function registerStudioTrimmedAtlasFrames(texture, frames) {
       throw new TypeError("Could not register trimmed Atlas frame " + name + " with Phaser.");
     }
     added.setTrim(
-      frame.logicalWidth,
-      frame.logicalHeight,
-      frame.offsetX,
-      frame.offsetY,
+      logicalWidth,
+      logicalHeight,
+      offsetX,
+      offsetY,
       frame.width,
       frame.height
     );
