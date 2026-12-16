@@ -186,6 +186,16 @@ export default function FxProjectileLibrary({asset,onSaved}){
   {file&&<div className="fx-projectile-grid" aria-label="إعداد إطارات القذيفة"><label>عدد الإطارات<input type="number" min="1" max="24" value={projectileFrameCount} onChange={event=>setProjectileFrameCount(Number(event.target.value))}/></label><label>الصفوف<input type="number" min="1" max="24" value={projectileRows} onChange={event=>setProjectileRows(Number(event.target.value))}/></label><label>الأعمدة<input type="number" min="1" max="24" value={projectileColumns} onChange={event=>setProjectileColumns(Number(event.target.value))}/></label><small>يجب أن يساوي عدد الإطارات حاصل ضرب الصفوف والأعمدة.</small></div>}
   <small>ملاحظة: يُستخدم GIF كصورة ثابتة (الإطار الأول). للحركة استخدم PNG أو Sprite Sheet.</small>
   {activeProjectile&&<>
+   <div className="fx-projectile-selected">
+    <div className="fx-projectile-selected-head">
+     <StudioAssetThumbnail asset={activeProjectile} src={activeProjectile.previewUrl||activeProjectile.path} alt={activeProjectile.name||activeProjectile.id} className="fx-projectile-selected-image"/>
+     <div><strong>{activeProjectile.name||activeProjectile.id}</strong><small>قذيفة مشتركة · {activeProjectile.id}</small></div>
+    </div>
+    {["fire","hit"].map(trigger=>{
+      const effects=[...new Set([...(activeProjectile.projectileProfile?.effects||[]),...(activeProjectile.effects||[])])].filter(id=>getEffect(id)?.trigger===trigger);
+      return effects.length?<div className="fx-projectile-effect-group" key={trigger}><b>{trigger==="fire"?"مؤثرات الإطلاق":"مؤثرات الإصابة"}</b><div>{effects.map(id=><span key={id}>{getEffect(id)?.nameAr||id}</span>)}</div></div>:null;
+    })}
+   </div>
    <label className="fx-projectile-baked"><input type="checkbox" checked={projectileBaked} onChange={event=>setProjectileBaked(event.target.checked)}/> القذيفة مرسومة مسبقاً داخل إطارات الشخصية</label><small>فعّل هذا الخيار يدوياً إذا كانت القذيفة ظاهرة بالفعل داخل صور أطلس الشخصية.</small>
    {projectileBaked?<div className="fx-projectile-baked-note">لن يرسم المحرك قذيفة ثانية أثناء المعركة. سيبقى أصل القذيفة وتأثيراته المشتركة محفوظة، بينما تظهر القذيفة المرسومة داخل أطلس الشخصية.</div>:<section className="fx-atlas-trajectory">
    <h3>ضبط مسار القذيفة داخل اللعبة</h3>
