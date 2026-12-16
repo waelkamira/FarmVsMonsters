@@ -8,7 +8,7 @@ const DEFAULTS = Object.freeze({
   statusEffectId: ""
 });
 
-export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false }) {
+export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {} }) {
   const settings = { ...DEFAULTS, ...(value || {}) };
   const set = (key, next) => onChange({ ...settings, [key]: next });
   const isMonster = type === "monster";
@@ -36,6 +36,12 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
         <label>فاصل إنتاج الطاقة (مللي ثانية)<input type="number" min="1000" max="120000" value={settings.energyIntervalMs} disabled={disabled} onChange={event => set("energyIntervalMs", Number(event.target.value))}/></label>
       </>}
     </div>
+    {settings.behavior === "projectile" && <label>القذيفة المرتبطة
+      <select value={projectileId} disabled={disabled} onChange={event => onProjectileChange(event.target.value)}>
+        <option value="">اختر قذيفة محفوظة</option>
+        {assets.filter(asset => ["projectile", type === "monster" ? "monsterProjectile" : "plantProjectile"].includes(asset.type) && asset.status !== "archived").map(asset => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}
+      </select>
+    </label>}
     {settings.behavior === "projectile" && type === "plant" && <label>تأثير الإصابة على الوحش
       <select value={settings.statusEffectId || ""} disabled={disabled} onChange={event => set("statusEffectId", event.target.value)}>
         <option value="">ضرر عادي دون حالة خاصة</option>
