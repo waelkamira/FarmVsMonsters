@@ -72,14 +72,27 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /getStudioAtlasAnimationDefinitions\(asset, asset\.textureKey, keyPrefix\)/);
   assert.match(battleScene, /this\.anims\.create\(definition\)/);
   assert.match(battleScene, /registerStudioTrimmedAtlasFrames\(texture, asset\.atlasFrames\)/);
-  assert.match(battleScene, /hasAtlasFrames = Boolean\(studioPlant\.atlasFormat && Array\.isArray\(studioPlant\.atlasFrames\)/);
-  assert.match(battleScene, /hasMonsterAtlasFrames = Boolean\(studioMonster\.atlasFormat && Array\.isArray\(studioMonster\.atlasFrames\)/);
+  assert.match(battleScene, /hasAtlasFrames = Boolean\\(Array\\.isArray\\(studioPlant\\.atlasFrames\\)/);\n  assert.match(battleScene, /hasMonsterAtlasFrames = Boolean\\(Array\\.isArray\\(studioMonster\\.atlasFrames\\)/);
   assert.match(battleScene, /usesMonsterFrame\s*\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
   assert.match(battleScene, /monster\.runtimeReady = registerStudioAtlasAnimations\(monster, "monster"\)/);
   assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
   assert.match(atlasImportPage, /<AtlasImportPanel/);
   assert.match(atlasImportPanel, /<AtlasAnimationPreview/);
+});
+
+test("published Atlas characters keep logical frame metadata and render their individual frames", () => {
+  const asset = { ...atlasAsset(), spriteSheet: false };
+  const catalog = createStudioCatalogRecord(asset);
+  assert.equal(catalog.frameCount, asset.frameCount);
+  assert.equal(catalog.spriteSheet, false);
+  assert.deepEqual(catalog.atlasFrames, asset.atlasFrames);
+  assert.equal(catalog.atlasFormat, asset.atlasFormat);
+  assert.match(battleScene, /hasAtlasFrames = Boolean\\(Array\\.isArray\\(studioPlant\\.atlasFrames\\)/);
+  assert.match(battleScene, /hasMonsterAtlasFrames = Boolean\\(Array\\.isArray\\(studioMonster\\.atlasFrames\\)/);
+  assert.match(battleScene, /usesMonsterFrame\\s*\\? this\\.add\\.sprite\\(0, 0, customMonsterTexture, customMonsterIdleFrame\\)/);
+  assert.match(battleScene, /getFrame\\(textureKey, sheet \\? getStudioAtlasFrameName\\(studioPlant\\)/);
+  assert.match(battleScene, /getFrame\\(customMonsterTexture, usesMonsterFrame \\? customMonsterIdleFrame/);
 });
 
 test("Atlas import API validates reviewed animation drafts and uses them for cue timing", () => {
