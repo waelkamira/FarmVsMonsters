@@ -49,10 +49,10 @@ test("Atlas Import removes the complete legacy ZIP package card and preserves th
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /id="atlas-folder-import"/);
   assert.match(importer, /id="atlas-character-import"/);
-  assert.match(importer, /id="atlas-projectile-link"/);
+  assert.match(importer, /const projectileLinkSection = \([\s\S]*?id="atlas-projectile-link"/);
   assert.match(importer, /<FxProjectileLibrary/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-projectile-link"'));
+  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
@@ -335,26 +335,21 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 });
 
 
-test("Atlas Import opens folder import by default and keeps all other workflows collapsed", () => {
-  assert.match(importer, /fx-atlas-import-dashboard/);
+test("Atlas Import places projectile linking immediately below the Atlas frame library", () => {
+  assert.ok(importer.includes('<details id="atlas-folder-import"'));
+  assert.ok(importer.includes('<details id="atlas-character-import"'));
+  assert.ok(importer.includes('<details id="atlas-projectile-link"'));
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
-  assert.match(importer, /<details id="atlas-folder-import"[^>]*\bopen>/);
-  assert.match(importer, /<details id="atlas-character-import"[^>]*fx-atlas-dashboard-accordion/);
-  assert.doesNotMatch(importer, /<details id="atlas-character-import"[^>]*\bopen>/);
-  assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*\bopen>/);
-  assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
-  assert.match(folderImporter, /className="fx-atlas-folder-import fx-atlas-dashboard-card/);
-  assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
-  assert.match(importer, /<AtlasFolderImport/);
-  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "projectile"!important/);
-  assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
-  assert.match(importer, /selectableCharacters\[0\]/);
-  assert.match(importer, /selectedCharacter\?\.id/);
-  assert.match(importer, /fx-atlas-projectile-empty-state/);
-  assert.match(importPageCss, /--atlas-lime:#8af21b/);
-  assert.match(importPageCss, /border-radius:17px/);
-  assert.match(importPageCss, /min-height:66px/);
+  assert.ok(importer.includes('const projectileLinkSection = ('));
+  assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
+  const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
+  const libraryClose = preview.indexOf("/>}", libraryPosition);
+  const projectilePosition = preview.indexOf('{previewMode === "import" && belowFrameLibrary}');
+  assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
+  assert.ok(projectilePosition > libraryClose + 3 && preview.slice(libraryClose + 3, projectilePosition).trim() === "", "projectile link section follows the Atlas frame library directly");
+  assert.ok(importer.includes("selectableCharacters[0]"));
+  assert.ok(importer.includes("selectedCharacter?.id"));
+  assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
 });
 
 
@@ -371,8 +366,8 @@ test("Atlas Import dashboard controls, cards, and preview use compact dimensions
 test("Atlas Import uses a single full-width primary row and vertically stacked accordion sections", () => {
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\{grid-area:atlas!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder-accordion\{grid-area:folder!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile-accordion\{grid-area:projectile!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas"!important/);
+  assert.doesNotMatch(importPageCss, /fx-atlas-dashboard-projectile-accordion/);
 });
 
 

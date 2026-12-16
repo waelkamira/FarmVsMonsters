@@ -2132,7 +2132,7 @@
 }
 .fx-atlas-dashboard-footer span{font-size:20px;color:#70c8ff}
 @media(max-width:900px){
-  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas" "projectile"}
+  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas"}
   .fx-atlas-dashboard-banner{grid-template-columns:80px minmax(0,1fr) 120px;padding:10px}
   .fx-atlas-dashboard-mascot{font-size:54px}
   .fx-atlas-dashboard-brand strong{font-size:16px}
@@ -2263,7 +2263,7 @@
 }
 .fx-atlas-import-page .fx-atlas-preview--import .fx-atlas-animation-cards{margin:7px 0 0;padding:8px}
 @media(max-width:900px){
-  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas" "projectile";gap:7px}
+  .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"folder" "atlas";gap:7px}
   .fx-atlas-dashboard-banner{min-height:68px;grid-template-columns:56px minmax(0,1fr) 130px;padding:6px 10px}
   .fx-atlas-dashboard-mascot{font-size:40px}
 }
@@ -2420,11 +2420,10 @@
 }
 
 /* Atlas Import compact single-column accordion layout. */
-.fx-atlas-import-page .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"folder" "atlas" "projectile"!important;gap:8px!important}
+.fx-atlas-import-page .fx-atlas-dashboard-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"folder" "atlas"!important;gap:8px!important}
 .fx-atlas-import-page .fx-atlas-dashboard-atlas{grid-area:atlas!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-package{grid-area:package!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-folder-accordion{grid-area:folder!important;grid-column:1/-1!important}
-.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion{grid-area:projectile!important;grid-column:1/-1!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion,.fx-atlas-import-page .fx-atlas-dashboard-package{min-width:0!important;align-self:start!important;overflow:hidden!important;border:1px solid #55442b!important;border-radius:14px!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary,.fx-atlas-import-page .fx-atlas-dashboard-package>summary{display:flex!important;align-items:center!important;gap:10px!important;min-height:48px!important;padding:7px 12px!important;cursor:pointer!important;list-style:none!important;color:#fff4cf!important}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary::-webkit-details-marker,.fx-atlas-import-page .fx-atlas-dashboard-package>summary::-webkit-details-marker{display:none!important}
@@ -2433,7 +2432,7 @@
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary span,.fx-atlas-import-page .fx-atlas-dashboard-package>summary span{display:grid;gap:2px;flex:1;min-width:0}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary small,.fx-atlas-import-page .fx-atlas-dashboard-package>summary small{color:#d6a653;font-size:10px;font-weight:700}
 .fx-atlas-import-page .fx-atlas-dashboard-accordion>summary strong,.fx-atlas-import-page .fx-atlas-dashboard-package>summary strong{color:#fff4cf;font-size:14px;font-weight:900}
-.fx-atlas-import-page .fx-atlas-dashboard-folder-accordion>.fx-atlas-folder-import,.fx-atlas-import-page .fx-atlas-dashboard-projectile-accordion>.fx-atlas-dashboard-projectile{margin:0!important;border:0!important;border-top:1px solid rgba(214,166,83,.22)!important;border-radius:0!important;box-shadow:none!important}
+.fx-atlas-import-page .fx-atlas-dashboard-folder-accordion>.fx-atlas-folder-import{margin:0!important;border:0!important;border-top:1px solid rgba(214,166,83,.22)!important;border-radius:0!important;box-shadow:none!important}
 
 /* Keep the folder review/import action visually attached to its character list. */
 .fx-atlas-import-page .fx-atlas-dashboard-folder .fx-atlas-folder-actions{
