@@ -44,6 +44,17 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
   assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
 
+test("Atlas projectile linking renders immediately after the Atlas frame library in the import preview", () => {
+  assert.match(importer, /<AtlasAnimationPreview afterFrameLibrary=\{projectileLink\}/);
+  assert.match(importer, /const projectileLink = <details id="atlas-projectile-link"/);
+  assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*>[\s\S]*?<\/details>[\s\S]*?<\/div>\s*<footer className="fx-atlas-dashboard-footer"/);
+  const libraryPosition = preview.indexOf('<AtlasFrameLibrary frames={frames}');
+  const projectilePosition = preview.indexOf('{previewMode === "import" && afterFrameLibrary}');
+  assert.ok(libraryPosition >= 0 && projectilePosition > libraryPosition, "projectile linking follows the Atlas frame library directly");
+  assert.match(preview, /identityFields = null, afterFrameLibrary = null/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-preview-projectile-link\{grid-area:auto!important;grid-column:1\/-1!important;\}/);
+});
+
 test("Atlas Import removes the complete legacy ZIP package card and preserves the remaining workflows", () => {
   assert.doesNotMatch(importer, /AtlasPackageImport|atlas-package-import|استيراد حزمة تعريف جاهزة/);
   assert.match(importer, /<AtlasFolderImport/);
