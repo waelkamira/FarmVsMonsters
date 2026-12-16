@@ -374,7 +374,7 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\{grid-area:atlas!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder-accordion\{grid-area:folder!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile-accordion\{grid-area:projectile!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "projectile"!important/);
 });
 
 
