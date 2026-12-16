@@ -44,17 +44,11 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
   assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
 
-test("Atlas Import keeps complete plant and monster ZIP package import on the same page", () => {
-  assert.match(importer, /<AtlasPackageImport/);
-  assert.match(packageImporter, /\/api\/studio\/plant-package-import/);
-  assert.match(packageImporter, /\/api\/studio\/cutout-import/);
-  assert.match(packageImporter, /operation: "prepare-test"/);
-  assert.match(packageImporter, /replaceExisting/);
-  assert.match(packageImporter, /await onImported\?\.\(data\.asset\.id\)/);
-  assert.ok(packageImporter.includes("manifest.json"));
-  assert.match(packageImporter, /استخدم مستورد Atlas أعلاه/);
-  assert.ok(importer.indexOf("<AtlasFolderImport") < importer.indexOf('id="atlas-character-import"'), "collapsed folder workflow is positioned before the character Atlas importer");
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('<details id="atlas-package-import"'), "character Atlas remains above package import");
+test("Atlas Import no longer renders the legacy ZIP package import card", () => {
+  assert.doesNotMatch(importer, /AtlasPackageImport/);
+  assert.doesNotMatch(importer, /atlas-package-import/);
+  assert.ok(importer.indexOf("<AtlasFolderImport") < importer.indexOf('id="atlas-character-import"'));
+  assert.doesNotMatch(importer, /حزمة تعريف جاهزة/);
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
@@ -340,20 +334,17 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 test("Atlas Import opens folder import by default and keeps all other workflows collapsed", () => {
   assert.match(importer, /fx-atlas-import-dashboard/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-package-import"'));
-  assert.match(importer, /<details id="atlas-package-import"/);
+  assert.doesNotMatch(importer, /atlas-package-import/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(importer, /<details id="atlas-folder-import"[^>]*\bopen>/);
   assert.match(importer, /<details id="atlas-character-import"[^>]*fx-atlas-dashboard-accordion/);
   assert.doesNotMatch(importer, /<details id="atlas-character-import"[^>]*\bopen>/);
-  assert.doesNotMatch(importer, /<details id="atlas-package-import"[^>]*\bopen>/);
   assert.doesNotMatch(importer, /<details id="atlas-projectile-link"[^>]*\bopen>/);
   assert.match(importer, /<details id="atlas-projectile-link"[^>]*fx-atlas-dashboard-accordion/);
   assert.match(folderImporter, /className="fx-atlas-folder-import fx-atlas-dashboard-card/);
   assert.match(folderImporter, /candidate\.warnings\?\.length > 0/);
   assert.match(importer, /<AtlasFolderImport/);
-  assert.match(importer, /fx-atlas-dashboard-package/);
-  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "projectile"!important/);
   assert.match(importPageCss, /\.fx-atlas-import-dashboard\s*\{[^}]*max-width:none!important/s);
   assert.match(importer, /selectableCharacters\[0\]/);
   assert.match(importer, /selectedCharacter\?\.id/);
@@ -376,10 +367,9 @@ test("Atlas Import dashboard controls, cards, and preview use compact dimensions
 
 test("Atlas Import uses a single full-width primary row and vertically stacked accordion sections", () => {
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-atlas\{grid-area:atlas!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package\{grid-area:package!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-folder-accordion\{grid-area:folder!important;grid-column:1\/-1!important\}/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-projectile-accordion\{grid-area:projectile!important;grid-column:1\/-1!important\}/);
-  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "package" "projectile"!important/);
+  assert.match(importPageCss, /grid-template-areas:"folder" "atlas" "projectile"!important/);
 });
 
 
@@ -455,7 +445,6 @@ test("Atlas Import cards, dialogs, controls and workflow windows match the main 
   assert.match(importPageCss, /linear-gradient\(135deg,#e8bd65,#a97835\)/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-conflict-dialog/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-character-workflow/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package/);
   assert.match(importPageCss, /\.fx-atlas-import-page input:focus-visible/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-kit-live-preview/);
 });
