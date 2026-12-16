@@ -347,7 +347,26 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
  if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
- const atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
+ let atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
+ let atlasFxProfile=existing?.fxProfile||{version:1,profile:{}};
+ const atlasProjectileAssetId=String(form.get("projectileAssetId")||"").trim();
+ if(atlasProjectileAssetId){
+  const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
+  const linkedProjectile=registry.assets.find(asset=>asset.id===atlasProjectileAssetId&&(asset.type===expectedProjectileType||asset.type==="projectile"));
+  if(!linkedProjectile)return NextResponse.json({error:"القذيفة المحددة غير موجودة أو لا تطابق نوع الشخصية."},{status:404});
+  if(linkedProjectile.status==="archived")return NextResponse.json({error:"لا يمكن ربط قذيفة مؤرشفة."},{status:409});
+  if(!linkedProjectile.path?.startsWith("/assets/")||linkedProjectile.path.includes(".."))return NextResponse.json({error:"مسار القذيفة المحددة غير صالح."},{status:400});
+  let submitted={};
+  try{submitted=JSON.parse(String(form.get("projectileAttachment")||"{}"));}catch{return NextResponse.json({error:"بيانات تثبيت القذيفة غير صالحة."},{status:400});}
+  const x=Number(submitted.anchor?.x??0.22),y=Number(submitted.anchor?.y??0.52),scale=Number(submitted.scale??1);
+  if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.25||scale>2.5)return NextResponse.json({error:"موضع القذيفة أو حجمها خارج النطاق المسموح."},{status:400});
+  try{
+   atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatProfile,behavior:"projectile",projectile:{id:linkedProjectile.id,path:linkedProjectile.path,filename:linkedProjectile.filename,managed:true,frameCount:linkedProjectile.frameCount??1,rows:linkedProjectile.rows??1,columns:linkedProjectile.columns??1},sizePercent:gameScalePercent});
+  }catch(error){return NextResponse.json({error:error.message||"إعداد القتال المرتبط بالقذيفة غير صالح."},{status:400});}
+  atlasFxProfile={...atlasFxProfile,version:atlasFxProfile.version||1,profile:{...(atlasFxProfile.profile||{}),projectileAttachment:{assetId:linkedProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true}},updatedAt:new Date().toISOString()};
+ } else if(String(form.get("behavior")||"")==="projectile"&&!existing?.combat?.projectile){
+  return NextResponse.json({error:"اختر قذيفة من المكتبة قبل استيراد شخصية بنظام إطلاق المقذوفات."},{status:400});
+ }
  const recordData={
   ...(existing||{}),id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
@@ -357,6 +376,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   atlasMetadataPath,atlasAnimationMetadataPath:animationRelative?"/assets/"+animationRelative:undefined,
   animationProfile:existing?.animationProfile||createStudioAnimationProfile({},frameCount),
   combat:atlasCombatProfile,
+  ...(atlasFxProfile?{fxProfile:atlasFxProfile}:{}),
   ...(type==="monster"?{monsterProfile:existing?.monsterProfile||createStudioMonsterProfile({})}:{}),
   ...(type==="monster"&&monsterBehavior?{monsterBehavior,monsterProductionProfile}:{}),
   ...(type==="monster"&&existing?.monsterProductionProfile&&!monsterBehavior?{
@@ -840,7 +860,7 @@ export async function POST(req,{expectedType=null}={}){
  if(type==="plant"&&STUDIO_RESERVED_PLANT_IDS.includes(id)&&!existing)return NextResponse.json({error:"هذا المعرّف محجوز لنبتة أساسية في اللعبة. اختر معرّفاً جديداً."},{status:409});
  const projectileAssetId=String(form.get("projectileAssetId")||"").trim();
  const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
-  const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&asset.type===expectedProjectileType):null;
+  const selectedProjectileAsset=projectileAssetId?old.assets.find(asset=>asset.id===projectileAssetId&&(asset.type===expectedProjectileType||asset.type==="projectile")):null;
  if(projectileAssetId&&type!=="plant"&&type!=="monster")return NextResponse.json({error:"يمكن ربط القذائف بالشخصيات فقط."},{status:400});
  if(projectileAssetId&&!selectedProjectileAsset)return NextResponse.json({error:"القذيفة المحددة غير موجودة في مكتبة Studio."},{status:404});
  if(selectedProjectileAsset?.status==="archived")return NextResponse.json({error:"لا يمكن استخدام قذيفة مؤرشفة."},{status:409});
@@ -899,7 +919,7 @@ export async function POST(req,{expectedType=null}={}){
  if(hasProjectile&&(!(type==="plant"||type==="monster")||!STUDIO_ASSET_TYPES[expectedProjectileType].accepts.includes(projectileFile.type)||projectileFile.size>STUDIO_MAX_UPLOAD_BYTES))return NextResponse.json({error:"Projectile must be a supported PNG/WebP/GIF file up to 8 MB and can only be attached to a plant or monster."},{status:415});
  const projectileBytes=hasProjectile?Buffer.from(await projectileFile.arrayBuffer()):null;
  if(hasProjectile){const signature=validateStudioAssetBytes(projectileFile.type,projectileBytes);if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});if(singleImageProfile&&hasAnimatedImagePayload(projectileFile.type,projectileBytes))return NextResponse.json({error:"قذيفة نظام الصورة الواحدة يجب أن تكون صورة ثابتة بإطار واحد."},{status:415});}
- let combatProfile=null;
+ let combatProfile=null,nextFxProfile=existing?.fxProfile||{version:1,profile:{}};
  if(type==="plant"||type==="monster"){
   const behavior=String(form.get("behavior")||existing?.combat?.mode||"melee");
   if(!behavior)return NextResponse.json({error:"اختر نظام القتال يدوياً قبل حفظ الشخصية."},{status:400});
@@ -915,10 +935,28 @@ export async function POST(req,{expectedType=null}={}){
       ?{id:id+"-projectile",filename:id+"-projectile"+ext(projectileFile.type),path:"/assets/"+createImmutableAssetPath(type==="monster"?"projectiles/monsters":"projectiles/plants",id+"-projectile",ext(projectileFile.type),projectileBytes),managed:false,frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns}
       :(selectedProjectileAsset
         ?{id:selectedProjectileAsset.id,filename:selectedProjectileAsset.filename,path:selectedProjectileAsset.path,managed:true,frameCount:selectedProjectileAsset.frameCount??1,rows:selectedProjectileAsset.rows??1,columns:selectedProjectileAsset.columns??1}
-        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&item.type===expectedProjectileType)}:null))))
+        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&(item.type===expectedProjectileType||item.type==="projectile"))}:null))))
     :null;
   try{combatProfile=readCombatForm(form,currentProjectile,existing);}catch(error){return NextResponse.json({error:error.message},{status:400});}
   if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
+  let projectileAttachment=null;
+  if(combatProfile.mode==="projectile"&&currentProjectile){
+   try{
+    const rawAttachment=String(form.get("projectileAttachment")||"");
+    const submitted=rawAttachment?JSON.parse(rawAttachment):existing?.fxProfile?.profile?.projectileAttachment||{};
+    const anchor=submitted.anchor||{};
+    const x=Number(anchor.x??0.22),y=Number(anchor.y??0.52),scale=Number(submitted.scale??1);
+    if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.25||scale>2.5)throw new Error("موضع القذيفة أو حجمها خارج النطاق المسموح.");
+    projectileAttachment={assetId:currentProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true};
+   }catch(error){return NextResponse.json({error:error.message||"إعداد تثبيت القذيفة غير صالح."},{status:400});}
+  }
+  nextFxProfile=(()=>{
+   const previous=existing?.fxProfile||{version:1,profile:{}};
+   const profile={...(previous.profile||{})};
+   if(projectileAttachment)profile.projectileAttachment=projectileAttachment;
+   else if(combatProfile.mode!=="projectile")delete profile.projectileAttachment;
+   return { ...previous,version:previous.version||1,profile,updatedAt:new Date().toISOString() };
+  })();
   if(rigProfile&&combatProfile.mode==="projectile"&&!rigProfile.attachments.some(item=>item.id==="muzzle"))return NextResponse.json({error:"الشخصية ذات الهيكل تحتاج نقطة تثبيت باسم muzzle لإطلاق القذيفة من فوهة السلاح."},{status:400});
  }
  let monsterProfile=null;
@@ -1012,7 +1050,7 @@ export async function POST(req,{expectedType=null}={}){
   const productionConfig={
    path:hasFile?"/assets/"+relative:existing?.path,
    singleImageProfile,cutoutRigProfile:existing?.cutoutRigProfile||null,monsterProfile,combat:combatProfile,monsterBehavior,monsterStatusEffects,
-   stateAnimations,fxProfile:existing?.fxProfile||null,
+   stateAnimations,fxProfile:nextFxProfile,
    ...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrameConfig:existing.atlasFrameConfig||null,atlasAnimations:existing.atlasAnimations||{},atlasCombat:existing.atlasCombat||null}:{}),
    effects:existing?.effects||[],
    effectAnchors:existing?.effectAnchors||null,
@@ -1035,7 +1073,7 @@ export async function POST(req,{expectedType=null}={}){
  }
  const now=new Date().toISOString();
  const librarySortOrder=nextStudioAssetSortOrder(type,old.assets);
- const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),...(librarySortOrder!=null?{sortOrder:existing?.sortOrder??librarySortOrder}:{}),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
+ const record=createStudioAssetRevision(existing,{...(existing||{}),id,type,name:String(form.get("name")||id).trim().slice(0,80),...(librarySortOrder!=null?{sortOrder:existing?.sortOrder??librarySortOrder}:{}),filename:hasFile?id+extension:existing.filename,path:hasFile?"/assets/"+relative:existing.path,rows:preservesAtlas?existing.rows:rows,columns:preservesAtlas?existing.columns:columns,frameCount:preservesAtlas?existing.frameCount:(config.spriteSheet?frameCount:1),spriteSheet:preservesAtlas?existing.spriteSheet:config.spriteSheet,...(preservesAtlas?{atlasFormat:existing.atlasFormat,atlasFrames:existing.atlasFrames,atlasFrameConfig:existing.atlasFrameConfig,atlasAnimations:existing.atlasAnimations,atlasCombat:existing.atlasCombat,atlasUserEdits:existing.atlasUserEdits,atlasMetadataPath:existing.atlasMetadataPath,atlasAnimationMetadataPath:existing.atlasAnimationMetadataPath,atlasWarnings:existing.atlasWarnings,atlasClips:existing.atlasClips}:{}),status:type==="monster"?legacyStatusForStage(monsterProductionProfile.lifecycle.stage):"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,restoredFromVersion:null,createdAt:existing?.createdAt||now,updatedAt:now,...((type==="plant"||type==="monster")?{combat:combatProfile}:{}),...(type==="monster"?{monsterProfile,monsterBehavior,monsterStatusEffects,monsterProductionProfile}:{}),...((type==="plant"||type==="monster")?{fxProfile:nextFxProfile}:{}),...(singleImageProfile?{singleImageProfile}:{}),flipX:form.has("flipX")?form.get("flipX")==="true":Boolean(existing?.flipX),...(existing?.effects?.length?{effects:existing.effects}:{}),...(singleImageProfile?.mode==="single-image"?{stateAnimations}:(Object.keys(stateAnimations).length?{stateAnimations}:{})),...(singleImageProfile?.mode==="single-image"&&String(form.get("singleImageResetStates")||"false")==="true"?{animationStates:[]}:{}),...(config.spriteSheet&&(type==="plant"||type==="monster")&&!preservesAtlas?{animationProfile,rigProfile}:{})});
  if(hasFile)delete record.assetAvailability;
  const next={...old,version:1,assets:existing?old.assets.map((a,i)=>i===index?record:a):[...old.assets,record]};
  next.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(next.assets));

@@ -4029,7 +4029,7 @@ export default class BattleScene extends Scene {
           pvzWeaponAnchor.y + pad - pvzRig.sprite.displayOriginY
         );
       }
-      const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || null;
+      const attachment = plant.studioPlant.fxProfile?.profile?.projectileAttachment || (plant.studioPlant.projectile?.anchor ? plant.studioPlant.projectile : null);
       if (skeletalRig && !muzzle) {
         if (!attachment?.anchor) {
           console.error("Rigged projectile plant has no valid muzzle attachment (or saved FX launch anchor):", plant.studioPlant.id);
@@ -4071,11 +4071,12 @@ export default class BattleScene extends Scene {
         const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
         const selectedFrame = useFrameAtlas ? fxProjectile.frame : hasFrames ? "0" : undefined;
         const sprite = this.add.sprite(0, 0, textureKey, selectedFrame);
+        sprite.setFlipX(attachment?.flipX === true);
         sprite.setVisible(!profile.projectileBaked);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
-        const attachmentScale = attachedTextureKey && this.textures.exists(attachedTextureKey) ? Number(attachment?.scale ?? 1) : 1;
+        const attachmentScale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale ?? 1)));
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale * attachmentScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames && !profile.projectileBaked) sprite.play(animationKey);
@@ -6212,7 +6213,7 @@ export default class BattleScene extends Scene {
   fireMonsterLoadoutProjectile(monster, target, authoredProjectile = null) {
     const asset = monster?.studioMonster;
     const projectileConfig = { ...(normalizeStudioMonsterProjectile(asset)||{}), ...(authoredProjectile || {}), ...(authoredProjectile?.settings || {}) };
-    const attachment = asset?.fxProfile?.profile?.projectileAttachment;
+    const attachment = asset?.fxProfile?.profile?.projectileAttachment || (asset?.projectile?.anchor ? asset.projectile : null);
     const fxTextureKey = asset?.fxLoadoutProjectileTextureKey;
     const managedTextureKey = asset?.projectileTextureKey;
     const authoredTextureKey = authoredProjectile?.key && this.textures.exists(authoredProjectile.key) ? authoredProjectile.key : null;
@@ -6250,6 +6251,7 @@ export default class BattleScene extends Scene {
     const sprite = this.add.sprite(launchPoint.x, launchPoint.y, textureKey, hasFrames ? 0 : undefined)
       .setDisplaySize(width, height)
       .setDepth(16 + launchPoint.y / 1000)
+      .setFlipX(attachment?.flipX === true)
       .setVisible(!projectileConfig.projectileBaked);
     if (hasFrames && !projectileConfig.projectileBaked) sprite.play(animationKey);
     const effects = Array.isArray(attachment?.effects) ? attachment.effects.slice(0, 4) : Array.isArray(attachment?.projectileProfile?.effects) ? attachment.projectileProfile.effects.slice(0, 4) : Array.isArray(projectileConfig?.effects) ? projectileConfig.effects.slice(0, 4) : [];

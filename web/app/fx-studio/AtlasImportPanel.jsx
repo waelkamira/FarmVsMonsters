@@ -37,6 +37,11 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [audioFiles, setAudioFiles] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
+  const [importProjectileId, setImportProjectileId] = useState("");
+  const [importProjectileAttachment, setImportProjectileAttachment] = useState({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
+  const importProjectileType = type === "monster" ? "monsterProjectile" : "plantProjectile";
+  const importProjectileAssets = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter(asset => ["projectile", importProjectileType].includes(asset.type) && asset.status !== "archived")), [assets, importProjectileType]);
+  const selectedImportProjectile = importProjectileAssets.find(asset => asset.id === importProjectileId) || null;
   const selectableCharacters = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived")), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
   const [gameScaleSelection, setGameScaleSelection] = useState(null);
@@ -91,6 +96,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         type, name: name.trim(), image, metadata, animations, audioFiles, gameScalePercent, gameScaleEdited,
         parsedAnimations: effectiveAnimations,
         animationDraftEdited: editedAnimations !== null,
+        projectileAssetId: importProjectileId,
+        projectileAttachment: importProjectileAttachment,
         validation
       }, atlasEditResolution);
       setPendingConflict(null);
@@ -107,6 +114,8 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       audioPreviewUrls.current.clear();
       setAudioFiles([]);
       setGameScaleSelection(null);
+      setImportProjectileId("");
+      setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
       setName("");
       for (const inputId of ["fx-atlas-image", "fx-atlas-json", "fx-atlas-animations", "fx-atlas-audio"]) {
         const input = document.getElementById(inputId);
@@ -171,7 +180,18 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }
 
   const projectileLinkSection = (
-  <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
+  <>
+    {validation.valid && <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile">
+      <div className="fx-panel-heading"><div><small>إعدادات الهجوم قبل الاستيراد</small><h2>اختيار القذيفة وتثبيتها على إطار الشخصية</h2></div></div>
+      <label className="fx-atlas-character-picker">القذيفة
+        <select value={importProjectileId} onChange={event => setImportProjectileId(event.target.value)}>
+          <option value="">استيراد الشخصية دون قذيفة</option>
+          {importProjectileAssets.map(projectile => <option key={projectile.id} value={projectile.id}>{projectile.name || projectile.id}</option>)}
+        </select>
+      </label>
+      {selectedImportProjectile && <p className="fx-help">ستُحفظ القذيفة وموضع الإطلاق مع الشخصية المستوردة، وسيستخدمهما محرك اللعبة.</p>}
+    </section>}
+    <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
     <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
@@ -192,6 +212,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     })()}
     </section>
   </details>
+  </>
   );
 
   return <div className="fx-atlas-import-dashboard">
@@ -242,7 +263,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
       {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview identityFields={<div className="fx-atlas-identity-fields">
-        <label>نوع الشخصية<select value={type} onChange={(event) => setType(event.target.value)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>نوع الشخصية<select value={type} onChange={(event) => { setType(event.target.value); setImportProjectileId(""); setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }); }}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
       </div>} previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
@@ -254,7 +275,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         atlasFrames: validation.parsed.frames,
         atlasFrameConfig: validation.parsed.frameConfig,
         atlasAnimations: effectiveAnimations
-      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} belowFrameLibrary={projectileLinkSection} onAudioFilesChange={setAudioFiles} />}
+      }} gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent} onAnimationsChange={setEditedAnimations} belowFrameLibrary={projectileLinkSection} projectileSrc={selectedImportProjectile?.previewUrl || selectedImportProjectile?.path || ""} projectileAttachment={importProjectileId ? importProjectileAttachment : null} onProjectileAttachmentChange={setImportProjectileAttachment} onAudioFilesChange={setAudioFiles} />}
       {validation.valid && imagePreviewUrl && validation.parsed && !previewVisible && <button type="button" onClick={() => setPreviewVisible(true)}>فتح محرر Atlas</button>}
       <p className="fx-help">ينشئ Studio معرّفاً برمجياً فريداً ويسمي الملفات التابعة تلقائياً؛ اختر النوع واكتب الاسم الظاهر داخل اللعبة، أما ربط الإطارات والحركات والأصوات والقذائف فيبقى بيدك.</p>
       <button type="submit" disabled={busy || importing || !validation.valid || !name.trim() || audioErrors.length > 0}>{importing ? "جارٍ الاستيراد…" : "استيراد الشخصية"}</button>
