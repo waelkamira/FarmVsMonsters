@@ -3610,7 +3610,7 @@ export default class BattleScene extends Scene {
         // Anchor every plant artwork at its planting point so attack recoil,
         // squash/stretch, and rotation never make the roots slide off the cell.
         const artwork = sheet
-          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, displayHeight)
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setScale(uniformScale)
           : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, displayHeight);
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
