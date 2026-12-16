@@ -12,7 +12,7 @@ function normalizeAttachment(value) {
       x: Math.max(0, Math.min(1, Number.isFinite(Number(anchor.x)) ? Number(anchor.x) : DEFAULT_ATTACHMENT.anchor.x)),
       y: Math.max(0, Math.min(1, Number.isFinite(Number(anchor.y)) ? Number(anchor.y) : DEFAULT_ATTACHMENT.anchor.y))
     },
-    scale: Math.max(0.08, Math.min(0.8, Number(value?.scale) || DEFAULT_ATTACHMENT.scale)),
+    scale: Math.max(0.25, Math.min(2.5, Number(value?.scale) || DEFAULT_ATTACHMENT.scale)),
     flipX: value?.flipX === true
   };
 }
@@ -75,15 +75,15 @@ export default function ProjectileAttachmentEditor({
           style={{
             left: (attachment.anchor.x * 100) + "%",
             top: (attachment.anchor.y * 100) + "%",
-            width: (attachment.scale * 100) + "%",
+            width: (Math.min(70, 28 * attachment.scale)) + "%",
             transform: "translate(-50%, -50%) scaleX(" + (attachment.flipX ? -1 : 1) + ")"
           }}
         />}
         {projectileSrc && <span className="projectile-attachment-crosshair" style={{ left: (attachment.anchor.x * 100) + "%", top: (attachment.anchor.y * 100) + "%" }} />}
       </div>
       <div className="projectile-attachment-controls">
-        <label>حجم القذيفة · {Math.round(attachment.scale * 100)}%
-          <input type="range" min="8" max="80" step="1" value={Math.round(attachment.scale * 100)} disabled={disabled || !projectileSrc} onChange={event => update({ scale: Number(event.target.value) / 100 })} />
+        <label>حجم القذيفة · {attachment.scale.toFixed(2)}×
+          <input type="range" min="25" max="250" step="5" value={Math.round(attachment.scale * 100)} disabled={disabled || !projectileSrc} onChange={event => update({ scale: Number(event.target.value) / 100 })} />
         </label>
         <label className="projectile-attachment-flip">
           <input type="checkbox" checked={attachment.flipX} disabled={disabled || !projectileSrc} onChange={event => update({ flipX: event.target.checked })} />
