@@ -172,3 +172,12 @@ test("ranged monsters hold their firing line instead of walking into bite range"
   assert.match(rangedBranch, /monster\.localX = blockerLocalX \+ firingDistance/);
   assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y \+ \(statusModifiers\.verticalOffset \|\| 0\)\)/);
 });
+
+
+test("linking a reusable projectile forces a separate visible projectile instead of retaining baked mode", () => {
+  assert.match(component, /async function saveLoadout\(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false\)/);
+  assert.match(component, /projectileBaked:forceSeparateProjectile\?false:projectileBaked/);
+  assert.match(component, /await saveLoadout\(saved,savedPreset,[\\s\\S]*?false,true\)/);
+  assert.match(component, /if\\(forceSeparateProjectile\\)setProjectileBaked\\(false\\)/);
+  assert.match(battle, /sprite\\.setVisible\\(!profile\\.projectileBaked\\)/);
+});
