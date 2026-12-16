@@ -3503,13 +3503,9 @@ export default class BattleScene extends Scene {
     return attacks.some((attack) => hurts.some((hurt) => this.studioOrientedHitboxesOverlap(attack, hurt)));
   }
 
-  drawStudioCatalogPlant(studioPlant, x, y, row = 2) {
+  drawStudioCatalogPlant(studioPlant, x, y) {
     const textureKey = studioPlant.textureKey || "studio-plant-published-" + studioPlant.id;
     const container = this.add.container(x, y).setDepth(11);
-    const rowIndex = PhaserMath.Clamp(row, 0, LANES - 1);
-    const laneGap = rowIndex < LANES - 1
-      ? this.laneYs[rowIndex + 1] - this.laneYs[rowIndex]
-      : this.laneYs[rowIndex] - this.laneYs[rowIndex - 1];
     const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 1, 10);
     const height = CELL_H * 0.72 * sizeFactor;
     const maxWidth = CELL_W * 0.72 * sizeFactor;
@@ -4995,6 +4991,9 @@ export default class BattleScene extends Scene {
       view.setData("studioCharacterBounds", { x: 0, y: 0, width: CELL_W * 0.72, height: CELL_H * 0.72 });
     }
     view.setAlpha(0);
+    const laneGap = row < LANES - 1
+      ? this.laneYs[row + 1] - this.laneYs[row]
+      : this.laneYs[row] - this.laneYs[row - 1];
 
     // All Studio plants and monsters share the same cell-relative artwork box.
     // The source aspect ratio is preserved; authored Studio scale is applied by
