@@ -104,6 +104,7 @@ test("character scale is persisted in Studio data and applied to real plant and 
   assert.match(battle, /const height = characterFitSize/);
   assert.match(battle, /const maxWidth = characterFitSize/);
   assert.match(battle, /finalScaleX = profile\.widthScale/);
+  assert.match(battle, /view\.setScale\(finalScaleX, finalScaleY\)/);
   assert.match(battle, /finalScaleY = profile\.heightScale/);
   assert.match(battle, /fitWidth: characterFitSize/);
   assert.match(battle, /fitHeight: characterFitSize/);
