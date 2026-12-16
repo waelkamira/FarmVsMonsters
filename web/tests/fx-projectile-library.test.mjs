@@ -10,6 +10,7 @@ const dependencies = read("../game/studio/assetDependencies.mjs");
 const frame = read("../app/studio/fx-kit/FxStudioFrame.jsx");
 const editor = read("../public/fx-kit/fx_studio.html");
 const workspace = read("../app/fx-studio/FxStudioWorkspace.jsx");
+const projectileStyles = read("../app/fx-studio/fx-projectile-library.css");
 
 test("projectile library initializes combat before reading its projectile settings", () => {
   const combatDeclaration = component.indexOf("const combat=asset.combat||{};");
@@ -26,6 +27,12 @@ test("FX Studio exposes a reusable 24-item projectile library with image upload"
   assert.match(component, /attachmentKind=asset\.type==="monster"\?"monsterProjectile":"plantProjectile"/);
   assert.match(component, /image\/png,image\/webp,image\/gif/);
   assert.match(component, /toBlob\(/);
+});
+
+test("saved projectile cards provide a taller uncropped image area above the full name", () => {
+  assert.match(projectileStyles, /grid-template-rows:120px auto/);
+  assert.match(projectileStyles, /\.fx-projectile-library-thumb\{[^}]*height:120px;object-fit:contain/);
+  assert.match(projectileStyles, /\.fx-projectile-library-grid button span\{overflow-wrap:anywhere/);
 });
 
 test("all saved projectiles render as selectable thumbnail cards", () => {
