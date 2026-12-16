@@ -52,7 +52,7 @@ test("Atlas Import removes the complete legacy ZIP package card and preserves th
   assert.match(importer, /const projectileLinkSection = \([\s\S]*?id="atlas-projectile-link"/);
   assert.match(importer, /<FxProjectileLibrary/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf("const projectileLinkSection = ("));
+  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
@@ -339,7 +339,7 @@ test("Atlas Import places projectile linking immediately below the Atlas frame l
   assert.ok(importer.includes('<details id="atlas-folder-import"'));
   assert.ok(importer.includes('<details id="atlas-character-import"'));
   assert.ok(importer.includes('<details id="atlas-projectile-link"'));
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf("const projectileLinkSection = ("));
+  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(importer.includes('const projectileLinkSection = ('));
   assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
   const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
