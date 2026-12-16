@@ -40,7 +40,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [importProjectileId, setImportProjectileId] = useState("");
   const [importProjectileAttachment, setImportProjectileAttachment] = useState({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
   const importProjectileType = type === "monster" ? "monsterProjectile" : "plantProjectile";
-  const importProjectileAssets = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter(asset => asset.type === importProjectileType && asset.status !== "archived")), [assets, importProjectileType]);
+  const importProjectileAssets = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter(asset => ["projectile", importProjectileType].includes(asset.type) && asset.status !== "archived")), [assets, importProjectileType]);
   const selectedImportProjectile = importProjectileAssets.find(asset => asset.id === importProjectileId) || null;
   const selectableCharacters = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived")), [assets]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeCharacterId) || selectableCharacters[0] || null;
