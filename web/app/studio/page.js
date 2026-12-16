@@ -75,7 +75,9 @@ async function confirmDeleteAsset(){if(!deleteDialog)return;const asset=deleteDi
  const attachmentCharacterSource=previewUrl||editingAsset?.previewUrl||editingAsset?.path||"";
  useEffect(()=>{
   let active=true;
-  if((type!=="plant"&&type!=="monster")||!attachmentCharacterSource){\n   // eslint-disable-next-line react-hooks/set-state-in-effect\n   setAttachmentCharacterPreviewUrl("");return()=>{active=false;};}
+  if((type!=="plant"&&type!=="monster")||!attachmentCharacterSource){
+   // eslint-disable-next-line react-hooks/set-state-in-effect
+   setAttachmentCharacterPreviewUrl("");return()=>{active=false;};}
   const draw=image=>{
    if(!active)return;
    const cellWidth=Math.max(1,Math.floor(image.width/Math.max(1,columns)));
