@@ -111,6 +111,19 @@ test("FX Studio hides the reusable projectile and character effect libraries whi
   assert.match(component, /\["projectile","plantProjectile","monsterProjectile"\]/);
 });
 
+test("GitHub testing catalog keeps draft plants available after projectile loadout saves", () => {
+  assert.match(route, /const plants=candidates\.filter\(asset=>\["testing","draft"\]\.includes\(asset\.status\)\)/);
+});
+
+test("plant and monster runtime preloaders resolve preview URLs and fall back to the combat projectile path", () => {
+  const battle = read("game/scenes/BattleScene.js");
+  assert.match(battle, /const combatProjectilePath = hydratedEntry\.combat\?\.projectile\?\.previewUrl \|\| hydratedEntry\.combat\?\.projectile\?\.path/);
+  assert.match(battle, /const attachmentPath = attachment\?\.previewUrl \|\| attachment\?\.path \|\| combatProjectilePath/);
+  assert.match(battle, /const combatProjectilePath = entry\.combat\?\.projectile\?\.previewUrl \|\| entry\.combat\?\.projectile\?\.path/);
+  assert.match(battle, /const attachmentPath = attachment\?\.previewUrl \|\| attachment\?\.path \|\| combatProjectilePath/);
+  assert.match(battle, /this\.load\.image\(attachmentKey, attachmentPath\)/);
+});
+
 test("published character catalogs carry the resolved FX projectile asset path", () => {
   const records = read("game/studio/catalogRecords.mjs");
   const sync = read("scripts/sync-studio-source-assets.mjs");
