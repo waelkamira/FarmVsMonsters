@@ -51,8 +51,6 @@ test("Atlas Import removes the complete legacy ZIP package card and preserves th
   assert.match(importer, /id="atlas-character-import"/);
   assert.match(importer, /id="atlas-projectile-link"/);
   assert.match(importer, /<FxProjectileLibrary/);
-  assert.match(importer, /<MonsterTestArena/);
-  assert.match(importer, /<CharacterTestArena/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-projectile-link"'));
 });
@@ -409,31 +407,17 @@ test("Folder-wide review action stays visible and navigates to the next unreview
 });
 
 
-test("Atlas Import reuses the existing arenas and shows plant release only for a current server pass", () => {
-  assert.match(importer, /import CharacterTestArena from "\.\/CharacterTestArena\.jsx"/);
-  assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
-  assert.match(importer, /<MonsterTestArena asset=\{selectedCharacter\} onAssetUpdated=\{onImported\}/);
-  assert.match(importer, /<details className="fx-panel fx-atlas-dashboard-card fx-atlas-character-workflow"[^>]*aria-labelledby="fx-atlas-test-title">/);
-  assert.match(importer, /<summary className="fx-panel-heading">[\s\S]*الخطوة الأخيرة · الاختبار والجاهزية[\s\S]*اختبار الشخصية وحفظ حالتها/);
-  assert.match(importPageCss, /fx-atlas-character-workflow>summary:after/);
-  assert.match(importPageCss, /fx-atlas-character-workflow\[open\]>summary:after/);
-  assert.match(importer, /<CharacterTestArena[\s\S]*managedTest[\s\S]*onAssetUpdated=\{onImported\}/);
-  assert.match(importer, /isPlantTestRecordValidFor\(selectedCharacter\.plantTestProfile\?\.testRecord, selectedCharacter\)/);
-  assert.match(importer, /plantTestPassed &&/);
-  assert.match(importer, /runCharacterAction\(selectedCharacter, "prepare-test"\)/);
-  assert.match(importer, /runCharacterAction\(selectedCharacter, "request-publish"\)/);
-  assert.match(importPageCss, /\.fx-atlas-character-workflow/);
+test("Atlas Import removes the complete character test and status workflow card", () => {
+  assert.doesNotMatch(importer, /CharacterTestArena|MonsterTestArena|fx-atlas-character-workflow|fx-atlas-workflow-toolbar|fx-atlas-plant-test-gate|اختبار الشخصية وحفظ حالتها/);
+  assert.doesNotMatch(importPageCss, /fx-atlas-character-workflow|fx-atlas-workflow-toolbar|fx-atlas-plant-test-gate/);
+  assert.ok(importer.includes('id="atlas-projectile-link"'));
+  assert.ok(importer.includes("<FxProjectileLibrary"));
 });
 
 
-test("Atlas Import connects the projectile library and type-specific game test arenas without duplicating previews", () => {
-  assert.match(importer, /import FxProjectileLibrary from "\.\/FxProjectileLibrary\.jsx"/);
-  assert.match(importer, /<FxProjectileLibrary[\s\S]*asset=\{selected\}[\s\S]*onSaved=/);
-  assert.match(importer, /import CharacterTestArena from "\.\/CharacterTestArena\.jsx"/);
-  assert.match(importer, /import MonsterTestArena from "\.\.\/studio\/single-image\/MonsterTestArena\.jsx"/);
-  assert.match(importer, /selectedCharacter\.type === "monster"[\s\S]*<MonsterTestArena asset=\{selectedCharacter\}/);
-  assert.match(importer, /selectedCharacter\.status === "testing"[\s\S]*<CharacterTestArena[\s\S]*managedTest/);
-  assert.match(importer, /isPlantTestRecordValidFor\(selectedCharacter\.plantTestProfile\?\.testRecord, selectedCharacter\)/);
+test("Atlas Import retains the projectile library and trajectory editor", () => {
+  assert.ok(importer.includes('import FxProjectileLibrary from "./FxProjectileLibrary.jsx"'));
+  assert.ok(importer.includes("<FxProjectileLibrary") && importer.includes("asset={selected}") && importer.includes("onSaved="));
   assert.match(projectileLibrary, /ProjectileTrajectoryEditor/);
 });
 
@@ -449,7 +433,6 @@ test("Atlas Import cards, dialogs, controls and workflow windows match the main 
   assert.match(importPageCss, /--atlas-home-panel:#2b2418/);
   assert.match(importPageCss, /linear-gradient\(135deg,#e8bd65,#a97835\)/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-conflict-dialog/);
-  assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-character-workflow/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-atlas-dashboard-package/);
   assert.match(importPageCss, /\.fx-atlas-import-page input:focus-visible/);
   assert.match(importPageCss, /\.fx-atlas-import-page \.fx-kit-live-preview/);
@@ -462,9 +445,6 @@ test("Atlas Import removes inherited green accents from every interactive surfac
     ".fx-atlas-dashboard-banner",
     ".fx-atlas-appearance-controls",
     ".fx-atlas-game-size-control",
-    ".fx-atlas-character-workflow .monster-test-arena",
-    ".fx-atlas-character-workflow .monster-test-actions button",
-    ".fx-atlas-character-workflow .monster-test-progress i",
     ".fx-atlas-import-audio-loop-setting input:checked",
     ".fx-atlas-import-transport button.is-primary",
     ".fx-atlas-import-range-row button",
