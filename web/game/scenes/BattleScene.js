@@ -4071,11 +4071,12 @@ export default class BattleScene extends Scene {
         const hasFrames = !useFrameAtlas && fxProjectile.source !== "custom" && Number(projectile.frameCount) > 1 && this.anims.exists(animationKey);
         const selectedFrame = useFrameAtlas ? fxProjectile.frame : hasFrames ? "0" : undefined;
         const sprite = this.add.sprite(0, 0, textureKey, selectedFrame);
+        sprite.setFlipX(attachment?.flipX === true);
         sprite.setVisible(!profile.projectileBaked);
         const frame = this.textures.getFrame(textureKey, hasFrames ? "0" : undefined);
         const width = Math.min(38, 28 * (frame.realWidth / frame.realHeight));
         const fxScale = Math.max(0.25, Math.min(2, Number(fxProjectile.scale ?? 1)));
-        const attachmentScale = attachedTextureKey && this.textures.exists(attachedTextureKey) ? Number(attachment?.scale ?? 1) : 1;
+        const attachmentScale = Math.max(0.25, Math.min(2.5, Number(attachment?.scale ?? 1)));
         const projectileScale = Math.max(0.25, Math.min(2.5, Number(profile.projectileSizePercent ?? 100) / 100 * fxScale * fxPowerScale * attachmentScale));
         sprite.setDisplaySize(width * projectileScale, 28 * projectileScale);
         if (hasFrames && !profile.projectileBaked) sprite.play(animationKey);
