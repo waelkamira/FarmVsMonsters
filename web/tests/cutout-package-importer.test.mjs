@@ -359,13 +359,14 @@ test("generic uniform fit scale preserves aspect ratio under both width and heig
 
 test("BattleScene uses uniform fitting for Cutout, legacy rigProfile, PVZ, and image fallback paths", () => {
   assert.match(battleRuntime, /calculateCutoutUniformScale\(outputWidth, outputHeight, \{ fitWidth: characterFitSize, fitHeight: characterFitSize, baseScale: 1 \}\)/);
-  assert.match(battleRuntime, /calculateCutoutUniformScale\(canvas\.width, canvas\.height, \{ fitWidth: CELL_W \* 0\.72, fitHeight: CELL_H \* 0\.72, baseScale: 1 \}\)/);
+  assert.match(battleRuntime, /calculateCutoutUniformScale\(canvas\.width, canvas\.height, \{ fitWidth: characterFitSize, fitHeight: characterFitSize, baseScale: 1 \}\)/);
   assert.match(battleRuntime, /calculateUniformFitScale\(canvas\.width, canvas\.height, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
   assert.match(battleRuntime, /calculateUniformFitScale\(outputWidth, outputHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
   assert.match(battleRuntime, /calculateUniformFitScale\(frame\.realWidth, frame\.realHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
   assert.match(battleRuntime, /fitWidth: characterFitSize/);
   assert.match(battleRuntime, /fitHeight: characterFitSize/);
   assert.match(battleRuntime, /const REFERENCE_CELL_SIZE = 160/);
+  assert.match(battleRuntime, /const CHARACTER_CELL_OCCUPANCY = 0\.72/);
   assert.match(battleRuntime, /const CHARACTER_CELL_OCCUPANCY = 0\.72/);
   assert.match(battleRuntime, /monsterFrame\.realWidth \* artworkScale/);
   assert.doesNotMatch(battleRuntime, /setScale\(0\.918\)/);
