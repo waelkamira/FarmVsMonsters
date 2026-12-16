@@ -68,6 +68,7 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
   const animation = {
     rows: asset.rows,
     columns: asset.columns,
+    frameCount: asset.frameCount,
     spriteSheet: asset.spriteSheet,
     animationProfile: asset.animationProfile || null,
     ...(asset.atlasFormat || asset.atlasFrames || asset.atlasMetadataPath || asset.atlasClips || asset.atlasWarnings || asset.atlasCombat || asset.atlasUserEdits ? {
