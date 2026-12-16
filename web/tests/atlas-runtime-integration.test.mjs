@@ -257,3 +257,38 @@ test("custom trimmed Atlas registration works with Phaser Texture and replaces a
     else globalThis.window = previousWindow;
   }
 });
+
+test("TexturePacker Atlas frames preserve their original logical canvas and crop offset in Phaser", () => {
+  const parsed = parseAtlasImport({
+    imageDimensions: { width: 64, height: 64 },
+    metadata: {
+      frames: {
+        plant_idle: {
+          frame: { x: 16, y: 8, w: 12, h: 20 },
+          rotated: false,
+          trimmed: true,
+          spriteSourceSize: { x: 8, y: 4, w: 12, h: 20 },
+          sourceSize: { w: 32, h: 32 }
+        }
+      },
+      meta: {
+        app: "https://www.codeandweb.com/texturepacker",
+        image: "plant.png",
+        size: { w: 64, h: 64 }
+      }
+    }
+  });
+  const calls = [];
+  const texture = {
+    add(name, sourceIndex, x, y, width, height) {
+      calls.push({ type: "cut", name, sourceIndex, x, y, width, height });
+      return { setTrim(...trim) { calls.push({ type: "trim", trim }); } };
+    }
+  };
+
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, parsed.frames), true);
+  assert.deepEqual(calls, [
+    { type: "cut", name: "plant_idle", sourceIndex: 0, x: 16, y: 8, width: 12, height: 20 },
+    { type: "trim", trim: [32, 32, 8, 4, 12, 20] }
+  ]);
+});
