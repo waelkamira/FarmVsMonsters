@@ -373,13 +373,18 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
 });
 
 
-test("Atlas import animation previews escape their source card and occupy the full viewport", () => {
-  assert.match(preview, /import \{ createPortal \} from "react-dom"/);
-  assert.match(preview, /createPortal\([\s\S]*document\.body/);
-  assert.match(preview, /aria-modal="true"/);
-  assert.match(preview, /event\.key === "Escape"[\s\S]*onCloseRef\.current/);
-  assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page\.fx-atlas-import-preview-overlay\s*\{[^}]*position:fixed!important;[^}]*inset:0!important;[^}]*width:100vw!important;[^}]*height:100dvh!important;[^}]*max-width:none!important/s);
+test("Atlas folder import opens only the first valid preview and wires audio uploads to its candidate", () => {
+  assert.match(folderImporter, /defaultPreviewOpen=\{Boolean\(index === 0 && candidate\.validation\.valid/);
+  assert.match(folderImporter, /onAudioFilesChange=\{changeAudioFiles\}/);
+  assert.match(folderImporter, /function changeAudioFiles\(key, update\)[\s\S]*?getAtlasAudioValidationErrors[\s\S]*?reviewed: false/);
+  assert.match(preview, /function addAudioFiles\(event\)[\s\S]*?state: animationName[\s\S]*?onAudioFilesChange\?\./);
+  assert.match(preview, /accept="\.ogg,audio\/ogg" multiple hidden onChange=\{addAudioFiles\}/);
+});
+
+test("Atlas import animation previews render inline inside their character card", () => {
+  assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
+  assert.match(folderImporter, /onAudioFilesChange=\{\(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
+  assert.doesNotMatch(importPageCss, /\.fx-atlas-import-preview-overlay[^{]*\{[^}]*position:fixed/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
 });
 

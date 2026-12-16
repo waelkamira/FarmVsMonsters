@@ -22,12 +22,12 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || selectableCharacters[0] || null;
-  const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
+  const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <label className="fx-atlas-character-picker">الشخصية
@@ -69,7 +69,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         onCancel={() => onCancelConflict(candidate.key)}
       />
       {candidate.validation.valid && <AtlasCombatSettings type={candidate.type} value={candidate.combatSettings} onChange={(value) => onCombatSettingsChange(candidate.key, value)} assets={assets} projectileId={candidate.projectileAssetId || ""} onProjectileChange={(value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value)} disabled={disabled} />}
-      {candidate.validation.valid && <label>نوع الشخصية
+      {!previewOpen && candidate.validation.valid && <label>نوع الشخصية
         <select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}>
           <option value="plant">نبات</option><option value="monster">وحش</option>
         </select>
@@ -82,7 +82,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label><label>اسم الشخصية<input type="text" value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" identityFields={<div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية"><label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label><label>اسم الشخصية<input type="text" value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label></div>} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
@@ -92,7 +92,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} gameScalePercent={candidate.gameScalePercent ?? 100} onClose={() => setPreviewOpen(false)} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} belowFrameLibrary={projectileLinkSection} />}
+        }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
@@ -335,6 +335,20 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     } : candidate));
   }
 
+  function changeAudioFiles(key, update) {
+    setCandidates((current) => current.map((candidate) => {
+      if (candidate.key !== key) return candidate;
+      const audioFiles = typeof update === "function" ? update(candidate.audioFiles || []) : update;
+      for (const entry of audioFiles) if (entry.previewUrl) imagePreviewUrls.current.add(entry.previewUrl);
+      return {
+        ...candidate,
+        audioFiles,
+        audioErrors: getAtlasAudioValidationErrors(candidate.type, audioFiles, candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}),
+        reviewed: false
+      };
+    }));
+  }
+
   function changeCombatSettings(key, value, projectileAssetId) {
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
       ...candidate,
@@ -375,11 +389,11 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     {candidates.length > 0 && <>
       <p className="fx-help">تظهر معاينة مستقلة لكل شخصية صالحة، بما فيها تشغيل الحركات وفحص الإطارات وتجربة ملفات الصوت. راجع واختبر كل شخصية ثم أكد ذلك قبل الاستيراد.</p>
       <div className="fx-atlas-folder-list" aria-label="معاينة واختبار جميع شخصيات الحزمة">
-        {candidates.map((candidate) => <FolderCandidate
+        {candidates.map((candidate, index) => <FolderCandidate
           key={candidate.key}
           candidate={candidate}
           assets={assets}
-          defaultPreviewOpen={Boolean(candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
+          defaultPreviewOpen={Boolean(index === 0 && candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
           disabled={disabled}
           onTypeChange={changeType}
           onNameChange={changeName}
@@ -401,6 +415,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
             }}>{importing ? "جارٍ استيراد الشخصيات…" : unreviewedCount > 0 ? "انتقل لمراجعة الشخصية المتبقية (" + unreviewedCount + ")" : "استيراد الشخصيات التي تمت مراجعتها (" + readyCount + ")"}</button>
           </>}
           onReviewChange={(key, reviewed) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, reviewed } : item))}
+          onAudioFilesChange={changeAudioFiles}
           onResolveConflict={resolveCandidateConflict}
           onCancelConflict={cancelCandidateConflict}
         />)}

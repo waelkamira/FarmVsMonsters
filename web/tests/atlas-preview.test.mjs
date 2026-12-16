@@ -39,7 +39,7 @@ test("folder import groups candidate files and renders each character preview", 
   assert.match(atlasImportPanel, /<AtlasFolderImport assets=\{assets\}/);
   assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
   assert.match(atlasFolderImport, /onChange=\{scanFolder\}/);
-  assert.match(atlasFolderImport, /candidates\.map\(\(candidate\)/);
+  assert.match(atlasFolderImport, /candidates\.map\(\(candidate, index\)/);
 });
 
 test("Atlas preview selects the first idle frame and falls back to the first Atlas frame", () => {

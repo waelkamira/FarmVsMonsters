@@ -2374,25 +2374,10 @@
 }
 
 
-/* Import animation editors escape their source card and own the full browser viewport. */
-.fx-atlas-import-page.fx-atlas-import-preview-overlay{
-  position:fixed!important;
-  inset:0!important;
-  z-index:10000!important;
-  display:block!important;
-  width:100vw!important;
-  height:100vh!important;
-  height:100dvh!important;
-  max-width:none!important;
-  max-height:none!important;
-  margin:0!important;
-  padding:clamp(8px,1vw,16px)!important;
-  overflow:auto!important;
-  overscroll-behavior:contain;
-  box-sizing:border-box!important;
-  background:rgba(5,12,8,.97)!important;
-  backdrop-filter:blur(8px);
-}
+/* Import animation editors stay inside their character card. */
+.fx-atlas-import-preview-inline{width:100%;min-width:0;box-sizing:border-box}
+.fx-atlas-import-page .fx-atlas-folder-item:has(.fx-atlas-import-preview-inline){flex-direction:column;align-items:stretch}
+.fx-atlas-import-page .fx-atlas-folder-details{width:100%;min-width:0}
 .fx-atlas-import-preview-overlay>.fx-atlas-preview--import{
   box-sizing:border-box!important;
   width:100%!important;
@@ -2411,7 +2396,6 @@
   max-height:900px!important;
 }
 @media(max-width:760px){
-  .fx-atlas-import-preview-overlay{padding:6px!important}
   .fx-atlas-import-preview-overlay .fx-atlas-import-stage-column .fx-atlas-stage--import{
     height:clamp(300px,52vh,620px)!important;
     min-height:300px!important;
@@ -2903,11 +2887,7 @@
 .fx-atlas-import-page .fx-standalone-foot{color:#887d63!important}
 
 
-/* The full-screen animation editor has its own legacy palette; align every nested control too. */
-.fx-atlas-import-page.fx-atlas-import-preview-overlay{
-  background:rgba(15,13,8,.98)!important;
-  backdrop-filter:blur(8px);
-}
+
 .fx-atlas-import-page .fx-atlas-preview--import{
   border-color:#55442b!important;
   background:linear-gradient(145deg,#2b2418,#1d1b13)!important;
