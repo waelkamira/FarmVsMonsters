@@ -373,6 +373,14 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
 });
 
 
+test("Atlas folder import opens only the first valid preview and wires audio uploads to its candidate", () => {
+  assert.match(folderImporter, /defaultPreviewOpen=\{Boolean\(index === 0 && candidate\.validation\.valid/);
+  assert.match(folderImporter, /onAudioFilesChange=\{changeAudioFiles\}/);
+  assert.match(folderImporter, /function changeAudioFiles\(key, update\)[\s\S]*?getAtlasAudioValidationErrors[\s\S]*?reviewed: false/);
+  assert.match(preview, /function addAudioFiles\(event\)[\s\S]*?state: animationName[\s\S]*?onAudioFilesChange\?\./);
+  assert.match(preview, /accept="\.ogg,audio\/ogg" multiple hidden onChange=\{addAudioFiles\}/);
+});
+
 test("Atlas import animation previews render inline inside their character card", () => {
   assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
   assert.match(folderImporter, /onAudioFilesChange=\{\(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
