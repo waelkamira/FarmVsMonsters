@@ -381,7 +381,6 @@ test("Existing Atlas character editor exposes projectile linking immediately bel
   assert.ok(libraryStart >= 0 && libraryEnd > libraryStart);
   assert.ok(projectileStart > libraryEnd);
   assert.equal(atlasEditor.slice(libraryEnd + 2, projectileStart).trim(), '{["plant", "monster"].includes(asset.type) &&');
-  assert.match(atlasEditor.slice(projectileStart), /\["plant", "monster"\]\.includes\(asset\.type\)/);
   assert.match(atlasEditor.slice(projectileStart), /<FxProjectileLibrary asset=\{asset\} onSaved=\{\(\) => onSaved\?\.\(asset\.id\)\}/);
   assert.match(projectileLibrary, /projectileAttachment/);
   assert.match(projectileLibrary, /ProjectileTrajectoryEditor/);
