@@ -183,16 +183,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
 
   const projectileLinkSection = (
   <>
-    {validation.valid && <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile">
-      <div className="fx-panel-heading"><div><small>إعدادات الهجوم قبل الاستيراد</small><h2>اختيار القذيفة وتثبيتها على إطار الشخصية</h2></div></div>
-      <label className="fx-atlas-character-picker">القذيفة
-        <select value={importProjectileId} onChange={event => setImportProjectileId(event.target.value)}>
-          <option value="">استيراد الشخصية دون قذيفة</option>
-          {importProjectileAssets.map(projectile => <option key={projectile.id} value={projectile.id}>{projectile.name || projectile.id}</option>)}
-        </select>
-      </label>
-      {selectedImportProjectile && <p className="fx-help">ستُحفظ القذيفة وموضع الإطلاق مع الشخصية المستوردة، وسيستخدمهما محرك اللعبة.</p>}
-    </section>}
+    {validation.valid && selectedImportProjectile && <p className="fx-help">ستُحفظ القذيفة وموضع الإطلاق مع الشخصية المستوردة، وسيستخدمهما محرك اللعبة.</p>}
     <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
