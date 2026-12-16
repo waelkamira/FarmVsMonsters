@@ -482,6 +482,12 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
 });
 
 
+test("Atlas folder character name input supports Arabic text direction and composition", () => {
+  assert.ok(folderImporter.includes('dir="auto" lang="ar" inputMode="text"'));
+  assert.ok(folderImporter.includes('onChange={(event) => onNameChange(candidate.key, event.target.value)}'));
+  assert.match(additionsCss, /fx-atlas-identity-fields input\\[type="text"\\][\\s\\S]*?direction:rtl;text-align:right;unicode-bidi:plaintext/);
+});
+
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
   assert.ok(folderImporter.includes('identityFields={<div className="fx-atlas-identity-fields"'));
   assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
