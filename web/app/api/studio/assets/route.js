@@ -349,7 +349,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  let atlasCombatProfile={...(existing?.combat||createStudioPlantCombatProfile({behavior:"melee"})),sizePercent:gameScalePercent};
  let atlasFxProfile=existing?.fxProfile||{version:1,profile:{}};
- const atlasProjectileAssetId=String(form.get("projectileAssetId")||"").trim();
+ const atlasProjectileAssetId=String(form.get("projectileAssetId")||existing?.fxProfile?.profile?.projectileAttachment?.assetId||"").trim();
  if(atlasProjectileAssetId){
   const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
   const linkedProjectile=registry.assets.find(asset=>asset.id===atlasProjectileAssetId&&(asset.type===expectedProjectileType||asset.type==="projectile"));
@@ -930,12 +930,19 @@ export async function POST(req,{expectedType=null}={}){
   const projectileRows=Number(form.get("projectileRows")||1);
   const projectileColumns=Number(form.get("projectileColumns")||1);
   if(hasProjectile&&(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount))return NextResponse.json({error:"عدد إطارات القذيفة يجب أن يكون من 1 إلى 24، ويجب أن يطابق حاصل ضرب صفوفها وأعمدتها."},{status:400});
+  const existingProjectileIds=[existing?.combat?.projectile?.id,existing?.fxProfile?.profile?.projectileAttachment?.assetId].filter(Boolean);
+  const existingProjectileAsset=existingProjectileIds.map(projectileId=>old.assets.find(item=>item.id===projectileId&&(item.type===expectedProjectileType||item.type==="projectile")&&item.status!=="archived"&&safeAssetPath(item.path))).find(Boolean)||null;
+  const preservedExistingProjectile=existingProjectileAsset
+    ?{id:existingProjectileAsset.id,filename:existingProjectileAsset.filename||existingProjectileAsset.name||existingProjectileAsset.id,path:existingProjectileAsset.path,managed:true,frameCount:existingProjectileAsset.frameCount??1,rows:existingProjectileAsset.rows??1,columns:existingProjectileAsset.columns??1}
+    :(existing?.combat?.projectile?.id&&existing?.combat?.projectile?.path
+      ?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:false}
+      :null);
   const currentProjectile=behavior==="projectile"
     ?(hasProjectile
       ?{id:id+"-projectile",filename:id+"-projectile"+ext(projectileFile.type),path:"/assets/"+createImmutableAssetPath(type==="monster"?"projectiles/monsters":"projectiles/plants",id+"-projectile",ext(projectileFile.type),projectileBytes),managed:false,frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns}
       :(selectedProjectileAsset
         ?{id:selectedProjectileAsset.id,filename:selectedProjectileAsset.filename,path:selectedProjectileAsset.path,managed:true,frameCount:selectedProjectileAsset.frameCount??1,rows:selectedProjectileAsset.rows??1,columns:selectedProjectileAsset.columns??1}
-        :(removeProjectile?null:(existing?.combat?.mode==="projectile"&&existing.combat.projectile?{...existing.combat.projectile,frameCount:existing.combat.projectile.frameCount??1,rows:existing.combat.projectile.rows??1,columns:existing.combat.projectile.columns??1,managed:old.assets.some(item=>item.id===existing.combat.projectile.id&&(item.type===expectedProjectileType||item.type==="projectile"))}:null))))
+        :(removeProjectile?null:preservedExistingProjectile)))
     :null;
   try{combatProfile=readCombatForm(form,currentProjectile,existing);}catch(error){return NextResponse.json({error:error.message},{status:400});}
   if(combatProfile.mode==="projectile"&&!currentProjectile)return NextResponse.json({error:"ارفع ملف القذيفة مع الشخصية أو اختر سلوكاً بديلاً."},{status:400});
