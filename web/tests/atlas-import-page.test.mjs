@@ -28,7 +28,7 @@ test("new plant and monster imports have one entry point through Atlas Import", 
 });
 
 test("Atlas Import renders only character type and display name above the visible preview stage", () => {
-  assert.match(importer, /<AtlasAnimationPreview identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية/);
+  assert.match(importer, /<AtlasAnimationPreview afterFrameLibrary=\{projectileLink\} identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
   const stagePosition = preview.indexOf('<div className="fx-atlas-import-stage-column">');
   const identityPosition = preview.indexOf('{previewMode === "import" && identityFields}');
