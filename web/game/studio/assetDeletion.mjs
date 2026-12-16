@@ -382,7 +382,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   ].filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim()))];
   const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) =>
     closureEntities.flatMap((closureEntity) => findDataReferences(
-      data, closureEntity.id, source, assetOwnedPaths(closureEntity), aliasesForEntity(closureEntity)
+      data, closureEntity.id, source, filesToDelete, aliasesForEntity(closureEntity)
     ))
   );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
