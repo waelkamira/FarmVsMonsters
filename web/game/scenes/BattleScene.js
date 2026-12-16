@@ -1221,8 +1221,23 @@ export default class BattleScene extends Scene {
 
 
   drawPlantingGrid() {
-    // No persistent cell tiles or grid lines: only the active placement preview is drawn.
-    this.plantingGrid = null;
+    // Keep the calibrated 8 × 5 board readable without covering the farm artwork.
+    // These outlines follow the measured perspective mesh, so each visible cell
+    // remains aligned with worldToGrid() and the planting-cell centroids.
+    this.plantingGrid = this.add.graphics().setDepth(8.8);
+    this.plantingGrid.lineStyle(1.35, 0x254b2b, 0.34);
+    for (let row = 0; row < LANES; row += 1) {
+      for (let col = 0; col < COLUMNS; col += 1) {
+        this.plantingGrid.strokePoints(this.cellPolygon(col, row), true);
+      }
+    }
+    this.plantingGrid.lineStyle(2, 0xf2e9b5, 0.24);
+    this.plantingGrid.strokePoints([
+      GRID_NODES[0][0],
+      GRID_NODES[0][COLUMNS],
+      GRID_NODES[LANES][COLUMNS],
+      GRID_NODES[LANES][0]
+    ], true);
     this.plantingPreview = this.add.graphics().setDepth(9.7);
     this.plantingPreviewCell = null;
   }

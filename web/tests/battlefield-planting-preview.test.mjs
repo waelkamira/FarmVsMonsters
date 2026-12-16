@@ -13,7 +13,7 @@ test("battlefield placement preview follows the calibrated perspective cell poly
   assert.match(scene, /this\.add\.graphics\(\)\.setDepth\(9\.7\)/);
 });
 
-test("battlefield hides persistent empty cells and the baked square grid", () => {
+test("battlefield renders calibrated planting-cell guides without a baked square grid", () => {
   assert.doesNotMatch(scene, /drawBattleCellGlassOverlay|drawBattlefieldGlassCells/);
   assert.match(scene, /this\.load\.image\("farm-battlefield", "\/assets\/backgrounds\/farm-battlefield-clean\.svg"\)/);
   assert.doesNotMatch(background, /grassBase|sunWash|battleGrass/);
@@ -21,7 +21,9 @@ test("battlefield hides persistent empty cells and the baked square grid", () =>
   assert.doesNotMatch(scene, /setDepth\(-4\.9\)/);
   const drawField = scene.match(/  drawField\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
   assert.doesNotMatch(drawField, /fillPoints|strokePoints|for \(let row = 0; row < LANES/);
-  assert.match(scene, /No persistent cell tiles or grid lines/);
+  assert.match(scene, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(8\.8\)/);
+  assert.match(scene, /this\.plantingGrid\.strokePoints\(this\.cellPolygon\(col, row\), true\)/);
+  assert.match(scene, /this\.plantingGrid\.strokePoints\(\[/);
   assert.match(scene, /this\.input\.on\("gameout"/);
 });
 
