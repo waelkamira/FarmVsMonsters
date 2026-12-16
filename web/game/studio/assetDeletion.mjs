@@ -307,6 +307,9 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     // conditional on optional Atlas indexes, audio state, or archived status.
     for (const child of assets) {
       if (String(child?.ownerAssetId || "") !== id || !child?.id) continue;
+      // Projectile-library records are reusable independent assets. Legacy
+      // ownerAssetId values must never make a character deletion own them.
+      if (["projectile", "plantProjectile", "monsterProjectile"].includes(child.type)) continue;
       const childId = String(child.id);
       if (visiting.has(childId)) {
         cycles.push([...trail, id, childId]);
