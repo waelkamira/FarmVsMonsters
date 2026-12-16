@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { parseAtlasImport } from "../game/studio/atlasImporter.mjs";
 import {
+  applyStudioAtlasLogicalBottomCenterOrigin,
   createStudioAtlasAnimationDefinition,
   registerStudioTrimmedAtlasFrames,
   resolveStudioAtlasAnimationName
@@ -293,16 +294,15 @@ test("TexturePacker Atlas frames preserve their original logical canvas and crop
   ]);
 });
 
-test("trimmed Atlas plant sprites use the logical canvas bottom-center as their Phaser origin", () => {
-  assert.match(battleScene, /const originX = frame\.realWidth \/ \(2 \* frame\.width\)/);
-  assert.match(battleScene, /const originY = frame\.realHeight \/ frame\.height/);
-  assert.match(battleScene, /setOrigin\(originX, originY\)\.setScale\(uniformScale\)/);
+test("trimmed Atlas plant sprites refresh their logical bottom-center origin on every animation frame", () => {
+  assert.match(battleScene, /applyStudioAtlasLogicalBottomCenterOrigin\(artwork\)/);
+  assert.match(battleScene, /artwork\.on\("animationupdate", \(_animation, animationFrame\) =>/);
+  assert.match(battleScene, /applyStudioAtlasLogicalBottomCenterOrigin\(artwork, animationFrame\?\.frame \|\| artwork\.frame\)/);
   assert.doesNotMatch(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
 });
 
 
-test("Atlas plant origin follows per-frame trim geometry", async () => {
-  const { applyStudioAtlasLogicalBottomCenterOrigin } = await import("../game/studio/atlasRuntime.mjs");
+test("Atlas plant origin follows per-frame trim geometry", () => {
   const calls = [];
   const sprite = { setOrigin(x, y) { calls.push([x, y]); return this; } };
   assert.equal(applyStudioAtlasLogicalBottomCenterOrigin(sprite, {
