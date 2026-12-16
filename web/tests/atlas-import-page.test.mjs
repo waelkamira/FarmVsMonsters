@@ -375,7 +375,7 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
 
 test("Atlas import animation previews render inline inside their character card", () => {
   assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
-  assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
+  assert.match(folderImporter, /onAudioFilesChange=\{\(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
   assert.doesNotMatch(importPageCss, /\.fx-atlas-import-preview-overlay[^{]*\{[^}]*position:fixed/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
 });
