@@ -1604,8 +1604,8 @@ async function setAssetEffectAnchors(id,requested){
 async function setAssetCharacterScale(id, requested) {
  if (!canWriteStudioStorage()) return NextResponse.json({error:"حفظ حجم الشخصية متاح من بيئة التطوير المحلية فقط."},{status:403});
  const scale = Number(requested);
- if (!Number.isFinite(scale) || scale < 1 || scale > 10 || Math.abs(scale * 10 - Math.round(scale * 10)) > 1e-6) {
-  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 1× و10× بخطوات 0.1×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if (!Number.isFinite(scale) || scale < 0.25 || scale > 2 || Math.abs(scale * 100 - Math.round(scale * 100)) > 1e-6) {
+  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 0.25× و2× بخطوات 0.01×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  }
  try {
   const snapshot = await localRegistrySnapshot(), registry = snapshot.registry;
