@@ -99,6 +99,7 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
+const FARMER_BASE_SCALE = 0.5;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -1528,7 +1529,7 @@ export default class BattleScene extends Scene {
       // same visible body height and the feet stay attached to the world anchor.
       this.cavemanVisual = this.add.sprite(0, 0, "farmer-idle", 0)
         .setOrigin(0.5, 1)
-        .setScale(0.63);
+        .setScale(FARMER_BASE_SCALE);
       this.farmerFrameMetrics = new Map();
       this.farmerTargetDisplayHeight = null;
       this.cavemanVisual.on("animationstart", () => this.normalizeFarmerFrame());
@@ -1652,7 +1653,7 @@ export default class BattleScene extends Scene {
       bounds = this.measureFarmerFrameBounds(texture, frame);
     }
     if (!bounds) {
-      sprite.setOrigin(0.5, 1).setScale(0.63);
+      sprite.setOrigin(0.5, 1).setScale(FARMER_BASE_SCALE);
       return;
     }
 
@@ -1677,7 +1678,7 @@ export default class BattleScene extends Scene {
 
     // The idle sheet establishes one world-space body height for all actions.
     if (textureKey === "farmer-idle" && this.farmerTargetDisplayHeight === null) {
-      this.farmerTargetDisplayHeight = referenceHeight * 0.63;
+      this.farmerTargetDisplayHeight = referenceHeight * FARMER_BASE_SCALE;
     }
     if (this.farmerTargetDisplayHeight === null) {
       this.farmerTargetDisplayHeight = referenceHeight * 0.63;
