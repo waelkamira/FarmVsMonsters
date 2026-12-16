@@ -144,9 +144,9 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
-  assert.match(assetsRoute, /gameScalePercent<100\|\|gameScalePercent>1000/);
-  assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100, 1, 10\)/);
-  assert.match(previewScene, /Math\.max\(1, Math\.min\(10, Number\(characterScale\)/);
+  assert.match(assetsRoute, /gameScalePercent<25\|\|gameScalePercent>200/);
+  assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100, 0\.25, 2\)/);
+  assert.match(previewScene, /Math\.max\(0\.25, Math\.min\(2, Number\(characterScale\)/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
 });
 

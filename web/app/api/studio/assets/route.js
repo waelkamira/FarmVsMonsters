@@ -346,7 +346,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   };
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
- if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if(!Number.isInteger(gameScalePercent)||gameScalePercent<25||gameScalePercent>200)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 0.25× و2× (25% إلى 200%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  let submittedCombatSettings={};
  try{submittedCombatSettings=JSON.parse(String(form.get("combatSettings")||"{}"));}catch{return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});}
  if(!submittedCombatSettings||typeof submittedCombatSettings!=="object"||Array.isArray(submittedCombatSettings))return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});
@@ -1600,12 +1600,12 @@ async function setAssetEffectAnchors(id,requested){
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ مواضع التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
-// Persist the authored plant/monster size as a gameplay property (100%-1000%).
+// Persist the authored plant/monster size as a gameplay property (25%-200%).
 async function setAssetCharacterScale(id, requested) {
  if (!canWriteStudioStorage()) return NextResponse.json({error:"حفظ حجم الشخصية متاح من بيئة التطوير المحلية فقط."},{status:403});
  const scale = Number(requested);
- if (!Number.isFinite(scale) || scale < 1 || scale > 10 || Math.abs(scale * 10 - Math.round(scale * 10)) > 1e-6) {
-  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 1× و10× بخطوات 0.1×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if (!Number.isFinite(scale) || scale < 0.25 || scale > 2 || Math.abs(scale * 100 - Math.round(scale * 100)) > 1e-6) {
+  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 0.25× و2× بخطوات 0.01×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  }
  try {
   const snapshot = await localRegistrySnapshot(), registry = snapshot.registry;

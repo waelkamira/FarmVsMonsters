@@ -245,7 +245,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
         this.lastSeekToken = -1;
       }
       this.sprite.setFlipX(Boolean(flipX));
-      this.sprite.setScale(this.fitScale * Math.max(1, Math.min(10, Number(characterScale) || 1)));
+      this.sprite.setScale(this.fitScale * Math.max(0.25, Math.min(2, Number(characterScale) || 1)));
       this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
       const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
       // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
