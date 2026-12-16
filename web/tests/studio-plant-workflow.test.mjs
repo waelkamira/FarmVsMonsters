@@ -291,9 +291,9 @@ test("single-image Studio plants receive visible procedural attack motion and im
 });
 
 test("Atlas import exposes type-specific plant and monster combat behavior headings", () => {
-  assert.match(atlasCombatSettings, /isMonster \\? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"/);
-  assert.match(atlasCombatSettings, /aria-label=\\{isMonster \\? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"\\}/);
-  assert.match(atlasFolderImport, /<AtlasCombatSettings type=\\{candidate\\.type\\}/);
+  assert.ok(atlasCombatSettings.includes('isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"'));
+  assert.ok(atlasCombatSettings.includes('aria-label={isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"}'));
+  assert.ok(atlasFolderImport.includes('<AtlasCombatSettings type={candidate.type}'));
 });
 
 test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {
