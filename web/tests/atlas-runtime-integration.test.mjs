@@ -63,6 +63,7 @@ test("saved Atlas drafts reopen with source paths, revision metadata, and exact 
   assert.deepEqual(attack.frames.map(({ frame, duration }) => [frame, duration]), [["stand", 80], ["recovery", 190], ["stand", 60]]);
   assert.equal(attack.repeat, 0);
   assert.equal(attack.frameRate, 12);
+  assert.equal(catalog.frameCount, asset.frameCount);
   assert.equal(resolveStudioAtlasAnimationName(catalog, "move"), null);
 });
 
@@ -76,6 +77,20 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
   assert.match(atlasImportPage, /<AtlasImportPanel/);
   assert.match(atlasImportPanel, /<AtlasAnimationPreview/);
+});
+
+test("published Atlas characters keep logical frame metadata and render their individual frames", () => {
+  const asset = { ...atlasAsset(), spriteSheet: false };
+  const catalog = createStudioCatalogRecord(asset);
+  assert.equal(catalog.frameCount, asset.frameCount);
+  assert.equal(catalog.spriteSheet, false);
+  assert.deepEqual(catalog.atlasFrames, asset.atlasFrames);
+  assert.equal(catalog.atlasFormat, asset.atlasFormat);
+  assert.match(battleScene, /hasAtlasFrames = Boolean\(Array\.isArray\(studioPlant\.atlasFrames\)/);
+  assert.match(battleScene, /hasMonsterAtlasFrames = Boolean\(Array\.isArray\(studioMonster\.atlasFrames\)/);
+  assert.match(battleScene, /usesMonsterFrame\s*\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
+  assert.match(battleScene, /getFrame\(textureKey, sheet \? getStudioAtlasFrameName\(studioPlant\)/);
+  assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
 });
 
 test("Atlas import API validates reviewed animation drafts and uses them for cue timing", () => {
