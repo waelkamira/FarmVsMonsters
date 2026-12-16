@@ -358,8 +358,8 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   if(!linkedProjectile.path?.startsWith("/assets/")||linkedProjectile.path.includes(".."))return NextResponse.json({error:"مسار القذيفة المحددة غير صالح."},{status:400});
   let submitted={};
   try{submitted=JSON.parse(String(form.get("projectileAttachment")||"{}"));}catch{return NextResponse.json({error:"بيانات تثبيت القذيفة غير صالحة."},{status:400});}
-  const x=Number(submitted.anchor?.x??0.22),y=Number(submitted.anchor?.y??0.52),scale=Number(submitted.scale??0.28);
-  if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.08||scale>0.8)return NextResponse.json({error:"موضع القذيفة أو حجمها خارج النطاق المسموح."},{status:400});
+  const x=Number(submitted.anchor?.x??0.22),y=Number(submitted.anchor?.y??0.52),scale=Number(submitted.scale??1);
+  if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.25||scale>2.5)return NextResponse.json({error:"موضع القذيفة أو حجمها خارج النطاق المسموح."},{status:400});
   try{
    atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatProfile,behavior:"projectile",projectile:{id:linkedProjectile.id,path:linkedProjectile.path,filename:linkedProjectile.filename,managed:true,frameCount:linkedProjectile.frameCount??1,rows:linkedProjectile.rows??1,columns:linkedProjectile.columns??1},sizePercent:gameScalePercent});
   }catch(error){return NextResponse.json({error:error.message||"إعداد القتال المرتبط بالقذيفة غير صالح."},{status:400});}
@@ -945,8 +945,8 @@ export async function POST(req,{expectedType=null}={}){
     const rawAttachment=String(form.get("projectileAttachment")||"");
     const submitted=rawAttachment?JSON.parse(rawAttachment):existing?.fxProfile?.profile?.projectileAttachment||{};
     const anchor=submitted.anchor||{};
-    const x=Number(anchor.x??0.22),y=Number(anchor.y??0.52),scale=Number(submitted.scale??0.28);
-    if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.08||scale>0.8)throw new Error("موضع القذيفة أو حجمها خارج النطاق المسموح.");
+    const x=Number(anchor.x??0.22),y=Number(anchor.y??0.52),scale=Number(submitted.scale??1);
+    if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(y)||y<0||y>1||!Number.isFinite(scale)||scale<0.25||scale>2.5)throw new Error("موضع القذيفة أو حجمها خارج النطاق المسموح.");
     projectileAttachment={assetId:currentProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true};
    }catch(error){return NextResponse.json({error:error.message||"إعداد تثبيت القذيفة غير صالح."},{status:400});}
   }
