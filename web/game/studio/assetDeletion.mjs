@@ -291,8 +291,16 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     for (const dependency of report?.dependencies || []) {
       if (!dependency.resolved) { unresolvedDependencies.push({ ...dependency, ownerId: id }); continue; }
       if (dependency.kind === "asset" && dependency.targetId && dependency.ownership === "owned" && dependency.onDelete !== "retain") {
-        if (visiting.has(dependency.targetId)) cycles.push([...trail, id, dependency.targetId]);
-        else if (!included.has(dependency.targetId)) visit(dependency.targetId, [...trail, id]);
+        if (visiting.has(dependency.targetId)) {
+          cycles.push([...trail, id, dependency.targetId]);
+        } else if (!included.has(dependency.targetId)) {
+          // An owned child that is also referenced by another entity is no
+          // longer exclusive to this owner. Preserve that child as a shared
+          // asset and allow the owner itself to be deleted.
+          const retainedConsumers = getAssetDependents(referenceAssets, dependency.targetId)
+            .filter((dependent) => String(dependent.assetId) !== String(id));
+          if (!retainedConsumers.length) visit(dependency.targetId, [...trail, id]);
+        }
       }
     }
     // ownerAssetId is the canonical ownership relationship. It is not
