@@ -299,3 +299,20 @@ test("trimmed Atlas plant sprites use the logical canvas bottom-center as their 
   assert.match(battleScene, /setOrigin\(originX, originY\)\.setScale\(uniformScale\)/);
   assert.doesNotMatch(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
 });
+
+
+test("Atlas plant origin follows per-frame trim geometry", async () => {
+  const { applyStudioAtlasLogicalBottomCenterOrigin } = await import("../game/studio/atlasRuntime.mjs");
+  const calls = [];
+  const sprite = { setOrigin(x, y) { calls.push([x, y]); return this; } };
+  assert.equal(applyStudioAtlasLogicalBottomCenterOrigin(sprite, {
+    realWidth: 32, realHeight: 32, width: 12, height: 20
+  }), true);
+  assert.equal(applyStudioAtlasLogicalBottomCenterOrigin(sprite, {
+    realWidth: 40, realHeight: 36, width: 20, height: 24
+  }), true);
+  assert.deepEqual(calls, [[32 / 24, 32 / 20], [1, 1.5]]);
+  assert.equal(applyStudioAtlasLogicalBottomCenterOrigin(sprite, {
+    realWidth: 0, realHeight: 36, width: 20, height: 24
+  }), false);
+});
