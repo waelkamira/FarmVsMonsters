@@ -12,8 +12,8 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
   const settings = { ...DEFAULTS, ...(value || {}) };
   const set = (key, next) => onChange({ ...settings, [key]: next });
   const isMonster = type === "monster";
-  return <section className="fx-panel fx-atlas-dashboard-card fx-atlas-combat-settings" aria-label="إعدادات القتال">
-    <div className="fx-panel-heading"><div><small>إعدادات الشخصية داخل اللعبة</small><h2>سلوك القتال والخصائص</h2></div></div>
+  return <section className="fx-panel fx-atlas-dashboard-card fx-atlas-combat-settings" aria-label={isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"}>
+    <div className="fx-panel-heading"><div><small>إعدادات الشخصية داخل اللعبة</small><h2>{isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"}</h2></div></div>
     <label>نظام القتال
       <select value={settings.behavior} disabled={disabled} onChange={event => set("behavior", event.target.value)}>
         <option value="projectile">إطلاق مقذوفات</option>
