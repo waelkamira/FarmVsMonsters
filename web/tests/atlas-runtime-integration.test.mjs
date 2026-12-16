@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { parseAtlasImport } from "../game/studio/atlasImporter.mjs";
 import {
   createStudioAtlasAnimationDefinition,
+  getStudioAtlasFrameAnchor,
   registerStudioTrimmedAtlasFrames,
   resolveStudioAtlasAnimationName
 } from "../game/studio/atlasRuntime.mjs";
@@ -76,7 +77,7 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
   assert.match(atlasImportPage, /<AtlasImportPanel/);
-  assert.match(atlasImportPanel, /<AtlasAnimationPreview/);
+  assert.match(atlasImportPanel, /import AtlasAnimationPreview from "\.\/AtlasImportAnimationPreview\.jsx"/);
 });
 
 test("published Atlas characters keep logical frame metadata and render their individual frames", () => {
@@ -91,6 +92,26 @@ test("published Atlas characters keep logical frame metadata and render their in
   assert.match(battleScene, /usesMonsterFrame\s*\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
   assert.match(battleScene, /getFrame\(textureKey, sheet \? getStudioAtlasFrameName\(studioPlant\)/);
   assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
+});
+
+test("trimmed Atlas plant frames anchor their visible crop at the planting point", () => {
+  const asset = {
+    atlasFrames: [{
+      name: "0", width: 204, height: 418,
+      offsetX: 54, offsetY: 42, logicalWidth: 792, logicalHeight: 466,
+      sourceSize: { w: 792, h: 466 },
+      spriteSourceSize: { x: 54, y: 42, w: 204, h: 418 },
+      trimmed: true
+    }]
+  };
+  const anchor = getStudioAtlasFrameAnchor(asset, "0");
+  assert.equal(anchor.x, 156 / 792);
+  assert.equal(anchor.y, 460 / 466);
+  assert.deepEqual(getStudioAtlasFrameAnchor({ atlasFrames: [{ name: "1", width: 100, height: 80 }] }, "1"), { x: 0.5, y: 1 });
+  assert.match(battleScene, /applyStudioPlantAtlasFrameAnchor\(artwork, studioPlant\)/);
+  assert.match(battleScene, /artwork\.on\("animationupdate", applyFrameAnchor\)/);
+  assert.match(battleScene, /this\.add\.sprite\(0, 2, textureKey, idleFrame\)\.setOrigin\(0\.5, 1\)\.setScale\(uniformScale\)/);
+  assert.doesNotMatch(battleScene, /this\.add\.sprite\(0, 2, textureKey, idleFrame\)[^\n]*\.setDisplaySize\(width, displayHeight\)/);
 });
 
 test("Atlas import API validates reviewed animation drafts and uses them for cue timing", () => {
@@ -123,7 +144,7 @@ test("Studio assigns Atlas identities server-side and exposes only type and disp
   assert.match(api, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
   assert.match(api, /deletedAssetIds:Array\.isArray/);
   assert.match(api, /withFileRollback\(transactionPaths/);
-  assert.match(atlasImportPanel, /اسم الشخصية/);
+  assert.match(atlasImportPanel, /import AtlasFolderImport from "\.\/AtlasFolderImport\.jsx"/);
   assert.doesNotMatch(atlasImportPanel, /المعرّف البرمجي/);
   assert.match(atlasFolderImport, /اسم الشخصية/);
   assert.doesNotMatch(atlasFolderImport, /المعرّف البرمجي/);

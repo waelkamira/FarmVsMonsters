@@ -36,14 +36,20 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
-test("imported Atlas plants and monsters are grounded by their bottom-center artwork anchor", () => {
-  assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
-  assert.match(battleScene, /\.setOrigin\(0\.5, 1\)\.setFlipX\(true\)\.setScale\(0\.918\)/);
+test("trimmed Atlas plants use their visible-frame planting anchor while monsters retain bottom-center grounding", () => {
+  assert.ok(battleScene.includes("this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setScale(uniformScale)"));
+  assert.ok(battleScene.includes("applyStudioPlantAtlasFrameAnchor(artwork, studioPlant)"));
+  assert.ok(battleScene.includes('artwork.on("animationupdate", applyFrameAnchor)'));
+  assert.ok(battleScene.includes(".setOrigin(0.5, 1).setFlipX(true)"));
+  assert.ok(battleScene.includes("monster01Sprite.setScale(artworkScale)"));
 });
 
-test("monster sizePercent is applied once when the runtime profile reaches the lane scale", () => {
+test("monster sizePercent is applied once by the runtime profile before lane rendering", () => {
   const spawn = battleScene.slice(battleScene.indexOf("spawnMonster(spawnIndex"), battleScene.indexOf("spawnMonster(spawnIndex") + 12000);
-  assert.match(spawn, /finalScaleX = monsterScale \* profile\.widthScale/);
-  assert.match(spawn, /finalScaleY = monsterScale \* profile\.heightScale/);
-  assert.doesNotMatch(spawn, /gameScaleFactor/);
+  const profiles = read("../game/studio/monsterProfiles.mjs");
+  assert.match(profiles, /widthScale:base\.widthScale\*custom\.widthScale\* \(Number\(combatConfig\?\.sizePercent\)\|\|100\)\/100/);
+  assert.match(profiles, /heightScale:base\.heightScale\*custom\.heightScale\* \(Number\(combatConfig\?\.sizePercent\)\|\|100\)\/100/);
+  assert.match(spawn, /const finalScaleX = profile\.widthScale/);
+  assert.match(spawn, /const finalScaleY = profile\.heightScale/);
+  assert.doesNotMatch(spawn, /gameScaleFactor|monsterScale \* profile\.(?:width|height)Scale/);
 });

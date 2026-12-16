@@ -9,7 +9,7 @@ import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
-import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
+import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../studio/cutoutRigScale.mjs";
@@ -3513,6 +3513,12 @@ export default class BattleScene extends Scene {
     return attacks.some((attack) => hurts.some((hurt) => this.studioOrientedHitboxesOverlap(attack, hurt)));
   }
 
+  applyStudioPlantAtlasFrameAnchor(artwork, studioPlant) {
+    if (!artwork?.active || !Array.isArray(studioPlant?.atlasFrames) || !studioPlant.atlasFrames.length) return;
+    const anchor = getStudioAtlasFrameAnchor(studioPlant, artwork.frame?.name);
+    artwork.setOrigin(anchor.x, anchor.y);
+  }
+
   drawStudioCatalogPlant(studioPlant, x, y, row = 2) {
     const textureKey = studioPlant.textureKey || "studio-plant-published-" + studioPlant.id;
     const container = this.add.container(x, y).setDepth(11);
@@ -3604,11 +3610,18 @@ export default class BattleScene extends Scene {
         // Anchor every plant artwork at its planting point so attack recoil,
         // squash/stretch, and rotation never make the roots slide off the cell.
         const artwork = sheet
-          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setDisplaySize(width, displayHeight)
+          ? this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setScale(uniformScale)
           : this.add.image(0, 2, textureKey).setOrigin(0.5, 1).setDisplaySize(width, displayHeight);
         artwork.setData("studioPlantSprite", sheet);
         artwork.setData("studioPlantArtwork", true);
         artwork.setData("studioPlantSpriteSheet", sheet);
+        if (sheet && hasAtlasFrames) {
+          const applyFrameAnchor = () => this.applyStudioPlantAtlasFrameAnchor(artwork, studioPlant);
+          applyFrameAnchor();
+          artwork.on("animationstart", applyFrameAnchor);
+          artwork.on("animationupdate", applyFrameAnchor);
+          artwork.on("animationcomplete", applyFrameAnchor);
+        }
         if (sheet) {
           const idleAnimationKey = "studio-plant-" + studioPlant.id + "-state-idle";
           if (!this.playStudioAnimationState(container, studioPlant, "plant", "idle")) {
@@ -3767,7 +3780,10 @@ export default class BattleScene extends Scene {
         }
       } else if (isSpriteSheet) {
         const idleFrame = getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0));
-        if (artwork.frame?.name !== idleFrame) artwork.setFrame(idleFrame);
+        if (artwork.frame?.name !== idleFrame) {
+          artwork.setFrame(idleFrame);
+          this.applyStudioPlantAtlasFrameAnchor(artwork, studioPlant);
+        }
       }
       // A single-image plant is still a valid animated actor: FX Studio idle
       // motion is applied to its artwork transform instead of a nonexistent frame.
@@ -3860,7 +3876,7 @@ export default class BattleScene extends Scene {
           plant.studioAttacking = true;
           if (!hasStateAttack) attackSprite.play(animationKey);
           attackSprite.once("animationcomplete", () => {
-            if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else attackSprite.setFrame(getStudioAtlasFrameName(plant.studioPlant, Number(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0))); } }
+            if (attackSprite.active) { if (!this.playStudioAnimationState(plant.view, plant.studioPlant, "plant", "idle")) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) attackSprite.play(idleKey); else { attackSprite.setFrame(getStudioAtlasFrameName(plant.studioPlant, Number(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0))); this.applyStudioPlantAtlasFrameAnchor(attackSprite, plant.studioPlant); } } }
             plant.studioAttacking = false;
             applyStudioHit();
           });
@@ -4006,7 +4022,7 @@ export default class BattleScene extends Scene {
         }
         sprite.once("animationcomplete", () => {
           if (sprite.anims) sprite.anims.timeScale = 1;
-          if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else sprite.setFrame(getStudioAtlasFrameName(plant.studioPlant, Number(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0))); }
+          if (sprite.active) { const idleKey = "studio-" + plant.studioPlant.id + "-idle"; if (this.anims.exists(idleKey)) sprite.play(idleKey); else { sprite.setFrame(getStudioAtlasFrameName(plant.studioPlant, Number(plant.studioPlant.animationProfile?.idle?.startFrame ?? 0))); this.applyStudioPlantAtlasFrameAnchor(sprite, plant.studioPlant); } }
           plant.studioThrowing = false;
           fireTimer?.remove(false);
           fireProjectile();
