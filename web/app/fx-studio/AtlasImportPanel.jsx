@@ -38,7 +38,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   const [previewVisible, setPreviewVisible] = useState(true);
   const [activeCharacterId, setActiveCharacterId] = useState("");
   const [importProjectileId, setImportProjectileId] = useState("");
-  const [importProjectileAttachment, setImportProjectileAttachment] = useState({ anchor: { x: 0.22, y: 0.52 }, scale: 0.28, flipX: false });
+  const [importProjectileAttachment, setImportProjectileAttachment] = useState({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false });
   const importProjectileType = type === "monster" ? "monsterProjectile" : "plantProjectile";
   const importProjectileAssets = useMemo(() => sortStudioAssetsByLibraryOrder((assets || []).filter(asset => asset.type === importProjectileType && asset.status !== "archived")), [assets, importProjectileType]);
   const selectedImportProjectile = importProjectileAssets.find(asset => asset.id === importProjectileId) || null;
@@ -261,7 +261,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         {validation.warnings?.map((warning, index) => <p key={index} className="fx-warning" role="status">{displayMessage(warning, "تحذير غير قابل للعرض.")}</p>)}
       </div>}
       {validation.valid && imagePreviewUrl && validation.parsed && previewVisible && <AtlasAnimationPreview identityFields={<div className="fx-atlas-identity-fields">
-        <label>نوع الشخصية<select value={type} onChange={(event) => { setType(event.target.value); setImportProjectileId(""); setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 0.28, flipX: false }); }}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>نوع الشخصية<select value={type} onChange={(event) => { setType(event.target.value); setImportProjectileId(""); setImportProjectileAttachment({ anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }); }}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
       </div>} previewMode="import" key={imagePreviewUrl} onClose={() => setPreviewVisible(false)} audioFiles={audioFiles} sourceWarnings={validation.parsed.warnings || []} asset={{
         id: "atlas-import-preview",
