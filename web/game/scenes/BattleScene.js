@@ -3513,7 +3513,7 @@ export default class BattleScene extends Scene {
     return attacks.some((attack) => hurts.some((hurt) => this.studioOrientedHitboxesOverlap(attack, hurt)));
   }
 
-  drawStudioCatalogPlant(studioPlant, x, y) {
+  drawStudioCatalogPlant(studioPlant, x, y, row = 2) {
     const textureKey = studioPlant.textureKey || "studio-plant-published-" + studioPlant.id;
     const container = this.add.container(x, y).setDepth(11);
     const perspectiveScale = getLanePerspectiveScale(this.laneYs, row);
@@ -5086,7 +5086,7 @@ export default class BattleScene extends Scene {
       try {
         studioRig = createPhaserSkeletalRig(this, studioMonster.rigProfile, studioMonster.rigPartTextures);
         const canvas = studioRig.profile.canvas;
-        const rigScale = calculateCutoutUniformScale(canvas.width, canvas.height, { fitWidth: CELL_W * 0.72, fitHeight: CELL_H * 0.72, baseScale: 1 });
+        const rigScale = calculateCutoutUniformScale(canvas.width, canvas.height, { fitWidth: characterFitSize, fitHeight: characterFitSize, baseScale: 1 });
         const displayWidth = canvas.width * rigScale;
         const displayHeight = canvas.height * rigScale;
         studioRig.root.setPosition(-displayWidth / 2, -displayHeight);
