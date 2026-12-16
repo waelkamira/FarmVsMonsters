@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planDeletion } from "../game/studio/assetDeletion.mjs";
+import { planDeletion, detachDeletedCharacterFromProjectiles } from "../game/studio/assetDeletion.mjs";
 
 const plant = (overrides = {}) => ({ id: "plant-one", type: "plant", status: "draft", path: "/assets/plants/one.png", ...overrides });
 
@@ -51,6 +51,13 @@ test("one projectile can be linked to multiple characters and is blocked only wh
   assert.equal(projectilePlan.canDelete, false);
   assert.ok(projectilePlan.dependents.length >= 3);
   assert.ok(projectilePlan.blockers.some((message) => message.includes("Retained entities depend")));
+});
+
+test("deleting a character detaches its projectile library record without deleting it", () => {
+  const projectile = { id: "shared-shot", type: "plantProjectile", ownerAssetId: "plant-one", path: "/assets/projectiles/shared.png" };
+  const detached = detachDeletedCharacterFromProjectiles([projectile], ["plant-one"]);
+  assert.deepEqual(detached, [{ id: "shared-shot", type: "plantProjectile", path: "/assets/projectiles/shared.png" }]);
+  assert.equal(projectile.ownerAssetId, "plant-one");
 });
 
 test("Atlas movement audio assets owned by a character are included in its deletion closure", () => {
