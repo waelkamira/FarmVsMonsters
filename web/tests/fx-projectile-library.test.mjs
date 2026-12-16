@@ -178,6 +178,6 @@ test("linking a reusable projectile forces a separate visible projectile instead
   assert.match(component, /async function saveLoadout\(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false\)/);
   assert.match(component, /projectileBaked:forceSeparateProjectile\?false:projectileBaked/);
   assert.match(component, /await saveLoadout\(saved,savedPreset,[\\s\\S]*?false,true\)/);
-  assert.match(component, /if\\(forceSeparateProjectile\\)setProjectileBaked\\(false\\)/);
-  assert.match(battle, /sprite\\.setVisible\\(!profile\\.projectileBaked\\)/);
+  assert.ok(component.includes("if(forceSeparateProjectile)setProjectileBaked(false)"));
+  assert.ok(battle.includes("sprite.setVisible(!profile.projectileBaked)"));
 });
