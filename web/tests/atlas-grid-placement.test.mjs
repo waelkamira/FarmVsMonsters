@@ -36,8 +36,10 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
-test("imported Atlas plants and monsters are grounded by their bottom-center artwork anchor", () => {
-  assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
+test("imported Atlas plants use their logical bottom-center while monsters retain their lane anchor", () => {
+  assert.match(battleScene, /applyStudioAtlasLogicalBottomCenterOrigin\(artwork\)/);
+  assert.match(battleScene, /artwork\.on\("animationupdate", \(_animation, animationFrame\) =>/);
+  assert.match(battleScene, /applyStudioAtlasLogicalBottomCenterOrigin\(artwork, animationFrame\?\.frame \|\| artwork\.frame\)/);
   assert.match(battleScene, /\.setOrigin\(0\.5, 1\)\.setFlipX\(true\)\.setScale\(0\.918\)/);
 });
 
