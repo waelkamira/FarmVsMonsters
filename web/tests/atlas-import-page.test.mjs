@@ -373,13 +373,10 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
 });
 
 
-test("Atlas import animation previews escape their source card and occupy the full viewport", () => {
-  assert.match(preview, /import \{ createPortal \} from "react-dom"/);
-  assert.match(preview, /createPortal\([\s\S]*document\.body/);
-  assert.match(preview, /aria-modal="true"/);
-  assert.match(preview, /event\.key === "Escape"[\s\S]*onCloseRef\.current/);
+test("Atlas import animation previews render inline inside their character card", () => {
+  assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
   assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
-  assert.match(importPageCss, /\.fx-atlas-import-page\.fx-atlas-import-preview-overlay\s*\{[^}]*position:fixed!important;[^}]*inset:0!important;[^}]*width:100vw!important;[^}]*height:100dvh!important;[^}]*max-width:none!important/s);
+  assert.doesNotMatch(importPageCss, /\.fx-atlas-import-preview-overlay[^{]*\{[^}]*position:fixed/s);
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay>\.fx-atlas-preview--import\s*\{[^}]*width:100%!important;[^}]*max-width:none!important/s);
 });
 
