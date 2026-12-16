@@ -42,7 +42,7 @@ test("trimmed Atlas plants use their visible-frame planting anchor while monster
   assert.ok(battleScene.includes('artwork.on("animationupdate", applyFrameAnchor)'));
   assert.ok(battleScene.includes(".setOrigin(0.5, 1).setFlipX(true)"));
   assert.ok(battleScene.includes("monster01Sprite.setScale(artworkScale)"));
-});;
+});
 
 test("monster sizePercent is applied once when the runtime profile reaches the lane scale", () => {
   const spawn = battleScene.slice(battleScene.indexOf("spawnMonster(spawnIndex"), battleScene.indexOf("spawnMonster(spawnIndex") + 12000);
