@@ -55,7 +55,7 @@ test("Atlas Import removes the complete legacy ZIP package card and preserves th
   assert.match(importer, /<CharacterTestArena/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-projectile-link"'));
-});;
+});
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
   assert.match(atlasCss, /\.fx-atlas-package-import/);
