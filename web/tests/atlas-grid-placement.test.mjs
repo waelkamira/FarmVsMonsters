@@ -44,9 +44,12 @@ test("trimmed Atlas plants use their visible-frame planting anchor while monster
   assert.ok(battleScene.includes("monster01Sprite.setScale(artworkScale)"));
 });
 
-test("monster sizePercent is applied once when the runtime profile reaches the lane scale", () => {
+test("monster sizePercent is applied once by the runtime profile before lane rendering", () => {
   const spawn = battleScene.slice(battleScene.indexOf("spawnMonster(spawnIndex"), battleScene.indexOf("spawnMonster(spawnIndex") + 12000);
-  assert.match(spawn, /finalScaleX = monsterScale \* profile\.widthScale/);
-  assert.match(spawn, /finalScaleY = monsterScale \* profile\.heightScale/);
-  assert.doesNotMatch(spawn, /gameScaleFactor/);
+  const profiles = read("../game/studio/monsterProfiles.mjs");
+  assert.match(profiles, /widthScale:base\.widthScale\*custom\.widthScale\* \(Number\(combatConfig\?\.sizePercent\)\|\|100\)\/100/);
+  assert.match(profiles, /heightScale:base\.heightScale\*custom\.heightScale\* \(Number\(combatConfig\?\.sizePercent\)\|\|100\)\/100/);
+  assert.match(spawn, /const finalScaleX = profile\.widthScale/);
+  assert.match(spawn, /const finalScaleY = profile\.heightScale/);
+  assert.doesNotMatch(spawn, /gameScaleFactor|monsterScale \* profile\.(?:width|height)Scale/);
 });
