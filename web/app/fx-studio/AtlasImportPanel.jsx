@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import { sortStudioAssetsByLibraryOrder } from "../../game/studio/studioAssetOrdering.mjs";
 import AtlasFolderImport from "./AtlasFolderImport.jsx";
-import AtlasPackageImport from "./AtlasPackageImport.jsx";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
@@ -273,10 +272,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         setMessage("لم تتم إعادة الاستيراد؛ لم تُغيّر بيانات Atlas الحالية.");
       }}
     />
-    </details>
-    <details id="atlas-package-import" className="fx-atlas-batch-import fx-atlas-dashboard-card fx-atlas-dashboard-package">
-      <summary><strong>استيراد حزمة تعريف جاهزة</strong></summary>
-      <AtlasPackageImport busy={busy || importing} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </details>
     <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-projectile-accordion">
       <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
