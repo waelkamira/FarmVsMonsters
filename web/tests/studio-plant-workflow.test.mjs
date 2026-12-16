@@ -290,6 +290,12 @@ test("single-image Studio plants receive visible procedural attack motion and im
   assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
 });
 
+test("Atlas import exposes type-specific plant and monster combat behavior headings", () => {
+  assert.match(atlasCombatSettings, /isMonster \\? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"/);
+  assert.match(atlasCombatSettings, /aria-label=\\{isMonster \\? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"\\}/);
+  assert.match(atlasFolderImport, /<AtlasCombatSettings type=\\{candidate\\.type\\}/);
+});
+
 test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {
   for (const behavior of ["projectile", "melee", "contact", "blocker", "energy"]) assert.ok(atlasCombatSettings.includes('value="' + behavior + '"'));
   for (const field of ["energyCost", "hp", "cooldownMs", "damage", "range", "energyAmount", "energyIntervalMs", "statusEffectId", "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius", "projectileRotation", "projectileTrajectoryType", "projectileEffectColor"]) {
