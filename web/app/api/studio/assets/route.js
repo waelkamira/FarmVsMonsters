@@ -346,7 +346,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   };
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
- if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if(!Number.isInteger(gameScalePercent)||gameScalePercent<25||gameScalePercent>200)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 0.25× و2× (25% إلى 200%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  let submittedCombatSettings={};
  try{submittedCombatSettings=JSON.parse(String(form.get("combatSettings")||"{}"));}catch{return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});}
  if(!submittedCombatSettings||typeof submittedCombatSettings!=="object"||Array.isArray(submittedCombatSettings))return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});
