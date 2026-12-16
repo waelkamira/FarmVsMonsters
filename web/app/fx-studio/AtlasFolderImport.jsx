@@ -357,16 +357,20 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
 
   return <section className="fx-atlas-folder-import fx-atlas-dashboard-card fx-atlas-dashboard-folder" aria-labelledby="fx-atlas-folder-title">
     {notice && <div className={"fx-atlas-import-notice is-" + notice.type} role={notice.type === "error" ? "alert" : "status"} aria-live={notice.type === "error" ? "assertive" : "polite"}><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="إغلاق الإشعار">×</button></div>}
-    <div className="fx-panel-heading"><div><small>استيراد متعدد</small><h3 id="fx-atlas-folder-title">استيراد مجلد</h3></div></div>
-    <p className="fx-help">اختر مجلداً كاملاً أو ZIP. يخصص Studio المعرّفات وأسماء الملفات تلقائياً؛ أدخل نوع كل شخصية واسمها الظاهر، ثم اربط مكوناتها في أدوات Studio. تُطابق ملفات Atlas حسب الاسم والمسار. توضع الأصوات داخل audio/{"{event}"}/ أو مباشرة داخل audio مع لاحقة اسم الحدث؛ أحداث الوحوش تشمل حالات Runtime مثل spawn وprojectile-impact وstatus-burn، أما النباتات فتدعم walk وattack وhurt وdeath.</p>
-    <label className="fx-file-drop" htmlFor="fx-atlas-folder">
-      <strong>＋ اختر مجلد الشخصيات</strong><span>سيظهر فحص مستقل لكل زوج قبل الاستيراد.</span>
-      <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.ogg,audio/ogg" multiple webkitdirectory="" directory="" onChange={scanFolder} />
-    </label>
-    <label className="fx-file-drop" htmlFor="fx-atlas-zip">
-      <strong>＋ اختر حزمة ZIP</strong><span>حتى 500 ملف، و64 MB إجمالي بعد فك الضغط، و8 MB لكل ملف.</span>
-      <input id="fx-atlas-zip" type="file" accept=".zip,application/zip" onChange={scanZip} />
-    </label>
+    <div className="fx-panel-heading"><div><small>مصدر الملفات</small><h3 id="fx-atlas-folder-title">اختر طريقة الاستيراد</h3></div></div>
+    <p className="fx-help">اختر مجلداً أو ملف ZIP. لا تُفتح الحزمة في صفحة أو تبويب جديد؛ يفك Studio الملفات ويفحصها داخل هذه الصفحة، ثم يعرض بطاقة مستقلة لكل شخصية.</p>
+    <div className="fx-atlas-source-picker-grid">
+      <label className="fx-file-drop fx-atlas-source-picker" htmlFor="fx-atlas-folder">
+        <span className="fx-atlas-source-picker-icon" aria-hidden="true">📁</span>
+        <strong>اختيار مجلد الشخصيات</strong><span>اختر المجلد الذي يحتوي صور Atlas وملفات JSON والأصوات.</span>
+        <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.ogg,audio/ogg" multiple webkitdirectory="" directory="" onChange={scanFolder} />
+      </label>
+      <label className="fx-file-drop fx-atlas-source-picker" htmlFor="fx-atlas-zip">
+        <span className="fx-atlas-source-picker-icon" aria-hidden="true">🗜️</span>
+        <strong>اختيار حزمة ZIP</strong><span>حتى 500 ملف، و64 MB إجمالي بعد فك الضغط، و8 MB لكل ملف.</span>
+        <input id="fx-atlas-zip" type="file" accept=".zip,application/zip,application/x-zip-compressed" onChange={scanZip} />
+      </label>
+    </div>
     {scanning && <p className="fx-help" role="status">جارٍ فحص الملفات وفك الحزمة…</p>}
     {candidates.length > 0 && <>
       <p className="fx-help">تظهر معاينة مستقلة لكل شخصية صالحة، بما فيها تشغيل الحركات وفحص الإطارات وتجربة ملفات الصوت. راجع واختبر كل شخصية ثم أكد ذلك قبل الاستيراد.</p>
