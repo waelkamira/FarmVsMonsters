@@ -14,7 +14,7 @@ test("shared asset paths stay in the plan and are never marked for deletion", ()
 
 test("owned managed projectile is included by stable ID in the deletion closure", () => {
   const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
-  const projectile = { id: "shot-one", type: "plantProjectile", ownerAssetId: root.id, path: "/assets/projectiles/one.png" };
+  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
   const plan = planDeletion(root.id, { assets: [root, projectile] });
   assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id, projectile.id]);
   assert.ok(plan.filesToDelete.includes(projectile.path));
@@ -213,7 +213,7 @@ test("stage references to owned dependency assets block deletion of the whole cl
 
 test("an owned projectile shared with a retained entity is preserved while its owner can be deleted", () => {
   const root = plant({ combat: { projectile: { id: "shot-one", path: "/assets/projectiles/one.png", managed: true } } });
-  const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
+  const projectile = { id: "shot-one", type: "plantProjectile", ownerAssetId: root.id, path: "/assets/projectiles/one.png" };
   const consumer = plant({ id: "plant-two", combat: { projectile: { id: "shot-one", path: projectile.path, managed: true } } });
   const plan = planDeletion(root.id, {
     assets: [root, projectile, consumer],
