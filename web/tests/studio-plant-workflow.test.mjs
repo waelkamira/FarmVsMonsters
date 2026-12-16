@@ -172,7 +172,7 @@ test("seed selection and Phaser runtime load the live authenticated Studio testi
 
 test("testing catalog is served directly from the Studio staging branch with proxied plant and projectile assets", () => {
   assert.match(assetsRoute, /catalog==="testing"/);
-  assert.match(assetsRoute, /asset\.status==="testing"/);
+  assert.match(assetsRoute, /\["testing","draft"\]\.includes\(asset\.status\)/);
   assert.match(assetsRoute, /api\/studio\/assets\?preview=/);
   assert.match(assetsRoute, /Cache-Control.*private, no-store/);
   assert.match(studioPage, /متاح الآن للاختبار مباشرة داخل اللعبة/);
