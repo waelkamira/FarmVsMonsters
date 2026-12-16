@@ -50,6 +50,8 @@ function unifiedProjectileFor(asset) {
     targetOffsetX:Number(combat?.projectileTargetOffsetX)||0,
     targetOffsetY:Number(combat?.projectileTargetOffsetY)||0,
     anchor:fxAttachment?.anchor||null,
+    scale:Number.isFinite(Number(fxAttachment?.scale))?Math.max(0.25,Math.min(2.5,Number(fxAttachment.scale))):1,
+    flipX:fxAttachment?.flipX===true,
     impactAnchor:asset.projectileImpactAnchor||null,
     effects:Array.isArray(fxAttachment?.effects)?fxAttachment.effects.slice(0,4):[],
     projectileProfile:fxAttachment?.projectileProfile||null
