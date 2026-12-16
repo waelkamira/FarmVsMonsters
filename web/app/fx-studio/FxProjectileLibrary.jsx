@@ -145,7 +145,7 @@ export default function FxProjectileLibrary({asset,onSaved}){
   if(!item)return;
   setBusy(true);setMessage("");
   try{const items=await refresh();const id=projectilePrefix+item.id;let projectile=items.find(a=>[id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(a.id));if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color),{frameCount:1,rows:1,columns:1});
-   setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);setFile(null);const result=await saveLoadout(projectile,item.id,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
+   setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);setFile(null);const result=await saveLoadout(projectile,item.id,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true,true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
   }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
  }
  async function uploadCustom(){if(!file)return;setBusy(true);setMessage("");try{
