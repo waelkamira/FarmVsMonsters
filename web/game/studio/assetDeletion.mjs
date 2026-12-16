@@ -237,7 +237,13 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
           ? /\.stages\.([^.[\]]+)\.(plants|monsters)\[\d+\]\.id$/.exec(matchPath)
           : null;
         found.push({
-          entityId: target, source, path: matchPath,
+          entityId: target,
+          source,
+          path: matchPath,
+          field: key,
+          value: typeof item === "string" ? item : String(item ?? ""),
+          ownerEntityId: value.id != null ? String(value.id) : null,
+          ownerEntityName: value.name || value.displayName || value.title || (value.id != null ? String(value.id) : null),
           relation: stageRoster ? "managed-stage-roster-reference" : catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference",
           ...(stageId ? { stageId } : {}),
           ...(stageRoster ? { kind: stageRoster[2] === "plants" ? "plant" : "monster" } : {}),

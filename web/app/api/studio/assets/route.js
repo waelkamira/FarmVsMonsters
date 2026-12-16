@@ -1274,7 +1274,8 @@ export async function PATCH(req){
       filesToDelete:plan.filesToDelete,sharedFilesToKeep:plan.sharedFilesToKeep,
       retainedHistoricalFiles:plan.retainedHistoricalFiles,
       affectedStages:plan.affectedStages,codeReferences:plan.codeReferences,
-      blockingDataReferences:plan.blockingDataReferences,
+      dataReferences:plan.dataReferences,blockingDataReferences:plan.blockingDataReferences,
+      dependents:plan.dependents,
       unresolvedDependencies:plan.unresolvedDependencies,cycles:plan.cycles,blockers:plan.blockers
      },storage:"local"});
     }
