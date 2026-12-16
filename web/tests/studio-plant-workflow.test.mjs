@@ -15,6 +15,10 @@ const selector = read("../app/stage/1/select/page.js");
 const syncScript = read("../scripts/sync-studio-test-assets.mjs");
 const sourceSyncScript = read("../scripts/sync-studio-source-assets.mjs");
 const catalogRecords = read("../game/studio/catalogRecords.mjs");
+const atlasImportPanel = read("../app/fx-studio/AtlasImportPanel.jsx");
+const atlasImportPreview = read("../app/fx-studio/AtlasImportAnimationPreview.jsx");
+const atlasImportClient = read("../app/fx-studio/atlasImportClient.mjs");
+const attachmentEditor = read("../app/components/ProjectileAttachmentEditor.jsx");
 
 test("source-branch catalog records preserve Studio-authored plant, monster, rig, and state metadata", () => {
   const part = { id: "oak-head", name: "Oak Head", path: "/assets/parts/oak-head.png", spriteSheet: true, rows: 1, columns: 3, frameCount: 3 };
@@ -22,16 +26,21 @@ test("source-branch catalog records preserve Studio-authored plant, monster, rig
     id: "oak", type: "plant", name: "Oak", path: "/assets/plants/oak.png",
     rows: 2, columns: 4, spriteSheet: true, animationProfile: { idle: { startFrame: 0, endFrame: 2, fps: 8 } },
     rigProfile: { bones: [{ id: "head", part: { assetId: "oak-head", frame: 2 } }] },
-    combat: { mode: "projectile", projectile: { path: "/assets/projectiles/oak.png" } },
+    combat: { mode: "projectile", projectile: { id: "oak-seed", path: "/assets/projectiles/oak-seed.png" } },
+    fxProfile: { version: 1, profile: { projectileAttachment: { assetId: "oak-seed", anchor: { x: 0.31, y: 0.64 }, scale: 0.3, flipX: true } } },
     flipX: true, effects: ["burn"], effectAnchors: { burn: { x: 0.4, y: 0.5 } },
     projectileImpactAnchor: { x: 0.6, y: 0.3 }, stateAnimations: { burn: { path: "/assets/plants/states/oak-burn.png" } }
   };
-  const plantRecord = createStudioCatalogRecord(plant, [plant, part], "2026-11-30T00:00:00.000Z");
+  const projectileAsset = { id: "oak-seed", type: "plantProjectile", status: "testing", path: "/assets/projectiles/oak-seed.png", projectileProfile: { effects: [] } };
+  const plantRecord = createStudioCatalogRecord(plant, [plant, part, projectileAsset], "2026-11-30T00:00:00.000Z");
   assert.equal(plantRecord.flipX, true);
   assert.deepEqual(plantRecord.rigParts, [{ id: "oak-head", name: "Oak Head", path: "/assets/parts/oak-head.png", rows: 1, columns: 3, frameCount: 3, spriteSheet: true }]);
   assert.deepEqual(plantRecord.projectileImpactAnchor, plant.projectileImpactAnchor);
   assert.deepEqual(plantRecord.stateAnimations, plant.stateAnimations);
   assert.deepEqual(plantRecord.animationProfile, plant.animationProfile);
+  assert.deepEqual(plantRecord.projectile.anchor, { x: 0.31, y: 0.64 });
+  assert.equal(plantRecord.projectile.assetId, "oak-seed");
+  assert.equal(plantRecord.fxProfile.profile.projectileAttachment.path, projectileAsset.path);
   const monsterRecord = createStudioCatalogRecord({ id: "brute", type: "monster", path: "/assets/monsters/brute.png", monsterProfile: { baseArchetype: "standard" } });
   assert.deepEqual(monsterRecord.monsterProfile, { baseArchetype: "standard" });
   const backgroundRecord = createStudioCatalogRecord({ id: "field", type: "background", path: "/assets/backgrounds/field.png", filename: "field.png" });
@@ -273,4 +282,20 @@ test("single-image Studio plants receive visible procedural attack motion and im
   assert.match(battleScene, /this\.time\.delayedCall\(tuning\.durationMs \* fireAt/);
   assert.match(battleScene, /studioPlantArtwork/);
   assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
+});
+
+test("projectile attachment editor uses a normalized image anchor in Studio and Atlas import drafts", () => {
+  assert.match(studioPage, /ProjectileAttachmentEditor/);
+  assert.match(studioPage, /projectileAttachment:JSON\.stringify\(projectileAttachment\)/);
+  assert.match(assetsRoute, /projectileAttachment=\{assetId:currentProjectile\.id,anchor:\{x,y\},scale,flipX:submitted\.flipX===true\}/);
+  assert.match(assetsRoute, /profile\.projectileAttachment=projectileAttachment/);
+  assert.match(battleScene, /bodyBounds\.left \+ bodyBounds\.width \* attachment\.anchor\.x/);
+  assert.match(battleScene, /bodyBounds\.top \+ bodyBounds\.height \* attachment\.anchor\.y/);
+  assert.match(atlasImportPanel, /setImportProjectileAttachment/);
+  assert.match(atlasImportPanel, /projectileAttachment=\{importProjectileId \? importProjectileAttachment : null\}/);
+  assert.match(atlasImportPreview, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, currentFrame, width, height\)/);
+  assert.match(atlasImportClient, /form\.set\("projectileAssetId", String\(candidate\.projectileAssetId\)\)/);
+  assert.match(atlasImportClient, /form\.set\("projectileAttachment", JSON\.stringify\(candidate\.projectileAttachment/);
+  assert.match(attachmentEditor, /projectile-attachment-crosshair/);
+  assert.match(attachmentEditor, /onPointerMove/);
 });
