@@ -50,3 +50,54 @@
 .fx-projectile-library-grid button.active{border-color:#d8b96f;background:rgba(216,185,111,.15)}
 .fx-projectile-library-thumb{display:block;width:100%;height:240px;object-fit:contain;padding:4px;border-radius:7px;background:rgba(0,0,0,.2)}
 .fx-projectile-library-grid button span{overflow-wrap:anywhere;font-size:11px;font-weight:700;line-height:1.4}
+
+
+/* Reusable projectile library — full workshop layout */
+.fx-projectile-library{width:100%;min-width:0;gap:22px;padding:22px;border-color:rgba(216,185,111,.32);background:linear-gradient(155deg,rgba(34,49,35,.96),rgba(12,21,15,.96));}
+.fx-projectile-library-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:4px 2px 18px;border-bottom:1px solid rgba(220,190,125,.2);}
+.fx-projectile-library-header>div:first-child{min-width:0}
+.fx-projectile-library-header h2{margin:6px 0 8px;font-size:clamp(20px,2.4vw,27px);line-height:1.35}
+.fx-projectile-library-header p{max-width:760px;margin:0;color:#c3ceb7;font-size:13px;line-height:1.8}
+.fx-projectile-library-count{display:grid;place-items:center;flex:0 0 94px;min-height:88px;padding:10px;border:1px solid rgba(216,185,111,.32);border-radius:14px;background:rgba(216,185,111,.09);}
+.fx-projectile-library-count strong{color:#f4d98d;font-size:30px;line-height:1.1}
+.fx-projectile-library-count span{color:#d9dfc9;font-size:11px;font-weight:800}
+.fx-projectile-library-section{display:grid;gap:14px;min-width:0;padding:18px;border:1px solid rgba(220,190,125,.19);border-radius:14px;background:rgba(5,13,8,.28);}
+.fx-projectile-library-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fx-projectile-library-section-heading>div{min-width:0}
+.fx-projectile-library-section-heading h3{margin:0 0 4px;color:#f5e8c9;font-size:17px}
+.fx-projectile-library-section-heading p{margin:0;color:#aeb99e;font-size:12px;line-height:1.6}
+.fx-projectile-library-section-heading>span{flex:0 0 auto;padding:6px 10px;border:1px solid rgba(220,190,125,.2);border-radius:999px;color:#e5d6ad;font-size:11px;font-weight:800}
+.fx-projectile-library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:stretch;gap:14px;max-height:none;overflow:visible;padding:2px;}
+.fx-projectile-library-grid button{box-sizing:border-box!important;display:grid!important;grid-template-rows:minmax(0,1fr) auto auto!important;align-content:stretch!important;align-items:stretch!important;gap:10px!important;width:100%!important;height:420px!important;min-height:420px!important;max-height:420px!important;min-width:0!important;padding:14px!important;border:1px solid rgba(220,190,125,.24)!important;border-radius:14px!important;background:linear-gradient(160deg,rgba(37,54,39,.94),rgba(12,21,15,.98))!important;color:#f4ead0!important;text-align:center!important;cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease;}
+.fx-projectile-library-grid button:hover{border-color:rgba(239,207,129,.75)!important;transform:translateY(-2px)}
+.fx-projectile-library-grid button.active{border:2px solid #e6c46e!important;background:linear-gradient(160deg,rgba(79,91,47,.8),rgba(22,35,20,.98))!important;box-shadow:0 0 0 2px rgba(230,196,110,.12),0 8px 24px rgba(0,0,0,.2)}
+.fx-projectile-library-card-media{display:grid;place-items:center;min-height:0;width:100%;overflow:hidden;border:1px solid rgba(220,190,125,.16);border-radius:10px;background:radial-gradient(ellipse at center,rgba(255,255,255,.09),rgba(0,0,0,.28) 72%);}
+.fx-projectile-library-grid button .fx-projectile-library-thumb{display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;object-fit:contain!important;padding:14px!important;border:0!important;border-radius:9px!important;background:transparent!important;}
+.fx-projectile-library-grid button .fx-projectile-library-card-name{display:block;min-height:42px;overflow-wrap:anywhere;align-self:center;color:#fff2d1;font-size:14px;font-weight:900;line-height:1.5}
+.fx-projectile-library-grid button .fx-projectile-library-card-status{display:block;padding:8px 6px;border-radius:8px;background:rgba(216,185,111,.1);color:#d7c58e;font-size:11px;font-weight:800;line-height:1.4}
+.fx-projectile-library-grid button.active .fx-projectile-library-card-status{background:rgba(216,185,111,.2);color:#ffe8a8}
+.fx-projectile-library-empty{padding:28px 16px;border:1px dashed rgba(220,190,125,.3);border-radius:12px;color:#bdc9a8;text-align:center;font-size:13px;line-height:1.7}
+.fx-projectile-library .fx-projectile-presets{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));max-height:260px;gap:9px;padding:2px;overflow:auto}
+.fx-projectile-library .fx-projectile-presets button{min-height:62px;padding:9px 10px;justify-content:flex-start;border-radius:10px}
+.fx-projectile-library .fx-projectile-presets button strong{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,.07);font-size:23px}
+.fx-projectile-library .fx-projectile-presets button span{font-size:12px}
+.fx-projectile-library .fx-projectile-presets button .fx-projectile-preset-thumb{width:42px;height:42px;object-fit:contain}
+.fx-projectile-library-pending{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px;border:1px solid rgba(216,185,111,.28);border-radius:12px;background:rgba(216,185,111,.07)}
+.fx-projectile-library-pending>div:first-child{display:grid;gap:4px;min-width:180px;flex:1}
+.fx-projectile-library-pending>div:first-child strong{color:#f4e4bb;font-size:13px}
+.fx-projectile-library-pending>div:first-child span{color:#aeb99e;font-size:11px}
+.fx-projectile-library-pending-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fx-projectile-library-pending-actions button,.fx-projectile-library-upload-button{padding:10px 14px;border:1px solid rgba(220,190,125,.34);border-radius:9px;background:#405b37;color:#fff4d8;font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.fx-projectile-library-pending-actions button:last-child{background:rgba(10,18,12,.55)}
+.fx-projectile-library-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.fx-projectile-library-file{display:grid;gap:7px;color:#e4dfc9;font-size:12px;font-weight:800}
+.fx-projectile-library-file input{width:100%;min-width:0;padding:12px;border:1px dashed rgba(220,190,125,.34);border-radius:10px;background:rgba(10,18,12,.45);color:#e9dfc5;font:inherit}
+.fx-projectile-library-upload .fx-projectile-grid{grid-column:1/-1}
+.fx-projectile-library-note,.fx-projectile-library-footnote{margin:0;color:#aeb99e;font-size:11px;line-height:1.7}
+.fx-projectile-library-linked{border-color:rgba(139,195,112,.35)!important;background:rgba(92,132,72,.14);color:#cde7bd!important}
+.fx-projectile-library-active .fx-projectile-selected{padding:16px;border-radius:12px}
+.fx-projectile-library-active .fx-projectile-selected-image{width:112px;height:88px}
+.fx-projectile-library-active .fx-projectile-selected-head strong{font-size:16px}
+.fx-projectile-library-active .fx-projectile-save{min-height:48px;padding-inline:22px}
+@media(max-width:760px){.fx-projectile-library{padding:14px;gap:16px}.fx-projectile-library-section{padding:13px}.fx-projectile-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fx-projectile-library-grid button{height:380px!important;min-height:380px!important;max-height:380px!important;padding:10px!important}.fx-projectile-library-upload{grid-template-columns:1fr}.fx-projectile-library-upload-button{justify-self:start}}
+@media(max-width:430px){.fx-projectile-library-header{align-items:flex-start}.fx-projectile-library-count{flex-basis:70px;min-height:70px}.fx-projectile-library-count strong{font-size:24px}.fx-projectile-library-grid{grid-template-columns:1fr}.fx-projectile-library-grid button{height:390px!important;min-height:390px!important;max-height:390px!important}}
