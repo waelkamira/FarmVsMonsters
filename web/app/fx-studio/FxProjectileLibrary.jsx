@@ -110,16 +110,23 @@ export default function FxProjectileLibrary({asset,onSaved}){
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
   */
  async function saveLoadout(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false){
+  const latestResponse=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});
+  const latestData=await latestResponse.json().catch(()=>({}));
+  if(!latestResponse.ok)throw new Error(latestData.error||"تعذر تحديث بيانات الشخصية قبل ربط القذيفة.");
+  const latestAsset=(latestData.assets||[]).find(item=>item.id===asset.id);
+  if(!latestAsset)throw new Error("لم يتم العثور على أحدث نسخة من الشخصية في مكتبة Studio.");
+  if(latestAsset.status==="archived")throw new Error("لا يمكن ربط قذيفة بشخصية مؤرشفة.");
+  const latestCombat=latestAsset.combat||{};
   const projectileId=projectileRecord.id;
   const effectivePresetKey=!applyPresetDefaults&&projectileRecord.projectileProfile?.presetId||presetKey;
   const selectedPreset=PRESETS.find(item=>item.id===effectivePresetKey)||PRESETS[0];
   const sameProjectile=initial.assetId===projectileId;
   const projectileEffects=!applyPresetDefaults&&Array.isArray(projectileRecord.projectileProfile?.effects)?projectileRecord.projectileProfile.effects:!applyPresetDefaults&&Array.isArray(projectileRecord.effects)?projectileRecord.effects:!applyPresetDefaults&&sameProjectile&&Array.isArray(initial.effects)?initial.effects:selectedPreset.effects;
-  const uniqueEffects=[...new Set(Array.isArray(asset.effects)?asset.effects:[])];
+  const uniqueEffects=[...new Set(Array.isArray(latestAsset.effects)?latestAsset.effects:[])];
   const characterEffects=uniqueEffects.slice(0,4);
   const lob=LOB_PRESETS.includes(effectivePresetKey);
   const impactType=["ice-shard","crystal","energy-bolt"].includes(effectivePresetKey)?"spark":["poison-orb","bubble","seed-shot"].includes(effectivePresetKey)?"splash":lob?"puff":"spark";
-  const previous=asset.fxProfile?.profile||{};
+  const previous=latestAsset.fxProfile?.profile||{};
   const prevProjectile=projectileRecord.projectileProfile?.projectile||(sameProjectile?previous.projectile:null)||{};
   const defaults={
    scale:1,speed:lob?.48:.9,arc:lob?.34:.08,spin:["boomerang","shuriken"].includes(effectivePresetKey)?7:lob?3:0,
@@ -134,8 +141,8 @@ export default function FxProjectileLibrary({asset,onSaved}){
    projectile:{...prevProjectile,source:"sheet",scale:pick(prevProjectile.scale,defaults.scale),speed:pick(prevProjectile.speed,defaults.speed),arc:pick(prevProjectile.arc,defaults.arc),spin:pick(prevProjectile.spin,defaults.spin),
     trail:mergeBlock(prevProjectile.trail,defaults.trail),impact:mergeBlock(prevProjectile.impact,defaults.impact)},
    projectileAttachment:{assetId:projectileId,path:projectileRecord.path,previewUrl:projectileRecord.previewUrl||projectileRecord.path,flipX:projectileRecord.projectileProfile?.projectile?.flipX===true,frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1),presetId:effectivePresetKey,anchor:anchorValue,scale:1,effects:projectileEffects,kind:attachmentKind}};
-  const requestedCombat={...combat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileBaked:forceSeparateProjectile?false:projectileBaked,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
-  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat,expectedRevision:asset.revision||1})});
+  const requestedCombat={...latestCombat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileBaked:forceSeparateProjectile?false:projectileBaked,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
+  const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat,expectedRevision:latestAsset.revision||1})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
   onSaved?.(d.asset);
   if(forceSeparateProjectile)setProjectileBaked(false);
