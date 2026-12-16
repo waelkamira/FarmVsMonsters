@@ -292,3 +292,10 @@ test("TexturePacker Atlas frames preserve their original logical canvas and crop
     { type: "trim", trim: [32, 32, 8, 4, 12, 20] }
   ]);
 });
+
+test("trimmed Atlas plant sprites use the logical canvas bottom-center as their Phaser origin", () => {
+  assert.match(battleScene, /const originX = frame\.realWidth \/ \(2 \* frame\.width\)/);
+  assert.match(battleScene, /const originY = frame\.realHeight \/ frame\.height/);
+  assert.match(battleScene, /setOrigin\(originX, originY\)\.setScale\(uniformScale\)/);
+  assert.doesNotMatch(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
+});
