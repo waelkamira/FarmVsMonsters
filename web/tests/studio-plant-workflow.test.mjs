@@ -18,6 +18,8 @@ const catalogRecords = read("../game/studio/catalogRecords.mjs");
 const atlasImportPanel = read("../app/fx-studio/AtlasImportPanel.jsx");
 const atlasImportPreview = read("../app/fx-studio/AtlasImportAnimationPreview.jsx");
 const atlasImportClient = read("../app/fx-studio/atlasImportClient.mjs");
+const atlasCombatSettings = read("../app/fx-studio/AtlasCombatSettings.jsx");
+const atlasFolderImport = read("../app/fx-studio/AtlasFolderImport.jsx");
 const attachmentEditor = read("../app/components/ProjectileAttachmentEditor.jsx");
 
 test("source-branch catalog records preserve Studio-authored plant, monster, rig, and state metadata", () => {
@@ -288,6 +290,20 @@ test("single-image Studio plants receive visible procedural attack motion and im
   assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
 });
 
+test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {
+  for (const behavior of ["projectile", "melee", "contact", "blocker", "energy"]) assert.ok(atlasCombatSettings.includes('value="' + behavior + '"'));
+  for (const field of ["energyCost", "hp", "cooldownMs", "damage", "range", "energyAmount", "energyIntervalMs", "statusEffectId", "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius", "projectileRotation", "projectileTrajectoryType", "projectileEffectColor"]) {
+    assert.ok(atlasCombatSettings.includes(field), "Atlas combat editor is missing " + field);
+  }
+  assert.match(atlasImportPanel, /AtlasCombatSettings/);
+  assert.match(atlasFolderImport, /AtlasCombatSettings/);
+  assert.match(atlasFolderImport, /combatSettings:/);
+  assert.match(atlasImportClient, /form\.set\("combatSettings", JSON\.stringify\(candidate\.combatSettings\)\)/);
+  assert.match(assetsRoute, /JSON\.parse\(String\(form\.get\("combatSettings"\)\|\|"\{\}"\)\)/);
+  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\.\.\.atlasCombatInput/);
+  assert.match(assetsRoute, /atlasBehavior/);
+});
+
 test("projectile attachment editor uses a normalized image anchor in Studio and Atlas import drafts", () => {
   assert.match(studioPage, /ProjectileAttachmentEditor/);
   assert.match(studioPage, /projectileAttachment:JSON\.stringify\(projectileAttachment\)/);
@@ -304,7 +320,7 @@ test("projectile attachment editor uses a normalized image anchor in Studio and 
   assert.match(atlasImportPanel, /\["projectile", importProjectileType\]\.includes\(asset\.type\)/);
   assert.match(assetsRoute, /asset\.type===expectedProjectileType\|\|asset\.type==="projectile"/);
   assert.match(assetsRoute, /atlasProjectileAssetId/);
-  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatProfile,behavior:"projectile"/);
+  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatInput,behavior:"projectile"/);
   assert.match(assetsRoute, /atlasFxProfile=\{\.\.\.atlasFxProfile,version:atlasFxProfile\.version\|\|1/);
   assert.match(atlasImportPanel, /projectileAttachment=\{importProjectileId \? importProjectileAttachment : null\}/);
   assert.match(atlasImportPreview, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, currentFrame, width, height\)/);
