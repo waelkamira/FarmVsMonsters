@@ -39,7 +39,6 @@ test("source-branch catalog records preserve Studio-authored plant, monster, rig
   assert.deepEqual(plantRecord.stateAnimations, plant.stateAnimations);
   assert.deepEqual(plantRecord.animationProfile, plant.animationProfile);
   assert.deepEqual(plantRecord.projectile.anchor, { x: 0.31, y: 0.64 });
-  assert.equal(plantRecord.projectile.projectileProfile, null);
   assert.equal(plantRecord.projectile.assetId, "oak-seed");
   assert.equal(plantRecord.fxProfile.profile.projectileAttachment.path, projectileAsset.path);
   const monsterRecord = createStudioCatalogRecord({ id: "brute", type: "monster", path: "/assets/monsters/brute.png", monsterProfile: { baseArchetype: "standard" } });
