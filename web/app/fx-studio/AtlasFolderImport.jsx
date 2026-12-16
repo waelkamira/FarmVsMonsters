@@ -6,6 +6,7 @@ import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidat
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
+import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
 // Never pass those objects directly into React text children.
@@ -20,8 +21,25 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
+function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onReviewChange, onResolveConflict, onCancelConflict }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
+  const [selectedCharacterId, setSelectedCharacterId] = useState("");
+  const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
+  const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || selectableCharacters[0] || null;
+  const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
+    <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
+    <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
+      <label className="fx-atlas-character-picker">الشخصية
+        <select value={selectedCharacter?.id || ""} onChange={(event) => setSelectedCharacterId(event.target.value)}>
+          <option value="">اختر نبتة أو وحشاً</option>
+          {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
+        </select>
+      </label>
+      {selectedCharacter
+        ? <FxProjectileLibrary key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1)} asset={selectedCharacter} />
+        : <div className="fx-atlas-projectile-empty-state"><strong>لا توجد شخصية محفوظة بعد</strong><p>احفظ الشخصية المستوردة أولاً، ثم اخترها هنا لربط القذيفة وضبط مسارها.</p></div>}
+    </section>
+  </details>;
   return <article className="fx-atlas-folder-item">
     {candidate.imagePreviewUrl
       ? <Image src={candidate.imagePreviewUrl} alt="" width={84} height={84} unoptimized />
@@ -72,7 +90,7 @@ function FolderCandidate({ candidate, disabled, reviewAction, defaultPreviewOpen
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} gameScalePercent={candidate.gameScalePercent ?? 100} onClose={() => setPreviewOpen(false)} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} />}
+        }} gameScalePercent={candidate.gameScalePercent ?? 100} onClose={() => setPreviewOpen(false)} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
@@ -83,7 +101,7 @@ function FolderCandidate({ candidate, disabled, reviewAction, defaultPreviewOpen
   </article>;
 }
 
-export default function AtlasFolderImport({ busy, defaultType, onImported }) {
+export default function AtlasFolderImport({ assets = [], busy, defaultType, onImported }) {
   const [candidates, setCandidates] = useState([]);
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -343,6 +361,7 @@ export default function AtlasFolderImport({ busy, defaultType, onImported }) {
         {candidates.map((candidate) => <FolderCandidate
           key={candidate.key}
           candidate={candidate}
+          assets={assets}
           defaultPreviewOpen={Boolean(candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed)}
           disabled={disabled}
           onTypeChange={changeType}
