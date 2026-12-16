@@ -172,3 +172,13 @@ test("ranged monsters hold their firing line instead of walking into bite range"
   assert.match(rangedBranch, /monster\.localX = blockerLocalX \+ firingDistance/);
   assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y \+ \(statusModifiers\.verticalOffset \|\| 0\)\)/);
 });
+
+
+test("linking a reusable projectile forces a separate visible projectile instead of retaining baked mode", () => {
+  const battle = read("../game/scenes/BattleScene.js");
+  assert.match(component, /async function saveLoadout\(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false\)/);
+  assert.match(component, /projectileBaked:forceSeparateProjectile\?false:projectileBaked/);
+  assert.ok(component.includes("await saveLoadout(saved,savedPreset,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true)"));
+  assert.ok(component.includes("if(forceSeparateProjectile)setProjectileBaked(false)"));
+  assert.ok(battle.includes("sprite.setVisible(!profile.projectileBaked)"));
+});
