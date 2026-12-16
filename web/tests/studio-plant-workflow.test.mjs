@@ -296,6 +296,21 @@ test("Atlas import exposes type-specific plant and monster combat behavior headi
   assert.ok(atlasFolderImport.includes('<AtlasCombatSettings type={candidate.type}'));
 });
 
+test("Atlas combat settings keep every projectile input controlled from initial render", () => {
+  for (const [field, value] of [
+    ["projectileSpeed", "280"],
+    ["projectileHeight", "0"],
+    ["projectileSizePercent", "100"],
+    ["projectileCollisionRadius", "24"],
+    ["projectileRotation", "0"],
+    ["projectileTrajectoryType", '"arc"'],
+    ["projectileEffectColor", '"#ffc247"']
+  ]) {
+    assert.match(atlasCombatSettings, new RegExp(field + ": " + value.replace(/[.*+?^${}()|[\]\\]/g, "\\test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {")));
+  }
+  assert.match(atlasFolderImport, /projectileEffectColor: "#ffc247"/);
+});
+
 test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {
   for (const behavior of ["projectile", "melee", "contact", "blocker", "energy"]) assert.ok(atlasCombatSettings.includes('value="' + behavior + '"'));
   for (const field of ["energyCost", "hp", "cooldownMs", "damage", "range", "energyAmount", "energyIntervalMs", "statusEffectId", "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius", "projectileRotation", "projectileTrajectoryType", "projectileEffectColor"]) {
