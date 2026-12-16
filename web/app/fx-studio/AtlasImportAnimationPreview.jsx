@@ -510,7 +510,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, afterFrameLibrary = null }) {
   const portalReady = useSyncExternalStore(subscribeToHydration, getClientPortalSnapshot, getServerPortalSnapshot);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -1262,6 +1262,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>
         </div>
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
+        {previewMode === "import" && afterFrameLibrary}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
         <div className="fx-atlas-appearance-controls">

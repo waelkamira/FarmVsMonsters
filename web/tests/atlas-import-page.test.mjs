@@ -28,7 +28,7 @@ test("new plant and monster imports have one entry point through Atlas Import", 
 });
 
 test("Atlas Import renders only character type and display name above the visible preview stage", () => {
-  assert.match(importer, /<AtlasAnimationPreview identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية/);
+  assert.match(importer, /<AtlasAnimationPreview afterFrameLibrary=\{projectileLink\} identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
   const stagePosition = preview.indexOf('<div className="fx-atlas-import-stage-column">');
   const identityPosition = preview.indexOf('{previewMode === "import" && identityFields}');
@@ -44,6 +44,16 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
   assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
 
+test("Atlas projectile linking renders immediately after the Atlas frame library in the import preview", () => {
+  assert.match(importer, /<AtlasAnimationPreview afterFrameLibrary=\{projectileLink\}/);
+  assert.match(importer, /const projectileLink = <details id="atlas-projectile-link"/);
+  const libraryPosition = preview.indexOf('<AtlasFrameLibrary frames={frames}');
+  const projectilePosition = preview.indexOf('{previewMode === "import" && afterFrameLibrary}');
+  assert.ok(libraryPosition >= 0 && projectilePosition > libraryPosition, "projectile linking follows the Atlas frame library directly");
+  assert.match(preview, /identityFields = null, afterFrameLibrary = null/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-preview-projectile-link\{grid-area:auto!important;grid-column:1\/-1!important;\}/);
+});
+
 test("Atlas Import removes the complete legacy ZIP package card and preserves the remaining workflows", () => {
   assert.doesNotMatch(importer, /AtlasPackageImport|atlas-package-import|استيراد حزمة تعريف جاهزة/);
   assert.match(importer, /<AtlasFolderImport/);
@@ -52,7 +62,7 @@ test("Atlas Import removes the complete legacy ZIP package card and preserves th
   assert.match(importer, /id="atlas-projectile-link"/);
   assert.match(importer, /<FxProjectileLibrary/);
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.indexOf('id="atlas-character-import"') < importer.indexOf('id="atlas-projectile-link"'));
+  assert.match(importer, /afterFrameLibrary=\{projectileLink\}/);
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
