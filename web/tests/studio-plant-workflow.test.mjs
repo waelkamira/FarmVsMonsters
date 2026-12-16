@@ -297,18 +297,18 @@ test("Atlas import exposes type-specific plant and monster combat behavior headi
 });
 
 test("Atlas combat settings keep every projectile input controlled from initial render", () => {
-  for (const [field, value] of [
-    ["projectileSpeed", "280"],
-    ["projectileHeight", "0"],
-    ["projectileSizePercent", "100"],
-    ["projectileCollisionRadius", "24"],
-    ["projectileRotation", "0"],
-    ["projectileTrajectoryType", '"arc"'],
-    ["projectileEffectColor", '"#ffc247"']
+  for (const field of [
+    'projectileSpeed: 280',
+    'projectileHeight: 0',
+    'projectileSizePercent: 100',
+    'projectileCollisionRadius: 24',
+    'projectileRotation: 0',
+    'projectileTrajectoryType: "arc"',
+    'projectileEffectColor: "#ffc247"'
   ]) {
-    assert.match(atlasCombatSettings, new RegExp(field + ": " + value.replace(/[.*+?^${}()|[\]\\]/g, "\\test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {")));
+    assert.ok(atlasCombatSettings.includes(field), `Missing controlled default: ${field}`);
   }
-  assert.match(atlasFolderImport, /projectileEffectColor: "#ffc247"/);
+  assert.ok(atlasFolderImport.includes('projectileEffectColor: "#ffc247"'));
 });
 
 test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {
