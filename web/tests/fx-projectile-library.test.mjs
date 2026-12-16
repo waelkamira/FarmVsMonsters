@@ -35,8 +35,8 @@ test("reusable projectile library uses a redesigned full-height card layout", ()
   assert.match(component, /fx-projectile-library-card-name/);
   assert.match(component, /fx-projectile-library-card-status/);
   assert.match(projectileStyles, /height:420px!important;min-height:420px!important;max-height:420px!important/);
-  assert.match(projectileStyles, /grid-template-rows:minmax\\(0,1fr\\) auto auto!important/);
-  assert.match(projectileStyles, /height:100%!important;[^}]*object-fit:contain!important/);
+  assert.ok(projectileStyles.includes("grid-template-rows:minmax(0,1fr) auto auto!important"));
+  assert.ok(projectileStyles.includes("height:100%!important;min-height:0!important;max-height:none!important;object-fit:contain!important"));
   assert.match(projectileStyles, /@media\\(max-width:760px\\)/);
 });;
 
