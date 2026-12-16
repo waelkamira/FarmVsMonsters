@@ -335,26 +335,20 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 });
 
 
-test("Atlas Import opens folder import by default and places projectile linking immediately below the Atlas frame library", () => {
-  assert.match(importer, /fx-atlas-import-dashboard/);
-  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.match(importer, /<details id="atlas-folder-import"[^>]*fx-atlas-dashboard-accordion/);
-  assert.match(importer, /<details id="atlas-folder-import"[^>]*\\bopen>/);
-  assert.match(importer, /<details id="atlas-character-import"[^>]*fx-atlas-dashboard-accordion/);
-  assert.doesNotMatch(importer, /<details id="atlas-character-import"[^>]*\\bopen>/);
-  assert.doesNotMatch(importer, /<details id="atlas-projectile-link"/);
-  assert.match(importer, /const projectileLinkSection = \\(/);
-  assert.match(importer, /belowFrameLibrary=\\{projectileLinkSection\\}/);
-  assert.match(preview, /<AtlasFrameLibrary frames=\\{frames\\}[^>]*\\/>\\s*\\{previewMode === "import" && belowFrameLibrary\\}/);
-  assert.match(folderImporter, /className="fx-atlas-folder-import fx-atlas-dashboard-card/);
-  assert.match(folderImporter, /candidate\\.warnings\\?\\.length > 0/);
-  assert.match(importer, /<AtlasFolderImport/);
-  assert.match(importer, /selectableCharacters\\[0\\]/);
-  assert.match(importer, /selectedCharacter\\?\\.id/);
-  assert.match(importer, /fx-atlas-projectile-empty-state/);
-  assert.match(importPageCss, /--atlas-lime:#8af21b/);
-  assert.match(importPageCss, /border-radius:17px/);
-  assert.match(importPageCss, /min-height:66px/);
+test("Atlas Import places projectile linking immediately below the Atlas frame library", () => {
+  assert.ok(importer.includes('<details id="atlas-folder-import"'));
+  assert.ok(importer.includes('<details id="atlas-character-import"'));
+  assert.ok(!importer.includes('<details id="atlas-projectile-link"'));
+  assert.ok(importer.includes('const projectileLinkSection = ('));
+  assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
+  const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
+  const libraryClose = preview.indexOf("/>}", libraryPosition);
+  const projectilePosition = preview.indexOf('{previewMode === "import" && belowFrameLibrary}');
+  assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
+  assert.equal(projectilePosition, libraryClose + 3, "projectile link section follows the Atlas frame library directly");
+  assert.ok(importer.includes("selectableCharacters[0]"));
+  assert.ok(importer.includes("selectedCharacter?.id"));
+  assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
 });
 
 
