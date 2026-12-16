@@ -287,3 +287,31 @@ test("unknown dependency ownership blocks deletion even when its target exists",
   assert.equal(plan.canDelete, false);
   assert.ok(plan.blockers.some((message) => /ownership|ملكية|مالك/i.test(message)));
 });
+
+
+test("data reference blockers identify the exact source field and retaining entity", () => {
+  const root = plant({ id: "volcanic-mushroom" });
+  const retained = plant({
+    id: "retained-plant",
+    name: "Retained Plant",
+    combat: { projectile: { id: "proj-magma-nut" } }
+  });
+  const plan = planDeletion(root.id, {
+    assets: [root, retained],
+    dataSources: {
+      "game/data/stageEncounterConfig.json": {
+        stages: {
+          "stage-1": {
+            plants: [{ id: root.id, projectileId: "proj-magma-nut" }]
+          }
+        }
+      }
+    }
+  });
+  const reference = plan.dataReferences.find((item) => item.value === root.id);
+  assert.ok(reference);
+  assert.equal(reference.source, "game/data/stageEncounterConfig.json");
+  assert.match(reference.path, /stage-1/);
+  assert.equal(reference.field, "id");
+  assert.ok(plan.dependents.some((item) => item.assetId === retained.id));
+});
