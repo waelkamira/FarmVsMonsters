@@ -44,15 +44,17 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
   assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
 
-test("Atlas Import removes the complete legacy ZIP package card and preserves the remaining workflows", () => {
+test("Atlas Import presents one expanded workspace and keeps ZIP results on the same page", () => {
   assert.doesNotMatch(importer, /AtlasPackageImport|atlas-package-import|استيراد حزمة تعريف جاهزة/);
   assert.match(importer, /<AtlasFolderImport/);
   assert.match(importer, /id="atlas-folder-import"/);
-  assert.match(importer, /id="atlas-character-import"/);
-  assert.match(importer, /const projectileLinkSection = \([\s\S]*?id="atlas-projectile-link"/);
-  assert.match(importer, /<FxProjectileLibrary/);
-  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
+  assert.match(importer, /fx-atlas-import-workspace/);
+  assert.doesNotMatch(importer, /<details[^>]*atlas-folder-import/);
+  assert.match(folderImporter, /id="fx-atlas-zip" type="file"/);
+  assert.match(folderImporter, /expandAtlasZip\(file\)/);
+  assert.match(folderImporter, /className="fx-atlas-source-picker-grid"/);
+  assert.match(folderImporter, /<FxProjectileLibrary/);
+  assert.match(folderImporter, /<AtlasCombatSettings/);
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
