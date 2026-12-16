@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor.jsx";
@@ -493,9 +492,6 @@ function AnimationCardsEditor({
 }
 
 const EMPTY_AUDIO_FILES = Object.freeze([]);
-const subscribeToHydration = () => () => {};
-const getClientPortalSnapshot = () => true;
-const getServerPortalSnapshot = () => false;
 
 function describeWarning(warning) {
   if (warning.code === "empty-animation") return `الحركة "${warning.animationName}" فارغة.`;
@@ -512,26 +508,6 @@ function initialCombat(asset) {
 }
 
 export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null }) {
-  const portalReady = useSyncExternalStore(subscribeToHydration, getClientPortalSnapshot, getServerPortalSnapshot);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    if (previewMode !== "import" || !portalReady) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") onCloseRef.current?.();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [previewMode, portalReady]);
-
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1094,6 +1070,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     }
   }
 
+  function addAudioFiles(event) {
+    const added = Array.from(event.target.files || []).filter((file) => /\.ogg$/i.test(file.name))
+      .map((file) => ({ file, state: animationName, frameIndex: 0, atMs: 0, loop: animationName === "walk", previewUrl: URL.createObjectURL(file) }));
+    event.target.value = "";
+    if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
+  }
+
   function updateCombat(field, value) {
     setCombat((current) => ({ ...current, [field]: value }));
   }
@@ -1342,12 +1325,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             </select>
           </label>
         </div>
-        <div className="fx-atlas-audio-elements" aria-hidden="true">
-          {selectedAudioCues.map((cue) => <audio key={cue.id} ref={(element) => {
-            if (element) audioElementsRef.current.set(cue.id, element);
-            else audioElementsRef.current.delete(cue.id);
-          }} src={cue.previewUrl || undefined} preload="metadata" />)}
-        </div>
         <p className="fx-help" aria-live="polite">
           {selectedAudioCues.length
             ? `مزامنة ${selectedAudioCues.length} صوت/بديل مع ${animationName} عند إطاراته المحددة؛ تُحسب التوقيتات من مدد الإطارات الفعلية.`
@@ -1363,6 +1340,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           موضع attack المحدد: {currentAttackPosition} · hitFrame: {combat?.hitFrame ?? "غير محدد"}
         </p>}
       </div>}
+    </div>
+
+    <div className="fx-atlas-audio-elements" aria-hidden="true">
+      {selectedAudioCues.map((cue) => <audio key={cue.id} ref={(element) => {
+        if (element) audioElementsRef.current.set(cue.id, element);
+        else audioElementsRef.current.delete(cue.id);
+      }} src={cue.previewUrl || undefined} preload="metadata" />)}
     </div>
 
     <AnimationCardsEditor
@@ -1463,7 +1447,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           setSeekToken((value) => value + 1);
           setMessage("تمت إعادة الحركات إلى بيانات Atlas الأصلية؛ لم تُحذف ملفات الصوت.");
         }}>↻ إعادة تعيين</button>
-        <button type="button" className="fx-atlas-add-audio-button" onClick={() => document.getElementById("fx-atlas-audio")?.click()}>♫ إضافة صوت جديد</button>
+        <label className="fx-atlas-add-audio-button">♫ إضافة صوت جديد للحركة الحالية
+          <input type="file" accept=".ogg,audio/ogg" multiple hidden onChange={addAudioFiles} />
+        </label>
       </> : <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
@@ -1473,11 +1459,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     <p className="fx-help">البطاقات تعدّل قوائم `atlasAnimations` مباشرة. تبقى أسماء الإطارات وبيانات القص ومددها محفوظة؛ التكبير يغيّر العرض فقط.</p>
   </section>;
 
-  if (previewMode !== "import" || !portalReady || typeof document === "undefined") return previewContent;
-  return createPortal(
-    <div className="fx-atlas-import-page fx-atlas-import-preview-overlay" role="dialog" aria-modal="true" aria-label="معاينة واستيراد Atlas بملء الشاشة" dir="rtl">
-      {previewContent}
-    </div>,
-    document.body
-  );
+  if (previewMode !== "import") return previewContent;
+  return <div className="fx-atlas-import-preview-overlay fx-atlas-import-preview-inline" dir="rtl">
+    {previewContent}
+  </div>;
 }
