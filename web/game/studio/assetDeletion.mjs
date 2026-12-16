@@ -308,8 +308,13 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     for (const child of assets) {
       if (String(child?.ownerAssetId || "") !== id || !child?.id) continue;
       const childId = String(child.id);
-      if (visiting.has(childId)) cycles.push([...trail, id, childId]);
-      else if (!included.has(childId)) visit(childId, [...trail, id]);
+      if (visiting.has(childId)) {
+        cycles.push([...trail, id, childId]);
+      } else if (!included.has(childId)) {
+        const retainedConsumers = getAssetDependents(referenceAssets, childId)
+          .filter((dependent) => String(dependent.assetId) !== String(id));
+        if (!retainedConsumers.length) visit(childId, [...trail, id]);
+      }
     }
     visiting.delete(id);
   }
