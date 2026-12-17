@@ -270,7 +270,7 @@ function AnimationAvailability({ asset, onSaved, readOnly }) {
   </section>;
 }
 
-function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, showAnimationAvailability = true, showProjectileBinding = true }) {
+function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, showAnimationAvailability = true, showProjectileBinding = true, showCombatSettings = true, showBehaviorAttacks = true, unifiedAttacks = null }) {
   const [combat, setCombat] = useState(() => ({
     mode: asset.combat?.mode === "projectile" ? "projectile" : "melee",
     hp: asset.combat?.hp ?? 150, damage: asset.combat?.damage ?? 30,
@@ -293,7 +293,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, s
   return <>
     {showAnimationAvailability && <AnimationAvailability asset={asset} onSaved={onSaved} readOnly={readOnly} />}
     {!asset.cutoutRigProfile && asset.singleImageProfile?.mode !== "single-image" && <CharacterAnimationStates asset={asset} onSaved={onSaved} readOnly={readOnly || asset.status === "archived"} />}
-    <SavedProfileForm asset={asset} profileType="monsterCombat" profile={combat} onSaved={onSaved} readOnly={readOnly}>
+    {showCombatSettings&&<SavedProfileForm asset={asset} profileType="monsterCombat" profile={combat} onSaved={onSaved} readOnly={readOnly}>
       <h3>قيم قتال الوحش</h3>
       <div className="fx-authoring-fields">
         {["hp", "damage", "cooldownMs", "range"].map((field) => <label key={field}>{field}<input type="number" value={combat[field]} onChange={(event) => setCombat((current) => ({ ...current, [field]: Number(event.target.value) }))} /></label>)}
@@ -303,7 +303,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, s
           setCombat((current) => ({ ...current, projectile: projectile ? { id: projectile.id, path: projectile.path, managed: true } : null }));
         }}><option value="">اختر قذيفة</option>{projectiles.map((item) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>}
       </div>
-    </SavedProfileForm>
+    </SavedProfileForm>}
     <SavedProfileForm asset={asset} profileType="monsterProfile" profile={profile} onSaved={onSaved} readOnly={readOnly}>
       <h3>ملف سلوك القتال</h3>
       <div className="fx-authoring-fields">
@@ -313,7 +313,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, s
     </SavedProfileForm>
     <SavedProfileForm asset={asset} profileType="monsterBehavior" profile={behavior} onSaved={onSaved} readOnly={readOnly}>
       <h3>أحداث وسلوك الهجوم</h3>
-      <MonsterBehaviorEditor key={asset.id} value={behavior} onChange={setBehavior} customMotionStates={motionStates} audioAssets={audio} projectileAssets={projectiles} onAudioUploaded={onRefreshAssets} onProjectileUploaded={onRefreshAssets} previewSrc={asset.previewUrl || asset.path} busy={readOnly || asset.status === "archived"} />
+      <MonsterBehaviorEditor key={asset.id} value={behavior} unifiedAttacks={unifiedAttacks} showAttackConfig={showBehaviorAttacks} showProjectileUpload={showBehaviorAttacks} onChange={setBehavior} customMotionStates={motionStates} audioAssets={audio} projectileAssets={projectiles} onAudioUploaded={onRefreshAssets} onProjectileUploaded={onRefreshAssets} previewSrc={asset.previewUrl || asset.path} busy={readOnly || asset.status === "archived"} />
     </SavedProfileForm>
     <SavedProfileForm asset={asset} profileType="monsterStatusEffects" profile={statusEffects} onSaved={onSaved} readOnly={readOnly}>
       <h3>ملف حالات اللعب</h3>
@@ -399,7 +399,7 @@ export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefres
     {asset.type === "plant"
       ? <PlantAuthoring asset={asset} assets={assets} onSaved={onSaved} readOnly={readOnly} showProjectileTuning={!atlasVariant} showProjectileBinding={!atlasVariant} />
       : asset.type === "monster"
-        ? <MonsterAuthoring asset={asset} assets={assets} onSaved={onSaved} onRefreshAssets={onRefreshAssets} readOnly={readOnly} showAnimationAvailability={!atlasVariant} showProjectileBinding={!atlasVariant} />
+        ? <MonsterAuthoring asset={asset} assets={assets} onSaved={onSaved} onRefreshAssets={onRefreshAssets} readOnly={readOnly} showAnimationAvailability={!atlasVariant} showProjectileBinding={!atlasVariant} showCombatSettings={!atlasVariant} showBehaviorAttacks={!atlasVariant} unifiedAttacks={atlasVariant ? asset.unifiedCombatProfile?.attacks || [] : null} />
         : null}
   </div>;
 }
