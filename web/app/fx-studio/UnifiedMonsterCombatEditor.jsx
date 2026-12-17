@@ -133,6 +133,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchRoot("targeting", { ...profile.targeting, mode: next })} disabled={disabled}/>
         <label>داخل المسار فقط<input type="checkbox" checked={profile.targeting?.laneOnly !== false} disabled={disabled}
           onChange={(event) => patchRoot("targeting", { ...profile.targeting, laneOnly: event.target.checked })}/></label>
+        <label>استهداف النباتات الدفاعية فقط<input type="checkbox" checked={profile.targeting?.blockersOnly !== false} disabled={disabled}
+          onChange={(event) => patchRoot("targeting", { ...profile.targeting, blockersOnly: event.target.checked })}/></label>
         <NumberField label="عرض التصادم (%)" value={profile.collision?.widthPct} min={1} max={200}
           onChange={(next) => patchRoot("collision", { ...profile.collision, widthPct: next })} disabled={disabled}/>
         <NumberField label="إزاحة التصادم X (%)" value={profile.collision?.offsetXPct} min={-100} max={100}
