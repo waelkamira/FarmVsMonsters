@@ -5731,7 +5731,8 @@ export default class BattleScene extends Scene {
         monster.unifiedLastAttackId = event.attackId;
         this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
         this.recordStudioMonsterTestScenario(monster, "attack");
-        const animationId = event.attackConfig?.atlasAnimation ||
+        const attackConfig = profile.attacks.find((attack) => attack.id === event.attackId);
+        const animationId = attackConfig?.atlasAnimation ||
           (monster.studioMonster?.atlasAnimations?.[event.attackId] ? event.attackId : "attack");
         if (!this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", animationId)) {
           this.playMonster01Animation(monster, "monster-01-bite", true);
