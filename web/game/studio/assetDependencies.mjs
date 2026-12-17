@@ -152,13 +152,20 @@ function collectFileUses(assets) {
   for (const asset of records) {
     const snapshots = [asset, ...asList(asset?.versions)];
     const managedProjectileKeys = new Set(snapshots.flatMap((snapshot, index) => {
+      const prefix = index === 0 ? "" : `version-${index}:`;
       const projectile = snapshot?.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
       const managed = projectile?.managed === true ||
         (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
-      if (!managed || typeof projectile?.path !== "string" || !projectile.path.trim()) return [];
-      const prefix = index === 0 ? "" : `version-${index}:`;
-      return [prefix + "projectile\\u0000" + projectile.path.trim()];
+      const combatKeys = managed && typeof projectile?.path === "string" && projectile.path.trim()
+        ? [prefix + "projectile\\u0000" + projectile.path.trim()]
+        : [];
+      const unifiedKeys = asList(snapshot?.unifiedCombatProfile?.attacks)
+        .filter((attack) => attack?.means === "projectile" && attack.projectile?.assetId &&
+          ["projectile", "plantProjectile", "monsterProjectile"].includes(byId.get(String(attack.projectile.assetId))?.type) &&
+          typeof attack.projectile.path === "string" && attack.projectile.path.trim())
+        .map((attack) => prefix + "unified-monster-attack-projectile:" + attack.id + "\\u0000" + attack.projectile.path.trim());
+      return [...combatKeys, ...unifiedKeys];
     }));
     for (const file of enumerateRecordFiles(asset)) {
       const normalized = normalizePath(file.path);
