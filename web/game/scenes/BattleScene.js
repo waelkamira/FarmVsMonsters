@@ -6021,7 +6021,7 @@ export default class BattleScene extends Scene {
         : monster.attackInterval;
       // Assigning a saved projectile is the explicit opt-in for ranged behavior.
       // All monsters without a valid saved projectile keep the original bite AI.
-      if (hasMonsterRangedLoadout && blocker && !biteRange?.withinRange && rangedRange?.withinRange) {
+      if (hasMonsterRangedLoadout && blocker && (!activeMeleeAttack || !biteRange?.withinRange) && rangedRange?.withinRange) {
         // Stop at the ranged firing line instead of walking through the blocker.
         const firingDistance = rangedRange.centerReach;
         monster.localX = blockerLocalX + firingDistance;

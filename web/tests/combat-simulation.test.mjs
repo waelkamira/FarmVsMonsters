@@ -521,3 +521,14 @@ test("Studio placement rejects a missing or malformed custom combat profile", ()
   assert.equal(resolvePlantPlacement({ ...base, customConfig: { plantingEnergyCost: -1, hp: 20 } }).reason, "UNKNOWN_PLANT_TYPE");
   assert.equal(resolvePlantPlacement({ ...base, customConfig: { plantingEnergyCost: 10, hp: 0 } }).reason, "UNKNOWN_PLANT_TYPE");
 });
+
+test("projectile-only monsters keep attacking a blocking plant at close contact range", () => {
+  const rangedBranch = scene.slice(
+    scene.indexOf("      if (hasMonsterRangedLoadout && blocker"),
+    scene.indexOf("      if (withinBiteRange)", scene.indexOf("      if (hasMonsterRangedLoadout && blocker"))
+  );
+  assert.match(rangedBranch, /\(!activeMeleeAttack \|\| !biteRange\?\.withinRange\)/);
+  assert.match(rangedBranch, /rangedRange\?\.withinRange/);
+  assert.match(rangedBranch, /fireMonsterLoadoutProjectile\(monster, blocker/);
+  assert.match(scene, /const activeMeleeAttack = configuredAttacks\.find\(\(attack\) => attack\.kind === "melee" && attack\.enabled !== false\)/);
+});
