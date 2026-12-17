@@ -5705,8 +5705,10 @@ export default class BattleScene extends Scene {
       ? {
           ...rangeProfile,
           targeting: { ...rangeProfile.targeting, laneOnly: true },
+          movement: { ...rangeProfile.movement, onNoTarget: "hold" },
           attacks: rangeProfile.attacks.map((attack) => ({
-            ...attack, rangeStage: null, minRange: 0, maxRange: charmedRange
+            ...attack, rangeStage: undefined, range: "close", means: "bite",
+            minRange: 0, maxRange: charmedRange, projectile: null
           }))
         }
       : rangeProfile;
