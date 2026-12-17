@@ -182,6 +182,15 @@ test("every spawned Studio monster is routed through the unified engine without 
   const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta) {"));
   assert.ok(adapter.includes("frameMetrics.centerX"));
   assert.ok(!adapter.includes("attacker.centerX"));
+  assert.ok(adapter.includes("const combatTargets = isCharmed"));
+  assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"));
+  assert.ok(adapter.includes("rangeStage: undefined"));
+  assert.ok(adapter.includes("this.monsters.includes(plant)"));
+  const updateLoop = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  freezeMonster(monster"));
+  assert.ok(updateLoop.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(!updateLoop.includes("Every living plant blocks monsters in its own lane"));
+  assert.ok(!updateLoop.includes("const charmedTarget = this.monsters"));
+  assert.ok(!updateLoop.includes("if (statusModifiers.stunned && !statusModifiers.charmed)"));
 });
 
 test("release synchronization includes unified monster clips and projectile dependencies", async () => {
