@@ -46,7 +46,7 @@ import { resolveUnifiedMonsterFrameGeometry } from "../rules/unifiedMonsterFrame
 
 import { hydrateUniversalMonsterBehavior, hydrateUniversalPlantCombat } from "../studio/capabilityRuntime.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
-import { resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
 import { PVZStatusEffects } from "../vfx/effects/PVZStatusEffects.mjs";
 import { attachElectricTreePlantFX } from "../vfx/effects/ElectricTreePlantFX.mjs";
@@ -5640,7 +5640,11 @@ export default class BattleScene extends Scene {
       ? this.monsters.filter((candidate) => candidate !== monster && candidate.alive &&
           !candidate.charmed && candidate.row === monster.row && candidate.localX > monster.localX &&
           candidate.view?.active)
-      : this.plants.filter((plant) => plant?.alive && plant.view?.active);
+      : this.plants.filter((plant) => plant?.alive && plant.view?.active &&
+          (profile.targeting?.blockersOnly === false ||
+            plant.studioPlant?.combat?.mode === "blocker" ||
+            plant.studioPlant?.combat?.blocksMonsters === true) &&
+          !monster.testArenaSuppressAttacks);
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
       const targetBounds = candidate.view.getBounds();
@@ -5729,6 +5733,11 @@ export default class BattleScene extends Scene {
     for (const event of result.events) {
       if (event.type === "attack-start") {
         monster.unifiedLastAttackId = event.attackId;
+        if (monster.isJumping) {
+          monster.isJumping = false;
+          monster.jumpElapsed = 0;
+          if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
+        }
         this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
         this.recordStudioMonsterTestScenario(monster, "attack");
         const attackConfig = profile.attacks.find((attack) => attack.id === event.attackId);
@@ -5831,9 +5840,48 @@ export default class BattleScene extends Scene {
       }
     }
 
+    let jumpOffset = 0;
+    const jumpProfile = monster.combatProfile || {};
+    const singleImageProfile = monster.studioMonster?.singleImageProfile;
+    const jumpEnabled = !isCharmed && statusModifiers.speedMultiplier > 0 &&
+      isSingleImageMonsterJumpEnabled(singleImageProfile);
+    const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
+    const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - deltaMs <= 0;
+    const jumpWillLand = jumpEnabled && monster.isJumping && monster.jumpElapsed + deltaMs >= monster.jumpDuration;
+    const jump = resolveSingleImageMonsterJumpStep({
+      isJumping: monster.isJumping, cooldownMs: monster.jumpCooldown,
+      elapsedMs: monster.jumpElapsed, durationMs: monster.jumpDuration,
+      deltaMs: Math.max(0, Number(deltaMs) || 0),
+      speedMultiplier: Math.max(1, Number(jumpProfile.jumpSpeedMultiplier) || 1),
+      visualHeight: 34, visualScale: monster.view.scaleY,
+      nextDurationMs: jumpWillStart ? this.simulationRandom.nextInt(jumpRandomRanges.durationMinMs, jumpRandomRanges.durationMaxMs) : null,
+      nextCooldownMs: jumpWillLand ? this.simulationRandom.nextInt(jumpRandomRanges.cooldownMinMs, jumpRandomRanges.cooldownMaxMs) : null,
+      enabled: jumpEnabled
+    });
+    monster.isJumping = jump.isJumping;
+    monster.jumpCooldown = jump.cooldownMs;
+    monster.jumpElapsed = jump.elapsedMs;
+    monster.jumpDuration = jump.durationMs;
+    jumpOffset = jump.jumpOffset;
+    if (jump.jumpStarted) {
+      this.recordStudioMonsterTestScenario(monster, "jump");
+      monster.testArenaJumpRequested = false;
+      this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+        preX: 0.82, preY: 1.2, impactX: 0.94, impactY: 1.08, durationMs: 180
+      });
+    }
+    if (jump.jumpLanded) {
+      this.recordStudioMonsterTestScenario(monster, "land");
+      this.emitMonsterEvent(monster, "land");
+      this.applySquashStretch(monster.monster01Sprite?.active ? monster.monster01Sprite : monster.view, {
+        preX: 0.9, preY: 1.12, impactX: 1.2, impactY: 0.72, durationMs: 165
+      });
+      this.createFootstepDust(monster.x, monster.y + 6, monster.view.scaleY * 0.9, this.fxKitAssetForTarget({ view: monster.view }), monster.view);
+    }
+
     if (result.movement === "advance" && statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned) {
       const dt = Math.max(0, Number(deltaMs) || 0) / 1000;
-      let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt;
+      let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt * jump.movementMultiplier;
       if (target && Number.isFinite(distance)) {
         const maxRange = Math.max(0, ...runtimeProfile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
         if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
@@ -5848,6 +5896,7 @@ export default class BattleScene extends Scene {
       }
       this.updateMonsterMovementEvent(monster, moveLocal > 0);
       if (moveLocal > 0) {
+        const previousLocalX = monster.localX;
         monster.localX = isCharmed
           ? Math.min(GRID_WIDTH / 2, monster.localX + moveLocal)
           : Math.max(-GRID_WIDTH / 2, monster.localX - moveLocal);
@@ -5856,9 +5905,60 @@ export default class BattleScene extends Scene {
         monster.y = point.y;
         monster.view.setPosition(point.x, point.y + (statusModifiers.verticalOffset || 0));
         this.recordStudioMonsterTestScenario(monster, "walk");
+        if (!isCharmed && monster.testArenaRunRequested &&
+            monster.speed * statusModifiers.speedMultiplier >= Math.max(12, (Number(monster.combatProfile?.maxSpeed) || 30) * 0.6)) {
+          this.recordStudioMonsterTestScenario(monster, "run");
+          monster.testArenaRunRequested = false;
+        }
+        monster.replayMoveElapsedMs = (Number(monster.replayMoveElapsedMs) || 0) + Math.max(0, Number(deltaMs) || 0);
+        const movementTick = Math.floor(this.combatClockMs);
+        const targetCol = target && !isCharmed ? target.col : null;
+        if (monster.replayMoveElapsedMs >= 500 || monster.replayLastBlockerCol !== targetCol) {
+          this.recordCombatEvent("monster_moved", {
+            monsterId: monster.combatId,
+            distance: Math.abs(previousLocalX - monster.localX),
+            deltaMs: Math.max(0, movementTick - (Number(monster.replayLastMovementTick) || 0)),
+            blockerCol: targetCol,
+            biteReach: target ? Math.min(1.5, distance / lanePixelStep) : 0
+          });
+          monster.replayMoveStartLocalX = monster.localX;
+          monster.replayLastMovementTick = movementTick;
+          monster.replayMoveElapsedMs = 0;
+          monster.replayLastBlockerCol = targetCol;
+        }
       }
     } else {
       this.updateMonsterMovementEvent(monster, false);
+      if (monster.isJumping) {
+        monster.isJumping = false;
+        monster.jumpElapsed = 0;
+        jumpOffset = 0;
+      }
+    }
+
+    if (!isCharmed && !target && !monster.testArenaSuppressAttacks &&
+        monster.localX <= HOME_LOCAL_X + 34) {
+      this.endGame(false);
+      return;
+    }
+
+    const position = this.monsterLanePoint(monster.localX, monster.row);
+    monster.x = position.x;
+    monster.y = position.y;
+    monster.view.setPosition(position.x, position.y + (statusModifiers.verticalOffset || 0));
+    if (monster.monster01Sprite?.active) monster.monster01Sprite.y = jumpOffset;
+    this.ambientFx?.spawnFootstepDust(monster, position.x, position.y, deltaMs);
+    this.applyFxKitMonsterMotion(monster, deltaMs);
+    const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
+    const authoredDustRate = Number(dustAsset?.fxProfile?.profile?.dust?.rate);
+    const dustInterval = Number.isFinite(authoredDustRate) && authoredDustRate > 0
+      ? Math.max(50, 1000 / authoredDustRate)
+      : 155;
+    monster.dustTimer = Number.isFinite(monster.dustTimer) ? monster.dustTimer : 0;
+    monster.dustTimer -= dt * 1000;
+    if (monster.dustTimer <= 0) {
+      this.createFootstepDust(position.x - 9, position.y + 2, monster.view.scaleY, dustAsset, monster.view);
+      monster.dustTimer = dustInterval;
     }
 
     const visualState = state.phase === "attacking" ? "attacking"
