@@ -186,7 +186,7 @@ test("release synchronization includes unified monster clips and projectile depe
   const sync = await readFile(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.ok(sync.includes("asset.unifiedCombatProfile?.attacks"));
   assert.ok(sync.includes("asset.unifiedCombatProfile.clips.file"));
-  assert.ok(sync.includes("attack?.clip?.file"));
+  assert.ok(sync.includes("attack?.clip?.file).filter(Boolean)"));
   assert.ok(sync.includes("attack?.projectile?.assetId"));
 });
 
