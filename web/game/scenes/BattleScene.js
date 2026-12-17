@@ -1678,12 +1678,11 @@ export default class BattleScene extends Scene {
       this.farmerTextureReferenceHeights.set(textureKey, referenceHeight);
     }
 
-    // The idle sheet establishes one world-space body height for all actions.
-    if (textureKey === "farmer-idle" && this.farmerTargetDisplayHeight === null) {
-      this.farmerTargetDisplayHeight = referenceHeight * 0.63;
-    }
-    if (this.farmerTargetDisplayHeight === null) {
-      this.farmerTargetDisplayHeight = referenceHeight * 0.63;
+    // The battlefield cell establishes one world-space body height for all
+    // farmer action sheets; the idle sheet still supplies the shared pose reference.
+    if (!Number.isFinite(this.farmerTargetDisplayHeight) || this.farmerTargetDisplayHeight <= 0) {
+      this.farmerTargetDisplayHeight = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY *
+        getLanePerspectiveScale(this.laneYs, 2);
     }
 
     sprite.setOrigin(
