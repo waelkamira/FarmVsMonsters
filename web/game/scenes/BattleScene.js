@@ -5693,6 +5693,7 @@ export default class BattleScene extends Scene {
       : 0;
     const attackMultiplier = Number.isFinite(Number(statusModifiers.attackMultiplier))
       ? Number(statusModifiers.attackMultiplier) : 1;
+    const stageDamageMultiplier = Math.max(0, Number(monster.combatProfile?.stageDamageMultiplier) || 1);
     const rangeProfile = {
       ...profile,
       attacks: profile.attacks.map((attack) => {
@@ -5784,7 +5785,7 @@ export default class BattleScene extends Scene {
         };
         this.fireMonsterLoadoutProjectile(monster, event.target, {
           ...(event.projectile || {}),
-          damage: event.damage * attackMultiplier,
+          damage: event.damage * attackMultiplier * stageDamageMultiplier,
           damageMultiplier: 1,
           spawnPoint,
           maxTargets: event.maxTargets,
@@ -5835,7 +5836,7 @@ export default class BattleScene extends Scene {
           const targetDamageMultiplier = isCharmed && this.monsters.includes(plant)
             ? this.incomingMonsterDamageMultiplier(plant)
             : 1;
-          const damage = Math.max(0, Math.round(event.damage * attackMultiplier * targetDamageMultiplier));
+          const damage = Math.max(0, Math.round(event.damage * attackMultiplier * stageDamageMultiplier * targetDamageMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
           const targetPoint = this.effectPoint(plant.view);
           this.playEffects(this.effectIdsForMonster(monster), "hit", targetPoint, { facing: isCharmed ? 1 : -1 });
