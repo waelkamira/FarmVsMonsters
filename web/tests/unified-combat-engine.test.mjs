@@ -704,16 +704,16 @@ test("melee range stage 1 requires physical contact and stages 2–7 add empty g
   const attack = makeAttack({ rangeStage: 1, maxRange: 1 });
   const profile = makeProfile([attack]);
   const target = { id: "plant-contact", alive: true };
-  const approaching = advanceUnifiedCombat(createUnifiedCombatState(), {
+  const boundary = advanceUnifiedCombat(createUnifiedCombatState(), {
     profile, deltaMs: 1, target, distance: 1
   });
-  assert.equal(approaching.events.some((event) => event.type === "attack-start"), false,
-    "one pixel of empty space must not trigger a melee attack");
-  const touching = advanceUnifiedCombat(createUnifiedCombatState(), {
-    profile, deltaMs: 1, target, distance: 0
+  assert.equal(boundary.events.find((event) => event.type === "attack-start")?.target, target,
+    "the exact movement stop boundary must also be attack-eligible");
+  const outside = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target, distance: 1.01
   });
-  assert.equal(touching.events.find((event) => event.type === "attack-start")?.target, target,
-    "melee begins when collision bounds touch the target");
+  assert.equal(outside.events.some((event) => event.type === "attack-start"), false,
+    "a gap beyond the authored contact tolerance must not trigger a melee attack");
 });
 
 test("stage 8 is reserved for projectile attacks", () => {
