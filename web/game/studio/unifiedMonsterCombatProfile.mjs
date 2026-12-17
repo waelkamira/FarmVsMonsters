@@ -86,8 +86,10 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
     throw new RangeError("The selected state-source clip path must be a safe MP4/WebM file under /assets/.");
   }
   for (const attack of profile.attacks || []) {
-    if (attack.rangeStage === undefined || attack.rangeStage === null) {
-      attack.rangeStage = attack.means === "projectile" ? 8 : 1;
+    if (attack.means === "projectile") {
+      attack.rangeStage = 8;
+    } else if (attack.rangeStage === undefined || attack.rangeStage === null) {
+      attack.rangeStage = 1;
     }
     if (!safeVideoPath(attack?.clip?.file)) {
       throw new RangeError("Attack " + attack?.id + " must reference a safe MP4/WebM file under /assets/.");
