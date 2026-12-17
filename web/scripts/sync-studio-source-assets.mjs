@@ -81,7 +81,7 @@ function validateDeclaredPaths(asset) {
         .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
     asset.combat?.projectile?.path,
     ...(asset.unifiedCombatProfile?.clips?.file ? [asset.unifiedCombatProfile.clips.file] : []),
-    ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.clip?.file),
+    ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.clip?.file).filter(Boolean),
     ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.projectile?.path),
     ...Object.values(asset.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(asset.animationStates) ? asset.animationStates.map((state) => state?.path) : [])
