@@ -96,6 +96,12 @@ export function validateUnifiedCombatProfile(profile) {
     }
   }
   if (typeof profile.movement.canMove !== "boolean") fail("movement.canMove", "must be boolean.");
+  if (typeof profile.movement.stopWhenAttacking !== "boolean") {
+    fail("movement.stopWhenAttacking", "must be boolean.");
+  }
+  if (typeof profile.movement.resumeAfterTargetLost !== "boolean") {
+    fail("movement.resumeAfterTargetLost", "must be boolean.");
+  }
   if (profile.movement.walkSpeed !== undefined && (!finite(profile.movement.walkSpeed) || profile.movement.walkSpeed < 0)) {
     fail("movement.walkSpeed", "must be a non-negative number when provided.");
   }
@@ -250,6 +256,7 @@ export function createUnifiedCombatState({ fixedStepMs = 1 } = {}) {
     attackReadyAt: Object.create(null),
     globalReadyAt: 0,
     lastSelectedAttackId: null,
+    holdAfterTargetLoss: false,
     dead: false
   };
 }
@@ -482,8 +489,11 @@ function processTick(state, input, events) {
   if (state.dead || state.phase === "dead") return "hold";
 
   if (state.phase === "attacking") {
+    if (!targetIsValid(state.lockedTarget, targetIsAlive)) state.holdAfterTargetLoss = true;
     processAttackTick(state, profile, events, targetIsAlive, getDistanceToTarget, distance, incomingHit);
-    return "hold";
+    return profile.movement.canMove && profile.movement.stopWhenAttacking === false
+      ? "advance"
+      : "hold";
   }
 
   if (state.phase === "hurt") {
@@ -502,8 +512,11 @@ function processTick(state, input, events) {
   }
 
   if (!targetIsValid(target, targetIsAlive)) {
+    if (state.holdAfterTargetLoss && profile.movement.resumeAfterTargetLost === false) return "hold";
+    state.holdAfterTargetLoss = false;
     return movementDirective(profile, "onNoTarget");
   }
+  state.holdAfterTargetLoss = false;
   if (!finite(distance)) return movementDirective(profile, "onOutOfRange");
 
   const enabled = profile.attacks.filter((attack) => attack.enabled !== false);
