@@ -105,11 +105,18 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
   const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
   const unifiedEditor = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
+  const atlasPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+  const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
   assert.match(importer, /<FxProjectileLibrary/);
   assert.match(folderImporter, /import UnifiedMonsterCombatEditor from "\.\/UnifiedMonsterCombatEditor\.jsx"/);
   assert.match(folderImporter, /selectedCharacter\.type === "monster"/);
   assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?onSaved=/);
   assert.match(folderImporter, /onAssetSaved=\{onImported\}/);
+  assert.match(atlasPanel, /<TypeSpecificAuthoring[\s\S]*?variant="atlas"/);
+  assert.match(atlasPanel, /سلوك الأحداث والحالات والخصائص/);
+  assert.match(typeAuthoring, /showCombatSettings=\{!atlasVariant\}/);
+  assert.match(typeAuthoring, /showBehaviorAttacks=\{!atlasVariant\}/);
+  assert.match(typeAuthoring, /unifiedAttacks=\{atlasVariant \? asset\.unifiedCombatProfile\?\.attacks/);
   assert.match(unifiedEditor, /profileType: "unifiedMonsterCombat"/);
   assert.match(projectile, /<ProjectileTrajectoryEditor/);
   assert.match(projectile, /operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat/);
