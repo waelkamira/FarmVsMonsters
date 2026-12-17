@@ -192,8 +192,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
         <SelectField label="مرحلة مدى الهجوم" value={String(attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1))} options={[
-          ["1","1 · تماس — يصل إلى النبتة"], ["2","2 · قريب — مربع فارغ واحد"],
-          ["3","3 · قريب — مربعان فارغان"], ["4","4 · متوسط — 3 مربعات فارغة"],
+          ["1","1 · قريب — تماس مع النبتة"], ["2","2 · متوسط — مربع فارغ واحد"],
+          ["3","3 · متوسط — مربعان فارغان"], ["4","4 · متوسط — 3 مربعات فارغة"],
           ["5","5 · متوسط — 4 مربعات فارغة"], ["6","6 · بعيد — 5 مربعات فارغة"],
           ["7","7 · بعيد جداً — 6 مربعات فارغة"], ["8","8 · بعيد — مقذوف"]
         ]} onChange={(next) => patchAttack(attack.id, (current) => {
@@ -213,7 +213,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
               maxRange: next === "projectile" && current.rangeStage !== 8
                 ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
                 : current.maxRange,
-              range: rangeStage === 8 ? "global" : rangeStage <= 3 ? "close" : rangeStage <= 5 ? "medium" : "long",
+              range: rangeStage === 8 ? "global" : rangeStage === 1 ? "close" : rangeStage <= 5 ? "medium" : "long",
               projectile: next === "projectile" ? current.projectile : null };
           })} disabled={disabled}/>
         <p className="fx-help">المرحلة 1 تبدأ عند تلامس حافتي التصادم؛ المراحل 2–7 تضيف من مربع إلى 6 مربعات فارغة. المرحلة 8 تستخدم مدى المقذوف المخصص.</p>
