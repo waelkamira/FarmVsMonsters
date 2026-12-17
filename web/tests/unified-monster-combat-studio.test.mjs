@@ -51,6 +51,14 @@ test("profile normalization validates clip paths and retains user-editable setti
   assert.equal(normalized.movement.onAllOnCooldown, "hold");
 });
 
+test("clip paths must stay inside the asset tree and use a supported video extension", () => {
+  const profile = validProfile();
+  profile.attacks[0].clip.file = "../../private/attack.mp4";
+  assert.throws(() => normalizeUnifiedMonsterCombatProfile(profile, monster, []), /safe MP4\/WebM file/);
+  profile.attacks[0].clip.file = "/assets/monsters/clips/attack.json";
+  assert.throws(() => normalizeUnifiedMonsterCombatProfile(profile, monster, []), /safe MP4\/WebM file/);
+});
+
 test("projectile attacks resolve only active saved Studio projectile assets", () => {
   const profile = validProfile();
   profile.attacks[0].means = "projectile";
