@@ -292,7 +292,7 @@ function MonsterAuthoring({ asset, assets, onSaved, onRefreshAssets, readOnly, s
 
   return <>
     {showAnimationAvailability && <AnimationAvailability asset={asset} onSaved={onSaved} readOnly={readOnly} />}
-    {!asset.cutoutRigProfile && asset.singleImageProfile?.mode !== "single-image" && <CharacterAnimationStates asset={asset} onSaved={onSaved} readOnly={readOnly || asset.status === "archived"} />}
+    {!atlasVariant && !asset.cutoutRigProfile && asset.singleImageProfile?.mode !== "single-image" && <CharacterAnimationStates asset={asset} onSaved={onSaved} readOnly={readOnly || asset.status === "archived"} />}
     {showCombatSettings&&<SavedProfileForm asset={asset} profileType="monsterCombat" profile={combat} onSaved={onSaved} readOnly={readOnly}>
       <h3>قيم قتال الوحش</h3>
       <div className="fx-authoring-fields">
