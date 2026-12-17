@@ -85,6 +85,7 @@ test("legacy Studio monster melee and projectile settings migrate into the unifi
   });
   assert.deepEqual(meleeAndProjectile.attacks.map((attack) => attack.id), ["bite-heavy", "ranged-shot"]);
   assert.equal(meleeAndProjectile.attacks[0].means, "bite");
+  assert.equal(meleeAndProjectile.attacks[0].range, "close");
   assert.equal(meleeAndProjectile.attacks[0].damage, 60);
   assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
   assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
@@ -108,6 +109,16 @@ test("a projectile monster with no explicit attack list migrates its saved loado
   assert.equal(profile.attacks[0].maxRange, 1280);
   assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
+});
+
+test("only stage one is classified as close melee; empty-cell stages are medium or long reach", () => {
+  for (const [rangeStage, expected] of [[1, "close"], [2, "medium"], [3, "medium"], [4, "medium"], [5, "medium"], [6, "long"], [7, "long"]]) {
+    const profile = createDefaultUnifiedMonsterCombatProfile({
+      ...monster,
+      monsterBehavior: { attacks: [{ id: "range-test", kind: "melee", rangeStage }] }
+    });
+    assert.equal(profile.attacks[0].range, expected, `stage ${rangeStage}`);
+  }
 });
 
 test("a monster without a valid saved projectile retains its default unified melee bite", () => {
