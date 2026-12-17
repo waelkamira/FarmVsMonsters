@@ -2,7 +2,25 @@ import { validateUnifiedCombatProfile } from "../rules/unifiedCombatEngine.mjs";
 
 export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
   const id = String(asset.id || "monster-id");
-  const fps = Math.max(1, Number(asset.atlasFrameConfig?.fps) || 12);
+  const animations = asset.atlasAnimations && typeof asset.atlasAnimations === "object"
+    ? asset.atlasAnimations
+    : {};
+  const findAnimation = (names) => names.map((name) => animations[name]).find((animation) =>
+    Array.isArray(animation?.frames) && animation.frames.length
+  );
+  const attackAnimation = findAnimation(["attack", "bite"]);
+  const idleAnimation = findAnimation(["idle", "walk", "move", "run"]);
+  const hurtAnimation = findAnimation(["hurt", "hit"]);
+  const deathAnimation = findAnimation(["death"]);
+  const fps = Math.max(1, Number(attackAnimation?.fps || asset.atlasFrameConfig?.fps) || 12);
+  const frameCount = (animation, fallback) => Math.max(1, animation?.frames?.length || fallback);
+  const attackEndFrame = frameCount(attackAnimation, 48);
+  const releaseFrame = Math.max(1, Math.min(attackEndFrame, Math.ceil(attackEndFrame * 0.7)));
+  const stateRange = (animation, fallbackEnd) => ({
+    startFrame: 1,
+    endFrame: frameCount(animation, fallbackEnd),
+    stillFromFrame: 1
+  });
   return {
     id,
     kind: "monster",
@@ -23,13 +41,14 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
       clipSeconds: 8,
       stateSource: null,
       states: {
-        idle_or_walk: { startFrame: 1, endFrame: 24, stillFromFrame: 1 },
-        hurt: { startFrame: 25, endFrame: 36, stillFromFrame: 25 },
-        death: { startFrame: 37, endFrame: 72, stillFromFrame: 37 }
+        idle_or_walk: stateRange(idleAnimation, 24),
+        hurt: stateRange(hurtAnimation, 12),
+        death: stateRange(deathAnimation, 36)
       }
     },
     attacks: [{
       id: "primary",
+      atlasAnimation: "attack",
       enabled: true,
       range: "close",
       rangeStage: 1,
@@ -45,14 +64,14 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
       interruptible: "windup_only",
       clip: {
         file: "",
-        fps,
-        clipSeconds: 4,
+        fps: Math.max(1, Number(attackAnimation?.fps) || fps),
+        clipSeconds: attackEndFrame / fps,
         sourceOffsetFrame: 0,
         startFrame: 1,
-        endFrame: 48,
-        releaseFrame: 34,
-        reloadDoneFrame: 42,
-        windupEndFrame: 30
+        endFrame: attackEndFrame,
+        releaseFrame,
+        reloadDoneFrame: attackEndFrame,
+        windupEndFrame: releaseFrame
       },
       spawnPointPct: { x: 75, y: 50 },
       hitAreaPct: { x: 65, y: 35, w: 25, h: 30 },
