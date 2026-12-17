@@ -174,6 +174,8 @@ test("every spawned Studio monster is routed through the unified engine without 
   assert.ok(scene.includes("studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster)"));
   assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
   assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(!scene.includes("atlasCombat"), "BattleScene must not retain a parallel Atlas combat runtime");
+  assert.ok(!scene.includes("atlasCombatRuntime"));
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
   assert.ok(scene.includes("resolveUnifiedMonsterFrameGeometry"));
