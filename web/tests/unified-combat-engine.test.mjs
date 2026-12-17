@@ -447,7 +447,7 @@ test("movement can continue during attacks when the character profile allows it"
 });
 
 test("resumeAfterTargetLost controls movement after the current attack clip finishes", () => {
-  const profile = makeProfile([makeAttack()], {
+  const profile = makeProfile([makeAttack({ cooldownMs: 0 })], {
     movement: { ...makeProfile().movement, resumeAfterTargetLost: false }
   });
   const state = createUnifiedCombatState();
