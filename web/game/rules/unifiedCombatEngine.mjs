@@ -232,6 +232,25 @@ export function resolveUnifiedCollisionBounds({ frameWidthPx, scale = 1, collisi
   });
 }
 
+export function resolveUnifiedHitAreaBounds({
+  frameWidthPx, frameHeightPx, scaleX = 1, scaleY = 1, hitAreaPct
+} = {}) {
+  if (!finite(frameWidthPx) || frameWidthPx <= 0 ||
+      !finite(frameHeightPx) || frameHeightPx <= 0 ||
+      !finite(scaleX) || scaleX <= 0 || !finite(scaleY) || scaleY <= 0 ||
+      !hitAreaPct || ![hitAreaPct.x, hitAreaPct.y, hitAreaPct.w, hitAreaPct.h].every(finite) ||
+      hitAreaPct.x < 0 || hitAreaPct.y < 0 || hitAreaPct.w <= 0 || hitAreaPct.h <= 0 ||
+      hitAreaPct.x + hitAreaPct.w > 100 || hitAreaPct.y + hitAreaPct.h > 100) {
+    throw new RangeError("INVALID_UNIFIED_HIT_AREA");
+  }
+  return Object.freeze({
+    x: frameWidthPx * hitAreaPct.x / 100 * scaleX,
+    y: frameHeightPx * hitAreaPct.y / 100 * scaleY,
+    widthPx: frameWidthPx * hitAreaPct.w / 100 * scaleX,
+    heightPx: frameHeightPx * hitAreaPct.h / 100 * scaleY
+  });
+}
+
 export function resolveUnifiedEdgeDistance({
   attackerX, targetX, attackerWidthPx, targetWidthPx
 } = {}) {
@@ -335,7 +354,7 @@ function releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallba
     return;
   }
   events.push({
-    type: attack.means === "projectile" ? "projectile-spawn" : "direct-hit",
+    type: attack.means === "projectile" ? "projectile-spawn" : "direct-attack-release",
     sequence: state.attackSequence,
     attackId: attack.id,
     target,
