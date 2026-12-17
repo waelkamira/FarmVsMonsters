@@ -8,7 +8,7 @@ import { VFXManager } from "../vfx/VFXManager.mjs";
 import { createDefaultVFXRegistry } from "../vfx/createDefaultVFXRegistry.mjs";
 import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
-import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
+import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
@@ -46,7 +46,7 @@ import { resolveUnifiedMonsterFrameGeometry } from "../rules/unifiedMonsterFrame
 
 import { hydrateUniversalMonsterBehavior, hydrateUniversalPlantCombat } from "../studio/capabilityRuntime.mjs";
 import { getRequiredMonsterTestScenarios } from "../studio/monsterLifecycle.mjs";
-import { isSingleImageMonsterJumpEnabled, resolveSingleImageMonsterJumpStep, resolveSingleImageMonsterJumpRandomRanges, resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
+import { resolveSingleImageMonsterAuthoredMotion, resolveSingleImageMonsterMotionState, resolveSingleImageMonsterVisualState } from "../studio/singleImageMonsterRuntime.mjs";
 import { resolveMonsterStatusEffect, resolveMonsterStatusEffectId } from "../studio/monsterStatusEffects.mjs";
 import { PVZStatusEffects } from "../vfx/effects/PVZStatusEffects.mjs";
 import { attachElectricTreePlantFX } from "../vfx/effects/ElectricTreePlantFX.mjs";
@@ -74,16 +74,11 @@ import {
   resolvePlantPlacement,
   resolvePlantUproot,
   applyHitPointsDamage,
-  resolveMonsterLaneStep,
   resolveProjectileLaneStep,
   calculateStatusEffectDamage,
-  selectLaneBlocker,
   selectFarmerMeleeTarget,
   selectNearestLaneTarget,
-  resolveCombatRange,
   advanceCooldown,
-  resolveBiteAttack,
-  resolveMonsterMovementEffectsStep,
   resolveStageMonsterGroupSpawnStep,
   findNextConfiguredMonsterWave,
 } from "../rules/combatSimulation.mjs";
