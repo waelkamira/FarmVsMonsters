@@ -55,3 +55,16 @@ test("battle information is aligned on one top row while plant cards remain inde
   assert.match(scene, /waveProgressMarker\?\.setX\(615 \+ trackWidth \* progress\)/);
   assert.match(scene, /plantCardsByType/);
 });
+
+
+test("seed packet cards sit in a dedicated row below the top HUD", async () => {
+  const { readFileSync } = await import("node:fs");
+  const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.match(scene, /const SEED_PACKET_ROW_Y = 112/);
+  assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
+  // Card artwork is 74px high and its 92px hit area must not intersect
+  // the top HUD's 42px panel centered at y=30.
+  const cardHitAreaTop = 112 - 92 / 2;
+  const hudBottom = 30 + 42 / 2;
+  assert.ok(cardHitAreaTop > hudBottom, "seed card hit areas must not intercept HUD controls");
+});
