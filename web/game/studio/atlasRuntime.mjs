@@ -48,6 +48,9 @@ export function registerStudioTrimmedAtlasFrames(texture, frames) {
   if (!texture || typeof texture.add !== "function" || !Array.isArray(frames) || !frames.length) return false;
   for (const frame of frames) {
     const name = String(frame.name ?? frame.index);
+    if (frame.rotated === true) {
+      throw new TypeError("Atlas frame " + name + " is rotated, but Phaser 3.90 does not support rotated texture frames.");
+    }
     // TexturePacker stores trim geometry in sourceSize/spriteSourceSize,
     // while the custom Atlas importer also exposes normalized logicalWidth
     // and offsetX fields. Resolve both formats before registering Phaser data.
