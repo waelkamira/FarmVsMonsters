@@ -94,6 +94,71 @@ test("published Atlas characters keep logical frame metadata and render their in
   assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
 });
 
+test("runtime rejects rotated Atlas frames instead of registering incorrectly oriented artwork", () => {
+  const texture = { add() { throw new Error("A rotated frame must be rejected before texture.add."); } };
+  assert.throws(
+    () => registerStudioTrimmedAtlasFrames(texture, [{
+      name: "rotated_plant", x: 0, y: 0, width: 18, height: 12, rotated: true
+    }]),
+    /Phaser 3\.90 does not support rotated texture frames/
+  );
+});
+
+test("TexturePacker trim metadata is normalized into Phaser logical frame geometry", () => {
+  const calls = [];
+  const texture = {
+    add(name, sourceIndex, x, y, width, height) {
+      calls.push({ type: "cut", name, sourceIndex, x, y, width, height });
+      return { setTrim(...trim) { calls.push({ type: "trim", trim }); } };
+    }
+  };
+  const frames = [{
+    name: "plant_idle", index: 0, x: 16, y: 8, width: 12, height: 20,
+    trimmed: true, rotated: false,
+    sourceSize: { w: 32, h: 32 },
+    spriteSourceSize: { x: 8, y: 4, w: 12, h: 20 }
+  }];
+
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.deepEqual(calls, [
+    { type: "cut", name: "plant_idle", sourceIndex: 0, x: 16, y: 8, width: 12, height: 20 },
+    { type: "trim", trim: [32, 32, 8, 4, 12, 20] }
+  ]);
+});
+
+test("Atlas frame registration replaces an existing frame when crop dimensions change", () => {
+  const calls = [];
+  const existing = {
+    cutX: 16, cutY: 8, cutWidth: 12, cutHeight: 20,
+    data: {
+      sourceSize: { w: 32, h: 32 },
+      spriteSourceSize: { x: 8, y: 4, w: 10, h: 20 }
+    }
+  };
+  const texture = {
+    has(name) { return name === "plant_idle"; },
+    get() { return existing; },
+    remove(name) { calls.push({ type: "remove", name }); return true; },
+    add(name, sourceIndex, x, y, width, height) {
+      calls.push({ type: "add", name, sourceIndex, x, y, width, height });
+      return { setTrim(...trim) { calls.push({ type: "trim", trim }); } };
+    }
+  };
+  const frames = [{
+    name: "plant_idle", index: 0, x: 16, y: 8, width: 12, height: 20,
+    trimmed: true, rotated: false,
+    sourceSize: { w: 32, h: 32 },
+    spriteSourceSize: { x: 8, y: 4, w: 12, h: 20 }
+  }];
+
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.deepEqual(calls, [
+    { type: "remove", name: "plant_idle" },
+    { type: "add", name: "plant_idle", sourceIndex: 0, x: 16, y: 8, width: 12, height: 20 },
+    { type: "trim", trim: [32, 32, 8, 4, 12, 20] }
+  ]);
+});
+
 test("trimmed Atlas plant frames anchor their visible crop at the planting point", () => {
   const asset = {
     atlasFrames: [{
@@ -220,10 +285,10 @@ test("custom trimmed Atlas registration reuses matching frames and repairs stale
       if (this.has(name)) return null;
       const frame = {
         cutX: x, cutY: y, cutWidth: width, cutHeight: height,
-        setTrim(actualWidth, actualHeight, destX, destY) {
+        setTrim(actualWidth, actualHeight, destX, destY, destWidth, destHeight) {
           this.data = {
             sourceSize: { w: actualWidth, h: actualHeight },
-            spriteSourceSize: { x: destX, y: destY }
+            spriteSourceSize: { x: destX, y: destY, w: destWidth, h: destHeight }
           };
         }
       };
@@ -239,9 +304,13 @@ test("custom trimmed Atlas registration reuses matching frames and repairs stale
   assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
   assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
   assert.equal(additions, 1);
-  entries.get("0").cutX = 999;
+  entries.get("0").data.spriteSourceSize.w = 5;
   assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
   assert.equal(additions, 2);
+  assert.equal(entries.get("0").data.spriteSourceSize.w, 6);
+  entries.get("0").cutX = 999;
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.equal(additions, 3);
   assert.equal(entries.get("0").cutX, 2);
 });
 
