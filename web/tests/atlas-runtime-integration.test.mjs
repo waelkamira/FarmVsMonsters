@@ -259,6 +259,16 @@ test("custom trimmed Atlas registration works with Phaser Texture and replaces a
   }
 });
 
+test("runtime rejects rotated Atlas frames instead of registering incorrectly oriented artwork", () => {
+  const texture = { add() { throw new Error("A rotated frame must be rejected before texture.add."); } };
+  assert.throws(
+    () => registerStudioTrimmedAtlasFrames(texture, [{
+      name: "rotated_plant", x: 0, y: 0, width: 18, height: 12, rotated: true
+    }]),
+    /Phaser 3\.90 does not support rotated texture frames/
+  );
+});
+
 test("TexturePacker Atlas frames preserve their original logical canvas and crop offset in Phaser", () => {
   const parsed = parseAtlasImport({
     imageDimensions: { width: 64, height: 64 },
