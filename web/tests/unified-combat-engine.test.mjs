@@ -383,3 +383,19 @@ test("a hit on the projectile release boundary observes the spawned projectile a
   assert.equal(boundary.events.some((event) => event.type === "hurt-deferred"), true);
   assert.equal(state.phase, "attacking");
 });
+
+
+test("an idle combatant enters its authored hurt clip when hit", () => {
+  const profile = makeProfile();
+  const state = createUnifiedCombatState();
+  const hit = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, incomingHit: true
+  });
+  assert.equal(state.phase, "hurt");
+  assert.equal(hit.events.some((event) => event.type === "hurt-start"), true);
+  const completed = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1000
+  });
+  assert.equal(state.phase, "idle");
+  assert.equal(completed.events.some((event) => event.type === "hurt-complete"), true);
+});
