@@ -123,6 +123,19 @@ function getLanePerspectiveScale(laneYs, row) {
 }
 
 
+function getAtlasFrameDurationsMs(animation, fallbackFps) {
+  if (!Array.isArray(animation?.frames)) return [];
+  const fps = Number(animation.fps) || Number(fallbackFps) || 10;
+  return animation.frames.map((reference, position) => {
+    const inlineDuration = reference && typeof reference === "object"
+      ? Number(reference.durationMs ?? reference.duration)
+      : NaN;
+    const arrayDuration = Number(animation.frameDurationsMs?.[position]);
+    const duration = Number.isFinite(inlineDuration) && inlineDuration > 0 ? inlineDuration : arrayDuration;
+    return Number.isFinite(duration) && duration > 0 ? duration : 1000 / fps;
+  });
+}
+
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
