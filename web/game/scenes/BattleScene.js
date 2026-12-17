@@ -5610,7 +5610,7 @@ export default class BattleScene extends Scene {
 
   getUnifiedMonsterFrameMetrics(monster) {
     const view = monster?.view;
-    const sprite = view?.list?.find((child) => child?.frame) || (view?.frame ? view : null);
+    const sprite = view?.list?.find((child) => child?.frame?.data?.sourceSize) || view?.list?.find((child) => child?.frame) || (view?.frame ? view : null);
     const frame = sprite?.frame;
     const visibleBounds = sprite?.getBounds?.() || view?.getBounds?.();
     return resolveUnifiedMonsterFrameGeometry({
