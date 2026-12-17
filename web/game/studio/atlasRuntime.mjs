@@ -60,6 +60,9 @@ export function registerStudioTrimmedAtlasFrames(texture, frames) {
   if (!texture || typeof texture.add !== "function" || !Array.isArray(frames) || !frames.length) return false;
   for (const frame of frames) {
     const name = String(frame.name ?? frame.index);
+    if (frame.rotated === true) {
+      throw new TypeError("Atlas frame " + name + " is rotated, but Phaser 3.90 does not support rotated texture frames.");
+    }
     // Custom trimmed Atlases use logicalWidth/offsetX; TexturePacker stores
     // the same geometry in sourceSize/spriteSourceSize. Normalize both here
     // so Phaser anchors the cropped pixels inside the original frame canvas.
