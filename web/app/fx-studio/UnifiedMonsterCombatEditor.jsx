@@ -20,10 +20,15 @@ function SelectField({ label, value, options, onChange, disabled = false }) {
 }
 
 function JsonField({ label, value, onChange, disabled = false }) {
+  const serialized = JSON.stringify(value ?? null, null, 2);
+  const [text, setText] = useState(serialized);
+  useEffect(() => setText(serialized), [serialized]);
   return <label>{label}<textarea rows={3} dir="ltr" spellCheck={false} disabled={disabled}
-    value={JSON.stringify(value ?? null, null, 2)}
+    value={text}
     onChange={(event) => {
-      try { onChange(JSON.parse(event.target.value)); } catch {}
+      const next = event.target.value;
+      setText(next);
+      try { onChange(JSON.parse(next)); } catch {}
     }}/></label>;
 }
 
