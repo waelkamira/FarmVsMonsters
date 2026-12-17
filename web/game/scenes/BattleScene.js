@@ -5717,10 +5717,7 @@ export default class BattleScene extends Scene {
         continue;
       }
       if (event.type === "direct-attack-release") {
-        const plant = event.target;
-        if (!this.plants.includes(plant) || !plant?.alive || plant.row !== monster.row || !plant.view?.active) continue;
         const attacker = monster.view.getBounds();
-        const targetBounds = plant.view.getBounds();
         const attack = monster.studioMonster?.flipX
           ? mirrorUnifiedAttackGeometry(event.attackConfig)
           : event.attackConfig;
@@ -5733,17 +5730,28 @@ export default class BattleScene extends Scene {
         });
         const hitLeft = attacker.left + hit.x;
         const hitTop = attacker.top + hit.y;
-        const intersects = hitLeft < targetBounds.right && hitLeft + hit.widthPx > targetBounds.left &&
-          hitTop < targetBounds.bottom && hitTop + hit.heightPx > targetBounds.top;
-        if (!intersects) continue;
-        const damage = Math.max(0, Math.round(event.damage * attackMultiplier));
-        plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
-        this.playEffects(event.effects || [], "hit", { x: targetBounds.centerX, y: targetBounds.centerY });
-        this.recordCombatEvent("monster_bite", {
-          monsterId: monster.combatId, plantCol: plant.col, plantRow: plant.row, damage
-        });
-        this.flashEatenPlant(plant);
-        if (plant.hp <= 0) this.destroyPlant(plant);
+        const hitRight = hitLeft + hit.widthPx;
+        const hitBottom = hitTop + hit.heightPx;
+        const hitTargets = this.plants.filter((plant) => {
+          if (!plant?.alive || plant.row !== monster.row || !plant.view?.active) return false;
+          const bounds = plant.view.getBounds();
+          return hitLeft < bounds.right && hitRight > bounds.left &&
+            hitTop < bounds.bottom && hitBottom > bounds.top;
+        }).sort((left, right) =>
+          Math.abs(left.view.getBounds().centerX - attacker.centerX) -
+          Math.abs(right.view.getBounds().centerX - attacker.centerX)
+        ).slice(0, Math.max(1, Number(event.maxTargets) || 1));
+        for (const plant of hitTargets) {
+          const targetBounds = plant.view.getBounds();
+          const damage = Math.max(0, Math.round(event.damage * attackMultiplier));
+          plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
+          this.playEffects(event.effects || [], "hit", { x: targetBounds.centerX, y: targetBounds.centerY });
+          this.recordCombatEvent("monster_bite", {
+            monsterId: monster.combatId, plantCol: plant.col, plantRow: plant.row, damage
+          });
+          this.flashEatenPlant(plant);
+          if (plant.hp <= 0) this.destroyPlant(plant);
+        }
       }
     }
 
