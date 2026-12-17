@@ -5380,7 +5380,7 @@ export default class BattleScene extends Scene {
   }
 
   playStudioAnimationState(view, asset, kind, requestedState, options = {}) {
-    if (!view?.active || !asset?.stateAnimationTextureKeys) return false;
+    if (!view?.active || (!asset?.stateAnimationTextureKeys && !asset?.atlasAnimations)) return false;
     const sprite = view.list?.find((child) =>
       child?.active && (child.getData?.("studioPlantSprite") || child.getData?.("studioMonsterSprite"))
     );
@@ -5678,7 +5678,10 @@ export default class BattleScene extends Scene {
           targetLocalX: (plant) => this.worldToLane(plant).localX,
           targetRow: (plant) => plant.row,
           targetHalfWidth: (plant) => plant.view.getBounds().width * 0.5 / lanePixelStep,
-          direction: -1,
+          // A monster must not lose a lane plant merely because an Atlas
+          // anchor or a large frame has carried its visual center past the plant.
+          // Keep the nearest living plant targetable until it is destroyed.
+          direction: 0,
           isValid: (plant) => plant?.alive && plant.view?.active
         })
       : livingPlants.filter((plant) => this.worldToLane(plant).localX < monster.localX)
