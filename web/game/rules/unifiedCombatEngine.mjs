@@ -107,11 +107,21 @@ export function validateUnifiedCombatProfile(profile) {
   if (!profile.clips || !finite(profile.clips.fps) || profile.clips.fps <= 0) {
     fail("clips.fps", "must contain the positive frame rate for character state clips.");
   }
-  const hurtClip = profile.clips.states?.hurt;
-  if (!hurtClip || !Number.isInteger(hurtClip.startFrame) ||
-      !Number.isInteger(hurtClip.endFrame) || hurtClip.startFrame < 1 ||
-      hurtClip.endFrame < hurtClip.startFrame) {
-    fail("clips.states.hurt", "must define an inclusive 1-based hurt frame range.");
+  if (profile.clips.stateSource !== undefined && profile.clips.stateSource !== null &&
+      (typeof profile.clips.stateSource !== "string" || !profile.clips.stateSource.trim())) {
+    fail("clips.stateSource", "must be a non-empty attack id or null.");
+  }
+  if (profile.clips.stateSource == null &&
+      (typeof profile.clips.file !== "string" || !profile.clips.file.trim())) {
+    fail("clips.file", "is required when stateSource is not set.");
+  }
+  for (const stateId of ["idle_or_walk", "hurt", "death"]) {
+    const stateClip = profile.clips.states?.[stateId];
+    if (!stateClip || !Number.isInteger(stateClip.startFrame) ||
+        !Number.isInteger(stateClip.endFrame) || stateClip.startFrame < 1 ||
+        stateClip.endFrame < stateClip.startFrame) {
+      fail("clips.states." + stateId, "must define an inclusive 1-based frame range.");
+    }
   }
   if (!Array.isArray(profile.attacks)) fail("attacks", "must be an array.");
 
@@ -194,7 +204,24 @@ export function validateUnifiedCombatProfile(profile) {
       fail(prefix + "targeting", "must be an object when provided.");
     }
   }
+  if (profile.clips.stateSource != null &&
+      !profile.attacks.some((attack) => attack.id === profile.clips.stateSource)) {
+    fail("clips.stateSource", "must reference an attack id in this character profile.");
+  }
   return true;
+}
+
+export function resolveUnifiedTargeting(profile, attack) {
+  if (!profile || !profile.targeting || typeof profile.targeting !== "object") {
+    throw new TypeError("A character targeting object is required.");
+  }
+  if (attack?.targeting != null) {
+    if (typeof attack.targeting !== "object" || Array.isArray(attack.targeting)) {
+      throw new TypeError("Attack targeting override must be an object.");
+    }
+    return attack.targeting;
+  }
+  return profile.targeting;
 }
 
 export function createUnifiedCombatState({ fixedStepMs = 1 } = {}) {
