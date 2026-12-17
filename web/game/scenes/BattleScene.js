@@ -1536,13 +1536,13 @@ export default class BattleScene extends Scene {
       };
       const iconLayout = calculateSeedCardIconLayout(frame, visibleBounds);
       icon = gridSheet
-        ? this.add.sprite(0, -8, imageKey, "0")
-        : this.add.image(0, -8, imageKey);
+        ? this.add.sprite(0, 0, imageKey, "0")
+        : this.add.image(0, 0, imageKey);
       // Center the visible plant pixels, not the often off-center source frame.
       // One uniform zoom preserves the original aspect ratio and normalizes
       // the visible silhouette to 97% of the card's plant display area.
       icon.setOrigin(iconLayout.originX, iconLayout.originY)
-        .setPosition(0, -8)
+        .setPosition(0, 0)
         .setScale(iconLayout.scale);
     } else {
       icon = this.add.graphics();
