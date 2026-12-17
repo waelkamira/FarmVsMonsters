@@ -171,10 +171,12 @@ test("projectile ammo lock defers an allowed hit reaction until reload is comple
   });
   assert.equal(deferred.events.some((event) => event.type === "hurt-deferred"), true);
   assert.equal(state.phase, "attacking");
+  assert.equal(state.ammoLoaded, false);
   const untilReload = advanceUnifiedCombat(state, {
     profile, deltaMs: 1666, target, distance: 40
   });
   assert.equal(state.phase, "hurt");
+  assert.equal(state.ammoLoaded, true);
   assert.equal(untilReload.events.some((event) => event.type === "hurt-start"), true);
   assert.equal(untilReload.events.some((event) => event.type === "attack-complete"), false);
 });
@@ -590,4 +592,100 @@ test("state clips sourced from an attack must use the same FPS and source file",
     ...base,
     clips: { ...base.clips, file: "other.mp4", stateSource: "bite" }
   }), /must match the video file/);
+});
+
+
+test("always permits an ordinary hit before projectile release", () => {
+  const attack = makeAttack({
+    id: "throw",
+    means: "projectile",
+    interruptible: "always",
+    projectile: { id: "seed-shot" },
+    clip: {
+      file: "throw.mp4",
+      fps: 12,
+      startFrame: 1,
+      endFrame: 60,
+      releaseFrame: 10,
+      reloadDoneFrame: 30,
+      windupEndFrame: 6
+    }
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true }, distance: 40
+  });
+  const result = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true },
+    distance: 40, incomingHit: true
+  });
+  assert.equal(result.events.some((event) => event.type === "hurt-start"), true);
+  assert.equal(state.ammoLoaded, true);
+});
+
+test("never ignores ordinary hit interruption but death still cancels immediately", () => {
+  const profile = makeProfile([makeAttack({ interruptible: "never" })]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  const hit = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 40, incomingHit: true
+  });
+  assert.equal(hit.events.some((event) => event.type === "hurt-start"), false);
+  assert.equal(state.phase, "attacking");
+  const death = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 40, attackerAlive: false
+  });
+  assert.equal(death.events.some((event) => event.type === "death"), true);
+  assert.equal(state.phase, "dead");
+});
+
+test("a missed projectile release does not empty the ammo state or delay hurt", () => {
+  const attack = makeAttack({
+    id: "throw",
+    means: "projectile",
+    interruptible: "always",
+    projectile: { id: "seed-shot" },
+    clip: {
+      file: "throw.mp4",
+      fps: 12,
+      startFrame: 1,
+      endFrame: 60,
+      releaseFrame: 10,
+      reloadDoneFrame: 30,
+      windupEndFrame: 6
+    }
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  target.alive = false;
+  const missed = advanceUnifiedCombat(state, {
+    profile, deltaMs: 749, target, distance: 40
+  });
+  assert.equal(missed.events.some((event) => event.type === "attack-missed"), true);
+  assert.equal(state.ammoLoaded, true);
+  const hurt = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 40, incomingHit: true
+  });
+  assert.equal(hurt.events.some((event) => event.type === "hurt-start"), true);
+});
+
+test("a mirrored direct attack uses mirrored geometry without changing its damage or timing", () => {
+  const attack = makeAttack();
+  const mirrored = mirrorUnifiedAttackGeometry(attack);
+  const profile = makeProfile([mirrored]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  const release = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1334, target, distance: 40
+  });
+  const event = release.events.find((entry) => entry.type === "direct-attack-release");
+  assert.deepEqual(event.spawnPointPct, { x: 30, y: 50 });
+  assert.deepEqual(event.hitAreaPct, { x: 15, y: 30, w: 25, h: 40 });
+  assert.equal(event.damage, attack.damage);
+  assert.equal(event.attackConfig.clip.releaseFrame, attack.clip.releaseFrame);
 });
