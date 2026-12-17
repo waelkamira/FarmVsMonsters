@@ -5098,6 +5098,8 @@ export default class BattleScene extends Scene {
       ...resolvedProfile,
       stageDamageMultiplier: Number.isFinite(Number(stageEntry.damageMultiplier))
         ? Math.max(0, Number(stageEntry.damageMultiplier)) : 1,
+      stageAttackIntervalMultiplier: Number.isFinite(Number(stageEntry.attackIntervalMultiplier))
+        ? Math.max(0.1, Number(stageEntry.attackIntervalMultiplier)) : 1,
       hp: Math.max(1, Math.round(resolvedProfile.hp * (Number(stageEntry.hpMultiplier) || 1))),
       maxHp: Math.max(1, Math.round(resolvedProfile.maxHp * (Number(stageEntry.hpMultiplier) || 1))),
       speed: resolvedProfile.speed * (Number(stageEntry.speedMultiplier) || 1),
@@ -5697,13 +5699,16 @@ export default class BattleScene extends Scene {
       ? Number(statusModifiers.attackMultiplier) : 1;
     const stageDamageValue = Number(monster.combatProfile?.stageDamageMultiplier);
     const stageDamageMultiplier = Number.isFinite(stageDamageValue) ? Math.max(0, stageDamageValue) : 1;
+    const stageAttackIntervalMultiplier = Math.max(0.1,
+      Number(monster.combatProfile?.stageAttackIntervalMultiplier) || 1);
     const rangeProfile = {
       ...profile,
       attacks: profile.attacks.map((attack) => {
         const rangeStage = attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1);
+        const cooldownMs = Math.max(100, Math.round((Number(attack.cooldownMs) || 0) * stageAttackIntervalMultiplier));
         return rangeStage >= 1 && rangeStage <= 7
-          ? { ...attack, rangeStage, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx) }
-          : { ...attack, rangeStage };
+          ? { ...attack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx) }
+          : { ...attack, rangeStage, cooldownMs };
       })
     };
     const charmedRange = Math.max(28, Number(monster.combatProfile?.attackRange) || 75);
