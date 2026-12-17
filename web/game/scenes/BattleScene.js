@@ -1843,12 +1843,15 @@ export default class BattleScene extends Scene {
     this.cavemanVisual.play(key);
   }
 
-  playFarmerAction(key) {
+  playFarmerAction(key, onComplete = null) {
     if (!this.cavemanVisual || !this.cavemanVisual.active) return;
     this.farmerForceIdleFrame = false;
     this.setFarmerAnimation(key);
-    this.cavemanVisual.once("animationcomplete", () => {
+    // Listen for this exact action. A generic animationcomplete listener can
+    // be consumed by another farmer animation and leave planting locked.
+    this.cavemanVisual.once("animationcomplete-" + key, () => {
       if (!this.cavemanVisual || !this.cavemanVisual.active) return;
+      if (typeof onComplete === "function") onComplete();
       // Resume the correct locomotion state after an action. Planting and
       // uprooting can finish while the farmer is already sprinting home.
       this.setFarmerAnimation(
@@ -3279,7 +3282,6 @@ export default class BattleScene extends Scene {
     this.energy = placement.energy;
     this.seedPacketCooldowns.set(type, config.seedPacketRechargeMs);
     this.farmerPlanting = true;
-    this.playFarmerAction("farmer-plant");
     const cellCenter = this.plantingCellCenter(col, row);
     const x = cellCenter.x;
     const y = cellCenter.y;
@@ -3327,10 +3329,7 @@ export default class BattleScene extends Scene {
     // The vector fallback has no animation sprite. It must still complete
     // the planting trip instead of dereferencing a missing cavemanVisual.
     if (this.cavemanVisual?.active && this.anims.exists("farmer-plant")) {
-      this.cavemanVisual.once("animationcomplete", (animation) => {
-        if (animation.key !== "farmer-plant") return;
-        beginReturnSprint();
-      });
+      this.playFarmerAction("farmer-plant", beginReturnSprint);
     } else {
       beginReturnSprint();
     }
