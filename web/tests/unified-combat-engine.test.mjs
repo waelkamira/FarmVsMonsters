@@ -483,7 +483,7 @@ test("range hysteresis retains the previous attack only inside its expanded sele
   });
   assert.equal(retained.events.find((event) => event.type === "attack-start")?.attackId, "close");
   const outside = advanceUnifiedCombat(state, {
-    profile, deltaMs: 1, target, distance: 80
+    profile, deltaMs: 2100, target, distance: 80
   });
   assert.equal(outside.events.some((event) => event.type === "attack-start"), false);
   assert.equal(outside.movement, "advance");
