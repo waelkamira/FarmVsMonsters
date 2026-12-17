@@ -114,6 +114,7 @@ export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt
   return asset.type === "monster"
     ? {
       ...common, ...animation, monsterProfile: asset.monsterProfile, combat: asset.combat,
+       ...(asset.unifiedCombatProfile ? { unifiedCombatProfile: asset.unifiedCombatProfile } : {}),
       projectile: unifiedProjectileFor(asset),
       ...(behavior ? { monsterProductionProfile: { version: asset.monsterProductionProfile?.version || 3, behavior } } : {})
     }
