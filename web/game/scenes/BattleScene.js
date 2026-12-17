@@ -5989,9 +5989,6 @@ export default class BattleScene extends Scene {
       }) : null;
       const biteReach = biteRange?.centerReach ?? 0;
       const configuredAttacks = monster.studioMonster?.monsterBehavior?.attacks || [];
-      const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false) ||
-        (configuredAttacks.length ? null : { damageMultiplier: 1, cooldownMs: monster.attackInterval });
-      const withinBiteRange = Boolean(blocker && activeMeleeAttack && biteRange?.withinRange);
       const monsterAttachment = monster.studioMonster?.fxProfile?.profile?.projectileAttachment;
       const monsterProjectileKey = monster.studioMonster?.fxLoadoutProjectileTextureKey;
       const managedMonsterProjectileKey = monster.studioMonster?.projectileTextureKey;
@@ -6006,6 +6003,11 @@ export default class BattleScene extends Scene {
         (monsterAttachment?.assetId && monsterProjectileKey && this.textures.exists(monsterProjectileKey)) ||
         hasManagedMonsterProjectile || hasAttackProjectile
       );
+      // Monsters without a usable projectile retain the classic bite attack,
+      // even when Studio has other (non-projectile) attack entries configured.
+      const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false) ||
+        (!hasMonsterRangedLoadout ? { damageMultiplier: 1, cooldownMs: monster.attackInterval } : null);
+      const withinBiteRange = Boolean(blocker && activeMeleeAttack && biteRange?.withinRange);
       const projectileAttacks = configuredAttacks.filter((item) => item.kind === "projectile" && item.enabled !== false);
       const primaryProjectileAttack = projectileAttacks[0] || null;
       const attackRange = Math.max(24, Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range) || Number(monster.combatProfile?.attackRange) || 170);
