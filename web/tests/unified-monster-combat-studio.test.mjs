@@ -6,6 +6,7 @@ import { updateStudioAuthoringProfile } from "../game/studio/authoringProfiles.m
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 import { createMonsterProductionConfig, computeMonsterConfigHash } from "../game/studio/monsterLifecycle.mjs";
 import { cloneStudioAsset, createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
+import { resolveUnifiedMonsterFrameGeometry } from "../game/rules/unifiedMonsterFrameGeometry.mjs";
 
 const monster = {
   id: "m-unified",
@@ -23,6 +24,27 @@ function validProfile(asset = monster) {
   profile.attacks[0].clip.file = "/assets/monsters/clips/m-unified-bite.mp4";
   return profile;
 }
+
+test("trimmed Atlas geometry resolves percentages against the full source frame and mirrors trim offsets", () => {
+  const input = {
+    visibleBounds: { left: 120, top: 210, width: 100, height: 80 },
+    frameData: {
+      sourceSize: { w: 100, h: 80 },
+      spriteSourceSize: { x: 20, y: 10, w: 50, h: 40 }
+    },
+    spriteScaleX: 2,
+    spriteScaleY: 2
+  };
+  const normal = resolveUnifiedMonsterFrameGeometry(input);
+  assert.equal(normal.left, 80);
+  assert.equal(normal.top, 190);
+  assert.equal(normal.width, 200);
+  assert.equal(normal.height, 160);
+  assert.equal(normal.centerX, 180);
+  const mirrored = resolveUnifiedMonsterFrameGeometry({ ...input, flipX: true });
+  assert.equal(mirrored.left, 60);
+  assert.equal(mirrored.centerX, 160);
+});
 
 test("default unified monster profile exposes editable v4 movement, collision, state clips and attack fields", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile(monster);
@@ -129,6 +151,7 @@ test("BattleScene uses the unified engine only for monsters with an authored uni
   assert.ok(scene.includes("monster.studioMonster?.unifiedCombatProfile"));
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
+  assert.ok(scene.includes("resolveUnifiedMonsterFrameGeometry"));
 });
 
 test("release synchronization includes unified monster clips and projectile dependencies", async () => {
