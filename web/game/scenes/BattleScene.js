@@ -1526,8 +1526,14 @@ export default class BattleScene extends Scene {
     cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-31, -34, 62, 68, 7);
     let icon;
     if (imageKey && this.textures.exists(imageKey)) {
-      const gridSheet = Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
-      const frame = this.textures.getFrame(imageKey, gridSheet ? "0" : undefined);
+      const studioPlant = this.studioPlantsByType?.[type];
+      const hasAtlasFrames = Boolean(Array.isArray(studioPlant?.atlasFrames) && studioPlant.atlasFrames.length);
+      const hasSpriteSheet = Boolean(studioPlant?.spriteSheet && studioPlant.frameCount > 1);
+      const hasFrames = hasAtlasFrames || hasSpriteSheet;
+      const frameName = hasFrames
+        ? getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0))
+        : undefined;
+      const frame = this.textures.getFrame(imageKey, frameName);
       const frameWidth = Math.max(1, Number(frame.cutWidth || frame.width) || 1);
       const frameHeight = Math.max(1, Number(frame.cutHeight || frame.height) || 1);
       const visibleBounds = this.measureSeedCardIconBounds(this.textures.get(imageKey), frame) || {
@@ -1535,8 +1541,8 @@ export default class BattleScene extends Scene {
         width: frameWidth, height: frameHeight
       };
       const iconLayout = calculateSeedCardIconLayout(frame, visibleBounds);
-      icon = gridSheet
-        ? this.add.sprite(0, 0, imageKey, "0")
+      icon = hasFrames
+        ? this.add.sprite(0, 0, imageKey, frameName)
         : this.add.image(0, 0, imageKey);
       // Center the visible plant pixels, not the often off-center source frame.
       // One uniform zoom preserves the original aspect ratio and normalizes
