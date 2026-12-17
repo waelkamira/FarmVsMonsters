@@ -379,6 +379,12 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
     : releaseAtMs;
   const clipEndAtMs = attackDurationMs(attack);
 
+  // Process frame-scheduled release cues before input events on the same fixed tick.
+  // This makes a hit on the release boundary observe the post-release ammo state.
+  if (!state.releaseProcessed && state.attackElapsedMs >= releaseAtMs) {
+    releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallbackDistance);
+  }
+
   if (incomingHit && attack.interruptible !== "never") {
     const interruptibleNow = attack.interruptible === "always" ||
       (attack.interruptible === "windup_only" && state.attackElapsedMs < windupEndAtMs);
@@ -394,10 +400,6 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
         return;
       }
     }
-  }
-
-  if (!state.releaseProcessed && state.attackElapsedMs >= releaseAtMs) {
-    releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallbackDistance);
   }
 
   if (state.pendingHurt && reloadAtMs !== null && state.attackElapsedMs >= reloadAtMs) {
