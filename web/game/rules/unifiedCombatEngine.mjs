@@ -1,0 +1,409 @@
+export const UNIFIED_COMBAT_ENGINE_VERSION = 1;
+
+const RANGE_TYPES = new Set(["close", "medium", "long", "global"]);
+const MEANS_TYPES = new Set(["bite", "strike", "tool", "projectile", "energy", "wave"]);
+const INTERRUPT_POLICIES = new Set(["windup_only", "always", "never"]);
+const MOVEMENT_POLICIES = new Set(["advance", "hold", "wait"]);
+
+function fail(field, reason) {
+  const error = new TypeError("Invalid unified combat config: " + field + " " + reason);
+  error.code = "INVALID_UNIFIED_COMBAT_CONFIG";
+  throw error;
+}
+
+function finite(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function frameOffsetMs(frame, startFrame, fps, playbackRate) {
+  return ((frame - startFrame) / (fps * playbackRate)) * 1000;
+}
+
+function attackDurationMs(attack) {
+  const clip = attack.clip;
+  return ((clip.endFrame - clip.startFrame + 1) / (clip.fps * attack.playbackRate)) * 1000;
+}
+
+function compareIds(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function validateUnifiedCombatProfile(profile) {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) fail("profile", "must be an object.");
+  if (typeof profile.id !== "string" || !profile.id.trim()) fail("id", "must be a non-empty string.");
+  if (!["plant", "monster"].includes(profile.kind)) fail("kind", 'must be "plant" or "monster".');
+
+  const collision = profile.collision;
+  if (!collision || !finite(collision.widthPct) || collision.widthPct <= 0 ||
+      !finite(collision.offsetXPct)) {
+    fail("collision", "requires positive widthPct and finite offsetXPct.");
+  }
+
+  if (!profile.movement || typeof profile.movement !== "object") fail("movement", "must be an object.");
+  for (const field of ["onNoTarget", "onOutOfRange", "onAllOnCooldown"]) {
+    if (!MOVEMENT_POLICIES.has(profile.movement[field])) {
+      fail("movement." + field, "must be advance, hold, or wait.");
+    }
+  }
+  if (typeof profile.movement.canMove !== "boolean") fail("movement.canMove", "must be boolean.");
+  if (profile.movement.walkSpeed !== undefined && (!finite(profile.movement.walkSpeed) || profile.movement.walkSpeed < 0)) {
+    fail("movement.walkSpeed", "must be a non-negative number when provided.");
+  }
+
+  if (profile.globalCooldownMs !== undefined &&
+      (!finite(profile.globalCooldownMs) || profile.globalCooldownMs < 0)) {
+    fail("globalCooldownMs", "must be non-negative when provided.");
+  }
+  if (!Array.isArray(profile.attacks)) fail("attacks", "must be an array.");
+
+  const ids = new Set();
+  for (let index = 0; index < profile.attacks.length; index += 1) {
+    const attack = profile.attacks[index];
+    const prefix = "attacks[" + index + "].";
+    if (!attack || typeof attack !== "object" || Array.isArray(attack)) fail(prefix.slice(0, -1), "must be an object.");
+    if (typeof attack.id !== "string" || !attack.id.trim() || ids.has(attack.id)) fail(prefix + "id", "must be a unique non-empty string.");
+    ids.add(attack.id);
+    if (attack.enabled !== undefined && typeof attack.enabled !== "boolean") fail(prefix + "enabled", "must be boolean.");
+    if (!RANGE_TYPES.has(attack.range)) fail(prefix + "range", "must be a supported range type.");
+    if (!MEANS_TYPES.has(attack.means)) fail(prefix + "means", "must be a supported means type.");
+    if (!finite(attack.minRange) || attack.minRange < 0 ||
+        !finite(attack.maxRange) || attack.maxRange <= attack.minRange) {
+      fail(prefix + "minRange/maxRange", "must define a non-empty non-negative half-open range.");
+    }
+    if (!finite(attack.rangeHysteresis) || attack.rangeHysteresis < 1) fail(prefix + "rangeHysteresis", "must be at least 1.");
+    if (!finite(attack.priority)) fail(prefix + "priority", "must be finite.");
+    if (!finite(attack.cooldownMs) || attack.cooldownMs < 0) fail(prefix + "cooldownMs", "must be non-negative.");
+    if (!finite(attack.playbackRate) || attack.playbackRate <= 0) fail(prefix + "playbackRate", "must be positive.");
+    if (!INTERRUPT_POLICIES.has(attack.interruptible)) fail(prefix + "interruptible", "must be windup_only, always, or never.");
+
+    const clip = attack.clip;
+    if (!clip || typeof clip.file !== "string" || !clip.file.trim() ||
+        !finite(clip.fps) || clip.fps <= 0 ||
+        !Number.isInteger(clip.startFrame) || !Number.isInteger(clip.endFrame) ||
+        clip.startFrame < 1 || clip.endFrame < clip.startFrame) {
+      fail(prefix + "clip", "requires file, positive fps, and an inclusive 1-based frame range.");
+    }
+    if (!Number.isInteger(clip.releaseFrame) ||
+        clip.releaseFrame < clip.startFrame || clip.releaseFrame > clip.endFrame) {
+      fail(prefix + "clip.releaseFrame", "must be within the inclusive clip range.");
+    }
+    if (clip.windupEndFrame !== undefined &&
+        (!Number.isInteger(clip.windupEndFrame) ||
+         clip.windupEndFrame < clip.startFrame || clip.windupEndFrame > clip.endFrame)) {
+      fail(prefix + "clip.windupEndFrame", "must be within the clip range.");
+    }
+    if (attack.means === "projectile") {
+      if (!attack.projectile || typeof attack.projectile !== "object" || Array.isArray(attack.projectile)) {
+        fail(prefix + "projectile", "is required when means is projectile.");
+      }
+      if (!Number.isInteger(clip.reloadDoneFrame) ||
+          clip.reloadDoneFrame < clip.releaseFrame || clip.reloadDoneFrame > clip.endFrame) {
+        fail(prefix + "clip.reloadDoneFrame", "must be at or after releaseFrame and within the clip.");
+      }
+    }
+    if (clip.reloadDoneFrame !== undefined &&
+        (!Number.isInteger(clip.reloadDoneFrame) ||
+         clip.reloadDoneFrame < clip.releaseFrame || clip.reloadDoneFrame > clip.endFrame)) {
+      fail(prefix + "clip.reloadDoneFrame", "must be at or after releaseFrame and within the clip.");
+    }
+    if (attack.targeting !== undefined && attack.targeting !== null &&
+        (typeof attack.targeting !== "object" || Array.isArray(attack.targeting))) {
+      fail(prefix + "targeting", "must be an object when provided.");
+    }
+  }
+  return true;
+}
+
+export function createUnifiedCombatState({ fixedStepMs = 1 } = {}) {
+  if (!Number.isInteger(fixedStepMs) || fixedStepMs < 1) {
+    throw new RangeError("fixedStepMs must be a positive integer.");
+  }
+  return {
+    fixedStepMs,
+    accumulatorMs: 0,
+    timeMs: 0,
+    phase: "idle",
+    attackSequence: 0,
+    currentAttack: null,
+    lockedTarget: null,
+    attackElapsedMs: 0,
+    releaseProcessed: false,
+    pendingHurt: false,
+    hurtElapsedMs: 0,
+    attackReadyAt: Object.create(null),
+    globalReadyAt: 0,
+    lastSelectedAttackId: null,
+    dead: false
+  };
+}
+
+export function resolveUnifiedCollisionBounds({ frameWidthPx, scale = 1, collision } = {}) {
+  if (!finite(frameWidthPx) || frameWidthPx <= 0 || !finite(scale) || scale <= 0 ||
+      !collision || !finite(collision.widthPct) || collision.widthPct <= 0 ||
+      !finite(collision.offsetXPct)) {
+    throw new RangeError("INVALID_UNIFIED_COLLISION_BOUNDS");
+  }
+  return Object.freeze({
+    widthPx: frameWidthPx * collision.widthPct / 100 * scale,
+    offsetXPx: frameWidthPx * collision.offsetXPct / 100 * scale
+  });
+}
+
+export function resolveUnifiedEdgeDistance({
+  attackerX, targetX, attackerWidthPx, targetWidthPx
+} = {}) {
+  if (![attackerX, targetX, attackerWidthPx, targetWidthPx].every(finite) ||
+      attackerWidthPx < 0 || targetWidthPx < 0) {
+    throw new RangeError("INVALID_UNIFIED_EDGE_DISTANCE");
+  }
+  const centerDistance = Math.abs(targetX - attackerX);
+  return Math.max(0, centerDistance - attackerWidthPx / 2 - targetWidthPx / 2);
+}
+
+export function mirrorUnifiedAttackGeometry(attack) {
+  if (!attack || typeof attack !== "object") throw new TypeError("attack must be an object.");
+  const mirrored = { ...attack };
+  if (attack.spawnPointPct) {
+    mirrored.spawnPointPct = { ...attack.spawnPointPct, x: 100 - attack.spawnPointPct.x };
+  }
+  if (attack.hitAreaPct) {
+    mirrored.hitAreaPct = {
+      ...attack.hitAreaPct,
+      x: 100 - attack.hitAreaPct.x - attack.hitAreaPct.w
+    };
+  }
+  return mirrored;
+}
+
+function targetIsValid(target, predicate) {
+  return Boolean(target && predicate(target));
+}
+
+function resolveDistance(target, fallbackDistance, getDistanceToTarget) {
+  if (typeof getDistanceToTarget === "function") return getDistanceToTarget(target);
+  return target ? fallbackDistance : Infinity;
+}
+
+function withinRange(attack, distance, useHysteresis = false) {
+  if (!finite(distance)) return false;
+  const factor = useHysteresis ? attack.rangeHysteresis : 1;
+  return distance >= attack.minRange / factor && distance < attack.maxRange * factor;
+}
+
+function selectAttack(state, profile, distance) {
+  const enabled = profile.attacks.filter((attack) => attack.enabled !== false);
+  const ready = enabled.filter((attack) =>
+    (state.attackReadyAt[attack.id] ?? 0) <= state.timeMs
+  );
+  const previous = ready.find((attack) =>
+    attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true)
+  );
+  if (previous) return previous;
+
+  return ready
+    .filter((attack) => withinRange(attack, distance))
+    .sort((a, b) => b.priority - a.priority ||
+      (state.attackReadyAt[a.id] ?? 0) - (state.attackReadyAt[b.id] ?? 0) ||
+      compareIds(a.id, b.id))[0] ?? null;
+}
+
+function movementDirective(profile, field) {
+  if (profile.movement.canMove !== true) return "hold";
+  return profile.movement[field];
+}
+
+function beginAttack(state, attack, target) {
+  state.phase = "attacking";
+  state.attackSequence += 1;
+  state.currentAttack = attack;
+  state.lockedTarget = target;
+  state.attackElapsedMs = 0;
+  state.releaseProcessed = false;
+  state.pendingHurt = false;
+  state.lastSelectedAttackId = attack.id;
+  return {
+    type: "attack-start",
+    sequence: state.attackSequence,
+    attackId: attack.id,
+    target
+  };
+}
+
+function beginHurt(state, events, reason) {
+  const attackId = state.currentAttack?.id ?? null;
+  state.phase = "hurt";
+  state.hurtElapsedMs = 0;
+  state.currentAttack = null;
+  state.lockedTarget = null;
+  state.attackElapsedMs = 0;
+  state.releaseProcessed = false;
+  state.pendingHurt = false;
+  events.push({ type: "hurt-start", attackId, reason });
+}
+
+function releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallbackDistance) {
+  const attack = state.currentAttack;
+  const target = state.lockedTarget;
+  state.releaseProcessed = true;
+  const distance = resolveDistance(target, fallbackDistance, getDistanceToTarget);
+  if (!targetIsValid(target, targetIsAlive) || !withinRange(attack, distance)) {
+    events.push({ type: "attack-missed", sequence: state.attackSequence, attackId: attack.id, target });
+    return;
+  }
+  events.push({
+    type: attack.means === "projectile" ? "projectile-spawn" : "direct-hit",
+    sequence: state.attackSequence,
+    attackId: attack.id,
+    target,
+    damage: attack.damage,
+    damageType: attack.damageType ?? null,
+    spawnPointPct: attack.spawnPointPct ?? null,
+    hitAreaPct: attack.hitAreaPct ?? null,
+    projectile: attack.means === "projectile" ? attack.projectile : null
+  });
+}
+
+function processAttackTick(state, profile, events, targetIsAlive, getDistanceToTarget, fallbackDistance, incomingHit) {
+  const attack = state.currentAttack;
+  const clip = attack.clip;
+  state.attackElapsedMs += state.fixedStepMs;
+  const releaseAtMs = frameOffsetMs(clip.releaseFrame, clip.startFrame, clip.fps, attack.playbackRate);
+  const reloadAtMs = Number.isInteger(clip.reloadDoneFrame)
+    ? frameOffsetMs(clip.reloadDoneFrame, clip.startFrame, clip.fps, attack.playbackRate)
+    : null;
+  const windupEndAtMs = Number.isInteger(clip.windupEndFrame)
+    ? frameOffsetMs(clip.windupEndFrame, clip.startFrame, clip.fps, attack.playbackRate)
+    : releaseAtMs;
+  const clipEndAtMs = attackDurationMs(attack);
+
+  if (incomingHit && attack.interruptible !== "never") {
+    const interruptibleNow = attack.interruptible === "always" ||
+      (attack.interruptible === "windup_only" && state.attackElapsedMs < windupEndAtMs);
+    if (interruptibleNow) {
+      const ammoLocked = attack.means === "projectile" &&
+        state.releaseProcessed && reloadAtMs !== null &&
+        state.attackElapsedMs < reloadAtMs;
+      if (ammoLocked) {
+        if (!state.pendingHurt) events.push({ type: "hurt-deferred", attackId: attack.id });
+        state.pendingHurt = true;
+      } else {
+        beginHurt(state, events, "incoming-hit");
+        return;
+      }
+    }
+  }
+
+  if (!state.releaseProcessed && state.attackElapsedMs >= releaseAtMs) {
+    releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallbackDistance);
+  }
+
+  if (state.pendingHurt && reloadAtMs !== null && state.attackElapsedMs >= reloadAtMs) {
+    beginHurt(state, events, "deferred-incoming-hit");
+    return;
+  }
+
+  if (state.attackElapsedMs >= clipEndAtMs) {
+    state.phase = "idle";
+    state.attackReadyAt[attack.id] = state.timeMs + attack.cooldownMs;
+    state.globalReadyAt = state.timeMs + (profile.globalCooldownMs ?? 0);
+    state.currentAttack = null;
+    state.lockedTarget = null;
+    state.attackElapsedMs = 0;
+    state.releaseProcessed = false;
+    events.push({ type: "attack-complete", sequence: state.attackSequence, attackId: attack.id });
+  }
+}
+
+function processTick(state, input, events) {
+  const {
+    profile, target, distance, targetIsAlive, getDistanceToTarget,
+    attackerAlive, incomingHit, hurtDurationMs
+  } = input;
+  state.timeMs += state.fixedStepMs;
+
+  if (attackerAlive === false) {
+    if (!state.dead) {
+      const cancelledAttackId = state.currentAttack?.id ?? null;
+      state.dead = true;
+      state.phase = "dead";
+      state.currentAttack = null;
+      state.lockedTarget = null;
+      state.pendingHurt = false;
+      state.releaseProcessed = false;
+      state.attackElapsedMs = 0;
+      events.push({ type: "death", cancelledAttackId });
+    }
+    return "hold";
+  }
+  if (state.dead || state.phase === "dead") return "hold";
+
+  if (state.phase === "attacking") {
+    processAttackTick(state, profile, events, targetIsAlive, getDistanceToTarget, distance, incomingHit);
+    return "hold";
+  }
+
+  if (state.phase === "hurt") {
+    state.hurtElapsedMs += state.fixedStepMs;
+    if (state.hurtElapsedMs >= hurtDurationMs) {
+      state.phase = "idle";
+      state.hurtElapsedMs = 0;
+      events.push({ type: "hurt-complete" });
+    }
+    return "hold";
+  }
+
+  if (!targetIsValid(target, targetIsAlive)) {
+    return movementDirective(profile, "onNoTarget");
+  }
+  if (!finite(distance)) return movementDirective(profile, "onOutOfRange");
+
+  const enabled = profile.attacks.filter((attack) => attack.enabled !== false);
+  const inRange = enabled.filter((attack) => withinRange(attack, distance));
+  if (inRange.length === 0) return movementDirective(profile, "onOutOfRange");
+
+  const selected = selectAttack(state, profile, distance);
+  if (!selected || state.globalReadyAt > state.timeMs) {
+    return movementDirective(profile, "onAllOnCooldown");
+  }
+  events.push(beginAttack(state, selected, target));
+  return "hold";
+}
+
+export function advanceUnifiedCombat(state, {
+  profile,
+  deltaMs,
+  target = null,
+  distance = Infinity,
+  getDistanceToTarget,
+  targetIsAlive = (candidate) => candidate?.alive !== false,
+  attackerAlive = true,
+  incomingHit = false,
+  hurtDurationMs = 1
+} = {}) {
+  if (!state || !profile || !finite(deltaMs) || deltaMs < 0 ||
+      !finite(hurtDurationMs) || hurtDurationMs < 0) {
+    throw new TypeError("advanceUnifiedCombat requires state, profile, non-negative deltaMs, and hurtDurationMs.");
+  }
+  validateUnifiedCombatProfile(profile);
+  if (typeof targetIsAlive !== "function" ||
+      (getDistanceToTarget !== undefined && typeof getDistanceToTarget !== "function")) {
+    throw new TypeError("Target predicates must be functions.");
+  }
+
+  state.accumulatorMs += deltaMs;
+  const events = [];
+  let movement = "hold";
+  while (state.accumulatorMs >= state.fixedStepMs) {
+    state.accumulatorMs -= state.fixedStepMs;
+    movement = processTick(state, {
+      profile, target, distance, targetIsAlive, getDistanceToTarget,
+      attackerAlive, incomingHit, hurtDurationMs
+    }, events);
+  }
+  return Object.freeze({
+    phase: state.phase,
+    timeMs: state.timeMs,
+    movement,
+    events: Object.freeze(events)
+  });
+}
