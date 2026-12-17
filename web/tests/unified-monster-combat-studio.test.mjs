@@ -152,7 +152,7 @@ test("BattleScene uses the unified engine only for monsters with an authored uni
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
   assert.ok(scene.includes("resolveUnifiedMonsterFrameGeometry"));
-  const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("registerAtlasMonsterHurt(monster"));
+  const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("registerAtlasMonsterHurt(monster) {"));
   assert.ok(adapter.includes("frameMetrics.centerX"));
   assert.ok(!adapter.includes("attacker.centerX"));
 });
