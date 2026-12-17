@@ -393,6 +393,10 @@ export default function TypeSpecificAuthoring({ asset, assets, onSaved, onRefres
   return <div className="fx-unified-authoring" key={`${asset.id}:${asset.revision || 1}`}>
     {!atlasVariant && <ImageInspector asset={asset} />}
     {!atlasVariant && ["plant", "monster"].includes(asset.type) && <CharacterTestArena asset={asset} />}
+    {atlasVariant && asset.type === "monster" && <details className="fx-authoring-card">
+      <summary>اختبار الوحش في ساحة المعركة</summary>
+      <CharacterTestArena asset={asset} />
+    </details>}
     {getUniversalAuthoringSchema(asset).length > 0 && (
       <UniversalComponentEditor asset={asset} onSaved={onSaved} readOnly={readOnly} />
     )}
