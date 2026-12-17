@@ -197,4 +197,5 @@ test("grid attack stages scale from one calibrated horizontal board cell without
   assert.ok(adapter.includes("const gridCellWidthPx = lanePixelStep * CELL_W"));
   assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx)"));
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
+  assert.ok(adapter.includes("direction: -1"), "monsters must not select plants behind them");
 });
