@@ -29,7 +29,7 @@ const newStep=(kind,eventId)=>({
 });
 const slug=value=>String(value||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
 
-export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],projectileAssets=[],customMotionStates=[],onAudioUploaded,onProjectileUploaded,onAttackModeChange,previewSrc="",busy=false}){
+export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],projectileAssets=[],customMotionStates=[],onAudioUploaded,onProjectileUploaded,onAttackModeChange,previewSrc="",busy=false,unifiedAttacks=null,showAttackConfig=true,showProjectileUpload=true}){
  const [eventId,setEventId]=useState("attack");
  const [uploadId,setUploadId]=useState("");
  const [uploadName,setUploadName]=useState("");
@@ -197,7 +197,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
     <span>{previewPlaying?"تعمل المعاينة…":"المعاينة متوقفة"}</span>
    </div>
   </div>
-  <div className="monster-attack-list">
+  {showAttackConfig&&(  <div className="monster-attack-list">
    <div className="monster-event-toolbar"><b>الهجمات المعرفة</b><button type="button" onClick={addAttack} disabled={attacks.length>=8}>＋ إضافة هجوم</button></div>
    {attacks.map((attack,index)=><div className="monster-attack-row" key={attack.id||index}>
     <label>المعرّف<input value={attack.id||""} onChange={e=>updateAttack(index,{id:slug(e.target.value)})}/></label>
@@ -212,7 +212,7 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
      {attack.projectile?.assetId&&<><small>القذيفة المختارة: {projectileAssets.find(item=>item.id===attack.projectile.assetId)?.name||attack.projectile.assetId}</small>{projectileAssets.find(item=>item.id===attack.projectile.assetId)?.previewUrl&&<StudioAssetThumbnail asset={projectileAssets.find(item=>item.id===attack.projectile.assetId)} src={projectileAssets.find(item=>item.id===attack.projectile.assetId).previewUrl} alt="معاينة قذيفة الهجوم" className="single-projectile-thumb"/>}</>}
     </div>}
    </div>)}
-  </div>
+  </div>)}
   <div className="monster-event-toolbar"><label>الحدث<select value={eventId} onChange={e=>setEventId(e.target.value)}>{MONSTER_EVENT_IDS.map(id=><option key={id} value={id}>{EVENT_LABELS[id]||id}</option>)}</select></label><label className="monster-event-enabled"><input type="checkbox" checked={current.enabled!==false} onChange={e=>updateEvent({enabled:e.target.checked})}/> تفعيل الحدث</label></div>
   <div className="monster-timeline">
    <div className="monster-timeline-head"><b>خط زمني: {EVENT_LABELS[eventId]||eventId}</b><span>{current.steps.length} خطوة</span></div>
@@ -260,8 +260,10 @@ export default function MonsterBehaviorEditor({value,onChange,audioAssets=[],pro
    <b>إضافة صوت إلى مكتبة الاستديو</b>
    <div className="monster-step-fields"><label>معرّف الصوت<input value={uploadId} onChange={e=>setUploadId(e.target.value)} placeholder="ogre-growl"/></label><label>اسم الصوت<input value={uploadName} onChange={e=>setUploadName(e.target.value)} placeholder="زئير الغول"/></label><label>ملف صوتي<input type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></label></div>
    <button type="button" onClick={uploadAudio} disabled={uploading||!uploadFile||busy}>{uploading?"جارٍ الرفع…":"رفع الصوت إلى المكتبة"}</button>
+   {showProjectileUpload&&<>
    <div className="monster-step-fields"><label>معرّف القذيفة<input value={uploadProjectileId} onChange={e=>setUploadProjectileId(e.target.value)} placeholder="fire-orb"/></label><label>اسم القذيفة<input value={uploadProjectileName} onChange={e=>setUploadProjectileName(e.target.value)} placeholder="كرة نارية"/></label><label>صورة القذيفة<input type="file" accept="image/png,image/webp" onChange={e=>setUploadProjectileFile(e.target.files?.[0]||null)}/></label></div>
    <button type="button" onClick={uploadProjectile} disabled={uploadingProjectile||!uploadProjectileFile||busy}>{uploadingProjectile?"جارٍ الرفع…":"رفع القذيفة إلى المكتبة"}</button>
+   </>}
    {message&&<p className="single-note" role="status">{message}</p>}
   </div>
  </section>;
