@@ -178,21 +178,16 @@ test("projectile lane stepping uses elapsed seconds and rejects invalid values",
   }), /INVALID_PROJECTILE_LANE_STEP/);
 });
 
-test("Phaser delegates monster and projectile lane movement to the simulation kernel", () => {
+test("Phaser delegates deterministic lane steps to pure helpers while unified combat owns target and attack decisions", () => {
   assert.match(scene, /resolveMonsterLaneStep\(/);
   assert.match(scene, /resolveProjectileLaneStep\(/);
-  assert.match(scene, /selectLaneBlocker\(/);
-  assert.match(scene, /selectFarmerMeleeTarget\(/);
   assert.match(scene, /selectNearestLaneTarget\(\{/);
-  assert.match(scene, /const distance = targetPoint \? resolveCombatRange\(/);
-  assert.match(scene, /const biteRange = blocker \? resolveCombatRange\(/);
-  assert.match(scene, /const charmedTargetDistance = \(other\) => resolveCombatRange\(/);
-  assert.match(scene, /charmedTarget\.localX - charmedRange - charmedHalfWidth - charmedTargetHalfWidth\(charmedTarget\)/);
-  assert.match(scene, /applyHitPointsDamage\(/);
-  assert.match(scene, /monster\.attackCooldown = bite\.cooldownMs/);
-  assert.match(scene, /plant\.cooldown = advanceCooldown\(/);
+  assert.match(scene, /advanceUnifiedCombat\(state/);
+  assert.match(scene, /event\.type === "direct-attack-release"/);
+  assert.match(scene, /event\.type === "projectile-spawn"/);
   assert.match(scene, /resolveSingleImageMonsterJumpStep\(/);
-  assert.match(scene, /resolveBiteAttack\(/);
+  assert.doesNotMatch(scene, /resolveBiteAttack\(/);
+  assert.doesNotMatch(scene, /updateAtlasCombatMonster\(/);
 });
 
 test("lane blocker selection uses only Studio-authored defensive capability and chooses the nearest blocker", () => {
