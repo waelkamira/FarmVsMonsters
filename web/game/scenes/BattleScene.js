@@ -1,5 +1,6 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
+import { formatBattleWaveProgress, formatBattleMonsterTotal } from "./BattleHudProgress.mjs";
 import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
@@ -7474,7 +7475,7 @@ export default class BattleScene extends Scene {
       "🪙 " + this.coins,
       this.houseHealth + "%",
       "🌱 " + this.livingPlantCount(),
-      "👾 " + this.totalDefeatedMonsters + "/" + this.totalConfiguredMonsters,
+      formatBattleMonsterTotal(this.totalDefeatedMonsters, this.totalConfiguredMonsters),
     ];
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));
     if (this.hudValueTexts) {
@@ -7491,7 +7492,7 @@ export default class BattleScene extends Scene {
       const fillWidth = Math.max(2, trackWidth * progress);
       this.waveProgressFill.setDisplaySize(fillWidth, 10);
       this.waveProgressMarker?.setX(615 + trackWidth * progress);
-      this.waveProgressLabel?.setText("DEFEATED " + defeated + "/" + this.waveSize);
+      this.waveProgressLabel?.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
     }
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
