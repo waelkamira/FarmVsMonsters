@@ -5658,6 +5658,12 @@ export default class BattleScene extends Scene {
         targetWidthPx: targetBounds.width,
         attackerOffsetXPx: collisionOffset
       });
+      // Lane-locked combat uses horizontal body-edge distance only. Atlas
+      // sprite anchors and frame heights can differ vertically even when two
+      // characters occupy the same gameplay lane; including that visual offset
+      // in attack range makes close-range monsters walk past their targets.
+      const laneOnly = profile.targeting?.laneOnly !== false;
+      if (laneOnly) return horizontal;
       const vertical = Math.max(0, Math.abs(targetBounds.centerY - frameMetrics.centerY) -
         (targetBounds.height + frameMetrics.height) * 0.5);
       return Math.hypot(horizontal, vertical);
