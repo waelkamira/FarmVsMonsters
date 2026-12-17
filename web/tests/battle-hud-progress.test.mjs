@@ -12,12 +12,12 @@ test("wave progress is localized for Arabic battle sessions", () => {
 });
 
 test("total monster counter remains distinct from current-wave progress", () => {
-  assert.equal(formatBattleMonsterTotal(0, 20), "👾 0/20");
-  assert.equal(formatBattleMonsterTotal(5, 20), "👾 5/20");
+  assert.equal(formatBattleMonsterTotal(0, 20), "👾 TOTAL 0/20");
+  assert.equal(formatBattleMonsterTotal(5, 20), "👾 TOTAL 5/20");
 });
 
-test("counter formatters clamp invalid and out-of-range values", () => {
+test("total counter label is localized for Arabic battle sessions", () => {\n  assert.equal(formatBattleMonsterTotal(0, 20, "ar"), "👾 الإجمالي 0/20");\n});\n\ntest("counter formatters clamp invalid and out-of-range values", () => {
   assert.equal(formatBattleWaveProgress(0, 99, 4), "WAVE 1 · 4/4");
-  assert.equal(formatBattleMonsterTotal(-2, 20), "👾 0/20");
-  assert.equal(formatBattleMonsterTotal(25, 20), "👾 20/20");
+  assert.equal(formatBattleMonsterTotal(-2, 20), "👾 TOTAL 0/20");
+  assert.equal(formatBattleMonsterTotal(25, 20), "👾 TOTAL 20/20");
 });
