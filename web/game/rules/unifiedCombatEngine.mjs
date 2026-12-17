@@ -19,6 +19,43 @@ function frameOffsetMs(frame, startFrame, fps, playbackRate) {
   return ((frame - startFrame) / (fps * playbackRate)) * 1000;
 }
 
+export function validateUnifiedClipFps({ fps, actualFps, tolerance = 0 } = {}) {
+  if (!finite(fps) || fps <= 0 || !finite(actualFps) || actualFps <= 0 ||
+      !finite(tolerance) || tolerance < 0) {
+    throw new RangeError("INVALID_UNIFIED_CLIP_FPS");
+  }
+  if (Math.abs(fps - actualFps) > tolerance) {
+    const error = new RangeError("UNIFIED_CLIP_FPS_MISMATCH");
+    error.code = "UNIFIED_CLIP_FPS_MISMATCH";
+    throw error;
+  }
+  return true;
+}
+
+export function mapUnifiedSourceFrame(clipFrame, sourceOffsetFrame = 0) {
+  if (!Number.isInteger(clipFrame) || clipFrame < 1 ||
+      !Number.isInteger(sourceOffsetFrame) || sourceOffsetFrame < 0) {
+    throw new RangeError("INVALID_UNIFIED_SOURCE_FRAME");
+  }
+  return clipFrame + sourceOffsetFrame;
+}
+
+export function getUnifiedAttackTiming(attack) {
+  if (!attack?.clip || !finite(attack.clip.fps) || attack.clip.fps <= 0 ||
+      !finite(attack.playbackRate) || attack.playbackRate <= 0) {
+    throw new RangeError("INVALID_UNIFIED_ATTACK_TIMING");
+  }
+  return Object.freeze({
+    releaseOffsetMs: frameOffsetMs(
+      attack.clip.releaseFrame, attack.clip.startFrame, attack.clip.fps, attack.playbackRate
+    ),
+    reloadDoneOffsetMs: Number.isInteger(attack.clip.reloadDoneFrame)
+      ? frameOffsetMs(attack.clip.reloadDoneFrame, attack.clip.startFrame, attack.clip.fps, attack.playbackRate)
+      : null,
+    durationMs: attackDurationMs(attack)
+  });
+}
+
 function attackDurationMs(attack) {
   const clip = attack.clip;
   return ((clip.endFrame - clip.startFrame + 1) / (clip.fps * attack.playbackRate)) * 1000;
@@ -191,19 +228,13 @@ function withinRange(attack, distance, useHysteresis = false) {
 }
 
 function selectAttack(state, profile, distance) {
-  const enabled = profile.attacks.filter((attack) => attack.enabled !== false);
-  const ready = enabled.filter((attack) =>
-    (state.attackReadyAt[attack.id] ?? 0) <= state.timeMs
-  );
-  const previous = ready.find((attack) =>
-    attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true)
-  );
-  if (previous) return previous;
-
-  return ready
-    .filter((attack) => withinRange(attack, distance))
+  return profile.attacks
+    .filter((attack) => attack.enabled !== false &&
+      (withinRange(attack, distance) ||
+       (attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true))))
     .sort((a, b) => b.priority - a.priority ||
-      (state.attackReadyAt[a.id] ?? 0) - (state.attackReadyAt[b.id] ?? 0) ||
+      Math.max(0, (state.attackReadyAt[a.id] ?? 0) - state.timeMs) -
+        Math.max(0, (state.attackReadyAt[b.id] ?? 0) - state.timeMs) ||
       compareIds(a.id, b.id))[0] ?? null;
 }
 
@@ -358,11 +389,16 @@ function processTick(state, input, events) {
   if (!finite(distance)) return movementDirective(profile, "onOutOfRange");
 
   const enabled = profile.attacks.filter((attack) => attack.enabled !== false);
-  const inRange = enabled.filter((attack) => withinRange(attack, distance));
-  if (inRange.length === 0) return movementDirective(profile, "onOutOfRange");
+  const inRange = enabled.some((attack) =>
+    withinRange(attack, distance) ||
+    (attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true))
+  );
+  if (!inRange) return movementDirective(profile, "onOutOfRange");
 
   const selected = selectAttack(state, profile, distance);
-  if (!selected || state.globalReadyAt > state.timeMs) {
+  if (!selected ||
+      (state.attackReadyAt[selected.id] ?? 0) > state.timeMs ||
+      state.globalReadyAt > state.timeMs) {
     return movementDirective(profile, "onAllOnCooldown");
   }
   events.push(beginAttack(state, selected, target));
