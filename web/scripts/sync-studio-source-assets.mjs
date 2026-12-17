@@ -54,6 +54,9 @@ function collectClosure(registry, roots) {
       ...(asset.rigProfile?.bones || []).map((bone) => bone?.part?.assetId),
       ...(asset.dependencies || []).map((item) => typeof item === "string" ? item : item?.id),
       ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : []),
+      ...(asset.unifiedCombatProfile?.attacks || [])
+        .filter((attack) => attack?.means === "projectile")
+        .map((attack) => attack.projectile?.assetId),
       ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : []),
       ...Object.values(asset.atlasAudioAssets || {}).flatMap((ids) => Array.isArray(ids) ? ids : ids ? [ids] : []),
       ...Object.values(asset.monsterProductionProfile?.behavior?.events || asset.monsterBehavior?.events || {})
@@ -77,6 +80,9 @@ function validateDeclaredPaths(asset) {
       .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
         .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
     asset.combat?.projectile?.path,
+    ...(asset.unifiedCombatProfile?.clips?.file ? [asset.unifiedCombatProfile.clips.file] : []),
+    ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.clip?.file),
+    ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.projectile?.path),
     ...Object.values(asset.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(asset.animationStates) ? asset.animationStates.map((state) => state?.path) : [])
   ].filter((value) => value !== undefined && value !== null && value !== "");
