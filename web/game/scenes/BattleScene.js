@@ -5770,8 +5770,8 @@ export default class BattleScene extends Scene {
           return hitLeft < bounds.right && hitRight > bounds.left &&
             hitTop < bounds.bottom && hitBottom > bounds.top;
         }).sort((left, right) =>
-          Math.abs(left.view.getBounds().centerX - attacker.centerX) -
-          Math.abs(right.view.getBounds().centerX - attacker.centerX)
+          Math.abs(left.view.getBounds().centerX - frameMetrics.centerX) -
+          Math.abs(right.view.getBounds().centerX - frameMetrics.centerX)
         ).slice(0, Math.max(1, Number(event.maxTargets) || 1));
         for (const plant of hitTargets) {
           const targetBounds = plant.view.getBounds();
