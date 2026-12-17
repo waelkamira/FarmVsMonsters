@@ -5749,7 +5749,8 @@ export default class BattleScene extends Scene {
           monster.jumpElapsed = 0;
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
-        this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
+        const authoredAttack = this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
+        if (!authoredAttack.hasSound) this.playMonsterBiteSound();
         this.playEffects(this.effectIdsForMonster(monster), "fire", this.effectPoint(monster.view), {
           facing: isCharmed ? 1 : -1
         });
