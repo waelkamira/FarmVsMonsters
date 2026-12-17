@@ -7475,7 +7475,7 @@ export default class BattleScene extends Scene {
       "🪙 " + this.coins,
       this.houseHealth + "%",
       "🌱 " + this.livingPlantCount(),
-      formatBattleMonsterTotal(this.totalDefeatedMonsters, this.totalConfiguredMonsters),
+      formatBattleMonsterTotal(this.totalDefeatedMonsters, this.totalConfiguredMonsters, window.localStorage.getItem("farmVsMonsters.language") || "en"),
     ];
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));
     if (this.hudValueTexts) {
