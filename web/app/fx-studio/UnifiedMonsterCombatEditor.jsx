@@ -74,7 +74,14 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
     setProfile((current) => ({ ...current, clips: { ...current.clips, states: { ...current.clips.states, [key]: value } } }));
   }
   function patchAttack(id, update) {
-    setProfile((current) => ({ ...current, attacks: current.attacks.map((attack) => attack.id === id ? update(attack) : attack) }));
+    setProfile((current) => {
+      const attacks = current.attacks.map((attack) => attack.id === id ? update(attack) : attack);
+      const changed = attacks.find((attack) => attack.id === id);
+      const clips = current.clips.stateSource === id && changed
+        ? { ...current.clips, file: changed.clip.file, fps: changed.clip.fps }
+        : current.clips;
+      return { ...current, attacks, clips };
+    });
   }
   function addAttack() {
     const nextId = "attack-" + (profile.attacks.length + 1);
@@ -157,7 +164,14 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchClips("clipSeconds", next)} disabled={disabled}/>
         <SelectField label="مصدر الحالات" value={profile.clips?.stateSource || ""} options={[
           ["","فيديو حالات مستقل"], ...profile.attacks.map((attack) => [attack.id, "فيديو الهجوم · " + attack.id])
-        ]} onChange={(next) => patchClips("stateSource", next || null)} disabled={disabled}/>
+        ]} onChange={(next) => {
+          const sourceAttack = profile.attacks.find((attack) => attack.id === next);
+          patchClips("stateSource", next || null);
+          if (sourceAttack) {
+            patchClips("file", sourceAttack.clip.file);
+            patchClips("fps", sourceAttack.clip.fps);
+          }
+        }} disabled={disabled}/>
       </div>
       <StateClipFields label="المشي / الخمول" value={profile.clips?.states?.idle_or_walk}
         onChange={(next) => patchStateClip("idle_or_walk", next)} disabled={disabled}/>
@@ -241,8 +255,13 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <JsonField label="التأثيرات (JSON array)" value={attack.effects}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, effects: next }))} disabled={disabled}/>
       </div>
-      <button type="button" onClick={() => setProfile((current) => ({ ...current, attacks: current.attacks.filter((item) => item.id !== attack.id) }))}
-        disabled={disabled || busy}>حذف هذا الهجوم</button>
+      <button type="button" onClick={() => setProfile((current) => ({
+        ...current,
+        attacks: current.attacks.filter((item) => item.id !== attack.id),
+        clips: current.clips.stateSource === attack.id
+          ? { ...current.clips, stateSource: null, file: "" }
+          : current.clips
+      }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
     </fieldset>)}
 
     <button type="submit" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>
