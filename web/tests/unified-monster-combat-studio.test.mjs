@@ -165,3 +165,37 @@ test("release synchronization includes unified monster clips and projectile depe
   assert.ok(sync.includes("attack?.clip?.file"));
   assert.ok(sync.includes("attack?.projectile?.assetId"));
 });
+
+
+test("Atlas-only attack animations resolve and play without legacy state texture keys", async () => {
+  const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  const methodStart = scene.indexOf("  playStudioAnimationState(view, asset, kind, requestedState");
+  const methodEnd = scene.indexOf("  applySingleImageMonsterMotion(", methodStart);
+  const method = scene.slice(methodStart, methodEnd);
+  assert.ok(method.includes("(!asset?.stateAnimationTextureKeys && !asset?.atlasAnimations)"));
+  assert.ok(method.includes("availableStates: resolvedStates"));
+  assert.ok(method.includes("asset.stateAnimationTextureKeys?.[resolvedState]"));
+});
+
+test("monster attack range stages default to one empty cell and legacy projectile attacks normalize to stage eight", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile(monster);
+  assert.equal(profile.attacks[0].rangeStage, 1);
+  const projectileProfile = validProfile();
+  projectileProfile.attacks[0].means = "projectile";
+  projectileProfile.attacks[0].projectile = { assetId: "shared-shot" };
+  delete projectileProfile.attacks[0].rangeStage;
+  const assets = [{ id: "shared-shot", type: "projectile", status: "draft", path: "/assets/projectiles/shared/shared-shot.webp" }];
+  assert.equal(normalizeUnifiedMonsterCombatProfile(projectileProfile, monster, assets).attacks[0].rangeStage, 8);
+});
+
+
+test("grid attack stages scale from one calibrated horizontal board cell without changing lane-coordinate collision widths", async () => {
+  const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  const adapterStart = scene.indexOf("  updateUnifiedCombatMonster(monster");
+  const adapterEnd = scene.indexOf("  registerAtlasMonsterHurt(monster", adapterStart);
+  const adapter = scene.slice(adapterStart, adapterEnd);
+  assert.ok(adapter.includes("const gridCellWidthPx = lanePixelStep * CELL_W"));
+  assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx)"));
+  assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
+  assert.ok(adapter.includes("direction: -1"), "monsters must not select plants behind them");
+});
