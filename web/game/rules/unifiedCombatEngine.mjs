@@ -61,6 +61,16 @@ function attackDurationMs(attack) {
   return ((clip.endFrame - clip.startFrame + 1) / (clip.fps * attack.playbackRate)) * 1000;
 }
 
+function resolveHurtDurationMs(profile) {
+  const clip = profile.clips?.states?.hurt;
+  const fps = profile.clips?.fps;
+  if (!clip || !Number.isInteger(clip.startFrame) || !Number.isInteger(clip.endFrame) ||
+      clip.startFrame < 1 || clip.endFrame < clip.startFrame || !finite(fps) || fps <= 0) {
+    return null;
+  }
+  return ((clip.endFrame - clip.startFrame + 1) / fps) * 1000;
+}
+
 function compareIds(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -93,6 +103,15 @@ export function validateUnifiedCombatProfile(profile) {
   if (profile.globalCooldownMs !== undefined &&
       (!finite(profile.globalCooldownMs) || profile.globalCooldownMs < 0)) {
     fail("globalCooldownMs", "must be non-negative when provided.");
+  }
+  if (!profile.clips || !finite(profile.clips.fps) || profile.clips.fps <= 0) {
+    fail("clips.fps", "must contain the positive frame rate for character state clips.");
+  }
+  const hurtClip = profile.clips.states?.hurt;
+  if (!hurtClip || !Number.isInteger(hurtClip.startFrame) ||
+      !Number.isInteger(hurtClip.endFrame) || hurtClip.startFrame < 1 ||
+      hurtClip.endFrame < hurtClip.startFrame) {
+    fail("clips.states.hurt", "must define an inclusive 1-based hurt frame range.");
   }
   if (!Array.isArray(profile.attacks)) fail("attacks", "must be an array.");
 
@@ -448,13 +467,18 @@ export function advanceUnifiedCombat(state, {
   targetIsAlive = (candidate) => candidate?.alive !== false,
   attackerAlive = true,
   incomingHit = false,
-  hurtDurationMs = 1
+  hurtDurationMs
 } = {}) {
-  if (!state || !profile || !finite(deltaMs) || deltaMs < 0 ||
-      !finite(hurtDurationMs) || hurtDurationMs < 0) {
-    throw new TypeError("advanceUnifiedCombat requires state, profile, non-negative deltaMs, and hurtDurationMs.");
+  if (!state || !profile || !finite(deltaMs) || deltaMs < 0) {
+    throw new TypeError("advanceUnifiedCombat requires state, profile, and non-negative deltaMs.");
   }
   validateUnifiedCombatProfile(profile);
+  const resolvedHurtDurationMs = finite(hurtDurationMs) && hurtDurationMs >= 0
+    ? hurtDurationMs
+    : resolveHurtDurationMs(profile);
+  if (!finite(resolvedHurtDurationMs) || resolvedHurtDurationMs < 0) {
+    throw new TypeError("A valid hurt clip or hurtDurationMs is required.");
+  }
   if (typeof targetIsAlive !== "function" ||
       (getDistanceToTarget !== undefined && typeof getDistanceToTarget !== "function")) {
     throw new TypeError("Target predicates must be functions.");
@@ -463,11 +487,11 @@ export function advanceUnifiedCombat(state, {
   state.accumulatorMs += deltaMs;
   const events = [];
   let movement = "hold";
-  while (state.accumulatorMs >= state.fixedStepMs) {
-    state.accumulatorMs -= state.fixedStepMs;
+  while (state.accumulatorMs + 1e-9 >= state.fixedStepMs) {
+    state.accumulatorMs = Math.max(0, state.accumulatorMs - state.fixedStepMs);
     movement = processTick(state, {
       profile, target, distance, targetIsAlive, getDistanceToTarget,
-      attackerAlive, incomingHit, hurtDurationMs
+      attackerAlive, incomingHit, hurtDurationMs: resolvedHurtDurationMs
     }, events);
   }
   return Object.freeze({
