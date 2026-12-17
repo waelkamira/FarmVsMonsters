@@ -36,6 +36,7 @@ import {
   advanceUnifiedCombat,
   createUnifiedCombatState,
   mirrorUnifiedAttackGeometry,
+  resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
   resolveUnifiedHitAreaBounds
@@ -5393,7 +5394,7 @@ export default class BattleScene extends Scene {
         : [])
     ]);
     const availableStates = [...states.keys()].filter((id) =>
-      Boolean(asset.stateAnimationTextureKeys[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]))
+      Boolean(asset.stateAnimationTextureKeys?.[id] && this.textures.exists(asset.stateAnimationTextureKeys[id]))
     );
     const atlasStates = ["idle", "move", "walk", "run", "attack", "hit", "hurt", "death", "spawn", "victory", ...Object.keys(asset.atlasAnimations || {})]
       .filter((state) => resolveStudioAtlasAnimationName(asset, state));
@@ -5421,7 +5422,7 @@ export default class BattleScene extends Scene {
 
     const resolvedState = resolveCharacterAnimationState({
       requestedState,
-      availableStates,
+      availableStates: resolvedStates,
       currentState,
       currentPlaying,
       currentLoop,
@@ -5436,7 +5437,7 @@ export default class BattleScene extends Scene {
       this.playAtlasCharacterAudio(asset, resolvedState, view);
     }
 
-    const textureKey = asset.stateAnimationTextureKeys[resolvedState];
+    const textureKey = asset.stateAnimationTextureKeys?.[resolvedState];
     const state = states.get(resolvedState) || {};
     const animationKey = "studio-" + kind + "-" + asset.id + "-state-" + resolvedState;
     if (!textureKey || !this.textures.exists(textureKey)) {
@@ -5693,9 +5694,18 @@ export default class BattleScene extends Scene {
       : 0;
     const attackMultiplier = Number.isFinite(Number(statusModifiers.attackMultiplier))
       ? Number(statusModifiers.attackMultiplier) : 1;
+    const rangeProfile = {
+      ...profile,
+      attacks: profile.attacks.map((attack) => {
+        const rangeStage = attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1);
+        return rangeStage >= 1 && rangeStage <= 7
+          ? { ...attack, rangeStage, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, lanePixelStep) }
+          : { ...attack, rangeStage };
+      })
+    };
     const runtimeProfile = attackMultiplier > 0 || state.phase === "attacking"
-      ? profile
-      : { ...profile, attacks: profile.attacks.map((attack) => ({ ...attack, enabled: false })) };
+      ? rangeProfile
+      : { ...rangeProfile, attacks: rangeProfile.attacks.map((attack) => ({ ...attack, enabled: false })) };
     const result = advanceUnifiedCombat(state, {
       profile: runtimeProfile,
       deltaMs: Math.max(0, Number(deltaMs) || 0),
