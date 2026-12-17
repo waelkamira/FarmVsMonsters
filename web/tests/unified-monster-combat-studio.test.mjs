@@ -218,7 +218,7 @@ test("monster attack range stages default to one empty cell and legacy projectil
 test("grid attack stages scale from one calibrated horizontal board cell without changing lane-coordinate collision widths", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   const adapterStart = scene.indexOf("  updateUnifiedCombatMonster(monster");
-  const adapterEnd = scene.indexOf("  registerAtlasMonsterHurt(monster", adapterStart);
+  const adapterEnd = scene.indexOf("  updateMonsters(dt, delta) {", adapterStart);
   const adapter = scene.slice(adapterStart, adapterEnd);
   assert.ok(adapter.includes("const gridCellWidthPx = lanePixelStep * CELL_W"));
   assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx)"));
