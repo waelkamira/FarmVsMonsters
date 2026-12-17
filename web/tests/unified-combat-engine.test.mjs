@@ -355,3 +355,31 @@ test("direct attacks expose the scaled authored hit area separately from range e
   const event = released.events.find((entry) => entry.type === "direct-attack-release");
   assert.deepEqual(event.hitAreaPct, profile.attacks[0].hitAreaPct);
 });
+
+
+test("a hit on the projectile release boundary observes the spawned projectile and defers hurt", () => {
+  const attack = makeAttack({
+    id: "throw",
+    means: "projectile",
+    interruptible: "always",
+    projectile: { id: "seed-shot" },
+    clip: {
+      file: "throw.mp4",
+      fps: 12,
+      startFrame: 1,
+      endFrame: 60,
+      releaseFrame: 10,
+      reloadDoneFrame: 30
+    }
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  const boundary = advanceUnifiedCombat(state, {
+    profile, deltaMs: 750, target, distance: 40, incomingHit: true
+  });
+  assert.equal(boundary.events.some((event) => event.type === "projectile-spawn"), true);
+  assert.equal(boundary.events.some((event) => event.type === "hurt-deferred"), true);
+  assert.equal(state.phase, "attacking");
+});
