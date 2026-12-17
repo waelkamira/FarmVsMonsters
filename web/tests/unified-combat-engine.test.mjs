@@ -58,6 +58,13 @@ function makeProfile(attacks = [makeAttack()], overrides = {}) {
       onAllOnCooldown: "wait",
       resumeAfterTargetLost: true
     },
+    clips: {
+      file: "character-states.mp4",
+      fps: 12,
+      states: {
+        hurt: { startFrame: 25, endFrame: 36, stillFromFrame: 25 }
+      }
+    },
     attacks,
     ...overrides
   };
@@ -312,4 +319,19 @@ test("global cooldown prevents a second attack after an attack clip completes", 
   const waiting = advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
   assert.equal(waiting.events.some((event) => event.type === "attack-start"), false);
   assert.equal(waiting.movement, "wait");
+});
+
+
+test("fractional frame deltas accumulate to the same fixed-step timeline", () => {
+  const profile = makeProfile();
+  const a = createUnifiedCombatState({ fixedStepMs: 1 });
+  const b = createUnifiedCombatState({ fixedStepMs: 1 });
+  const target = { id: "plant-1", alive: true };
+  for (let i = 0; i < 10; i += 1) {
+    advanceUnifiedCombat(a, { profile, deltaMs: 0.1, target, distance: 40 });
+  }
+  advanceUnifiedCombat(b, { profile, deltaMs: 1, target, distance: 40 });
+  assert.equal(a.timeMs, 1);
+  assert.equal(b.timeMs, 1);
+  assert.equal(a.phase, b.phase);
 });
