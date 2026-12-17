@@ -5632,9 +5632,12 @@ export default class BattleScene extends Scene {
     if (!profile || !monster?.alive || !monster.view?.active) return;
     const state = monster.unifiedCombatState || (monster.unifiedCombatState = createUnifiedCombatState());
     const frameMetrics = this.getUnifiedMonsterFrameMetrics(monster);
+    // localX is measured in calibrated board-pixel coordinates; derive one
+    // actual grid-cell width at this lane position for the authored range stages.
     const lanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
+    const gridCellWidthPx = lanePixelStep * CELL_W;
     const collision = resolveUnifiedCollisionBounds({
       frameWidthPx: frameMetrics.frameWidthPx,
       scale: frameMetrics.scaleX,
@@ -5699,7 +5702,7 @@ export default class BattleScene extends Scene {
       attacks: profile.attacks.map((attack) => {
         const rangeStage = attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1);
         return rangeStage >= 1 && rangeStage <= 7
-          ? { ...attack, rangeStage, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, lanePixelStep) }
+          ? { ...attack, rangeStage, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx) }
           : { ...attack, rangeStage };
       })
     };
