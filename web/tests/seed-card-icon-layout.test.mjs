@@ -53,3 +53,33 @@ test("tall seed plants use the same uniform zoom rule and preserve their proport
   assert.equal(layout.visibleWidth * layout.scale, 100 * layout.scale);
   assert.ok(layout.visibleWidth * layout.scale <= SEED_CARD_WIDTH * 0.97);
 });
+
+test("seed icon reads TexturePacker trim metadata from Phaser Frame.data", () => {
+  const layout = calculateSeedCardIconLayout(
+    {
+      width: 100, height: 50, realWidth: 300, realHeight: 200, trimmed: true,
+      data: {
+        sourceSize: { w: 300, h: 200 },
+        spriteSourceSize: { x: 100, y: 40, w: 100, h: 50 }
+      }
+    },
+    { minX: 0, minY: 0, maxX: 99, maxY: 49, width: 100, height: 50 }
+  );
+  assert.equal(layout.originX, 0.5);
+  assert.equal(layout.originY, 0.325);
+});
+
+test("seed icon centers visible pixels using native Phaser trim metadata even without a trimmed flag", () => {
+  const layout = calculateSeedCardIconLayout(
+    {
+      width: 80, height: 60, realWidth: 240, realHeight: 180,
+      data: {
+        sourceSize: { w: 240, h: 180 },
+        spriteSourceSize: { x: 120, y: 30, w: 80, h: 60 }
+      }
+    },
+    { minX: 10, minY: 5, maxX: 69, maxY: 54, width: 60, height: 50 }
+  );
+  assert.equal(layout.originX, 160 / 240);
+  assert.equal(layout.originY, 60 / 180);
+});
