@@ -1555,16 +1555,26 @@ export default class BattleScene extends Scene {
       icon = this.add.graphics();
       if (drawIcon) drawIcon(icon);
     }
-    const cost = this.add.text(0, 26.4, locked ? "🔒" : "🍄" + costLabel, {
-      fontFamily: "Arial", fontSize: "13px", color: "#315b32", fontStyle: "bold",
-      stroke: "#f5fff0", strokeThickness: 1, resolution: 2, align: "center"
-    }).setOrigin(0.5).setScale(0.855);
+    // Keep the mushroom cost in its own compact badge below the artwork.
+    // This prevents the icon from covering plant details near the bottom of
+    // imported Atlas frames and makes the cost easy to scan across the row.
+    const costBadge = this.add.graphics();
+    costBadge.fillStyle(0x173f2b, 0.94);
+    costBadge.fillRoundedRect(-23, 35, 46, 19, 9);
+    costBadge.lineStyle(1, 0xffe6a1, 0.95);
+    costBadge.strokeRoundedRect(-23, 35, 46, 19, 9);
+    costBadge.lineStyle(1, 0xffffff, 0.28);
+    costBadge.strokeRoundedRect(-21, 37, 42, 15, 7);
+    const cost = this.add.text(0, 44.5, locked ? "🔒" : "🍄 " + costLabel, {
+      fontFamily: "Arial", fontSize: "11px", color: "#fff7d6", fontStyle: "bold",
+      stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
+    }).setOrigin(0.5);
     const cooldownOverlay = this.add.rectangle(0, -1, 64, 72, 0x1a160f, 0.72).setVisible(false);
     const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "20px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownOverlay", cooldownOverlay); card.setData("cooldownLabel", cooldownLabel);
     const panel = this.add.rectangle(0, 0, 80, 92, 0xffffff, 0).setInteractive({ useHandCursor: true });
     panel.setData("cooldownOverlay", cooldownOverlay); panel.setData("cooldownLabel", cooldownLabel);
-    card.add([cardGlass, panel, icon, cost, cooldownOverlay, cooldownLabel]);
+    card.add([cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel]);
     if (locked) card.setAlpha(0.78);
     panel.on("pointerover", () => { card.setScale(1.04); });
     panel.on("pointerout", () => { card.setScale(1); });
