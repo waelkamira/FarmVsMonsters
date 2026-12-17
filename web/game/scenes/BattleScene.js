@@ -5607,38 +5607,68 @@ export default class BattleScene extends Scene {
     return false;
   }
 
+  getUnifiedMonsterFrameMetrics(monster) {
+    const view = monster?.view;
+    const sprite = view?.list?.find((child) => child?.frame) || (view?.frame ? view : null);
+    const frame = sprite?.frame;
+    const frameData = frame?.data || {};
+    const sourceSize = frameData.sourceSize || {};
+    const spriteSourceSize = frameData.spriteSourceSize || {};
+    const visibleBounds = sprite?.getBounds?.() || view?.getBounds?.();
+    const scaleX = Math.max(0.0001, Math.abs((Number(sprite?.scaleX) || 1) * (Number(view?.scaleX) || 1)));
+    const scaleY = Math.max(0.0001, Math.abs((Number(sprite?.scaleY) || 1) * (Number(view?.scaleY) || 1)));
+    const frameWidthPx = Math.max(1, Number(sourceSize.w || sourceSize.width || frame?.realWidth || frame?.width) || (visibleBounds?.width || 1) / scaleX);
+    const frameHeightPx = Math.max(1, Number(sourceSize.h || sourceSize.height || frame?.realHeight || frame?.height) || (visibleBounds?.height || 1) / scaleY);
+    const flipX = Boolean(sprite?.flipX ?? monster?.studioMonster?.flipX);
+    const trimX = Math.max(0, Number(spriteSourceSize.x) || 0);
+    const trimY = Math.max(0, Number(spriteSourceSize.y) || 0);
+    const trimWidth = Math.max(0, Number(spriteSourceSize.w || spriteSourceSize.width) || frameWidthPx);
+    const visibleOffsetX = flipX ? frameWidthPx - trimX - trimWidth : trimX;
+    const frameLeft = (visibleBounds?.left ?? view?.x ?? 0) - visibleOffsetX * scaleX;
+    const frameTop = (visibleBounds?.top ?? view?.y ?? 0) - trimY * scaleY;
+    return {
+      frameWidthPx, frameHeightPx, scaleX, scaleY, flipX,
+      left: frameLeft, top: frameTop,
+      width: frameWidthPx * scaleX, height: frameHeightPx * scaleY,
+      centerX: frameLeft + frameWidthPx * scaleX * 0.5,
+      centerY: frameTop + frameHeightPx * scaleY * 0.5
+    };
+  }
+
   updateUnifiedCombatMonster(monster, deltaMs, statusModifiers) {
     const profile = monster?.studioMonster?.unifiedCombatProfile;
     if (!profile || !monster?.alive || !monster.view?.active) return;
     const state = monster.unifiedCombatState || (monster.unifiedCombatState = createUnifiedCombatState());
-    const monsterBounds = monster.view.getBounds();
+    const frameMetrics = this.getUnifiedMonsterFrameMetrics(monster);
     const lanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
     const collision = resolveUnifiedCollisionBounds({
-      frameWidthPx: Math.max(1, monsterBounds.width),
-      scale: 1,
+      frameWidthPx: frameMetrics.frameWidthPx,
+      scale: frameMetrics.scaleX,
       collision: profile.collision
     });
-    const collisionOffset = collision.offsetXPx * (monster.studioMonster?.flipX ? -1 : 1);
-    const attackerLocalX = monster.localX + collisionOffset / lanePixelStep;
+    const collisionOffset = collision.offsetXPx * (frameMetrics.flipX ? -1 : 1);
+    const attackerLocalX = this.worldToLane({
+      x: frameMetrics.centerX + collisionOffset,
+      y: frameMetrics.centerY
+    }).localX;
     const attackerHalfWidth = collision.widthPx * 0.5 / lanePixelStep;
     const livingPlants = this.plants.filter((plant) =>
       plant?.alive && plant.view?.active
     );
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
-      const attacker = monster.view.getBounds();
       const targetBounds = candidate.view.getBounds();
       const horizontal = resolveUnifiedEdgeDistance({
-        attackerX: attacker.centerX,
+        attackerX: frameMetrics.centerX,
         targetX: targetBounds.centerX,
         attackerWidthPx: collision.widthPx,
         targetWidthPx: targetBounds.width,
         attackerOffsetXPx: collisionOffset
       });
-      const vertical = Math.max(0, Math.abs(targetBounds.centerY - attacker.centerY) -
-        (targetBounds.height + attacker.height) * 0.5);
+      const vertical = Math.max(0, Math.abs(targetBounds.centerY - frameMetrics.centerY) -
+        (targetBounds.height + frameMetrics.height) * 0.5);
       return Math.hypot(horizontal, vertical);
     };
     const laneOnly = profile.targeting?.laneOnly !== false;
@@ -5709,13 +5739,18 @@ export default class BattleScene extends Scene {
         continue;
       }
       if (event.type === "projectile-spawn") {
+        const projectileAttack = frameMetrics.flipX
+          ? mirrorUnifiedAttackGeometry(event.attackConfig)
+          : event.attackConfig;
+        const spawnPoint = {
+          x: frameMetrics.left + frameMetrics.width * projectileAttack.spawnPointPct.x / 100,
+          y: frameMetrics.top + frameMetrics.height * projectileAttack.spawnPointPct.y / 100
+        };
         this.fireMonsterLoadoutProjectile(monster, event.target, {
           ...(event.projectile || {}),
           damage: event.damage * attackMultiplier,
           damageMultiplier: 1,
-          spawnPointPct: monster.studioMonster?.flipX
-            ? { x: 100 - event.spawnPointPct.x, y: event.spawnPointPct.y }
-            : event.spawnPointPct,
+          spawnPoint,
           maxTargets: event.maxTargets,
           pierce: event.pierce,
           unifiedCombat: true,
@@ -5724,19 +5759,18 @@ export default class BattleScene extends Scene {
         continue;
       }
       if (event.type === "direct-attack-release") {
-        const attacker = monster.view.getBounds();
-        const attack = monster.studioMonster?.flipX
+        const attack = frameMetrics.flipX
           ? mirrorUnifiedAttackGeometry(event.attackConfig)
           : event.attackConfig;
         const hit = resolveUnifiedHitAreaBounds({
-          frameWidthPx: Math.max(1, attacker.width),
-          frameHeightPx: Math.max(1, attacker.height),
-          scaleX: 1,
-          scaleY: 1,
+          frameWidthPx: frameMetrics.frameWidthPx,
+          frameHeightPx: frameMetrics.frameHeightPx,
+          scaleX: frameMetrics.scaleX,
+          scaleY: frameMetrics.scaleY,
           hitAreaPct: attack.hitAreaPct
         });
-        const hitLeft = attacker.left + hit.x;
-        const hitTop = attacker.top + hit.y;
+        const hitLeft = frameMetrics.left + hit.x;
+        const hitTop = frameMetrics.top + hit.y;
         const hitRight = hitLeft + hit.widthPx;
         const hitBottom = hitTop + hit.heightPx;
         const hitTargets = this.plants.filter((plant) => {
