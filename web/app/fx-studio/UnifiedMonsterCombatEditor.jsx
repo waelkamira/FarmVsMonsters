@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createDefaultUnifiedMonsterCombatProfile, normalizeUnifiedMonsterCombatProfile } from "../../game/studio/unifiedMonsterCombatProfile.mjs";
 
 function NumberField({ label, value, onChange, min, max, step = 1, disabled = false }) {
@@ -22,7 +22,6 @@ function SelectField({ label, value, options, onChange, disabled = false }) {
 function JsonField({ label, value, onChange, disabled = false }) {
   const serialized = JSON.stringify(value ?? null, null, 2);
   const [text, setText] = useState(serialized);
-  useEffect(() => setText(serialized), [serialized]);
   return <label>{label}<textarea rows={3} dir="ltr" spellCheck={false} disabled={disabled}
     value={text}
     onChange={(event) => {
@@ -57,12 +56,6 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
   const projectiles = useMemo(() => assets.filter((item) =>
     ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived"
   ), [assets]);
-
-  useEffect(() => {
-    setProfile(asset?.unifiedCombatProfile || createDefaultUnifiedMonsterCombatProfile(asset));
-    setMessage("");
-    setError("");
-  }, [asset?.id, asset?.revision]);
 
   if (!asset || asset.type !== "monster") return null;
 
@@ -255,9 +248,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
       </div>}
 
       <div className="fx-atlas-combat-grid">
-        <JsonField label="تجاوز الاستهداف (JSON أو null)" value={attack.targeting}
+        <JsonField key={attack.id + ":targeting:" + JSON.stringify(attack.targeting)} label="تجاوز الاستهداف (JSON أو null)" value={attack.targeting}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, targeting: next }))} disabled={disabled}/>
-        <JsonField label="التأثيرات (JSON array)" value={attack.effects}
+        <JsonField key={attack.id + ":effects:" + JSON.stringify(attack.effects)} label="التأثيرات (JSON array)" value={attack.effects}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, effects: next }))} disabled={disabled}/>
       </div>
       <button type="button" onClick={() => setProfile((current) => ({
