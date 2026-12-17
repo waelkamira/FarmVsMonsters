@@ -5615,11 +5615,13 @@ export default class BattleScene extends Scene {
     const sourceSize = frameData.sourceSize || {};
     const spriteSourceSize = frameData.spriteSourceSize || {};
     const visibleBounds = sprite?.getBounds?.() || view?.getBounds?.();
-    const scaleX = Math.max(0.0001, Math.abs((Number(sprite?.scaleX) || 1) * (Number(view?.scaleX) || 1)));
-    const scaleY = Math.max(0.0001, Math.abs((Number(sprite?.scaleY) || 1) * (Number(view?.scaleY) || 1)));
+    const parentScaleX = sprite === view ? 1 : (Number(view?.scaleX) || 1);
+    const parentScaleY = sprite === view ? 1 : (Number(view?.scaleY) || 1);
+    const scaleX = Math.max(0.0001, Math.abs((Number(sprite?.scaleX) || 1) * parentScaleX));
+    const scaleY = Math.max(0.0001, Math.abs((Number(sprite?.scaleY) || 1) * parentScaleY));
     const frameWidthPx = Math.max(1, Number(sourceSize.w || sourceSize.width || frame?.realWidth || frame?.width) || (visibleBounds?.width || 1) / scaleX);
     const frameHeightPx = Math.max(1, Number(sourceSize.h || sourceSize.height || frame?.realHeight || frame?.height) || (visibleBounds?.height || 1) / scaleY);
-    const flipX = Boolean(sprite?.flipX ?? monster?.studioMonster?.flipX);
+    const flipX = Boolean(sprite?.flipX || monster?.studioMonster?.flipX);
     const trimX = Math.max(0, Number(spriteSourceSize.x) || 0);
     const trimY = Math.max(0, Number(spriteSourceSize.y) || 0);
     const trimWidth = Math.max(0, Number(spriteSourceSize.w || spriteSourceSize.width) || frameWidthPx);
