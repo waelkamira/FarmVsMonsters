@@ -70,7 +70,9 @@ test("catalog entries get a normalized behavior so old monsters without one stil
 test("monster catalog preloads every referenced authored attack projectile texture", () => {
   const loader = scene.slice(scene.indexOf("const queueStudioMonsterCatalog"), scene.indexOf('this.load.once("filecomplete-json-stage-encounter-config"'));
   assert.ok(loader.includes("hydrateUniversalMonsterBehavior(entry") && loader.includes("hydratedMonsterBehavior?.attacks || []"));
-  assert.ok(loader.includes('attack?.kind !== "projectile" || attack.enabled === false'));
+  assert.ok(loader.includes("const unifiedAttacks = entry.unifiedCombatProfile?.attacks || []"));
+  assert.ok(loader.includes("for (const attack of [...behaviorAttacks, ...unifiedAttacks])"));
+  assert.ok(loader.includes('(attack?.kind !== "projectile" && attack?.means !== "projectile") || attack.enabled === false'));
   assert.ok(loader.includes('projectile.key !== "studio-monster-projectile-" + projectile.assetId'));
   assert.ok(loader.includes("const projectilePath = projectile?.previewUrl || projectile?.path"));
   assert.ok(loader.includes('["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectilePath.startsWith(prefix))'));
@@ -138,11 +140,14 @@ test("authored monster audio instances are tracked, interrupted by priority and 
 test("monster projectile target offsets remain applied while tracking a moving target and combat logs use authored damage", () => {
   assert.ok(scene.includes("targetOffsetX: Number(projectileConfig?.targetOffsetX) || 0"));
   assert.ok(scene.includes("targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0"));
-  assert.ok(scene.includes("(bounds?.centerX ?? shot.target.view.x) + (Number(shot.targetOffsetX) || 0)"));
-  assert.ok(scene.includes("(bounds?.centerY ?? shot.target.view.y) + (Number(shot.targetOffsetY) || 0)"));
+  assert.ok(scene.includes("(bounds?.centerX ?? shot.endX) + (Number(shot.targetOffsetX) || 0)"));
+  assert.ok(scene.includes("(bounds?.centerY ?? shot.endY) + (Number(shot.targetOffsetY) || 0)"));
   assert.ok(scene.includes("const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))"));
-  assert.ok(scene.includes("damage: monster.plantDamage * damageMultiplier, effects, alive: true,"));
-  assert.ok(scene.includes("damage: monster.plantDamage * damageMultiplier"));
+  assert.ok(scene.includes("const projectileDamage = Number.isFinite(Number(authoredProjectile?.damage))"));
+  assert.ok(scene.includes("damage: projectileDamage,"));
+  assert.ok(scene.includes("independent: authoredProjectile?.unifiedCombat === true"));
+  assert.ok(scene.includes("if (!targetIsAlive && !shot.independent)"));
+  assert.ok(scene.includes("shot.pierce -= 1"));
 });
 
 test("monster projectile target offsets are editable in the Single Image behavior studio", () => {
