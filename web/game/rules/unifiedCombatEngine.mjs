@@ -148,6 +148,16 @@ export function validateUnifiedCombatProfile(profile) {
     if (attack.enabled !== undefined && typeof attack.enabled !== "boolean") fail(prefix + "enabled", "must be boolean.");
     if (!RANGE_TYPES.has(attack.range)) fail(prefix + "range", "must be a supported range type.");
     if (!MEANS_TYPES.has(attack.means)) fail(prefix + "means", "must be a supported means type.");
+    if (attack.rangeStage !== undefined &&
+        (!Number.isInteger(attack.rangeStage) || attack.rangeStage < 1 || attack.rangeStage > 8)) {
+      fail(prefix + "rangeStage", "must be an integer from 1 to 8.");
+    }
+    if (attack.rangeStage === 8 && attack.means !== "projectile") {
+      fail(prefix + "rangeStage", "stage 8 requires a projectile attack.");
+    }
+    if (attack.rangeStage !== undefined && attack.means === "projectile" && attack.rangeStage !== 8) {
+      fail(prefix + "rangeStage", "projectile attacks must use stage 8.");
+    }
     if (!finite(attack.minRange) || attack.minRange < 0 ||
         !finite(attack.maxRange) || attack.maxRange <= attack.minRange) {
       fail(prefix + "minRange/maxRange", "must define a non-empty non-negative half-open range.");
@@ -316,6 +326,19 @@ export function resolveUnifiedHitAreaBounds({
     widthPx: frameWidthPx * hitAreaPct.w / 100 * scaleX,
     heightPx: frameHeightPx * hitAreaPct.h / 100 * scaleY
   });
+}
+
+export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
+  if (!attack || !finite(attack.maxRange) || attack.maxRange <= 0) {
+    throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE");
+  }
+  const stage = attack.rangeStage;
+  if (stage === undefined || stage === null || stage === 8) return attack.maxRange;
+  if (!Number.isInteger(stage) || stage < 1 || stage > 7 ||
+      !finite(cellSizePx) || cellSizePx <= 0) {
+    throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
+  }
+  return stage * cellSizePx;
 }
 
 export function resolveUnifiedEdgeDistance({
