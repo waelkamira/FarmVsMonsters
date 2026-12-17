@@ -233,21 +233,19 @@ test("Single Image facing direction control is prominently visible above the pre
   assert.ok(css.includes(".single-facing-action{"));
 });
 
-test("Atlas assets register authored animations, use frame-accurate combat timing, and finish long death clips", () => {
+test("Atlas assets register authored animations and the unified engine drives their attack timing", () => {
   assert.ok(scene.includes("registerStudioAtlasAnimations"));
-  assert.ok(scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
-  assert.ok(scene.includes("attackFrameDurationsMs"));
-  assert.ok(scene.includes("hurtFrameDurationsMs"));
-  assert.ok(scene.includes("atlasDeathDurationMs + 500"));
+  assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(scene.includes("getUnifiedAttackTiming"));
   assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
+  assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
 });
 
 
-test("Atlas combat routes attack and hurt audio through sound-only monster events", () => {
+test("unified combat routes Atlas monster attack, hurt, and movement through the shared event pipeline", () => {
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true })'));
-  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt", { soundOnly: true })'));
-  assert.ok(scene.includes("updateAtlasMonsterMovementEvent(monster, moving)"));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true })'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt")'));
   assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, true)"));
   assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, false)"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
