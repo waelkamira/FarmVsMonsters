@@ -378,7 +378,7 @@ function beginHurt(state, events, reason) {
   events.push({ type: "hurt-start", attackId, reason });
 }
 
-function releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallbackDistance) {
+function releaseAttack(state, profile, events, targetIsAlive, getDistanceToTarget, fallbackDistance) {
   const attack = state.currentAttack;
   const target = state.lockedTarget;
   state.releaseProcessed = true;
@@ -392,11 +392,16 @@ function releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallba
     sequence: state.attackSequence,
     attackId: attack.id,
     target,
+    attackConfig: attack,
+    targeting: resolveUnifiedTargeting(profile, attack),
     damage: attack.damage,
     damageType: attack.damageType ?? null,
     spawnPointPct: attack.spawnPointPct ?? null,
     hitAreaPct: attack.hitAreaPct ?? null,
-    projectile: attack.means === "projectile" ? attack.projectile : null
+    projectile: attack.means === "projectile" ? attack.projectile : null,
+    maxTargets: attack.maxTargets ?? 1,
+    pierce: attack.pierce ?? 0,
+    effects: attack.effects ?? []
   });
 }
 
@@ -416,7 +421,7 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
   // Process frame-scheduled release cues before input events on the same fixed tick.
   // This makes a hit on the release boundary observe the post-release ammo state.
   if (!state.releaseProcessed && state.attackElapsedMs >= releaseAtMs) {
-    releaseAttack(state, events, targetIsAlive, getDistanceToTarget, fallbackDistance);
+    releaseAttack(state, profile, events, targetIsAlive, getDistanceToTarget, fallbackDistance);
   }
 
   if (incomingHit && attack.interruptible !== "never") {
