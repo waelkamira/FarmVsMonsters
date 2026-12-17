@@ -130,6 +130,15 @@ function declaredDependencies(asset, byId) {
       dependencies.push(normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "monster-attack-projectile", source: "monsterProductionProfile.behavior.attacks." + attack.id, ownership: "shared" }, byId));
     }
   }
+  for (const attack of asList(asset?.unifiedCombatProfile?.attacks)) {
+    const projectile = attack?.projectile;
+    if (attack?.means === "projectile" && projectile?.assetId) {
+      const target = byId.get(String(projectile.assetId));
+      dependencies.push(target && ["projectile", "plantProjectile", "monsterProjectile"].includes(target.type) && target.id !== asset.id
+        ? { ...normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "unified-monster-attack-projectile", source: "unifiedCombatProfile.attacks." + attack.id, ownership: "shared" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
+        : { ...normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "unified-monster-attack-projectile", source: "unifiedCombatProfile.attacks." + attack.id, ownership: "shared" }, byId), targetType: "projectile", resolved: false });
+    }
+  }
   for (const [state, animation] of Object.entries(asset?.stateAnimations || {})) {
     if (animation?.assetId || animation?.id) dependencies.push(normalizedRelation(asset, { ...animation, relation: "animation-frame", source: "stateAnimations." + state }, byId, { ownership: "shared" }));
   }
