@@ -100,6 +100,35 @@ export function getStudioAtlasFrameName(asset, index = 0) {
 }
 
 
+export function getStudioAtlasVisibleFrameSize(asset, requestedState = "idle") {
+  const frames = Array.isArray(asset?.atlasFrames) ? asset.atlasFrames : [];
+  if (!frames.length) return null;
+
+  const animationName = resolveStudioAtlasAnimationName(asset, requestedState) ||
+    resolveStudioAtlasAnimationName(asset, "move") ||
+    resolveStudioAtlasAnimationName(asset, "walk");
+  const references = animationName && Array.isArray(asset?.atlasAnimations?.[animationName]?.frames)
+    ? asset.atlasAnimations[animationName].frames
+    : null;
+  const selectedFrames = references?.length
+    ? references.map((reference) => {
+        const raw = reference && typeof reference === "object"
+          ? reference.frame ?? reference.name ?? reference.index
+          : reference;
+        return typeof raw === "number"
+          ? frames.find((frame, index) => Number(frame.index ?? index) === raw) || frames[raw]
+          : frames.find((frame) => String(frame.name ?? frame.index) === String(raw));
+      }).filter(Boolean)
+    : frames;
+
+  if (!selectedFrames.length) return null;
+  const widths = selectedFrames.map((frame) => Number(frame.spriteSourceSize?.w ?? frame.width));
+  const heights = selectedFrames.map((frame) => Number(frame.spriteSourceSize?.h ?? frame.height));
+  if (![...widths, ...heights].every((value) => Number.isFinite(value) && value > 0)) return null;
+  return { width: Math.max(...widths), height: Math.max(...heights) };
+}
+
+
 export function getStudioAtlasFrameAnchor(asset, frameReference = 0) {
   const frames = Array.isArray(asset?.atlasFrames) ? asset.atlasFrames : [];
   const frame = typeof frameReference === "number"

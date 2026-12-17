@@ -6,6 +6,7 @@ import { parseAtlasImport } from "../game/studio/atlasImporter.mjs";
 import {
   createStudioAtlasAnimationDefinition,
   getStudioAtlasFrameAnchor,
+  getStudioAtlasVisibleFrameSize,
   registerStudioTrimmedAtlasFrames,
   resolveStudioAtlasAnimationName
 } from "../game/studio/atlasRuntime.mjs";
@@ -92,6 +93,25 @@ test("published Atlas characters keep logical frame metadata and render their in
   assert.match(battleScene, /usesMonsterFrame\s*\? this\.add\.sprite\(0, 0, customMonsterTexture, customMonsterIdleFrame\)/);
   assert.match(battleScene, /getFrame\(textureKey, sheet \? getStudioAtlasFrameName\(studioPlant\)/);
   assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
+});
+
+test("Atlas character sizing uses the reference animation's trimmed visible envelope", () => {
+  const asset = {
+    atlasFrames: [
+      { name: "walk-0", index: 0, width: 204, height: 418, spriteSourceSize: { w: 204, h: 418 } },
+      { name: "walk-1", index: 1, width: 214, height: 460, spriteSourceSize: { w: 214, h: 460 } },
+      { name: "attack-0", index: 2, width: 748, height: 460, spriteSourceSize: { w: 748, h: 460 } }
+    ],
+    atlasAnimations: {
+      walk: { frames: ["walk-0", "walk-1"] },
+      attack: { frames: ["attack-0"] }
+    }
+  };
+  assert.deepEqual(getStudioAtlasVisibleFrameSize(asset, "move"), { width: 214, height: 460 });
+  assert.deepEqual(getStudioAtlasVisibleFrameSize(asset, "idle"), { width: 214, height: 460 });
+  assert.equal(getStudioAtlasVisibleFrameSize({ atlasFrames: [] }), null);
+  assert.match(battleScene, /getStudioAtlasVisibleFrameSize\(studioPlant, "idle"\)/);
+  assert.match(battleScene, /getStudioAtlasVisibleFrameSize\(studioMonster, "move"\)/);
 });
 
 test("runtime rejects rotated Atlas frames instead of registering incorrectly oriented artwork", () => {

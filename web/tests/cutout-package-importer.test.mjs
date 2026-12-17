@@ -362,12 +362,16 @@ test("BattleScene uses uniform fitting for Cutout, legacy rigProfile, PVZ, and i
   assert.match(battleRuntime, /calculateCutoutUniformScale\(canvas\.width, canvas\.height, \{ fitWidth: characterFitSize, fitHeight: characterFitSize, baseScale: 1 \}\)/);
   assert.match(battleRuntime, /calculateUniformFitScale\(canvas\.width, canvas\.height, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
   assert.match(battleRuntime, /calculateUniformFitScale\(outputWidth, outputHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
-  assert.match(battleRuntime, /calculateUniformFitScale\(frame\.realWidth, frame\.realHeight, \{ fitWidth: maxWidth, fitHeight: height \}\)/);
+  assert.match(battleRuntime, /getStudioAtlasVisibleFrameSize\(studioPlant, "idle"\)/);
+  assert.match(battleRuntime, /artworkFitWidth = visibleFrameSize\?\.width \|\| frame\.realWidth/);
+  assert.match(battleRuntime, /artworkFitHeight = visibleFrameSize\?\.height \|\| frame\.realHeight/);
   assert.match(battleRuntime, /fitWidth: characterFitSize/);
   assert.match(battleRuntime, /fitHeight: characterFitSize/);
   assert.match(battleRuntime, /const REFERENCE_CELL_SIZE = 160/);
   assert.match(battleRuntime, /const CHARACTER_CELL_OCCUPANCY = 0\.72/);
-  assert.match(battleRuntime, /monsterFrame\.realWidth \* artworkScale/);
+  assert.match(battleRuntime, /getStudioAtlasVisibleFrameSize\(studioMonster, "move"\)/);
+  assert.match(battleRuntime, /artworkFitWidth \* artworkScale/);
+  assert.match(battleRuntime, /artworkFitHeight \* artworkScale/);
   assert.doesNotMatch(battleRuntime, /setScale\(0\.918\)/);
   assert.match(battleRuntime, /rig\.root\.setScale\(uniformScale\)/);
   assert.match(battleRuntime, /studioRig\.root\.setScale\(\(studioMonster\.flipX \? -1 : 1\) \* rigScale, rigScale\)/);
