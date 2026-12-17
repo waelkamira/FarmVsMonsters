@@ -166,6 +166,20 @@ export function validateUnifiedCombatProfile(profile) {
         clip.startFrame < 1 || clip.endFrame < clip.startFrame) {
       fail(prefix + "clip", "requires file, positive fps, and an inclusive 1-based frame range.");
     }
+    if (clip.actualFps !== undefined) {
+      try {
+        validateUnifiedClipFps({ fps: clip.fps, actualFps: clip.actualFps });
+      } catch {
+        fail(prefix + "clip.fps", "must match the actual attack-video frame rate.");
+      }
+    }
+    if (clip.sourceOffsetFrame !== undefined &&
+        (!Number.isInteger(clip.sourceOffsetFrame) || clip.sourceOffsetFrame < 0)) {
+      fail(prefix + "clip.sourceOffsetFrame", "must be a non-negative integer.");
+    }
+    if (clip.clipSeconds !== undefined && (!finite(clip.clipSeconds) || clip.clipSeconds <= 0)) {
+      fail(prefix + "clip.clipSeconds", "must be positive when provided.");
+    }
     if (!Number.isInteger(clip.releaseFrame) ||
         clip.releaseFrame < clip.startFrame || clip.releaseFrame > clip.endFrame) {
       fail(prefix + "clip.releaseFrame", "must be within the inclusive clip range.");
@@ -217,9 +231,17 @@ export function validateUnifiedCombatProfile(profile) {
       fail(prefix + "targeting", "must be an object when provided.");
     }
   }
-  if (profile.clips.stateSource != null &&
-      !profile.attacks.some((attack) => attack.id === profile.clips.stateSource)) {
-    fail("clips.stateSource", "must reference an attack id in this character profile.");
+  if (profile.clips.stateSource != null) {
+    const sourceAttack = profile.attacks.find((attack) => attack.id === profile.clips.stateSource);
+    if (!sourceAttack) {
+      fail("clips.stateSource", "must reference an attack id in this character profile.");
+    }
+    if (profile.clips.fps !== sourceAttack.clip.fps) {
+      fail("clips.fps", "must match the FPS of the attack selected by stateSource.");
+    }
+    if (profile.clips.file !== undefined && profile.clips.file !== sourceAttack.clip.file) {
+      fail("clips.file", "must match the video file selected by stateSource.");
+    }
   }
   return true;
 }
@@ -295,13 +317,17 @@ export function resolveUnifiedHitAreaBounds({
 }
 
 export function resolveUnifiedEdgeDistance({
-  attackerX, targetX, attackerWidthPx, targetWidthPx
+  attackerX, targetX, attackerWidthPx, targetWidthPx,
+  attackerOffsetXPx = 0, targetOffsetXPx = 0
 } = {}) {
-  if (![attackerX, targetX, attackerWidthPx, targetWidthPx].every(finite) ||
+  if (![attackerX, targetX, attackerWidthPx, targetWidthPx,
+    attackerOffsetXPx, targetOffsetXPx].every(finite) ||
       attackerWidthPx < 0 || targetWidthPx < 0) {
     throw new RangeError("INVALID_UNIFIED_EDGE_DISTANCE");
   }
-  const centerDistance = Math.abs(targetX - attackerX);
+  const attackerCenterX = attackerX + attackerOffsetXPx;
+  const targetCenterX = targetX + targetOffsetXPx;
+  const centerDistance = Math.abs(targetCenterX - attackerCenterX);
   return Math.max(0, centerDistance - attackerWidthPx / 2 - targetWidthPx / 2);
 }
 
@@ -342,15 +368,19 @@ function withinRange(attack, distance, useHysteresis = false) {
   return distance >= attack.minRange / factor && distance < attack.maxRange * factor;
 }
 
-function selectAttack(state, profile, distance) {
-  return profile.attacks
-    .filter((attack) => attack.enabled !== false &&
-      (withinRange(attack, distance) ||
-       (attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true))))
-    .sort((a, b) => b.priority - a.priority ||
-      Math.max(0, (state.attackReadyAt[a.id] ?? 0) - state.timeMs) -
-        Math.max(0, (state.attackReadyAt[b.id] ?? 0) - state.timeMs) ||
-      compareIds(a.id, b.id))[0] ?? null;
+function getInRangeAttacks(state, profile, distance) {
+  return profile.attacks.filter((attack) => attack.enabled !== false &&
+    (withinRange(attack, distance) ||
+     (attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true))));
+}
+
+function selectAttack(state, candidates) {
+  const ready = candidates.filter((attack) =>
+    (state.attackReadyAt[attack.id] ?? 0) <= state.timeMs);
+  return ready.sort((a, b) => b.priority - a.priority ||
+    Math.max(0, (state.attackReadyAt[a.id] ?? 0) - state.timeMs) -
+      Math.max(0, (state.attackReadyAt[b.id] ?? 0) - state.timeMs) ||
+    compareIds(a.id, b.id))[0] ?? null;
 }
 
 function movementDirective(profile, field) {
@@ -523,21 +553,17 @@ function processTick(state, input, events) {
   state.holdAfterTargetLoss = false;
   if (!finite(distance)) return movementDirective(profile, "onOutOfRange");
 
-  const enabled = profile.attacks.filter((attack) => attack.enabled !== false);
-  const inRange = enabled.some((attack) =>
-    withinRange(attack, distance) ||
-    (attack.id === state.lastSelectedAttackId && withinRange(attack, distance, true))
-  );
-  if (!inRange) return movementDirective(profile, "onOutOfRange");
+  const inRange = getInRangeAttacks(state, profile, distance);
+  if (inRange.length === 0) return movementDirective(profile, "onOutOfRange");
 
-  const selected = selectAttack(state, profile, distance);
-  if (!selected ||
-      (state.attackReadyAt[selected.id] ?? 0) > state.timeMs ||
-      state.globalReadyAt > state.timeMs) {
+  const selected = selectAttack(state, inRange);
+  if (!selected || state.globalReadyAt > state.timeMs) {
     return movementDirective(profile, "onAllOnCooldown");
   }
   events.push(beginAttack(state, selected, target));
-  return "hold";
+  return profile.movement.canMove && profile.movement.stopWhenAttacking === false
+    ? "advance"
+    : "hold";
 }
 
 export function advanceUnifiedCombat(state, {
