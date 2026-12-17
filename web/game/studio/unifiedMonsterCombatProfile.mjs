@@ -80,7 +80,9 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
       atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || attackAnimationName),
       enabled: true,
-      range: isProjectile ? "long" : "close",
+      // Close melee is physical contact only. Stages 2–3 are medium reach;
+      // stages 4–5 are medium and 6–7 are long reach. Projectiles use stage 8.
+      range: isProjectile ? "long" : rangeStage === 1 ? "close" : rangeStage <= 5 ? "medium" : "long",
       rangeStage,
       means: isProjectile ? "projectile" : (raw.means || "bite"),
       minRange: Math.max(0, Number(raw.minRange) || 0),
