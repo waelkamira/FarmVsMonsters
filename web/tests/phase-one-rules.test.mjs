@@ -315,3 +315,16 @@ test("stage two intro restores signed-in cloud progress before redirecting", () 
   assert.match(stageTwoPage, /return \(\) => \{\s*active = false;/);
   assert.match(stageTwoPage, /battle waves are still being developed|موجات القتال ما زال قيد التطوير/);
 });
+
+
+test("farmer planting waits for its own animation completion before returning to the saved start position", () => {
+  const action = scene.slice(scene.indexOf("  playFarmerAction(key"), scene.indexOf("  createStoryFarmerAnimations()"));
+  const plantingStart = scene.indexOf("  plantSelected(col, row, type, returnPosition = null) {");
+  const plantingEnd = scene.indexOf("  playPlantingArrivalEffect(", plantingStart);
+  const planting = scene.slice(plantingStart, plantingEnd);
+  assert.match(action, /once\("animationcomplete-" \+ key/);
+  assert.match(action, /if \(typeof onComplete === "function"\) onComplete\(\)/);
+  assert.match(planting, /this\.playFarmerAction\("farmer-plant", beginReturnSprint\)/);
+  assert.match(planting, /this\.returnTarget = \{ x: safePosition\.x, y: safePosition\.y, facing: safePosition\.facing \}/);
+  assert.doesNotMatch(planting, /once\("animationcomplete", \(animation\)/);
+});
