@@ -5091,11 +5091,13 @@ export default class BattleScene extends Scene {
     // no authored overrides exist, derive defaults from its Atlas and resolved
     // Studio damage stats instead of switching to a separate Atlas combat loop.
     studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster, {
-      defaultDamage: resolvedProfile.plantDamage
+      defaultDamage: resolvedProfile.plantDamage,
+      defaultCooldownMs: resolvedProfile.attackIntervalMs
     });
     const profile = {
       ...resolvedProfile,
-      stageDamageMultiplier: Number(stageEntry.damageMultiplier) || 1,
+      stageDamageMultiplier: Number.isFinite(Number(stageEntry.damageMultiplier))
+        ? Math.max(0, Number(stageEntry.damageMultiplier)) : 1,
       hp: Math.max(1, Math.round(resolvedProfile.hp * (Number(stageEntry.hpMultiplier) || 1))),
       maxHp: Math.max(1, Math.round(resolvedProfile.maxHp * (Number(stageEntry.hpMultiplier) || 1))),
       speed: resolvedProfile.speed * (Number(stageEntry.speedMultiplier) || 1),
@@ -5693,7 +5695,8 @@ export default class BattleScene extends Scene {
       : 0;
     const attackMultiplier = Number.isFinite(Number(statusModifiers.attackMultiplier))
       ? Number(statusModifiers.attackMultiplier) : 1;
-    const stageDamageMultiplier = Math.max(0, Number(monster.combatProfile?.stageDamageMultiplier) || 1);
+    const stageDamageValue = Number(monster.combatProfile?.stageDamageMultiplier);
+    const stageDamageMultiplier = Number.isFinite(stageDamageValue) ? Math.max(0, stageDamageValue) : 1;
     const rangeProfile = {
       ...profile,
       attacks: profile.attacks.map((attack) => {
