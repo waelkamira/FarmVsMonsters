@@ -104,7 +104,13 @@ test("Atlas import and folder import live on a standalone authenticated Studio p
 test("Atlas import keeps projectile selection, trajectory editing, and combat persistence in the same workflow", () => {
   const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
   const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
+  const unifiedEditor = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
   assert.match(importer, /<FxProjectileLibrary/);
+  assert.match(folderImporter, /import UnifiedMonsterCombatEditor from "\.\/UnifiedMonsterCombatEditor\.jsx"/);
+  assert.match(folderImporter, /selectedCharacter\.type === "monster"/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?onSaved=/);
+  assert.match(folderImporter, /onAssetSaved=\{onImported\}/);
+  assert.match(unifiedEditor, /profileType: "unifiedMonsterCombat"/);
   assert.match(projectile, /<ProjectileTrajectoryEditor/);
   assert.match(projectile, /operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat/);
   assert.match(projectile, /projectilePathPoints:trajectory\.points/);
