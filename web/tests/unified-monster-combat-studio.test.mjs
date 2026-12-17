@@ -56,7 +56,7 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.globalCooldownMs, 0);
   assert.equal(profile.attacks[0].interruptible, "windup_only");
   assert.equal(profile.attacks[0].clip.releaseFrame, 34);
-  assert.equal(profile.attacks[0].clip.reloadDoneFrame, 42);
+  assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
 });
 
 test("default monster combat profile derives attack and state timing from imported Atlas animations", () => {
