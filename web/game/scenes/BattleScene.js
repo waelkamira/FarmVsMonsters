@@ -5711,6 +5711,7 @@ export default class BattleScene extends Scene {
             : event.spawnPointPct,
           maxTargets: event.maxTargets,
           pierce: event.pierce,
+          unifiedCombat: true,
           effects: event.effects
         });
         continue;
@@ -6632,7 +6633,13 @@ export default class BattleScene extends Scene {
       rotation: projectileConfig?.rotation || 0,
       rotationOffset: projectileConfig?.rotationOffset || 0,
       rotationKeyframes: projectileConfig?.rotationKeyframes,
-      damage: projectileDamage, maxTargets: authoredProjectile?.maxTargets ?? 1, pierce: authoredProjectile?.pierce ?? 0, effects, alive: true,
+      damage: projectileDamage,
+      maxTargets: Math.max(1, Number(authoredProjectile?.maxTargets) || 1),
+      pierce: Math.max(0, Number(authoredProjectile?.pierce) || 0),
+      hitTargetIds: [],
+      independent: authoredProjectile?.unifiedCombat === true,
+      targetLaneX: this.worldToLane(target).localX,
+      effects, alive: true,
       monster, monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
@@ -6647,14 +6654,15 @@ export default class BattleScene extends Scene {
     if (!this.monsterProjectiles?.length) return;
     for (const shot of this.monsterProjectiles) {
       if (!shot.alive) continue;
-      if (!shot.target?.alive || !shot.target.view?.active) {
+      const targetIsAlive = Boolean(shot.target?.alive && shot.target.view?.active);
+      if (!targetIsAlive && !shot.independent) {
         shot.alive = false;
         shot.view?.destroy();
         continue;
       }
-      const bounds = shot.target.view.getBounds?.();
-      const targetX = (bounds?.centerX ?? shot.target.view.x) + (Number(shot.targetOffsetX) || 0);
-      const targetY = (bounds?.centerY ?? shot.target.view.y) + (Number(shot.targetOffsetY) || 0);
+      const bounds = targetIsAlive ? shot.target.view.getBounds?.() : null;
+      const targetX = (bounds?.centerX ?? shot.endX) + (Number(shot.targetOffsetX) || 0);
+      const targetY = (bounds?.centerY ?? shot.endY) + (Number(shot.targetOffsetY) || 0);
       const endX = shot.endX = targetX;
       const endY = shot.endY = targetY;
       const travelDistance = Math.max(1, Math.hypot(endX - shot.startX, endY - shot.startY));
@@ -6675,18 +6683,40 @@ export default class BattleScene extends Scene {
         shot.x = point.x;
         shot.y = point.y;
         shot.view?.setPosition(point.x, point.y);
+        if (targetIsAlive) {
+          const impactedTarget = shot.target;
+          impactedTarget.hp = applyHitPointsDamage(impactedTarget.hp, shot.damage).hp;
+          if (impactedTarget.hp > 0) this.playAtlasCharacterAudio(impactedTarget.studioPlant, "hurt", impactedTarget);
+          if (shot.monster?.alive) this.emitMonsterEvent(shot.monster, "projectile-impact", { target: impactedTarget, point: { x: point.x, y: point.y } });
+          this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: impactedTarget.view });
+          this.playEffects(this.effectIdsForPlantType(impactedTarget.type), "damaged", this.effectPoint(impactedTarget.view));
+          this.recordCombatEvent("monster_projectile_hit", {
+            monsterId: shot.monsterId, plantCol: impactedTarget.col, plantRow: impactedTarget.row,
+            damage: shot.damage
+          });
+          shot.hitTargetIds.push(impactedTarget.combatId || impactedTarget.id || String(impactedTarget.col));
+          if (impactedTarget.hp <= 0) this.destroyPlant(impactedTarget);
+        }
+        const nextTarget = shot.independent && shot.pierce > 0 && shot.hitTargetIds.length < shot.maxTargets
+          ? this.plants.filter((plant) => plant?.alive && plant.view?.active && plant.row === shot.row &&
+              !shot.hitTargetIds.includes(plant.combatId || plant.id || String(plant.col)) &&
+              this.worldToLane(plant).localX < shot.targetLaneX)
+              .sort((left, right) => this.worldToLane(right).localX - this.worldToLane(left).localX)[0]
+          : null;
+        if (nextTarget) {
+          const nextBounds = nextTarget.view.getBounds();
+          shot.pierce -= 1;
+          shot.target = nextTarget;
+          shot.targetLaneX = this.worldToLane(nextTarget).localX;
+          shot.startX = point.x;
+          shot.startY = point.y;
+          shot.endX = nextBounds.centerX + (Number(shot.targetOffsetX) || 0);
+          shot.endY = nextBounds.centerY + (Number(shot.targetOffsetY) || 0);
+          shot.progress = 0;
+          continue;
+        }
         shot.alive = false;
         shot.view?.destroy();
-        shot.target.hp = applyHitPointsDamage(shot.target.hp, shot.damage).hp;
-        if (shot.target.hp > 0) this.playAtlasCharacterAudio(shot.target.studioPlant, "hurt", shot.target);
-        this.emitMonsterEvent(shot.monster, "projectile-impact", { target: shot.target, point: { x: point.x, y: point.y } });
-        this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: shot.target.view });
-        this.playEffects(this.effectIdsForPlantType(shot.target.type), "damaged", this.effectPoint(shot.target.view));
-        this.recordCombatEvent("monster_projectile_hit", {
-          monsterId: shot.monsterId, plantCol: shot.target.col, plantRow: shot.target.row,
-          damage: shot.damage
-        });
-        if (shot.target.hp <= 0) this.destroyPlant(shot.target);
         continue;
       }
       shot.x = point.x;
