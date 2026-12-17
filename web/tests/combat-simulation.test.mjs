@@ -532,3 +532,15 @@ test("projectile-only monsters keep attacking a blocking plant at close contact 
   assert.match(rangedBranch, /fireMonsterLoadoutProjectile\(monster, blocker/);
   assert.match(scene, /const activeMeleeAttack = configuredAttacks\.find\(\(attack\) => attack\.kind === "melee" && attack\.enabled !== false\)/);
 });
+
+
+test("monsters without a usable projectile retain the default melee bite against blocking plants", () => {
+  const combatSetupStart = scene.indexOf("      const configuredAttacks = monster.studioMonster?.monsterBehavior?.attacks || [];");
+  const combatSetupEnd = scene.indexOf("      const projectileAttacks =", combatSetupStart);
+  const combatSetup = scene.slice(combatSetupStart, combatSetupEnd);
+  assert.match(combatSetup, /const hasMonsterRangedLoadout = Boolean\([\s\S]*hasManagedMonsterProjectile \|\| hasAttackProjectile/);
+  assert.match(combatSetup, /configuredAttacks\.find\(\(attack\) => attack\.kind === "melee" && attack\.enabled !== false\)/);
+  assert.match(combatSetup, /!hasMonsterRangedLoadout \? \{ damageMultiplier: 1, cooldownMs: monster\.attackInterval \} : null/);
+  assert.match(scene, /const withinBiteRange = Boolean\(blocker && activeMeleeAttack && biteRange\?\.withinRange\)/);
+  assert.match(scene, /if \(bite\.shouldAttack\)[\s\S]*blocker\.hp = applyHitPointsDamage\(blocker\.hp, biteDamage\)\.hp/);
+});
