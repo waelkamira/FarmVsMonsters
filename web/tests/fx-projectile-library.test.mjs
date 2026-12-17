@@ -161,15 +161,19 @@ test("plant combat uses the saved projectile image, normalized launch anchor, sc
   assert.match(battle, /additionalEffectIds/);
   assert.match(battle, /applyMonsterDamage\(|effectDirector\?\.playAssigned|projectileEffects/);
 });
-test("monster saved projectile loadouts opt into ranged combat without changing default bite behavior", () => {
+test("saved projectile loadouts migrate to unified stage-eight attacks while invalid loadouts retain melee", () => {
   const battle = read("../game/scenes/BattleScene.js");
-  assert.match(battle, /monsterAttachment\?\.assetId/);
-  assert.match(battle, /rangedRange\?\.withinRange/);
-  assert.match(battle, /fireMonsterLoadoutProjectile\(monster,\s*blocker(?:,\s*[^)]*)?\)/);
+  const profile = read("../game/studio/unifiedMonsterCombatProfile.mjs");
+  assert.match(profile, /normalizeStudioMonsterProjectile\(asset\)/);
+  assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
+  assert.match(profile, /rangeStage: 8/);
+  assert.match(profile, /if \(!configuredAttacks\.length\)/);
+  assert.match(profile, /means: "bite"/);
+  assert.match(battle, /event\.type === "projectile-spawn"/);
+  assert.match(battle, /this\.fireMonsterLoadoutProjectile\(monster, event\.target/);
   assert.match(battle, /updateMonsterProjectiles\(dt\)/);
   assert.match(battle, /monster_projectile_fired/);
   assert.match(battle, /monster_projectile_hit/);
-  assert.match(battle, /resolveBiteAttack\(/);
 });
 test("projectile preview resolves the selected library asset before rendering", () => {
   assert.match(component, /const activeProjectile=library\.find\(item=>item\.id===selectedId\)\|\|null/);
@@ -188,14 +192,17 @@ test("selecting a saved preset projectile keeps its matching effects preset in s
   assert.match(component, /مؤثرات الإصابة/);
 });
 
-test("ranged monsters hold their firing line instead of walking into bite range", () => {
+test("unified ranged monsters stop at the configured projectile firing distance", () => {
   const battle = read("../game/scenes/BattleScene.js");
-  const rangedBranch = battle.slice(
-    battle.indexOf("if (hasMonsterRangedLoadout && blocker"),
-    battle.indexOf("if (withinBiteRange)", battle.indexOf("if (hasMonsterRangedLoadout && blocker"))
+  const profile = read("../game/studio/unifiedMonsterCombatProfile.mjs");
+  const unified = battle.slice(
+    battle.indexOf("  updateUnifiedCombatMonster(monster"),
+    battle.indexOf("  updateMonsters(dt, delta)")
   );
-  assert.match(rangedBranch, /monster\.localX = blockerLocalX \+ firingDistance/);
-  assert.match(rangedBranch, /monster\.view\.setPosition\(firingPoint\.x, firingPoint\.y \+ \(statusModifiers\.verticalOffset \|\| 0\)\)/);
+  assert.match(profile, /rangeStage: 8/);
+  assert.match(profile, /maxRange: Math\.max\(1280/);
+  assert.match(unified, /distance > maxRange/);
+  assert.match(unified, /moveLocal = Math\.min\(moveLocal, \(distance - maxRange\) \/ lanePixelStep\)/);
 });
 
 
