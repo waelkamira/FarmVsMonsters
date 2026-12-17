@@ -301,7 +301,7 @@ test("frame timing uses the authored fps and playback rate without rounding", ()
 test("global cooldown prevents a second attack after an attack clip completes", () => {
   const attack = makeAttack({
     id: "quick",
-    clip: { ...makeAttack().clip, startFrame: 1, endFrame: 2, releaseFrame: 1 }
+    clip: { ...makeAttack().clip, startFrame: 1, endFrame: 2, releaseFrame: 1, windupEndFrame: 1 }
   });
   const profile = makeProfile([attack], { globalCooldownMs: 500 });
   const state = createUnifiedCombatState();
