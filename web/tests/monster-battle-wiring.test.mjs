@@ -246,8 +246,8 @@ test("unified combat routes Atlas monster attack, hurt, and movement through the
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true })'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt")'));
-  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, true)"));
-  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, false)"));
+  assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, true)"));
+  assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, false)"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
 });
@@ -265,7 +265,7 @@ test("imported Atlas movement audio plays the complete clip unless Studio explic
 test("lane-locked unified monster attacks measure horizontal body-edge distance without Atlas vertical anchor offsets", () => {
   const combat = scene.slice(
     scene.indexOf("  updateUnifiedCombatMonster(monster"),
-    scene.indexOf("  registerAtlasMonsterHurt(monster")
+    scene.indexOf("  updateMonsters(dt, delta) {")
   );
   assert.ok(combat.includes("if (laneOnly) return horizontal"));
   assert.ok(combat.includes("return Math.hypot(horizontal, vertical)"));
