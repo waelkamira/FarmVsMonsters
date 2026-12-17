@@ -69,7 +69,8 @@ export function registerStudioTrimmedAtlasFrames(texture, frames) {
         existing.cutX === frame.x && existing.cutY === frame.y &&
         existing.cutWidth === frame.width && existing.cutHeight === frame.height &&
         sourceSize?.w === logicalWidth && sourceSize?.h === logicalHeight &&
-        spriteSourceSize?.x === offsetX && spriteSourceSize?.y === offsetY;
+        spriteSourceSize?.x === offsetX && spriteSourceSize?.y === offsetY &&
+        spriteSourceSize?.w === cropWidth && spriteSourceSize?.h === cropHeight;
       if (matches) continue;
       if (name === "__BASE" || typeof texture.remove !== "function" || !texture.remove(name)) {
         throw new TypeError("Phaser already contains a conflicting Atlas frame " + name + ".");
