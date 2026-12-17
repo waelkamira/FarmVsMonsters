@@ -142,7 +142,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       priority: 0,
       damage: Number(asset.combat?.damage) || 30,
       damageType: "physical",
-      cooldownMs: Number(asset.combat?.cooldownMs) || 1800,
+      cooldownMs: defaultCooldownMs,
       playbackRate: 1,
       interruptible: "windup_only",
       clip: { ...defaultClip },
