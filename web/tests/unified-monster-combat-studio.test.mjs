@@ -164,12 +164,16 @@ test("Atlas Import exposes the unified monster editor only for selected monsters
     assert.ok(editor.includes(field), "missing Atlas editor control for " + field);
   }
   assert.ok(editor.includes('profileType: "unifiedMonsterCombat"'));
+  assert.ok(editor.includes("Atlas-native clips need no video file") || editor.includes("حركات Atlas المستوردة مباشرة"));
+  assert.ok(editor.includes("atlasAnimation"));
 });
 
-test("BattleScene uses the unified engine only for monsters with an authored unified profile", async () => {
+test("every spawned Studio monster is routed through the unified engine without an Atlas fallback", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes("advanceUnifiedCombat"));
-  assert.ok(scene.includes("monster.studioMonster?.unifiedCombatProfile"));
+  assert.ok(scene.includes("studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster)"));
+  assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
   assert.ok(scene.includes("resolveUnifiedMonsterFrameGeometry"));
