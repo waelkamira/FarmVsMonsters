@@ -107,6 +107,13 @@ export function validateUnifiedCombatProfile(profile) {
   if (!profile.clips || !finite(profile.clips.fps) || profile.clips.fps <= 0) {
     fail("clips.fps", "must contain the positive frame rate for character state clips.");
   }
+  if (profile.clips.actualFps !== undefined) {
+    try {
+      validateUnifiedClipFps({ fps: profile.clips.fps, actualFps: profile.clips.actualFps });
+    } catch {
+      fail("clips.fps", "must match the actual state-video frame rate.");
+    }
+  }
   if (profile.clips.stateSource !== undefined && profile.clips.stateSource !== null &&
       (typeof profile.clips.stateSource !== "string" || !profile.clips.stateSource.trim())) {
     fail("clips.stateSource", "must be a non-empty attack id or null.");
