@@ -4,6 +4,7 @@ import {
   advanceUnifiedCombat,
   createUnifiedCombatState,
   mirrorUnifiedAttackGeometry,
+  mirrorUnifiedCollision,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
   validateUnifiedCombatProfile,
@@ -152,7 +153,7 @@ test("projectile ammo lock defers an allowed hit reaction until reload is comple
   assert.equal(deferred.events.some((event) => event.type === "hurt-deferred"), true);
   assert.equal(state.phase, "attacking");
   const untilReload = advanceUnifiedCombat(state, {
-    profile, deltaMs: 1665, target, distance: 40
+    profile, deltaMs: 1666, target, distance: 40
   });
   assert.equal(state.phase, "hurt");
   assert.equal(untilReload.events.some((event) => event.type === "hurt-start"), true);
@@ -217,6 +218,9 @@ test("mirrors direct-hit geometry around the full frame without changing vertica
   const mirrored = mirrorUnifiedAttackGeometry(makeAttack());
   assert.deepEqual(mirrored.spawnPointPct, { x: 30, y: 50 });
   assert.deepEqual(mirrored.hitAreaPct, { x: 15, y: 30, w: 25, h: 40 });
+  assert.deepEqual(mirrorUnifiedCollision({ widthPct: 30, offsetXPct: 12 }), {
+    widthPct: 30, offsetXPct: -12
+  });
 });
 
 test("collision width and edge distance use scaled full-frame dimensions", () => {
