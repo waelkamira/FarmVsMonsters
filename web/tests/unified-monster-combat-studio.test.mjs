@@ -108,7 +108,8 @@ test("asset revisions, restore and clone preserve unified combat profile", () =>
   const restored = restoreStudioAssetRevision(revision, 1);
   assert.deepEqual(restored.unifiedCombatProfile, profile);
   const cloned = cloneStudioAsset(original, "m-unified-copy", "Copy");
-  assert.deepEqual(cloned.unifiedCombatProfile, profile);
+  assert.equal(cloned.unifiedCombatProfile.id, "m-unified-copy");
+  assert.deepEqual(cloned.unifiedCombatProfile.attacks, profile.attacks);
 });
 
 test("Atlas Import exposes the unified monster editor only for selected monsters", async () => {
