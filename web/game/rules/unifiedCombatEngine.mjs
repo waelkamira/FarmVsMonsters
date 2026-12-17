@@ -70,6 +70,9 @@ export function validateUnifiedCombatProfile(profile) {
   if (typeof profile.id !== "string" || !profile.id.trim()) fail("id", "must be a non-empty string.");
   if (!["plant", "monster"].includes(profile.kind)) fail("kind", 'must be "plant" or "monster".');
 
+  if (!profile.targeting || typeof profile.targeting !== "object" || Array.isArray(profile.targeting)) {
+    fail("targeting", "must be an object.");
+  }
   const collision = profile.collision;
   if (!collision || !finite(collision.widthPct) || collision.widthPct <= 0 ||
       !finite(collision.offsetXPct)) {
@@ -109,6 +112,7 @@ export function validateUnifiedCombatProfile(profile) {
     }
     if (!finite(attack.rangeHysteresis) || attack.rangeHysteresis < 1) fail(prefix + "rangeHysteresis", "must be at least 1.");
     if (!finite(attack.priority)) fail(prefix + "priority", "must be finite.");
+    if (!finite(attack.damage) || attack.damage < 0) fail(prefix + "damage", "must be non-negative.");
     if (!finite(attack.cooldownMs) || attack.cooldownMs < 0) fail(prefix + "cooldownMs", "must be non-negative.");
     if (!finite(attack.playbackRate) || attack.playbackRate <= 0) fail(prefix + "playbackRate", "must be positive.");
     if (!INTERRUPT_POLICIES.has(attack.interruptible)) fail(prefix + "interruptible", "must be windup_only, always, or never.");
@@ -126,8 +130,31 @@ export function validateUnifiedCombatProfile(profile) {
     }
     if (clip.windupEndFrame !== undefined &&
         (!Number.isInteger(clip.windupEndFrame) ||
-         clip.windupEndFrame < clip.startFrame || clip.windupEndFrame > clip.endFrame)) {
-      fail(prefix + "clip.windupEndFrame", "must be within the clip range.");
+         clip.windupEndFrame < clip.startFrame || clip.windupEndFrame > clip.releaseFrame)) {
+      fail(prefix + "clip.windupEndFrame", "must be within the clip and no later than releaseFrame.");
+    }
+    for (const [field, point] of [["spawnPointPct", attack.spawnPointPct]]) {
+      if (!point || !finite(point.x) || !finite(point.y) ||
+          point.x < 0 || point.x > 100 || point.y < 0 || point.y > 100) {
+        fail(prefix + field, "must contain x and y percentages from 0 to 100.");
+      }
+    }
+    const hitArea = attack.hitAreaPct;
+    if (!hitArea || ![hitArea.x, hitArea.y, hitArea.w, hitArea.h].every(finite) ||
+        hitArea.x < 0 || hitArea.y < 0 || hitArea.w <= 0 || hitArea.h <= 0 ||
+        hitArea.x + hitArea.w > 100 || hitArea.y + hitArea.h > 100) {
+      fail(prefix + "hitAreaPct", "must be a valid rectangle within the full frame.");
+    }
+    if (attack.maxTargets !== undefined &&
+        (!Number.isInteger(attack.maxTargets) || attack.maxTargets < 1)) {
+      fail(prefix + "maxTargets", "must be a positive integer.");
+    }
+    if (attack.pierce !== undefined &&
+        (!Number.isInteger(attack.pierce) || attack.pierce < 0)) {
+      fail(prefix + "pierce", "must be a non-negative integer.");
+    }
+    if (attack.effects !== undefined && !Array.isArray(attack.effects)) {
+      fail(prefix + "effects", "must be an array.");
     }
     if (attack.means === "projectile") {
       if (!attack.projectile || typeof attack.projectile !== "object" || Array.isArray(attack.projectile)) {
@@ -195,6 +222,13 @@ export function resolveUnifiedEdgeDistance({
   }
   const centerDistance = Math.abs(targetX - attackerX);
   return Math.max(0, centerDistance - attackerWidthPx / 2 - targetWidthPx / 2);
+}
+
+export function mirrorUnifiedCollision(collision) {
+  if (!collision || !finite(collision.offsetXPct)) {
+    throw new TypeError("collision.offsetXPct must be finite.");
+  }
+  return { ...collision, offsetXPct: -collision.offsetXPct };
 }
 
 export function mirrorUnifiedAttackGeometry(attack) {
