@@ -1,6 +1,6 @@
 export const SEED_CARD_ICON_FILL = 0.97;
 export const SEED_CARD_WIDTH = 68;
-export const SEED_CARD_ICON_AREA_HEIGHT = 52;
+export const SEED_CARD_HEIGHT = 74;
 
 /**
  * Fit the visible plant pixels into the seed-card artwork area without
@@ -21,7 +21,7 @@ export function calculateSeedCardIconLayout(frame, bounds) {
   const visibleWidth = Math.max(1, maxX - minX + 1);
   const visibleHeight = Math.max(1, maxY - minY + 1);
   const targetWidth = SEED_CARD_WIDTH * SEED_CARD_ICON_FILL;
-  const targetHeight = SEED_CARD_ICON_AREA_HEIGHT * SEED_CARD_ICON_FILL;
+  const targetHeight = SEED_CARD_HEIGHT * SEED_CARD_ICON_FILL;
 
   return {
     originX: Math.min(1, Math.max(0, (trimX + minX + visibleWidth / 2) / sourceWidth)),
