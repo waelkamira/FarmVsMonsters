@@ -205,7 +205,7 @@ test("switches deterministically between half-open attack ranges at the shared b
   });
   assert.equal(first.events.find((event) => event.type === "attack-start")?.attackId, "a-close");
   const complete = advanceUnifiedCombat(state, {
-    profile, deltaMs: 2100, target, distance: 65
+    profile, deltaMs: 2084, target, distance: 65
   });
   assert.equal(complete.events.some((event) => event.type === "attack-complete"), true);
   const next = advanceUnifiedCombat(state, {
