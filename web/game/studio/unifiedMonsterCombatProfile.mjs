@@ -12,7 +12,8 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
   const idleAnimation = findAnimation(["idle", "walk", "move", "run"]);
   const hurtAnimation = findAnimation(["hurt", "hit"]);
   const deathAnimation = findAnimation(["death"]);
-  const fps = Math.max(1, Number(attackAnimation?.fps || asset.atlasFrameConfig?.fps) || 12);
+  const fps = Math.max(1, Number(asset.atlasFrameConfig?.fps || attackAnimation?.fps) || 12);
+  const attackFps = Math.max(1, Number(attackAnimation?.fps) || fps);
   const frameCount = (animation, fallback) => Math.max(1, animation?.frames?.length || fallback);
   const attackEndFrame = frameCount(attackAnimation, 48);
   const releaseFrame = Math.max(1, Math.min(attackEndFrame, Math.ceil(attackEndFrame * 0.7)));
@@ -64,8 +65,8 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
       interruptible: "windup_only",
       clip: {
         file: "",
-        fps: Math.max(1, Number(attackAnimation?.fps) || fps),
-        clipSeconds: attackEndFrame / fps,
+        fps: attackFps,
+        clipSeconds: attackEndFrame / attackFps,
         sourceOffsetFrame: 0,
         startFrame: 1,
         endFrame: attackEndFrame,
