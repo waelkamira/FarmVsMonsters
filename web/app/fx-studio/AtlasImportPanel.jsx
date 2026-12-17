@@ -185,12 +185,14 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
   }
 
   const projectileLinkSection = (
-  <>
+  <section id="atlas-projectile-link" className="fx-panel fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
+    <header className="fx-atlas-import-workspace-heading">
+      <div><small>إعدادات ما بعد الاستيراد</small><h2 id="fx-atlas-character-loadout-title">إعدادات القتال وربط القذائف</h2>
+        <p>اختر شخصية من مكتبة Studio لإدارة هجماتها وإعداداتها المحفوظة. إعدادات الوحوش الموحدة تظهر في هذا القسم.</p></div>
+    </header>
     <AtlasCombatSettings type={type} value={combatSettings} onChange={setCombatSettings} disabled={busy || importing} assets={assets} projectileId={importProjectileId} onProjectileChange={setImportProjectileId} />
     {validation.valid && selectedImportProjectile && <p className="fx-help">ستُحفظ القذيفة وموضع الإطلاق مع الشخصية المستوردة، وسيستخدمهما محرك اللعبة.</p>}
-    <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
-    <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
-    <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-labelledby="fx-atlas-character-loadout-title">
+    <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card" aria-labelledby="fx-atlas-character-loadout-title">
     <div className="fx-panel-heading"><div><small>الخطوة 2 · القذيفة وتأثيراتها</small><h2 id="fx-atlas-character-loadout-title">ربط قذيفة بالشخصية</h2></div></div>
     <p className="fx-help">اختر شخصية من مكتبة Atlas، ثم اختر قذيفة محفوظة أو ارفع قذيفة جديدة واضبط نقطة إطلاقها. القذائف المرتبطة من المكتبة تبقى مستقلة، أما ملفات القذائف المرفقة والمملوكة للشخصية فتُحذف معها.</p>
     <label className="fx-atlas-character-picker">الشخصية
@@ -214,8 +216,7 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
         : <div className="fx-atlas-projectile-empty-state"><strong>اختر شخصية لبدء ربط القذيفة</strong><p>بعد استيراد نبتة أو وحش، سيظهر هنا محرر القذيفة لاختيارها وضبط نقطة الإطلاق ومسارها ومعاينتها.</p></div>;
     })()}
     </section>
-  </details>
-  </>
+  </section>
   );
 
   return <div className="fx-atlas-import-dashboard">
@@ -226,5 +227,6 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
       </header>
       <AtlasFolderImport assets={assets} busy={busy || importing} defaultType={type} onImported={async (importedId) => { setActiveCharacterId(importedId); await onImported(importedId); }} />
     </section>
+    {projectileLinkSection}
   </div>;
 }
