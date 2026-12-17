@@ -242,10 +242,10 @@ test("custom trimmed Atlas registration reuses matching frames and repairs stale
       if (this.has(name)) return null;
       const frame = {
         cutX: x, cutY: y, cutWidth: width, cutHeight: height,
-        setTrim(actualWidth, actualHeight, destX, destY) {
+        setTrim(actualWidth, actualHeight, destX, destY, destWidth, destHeight) {
           this.data = {
             sourceSize: { w: actualWidth, h: actualHeight },
-            spriteSourceSize: { x: destX, y: destY, w: arguments[4], h: arguments[5] }
+            spriteSourceSize: { x: destX, y: destY, w: destWidth, h: destHeight }
           };
         }
       };
