@@ -6585,7 +6585,7 @@ export default class BattleScene extends Scene {
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
-    const authoredSpawnPoint = authoredProjectile?.spawnPointPct;
+    const authoredSpawnPoint = authoredProjectile?.unifiedCombat === true ? authoredProjectile.spawnPointPct : null;
     const launchPoint = authoredSpawnPoint && bounds?.width > 0 && bounds?.height > 0
       ? {
           x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(authoredSpawnPoint.x) / 100)),
@@ -6634,7 +6634,7 @@ export default class BattleScene extends Scene {
     };
     const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))
       ? Number(authoredProjectile.damageMultiplier) : 1;
-    const projectileDamage = Number.isFinite(Number(authoredProjectile?.damage))
+    const projectileDamage = authoredProjectile?.unifiedCombat === true && Number.isFinite(Number(authoredProjectile?.damage))
       ? Math.max(0, Number(authoredProjectile.damage))
       : monster.plantDamage * damageMultiplier;
     this.monsterProjectiles.push({
@@ -6676,8 +6676,8 @@ export default class BattleScene extends Scene {
         continue;
       }
       const bounds = targetIsAlive ? shot.target.view.getBounds?.() : null;
-      const targetX = (bounds?.centerX ?? shot.endX) + (Number(shot.targetOffsetX) || 0);
-      const targetY = (bounds?.centerY ?? shot.endY) + (Number(shot.targetOffsetY) || 0);
+      const targetX = (bounds?.centerX ?? (targetIsAlive ? shot.target.view.x : shot.endX)) + (Number(shot.targetOffsetX) || 0);
+      const targetY = (bounds?.centerY ?? (targetIsAlive ? shot.target.view.y : shot.endY)) + (Number(shot.targetOffsetY) || 0);
       const endX = shot.endX = targetX;
       const endY = shot.endY = targetY;
       const travelDistance = Math.max(1, Math.hypot(endX - shot.startX, endY - shot.startY));
@@ -6702,7 +6702,7 @@ export default class BattleScene extends Scene {
           const impactedTarget = shot.target;
           impactedTarget.hp = applyHitPointsDamage(impactedTarget.hp, shot.damage).hp;
           if (impactedTarget.hp > 0) this.playAtlasCharacterAudio(impactedTarget.studioPlant, "hurt", impactedTarget);
-          if (shot.monster?.alive) this.emitMonsterEvent(shot.monster, "projectile-impact", { target: impactedTarget, point: { x: point.x, y: point.y } });
+          if (!shot.independent || shot.monster?.alive) this.emitMonsterEvent(shot.monster, "projectile-impact", { target: impactedTarget, point: { x: point.x, y: point.y } });
           this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: impactedTarget.view });
           this.playEffects(this.effectIdsForPlantType(impactedTarget.type), "damaged", this.effectPoint(impactedTarget.view));
           this.recordCombatEvent("monster_projectile_hit", {
