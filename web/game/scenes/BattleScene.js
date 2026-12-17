@@ -318,9 +318,6 @@ export default class BattleScene extends Scene {
         for (const entry of entries) {
           if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id || "") ||
               typeof entry.path !== "string" || !(entry.path.startsWith("/assets/") || entry.path.startsWith("/api/studio/assets?preview="))) continue;
-          if (entry.atlasFormat === "custom-trimmed-atlas-json" && !entry.atlasCombat) {
-            console.warn("Studio Atlas has no combat block; using legacy monster behavior:", entry.id, entry.atlasMetadataPath);
-          }
           const monsterTextureKey = "studio-monster-" + variant + "-" + entry.id;
           clearStudioTexture(monsterTextureKey);
           clearStudioAnimation("studio-monster-" + entry.id + "-idle");
@@ -536,10 +533,7 @@ export default class BattleScene extends Scene {
             const targetLanePoint = this.worldToLane(targetPoint);
             target.row = monster.row; target.x = targetPoint.x; target.y = targetPoint.y; target.localX = targetLanePoint.localX;
             target.view.setPosition(targetPoint.x, targetPoint.y);
-            const atlasCombat = monster.studioMonster?.atlasCombat;
-            monster.localX = atlasCombat
-              ? target.localX + (atlasCombat.facing === "left" ? atlasCombat.range : -atlasCombat.range)
-              : target.localX + 360;
+            monster.localX = target.localX + 360;
             const monsterPoint = this.monsterLanePoint(monster.localX, monster.row);
             monster.x = monsterPoint.x; monster.y = monsterPoint.y;
             monster.view.setPosition(monsterPoint.x, monsterPoint.y);
@@ -4324,7 +4318,7 @@ export default class BattleScene extends Scene {
           this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
         const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
-        if (instantDamage > 0 && monster.hp > 0) this.registerAtlasMonsterHurt(monster);
+        if (instantDamage > 0 && monster.hp > 0) (monster.unifiedIncomingHit = true);
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
       if (binding.knockbackDistance > 0 && Number.isFinite(monster.localX)) {
@@ -4461,7 +4455,7 @@ export default class BattleScene extends Scene {
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
-      if (monster.hp > 0 && appliedDamage > 0) this.registerAtlasMonsterHurt(monster);
+      if (monster.hp > 0 && appliedDamage > 0) (monster.unifiedIncomingHit = true);
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
     return monster.statusEffectModifiers;
