@@ -1221,8 +1221,25 @@ export default class BattleScene extends Scene {
 
 
   drawPlantingGrid() {
-    // No persistent cell tiles or grid lines: only the active placement preview is drawn.
-    this.plantingGrid = null;
+    // Keep the calibrated soil mesh visible at all times so players can read
+    // the 8x5 planting cells before selecting a seed. These lines sit below
+    // plant artwork and the stronger active-cell preview.
+    this.plantingGrid = this.add.graphics().setDepth(9.6);
+    this.plantingGrid.lineStyle(1.4, 0x355d2a, 0.42);
+    for (let row = 0; row <= LANES; row += 1) {
+      for (let col = 0; col < COLUMNS; col += 1) {
+        const start = GRID_NODES[row][col];
+        const end = GRID_NODES[row][col + 1];
+        this.plantingGrid.lineBetween(start.x, start.y, end.x, end.y);
+      }
+    }
+    for (let col = 0; col <= COLUMNS; col += 1) {
+      for (let row = 0; row < LANES; row += 1) {
+        const start = GRID_NODES[row][col];
+        const end = GRID_NODES[row + 1][col];
+        this.plantingGrid.lineBetween(start.x, start.y, end.x, end.y);
+      }
+    }
     this.plantingPreview = this.add.graphics().setDepth(9.7);
     this.plantingPreviewCell = null;
   }
@@ -1242,14 +1259,13 @@ export default class BattleScene extends Scene {
 
     const { col, row } = this.worldToGrid(pointer.x, pointer.y);
     if (col < 0 || row < 0 || col >= COLUMNS || row >= LANES) return;
-    // Empty planting targets stay completely invisible until a seed is selected.
-    if (!this.selectedPlant) return;
-
     const polygon = this.cellPolygon(col, row);
     const occupied = this.plants.some((plant) => plant.alive && plant.col === col && plant.row === row);
-    const studioPlant = this.studioPlantsByType?.[this.selectedPlant] || null;
+    const hasSelection = Boolean(this.selectedPlant);
+    const studioPlant = hasSelection ? this.studioPlantsByType?.[this.selectedPlant] || null : null;
     const config = studioPlant ? { cost: Number(studioPlant.combat?.energyCost) || 0 } : null;
     const canPlant = Boolean(
+      hasSelection &&
       !occupied &&
       config &&
       !this.gameOver &&
@@ -1266,15 +1282,15 @@ export default class BattleScene extends Scene {
     const fill = occupied ? 0xe45b4f : canPlant ? 0x9be66b : 0xf3c66b;
     const stroke = occupied ? 0xffb1a6 : canPlant ? 0xe6ffc0 : 0xffedb2;
 
-    this.plantingPreview.fillStyle(fill, occupied ? 0.2 : 0.15);
+    this.plantingPreview.fillStyle(fill, occupied ? 0.2 : hasSelection ? 0.15 : 0.07);
     this.plantingPreview.fillPoints(polygon, true);
-    // Occupied plants never receive a cell frame; empty cells get a temporary
-    // placement outline only while the pointer is over the target cell.
+    // Hover feedback remains available before a seed is selected; once a
+    // seed is selected, the outline communicates whether this cell can accept it.
     if (!occupied) {
-      this.plantingPreview.lineStyle(3, stroke, 0.92);
+      this.plantingPreview.lineStyle(hasSelection ? 3 : 2, stroke, hasSelection ? 0.92 : 0.58);
       this.plantingPreview.strokePoints(polygon, true);
     }
-    this.plantingPreviewCell = { col, row, occupied, canPlant };
+    this.plantingPreviewCell = { col, row, occupied, canPlant, hasSelection };
   }
 
   createHud() {
