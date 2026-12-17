@@ -5858,7 +5858,7 @@ export default class BattleScene extends Scene {
     let jumpOffset = 0;
     const jumpProfile = monster.combatProfile || {};
     const singleImageProfile = monster.studioMonster?.singleImageProfile;
-    const jumpEnabled = !isCharmed && statusModifiers.speedMultiplier > 0 &&
+    const jumpEnabled = !isCharmed && !statusModifiers.stunned && statusModifiers.speedMultiplier > 0 &&
       isSingleImageMonsterJumpEnabled(singleImageProfile);
     const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
     const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - deltaMs <= 0;
