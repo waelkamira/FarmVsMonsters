@@ -57,6 +57,59 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.attacks[0].interruptible, "windup_only");
   assert.equal(profile.attacks[0].clip.releaseFrame, 34);
   assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
+  assert.equal(profile.targeting.blockersOnly, true);
+});
+
+test("legacy Studio monster melee and projectile settings migrate into the unified profile", () => {
+  const meleeAndProjectile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: {
+      mode: "projectile", damage: 40, cooldownMs: 2100,
+      projectile: { id: "shared-shot", path: "/assets/projectiles/shared-shot.webp" }
+    },
+    projectileTextureKey: "studio-projectile-shared-shot",
+    monsterBehavior: {
+      attacks: [
+        { id: "bite-heavy", kind: "melee", damageMultiplier: 1.5, cooldownMs: 900 },
+        { id: "ranged-shot", kind: "projectile", projectile: { range: 760, speed: 500 } }
+      ]
+    }
+  });
+  assert.deepEqual(meleeAndProjectile.attacks.map((attack) => attack.id), ["bite-heavy", "ranged-shot"]);
+  assert.equal(meleeAndProjectile.attacks[0].means, "bite");
+  assert.equal(meleeAndProjectile.attacks[0].damage, 60);
+  assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
+  assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
+  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 8);
+  assert.equal(meleeAndProjectile.attacks[1].maxRange, 1280);
+  assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
+});
+
+test("a projectile monster with no explicit attack list migrates its saved loadout to stage eight", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: {
+      mode: "projectile", damage: 25, cooldownMs: 1500,
+      projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" }
+    },
+    projectileTextureKey: "studio-projectile-shot"
+  });
+  assert.equal(profile.attacks.length, 1);
+  assert.equal(profile.attacks[0].means, "projectile");
+  assert.equal(profile.attacks[0].rangeStage, 8);
+  assert.equal(profile.attacks[0].maxRange, 1280);
+  assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
+  assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
+});
+
+test("a monster without a valid saved projectile retains its default unified melee bite", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: { mode: "projectile", damage: 30, cooldownMs: 1800 }
+  });
+  assert.equal(profile.attacks.length, 1);
+  assert.equal(profile.attacks[0].means, "bite");
+  assert.equal(profile.attacks[0].rangeStage, 1);
 });
 
 test("default monster combat profile derives attack and state timing from imported Atlas animations", () => {
