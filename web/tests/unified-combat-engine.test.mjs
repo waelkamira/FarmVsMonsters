@@ -528,3 +528,66 @@ test("death received between fixed steps is queued and cannot be lost", () => {
   assert.equal(state.phase, "dead");
   assert.equal(death.events.some((event) => event.type === "death"), true);
 });
+
+
+test("a lower-priority ready attack is selected instead of waiting for a cooling higher-priority attack", () => {
+  const high = makeAttack({ id: "high", priority: 10, cooldownMs: 100 });
+  const ready = makeAttack({ id: "ready", priority: 1, cooldownMs: 100 });
+  const profile = makeProfile([high, ready]);
+  const state = createUnifiedCombatState();
+  state.attackReadyAt.high = 1000;
+  const result = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true }, distance: 40
+  });
+  assert.equal(result.events.find((event) => event.type === "attack-start")?.attackId, "ready");
+});
+
+test("all in-range attacks cooling down produce the authored all-on-cooldown movement", () => {
+  const profile = makeProfile([
+    makeAttack({ id: "a", priority: 2 }),
+    makeAttack({ id: "b", priority: 1, minRange: 0, maxRange: 80 })
+  ]);
+  const state = createUnifiedCombatState();
+  state.attackReadyAt.a = 500;
+  state.attackReadyAt.b = 300;
+  const result = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true }, distance: 40
+  });
+  assert.equal(result.events.some((event) => event.type === "attack-start"), false);
+  assert.equal(result.movement, "wait");
+});
+
+test("collision edge distance includes authored horizontal offsets", () => {
+  assert.equal(resolveUnifiedEdgeDistance({
+    attackerX: 100,
+    targetX: 180,
+    attackerWidthPx: 40,
+    targetWidthPx: 20,
+    attackerOffsetXPx: 10,
+    targetOffsetXPx: -5
+  }), 40);
+});
+
+test("attack clip FPS metadata must match its declared FPS", () => {
+  const profile = makeProfile([makeAttack({
+    clip: { ...makeAttack().clip, actualFps: 24 }
+  })]);
+  assert.throws(() => validateUnifiedCombatProfile(profile), /actual attack-video frame rate/);
+});
+
+test("state clips sourced from an attack must use the same FPS and source file", () => {
+  const attack = makeAttack();
+  const base = makeProfile([attack]);
+  assert.equal(validateUnifiedCombatProfile({
+    ...base,
+    clips: { ...base.clips, stateSource: "bite" }
+  }), true);
+  assert.throws(() => validateUnifiedCombatProfile({
+    ...base,
+    clips: { ...base.clips, fps: 24, stateSource: "bite" }
+  }), /must match the FPS/);
+  assert.throws(() => validateUnifiedCombatProfile({
+    ...base,
+    clips: { ...base.clips, file: "other.mp4", stateSource: "bite" }
+  }), /must match the video file/);
+});
