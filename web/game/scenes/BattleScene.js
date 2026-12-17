@@ -5083,16 +5083,19 @@ export default class BattleScene extends Scene {
       this.setMessage("A configured monster is unavailable from the Studio catalog. Check its publication and asset.");
       return false;
     }
-    // Every Studio monster enters the same deterministic combat engine. When
-    // no authored overrides exist, derive editable runtime defaults from its
-    // Atlas animations instead of switching to a separate Atlas combat loop.
-    studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster);
     const row = this.simulationRandom.nextInt(0, LANES - 1);
     const archetype = studioMonster.monsterProfile.baseArchetype;
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
     const resolvedProfile = resolveStudioMonsterRuntimeProfile(baseProfile, studioMonster.monsterProfile, studioMonster.combat);
+    // Every Studio monster enters the same deterministic combat engine. When
+    // no authored overrides exist, derive defaults from its Atlas and resolved
+    // Studio damage stats instead of switching to a separate Atlas combat loop.
+    studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster, {
+      defaultDamage: resolvedProfile.plantDamage
+    });
     const profile = {
       ...resolvedProfile,
+      stageDamageMultiplier: Number(stageEntry.damageMultiplier) || 1,
       hp: Math.max(1, Math.round(resolvedProfile.hp * (Number(stageEntry.hpMultiplier) || 1))),
       maxHp: Math.max(1, Math.round(resolvedProfile.maxHp * (Number(stageEntry.hpMultiplier) || 1))),
       speed: resolvedProfile.speed * (Number(stageEntry.speedMultiplier) || 1),
