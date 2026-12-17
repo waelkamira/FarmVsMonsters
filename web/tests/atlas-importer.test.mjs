@@ -56,6 +56,25 @@ test("imports TexturePacker JSON Hash frames and preserves source metadata", () 
   });
 });
 
+test("rejects rotated TexturePacker frames that Phaser 3.90 cannot render", () => {
+  assert.throws(
+    () => parseAtlasImport({
+      imageDimensions: dimensions,
+      metadata: texturePacker({
+        rotatedHero: {
+          frame: { x: 0, y: 0, w: 18, h: 12 },
+          sourceSize: { w: 16, h: 20 },
+          spriteSourceSize: { x: 2, y: 1, w: 12, h: 18 },
+          rotated: true,
+          trimmed: true
+        }
+      })
+    }),
+    (error) => error.code === "UNSUPPORTED_ROTATED_FRAME" &&
+      /Phaser 3\.90 does not support rotated texture frames/.test(error.message)
+  );
+});
+
 test("imports TexturePacker JSON Array frames in their authored order", () => {
   const parsed = parseAtlasImport({
     imageDimensions: dimensions,
