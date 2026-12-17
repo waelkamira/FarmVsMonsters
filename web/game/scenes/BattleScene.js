@@ -5654,8 +5654,13 @@ export default class BattleScene extends Scene {
     const hurtDurationMs = hurtClip
       ? ((hurtClip.endFrame - hurtClip.startFrame + 1) / profile.clips.fps) * 1000
       : 0;
+    const attackMultiplier = Number.isFinite(Number(statusModifiers.attackMultiplier))
+      ? Number(statusModifiers.attackMultiplier) : 1;
+    const runtimeProfile = attackMultiplier > 0 || state.phase === "attacking"
+      ? profile
+      : { ...profile, attacks: profile.attacks.map((attack) => ({ ...attack, enabled: false })) };
     const result = advanceUnifiedCombat(state, {
-      profile,
+      profile: runtimeProfile,
       deltaMs: Math.max(0, Number(deltaMs) || 0),
       target,
       distance,
@@ -5699,7 +5704,7 @@ export default class BattleScene extends Scene {
       if (event.type === "projectile-spawn") {
         this.fireMonsterLoadoutProjectile(monster, event.target, {
           ...(event.projectile || {}),
-          damage: event.damage * (statusModifiers.attackMultiplier || 1),
+          damage: event.damage * attackMultiplier,
           damageMultiplier: 1,
           spawnPointPct: monster.studioMonster?.flipX
             ? { x: 100 - event.spawnPointPct.x, y: event.spawnPointPct.y }
@@ -5730,7 +5735,7 @@ export default class BattleScene extends Scene {
         const intersects = hitLeft < targetBounds.right && hitLeft + hit.widthPx > targetBounds.left &&
           hitTop < targetBounds.bottom && hitTop + hit.heightPx > targetBounds.top;
         if (!intersects) continue;
-        const damage = Math.max(0, Math.round(event.damage * (statusModifiers.attackMultiplier || 1)));
+        const damage = Math.max(0, Math.round(event.damage * attackMultiplier));
         plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
         this.playEffects(event.effects || [], "hit", { x: targetBounds.centerX, y: targetBounds.centerY });
         this.recordCombatEvent("monster_bite", {
@@ -5746,7 +5751,15 @@ export default class BattleScene extends Scene {
       let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt;
       if (target && Number.isFinite(distance)) {
         const maxRange = Math.max(0, ...profile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
-        moveLocal = Math.min(moveLocal, Math.max(0, distance - maxRange) / lanePixelStep);
+        if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
+          moveLocal = Math.min(moveLocal, distance / lanePixelStep);
+        } else if (distance > maxRange) {
+          moveLocal = Math.min(moveLocal, (distance - maxRange) / lanePixelStep);
+        } else if (state.phase !== "attacking" && profile.movement.onAllOnCooldown === "advance") {
+          moveLocal = Math.min(moveLocal, distance / lanePixelStep);
+        } else {
+          moveLocal = 0;
+        }
       }
       this.updateAtlasMonsterMovementEvent(monster, moveLocal > 0);
       if (moveLocal > 0) {
