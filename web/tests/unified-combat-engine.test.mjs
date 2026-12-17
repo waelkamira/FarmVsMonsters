@@ -16,7 +16,7 @@ import {
 } from "../game/rules/unifiedCombatEngine.mjs";
 
 function makeAttack(overrides = {}) {
-  return {
+  const base = {
     id: "bite",
     enabled: true,
     range: "close",
@@ -33,6 +33,7 @@ function makeAttack(overrides = {}) {
     clip: {
       file: "bite.mp4",
       fps: 12,
+      sourceOffsetFrame: 0,
       startFrame: 18,
       endFrame: 42,
       releaseFrame: 34,
@@ -41,7 +42,14 @@ function makeAttack(overrides = {}) {
     spawnPointPct: { x: 70, y: 50 },
     hitAreaPct: { x: 60, y: 30, w: 25, h: 40 },
     projectile: null,
-    ...overrides
+    maxTargets: 1,
+    pierce: 0,
+    effects: []
+  };
+  return {
+    ...base,
+    ...overrides,
+    clip: { ...base.clip, ...(overrides.clip || {}) }
   };
 }
 
@@ -183,7 +191,8 @@ test("death cancels future attacker events but does not revoke an already spawne
       startFrame: 1,
       endFrame: 60,
       releaseFrame: 10,
-      reloadDoneFrame: 30
+      reloadDoneFrame: 30,
+      windupEndFrame: undefined
     }
   });
   const profile = makeProfile([attack]);
@@ -374,7 +383,8 @@ test("a hit on the projectile release boundary observes the spawned projectile a
       startFrame: 1,
       endFrame: 60,
       releaseFrame: 10,
-      reloadDoneFrame: 30
+      reloadDoneFrame: 30,
+      windupEndFrame: undefined
     }
   });
   const profile = makeProfile([attack]);
