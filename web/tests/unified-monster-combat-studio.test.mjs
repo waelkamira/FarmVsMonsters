@@ -185,7 +185,9 @@ test("monster attack range stages default to one empty cell and legacy projectil
   projectileProfile.attacks[0].projectile = { assetId: "shared-shot" };
   delete projectileProfile.attacks[0].rangeStage;
   const assets = [{ id: "shared-shot", type: "projectile", status: "draft", path: "/assets/projectiles/shared/shared-shot.webp" }];
-  assert.equal(normalizeUnifiedMonsterCombatProfile(projectileProfile, monster, assets).attacks[0].rangeStage, 8);
+  const normalizedProjectile = normalizeUnifiedMonsterCombatProfile(projectileProfile, monster, assets).attacks[0];
+  assert.equal(normalizedProjectile.rangeStage, 8);
+  assert.equal(normalizedProjectile.maxRange, 1280, "legacy projectile attacks default to the full 1280px arena width");
 });
 
 
