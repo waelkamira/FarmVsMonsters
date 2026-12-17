@@ -21,14 +21,14 @@ test("monsters attach their behavior at spawn and events tick with the paused-aw
   assert.ok(updateBody.includes("this.isPaused"), "events must tick after the pause guard");
 });
 
-test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
+test("all monster damage reactions are routed through unified combat events", () => {
   assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt");'));
-  assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt", { soundOnly: true });'));
   assert.ok(scene.includes('if (!authoredHurt.hasSound) this.playMonsterHitSound();'));
-  assert.ok(scene.includes('if (atlasHurtReacted && !authoredHurt.hasSound) this.playMonsterHitSound();'));
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
   assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
-  // the hurt emit must live inside real damage handling, never in a preview path
+  assert.ok(scene.includes("if (monster.hp > 0) monster.unifiedIncomingHit = true;"));
+  assert.ok(!scene.includes("registerAtlasMonsterHurt"));
+  assert.ok(!scene.includes("updateAtlasCombatMonster"));
   const damageBody = scene.slice(scene.indexOf("  applyMonsterDamage("), scene.indexOf("  damageMonsterIfNeeded("));
   assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
 });
