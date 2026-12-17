@@ -357,6 +357,8 @@ test("direct attacks expose the scaled authored hit area separately from range e
   const released = advanceUnifiedCombat(state, { profile, deltaMs: 1400, target, distance: 40 });
   const event = released.events.find((entry) => entry.type === "direct-attack-release");
   assert.deepEqual(event.hitAreaPct, profile.attacks[0].hitAreaPct);
+  assert.equal(event.attackConfig, profile.attacks[0]);
+  assert.equal(event.targeting, profile.targeting);
 });
 
 
