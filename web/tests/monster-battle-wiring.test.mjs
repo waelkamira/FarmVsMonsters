@@ -140,10 +140,10 @@ test("authored monster audio instances are tracked, interrupted by priority and 
 test("monster projectile target offsets remain applied while tracking a moving target and combat logs use authored damage", () => {
   assert.ok(scene.includes("targetOffsetX: Number(projectileConfig?.targetOffsetX) || 0"));
   assert.ok(scene.includes("targetOffsetY: Number(projectileConfig?.targetOffsetY) || 0"));
-  assert.ok(scene.includes("(bounds?.centerX ?? shot.endX) + (Number(shot.targetOffsetX) || 0)"));
-  assert.ok(scene.includes("(bounds?.centerY ?? shot.endY) + (Number(shot.targetOffsetY) || 0)"));
+  assert.ok(scene.includes("(bounds?.centerX ?? (targetIsAlive ? shot.target.view.x : shot.endX)) + (Number(shot.targetOffsetX) || 0)"));
+  assert.ok(scene.includes("(bounds?.centerY ?? (targetIsAlive ? shot.target.view.y : shot.endY)) + (Number(shot.targetOffsetY) || 0)"));
   assert.ok(scene.includes("const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))"));
-  assert.ok(scene.includes("const projectileDamage = Number.isFinite(Number(authoredProjectile?.damage))"));
+  assert.ok(scene.includes("authoredProjectile?.unifiedCombat === true && Number.isFinite(Number(authoredProjectile?.damage))"));
   assert.ok(scene.includes("damage: projectileDamage,"));
   assert.ok(scene.includes("independent: authoredProjectile?.unifiedCombat === true"));
   assert.ok(scene.includes("if (!targetIsAlive && !shot.independent)"));
