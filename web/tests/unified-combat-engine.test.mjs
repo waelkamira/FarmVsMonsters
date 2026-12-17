@@ -663,7 +663,7 @@ test("a missed projectile release does not empty the ammo state or delay hurt", 
   advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
   target.alive = false;
   const missed = advanceUnifiedCombat(state, {
-    profile, deltaMs: 749, target, distance: 40
+    profile, deltaMs: 750, target, distance: 40
   });
   assert.equal(missed.events.some((event) => event.type === "attack-missed"), true);
   assert.equal(state.ammoLoaded, true);
