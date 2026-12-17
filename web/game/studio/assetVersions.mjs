@@ -52,9 +52,7 @@ export function snapshotStudioAsset(asset, versionNumber) {
     fxProfile: copyJson(asset.fxProfile),
     ...(asset.projectileProfile ? { projectileProfile: copyJson(asset.projectileProfile) } : {}),
     monsterProfile: copyJson(asset.monsterProfile),
-    unifiedCombatProfile: asset.unifiedCombatProfile
-      ? { ...copyJson(asset.unifiedCombatProfile), id }
-      : copyJson(asset.unifiedCombatProfile),
+    unifiedCombatProfile: copyJson(asset.unifiedCombatProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     flipX: Boolean(asset.flipX),
@@ -150,7 +148,9 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
     cutoutRigProfile: copyJson(asset.cutoutRigProfile),
     fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
-    unifiedCombatProfile: copyJson(asset.unifiedCombatProfile),
+    unifiedCombatProfile: asset.unifiedCombatProfile
+      ? { ...copyJson(asset.unifiedCombatProfile), id }
+      : copyJson(asset.unifiedCombatProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     effectAnchors: copyJson(asset.effectAnchors),
