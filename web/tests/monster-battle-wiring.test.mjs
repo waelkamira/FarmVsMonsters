@@ -102,7 +102,8 @@ test("legacy melee attack settings are migrated to editable unified attacks", ()
   const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
   assert.ok(profile.includes("raw.damageMultiplier"));
   assert.ok(profile.includes("raw.cooldownMs"));
-  assert.ok(profile.includes("damage: Math.max(0, Number(raw.damage) || Math.round("));
+  assert.ok(profile.includes("const attackDamage = Number.isFinite(rawDamage)"));
+  assert.ok(profile.includes("Math.round(defaultDamage * (Number.isFinite(rawDamageMultiplier)"));
   assert.ok(profile.includes("cooldownMs: Math.max(0, Number(raw.cooldownMs)"));
   assert.ok(scene.includes('event.type === "direct-attack-release"'));
   assert.ok(scene.includes("plant.hp = applyHitPointsDamage(plant.hp, damage).hp"));
