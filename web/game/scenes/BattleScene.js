@@ -5843,6 +5843,7 @@ export default class BattleScene extends Scene {
             this.emitMonsterEvent(plant, "hurt", { attacker: monster, damage });
             if (plant.hp <= 0) this.damageMonsterIfNeeded(plant);
           } else {
+            if (plant.hp > 0) this.playAtlasCharacterAudio(plant.studioPlant, "hurt", plant);
             this.playEffects(this.effectIdsForPlantType(plant.type), "damaged", targetPoint);
             this.recordCombatEvent("monster_bite", {
               monsterId: monster.combatId, plantCol: plant.col, plantRow: plant.row, damage
