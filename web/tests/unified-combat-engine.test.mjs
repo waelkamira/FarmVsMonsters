@@ -462,3 +462,29 @@ test("resumeAfterTargetLost controls movement after the current attack clip fini
   });
   assert.equal(reacquired.events.some((event) => event.type === "attack-start"), true);
 });
+
+
+test("range hysteresis retains the previous attack only inside its expanded selection window", () => {
+  const close = makeAttack({
+    id: "close",
+    rangeHysteresis: 1.2,
+    cooldownMs: 0
+  });
+  const profile = makeProfile([close]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  const started = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 64
+  });
+  assert.equal(started.events.find((event) => event.type === "attack-start")?.attackId, "close");
+  advanceUnifiedCombat(state, { profile, deltaMs: 2084, target, distance: 70 });
+  const retained = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 70
+  });
+  assert.equal(retained.events.find((event) => event.type === "attack-start")?.attackId, "close");
+  const outside = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 80
+  });
+  assert.equal(outside.events.some((event) => event.type === "attack-start"), false);
+  assert.equal(outside.movement, "advance");
+});
