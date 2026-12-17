@@ -44,3 +44,5 @@ jobs:
         run: node --test tests/unified-combat-engine.test.mjs
       - name: Lint unified combat engine files
         run: npx eslint game/rules/unifiedCombatEngine.mjs tests/unified-combat-engine.test.mjs
+      - name: Build production application
+        run: npm run build
