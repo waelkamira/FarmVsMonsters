@@ -4318,7 +4318,7 @@ export default class BattleScene extends Scene {
           this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
         const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
-        if (instantDamage > 0 && monster.hp > 0) (monster.unifiedIncomingHit = true);
+        if (instantDamage > 0 && monster.hp > 0) monster.unifiedIncomingHit = true;
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
       if (binding.knockbackDistance > 0 && Number.isFinite(monster.localX)) {
@@ -4455,7 +4455,7 @@ export default class BattleScene extends Scene {
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
-      if (monster.hp > 0 && appliedDamage > 0) (monster.unifiedIncomingHit = true);
+      if (monster.hp > 0 && appliedDamage > 0) monster.unifiedIncomingHit = true;
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
     return monster.statusEffectModifiers;
