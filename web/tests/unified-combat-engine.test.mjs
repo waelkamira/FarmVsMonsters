@@ -6,7 +6,10 @@ import {
   mirrorUnifiedAttackGeometry,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
-  validateUnifiedCombatProfile
+  validateUnifiedCombatProfile,
+  validateUnifiedClipFps,
+  mapUnifiedSourceFrame,
+  getUnifiedAttackTiming
 } from "../game/rules/unifiedCombatEngine.mjs";
 
 function makeAttack(overrides = {}) {
@@ -201,7 +204,7 @@ test("switches deterministically between half-open attack ranges at the shared b
   });
   assert.equal(first.events.find((event) => event.type === "attack-start")?.attackId, "a-close");
   const complete = advanceUnifiedCombat(state, {
-    profile, deltaMs: 2000, target, distance: 65
+    profile, deltaMs: 2100, target, distance: 65
   });
   assert.equal(complete.events.some((event) => event.type === "attack-complete"), true);
   const next = advanceUnifiedCombat(state, {
@@ -263,4 +266,46 @@ test("priority then remaining cooldown then stable id define attack selection", 
     profile, deltaMs: 1, target: { id: "plant-1", alive: true }, distance: 40
   });
   assert.equal(result.events.find((event) => event.type === "attack-start")?.attackId, "a");
+});
+
+
+test("clip frame rate must match media metadata and source frame offsets remain explicit", () => {
+  assert.equal(validateUnifiedClipFps({ fps: 12, actualFps: 12 }), true);
+  assert.throws(() => validateUnifiedClipFps({ fps: 12, actualFps: 24 }), {
+    code: "UNIFIED_CLIP_FPS_MISMATCH"
+  });
+  assert.equal(mapUnifiedSourceFrame(18, 0), 18);
+  assert.equal(mapUnifiedSourceFrame(18, 24), 42);
+});
+
+test("frame timing uses the authored fps and playback rate without rounding", () => {
+  const attack = makeAttack({
+    playbackRate: 1.25,
+    clip: {
+      file: "attack.mp4",
+      fps: 24,
+      startFrame: 18,
+      endFrame: 42,
+      releaseFrame: 34
+    }
+  });
+  const timing = getUnifiedAttackTiming(attack);
+  assert.equal(timing.releaseOffsetMs, (16 / (24 * 1.25)) * 1000);
+  assert.equal(timing.durationMs, (25 / (24 * 1.25)) * 1000);
+});
+
+test("global cooldown prevents a second attack after an attack clip completes", () => {
+  const attack = makeAttack({
+    id: "quick",
+    clip: { ...makeAttack().clip, startFrame: 1, endFrame: 2, releaseFrame: 1 }
+  });
+  const profile = makeProfile([attack], { globalCooldownMs: 500 });
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
+  advanceUnifiedCombat(state, { profile, deltaMs: 200, target, distance: 20 });
+  assert.equal(state.phase, "idle");
+  const waiting = advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
+  assert.equal(waiting.events.some((event) => event.type === "attack-start"), false);
+  assert.equal(waiting.movement, "wait");
 });
