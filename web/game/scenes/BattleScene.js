@@ -5740,7 +5740,6 @@ export default class BattleScene extends Scene {
       hurtDurationMs
     });
     monster.unifiedIncomingHit = false;
-    monster.isEating = false;
 
     for (const event of result.events) {
       if (event.type === "attack-start") {
@@ -5871,7 +5870,8 @@ export default class BattleScene extends Scene {
     let jumpOffset = 0;
     const jumpProfile = monster.combatProfile || {};
     const singleImageProfile = monster.studioMonster?.singleImageProfile;
-    const jumpEnabled = !isCharmed && !statusModifiers.stunned && statusModifiers.speedMultiplier > 0 &&
+    const isAttacking = state.phase === "attacking";
+    const jumpEnabled = !isCharmed && !isAttacking && !statusModifiers.stunned && statusModifiers.speedMultiplier > 0 &&
       isSingleImageMonsterJumpEnabled(singleImageProfile);
     const jumpRandomRanges = resolveSingleImageMonsterJumpRandomRanges(jumpProfile);
     const jumpWillStart = jumpEnabled && !monster.isJumping && monster.jumpCooldown - deltaMs <= 0;
@@ -5975,6 +5975,7 @@ export default class BattleScene extends Scene {
     monster.view.setPosition(position.x, position.y + (statusModifiers.verticalOffset || 0));
     if (monster.monster01Sprite?.active) monster.monster01Sprite.y = jumpOffset;
     this.ambientFx?.spawnFootstepDust(monster, position.x, position.y, deltaMs);
+    monster.isEating = isAttacking;
     this.applyFxKitMonsterMotion(monster, deltaMs);
     const dustAsset = this.fxKitAssetForTarget({ view: monster.view });
     const authoredDustRate = Number(dustAsset?.fxProfile?.profile?.dust?.rate);
