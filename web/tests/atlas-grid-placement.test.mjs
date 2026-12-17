@@ -36,6 +36,19 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
+test("planting grid keeps all calibrated cell boundaries visible before seed selection", () => {
+  const drawGrid = battleScene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
+  assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)/);
+  assert.match(drawGrid, /GRID_NODES\[row\]\[col\]/);
+  assert.match(drawGrid, /GRID_NODES\[row\]\[col \+ 1\]/);
+  assert.match(drawGrid, /GRID_NODES\[row \+ 1\]\[col\]/);
+  assert.match(drawGrid, /lineBetween\(/);
+  const preview = battleScene.match(/updatePlantingPreview\(pointer\) \{([\s\S]*?)\n  \}/)?.[1] || "";
+  assert.doesNotMatch(preview, /if \(!this\.selectedPlant\) return/);
+  assert.match(preview, /hasSelection/);
+  assert.match(preview, /this\.plantingPreviewCell = \{ col, row, occupied, canPlant, hasSelection \}/);
+});
+
 test("trimmed Atlas plants use their visible-frame planting anchor while monsters retain bottom-center grounding", () => {
   assert.ok(battleScene.includes("this.add.sprite(0, 2, textureKey, idleFrame).setOrigin(0.5, 1).setScale(uniformScale)"));
   assert.ok(battleScene.includes("applyStudioPlantAtlasFrameAnchor(artwork, studioPlant)"));
