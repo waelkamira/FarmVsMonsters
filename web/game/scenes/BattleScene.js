@@ -6619,12 +6619,9 @@ export default class BattleScene extends Scene {
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
-    const authoredSpawnPoint = authoredProjectile?.unifiedCombat === true ? authoredProjectile.spawnPointPct : null;
-    const launchPoint = authoredSpawnPoint && bounds?.width > 0 && bounds?.height > 0
-      ? {
-          x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(authoredSpawnPoint.x) / 100)),
-          y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(authoredSpawnPoint.y) / 100))
-        }
+    const authoredSpawnPoint = authoredProjectile?.unifiedCombat === true ? authoredProjectile.spawnPoint : null;
+    const launchPoint = Number.isFinite(Number(authoredSpawnPoint?.x)) && Number.isFinite(Number(authoredSpawnPoint?.y))
+      ? { x: Number(authoredSpawnPoint.x), y: Number(authoredSpawnPoint.y) }
       : attachment?.anchor && bounds?.width > 0 && bounds?.height > 0
         ? {
             x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(attachment.anchor.x) || 0)),
