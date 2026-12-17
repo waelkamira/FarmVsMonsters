@@ -1,0 +1,123 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createDefaultUnifiedMonsterCombatProfile, normalizeUnifiedMonsterCombatProfile } from "../game/studio/unifiedMonsterCombatProfile.mjs";
+import { updateStudioAuthoringProfile } from "../game/studio/authoringProfiles.mjs";
+import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
+import { createMonsterProductionConfig, computeMonsterConfigHash } from "../game/studio/monsterLifecycle.mjs";
+import { cloneStudioAsset, createStudioAssetRevision, restoreStudioAssetRevision } from "../game/studio/assetVersions.mjs";
+
+const monster = {
+  id: "m-unified",
+  type: "monster",
+  name: "Unified monster",
+  path: "/assets/monsters/m-unified.webp",
+  status: "draft",
+  revision: 1,
+  combat: { damage: 30, cooldownMs: 1800 }
+};
+
+function validProfile(asset = monster) {
+  const profile = createDefaultUnifiedMonsterCombatProfile(asset);
+  profile.clips.file = "/assets/monsters/clips/m-unified-states.mp4";
+  profile.attacks[0].clip.file = "/assets/monsters/clips/m-unified-bite.mp4";
+  return profile;
+}
+
+test("default unified monster profile exposes editable v4 movement, collision, state clips and attack fields", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile(monster);
+  assert.equal(profile.kind, "monster");
+  assert.deepEqual(profile.movement, {
+    canMove: true, stopWhenAttacking: true,
+    onNoTarget: "advance", onOutOfRange: "advance",
+    onAllOnCooldown: "wait", resumeAfterTargetLost: true
+  });
+  assert.equal(profile.collision.widthPct, 30);
+  assert.equal(profile.globalCooldownMs, 0);
+  assert.equal(profile.attacks[0].interruptible, "windup_only");
+  assert.equal(profile.attacks[0].clip.releaseFrame, 34);
+  assert.equal(profile.attacks[0].clip.reloadDoneFrame, 42);
+});
+
+test("profile normalization validates clip paths and retains user-editable settings", () => {
+  const profile = validProfile();
+  profile.attacks[0].damage = 77;
+  profile.attacks[0].rangeHysteresis = 1.2;
+  profile.movement.onAllOnCooldown = "hold";
+  const normalized = normalizeUnifiedMonsterCombatProfile(profile, monster, []);
+  assert.equal(normalized.id, monster.id);
+  assert.equal(normalized.attacks[0].damage, 77);
+  assert.equal(normalized.attacks[0].rangeHysteresis, 1.2);
+  assert.equal(normalized.movement.onAllOnCooldown, "hold");
+});
+
+test("projectile attacks resolve only active saved Studio projectile assets", () => {
+  const profile = validProfile();
+  profile.attacks[0].means = "projectile";
+  profile.attacks[0].projectile = { assetId: "shared-shot", speed: 500 };
+  const assets = [{
+    id: "shared-shot", type: "projectile", status: "draft",
+    path: "/assets/projectiles/shared/shared-shot.webp"
+  }];
+  const normalized = normalizeUnifiedMonsterCombatProfile(profile, monster, assets);
+  assert.equal(normalized.attacks[0].projectile.assetId, "shared-shot");
+  assert.equal(normalized.attacks[0].projectile.key, "studio-monster-projectile-shared-shot");
+  assert.equal(normalized.attacks[0].projectile.speed, 500);
+  assert.throws(() => normalizeUnifiedMonsterCombatProfile(profile, monster, []), /saved, active projectile/);
+});
+
+test("Atlas authoring profile save validates unified combat and writes only the monster profile field", () => {
+  const profile = validProfile();
+  const updated = updateStudioAuthoringProfile(monster, "unifiedMonsterCombat", profile, []);
+  assert.deepEqual(updated.unifiedCombatProfile, profile);
+  assert.throws(() => updateStudioAuthoringProfile({ ...monster, type: "plant" }, "unifiedMonsterCombat", profile, []), /only be saved for monsters|cannot be applied to a plant/);
+});
+
+test("monster release hashes include unified combat settings", () => {
+  const first = createMonsterProductionConfig({ ...monster, unifiedCombatProfile: validProfile() });
+  const changed = createMonsterProductionConfig({
+    ...monster,
+    unifiedCombatProfile: { ...validProfile(), globalCooldownMs: 900 }
+  });
+  assert.notEqual(computeMonsterConfigHash(first), computeMonsterConfigHash(changed));
+});
+
+test("published monster catalog retains unified combat and saved projectile references", () => {
+  const profile = validProfile();
+  const record = createStudioCatalogRecord({
+    ...monster,
+    monsterProfile: { baseArchetype: "standard" },
+    unifiedCombatProfile: profile
+  });
+  assert.deepEqual(record.unifiedCombatProfile, profile);
+});
+
+test("asset revisions, restore and clone preserve unified combat profile", () => {
+  const profile = validProfile();
+  const original = { ...monster, unifiedCombatProfile: profile };
+  const revision = createStudioAssetRevision(original, { ...original, name: "Changed" });
+  assert.deepEqual(revision.versions[0] && revision.versions[0].unifiedCombatProfile, profile);
+  const restored = restoreStudioAssetRevision(revision, 1);
+  assert.deepEqual(restored.unifiedCombatProfile, profile);
+  const cloned = cloneStudioAsset(original, "m-unified-copy", "Copy");
+  assert.deepEqual(cloned.unifiedCombatProfile, profile);
+});
+
+test("Atlas Import exposes the unified monster editor only for selected monsters", async () => {
+  const panel = await readFile(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+  const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("UnifiedMonsterCombatEditor"));
+  assert.match(panel, /selected\.type === "monster"/);
+  for (const field of ["globalCooldownMs", "rangeHysteresis", "interruptible", "sourceOffsetFrame", "reloadDoneFrame", "hitAreaPct", "collision", "onAllOnCooldown"]) {
+    assert.ok(editor.includes(field), "missing Atlas editor control for " + field);
+  }
+  assert.ok(editor.includes('profileType: "unifiedMonsterCombat"'));
+});
+
+test("BattleScene uses the unified engine only for monsters with an authored unified profile", async () => {
+  const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  assert.ok(scene.includes("advanceUnifiedCombat"));
+  assert.ok(scene.includes("monster.studioMonster?.unifiedCombatProfile"));
+  assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
+  assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
+});
