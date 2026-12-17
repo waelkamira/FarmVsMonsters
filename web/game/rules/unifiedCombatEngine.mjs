@@ -457,6 +457,11 @@ function processTick(state, input, events) {
     return "hold";
   }
 
+  if (incomingHit) {
+    beginHurt(state, events, "incoming-hit");
+    return "hold";
+  }
+
   if (!targetIsValid(target, targetIsAlive)) {
     return movementDirective(profile, "onNoTarget");
   }
