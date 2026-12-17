@@ -9,7 +9,7 @@ import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
-import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
+import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../studio/cutoutRigScale.mjs";
@@ -3619,9 +3619,12 @@ export default class BattleScene extends Scene {
         const hasAtlasFrames = Boolean(Array.isArray(studioPlant.atlasFrames) && studioPlant.atlasFrames.length);
         const sheet = hasAtlasFrames || Boolean(studioPlant.spriteSheet);
         const frame = this.textures.getFrame(textureKey, sheet ? getStudioAtlasFrameName(studioPlant) : undefined);
-        const uniformScale = calculateUniformFitScale(frame.realWidth, frame.realHeight, { fitWidth: maxWidth, fitHeight: height });
-        const width = frame.realWidth * uniformScale;
-        const displayHeight = frame.realHeight * uniformScale;
+        const visibleFrameSize = hasAtlasFrames ? getStudioAtlasVisibleFrameSize(studioPlant, "idle") : null;
+        const artworkFitWidth = visibleFrameSize?.width || frame.realWidth;
+        const artworkFitHeight = visibleFrameSize?.height || frame.realHeight;
+        const uniformScale = calculateUniformFitScale(artworkFitWidth, artworkFitHeight, { fitWidth: maxWidth, fitHeight: height });
+        const width = artworkFitWidth * uniformScale;
+        const displayHeight = artworkFitHeight * uniformScale;
         container.setData("studioCharacterBounds", { x: 0, y: -displayHeight / 2 + 2, width, height: displayHeight });
         const idleFrame = getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0));
         // Anchor every plant artwork at its planting point so attack recoil,
@@ -5144,15 +5147,18 @@ export default class BattleScene extends Scene {
         : this.add.image(0, 0, customMonsterTexture)).setOrigin(0.5, 1).setFlipX(true);
     if (monster01Sprite && this.textures.exists(customMonsterTexture)) {
       const monsterFrame = this.textures.getFrame(customMonsterTexture, usesMonsterFrame ? customMonsterIdleFrame : undefined);
-      const artworkScale = calculateUniformFitScale(monsterFrame.realWidth, monsterFrame.realHeight, {
+      const visibleFrameSize = hasMonsterAtlasFrames ? getStudioAtlasVisibleFrameSize(studioMonster, "move") : null;
+      const artworkFitWidth = visibleFrameSize?.width || monsterFrame.realWidth;
+      const artworkFitHeight = visibleFrameSize?.height || monsterFrame.realHeight;
+      const artworkScale = calculateUniformFitScale(artworkFitWidth, artworkFitHeight, {
         fitWidth: characterFitSize,
         fitHeight: characterFitSize
       });
       monster01Sprite.setScale(artworkScale);
       view.setData("studioCharacterBounds", {
         x: 0, y: 0,
-        width: monsterFrame.realWidth * artworkScale,
-        height: monsterFrame.realHeight * artworkScale
+        width: artworkFitWidth * artworkScale,
+        height: artworkFitHeight * artworkScale
       });
     }
     const tierTint = MONSTER_TIER_TINTS[archetype] ?? 0xffffff;
