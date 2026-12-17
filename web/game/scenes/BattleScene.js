@@ -1,5 +1,6 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
+import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
 import { VFXManager } from "../vfx/VFXManager.mjs";
@@ -99,9 +100,8 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
-// Keep the seed packet row below the top HUD; the old y=72 placement
-// overlapped the HUD panels and obscured their counters.
-const SEED_PACKET_ROW_Y = 112;
+// Keep seed packets clear of the top HUD while moving them slightly upward.
+const SEED_PACKET_ROW_Y = 102;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -1467,6 +1467,53 @@ export default class BattleScene extends Scene {
     }).setOrigin(0.5, 1).setDepth(42);
   }
 
+  measureSeedCardIconBounds(texture, frame) {
+    const cacheKey = texture.key + ":" + frame.name;
+    this.seedCardIconMetrics ||= new Map();
+    const cached = this.seedCardIconMetrics.get(cacheKey);
+    if (cached) return cached;
+
+    try {
+      const sourceImage = texture.getSourceImage();
+      const width = Math.max(1, Number(frame.cutWidth || frame.width) || 1);
+      const height = Math.max(1, Number(frame.cutHeight || frame.height) || 1);
+      const sourceX = Number.isFinite(frame.cutX) ? frame.cutX : frame.x;
+      const sourceY = Number.isFinite(frame.cutY) ? frame.cutY : frame.y;
+      const canvas = this.seedCardMetricsCanvas ||= document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context || !sourceImage) return null;
+      context.clearRect(0, 0, width, height);
+      context.drawImage(sourceImage, sourceX, sourceY, width, height, 0, 0, width, height);
+      const pixels = context.getImageData(0, 0, width, height).data;
+      let minX = width;
+      let minY = height;
+      let maxX = -1;
+      let maxY = -1;
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          if (pixels[(y * width + x) * 4 + 3] <= 16) continue;
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
+      if (maxX < minX || maxY < minY) return null;
+      const bounds = {
+        minX, minY, maxX, maxY,
+        width: maxX - minX + 1,
+        height: maxY - minY + 1
+      };
+      this.seedCardIconMetrics.set(cacheKey, bounds);
+      return bounds;
+    } catch {
+      // If pixel access is unavailable, the caller falls back to frame bounds.
+      return null;
+    }
+  }
+
   createPlantCard(x, title, costLabel, type, drawIcon, imageKey = null, y = 619, locked = false) {
     const card = this.add.container(x, y).setDepth(45);
     // Plant cards keep their existing glass surface and contents; only the outer frame artwork is removed.
@@ -1477,26 +1524,36 @@ export default class BattleScene extends Scene {
     cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-32, -2, 64, 36, 7);
     cardGlass.lineStyle(1.25, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-34, -37, 68, 74, 9);
     cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-31, -34, 62, 68, 7);
-    const plantHeight = 46;
     let icon;
-    let iconScale = 1;
     if (imageKey && this.textures.exists(imageKey)) {
-      const gridSheet = Boolean(this.studioPlantsByType?.[type]?.spriteSheet && this.studioPlantsByType[type].frameCount > 1);
-      const frame = this.textures.getFrame(imageKey, gridSheet ? "0" : undefined);
-      // Bound every seed icon by both dimensions using its frame rectangle.
-      const frameWidth = Math.max(1, frame.cutWidth || frame.width || 1);
-      const frameHeight = Math.max(1, frame.cutHeight || frame.height || 1);
-      iconScale = Math.min(54 / frameWidth, plantHeight / frameHeight);
-      icon = gridSheet
-        ? this.add.sprite(0, -8, imageKey, "0").setScale(iconScale)
-        : this.add.image(0, -8, imageKey).setScale(iconScale);
+      const studioPlant = this.studioPlantsByType?.[type];
+      const hasAtlasFrames = Boolean(Array.isArray(studioPlant?.atlasFrames) && studioPlant.atlasFrames.length);
+      const hasSpriteSheet = Boolean(studioPlant?.spriteSheet && studioPlant.frameCount > 1);
+      const hasFrames = hasAtlasFrames || hasSpriteSheet;
+      const frameName = hasFrames
+        ? getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0))
+        : undefined;
+      const frame = this.textures.getFrame(imageKey, frameName);
+      const frameWidth = Math.max(1, Number(frame.cutWidth || frame.width) || 1);
+      const frameHeight = Math.max(1, Number(frame.cutHeight || frame.height) || 1);
+      const visibleBounds = this.measureSeedCardIconBounds(this.textures.get(imageKey), frame) || {
+        minX: 0, minY: 0, maxX: frameWidth - 1, maxY: frameHeight - 1,
+        width: frameWidth, height: frameHeight
+      };
+      const iconLayout = calculateSeedCardIconLayout(frame, visibleBounds);
+      icon = hasFrames
+        ? this.add.sprite(0, 0, imageKey, frameName)
+        : this.add.image(0, 0, imageKey);
+      // Center the visible plant pixels, not the often off-center source frame.
+      // One uniform zoom preserves the original aspect ratio and normalizes
+      // the visible silhouette to 97% of the card's plant display area.
+      icon.setOrigin(iconLayout.originX, iconLayout.originY)
+        .setPosition(0, 0)
+        .setScale(iconLayout.scale);
     } else {
       icon = this.add.graphics();
       if (drawIcon) drawIcon(icon);
     }
-    // Preserve the frame-fit scale; applying 0.95 as an absolute scale here
-    // would enlarge 341–418px source frames to nearly their original size.
-    icon.setScale(iconScale * 0.95 * 0.95);
     const cost = this.add.text(0, 26.4, locked ? "🔒" : "🍄" + costLabel, {
       fontFamily: "Arial", fontSize: "13px", color: "#315b32", fontStyle: "bold",
       stroke: "#f5fff0", strokeThickness: 1, resolution: 2, align: "center"

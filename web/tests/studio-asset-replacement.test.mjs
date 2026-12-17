@@ -49,8 +49,8 @@ test("stage roster plant and monster thumbnails use the shared first-frame rende
 });
 
 test("Phaser uses first frame for multi-frame Studio assets and keeps one-frame assets as images", () => {
-  assert.match(battleScene, /studioPlantsByType\?\.\[type\]\?\.spriteSheet/);
-  assert.match(battleScene, /studioPlantsByType\[type\]\.frameCount > 1/);
+  assert.match(battleScene, /const studioPlant = this\.studioPlantsByType\?\.\[type\]/);
+  assert.match(battleScene, /studioPlant\?\.spriteSheet && studioPlant\.frameCount > 1/);
   assert.match(battleScene, /plant\.spriteSheet = Boolean\(plant\.spriteSheet && frameCount > 1\)/);
   assert.match(battleScene, /studioMonster\.spriteSheet/);
   assert.match(battleScene, /studioMonster\.frameCount > 1/);
