@@ -40,6 +40,7 @@ import {
   resolveUnifiedEdgeDistance,
   resolveUnifiedHitAreaBounds
 } from "../rules/unifiedCombatEngine.mjs";
+import { resolveUnifiedMonsterFrameGeometry } from "../rules/unifiedMonsterFrameGeometry.mjs";
 import {
   advanceAtlasCombat,
   createAtlasCombatState,
@@ -5611,30 +5612,18 @@ export default class BattleScene extends Scene {
     const view = monster?.view;
     const sprite = view?.list?.find((child) => child?.frame) || (view?.frame ? view : null);
     const frame = sprite?.frame;
-    const frameData = frame?.data || {};
-    const sourceSize = frameData.sourceSize || {};
-    const spriteSourceSize = frameData.spriteSourceSize || {};
     const visibleBounds = sprite?.getBounds?.() || view?.getBounds?.();
-    const parentScaleX = sprite === view ? 1 : (Number(view?.scaleX) || 1);
-    const parentScaleY = sprite === view ? 1 : (Number(view?.scaleY) || 1);
-    const scaleX = Math.max(0.0001, Math.abs((Number(sprite?.scaleX) || 1) * parentScaleX));
-    const scaleY = Math.max(0.0001, Math.abs((Number(sprite?.scaleY) || 1) * parentScaleY));
-    const frameWidthPx = Math.max(1, Number(sourceSize.w || sourceSize.width || frame?.realWidth || frame?.width) || (visibleBounds?.width || 1) / scaleX);
-    const frameHeightPx = Math.max(1, Number(sourceSize.h || sourceSize.height || frame?.realHeight || frame?.height) || (visibleBounds?.height || 1) / scaleY);
-    const flipX = Boolean(sprite?.flipX || monster?.studioMonster?.flipX);
-    const trimX = Math.max(0, Number(spriteSourceSize.x) || 0);
-    const trimY = Math.max(0, Number(spriteSourceSize.y) || 0);
-    const trimWidth = Math.max(0, Number(spriteSourceSize.w || spriteSourceSize.width) || frameWidthPx);
-    const visibleOffsetX = flipX ? frameWidthPx - trimX - trimWidth : trimX;
-    const frameLeft = (visibleBounds?.left ?? view?.x ?? 0) - visibleOffsetX * scaleX;
-    const frameTop = (visibleBounds?.top ?? view?.y ?? 0) - trimY * scaleY;
-    return {
-      frameWidthPx, frameHeightPx, scaleX, scaleY, flipX,
-      left: frameLeft, top: frameTop,
-      width: frameWidthPx * scaleX, height: frameHeightPx * scaleY,
-      centerX: frameLeft + frameWidthPx * scaleX * 0.5,
-      centerY: frameTop + frameHeightPx * scaleY * 0.5
-    };
+    return resolveUnifiedMonsterFrameGeometry({
+      visibleBounds,
+      frameData: frame?.data || {},
+      fallbackFrameWidthPx: frame?.realWidth || frame?.width,
+      fallbackFrameHeightPx: frame?.realHeight || frame?.height,
+      spriteScaleX: sprite?.scaleX ?? 1,
+      spriteScaleY: sprite?.scaleY ?? 1,
+      parentScaleX: sprite === view ? 1 : (view?.scaleX ?? 1),
+      parentScaleY: sprite === view ? 1 : (view?.scaleY ?? 1),
+      flipX: Boolean(sprite?.flipX || monster?.studioMonster?.flipX)
+    });
   }
 
   updateUnifiedCombatMonster(monster, deltaMs, statusModifiers) {
