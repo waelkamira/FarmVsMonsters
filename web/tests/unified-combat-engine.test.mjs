@@ -7,6 +7,7 @@ import {
   mirrorUnifiedCollision,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedHitAreaBounds,
   validateUnifiedCombatProfile,
   validateUnifiedClipFps,
   mapUnifiedSourceFrame,
@@ -123,7 +124,7 @@ test("lost target before release completes the clip without damage or projectile
   const result = advanceUnifiedCombat(state, {
     profile, deltaMs: 3000, target, distance: 40
   });
-  assert.equal(result.events.some((event) => event.type === "direct-hit"), false);
+  assert.equal(result.events.some((event) => event.type === "direct-attack-release"), false);
   assert.equal(result.events.some((event) => event.type === "projectile-spawn"), false);
   assert.equal(result.events.some((event) => event.type === "attack-missed"), true);
   assert.equal(result.events.some((event) => event.type === "attack-complete"), true);
@@ -334,4 +335,23 @@ test("fractional frame deltas accumulate to the same fixed-step timeline", () =>
   assert.equal(a.timeMs, 1);
   assert.equal(b.timeMs, 1);
   assert.equal(a.phase, b.phase);
+});
+
+
+test("direct attacks expose the scaled authored hit area separately from range eligibility", () => {
+  const hitArea = resolveUnifiedHitAreaBounds({
+    frameWidthPx: 200,
+    frameHeightPx: 100,
+    scaleX: 1.5,
+    scaleY: 2,
+    hitAreaPct: { x: 50, y: 25, w: 25, h: 50 }
+  });
+  assert.deepEqual(hitArea, { x: 150, y: 50, widthPx: 75, heightPx: 100 });
+  const profile = makeProfile();
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  const released = advanceUnifiedCombat(state, { profile, deltaMs: 1400, target, distance: 40 });
+  const event = released.events.find((entry) => entry.type === "direct-attack-release");
+  assert.deepEqual(event.hitAreaPct, profile.attacks[0].hitAreaPct);
 });
