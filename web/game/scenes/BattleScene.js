@@ -5753,12 +5753,16 @@ export default class BattleScene extends Scene {
         continue;
       }
       if (event.type === "hurt-start") {
-        this.playUnifiedMonsterAtlasAnimation(monster, "HURT");
+        if (!this.playUnifiedMonsterAtlasAnimation(monster, "HURT")) {
+          this.playMonster01Animation(monster, "monster-01-hit", true);
+        }
         monster.unifiedLastVisualState = "hurt";
         continue;
       }
       if (event.type === "death") {
-        this.playUnifiedMonsterAtlasAnimation(monster, "DEATH");
+        if (!this.playUnifiedMonsterAtlasAnimation(monster, "DEATH")) {
+          this.playMonster01Animation(monster, "monster-01-death", true);
+        }
         monster.unifiedLastVisualState = "dead";
         continue;
       }
@@ -5977,13 +5981,18 @@ export default class BattleScene extends Scene {
           : statusModifiers.stunned ? "idle"
             : result.movement === "advance" ? "walk" : "idle";
     if (visualState !== monster.unifiedLastVisualState) {
-      if (visualState === "hurt") this.playUnifiedMonsterAtlasAnimation(monster, "HURT");
-      else if (visualState === "dead") this.playUnifiedMonsterAtlasAnimation(monster, "DEATH");
-      else if (visualState === "walk") {
-        this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "walk") ||
+      if (visualState === "hurt") {
+        if (!this.playUnifiedMonsterAtlasAnimation(monster, "HURT")) this.playMonster01Animation(monster, "monster-01-hit", true);
+      } else if (visualState === "dead") {
+        if (!this.playUnifiedMonsterAtlasAnimation(monster, "DEATH")) this.playMonster01Animation(monster, "monster-01-death", true);
+      } else if (visualState === "walk") {
+        const played = this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "walk") ||
           this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "move");
+        if (!played) this.playMonster01Animation(monster, "monster-01-walk");
       } else if (visualState === "idle") {
-        this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "idle");
+        if (!this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", "idle")) {
+          this.playMonster01Animation(monster, "monster-01-idle");
+        }
       }
       monster.unifiedLastVisualState = visualState;
     }
