@@ -294,7 +294,9 @@ test("rig part serialization treats static assets as a single frame", () => {
 });
 
 test("BattleScene advances rigged monsters through move, hit, freeze, and thaw states", () => {
-  assert.match(battleSceneSource, /monster\.monster01Sprite \|\| monster\.studioRig/);
+  assert.match(battleSceneSource, /this\.playStudioAnimationState\(monster\.view, monster\.studioMonster, "monster", "walk"\)/);
+  assert.match(battleSceneSource, /this\.playUnifiedMonsterAtlasAnimation\(monster, "HURT"\)/);
+  assert.match(battleSceneSource, /this\.playUnifiedMonsterAtlasAnimation\(monster, "DEATH"\)/);
   assert.match(battleSceneSource, /monster\.studioRig\?\.root\?\.active/);
   assert.match(battleSceneSource, /stopStudioSkeletalRig\(rig, true\)/);
   assert.match(battleSceneSource, /restoreClip = rig\.profile\.clips\.find/);
