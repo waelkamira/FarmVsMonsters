@@ -5749,13 +5749,13 @@ export default class BattleScene extends Scene {
           monster.jumpElapsed = 0;
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
+        const attackConfig = profile.attacks.find((attack) => attack.id === event.attackId);
         const authoredAttack = this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
-        if (!authoredAttack.hasSound) this.playMonsterBiteSound();
+        if (!authoredAttack.hasSound && attackConfig?.means !== "projectile") this.playMonsterBiteSound();
         this.playEffects(this.effectIdsForMonster(monster), "fire", this.effectPoint(monster.view), {
           facing: isCharmed ? 1 : -1
         });
         this.recordStudioMonsterTestScenario(monster, "attack");
-        const attackConfig = profile.attacks.find((attack) => attack.id === event.attackId);
         const animationId = attackConfig?.atlasAnimation ||
           (monster.studioMonster?.atlasAnimations?.[event.attackId] ? event.attackId : "attack");
         if (!this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", animationId)) {
