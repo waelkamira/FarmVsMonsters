@@ -6083,6 +6083,7 @@ export default class BattleScene extends Scene {
         }
       }
       this.updateUnifiedCombatMonster(monster, delta, statusModifiers);
+      if (this.gameOver) return;
     }
     this.monsters = this.monsters.filter((m) => m.alive);
   }
