@@ -5741,14 +5741,14 @@ export default class BattleScene extends Scene {
 
     if (result.movement === "advance" && statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned) {
       const dt = Math.max(0, Number(deltaMs) || 0) / 1000;
-      let movePx = monster.speed * statusModifiers.speedMultiplier * dt;
+      let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt;
       if (target && Number.isFinite(distance)) {
         const maxRange = Math.max(0, ...profile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
-        movePx = Math.min(movePx, Math.max(0, distance - maxRange));
+        moveLocal = Math.min(moveLocal, Math.max(0, distance - maxRange) / lanePixelStep);
       }
-      this.updateAtlasMonsterMovementEvent(monster, movePx > 0);
-      if (movePx > 0) {
-        monster.localX = Math.max(-GRID_WIDTH / 2, monster.localX - movePx / lanePixelStep);
+      this.updateAtlasMonsterMovementEvent(monster, moveLocal > 0);
+      if (moveLocal > 0) {
+        monster.localX = Math.max(-GRID_WIDTH / 2, monster.localX - moveLocal);
         const point = this.monsterLanePoint(monster.localX, monster.row);
         monster.x = point.x;
         monster.y = point.y;
@@ -7068,7 +7068,9 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
-    const atlasCombat = Boolean(monster.studioMonster?.atlasCombat);
+    const unifiedCombat = Boolean(monster.studioMonster?.unifiedCombatProfile);
+    if (unifiedCombat && monster.hp > 0) monster.unifiedIncomingHit = true;
+    const atlasCombat = Boolean(monster.studioMonster?.atlasCombat) && !unifiedCombat;
     const atlasHurtReacted = atlasCombat && monster.hp > 0
       ? this.registerAtlasMonsterHurt(monster)
       : false;
@@ -7102,6 +7104,14 @@ export default class BattleScene extends Scene {
       const state = monster.atlasCombatState || (monster.atlasCombatState = createAtlasCombatState());
       markAtlasCombatDeath(state);
       state.lastAnimationState = state.state;
+    }
+    if (monster.studioMonster?.unifiedCombatProfile) {
+      const profile = monster.studioMonster.unifiedCombatProfile;
+      const state = monster.unifiedCombatState || (monster.unifiedCombatState = createUnifiedCombatState());
+      advanceUnifiedCombat(state, {
+        profile, deltaMs: 1, attackerAlive: false, target: null, distance: Infinity,
+        hurtDurationMs: 0
+      });
     }
     monster.pvzStatusFx?.destroy?.();
     monster.pvzStatusFx = null;
