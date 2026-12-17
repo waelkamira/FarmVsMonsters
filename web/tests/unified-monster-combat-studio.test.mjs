@@ -135,10 +135,11 @@ test("asset revisions, restore and clone preserve unified combat profile", () =>
 });
 
 test("Atlas Import exposes the unified monster editor only for selected monsters", async () => {
-  const panel = await readFile(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+  const importer = await readFile(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
   const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
-  assert.ok(panel.includes("UnifiedMonsterCombatEditor"));
-  assert.match(panel, /selected\.type === "monster"/);
+  assert.ok(importer.includes("UnifiedMonsterCombatEditor"));
+  assert.match(importer, /selectedCharacter\.type === "monster"/);
+  assert.match(importer, /onSaved=\{\(\) => onAssetSaved\?\.\(selectedCharacter\.id\)\}/);
   for (const field of ["globalCooldownMs", "rangeHysteresis", "interruptible", "sourceOffsetFrame", "reloadDoneFrame", "hitAreaPct", "collision", "onAllOnCooldown"]) {
     assert.ok(editor.includes(field), "missing Atlas editor control for " + field);
   }
