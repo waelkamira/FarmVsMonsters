@@ -343,21 +343,17 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 });
 
 
-test("Atlas Import places projectile linking immediately below the Atlas frame library", () => {
-  assert.ok(importer.includes('<details id="atlas-folder-import"'));
-  assert.ok(importer.includes('<details id="atlas-character-import"'));
-  assert.ok(importer.includes('<details id="atlas-projectile-link"'));
-  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
+test("Atlas Import visibly renders projectile linking and unified monster authoring after the import workspace", () => {
+  assert.ok(importer.includes('id="atlas-folder-import"'));
+  assert.ok(importer.includes('id="atlas-projectile-link"'));
   assert.ok(importer.includes('const projectileLinkSection = ('));
-  assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
-  const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
-  const libraryClose = preview.indexOf("/>}", libraryPosition);
-  const projectilePosition = preview.indexOf('{previewMode === "import" && belowFrameLibrary}');
-  assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
-  assert.ok(projectilePosition > libraryClose + 3 && preview.slice(libraryClose + 3, projectilePosition).trim() === "", "projectile link section follows the Atlas frame library directly");
+  assert.ok(importer.includes('{projectileLinkSection}'));
+  assert.ok(importer.indexOf('{projectileLinkSection}') > importer.indexOf('<AtlasFolderImport'), "combat controls render after the Atlas import workspace");
+  assert.ok(importer.includes("<UnifiedMonsterCombatEditor"));
   assert.ok(importer.includes("selectableCharacters[0]"));
   assert.ok(importer.includes("selectedCharacter?.id"));
   assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
+  assert.ok(importer.includes('<details className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open'));
 });
 
 
