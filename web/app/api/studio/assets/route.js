@@ -647,6 +647,15 @@ function addMonsterAttackProjectilePreviewUrls(asset,github=getStudioStorageDriv
  return {...asset,
   ...(profile?.behavior?{monsterProductionProfile:{...profile,behavior:withPreviews(profile.behavior)}}:{}),
   ...(asset.monsterBehavior?{monsterBehavior:withPreviews(asset.monsterBehavior)}:{}),
+  ...(asset.unifiedCombatProfile?{unifiedCombatProfile:{
+   ...asset.unifiedCombatProfile,
+   attacks:(asset.unifiedCombatProfile.attacks||[]).map(attack=>{
+    const projectile=attack?.projectile;
+    return typeof projectile?.path==="string"
+     ?{...attack,projectile:{...projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(projectile.path):projectile.path}}
+     :attack;
+   })
+  }}:{}),
   ...(asset.stateAnimations?{stateAnimations:Object.fromEntries(Object.entries(asset.stateAnimations).map(([stateId,state])=>[stateId,{...state,previewUrl:typeof state?.path==="string"?(github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path):state?.path}]))}:{}),
   ...(Array.isArray(asset.animationStates)?{animationStates:asset.animationStates.map(state=>({...state,previewUrl:typeof state?.path==="string"?(github?"/api/studio/assets?preview="+encodeURIComponent(state.path):state.path):state?.path}))}:{}),
   ...(asset.combat?.projectile?.path?{combat:{...asset.combat,projectile:{...asset.combat.projectile,previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path}}}:{})
