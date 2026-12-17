@@ -5701,7 +5701,9 @@ export default class BattleScene extends Scene {
           ...(event.projectile || {}),
           damage: event.damage * (statusModifiers.attackMultiplier || 1),
           damageMultiplier: 1,
-          spawnPointPct: event.spawnPointPct,
+          spawnPointPct: monster.studioMonster?.flipX
+            ? { x: 100 - event.spawnPointPct.x, y: event.spawnPointPct.y }
+            : event.spawnPointPct,
           maxTargets: event.maxTargets,
           pierce: event.pierce,
           effects: event.effects
@@ -6554,12 +6556,18 @@ export default class BattleScene extends Scene {
     if (!monster?.alive || !target?.alive || !textureKey) return false;
 
     const bounds = monster.view?.getBounds?.();
-    const launchPoint = attachment?.anchor && bounds?.width > 0 && bounds?.height > 0
+    const authoredSpawnPoint = authoredProjectile?.spawnPointPct;
+    const launchPoint = authoredSpawnPoint && bounds?.width > 0 && bounds?.height > 0
       ? {
-          x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(attachment.anchor.x) || 0)),
-          y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(attachment.anchor.y) || 0))
+          x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(authoredSpawnPoint.x) / 100)),
+          y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(authoredSpawnPoint.y) / 100))
         }
-      : { x: bounds?.left + (bounds?.width || 0) * 0.28 || monster.view.x, y: bounds?.centerY || monster.view.y };
+      : attachment?.anchor && bounds?.width > 0 && bounds?.height > 0
+        ? {
+            x: bounds.left + bounds.width * Math.max(0, Math.min(1, Number(attachment.anchor.x) || 0)),
+            y: bounds.top + bounds.height * Math.max(0, Math.min(1, Number(attachment.anchor.y) || 0))
+          }
+        : { x: bounds?.left + (bounds?.width || 0) * 0.28 || monster.view.x, y: bounds?.centerY || monster.view.y };
     launchPoint.x += projectileConfig?.launchOffsetX || 0;
     launchPoint.y += projectileConfig?.launchOffsetY || 0;
     const targetBounds = target.view?.getBounds?.();
@@ -6597,6 +6605,9 @@ export default class BattleScene extends Scene {
     };
     const damageMultiplier = Number.isFinite(Number(authoredProjectile?.damageMultiplier))
       ? Number(authoredProjectile.damageMultiplier) : 1;
+    const projectileDamage = Number.isFinite(Number(authoredProjectile?.damage))
+      ? Math.max(0, Number(authoredProjectile.damage))
+      : monster.plantDamage * damageMultiplier;
     this.monsterProjectiles.push({
       view: sprite, target, targetPoint: impactPoint, x: launchPoint.x, y: launchPoint.y,
       startX: launchPoint.x, startY: launchPoint.y, endX: impactPoint.x, endY: impactPoint.y,
@@ -6608,12 +6619,12 @@ export default class BattleScene extends Scene {
       rotation: projectileConfig?.rotation || 0,
       rotationOffset: projectileConfig?.rotationOffset || 0,
       rotationKeyframes: projectileConfig?.rotationKeyframes,
-      damage: monster.plantDamage * damageMultiplier, effects, alive: true,
+      damage: projectileDamage, maxTargets: authoredProjectile?.maxTargets ?? 1, pierce: authoredProjectile?.pierce ?? 0, effects, alive: true,
       monster, monsterId: monster.combatId, row: monster.row
     });
     this.recordCombatEvent("monster_projectile_fired", {
       monsterId: monster.combatId, plantCol: target.col, plantRow: target.row,
-      damage: monster.plantDamage * damageMultiplier
+      damage: projectileDamage
     });
     this.recordStudioMonsterTestScenario(monster, "projectile");
     return true;
