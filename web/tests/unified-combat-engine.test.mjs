@@ -379,8 +379,9 @@ test("a hit on the projectile release boundary observes the spawned projectile a
   const state = createUnifiedCombatState();
   const target = { id: "plant-1", alive: true };
   advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  advanceUnifiedCombat(state, { profile, deltaMs: 749, target, distance: 40 });
   const boundary = advanceUnifiedCombat(state, {
-    profile, deltaMs: 750, target, distance: 40, incomingHit: true
+    profile, deltaMs: 1, target, distance: 40, incomingHit: true
   });
   assert.equal(boundary.events.some((event) => event.type === "projectile-spawn"), true);
   assert.equal(boundary.events.some((event) => event.type === "hurt-deferred"), true);
