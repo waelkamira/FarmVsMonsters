@@ -1,8 +1,11 @@
 import { validateUnifiedCombatProfile } from "../rules/unifiedCombatEngine.mjs";
 import { normalizeStudioMonsterProjectile } from "./monsterProfiles.mjs";
 
-export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
+export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {}) {
   const id = String(asset.id || "monster-id");
+  const defaultDamage = Number.isFinite(Number(options.defaultDamage))
+    ? Math.max(0, Number(options.defaultDamage))
+    : Number(asset.combat?.damage) || 30;
   const animations = asset.atlasAnimations && typeof asset.atlasAnimations === "object"
     ? asset.atlasAnimations
     : {};
@@ -73,7 +76,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
       maxRange,
       rangeHysteresis: Math.max(1, Number(raw.rangeHysteresis) || 1),
       priority: Number(raw.priority) || 0,
-      damage: Math.max(0, Number(raw.damage) || Math.round((Number(asset.combat?.damage) || 30) * (Number(raw.damageMultiplier) || 1))),
+      damage: Math.max(0, Number(raw.damage) || Math.round(defaultDamage * (Number(raw.damageMultiplier) || 1))),
       damageType: raw.damageType || asset.combat?.damageType || "physical",
       cooldownMs: Math.max(0, Number(raw.cooldownMs) || Number(asset.combat?.cooldownMs) || 1800),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
@@ -101,7 +104,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
       maxRange: Math.max(1280, Number(asset.combat?.projectileRange) || 0),
       rangeHysteresis: 1,
       priority: 0,
-      damage: Number(asset.combat?.damage) || 30,
+      damage: defaultDamage,
       damageType: asset.combat?.damageType || "physical",
       cooldownMs: Number(asset.combat?.cooldownMs) || 1800,
       playbackRate: 1,
