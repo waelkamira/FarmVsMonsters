@@ -42,8 +42,8 @@ test("Atlas plant movement audio is an owned catalog dependency and is wired to 
   assert.match(battleSceneSource, /playStudioStaticPlantAttack\(plant, artwork, onImpact, onComplete = null, playAtlasAudio = true\)/);
   assert.match(battleSceneSource, /if \(!hasAtlasAttackAudio\) this\.playThornSound\(\)/);
   assert.match(battleSceneSource, /this\.load\.audio\(sound\.key, soundPath\)/);
+  assert.match(battleSceneSource, /playAtlasCharacterAudio\(impactedTarget\.studioPlant, "hurt", impactedTarget\)/);
   assert.match(battleSceneSource, /if \(plant\.hp > 0\) this\.playAtlasCharacterAudio\(plant\.studioPlant, "hurt", plant\)/);
-  assert.match(battleSceneSource, /playAtlasCharacterAudio\(blocker\.studioPlant, "hurt", blocker\)/);
   assert.match(battleSceneSource, /playAtlasCharacterAudio\(impactedTarget\.studioPlant, "hurt", impactedTarget\)/);
   assert.match(battleSceneSource, /playAtlasCharacterAudio\(plant\.studioPlant, "death", plant\)/);
   assert.match(routeSource, /atlasAudioAssets/);
@@ -294,7 +294,9 @@ test("rig part serialization treats static assets as a single frame", () => {
 });
 
 test("BattleScene advances rigged monsters through move, hit, freeze, and thaw states", () => {
-  assert.match(battleSceneSource, /monster\.monster01Sprite \|\| monster\.studioRig/);
+  assert.match(battleSceneSource, /this\.playStudioAnimationState\(monster\.view, monster\.studioMonster, "monster", "walk"\)/);
+  assert.match(battleSceneSource, /this\.playUnifiedMonsterAtlasAnimation\(monster, "HURT"\)/);
+  assert.match(battleSceneSource, /this\.playUnifiedMonsterAtlasAnimation\(monster, "DEATH"\)/);
   assert.match(battleSceneSource, /monster\.studioRig\?\.root\?\.active/);
   assert.match(battleSceneSource, /stopStudioSkeletalRig\(rig, true\)/);
   assert.match(battleSceneSource, /restoreClip = rig\.profile\.clips\.find/);

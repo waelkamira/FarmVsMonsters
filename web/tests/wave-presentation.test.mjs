@@ -42,7 +42,7 @@ test("monster arrivals use lightweight tier-colored Phaser effects", () => {
 
 test("arrival animation does not alter monster logical spawn coordinates", () => {
   assert.match(scene, /const view = this\.add\.container\(spawn\.x, spawn\.y\)/);
-  assert.match(scene, /const finalScaleX = monsterScale \* profile\.widthScale/);
+  assert.match(scene, /const finalScaleX = profile\.widthScale/);
   assert.match(scene, /scaleX: finalScaleX/);
   assert.match(scene, /monsterRecord = \{/);
   assert.match(scene, /row, x: spawn\.x, y: spawn\.y, localX: SPAWN_LOCAL_X/);

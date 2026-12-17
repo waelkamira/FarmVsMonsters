@@ -21,14 +21,16 @@ test("monsters attach their behavior at spawn and events tick with the paused-aw
   assert.ok(updateBody.includes("this.isPaused"), "events must tick after the pause guard");
 });
 
-test("hurt, death and attack sounds come from real battle events, legacy sound only as fallback", () => {
+test("all monster damage reactions are routed through unified combat events", () => {
   assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt");'));
-  assert.ok(scene.includes('const authoredHurt = this.emitMonsterEvent(monster, "hurt", { soundOnly: true });'));
   assert.ok(scene.includes('if (!authoredHurt.hasSound) this.playMonsterHitSound();'));
-  assert.ok(scene.includes('if (atlasHurtReacted && !authoredHurt.hasSound) this.playMonsterHitSound();'));
   assert.ok(scene.includes('if (!this.emitMonsterEvent(monster, "death").hasSound) this.playMonsterDefeatSound();'));
-  assert.ok(scene.includes('const authoredAttack=this.emitMonsterEvent(monster,"attack",{target:blocker});'));
-  // the hurt emit must live inside real damage handling, never in a preview path
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true })'));
+  assert.ok(scene.includes('event.type === "direct-attack-release"'));
+  assert.ok(scene.includes('event.type === "projectile-spawn"'));
+  assert.ok(scene.includes("if (monster.hp > 0) monster.unifiedIncomingHit = true;"));
+  assert.ok(!scene.includes("registerAtlasMonsterHurt"));
+  assert.ok(!scene.includes("updateAtlasCombatMonster"));
   const damageBody = scene.slice(scene.indexOf("  applyMonsterDamage("), scene.indexOf("  damageMonsterIfNeeded("));
   assert.ok(damageBody.includes('emitMonsterEvent(monster, "hurt")'));
 });
@@ -88,20 +90,23 @@ test("monster catalog preloads every referenced authored attack projectile textu
   assert.ok(assetsRoute.includes('previewUrl:github?"/api/studio/assets?preview="+encodeURIComponent(asset.combat.projectile.path):asset.combat.projectile.path'));
 });
 
-test("authored motion overrides drive the single-image controller and projectile steps use the existing battle projectile path", () => {
-  assert.ok(scene.includes("resolveSingleImageMonsterAuthoredMotion({eventMotion:monster.eventMotion,resolvedVisualState,statusHasPriority,alive:monster.alive,now,jumpEnabled:isSingleImageMonsterJumpEnabled(profile)}"));
+test("authored single-image motion remains separate from unified combat projectile execution", () => {
+  assert.ok(scene.includes("resolveSingleImageMonsterAuthoredMotion("));
   assert.ok(scene.includes("motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState]"));
-  assert.ok(scene.includes("spawnProjectile: (monster, action, context = {})"));
-  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, target, { ...(attack.projectile || {}), damageMultiplier: attack.damageMultiplier })"));
-  assert.ok(scene.includes('this.emitMonsterEvent(monster,"attack",{target:blocker})'));
+  assert.ok(scene.includes('event.type === "projectile-spawn"'));
+  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, event.target"));
+  assert.ok(scene.includes("unifiedCombat: true"));
 });
 
-test("melee attack settings control whether a monster bites and how hard/often it hits", () => {
-  assert.ok(scene.includes('const activeMeleeAttack = configuredAttacks.find((attack) => attack.kind === "melee" && attack.enabled !== false)'));
-  assert.ok(scene.includes('Boolean(blocker && activeMeleeAttack && biteRange?.withinRange)'));
-  assert.ok(scene.includes('intervalMs: activeMeleeAttack?.cooldownMs || monster.attackInterval'));
-  assert.ok(scene.includes('Math.round(monster.plantDamage * (Number.isFinite(Number(activeMeleeAttack?.damageMultiplier)) ? Number(activeMeleeAttack.damageMultiplier) : 1))'));
-  assert.ok(scene.includes('applyHitPointsDamage(blocker.hp, biteDamage).hp'));
+test("legacy melee attack settings are migrated to editable unified attacks", () => {
+  const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
+  assert.ok(profile.includes("raw.damageMultiplier"));
+  assert.ok(profile.includes("raw.cooldownMs"));
+  assert.ok(profile.includes("const attackDamage = Number.isFinite(rawDamage)"));
+  assert.ok(profile.includes("Math.round(defaultDamage * (Number.isFinite(rawDamageMultiplier)"));
+  assert.ok(profile.includes("cooldownMs: Math.max(0, Number(raw.cooldownMs)"));
+  assert.ok(scene.includes('event.type === "direct-attack-release"'));
+  assert.ok(scene.includes("plant.hp = applyHitPointsDamage(plant.hp, damage).hp"));
 });
 
 test("the embedded arena records only scenarios observed through live BattleScene transitions", () => {
@@ -156,16 +161,15 @@ test("monster projectile target offsets are editable in the Single Image behavio
   assert.ok(editor.includes("targetOffsetX:0,targetOffsetY:0"));
 });
 
-test("authored projectile steps enforce independent per-attack cooldowns and use the configured attack range", () => {
-  assert.ok(scene.includes("monster.authoredProjectileCooldowns instanceof Map"));
-  assert.ok(scene.includes("now < (Number(cooldowns.get(attack.id)) || 0)"));
-  assert.ok(scene.includes("cooldowns.set(attack.id, now + Math.max(250, Math.min(30000, Number(attack.cooldownMs) || 1800)))"));
-  assert.ok(scene.includes("const projectileAttacks = configuredAttacks.filter((item) => item.kind === \"projectile\" && item.enabled !== false)"));
-  assert.ok(scene.includes("Number(primaryProjectileAttack?.projectile?.range) || Number(primaryProjectileAttack?.projectile?.settings?.range)"));
-  assert.ok(scene.includes("const projectileEventInterval = projectileAttacks.length"));
-  assert.ok(scene.includes("monster.attackCooldown = authoredAttack.hasProjectile"));
-  assert.ok(scene.includes("...(authoredProjectile || {}), ...(authoredProjectile?.settings || {})"));
-
+test("unified projectile attacks use their own cooldown, configured range, and saved projectile", () => {
+  const engine = readFileSync(new URL("../game/rules/unifiedCombatEngine.mjs", import.meta.url), "utf8");
+  const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
+  assert.ok(engine.includes("state.attackReadyAt[attack.id]"));
+  assert.ok(engine.includes("function getInRangeAttacks(state, profile, distance)"));
+  assert.ok(profile.includes("rangeStage: 8"));
+  assert.ok(profile.includes("maxRange: Math.max(1280"));
+  assert.ok(scene.includes('event.type === "projectile-spawn"'));
+  assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, event.target"));
 });
 
 test("Single Image event editor exposes linked FX Studio channels alongside the regular effect library", () => {
@@ -233,23 +237,21 @@ test("Single Image facing direction control is prominently visible above the pre
   assert.ok(css.includes(".single-facing-action{"));
 });
 
-test("Atlas assets register authored animations, use frame-accurate combat timing, and finish long death clips", () => {
+test("Atlas assets register authored animations and the unified engine drives their attack timing", () => {
   assert.ok(scene.includes("registerStudioAtlasAnimations"));
-  assert.ok(scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
-  assert.ok(scene.includes("attackFrameDurationsMs"));
-  assert.ok(scene.includes("hurtFrameDurationsMs"));
-  assert.ok(scene.includes("atlasDeathDurationMs + 500"));
+  assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(scene.includes("resolveUnifiedAttackRangePx"));
   assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
+  assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
 });
 
 
-test("Atlas combat routes attack and hurt audio through sound-only monster events", () => {
+test("unified combat routes Atlas monster attack, hurt, and movement through the shared event pipeline", () => {
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: state.lockedTarget, soundOnly: true })'));
-  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt", { soundOnly: true })'));
-  assert.ok(scene.includes("updateAtlasMonsterMovementEvent(monster, moving)"));
-  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, true)"));
-  assert.ok(scene.includes("this.updateAtlasMonsterMovementEvent(monster, false)"));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true })'));
+  assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt")'));
+  assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, moveLocal > 0)"));
+  assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, false)"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
 });
@@ -267,7 +269,7 @@ test("imported Atlas movement audio plays the complete clip unless Studio explic
 test("lane-locked unified monster attacks measure horizontal body-edge distance without Atlas vertical anchor offsets", () => {
   const combat = scene.slice(
     scene.indexOf("  updateUnifiedCombatMonster(monster"),
-    scene.indexOf("  registerAtlasMonsterHurt(monster")
+    scene.indexOf("  updateMonsters(dt, delta) {")
   );
   assert.ok(combat.includes("if (laneOnly) return horizontal"));
   assert.ok(combat.includes("return Math.hypot(horizontal, vertical)"));

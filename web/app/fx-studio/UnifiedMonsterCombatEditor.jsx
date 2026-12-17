@@ -124,7 +124,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
 
   return <form className="fx-authoring-panel fx-unified-monster-combat" onSubmit={save}>
     <h3>محرك القتال الموحد · الوحش</h3>
-    <p className="fx-help">كل قيمة هنا إعداد محفوظ قابل للتعديل، وليست ثابتة في المحرك. يتطلب تفعيل الملف تحديد مسارات مقاطع الفيديو والتحقق من توقيتها.</p>
+    <p className="fx-help">كل قيمة هنا إعداد محفوظ قابل للتعديل. تُشغّل حركات Atlas المستوردة مباشرة، ولا تحتاج إلى ملفات فيديو منفصلة.</p>
 
     <fieldset className="fx-unified-attack-fields">
       <legend>الاستهداف والتصادم والحركة</legend>
@@ -133,6 +133,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchRoot("targeting", { ...profile.targeting, mode: next })} disabled={disabled}/>
         <label>داخل المسار فقط<input type="checkbox" checked={profile.targeting?.laneOnly !== false} disabled={disabled}
           onChange={(event) => patchRoot("targeting", { ...profile.targeting, laneOnly: event.target.checked })}/></label>
+        <label>استهداف النباتات الدفاعية فقط<input type="checkbox" checked={profile.targeting?.blockersOnly !== false} disabled={disabled}
+          onChange={(event) => patchRoot("targeting", { ...profile.targeting, blockersOnly: event.target.checked })}/></label>
         <NumberField label="عرض التصادم (%)" value={profile.collision?.widthPct} min={1} max={200}
           onChange={(next) => patchRoot("collision", { ...profile.collision, widthPct: next })} disabled={disabled}/>
         <NumberField label="إزاحة التصادم X (%)" value={profile.collision?.offsetXPct} min={-100} max={100}
@@ -155,7 +157,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
     <fieldset className="fx-unified-attack-fields">
       <legend>مقطع الحالات الأساسية</legend>
       <div className="fx-atlas-combat-grid">
-        <TextField label="ملف فيديو الحالات" value={profile.clips?.file} placeholder="/assets/monsters/clips/states.mp4"
+        <TextField label="ملف حالات خارجي (اختياري)" value={profile.clips?.file || ""} placeholder="اختياري — حركات Atlas هي المصدر الأساسي"
           onChange={(next) => patchClips("file", next)} disabled={disabled}/>
         <NumberField label="FPS" value={profile.clips?.fps} min={1} max={120} onChange={(next) => patchClips("fps", next)} disabled={disabled}/>
         <NumberField label="مدة الفيديو (ثانية)" value={profile.clips?.clipSeconds} min={0.01} step={0.1}
@@ -232,7 +234,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
       </div>
 
       <div className="fx-atlas-combat-grid">
-        <TextField label="ملف فيديو الهجوم" value={attack.clip?.file} placeholder="/assets/monsters/clips/attack.mp4"
+        <TextField label="اسم حركة Atlas للهجوم" value={attack.atlasAnimation || attack.id || "attack"}
+          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, atlasAnimation: next }))} disabled={disabled}/>
+        <TextField label="ملف فيديو للهجوم (اختياري)" value={attack.clip?.file || ""} placeholder="اتركه فارغاً لاستخدام حركة Atlas"
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, file: next } }))} disabled={disabled}/>
         {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","releaseFrame","reloadDoneFrame","windupEndFrame"].map((field) => <NumberField key={field}
           label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",releaseFrame:"إطار الأثر",reloadDoneFrame:"اكتمال التعبئة",windupEndFrame:"نهاية التهيئة"}[field]}

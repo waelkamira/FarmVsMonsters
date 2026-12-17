@@ -174,9 +174,11 @@ test("plant rendering and projectile creation have no built-in plant implementat
   assert.doesNotMatch(draw + thrower, /mushroom|pumpkin|pineapple|hazelnut|mango|snow-thrower|PINEAPPLE_CONFIG|MUSHROOM_CONFIG/);
 });
 
-test("only Studio-authored defensive profiles stop monsters in their lane", () => {
-  const updateMonsters = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  updateProjectiles(dt) {"));
-  assert.match(updateMonsters, /selectLaneBlocker\(/);
+test("only Studio-authored defensive profiles are selected as monster blockers by the unified engine", () => {
+  const updateUnified = scene.slice(scene.indexOf("  updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta) {"));
+  assert.match(updateUnified, /profile\.targeting\?\.blockersOnly === false/);
+  assert.match(updateUnified, /plant\.studioPlant\?\.combat\?\.mode === "blocker"/);
+  assert.match(updateUnified, /plant\.studioPlant\?\.combat\?\.blocksMonsters === true/);
   const guard = { type: "studio-guard", row: 1, alive: true, studioPlant: { combat: { mode: "blocker" } } };
   assert.equal(selectLaneBlocker({
     plants: [{ plant: guard, localX: -1 }],
@@ -188,16 +190,12 @@ test("only Studio-authored defensive profiles stop monsters in their lane", () =
       row: 1, monsterLocalX: 0
     }), null);
   }
-  assert.equal(selectLaneBlocker({
-    plants: [{ plant: { type: "pumpkin", row: 1, alive: true }, localX: -1 }],
-    row: 1, monsterLocalX: 0
-  }), null);
 });
 
-test("the first monster crossing the final line ends the game immediately", () => {
-  const updateMonsters = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  updateProjectiles(dt) {"));
-  assert.match(updateMonsters, /if \(!blocker && monster\.localX <= HOME_LOCAL_X \+ 34\) \{\s*\/\/ The first monster to cross the final line ends the run immediately\.[\s\S]*?this\.endGame\(false\);\s*return;/);
-  assert.doesNotMatch(updateMonsters, /houseHealth\s*=\s*Math\.max/);
+test("the unified monster engine ends the run when an unblocked monster crosses the final line", () => {
+  const updateUnified = scene.slice(scene.indexOf("  updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta) {"));
+  assert.match(updateUnified, /if \(!isCharmed && !target && !monster\.testArenaSuppressAttacks &&\s*monster\.localX <= HOME_LOCAL_X \+ 34\)\s*\{\s*this\.endGame\(false\);\s*return;/);
+  assert.doesNotMatch(updateUnified, /houseHealth\s*=\s*Math\.max/);
 });
 
 test("uprooting a plant does not switch the stationary farmer to an action animation", () => {

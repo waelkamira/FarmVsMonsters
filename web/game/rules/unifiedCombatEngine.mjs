@@ -83,6 +83,9 @@ export function validateUnifiedCombatProfile(profile) {
   if (!profile.targeting || typeof profile.targeting !== "object" || Array.isArray(profile.targeting)) {
     fail("targeting", "must be an object.");
   }
+  if (profile.targeting.blockersOnly !== undefined && typeof profile.targeting.blockersOnly !== "boolean") {
+    fail("targeting.blockersOnly", "must be boolean when provided.");
+  }
   const collision = profile.collision;
   if (!collision || !finite(collision.widthPct) || collision.widthPct <= 0 ||
       !finite(collision.offsetXPct)) {
@@ -124,9 +127,8 @@ export function validateUnifiedCombatProfile(profile) {
       (typeof profile.clips.stateSource !== "string" || !profile.clips.stateSource.trim())) {
     fail("clips.stateSource", "must be a non-empty attack id or null.");
   }
-  if (profile.clips.stateSource == null &&
-      (typeof profile.clips.file !== "string" || !profile.clips.file.trim())) {
-    fail("clips.file", "is required when stateSource is not set.");
+  if (profile.clips.file !== undefined && typeof profile.clips.file !== "string") {
+    fail("clips.file", "must be a string when provided; Atlas animations do not require a video file.");
   }
   for (const stateId of ["idle_or_walk", "hurt", "death"]) {
     const stateClip = profile.clips.states?.[stateId];
@@ -170,11 +172,11 @@ export function validateUnifiedCombatProfile(profile) {
     if (!INTERRUPT_POLICIES.has(attack.interruptible)) fail(prefix + "interruptible", "must be windup_only, always, or never.");
 
     const clip = attack.clip;
-    if (!clip || typeof clip.file !== "string" || !clip.file.trim() ||
+    if (!clip || (clip.file !== undefined && typeof clip.file !== "string") ||
         !finite(clip.fps) || clip.fps <= 0 ||
         !Number.isInteger(clip.startFrame) || !Number.isInteger(clip.endFrame) ||
         clip.startFrame < 1 || clip.endFrame < clip.startFrame) {
-      fail(prefix + "clip", "requires file, positive fps, and an inclusive 1-based frame range.");
+      fail(prefix + "clip", "requires positive fps and an inclusive 1-based frame range; Atlas-native clips need no video file.");
     }
     if (clip.actualFps !== undefined) {
       try {

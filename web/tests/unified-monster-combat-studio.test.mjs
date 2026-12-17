@@ -20,8 +20,6 @@ const monster = {
 
 function validProfile(asset = monster) {
   const profile = createDefaultUnifiedMonsterCombatProfile(asset);
-  profile.clips.file = "/assets/monsters/clips/m-unified-states.mp4";
-  profile.attacks[0].clip.file = "/assets/monsters/clips/m-unified-bite.mp4";
   return profile;
 }
 
@@ -58,10 +56,85 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.globalCooldownMs, 0);
   assert.equal(profile.attacks[0].interruptible, "windup_only");
   assert.equal(profile.attacks[0].clip.releaseFrame, 34);
-  assert.equal(profile.attacks[0].clip.reloadDoneFrame, 42);
+  assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
+  assert.equal(profile.targeting.blockersOnly, true);
 });
 
-test("profile normalization validates clip paths and retains user-editable settings", () => {
+test("legacy Studio monster melee and projectile settings migrate into the unified profile", () => {
+  const meleeAndProjectile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: {
+      mode: "projectile", damage: 40, cooldownMs: 2100,
+      projectile: { id: "shared-shot", path: "/assets/projectiles/shared-shot.webp" }
+    },
+    projectileTextureKey: "studio-projectile-shared-shot",
+    monsterBehavior: {
+      attacks: [
+        { id: "bite-heavy", kind: "melee", damageMultiplier: 1.5, cooldownMs: 900 },
+        { id: "ranged-shot", kind: "projectile", projectile: { range: 760, speed: 500 } }
+      ]
+    }
+  });
+  assert.deepEqual(meleeAndProjectile.attacks.map((attack) => attack.id), ["bite-heavy", "ranged-shot"]);
+  assert.equal(meleeAndProjectile.attacks[0].means, "bite");
+  assert.equal(meleeAndProjectile.attacks[0].damage, 60);
+  assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
+  assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
+  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 8);
+  assert.equal(meleeAndProjectile.attacks[1].maxRange, 1280);
+  assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
+});
+
+test("a projectile monster with no explicit attack list migrates its saved loadout to stage eight", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: {
+      mode: "projectile", damage: 25, cooldownMs: 1500,
+      projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" }
+    },
+    projectileTextureKey: "studio-projectile-shot"
+  });
+  assert.equal(profile.attacks.length, 1);
+  assert.equal(profile.attacks[0].means, "projectile");
+  assert.equal(profile.attacks[0].rangeStage, 8);
+  assert.equal(profile.attacks[0].maxRange, 1280);
+  assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
+  assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
+});
+
+test("a monster without a valid saved projectile retains its default unified melee bite", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: { mode: "projectile", damage: 30, cooldownMs: 1800 }
+  });
+  assert.equal(profile.attacks.length, 1);
+  assert.equal(profile.attacks[0].means, "bite");
+  assert.equal(profile.attacks[0].rangeStage, 1);
+});
+
+test("default monster combat profile derives attack and state timing from imported Atlas animations", () => {
+  const atlasAsset = {
+    ...monster,
+    atlasFrameConfig: { fps: 12 },
+    atlasAnimations: {
+      attack: { fps: 10, frames: Array.from({ length: 15 }, (_, index) => index) },
+      walk: { fps: 12, frames: Array.from({ length: 8 }, (_, index) => index) },
+      hurt: { fps: 12, frames: Array.from({ length: 4 }, (_, index) => index) },
+      death: { fps: 12, frames: Array.from({ length: 20 }, (_, index) => index) }
+    }
+  };
+  const profile = createDefaultUnifiedMonsterCombatProfile(atlasAsset);
+  assert.equal(profile.attacks[0].atlasAnimation, "attack");
+  assert.equal(profile.attacks[0].clip.fps, 10);
+  assert.equal(profile.attacks[0].clip.endFrame, 15);
+  assert.equal(profile.attacks[0].clip.releaseFrame, 11);
+  assert.equal(profile.clips.states.idle_or_walk.endFrame, 8);
+  assert.equal(profile.clips.states.hurt.endFrame, 4);
+  assert.equal(profile.clips.states.death.endFrame, 20);
+  assert.equal(normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []).attacks[0].clip.file, "");
+});
+
+test("Atlas-native profile normalization needs no external video and retains user-editable settings", () => {
   const profile = validProfile();
   profile.attacks[0].damage = 77;
   profile.attacks[0].rangeHysteresis = 1.2;
@@ -144,25 +217,44 @@ test("Atlas Import exposes the unified monster editor only for selected monsters
     assert.ok(editor.includes(field), "missing Atlas editor control for " + field);
   }
   assert.ok(editor.includes('profileType: "unifiedMonsterCombat"'));
+  assert.ok(editor.includes("Atlas-native clips need no video file") || editor.includes("حركات Atlas المستوردة مباشرة"));
+  assert.ok(editor.includes("atlasAnimation"));
+  assert.ok(editor.includes("blockersOnly"));
+  assert.ok(editor.includes("استهداف النباتات الدفاعية فقط"));
 });
 
-test("BattleScene uses the unified engine only for monsters with an authored unified profile", async () => {
+test("every spawned Studio monster is routed through the unified engine without an Atlas fallback", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes("advanceUnifiedCombat"));
-  assert.ok(scene.includes("monster.studioMonster?.unifiedCombatProfile"));
+  assert.ok(scene.includes("studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster, {"));
+  assert.ok(scene.includes("defaultDamage: resolvedProfile.plantDamage"));
+  assert.ok(scene.includes("defaultCooldownMs: resolvedProfile.attackIntervalMs"));
+  assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(!scene.includes("atlasCombat"), "BattleScene must not retain a parallel Atlas combat runtime");
+  assert.ok(!scene.includes("atlasCombatRuntime"));
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
   assert.ok(scene.includes("resolveUnifiedMonsterFrameGeometry"));
-  const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("registerAtlasMonsterHurt(monster) {"));
+  const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta) {"));
   assert.ok(adapter.includes("frameMetrics.centerX"));
   assert.ok(!adapter.includes("attacker.centerX"));
+  assert.ok(adapter.includes("const combatTargets = isCharmed"));
+  assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"));
+  assert.ok(adapter.includes("rangeStage: undefined"));
+  assert.ok(adapter.includes("this.monsters.includes(plant)"));
+  const updateLoop = scene.slice(scene.indexOf("  updateMonsters(dt, delta) {"), scene.indexOf("  freezeMonster(monster"));
+  assert.ok(updateLoop.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
+  assert.ok(!updateLoop.includes("Every living plant blocks monsters in its own lane"));
+  assert.ok(!updateLoop.includes("const charmedTarget = this.monsters"));
+  assert.ok(!updateLoop.includes("if (statusModifiers.stunned && !statusModifiers.charmed)"));
 });
 
 test("release synchronization includes unified monster clips and projectile dependencies", async () => {
   const sync = await readFile(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.ok(sync.includes("asset.unifiedCombatProfile?.attacks"));
   assert.ok(sync.includes("asset.unifiedCombatProfile.clips.file"));
-  assert.ok(sync.includes("attack?.clip?.file"));
+  assert.ok(sync.includes("attack?.clip?.file).filter(Boolean)"));
   assert.ok(sync.includes("attack?.projectile?.assetId"));
 });
 
@@ -194,10 +286,11 @@ test("monster attack range stages default to one empty cell and legacy projectil
 test("grid attack stages scale from one calibrated horizontal board cell without changing lane-coordinate collision widths", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   const adapterStart = scene.indexOf("  updateUnifiedCombatMonster(monster");
-  const adapterEnd = scene.indexOf("  registerAtlasMonsterHurt(monster", adapterStart);
+  const adapterEnd = scene.indexOf("  updateMonsters(dt, delta) {", adapterStart);
   const adapter = scene.slice(adapterStart, adapterEnd);
   assert.ok(adapter.includes("const gridCellWidthPx = lanePixelStep * CELL_W"));
   assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx)"));
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
-  assert.ok(adapter.includes("direction: -1"), "monsters must not select plants behind them");
+  assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
+  assert.ok(adapter.includes("direction: targetDirection"));
 });

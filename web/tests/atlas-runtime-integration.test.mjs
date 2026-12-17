@@ -252,13 +252,12 @@ test("Atlas combat configuration survives drafts, revision restore, cloning, and
   assert.match(api, /atlasCombat:resolvedAtlasEdits\.atlasCombat\|\|undefined/);
 });
 
-test("BattleScene uses the shared Atlas combat loop, locked targets, and a combat-debug message for the test arena", () => {
-  assert.match(battleScene, /selectAtlasCombatTarget\(/);
-  assert.match(battleScene, /advanceAtlasCombat\(state/);
-  assert.match(battleScene, /targetIsAlive: \(candidate\) => this\.plants\.includes\(candidate\)/);
-  assert.match(battleScene, /updateAtlasCombatMonster\(monster, delta, statusModifiers\)/);
-  assert.match(battleScene, /farm-monster-combat-debug/);
-  assert.match(battleScene, /using legacy monster behavior/);
+test("BattleScene routes Atlas monsters through the unified engine without a parallel Atlas combat loop", () => {
+  assert.match(battleScene, /createDefaultUnifiedMonsterCombatProfile\(studioMonster/);
+  assert.match(battleScene, /advanceUnifiedCombat\(state/);
+  assert.match(battleScene, /targetIsAlive: \(candidate\) => combatTargets\.includes\(candidate\)/);
+  assert.match(battleScene, /updateUnifiedCombatMonster\(monster, delta, statusModifiers\)/);
+  assert.doesNotMatch(battleScene, /updateAtlasCombatMonster\(/);
 });
 
 test("custom trimmed Atlas Phaser frames use source rectangles and logical trim offsets", () => {

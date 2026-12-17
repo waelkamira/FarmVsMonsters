@@ -403,15 +403,18 @@ test("a configured stage unlock flag bypasses campaign progression only for plan
  assert.match(battle,/stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)/);
 });
 
-test("monster bite handling grounds the sprite without reading jumpOffset before initialization",()=>{
+test("unified attack start grounds a jumping monster before the Atlas strike",()=>{
  const battle=read("game/scenes/BattleScene.js");
- const biteStart=battle.indexOf("if (withinBiteRange) {");
- const jumpOffsetDeclaration=battle.indexOf("let jumpOffset = 0;",biteStart);
- assert.notEqual(biteStart,-1);
+ const combatStart=battle.indexOf("  updateUnifiedCombatMonster(monster");
+ const combatEnd=battle.indexOf("  updateMonsters(dt, delta)",combatStart);
+ const combat=battle.slice(combatStart,combatEnd);
+ const attackStart=combat.indexOf('if (event.type === "attack-start")');
+ const jumpOffsetDeclaration=combat.indexOf("let jumpOffset = 0;");
+ assert.notEqual(attackStart,-1);
  assert.notEqual(jumpOffsetDeclaration,-1);
- const biteBranch=battle.slice(biteStart,jumpOffsetDeclaration);
- assert.match(biteBranch,/monster\.monster01Sprite\.y = 0/);
- assert.doesNotMatch(biteBranch,/jumpOffset/);
+ const attackBranch=combat.slice(attackStart,jumpOffsetDeclaration);
+ assert.match(attackBranch,/monster\.monster01Sprite\.y = 0/);
+ assert.doesNotMatch(attackBranch,/jumpOffset/);
 });
 
 
@@ -565,22 +568,15 @@ test("configured battle defaults legacy entries without a wave number to wave on
  assert.match(battle,/findNextConfiguredMonsterWave\(this\.stageMonsterEntries, this\.wave \+ 1, this\.totalWaves\)/);
 });
 
-test("monster begins biting at its stopped position without snapping to the plant center",()=>{
+test("unified combat stops at its authored range and never snaps the monster to the plant center",()=>{
  const battle=read("game/scenes/BattleScene.js");
- const biteStart=battle.indexOf("if (withinBiteRange) {");
- const biteEnd=battle.indexOf("if (monster.isEating)",biteStart);
- const biteBranch=battle.slice(biteStart,biteEnd);
- assert.match(biteBranch,/Keep the monster exactly where its normal movement step stopped/);
- assert.doesNotMatch(biteBranch,/monster\.localX\s*=\s*blockerLocalX/);
- assert.doesNotMatch(biteBranch,/monster\.view\.setPosition\(bitePosition/);
- const simulation=read("game/rules/combatSimulation.mjs");
- assert.match(simulation,/const stopLocalX = blockerLocalX \+ biteReach/);
- const movement=resolveMonsterLaneStep({localX:300,speed:100,deltaSeconds:0.5,blockerLocalX:200,biteReach:40});
- assert.equal(movement.localX,250);
- assert.equal(movement.stoppedByPlant,false);
- const atPlant=resolveMonsterLaneStep({localX:260,speed:100,deltaSeconds:0.5,blockerLocalX:200,biteReach:40});
- assert.equal(atPlant.localX,240);
- assert.equal(atPlant.stoppedByPlant,true);
+ const combatStart=battle.indexOf("  updateUnifiedCombatMonster(monster");
+ const combatEnd=battle.indexOf("  updateMonsters(dt, delta)",combatStart);
+ const combat=battle.slice(combatStart,combatEnd);
+ assert.match(combat,/distance > maxRange/);
+ assert.match(combat,/moveLocal = Math\.min\(moveLocal, \(distance - maxRange\) \/ lanePixelStep\)/);
+ assert.match(combat,/monster\.localX = isCharmed/);
+ assert.doesNotMatch(combat,/monster\.localX\s*=\s*this\.worldToLane\(target\)\.localX/);
 });
 
 test("stage background selector is backed by registered Studio background assets",()=>{
