@@ -116,6 +116,39 @@ test("TexturePacker trim metadata is normalized into Phaser logical frame geomet
   ]);
 });
 
+test("Atlas frame registration replaces an existing frame when crop dimensions change", () => {
+  const calls = [];
+  const existing = {
+    cutX: 16, cutY: 8, cutWidth: 12, cutHeight: 20,
+    data: {
+      sourceSize: { w: 32, h: 32 },
+      spriteSourceSize: { x: 8, y: 4, w: 10, h: 20 }
+    }
+  };
+  const texture = {
+    has(name) { return name === "plant_idle"; },
+    get() { return existing; },
+    remove(name) { calls.push({ type: "remove", name }); return true; },
+    add(name, sourceIndex, x, y, width, height) {
+      calls.push({ type: "add", name, sourceIndex, x, y, width, height });
+      return { setTrim(...trim) { calls.push({ type: "trim", trim }); } };
+    }
+  };
+  const frames = [{
+    name: "plant_idle", index: 0, x: 16, y: 8, width: 12, height: 20,
+    trimmed: true, rotated: false,
+    sourceSize: { w: 32, h: 32 },
+    spriteSourceSize: { x: 8, y: 4, w: 12, h: 20 }
+  }];
+
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.deepEqual(calls, [
+    { type: "remove", name: "plant_idle" },
+    { type: "add", name: "plant_idle", sourceIndex: 0, x: 16, y: 8, width: 12, height: 20 },
+    { type: "trim", trim: [32, 32, 8, 4, 12, 20] }
+  ]);
+});
+
 test("trimmed Atlas plant frames anchor their visible crop at the planting point", () => {
   const asset = {
     atlasFrames: [{
