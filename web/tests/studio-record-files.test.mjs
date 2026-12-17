@@ -17,6 +17,7 @@ test("enumerateRecordFiles is the single complete inventory for owned character 
     soundAssignments: [{ path: "/assets/audio/m004-attack.ogg" }],
     monsterProductionProfile: { behavior: { events: { hit: { steps: [{ kind: "sound", sounds: [{ path: "/assets/audio/m004-event.ogg" }] }] } } } },
     combat: { projectile: { path: "/assets/projectiles/m004.png", managed: false } },
+    unifiedCombatProfile: { attacks: [{ id: "spit", means: "projectile", projectile: { assetId: "shared-shot", path: "/assets/projectiles/shared/shared-shot.webp" } }] },
     stateAnimations: { idle: { path: "/assets/monsters/m004-idle.png" } },
     animationStates: [{ path: "/assets/monsters/m004-run.png" }],
     dependencyRefs: { owned: [{ path: "/assets/shared/m004-owned.png", ownership: "owned" }] },
@@ -90,4 +91,19 @@ test("legacy roles, version prefixes, arbitrary paths, and projectile ownership 
   const embeddedReport = buildAssetDependencyReport([embeddedOwner, embeddedOther], "plant-b");
   assert.ok(assetOwnedPaths(embeddedOwner).includes("/assets/projectiles/shared.png"));
   assert.equal(embeddedReport.sharedFiles.some((item) => item.path === "/assets/projectiles/shared.png"), true);
+
+  const unifiedProjectile = { id: "shared-shot", type: "projectile", path: "/assets/projectiles/shared/shared-shot.webp" };
+  const unifiedOwner = {
+    id: "monster-unified", type: "monster",
+    unifiedCombatProfile: { attacks: [{ id: "spit", means: "projectile", projectile: {
+      assetId: unifiedProjectile.id, path: unifiedProjectile.path
+    } }] }
+  };
+  const unifiedFiles = enumerateRecordFiles(unifiedOwner);
+  assert.ok(unifiedFiles.some((file) => file.path === unifiedProjectile.path && file.ownedByRecord === false));
+  assert.equal(assetOwnedPaths(unifiedOwner).includes(unifiedProjectile.path), false);
+  const unifiedReport = buildAssetDependencyReport([unifiedOwner, unifiedProjectile], unifiedProjectile.id);
+  assert.ok(unifiedReport.dependents.some((item) => item.assetId === unifiedOwner.id));
+  assert.equal(unifiedReport.canArchive, false);
+  assert.equal(unifiedReport.sharedFiles.some((item) => item.path === unifiedProjectile.path), false);
 });
