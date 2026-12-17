@@ -692,13 +692,28 @@ test("a mirrored direct attack uses mirrored geometry without changing its damag
 });
 
 
-test("attack range stages 1–7 convert empty grid cells to pixels and stage 8 retains projectile range", () => {
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 160);
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 640);
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 1120);
+test("melee range stage 1 requires physical contact and stages 2–7 add empty grid cells", () => {
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 1);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 160), 161);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 481);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 961);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 65);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack(), 160), 65, "legacy pixel ranges remain compatible");
   assert.throws(() => resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 0), /INVALID_UNIFIED_ATTACK_RANGE_STAGE/);
+
+  const attack = makeAttack({ rangeStage: 1, maxRange: 1 });
+  const profile = makeProfile([attack]);
+  const target = { id: "plant-contact", alive: true };
+  const approaching = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target, distance: 1
+  });
+  assert.equal(approaching.events.some((event) => event.type === "attack-start"), false,
+    "one pixel of empty space must not trigger a melee attack");
+  const touching = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target, distance: 0
+  });
+  assert.equal(touching.events.find((event) => event.type === "attack-start")?.target, target,
+    "melee begins when collision bounds touch the target");
 });
 
 test("stage 8 is reserved for projectile attacks", () => {
