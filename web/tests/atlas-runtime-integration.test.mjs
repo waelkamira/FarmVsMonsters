@@ -94,6 +94,28 @@ test("published Atlas characters keep logical frame metadata and render their in
   assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
 });
 
+test("TexturePacker trim metadata is normalized into Phaser logical frame geometry", () => {
+  const calls = [];
+  const texture = {
+    add(name, sourceIndex, x, y, width, height) {
+      calls.push({ type: "cut", name, sourceIndex, x, y, width, height });
+      return { setTrim(...trim) { calls.push({ type: "trim", trim }); } };
+    }
+  };
+  const frames = [{
+    name: "plant_idle", index: 0, x: 16, y: 8, width: 12, height: 20,
+    trimmed: true, rotated: false,
+    sourceSize: { w: 32, h: 32 },
+    spriteSourceSize: { x: 8, y: 4, w: 12, h: 20 }
+  }];
+
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.deepEqual(calls, [
+    { type: "cut", name: "plant_idle", sourceIndex: 0, x: 16, y: 8, width: 12, height: 20 },
+    { type: "trim", trim: [32, 32, 8, 4, 12, 20] }
+  ]);
+});
+
 test("trimmed Atlas plant frames anchor their visible crop at the planting point", () => {
   const asset = {
     atlasFrames: [{
