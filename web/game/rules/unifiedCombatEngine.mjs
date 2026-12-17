@@ -83,6 +83,9 @@ export function validateUnifiedCombatProfile(profile) {
   if (!profile.targeting || typeof profile.targeting !== "object" || Array.isArray(profile.targeting)) {
     fail("targeting", "must be an object.");
   }
+  if (profile.targeting.blockersOnly !== undefined && typeof profile.targeting.blockersOnly !== "boolean") {
+    fail("targeting.blockersOnly", "must be boolean when provided.");
+  }
   const collision = profile.collision;
   if (!collision || !finite(collision.widthPct) || collision.widthPct <= 0 ||
       !finite(collision.offsetXPct)) {
