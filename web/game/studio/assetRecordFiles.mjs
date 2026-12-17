@@ -32,6 +32,11 @@ export function enumerateRecordFiles(record) {
     for (const attack of list(attacks)) {
       if (attack?.kind === "projectile") add(attack.projectile?.path, "monster-attack-projectile:" + attack.id, false);
     }
+    for (const attack of list(snapshot?.unifiedCombatProfile?.attacks)) {
+      if (attack?.means === "projectile") {
+        add(attack.projectile?.path, "unified-monster-attack-projectile:" + attack.id, false);
+      }
+    }
     const events = snapshot?.monsterProductionProfile?.behavior?.events || snapshot?.monsterBehavior?.events || {};
     for (const [eventId, event] of Object.entries(events)) {
       for (const step of list(event?.steps)) {
