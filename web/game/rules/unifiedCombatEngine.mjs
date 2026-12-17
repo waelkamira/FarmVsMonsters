@@ -274,6 +274,8 @@ export function createUnifiedCombatState({ fixedStepMs = 1 } = {}) {
     attackElapsedMs: 0,
     releaseProcessed: false,
     pendingHurt: false,
+    ammoLoaded: true,
+    projectileSpawned: false,
     pendingIncomingHit: false,
     pendingDeath: false,
     hurtElapsedMs: 0,
@@ -396,6 +398,7 @@ function beginAttack(state, attack, target) {
   state.attackElapsedMs = 0;
   state.releaseProcessed = false;
   state.pendingHurt = false;
+  state.projectileSpawned = false;
   state.lastSelectedAttackId = attack.id;
   return {
     type: "attack-start",
@@ -414,6 +417,7 @@ function beginHurt(state, events, reason) {
   state.attackElapsedMs = 0;
   state.releaseProcessed = false;
   state.pendingHurt = false;
+  state.projectileSpawned = false;
   events.push({ type: "hurt-start", attackId, reason });
 }
 
@@ -424,7 +428,7 @@ function releaseAttack(state, profile, events, targetIsAlive, getDistanceToTarge
   const distance = resolveDistance(target, fallbackDistance, getDistanceToTarget);
   if (!targetIsValid(target, targetIsAlive) || !withinRange(attack, distance)) {
     events.push({ type: "attack-missed", sequence: state.attackSequence, attackId: attack.id, target });
-    return;
+    return false;
   }
   events.push({
     type: attack.means === "projectile" ? "projectile-spawn" : "direct-attack-release",
@@ -442,6 +446,7 @@ function releaseAttack(state, profile, events, targetIsAlive, getDistanceToTarge
     pierce: attack.pierce ?? null,
     effects: attack.effects ?? []
   });
+  return attack.means === "projectile";
 }
 
 function processAttackTick(state, profile, events, targetIsAlive, getDistanceToTarget, fallbackDistance, incomingHit) {
@@ -460,7 +465,18 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
   // Process frame-scheduled release cues before input events on the same fixed tick.
   // This makes a hit on the release boundary observe the post-release ammo state.
   if (!state.releaseProcessed && state.attackElapsedMs >= releaseAtMs) {
-    releaseAttack(state, profile, events, targetIsAlive, getDistanceToTarget, fallbackDistance);
+    const projectileSpawned = releaseAttack(
+      state, profile, events, targetIsAlive, getDistanceToTarget, fallbackDistance
+    );
+    if (projectileSpawned) {
+      state.projectileSpawned = true;
+      state.ammoLoaded = false;
+    }
+  }
+
+  if (state.projectileSpawned && reloadAtMs !== null &&
+      state.attackElapsedMs >= reloadAtMs) {
+    state.ammoLoaded = true;
   }
 
   if (incomingHit && attack.interruptible !== "never") {
@@ -468,8 +484,7 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
       (attack.interruptible === "windup_only" && state.attackElapsedMs < windupEndAtMs);
     if (interruptibleNow) {
       const ammoLocked = attack.means === "projectile" &&
-        state.releaseProcessed && reloadAtMs !== null &&
-        state.attackElapsedMs < reloadAtMs;
+        state.projectileSpawned && !state.ammoLoaded;
       if (ammoLocked) {
         if (!state.pendingHurt) events.push({ type: "hurt-deferred", attackId: attack.id });
         state.pendingHurt = true;
@@ -480,7 +495,7 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
     }
   }
 
-  if (state.pendingHurt && reloadAtMs !== null && state.attackElapsedMs >= reloadAtMs) {
+  if (state.pendingHurt && state.ammoLoaded) {
     beginHurt(state, events, "deferred-incoming-hit");
     return;
   }
@@ -512,6 +527,7 @@ function processTick(state, input, events) {
       state.currentAttack = null;
       state.lockedTarget = null;
       state.pendingHurt = false;
+      state.projectileSpawned = false;
       state.pendingIncomingHit = false;
       state.pendingDeath = false;
       state.releaseProcessed = false;
