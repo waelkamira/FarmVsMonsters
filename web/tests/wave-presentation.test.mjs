@@ -9,7 +9,7 @@ const scene = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8
 
 test("battle HUD tracks defeated monsters rather than only spawned monsters", () => {
   assert.match(scene, /const defeated = Math\.min\(this\.waveDefeatedMonsters \|\| 0, this\.waveSize\)/);
-  assert.match(scene, /DEFEATED " \+ defeated \+ "\/" \+ this\.waveSize/);
+  assert.match(scene, /formatBattleWaveProgress\(this\.wave, defeated, this\.waveSize/);
 });
 
 test("wave announcements cover the opening wave and every wave transition", () => {
