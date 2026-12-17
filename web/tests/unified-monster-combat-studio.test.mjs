@@ -130,3 +130,11 @@ test("BattleScene uses the unified engine only for monsters with an authored uni
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
 });
+
+test("release synchronization includes unified monster clips and projectile dependencies", async () => {
+  const sync = await readFile(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+  assert.ok(sync.includes("asset.unifiedCombatProfile?.attacks"));
+  assert.ok(sync.includes("asset.unifiedCombatProfile.clips.file"));
+  assert.ok(sync.includes("attack?.clip?.file"));
+  assert.ok(sync.includes("attack?.projectile?.assetId"));
+});
