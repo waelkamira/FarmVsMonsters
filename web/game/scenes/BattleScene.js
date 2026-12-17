@@ -5840,6 +5840,7 @@ export default class BattleScene extends Scene {
       }
     }
 
+    const dt = Math.max(0, Number(deltaMs) || 0) / 1000;
     let jumpOffset = 0;
     const jumpProfile = monster.combatProfile || {};
     const singleImageProfile = monster.studioMonster?.singleImageProfile;
@@ -5880,7 +5881,6 @@ export default class BattleScene extends Scene {
     }
 
     if (result.movement === "advance" && statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned) {
-      const dt = Math.max(0, Number(deltaMs) || 0) / 1000;
       let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt * jump.movementMultiplier;
       if (target && Number.isFinite(distance)) {
         const maxRange = Math.max(0, ...runtimeProfile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
