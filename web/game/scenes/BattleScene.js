@@ -5624,31 +5624,38 @@ export default class BattleScene extends Scene {
     const attackerLocalX = monster.localX + collisionOffset / lanePixelStep;
     const attackerHalfWidth = collision.widthPx * 0.5 / lanePixelStep;
     const livingPlants = this.plants.filter((plant) =>
-      plant?.alive && plant.row === monster.row && plant.view?.active
+      plant?.alive && plant.view?.active
     );
-    const target = selectNearestLaneTarget({
-      targets: livingPlants,
-      row: monster.row,
-      attackerLocalX,
-      attackerHalfWidth,
-      targetLocalX: (plant) => this.worldToLane(plant).localX,
-      targetRow: (plant) => plant.row,
-      targetHalfWidth: (plant) => plant.view.getBounds().width * 0.5 / lanePixelStep,
-      direction: -1,
-      isValid: (plant) => plant?.alive && plant.view?.active
-    });
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
       const attacker = monster.view.getBounds();
       const targetBounds = candidate.view.getBounds();
-      return resolveUnifiedEdgeDistance({
+      const horizontal = resolveUnifiedEdgeDistance({
         attackerX: attacker.centerX,
         targetX: targetBounds.centerX,
         attackerWidthPx: collision.widthPx,
         targetWidthPx: targetBounds.width,
         attackerOffsetXPx: collisionOffset
       });
+      const vertical = Math.max(0, Math.abs(targetBounds.centerY - attacker.centerY) -
+        (targetBounds.height + attacker.height) * 0.5);
+      return Math.hypot(horizontal, vertical);
     };
+    const laneOnly = profile.targeting?.laneOnly !== false;
+    const target = laneOnly
+      ? selectNearestLaneTarget({
+          targets: livingPlants.filter((plant) => plant.row === monster.row),
+          row: monster.row,
+          attackerLocalX,
+          attackerHalfWidth,
+          targetLocalX: (plant) => this.worldToLane(plant).localX,
+          targetRow: (plant) => plant.row,
+          targetHalfWidth: (plant) => plant.view.getBounds().width * 0.5 / lanePixelStep,
+          direction: -1,
+          isValid: (plant) => plant?.alive && plant.view?.active
+        })
+      : livingPlants.filter((plant) => this.worldToLane(plant).localX < monster.localX)
+          .sort((left, right) => distanceToTarget(left) - distanceToTarget(right))[0] || null;
     const distance = target ? distanceToTarget(target) : Infinity;
     const hurtClip = profile.clips?.states?.hurt;
     const hurtDurationMs = hurtClip
