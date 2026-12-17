@@ -61,6 +61,8 @@ test("seed packet cards sit in a dedicated row below the top HUD", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const SEED_PACKET_ROW_Y = 102/);
+  assert.match(scene, /const hasAtlasFrames = Boolean\(Array\.isArray\(studioPlant\?\.atlasFrames\)/);
+  assert.match(scene, /getStudioAtlasFrameName\(studioPlant/);
   assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
   assert.match(scene, /setPosition\(0, 0\)/);
   assert.match(scene, /setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
