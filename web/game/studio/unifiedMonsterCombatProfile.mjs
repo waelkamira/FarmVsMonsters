@@ -76,7 +76,7 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   profile.kind = "monster";
   const safeVideoPath = (file) => typeof file === "string" &&
     file.startsWith("/assets/") && !file.includes("..") &&
-    /\\.(mp4|webm)$/i.test(file);
+    /\.(mp4|webm)$/i.test(file);
   if (profile.clips?.stateSource == null && !safeVideoPath(profile.clips?.file)) {
     throw new RangeError("The monster state clip must reference a safe MP4/WebM file under /assets/.");
   }
