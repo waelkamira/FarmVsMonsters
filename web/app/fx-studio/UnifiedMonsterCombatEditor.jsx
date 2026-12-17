@@ -124,7 +124,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
     <fieldset className="fx-unified-attack-fields">
       <legend>الاستهداف والتصادم والحركة</legend>
       <div className="fx-atlas-combat-grid">
-        <SelectField label="طريقة الاستهداف" value={profile.targeting?.mode || "nearest"} options={[["nearest","أقرب هدف"],["first","أول هدف صالح"]]}
+        <SelectField label="طريقة الاستهداف" value={profile.targeting?.mode || "nearest"} options={[["nearest","أقرب هدف"]]}
           onChange={(next) => patchRoot("targeting", { ...profile.targeting, mode: next })} disabled={disabled}/>
         <label>داخل المسار فقط<input type="checkbox" checked={profile.targeting?.laneOnly !== false} disabled={disabled}
           onChange={(event) => patchRoot("targeting", { ...profile.targeting, laneOnly: event.target.checked })}/></label>
