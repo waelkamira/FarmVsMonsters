@@ -30,7 +30,7 @@ function fingerprint(asset, includePlantTestProfile = true) {
     id: asset?.id, type: asset?.type, sortOrder: asset?.sortOrder, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
-    combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
+    combat: asset?.combat, monsterProfile: asset?.monsterProfile, unifiedCombatProfile: asset?.unifiedCombatProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
     effects: asset?.effects, effectAnchors: asset?.effectAnchors, atlasAudioAssets: asset?.atlasAudioAssets, atlasAudioCues: asset?.atlasAudioCues,
     plantTestProfile: includePlantTestProfile ? asset?.plantTestProfile : undefined, monsterStatusEffects: asset?.monsterStatusEffects,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
