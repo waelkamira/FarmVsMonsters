@@ -5,6 +5,7 @@ import {
   createUnifiedCombatState,
   mirrorUnifiedAttackGeometry,
   mirrorUnifiedCollision,
+  resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
   resolveUnifiedHitAreaBounds,
@@ -688,4 +689,19 @@ test("a mirrored direct attack uses mirrored geometry without changing its damag
   assert.deepEqual(event.hitAreaPct, { x: 15, y: 30, w: 25, h: 40 });
   assert.equal(event.damage, attack.damage);
   assert.equal(event.attackConfig.clip.releaseFrame, attack.clip.releaseFrame);
+});
+
+
+test("attack range stages 1–7 convert empty grid cells to pixels and stage 8 retains projectile range", () => {
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 160);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 640);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 1120);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 65);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack(), 160), 65, "legacy pixel ranges remain compatible");
+  assert.throws(() => resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 0), /INVALID_UNIFIED_ATTACK_RANGE_STAGE/);
+});
+
+test("stage 8 is reserved for projectile attacks", () => {
+  assert.throws(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])), /stage 8 requires a projectile/);
+  assert.throws(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])), /projectile attacks must use stage 8/);
 });
