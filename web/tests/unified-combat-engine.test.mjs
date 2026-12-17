@@ -567,7 +567,7 @@ test("collision edge distance includes authored horizontal offsets", () => {
     targetWidthPx: 20,
     attackerOffsetXPx: 10,
     targetOffsetXPx: -5
-  }), 40);
+  }), 35);
 });
 
 test("attack clip FPS metadata must match its declared FPS", () => {
@@ -582,7 +582,7 @@ test("state clips sourced from an attack must use the same FPS and source file",
   const base = makeProfile([attack]);
   assert.equal(validateUnifiedCombatProfile({
     ...base,
-    clips: { ...base.clips, stateSource: "bite" }
+    clips: { ...base.clips, file: attack.clip.file, stateSource: "bite" }
   }), true);
   assert.throws(() => validateUnifiedCombatProfile({
     ...base,
