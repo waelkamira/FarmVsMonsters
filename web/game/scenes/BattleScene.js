@@ -99,6 +99,9 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
+// Keep the seed packet row below the top HUD; the old y=72 placement
+// overlapped the HUD panels and obscured their counters.
+const SEED_PACKET_ROW_Y = 112;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -1452,7 +1455,7 @@ export default class BattleScene extends Scene {
         plant.type,
         null,
         plant.image,
-        72
+        SEED_PACKET_ROW_Y
       );
     });
 
