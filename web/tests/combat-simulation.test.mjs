@@ -522,25 +522,24 @@ test("Studio placement rejects a missing or malformed custom combat profile", ()
   assert.equal(resolvePlantPlacement({ ...base, customConfig: { plantingEnergyCost: 10, hp: 0 } }).reason, "UNKNOWN_PLANT_TYPE");
 });
 
-test("projectile-only monsters keep attacking a blocking plant at close contact range", () => {
-  const rangedBranch = scene.slice(
-    scene.indexOf("      if (hasMonsterRangedLoadout && blocker"),
-    scene.indexOf("      if (withinBiteRange)", scene.indexOf("      if (hasMonsterRangedLoadout && blocker"))
-  );
-  assert.match(rangedBranch, /\(!activeMeleeAttack \|\| !biteRange\?\.withinRange\)/);
-  assert.match(rangedBranch, /rangedRange\?\.withinRange/);
-  assert.match(rangedBranch, /fireMonsterLoadoutProjectile\(monster, blocker/);
-  assert.match(scene, /const activeMeleeAttack = configuredAttacks\.find\(\(attack\) => attack\.kind === "melee" && attack\.enabled !== false\)/);
+test("projectile-only monsters use the unified stage-eight attack even at close contact distance", () => {
+  const profile = readFileSync(resolve(here, "../game/studio/unifiedMonsterCombatProfile.mjs"), "utf8");
+  const engine = readFileSync(resolve(here, "../game/rules/unifiedCombatEngine.mjs"), "utf8");
+  assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
+  assert.match(profile, /rangeStage: 8/);
+  assert.match(profile, /maxRange: Math\.max\(1280/);
+  assert.match(engine, /function getInRangeAttacks\(state, profile, distance\)/);
+  assert.match(scene, /event\.type === "projectile-spawn"/);
+  assert.match(scene, /this\.fireMonsterLoadoutProjectile\(monster, event\.target/);
 });
 
 
-test("monsters without a usable projectile retain the default melee bite against blocking plants", () => {
-  const combatSetupStart = scene.indexOf("      const configuredAttacks = monster.studioMonster?.monsterBehavior?.attacks || [];");
-  const combatSetupEnd = scene.indexOf("      const projectileAttacks =", combatSetupStart);
-  const combatSetup = scene.slice(combatSetupStart, combatSetupEnd);
-  assert.match(combatSetup, /const hasMonsterRangedLoadout = Boolean\([\s\S]*hasManagedMonsterProjectile \|\| hasAttackProjectile/);
-  assert.match(combatSetup, /configuredAttacks\.find\(\(attack\) => attack\.kind === "melee" && attack\.enabled !== false\)/);
-  assert.match(combatSetup, /!hasMonsterRangedLoadout \? \{ damageMultiplier: 1, cooldownMs: monster\.attackInterval \} : null/);
-  assert.match(scene, /const withinBiteRange = Boolean\(blocker && activeMeleeAttack && biteRange\?\.withinRange\)/);
-  assert.match(scene, /if \(bite\.shouldAttack\)[\s\S]*blocker\.hp = applyHitPointsDamage\(blocker\.hp, biteDamage\)\.hp/);
+test("monsters without a usable projectile retain the default unified melee bite", () => {
+  const profile = readFileSync(resolve(here, "../game/studio/unifiedMonsterCombatProfile.mjs"), "utf8");
+  const battle = scene.slice(scene.indexOf("  updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta)"));
+  assert.match(profile, /if \(!configuredAttacks\.length\)/);
+  assert.match(profile, /means: "bite"/);
+  assert.match(profile, /rangeStage: 1/);
+  assert.match(battle, /event\.type === "direct-attack-release"/);
+  assert.match(battle, /plant\.hp = applyHitPointsDamage\(plant\.hp, damage\)\.hp/);
 });
