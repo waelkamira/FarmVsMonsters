@@ -5739,6 +5739,9 @@ export default class BattleScene extends Scene {
           if (monster.monster01Sprite?.active) monster.monster01Sprite.y = 0;
         }
         this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
+        this.playEffects(this.effectIdsForMonster(monster), "fire", this.effectPoint(monster.view), {
+          facing: isCharmed ? 1 : -1
+        });
         this.recordStudioMonsterTestScenario(monster, "attack");
         const attackConfig = profile.attacks.find((attack) => attack.id === event.attackId);
         const animationId = attackConfig?.atlasAnimation ||
@@ -5827,12 +5830,16 @@ export default class BattleScene extends Scene {
             : 1;
           const damage = Math.max(0, Math.round(event.damage * attackMultiplier * targetDamageMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
-          this.playEffects(event.effects || [], "hit", { x: targetBounds.centerX, y: targetBounds.centerY });
+          const targetPoint = this.effectPoint(plant.view);
+          this.playEffects(this.effectIdsForMonster(monster), "hit", targetPoint, { facing: isCharmed ? 1 : -1 });
+          if (event.effects?.length) this.playEffects(event.effects, "hit", targetPoint);
           if (isCharmed && this.monsters.includes(plant)) {
+            this.playEffects(this.effectIdsForMonster(plant), "damaged", targetPoint);
             this.flashMonsterOnHit(plant, "charmed");
             this.emitMonsterEvent(plant, "hurt", { attacker: monster, damage });
             if (plant.hp <= 0) this.damageMonsterIfNeeded(plant);
           } else {
+            this.playEffects(this.effectIdsForPlantType(plant.type), "damaged", targetPoint);
             this.recordCombatEvent("monster_bite", {
               monsterId: monster.combatId, plantCol: plant.col, plantRow: plant.row, damage
             });
