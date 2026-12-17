@@ -5674,14 +5674,14 @@ export default class BattleScene extends Scene {
           row: monster.row,
           attackerLocalX,
           attackerHalfWidth,
-          targetLocalX: (candidate) => this.worldToLane(candidate).localX,
+          targetLocalX: (candidate) => isCharmed ? candidate.localX : this.worldToLane(candidate).localX,
           targetRow: (candidate) => candidate.row,
           targetHalfWidth: (candidate) => candidate.view.getBounds().width * 0.5 / lanePixelStep,
           direction: targetDirection,
           isValid: (candidate) => candidate?.alive && candidate.view?.active
         })
       : combatTargets.filter((candidate) => isCharmed
-          ? this.worldToLane(candidate).localX > monster.localX
+          ? candidate.localX > monster.localX
           : this.worldToLane(candidate).localX < monster.localX)
           .sort((left, right) => distanceToTarget(left) - distanceToTarget(right))[0] || null;
     const distance = target ? distanceToTarget(target) : Infinity;
