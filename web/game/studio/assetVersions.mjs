@@ -52,7 +52,9 @@ export function snapshotStudioAsset(asset, versionNumber) {
     fxProfile: copyJson(asset.fxProfile),
     ...(asset.projectileProfile ? { projectileProfile: copyJson(asset.projectileProfile) } : {}),
     monsterProfile: copyJson(asset.monsterProfile),
-    unifiedCombatProfile: copyJson(asset.unifiedCombatProfile),
+    unifiedCombatProfile: asset.unifiedCombatProfile
+      ? { ...copyJson(asset.unifiedCombatProfile), id }
+      : copyJson(asset.unifiedCombatProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     flipX: Boolean(asset.flipX),
