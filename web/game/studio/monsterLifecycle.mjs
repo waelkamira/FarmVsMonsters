@@ -144,6 +144,7 @@ export function createMonsterProductionConfig(asset = {}) {
     singleImageProfile: asset?.singleImageProfile || null,
     cutoutRigProfile: asset?.cutoutRigProfile || null,
     monsterProfile: asset?.monsterProfile || null,
+    unifiedCombatProfile: asset?.unifiedCombatProfile || null,
     combat: asset?.combat || null,
     ...(asset?.atlasFormat ? {
       atlasFormat: asset.atlasFormat,
