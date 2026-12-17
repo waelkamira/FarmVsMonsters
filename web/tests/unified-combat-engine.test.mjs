@@ -9,6 +9,7 @@ import {
   resolveUnifiedEdgeDistance,
   resolveUnifiedHitAreaBounds,
   validateUnifiedCombatProfile,
+  resolveUnifiedTargeting,
   validateUnifiedClipFps,
   mapUnifiedSourceFrame,
   getUnifiedAttackTiming
@@ -63,7 +64,9 @@ function makeProfile(attacks = [makeAttack()], overrides = {}) {
       file: "character-states.mp4",
       fps: 12,
       states: {
-        hurt: { startFrame: 25, endFrame: 36, stillFromFrame: 25 }
+        idle_or_walk: { startFrame: 1, endFrame: 24, stillFromFrame: 1 },
+        hurt: { startFrame: 25, endFrame: 36, stillFromFrame: 25 },
+        death: { startFrame: 37, endFrame: 72, stillFromFrame: 37 }
       }
     },
     attacks,
@@ -398,4 +401,22 @@ test("an idle combatant enters its authored hurt clip when hit", () => {
   });
   assert.equal(state.phase, "idle");
   assert.equal(completed.events.some((event) => event.type === "hurt-complete"), true);
+});
+
+
+test("attack targeting overrides character targeting and otherwise inherits it", () => {
+  const profile = makeProfile();
+  const attack = profile.attacks[0];
+  assert.equal(resolveUnifiedTargeting(profile, attack), profile.targeting);
+  const override = { mode: "lowest-health", laneOnly: false };
+  assert.equal(resolveUnifiedTargeting(profile, { ...attack, targeting: override }), override);
+});
+
+test("stateSource must reference an attack when base state clips are sourced from an attack", () => {
+  const profile = makeProfile();
+  assert.equal(validateUnifiedCombatProfile(profile), true);
+  assert.throws(() => validateUnifiedCombatProfile({
+    ...profile,
+    clips: { ...profile.clips, stateSource: "missing-attack" }
+  }), /must reference an attack id/);
 });
