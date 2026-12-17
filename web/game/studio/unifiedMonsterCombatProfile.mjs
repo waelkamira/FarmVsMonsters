@@ -71,6 +71,11 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       ? Math.max(1280, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 0)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
     const rangeStage = isProjectile ? 8 : Math.max(1, Math.min(7, Math.floor(Number(raw.rangeStage) || 1)));
+    const rawDamage = Number(raw.damage);
+    const rawDamageMultiplier = Number(raw.damageMultiplier);
+    const attackDamage = Number.isFinite(rawDamage)
+      ? Math.max(0, rawDamage)
+      : Math.round(defaultDamage * (Number.isFinite(rawDamageMultiplier) ? Math.max(0, rawDamageMultiplier) : 1));
     return {
       id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
       atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || attackAnimationName),
@@ -82,7 +87,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       maxRange,
       rangeHysteresis: Math.max(1, Number(raw.rangeHysteresis) || 1),
       priority: Number(raw.priority) || 0,
-      damage: Math.max(0, Number(raw.damage) || Math.round(defaultDamage * (Number(raw.damageMultiplier) || 1))),
+      damage: attackDamage,
       damageType: raw.damageType || asset.combat?.damageType || "physical",
       cooldownMs: Math.max(0, Number(raw.cooldownMs) || defaultCooldownMs),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
