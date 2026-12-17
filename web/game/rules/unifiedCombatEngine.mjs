@@ -340,7 +340,8 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
       !finite(cellSizePx) || cellSizePx <= 0) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
   }
-  return stage * cellSizePx;
+  // Stage 1 is physical contact (a 1px tolerance); stages 2–7 add empty grid cells.
+  return (stage - 1) * cellSizePx + 1;
 }
 
 export function resolveUnifiedEdgeDistance({
