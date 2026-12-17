@@ -498,3 +498,33 @@ test("range hysteresis retains the previous attack only inside its expanded sele
   assert.equal(outside.events.some((event) => event.type === "attack-start"), false);
   assert.equal(outside.movement, "advance");
 });
+
+
+test("hit events received between fixed steps are queued and consumed once", () => {
+  const profile = makeProfile();
+  const state = createUnifiedCombatState({ fixedStepMs: 1 });
+  const queued = advanceUnifiedCombat(state, {
+    profile, deltaMs: 0.25, incomingHit: true
+  });
+  assert.equal(queued.events.length, 0);
+  assert.equal(state.phase, "idle");
+  const applied = advanceUnifiedCombat(state, {
+    profile, deltaMs: 0.75
+  });
+  assert.equal(applied.events.filter((event) => event.type === "hurt-start").length, 1);
+  assert.equal(state.phase, "hurt");
+  const next = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1
+  });
+  assert.equal(next.events.some((event) => event.type === "hurt-start"), false);
+});
+
+test("death received between fixed steps is queued and cannot be lost", () => {
+  const profile = makeProfile();
+  const state = createUnifiedCombatState({ fixedStepMs: 1 });
+  advanceUnifiedCombat(state, { profile, deltaMs: 0.25, attackerAlive: false });
+  assert.equal(state.phase, "idle");
+  const death = advanceUnifiedCombat(state, { profile, deltaMs: 0.75, attackerAlive: true });
+  assert.equal(state.phase, "dead");
+  assert.equal(death.events.some((event) => event.type === "death"), true);
+});
