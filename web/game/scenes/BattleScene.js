@@ -5673,7 +5673,7 @@ export default class BattleScene extends Scene {
       distance,
       getDistanceToTarget: distanceToTarget,
       targetIsAlive: (candidate) => this.plants.includes(candidate) &&
-        candidate.alive && candidate.row === monster.row && candidate.view?.active,
+        candidate.alive && (profile.targeting?.laneOnly === false || candidate.row === monster.row) && candidate.view?.active,
       attackerAlive: monster.alive && monster.hp > 0,
       incomingHit: monster.unifiedIncomingHit === true,
       hurtDurationMs
@@ -5740,7 +5740,7 @@ export default class BattleScene extends Scene {
         const hitRight = hitLeft + hit.widthPx;
         const hitBottom = hitTop + hit.heightPx;
         const hitTargets = this.plants.filter((plant) => {
-          if (!plant?.alive || plant.row !== monster.row || !plant.view?.active) return false;
+          if (!plant?.alive || (profile.targeting?.laneOnly !== false && plant.row !== monster.row) || !plant.view?.active) return false;
           const bounds = plant.view.getBounds();
           return hitLeft < bounds.right && hitRight > bounds.left &&
             hitTop < bounds.bottom && hitBottom > bounds.top;
@@ -6653,7 +6653,7 @@ export default class BattleScene extends Scene {
       pierce: Math.max(0, Number(authoredProjectile?.pierce) || 0),
       hitTargetIds: [],
       independent: authoredProjectile?.unifiedCombat === true,
-      targetLaneX: this.worldToLane(target).localX,
+      targetLaneX: this.worldToLane(target).localX, targetRow: target.row,
       effects, alive: true,
       monster, monsterId: monster.combatId, row: monster.row
     });
@@ -6713,7 +6713,7 @@ export default class BattleScene extends Scene {
           if (impactedTarget.hp <= 0) this.destroyPlant(impactedTarget);
         }
         const nextTarget = shot.independent && shot.pierce > 0 && shot.hitTargetIds.length < shot.maxTargets
-          ? this.plants.filter((plant) => plant?.alive && plant.view?.active && plant.row === shot.row &&
+          ? this.plants.filter((plant) => plant?.alive && plant.view?.active && plant.row === shot.targetRow &&
               !shot.hitTargetIds.includes(plant.combatId || plant.id || String(plant.col)) &&
               this.worldToLane(plant).localX < shot.targetLaneX)
               .sort((left, right) => this.worldToLane(right).localX - this.worldToLane(left).localX)[0]
@@ -6723,6 +6723,7 @@ export default class BattleScene extends Scene {
           shot.pierce -= 1;
           shot.target = nextTarget;
           shot.targetLaneX = this.worldToLane(nextTarget).localX;
+          shot.targetRow = nextTarget.row;
           shot.startX = point.x;
           shot.startY = point.y;
           shot.endX = nextBounds.centerX + (Number(shot.targetOffsetX) || 0);
