@@ -177,7 +177,7 @@ test("every spawned Studio monster is routed through the unified engine without 
   assert.ok(scene.includes("resolveUnifiedEdgeDistance"));
   assert.ok(scene.includes("resolveUnifiedHitAreaBounds"));
   assert.ok(scene.includes("resolveUnifiedMonsterFrameGeometry"));
-  const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("registerAtlasMonsterHurt(monster) {"));
+  const adapter = scene.slice(scene.indexOf("updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta) {"));
   assert.ok(adapter.includes("frameMetrics.centerX"));
   assert.ok(!adapter.includes("attacker.centerX"));
 });
