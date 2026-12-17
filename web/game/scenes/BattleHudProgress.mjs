@@ -6,8 +6,8 @@ export function formatBattleWaveProgress(wave, defeated, waveSize, locale = "en"
   return label + " " + safeWave + " · " + safeDefeated + "/" + safeSize;
 }
 
-export function formatBattleMonsterTotal(defeated, total) {
+export function formatBattleMonsterTotal(defeated, total, locale = "en") {
   const safeTotal = Math.max(0, Math.floor(Number(total) || 0));
   const safeDefeated = Math.min(safeTotal, Math.max(0, Math.floor(Number(defeated) || 0)));
-  return "👾 " + safeDefeated + "/" + safeTotal;
+  return "👾 " + (locale === "ar" ? "الإجمالي" : "TOTAL") + " " + safeDefeated + "/" + safeTotal;
 }
