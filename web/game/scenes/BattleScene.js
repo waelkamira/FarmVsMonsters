@@ -74,6 +74,7 @@ import {
   resolvePlantPlacement,
   resolvePlantUproot,
   applyHitPointsDamage,
+  resolveMonsterLaneStep,
   resolveProjectileLaneStep,
   calculateStatusEffectDamage,
   selectFarmerMeleeTarget,
@@ -5909,7 +5910,13 @@ export default class BattleScene extends Scene {
     }
 
     if (result.movement === "advance" && statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned) {
-      let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt * jump.movementMultiplier;
+      const movementStep = resolveMonsterLaneStep({
+        localX: isCharmed ? -monster.localX : monster.localX,
+        speed: Math.max(0, monster.speed * statusModifiers.speedMultiplier * jump.movementMultiplier),
+        deltaSeconds: dt
+      });
+      const proposedLocalX = isCharmed ? -movementStep.localX : movementStep.localX;
+      let moveLocal = Math.abs(proposedLocalX - monster.localX);
       if (target && Number.isFinite(distance)) {
         const maxRange = Math.max(0, ...runtimeProfile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
         if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
