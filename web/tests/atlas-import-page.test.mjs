@@ -105,6 +105,12 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
   const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
   assert.match(importer, /<FxProjectileLibrary/);
+  assert.match(importer, /const projectileLinkSection = \(/);
+  assert.match(importer, /<section id="atlas-projectile-link"/);
+  assert.match(importer, /\{projectileLinkSection\}/);
+  assert.ok(importer.indexOf("{projectileLinkSection}") > importer.indexOf("<AtlasFolderImport"), "character combat editor is rendered after Atlas import");
+  assert.match(importer, /<UnifiedMonsterCombatEditor/);
+  assert.match(importer, /<details className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open/);
   assert.match(projectile, /<ProjectileTrajectoryEditor/);
   assert.match(projectile, /operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat/);
   assert.match(projectile, /projectilePathPoints:trajectory\.points/);
