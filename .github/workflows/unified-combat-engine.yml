@@ -1,0 +1,46 @@
+name: Unified combat engine validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/game/rules/unifiedCombatEngine.mjs"
+      - "web/tests/unified-combat-engine.test.mjs"
+      - ".github/workflows/unified-combat-engine.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/game/rules/unifiedCombatEngine.mjs"
+      - "web/tests/unified-combat-engine.test.mjs"
+      - ".github/workflows/unified-combat-engine.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unified-combat-engine-\${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Focused deterministic combat tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run unified combat engine tests
+        run: node --test tests/unified-combat-engine.test.mjs
+      - name: Lint unified combat engine files
+        run: npx eslint game/rules/unifiedCombatEngine.mjs tests/unified-combat-engine.test.mjs
