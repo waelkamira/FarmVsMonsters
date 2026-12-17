@@ -166,7 +166,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
   return {
     id,
     kind: "monster",
-    targeting: { mode: "nearest", laneOnly: true, blockersOnly: true },
+    targeting: { mode: "nearest", laneOnly: true, blockersOnly: false },
     collision: { widthPct: 30, offsetXPct: 0 },
     globalCooldownMs: 0,
     movement: {

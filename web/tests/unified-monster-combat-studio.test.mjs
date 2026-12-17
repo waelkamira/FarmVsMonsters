@@ -57,7 +57,15 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.attacks[0].interruptible, "windup_only");
   assert.equal(profile.attacks[0].clip.releaseFrame, 34);
   assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
-  assert.equal(profile.targeting.blockersOnly, true);
+  assert.equal(profile.targeting.blockersOnly, false);
+});
+
+test("defense-only monster targeting is opt-in and remains editable", () => {
+  const profile = validProfile();
+  assert.equal(profile.targeting.blockersOnly, false, "new monsters should attack any plant in their lane");
+  profile.targeting.blockersOnly = true;
+  const normalized = normalizeUnifiedMonsterCombatProfile(profile, monster, []);
+  assert.equal(normalized.targeting.blockersOnly, true, "an explicit Studio defense-only setting must be preserved");
 });
 
 test("legacy Studio monster melee and projectile settings migrate into the unified profile", () => {
