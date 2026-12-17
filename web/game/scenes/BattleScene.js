@@ -341,13 +341,14 @@ export default class BattleScene extends Scene {
           }
           const hydratedMonsterBehavior = hydrateUniversalMonsterBehavior(entry, entry.monsterProductionProfile?.behavior || entry.monsterBehavior);
           const behaviorAttacks = hydratedMonsterBehavior?.attacks || [];
-          for (const attack of behaviorAttacks) {
+          const unifiedAttacks = entry.unifiedCombatProfile?.attacks || [];
+          for (const attack of [...behaviorAttacks, ...unifiedAttacks]) {
             const projectile = attack?.projectile;
             const projectilePath = projectile?.previewUrl || projectile?.path;
             const validProjectilePath = typeof projectilePath === "string" &&
               (["/assets/projectiles/monsters/", "/assets/projectiles/plants/", "/assets/projectiles/shared/"].some((prefix) => projectilePath.startsWith(prefix)) || projectilePath.startsWith("/api/studio/assets?preview=")) &&
               !projectilePath.includes("..");
-            if (attack?.kind !== "projectile" || attack.enabled === false || !projectile?.assetId ||
+            if ((attack?.kind !== "projectile" && attack?.means !== "projectile") || attack.enabled === false || !projectile?.assetId ||
                 !projectile.key?.startsWith("studio-monster-projectile-") ||
                 projectile.key !== "studio-monster-projectile-" + projectile.assetId ||
                 !validProjectilePath || queuedMonsterProjectileTextures.has(projectile.key)) continue;
