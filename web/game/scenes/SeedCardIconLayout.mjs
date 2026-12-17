@@ -4,16 +4,28 @@ export const SEED_CARD_HEIGHT = 74;
 
 /**
  * Fit the visible plant pixels into the seed-card artwork area without
- * changing the plant's aspect ratio. Trim offsets are included so the visible
- * subject, rather than the source frame, is centered in the card.
+ * changing the plant's aspect ratio. Phaser stores TexturePacker's logical
+ * frame and trim offsets under Frame.data after setTrim(); accept that native
+ * shape as well as the normalized fields used by importer-side callers.
  */
 export function calculateSeedCardIconLayout(frame, bounds) {
   const width = Math.max(1, Number(bounds?.width) || 0);
   const height = Math.max(1, Number(bounds?.height) || 0);
-  const sourceWidth = Math.max(1, Number(frame?.sourceSizeW || frame?.realWidth || frame?.width) || width);
-  const sourceHeight = Math.max(1, Number(frame?.sourceSizeH || frame?.realHeight || frame?.height) || height);
-  const trimX = frame?.trimmed ? (Number(frame.spriteSourceSizeX) || 0) : 0;
-  const trimY = frame?.trimmed ? (Number(frame.spriteSourceSizeY) || 0) : 0;
+  const sourceSize = frame?.data?.sourceSize || frame?.sourceSize || {};
+  const spriteSourceSize = frame?.data?.spriteSourceSize || frame?.spriteSourceSize || {};
+  const sourceWidth = Math.max(1, Number(
+    frame?.sourceSizeW ?? frame?.realWidth ?? sourceSize.w ?? sourceSize.width ?? frame?.width
+  ) || width);
+  const sourceHeight = Math.max(1, Number(
+    frame?.sourceSizeH ?? frame?.realHeight ?? sourceSize.h ?? sourceSize.height ?? frame?.height
+  ) || height);
+  const hasTrimMetadata = Boolean(frame?.trimmed || frame?.data?.spriteSourceSize || frame?.spriteSourceSize);
+  const trimX = hasTrimMetadata
+    ? (Number(frame?.spriteSourceSizeX ?? spriteSourceSize.x) || 0)
+    : 0;
+  const trimY = hasTrimMetadata
+    ? (Number(frame?.spriteSourceSizeY ?? spriteSourceSize.y) || 0)
+    : 0;
   const minX = Number(bounds?.minX) || 0;
   const minY = Number(bounds?.minY) || 0;
   const maxX = Number.isFinite(Number(bounds?.maxX)) ? Number(bounds.maxX) : width - 1;
