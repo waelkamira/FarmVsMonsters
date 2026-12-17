@@ -420,3 +420,12 @@ test("stateSource must reference an attack when base state clips are sourced fro
     clips: { ...profile.clips, stateSource: "missing-attack" }
   }), /must reference an attack id/);
 });
+
+
+test("profile validation rejects mismatched actual state-video FPS", () => {
+  const profile = makeProfile();
+  assert.throws(() => validateUnifiedCombatProfile({
+    ...profile,
+    clips: { ...profile.clips, actualFps: 24 }
+  }), /actual state-video frame rate/);
+});
