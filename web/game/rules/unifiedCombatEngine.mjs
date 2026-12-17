@@ -261,7 +261,7 @@ export function createUnifiedCombatState({ fixedStepMs = 1 } = {}) {
   };
 }
 
-export function resolveUnifiedCollisionBounds({ frameWidthPx, scale = 1, collision } = {}) {
+export function resolveUnifiedCollisionBounds({ frameWidthPx, scale, collision } = {}) {
   if (!finite(frameWidthPx) || frameWidthPx <= 0 || !finite(scale) || scale <= 0 ||
       !collision || !finite(collision.widthPct) || collision.widthPct <= 0 ||
       !finite(collision.offsetXPct)) {
@@ -274,7 +274,7 @@ export function resolveUnifiedCollisionBounds({ frameWidthPx, scale = 1, collisi
 }
 
 export function resolveUnifiedHitAreaBounds({
-  frameWidthPx, frameHeightPx, scaleX = 1, scaleY = 1, hitAreaPct
+  frameWidthPx, frameHeightPx, scaleX, scaleY, hitAreaPct
 } = {}) {
   if (!finite(frameWidthPx) || frameWidthPx <= 0 ||
       !finite(frameHeightPx) || frameHeightPx <= 0 ||
