@@ -64,7 +64,7 @@ test("seed packet cards sit in a dedicated row below the top HUD", async () => {
   assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
   // Card artwork is 74px high and its 92px hit area must not intersect
   // the top HUD's 42px panel centered at y=30.
-  const cardTop = 112 - 74 / 2;
+  const cardHitAreaTop = 112 - 92 / 2;
   const hudBottom = 30 + 42 / 2;
-  assert.ok(cardTop > hudBottom, "seed cards must not cover the HUD panels");
+  assert.ok(cardHitAreaTop > hudBottom, "seed card hit areas must not intercept HUD controls");
 });
