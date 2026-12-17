@@ -20,8 +20,6 @@ const monster = {
 
 function validProfile(asset = monster) {
   const profile = createDefaultUnifiedMonsterCombatProfile(asset);
-  profile.clips.file = "/assets/monsters/clips/m-unified-states.mp4";
-  profile.attacks[0].clip.file = "/assets/monsters/clips/m-unified-bite.mp4";
   return profile;
 }
 
@@ -61,7 +59,29 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.attacks[0].clip.reloadDoneFrame, 42);
 });
 
-test("profile normalization validates clip paths and retains user-editable settings", () => {
+test("default monster combat profile derives attack and state timing from imported Atlas animations", () => {
+  const atlasAsset = {
+    ...monster,
+    atlasFrameConfig: { fps: 12 },
+    atlasAnimations: {
+      attack: { fps: 10, frames: Array.from({ length: 15 }, (_, index) => index) },
+      walk: { fps: 12, frames: Array.from({ length: 8 }, (_, index) => index) },
+      hurt: { fps: 12, frames: Array.from({ length: 4 }, (_, index) => index) },
+      death: { fps: 12, frames: Array.from({ length: 20 }, (_, index) => index) }
+    }
+  };
+  const profile = createDefaultUnifiedMonsterCombatProfile(atlasAsset);
+  assert.equal(profile.attacks[0].atlasAnimation, "attack");
+  assert.equal(profile.attacks[0].clip.fps, 10);
+  assert.equal(profile.attacks[0].clip.endFrame, 15);
+  assert.equal(profile.attacks[0].clip.releaseFrame, 11);
+  assert.equal(profile.clips.states.idle_or_walk.endFrame, 8);
+  assert.equal(profile.clips.states.hurt.endFrame, 4);
+  assert.equal(profile.clips.states.death.endFrame, 20);
+  assert.equal(normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []).attacks[0].clip.file, "");
+});
+
+test("Atlas-native profile normalization needs no external video and retains user-editable settings", () => {
   const profile = validProfile();
   profile.attacks[0].damage = 77;
   profile.attacks[0].rangeHysteresis = 1.2;
