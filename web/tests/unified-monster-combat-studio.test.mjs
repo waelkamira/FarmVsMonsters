@@ -226,7 +226,9 @@ test("Atlas Import exposes the unified monster editor only for selected monsters
 test("every spawned Studio monster is routed through the unified engine without an Atlas fallback", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes("advanceUnifiedCombat"));
-  assert.ok(scene.includes("studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster)"));
+  assert.ok(scene.includes("studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster, {"));
+  assert.ok(scene.includes("defaultDamage: resolvedProfile.plantDamage"));
+  assert.ok(scene.includes("defaultCooldownMs: resolvedProfile.attackIntervalMs"));
   assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
   assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
   assert.ok(!scene.includes("atlasCombat"), "BattleScene must not retain a parallel Atlas combat runtime");
