@@ -252,6 +252,8 @@ export function createUnifiedCombatState({ fixedStepMs = 1 } = {}) {
     attackElapsedMs: 0,
     releaseProcessed: false,
     pendingHurt: false,
+    pendingIncomingHit: false,
+    pendingDeath: false,
     hurtElapsedMs: 0,
     attackReadyAt: Object.create(null),
     globalReadyAt: 0,
@@ -480,6 +482,8 @@ function processTick(state, input, events) {
       state.currentAttack = null;
       state.lockedTarget = null;
       state.pendingHurt = false;
+      state.pendingIncomingHit = false;
+      state.pendingDeath = false;
       state.releaseProcessed = false;
       state.attackElapsedMs = 0;
       events.push({ type: "death", cancelledAttackId });
@@ -563,13 +567,20 @@ export function advanceUnifiedCombat(state, {
   }
 
   state.accumulatorMs += deltaMs;
+  if (incomingHit) state.pendingIncomingHit = true;
+  if (attackerAlive === false) state.pendingDeath = true;
   const events = [];
   let movement = "hold";
   while (state.accumulatorMs + 1e-9 >= state.fixedStepMs) {
     state.accumulatorMs = Math.max(0, state.accumulatorMs - state.fixedStepMs);
+    const tickIncomingHit = state.pendingIncomingHit;
+    state.pendingIncomingHit = false;
+    const tickAttackerAlive = state.pendingDeath ? false : attackerAlive;
     movement = processTick(state, {
       profile, target, distance, targetIsAlive, getDistanceToTarget,
-      attackerAlive, incomingHit, hurtDurationMs: resolvedHurtDurationMs
+      attackerAlive: tickAttackerAlive,
+      incomingHit: tickIncomingHit,
+      hurtDurationMs: resolvedHurtDurationMs
     }, events);
   }
   return Object.freeze({
