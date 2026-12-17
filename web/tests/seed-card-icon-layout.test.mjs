@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateSeedCardIconLayout,
   SEED_CARD_ICON_FILL,
-  SEED_CARD_ICON_AREA_HEIGHT,
+  SEED_CARD_HEIGHT,
   SEED_CARD_WIDTH
 } from "../game/scenes/SeedCardIconLayout.mjs";
 
@@ -39,5 +39,5 @@ test("seed icon zoom fills 97% of the card's plant area without stretching", () 
   assert.equal(layout.scale, (SEED_CARD_WIDTH * 0.97) / 200);
   assert.equal(layout.visibleWidth * layout.scale, SEED_CARD_WIDTH * 0.97);
   assert.equal(layout.visibleHeight * layout.scale, 100 * layout.scale);
-  assert.ok(layout.visibleHeight * layout.scale <= SEED_CARD_ICON_AREA_HEIGHT * 0.97);
+  assert.ok(layout.visibleHeight * layout.scale <= SEED_CARD_HEIGHT * 0.97);
 });
