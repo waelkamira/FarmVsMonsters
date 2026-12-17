@@ -246,7 +246,7 @@ test("unified combat routes Atlas monster attack, hurt, and movement through the
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true })'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "hurt")'));
-  assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, true)"));
+  assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, moveLocal > 0)"));
   assert.ok(scene.includes("this.updateMonsterMovementEvent(monster, false)"));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "walk")'));
   assert.ok(scene.includes('this.emitMonsterEvent(monster, "idle")'));
