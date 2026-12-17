@@ -6,6 +6,9 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
   const defaultDamage = Number.isFinite(Number(options.defaultDamage))
     ? Math.max(0, Number(options.defaultDamage))
     : Number(asset.combat?.damage) || 30;
+  const defaultCooldownMs = Number.isFinite(Number(options.defaultCooldownMs))
+    ? Math.max(0, Number(options.defaultCooldownMs))
+    : Number(asset.combat?.cooldownMs) || 1800;
   const animations = asset.atlasAnimations && typeof asset.atlasAnimations === "object"
     ? asset.atlasAnimations
     : {};
@@ -78,7 +81,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       priority: Number(raw.priority) || 0,
       damage: Math.max(0, Number(raw.damage) || Math.round(defaultDamage * (Number(raw.damageMultiplier) || 1))),
       damageType: raw.damageType || asset.combat?.damageType || "physical",
-      cooldownMs: Math.max(0, Number(raw.cooldownMs) || Number(asset.combat?.cooldownMs) || 1800),
+      cooldownMs: Math.max(0, Number(raw.cooldownMs) || defaultCooldownMs),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
       interruptible: raw.interruptible || "windup_only",
       clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "" },
@@ -106,7 +109,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       priority: 0,
       damage: defaultDamage,
       damageType: asset.combat?.damageType || "physical",
-      cooldownMs: Number(asset.combat?.cooldownMs) || 1800,
+      cooldownMs: defaultCooldownMs,
       playbackRate: 1,
       interruptible: "windup_only",
       clip: { ...defaultClip },
