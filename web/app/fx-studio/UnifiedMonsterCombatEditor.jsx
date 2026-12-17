@@ -198,6 +198,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           const rangeStage = Number(next);
           const range = rangeStage === 8 ? "global" : rangeStage <= 3 ? "close" : rangeStage <= 5 ? "medium" : "long";
           return { ...current, rangeStage, range,
+            maxRange: rangeStage === 8 && current.rangeStage !== 8
+              ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
+              : current.maxRange,
             means: rangeStage === 8 ? "projectile" : current.means === "projectile" ? "bite" : current.means,
             projectile: rangeStage === 8 ? current.projectile : null };
         })} disabled={disabled}/>
@@ -205,6 +208,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchAttack(attack.id, (current) => {
             const rangeStage = next === "projectile" ? 8 : current.rangeStage === 8 ? 1 : (current.rangeStage ?? 1);
             return { ...current, means: next, rangeStage,
+              maxRange: next === "projectile" && current.rangeStage !== 8
+                ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
+                : current.maxRange,
               range: rangeStage === 8 ? "global" : rangeStage <= 3 ? "close" : rangeStage <= 5 ? "medium" : "long",
               projectile: next === "projectile" ? current.projectile : null };
           })} disabled={disabled}/>

@@ -87,6 +87,9 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   }
   for (const attack of profile.attacks || []) {
     if (attack.means === "projectile") {
+      if (attack.rangeStage !== 8) {
+        attack.maxRange = Math.max(Number(attack.maxRange) || 0, (Number(attack.minRange) || 0) + 1, 1280);
+      }
       attack.rangeStage = 8;
     } else if (attack.rangeStage === undefined || attack.rangeStage === null) {
       attack.rangeStage = 1;
