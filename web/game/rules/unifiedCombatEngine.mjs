@@ -399,8 +399,8 @@ function releaseAttack(state, profile, events, targetIsAlive, getDistanceToTarge
     spawnPointPct: attack.spawnPointPct ?? null,
     hitAreaPct: attack.hitAreaPct ?? null,
     projectile: attack.means === "projectile" ? attack.projectile : null,
-    maxTargets: attack.maxTargets ?? 1,
-    pierce: attack.pierce ?? 0,
+    maxTargets: attack.maxTargets ?? null,
+    pierce: attack.pierce ?? null,
     effects: attack.effects ?? []
   });
 }
