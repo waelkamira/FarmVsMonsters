@@ -432,3 +432,33 @@ test("profile validation rejects mismatched actual state-video FPS", () => {
     clips: { ...profile.clips, actualFps: 24 }
   }), /actual state-video frame rate/);
 });
+
+
+test("movement can continue during attacks when the character profile allows it", () => {
+  const profile = makeProfile([makeAttack()], {
+    movement: { ...makeProfile().movement, stopWhenAttacking: false }
+  });
+  const state = createUnifiedCombatState();
+  const result = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true }, distance: 40
+  });
+  assert.equal(state.phase, "attacking");
+  assert.equal(result.movement, "advance");
+});
+
+test("resumeAfterTargetLost controls movement after the current attack clip finishes", () => {
+  const profile = makeProfile([makeAttack()], {
+    movement: { ...makeProfile().movement, resumeAfterTargetLost: false }
+  });
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 40 });
+  target.alive = false;
+  const result = advanceUnifiedCombat(state, { profile, deltaMs: 2100, target, distance: 40 });
+  assert.equal(state.phase, "idle");
+  assert.equal(result.movement, "hold");
+  const reacquired = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-2", alive: true }, distance: 40
+  });
+  assert.equal(reacquired.events.some((event) => event.type === "attack-start"), true);
+});
