@@ -56,7 +56,7 @@ function collectClosure(registry, roots) {
       ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : []),
       ...(asset.unifiedCombatProfile?.attacks || [])
         .filter((attack) => attack?.means === "projectile")
-        .map((attack) => attack.projectile?.assetId),
+        .map((attack) => attack?.projectile?.assetId),
       ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : []),
       ...Object.values(asset.atlasAudioAssets || {}).flatMap((ids) => Array.isArray(ids) ? ids : ids ? [ids] : []),
       ...Object.values(asset.monsterProductionProfile?.behavior?.events || asset.monsterBehavior?.events || {})
