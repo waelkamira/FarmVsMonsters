@@ -10,6 +10,7 @@ import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile, getPlantIdleMotionTransform } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
+import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
 import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
@@ -5099,6 +5100,10 @@ export default class BattleScene extends Scene {
       this.setMessage("A configured monster is unavailable from the Studio catalog. Check its publication and asset.");
       return false;
     }
+    // Every Studio monster enters the same deterministic combat engine. When
+    // no authored overrides exist, derive editable runtime defaults from its
+    // Atlas animations instead of switching to a separate Atlas combat loop.
+    studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster);
     const row = this.simulationRandom.nextInt(0, LANES - 1);
     const archetype = studioMonster.monsterProfile.baseArchetype;
     const baseProfile = getMonsterCombatStats(archetype, this.wave);
@@ -5726,7 +5731,8 @@ export default class BattleScene extends Scene {
         monster.unifiedLastAttackId = event.attackId;
         this.emitMonsterEvent(monster, "attack", { target: event.target, soundOnly: true });
         this.recordStudioMonsterTestScenario(monster, "attack");
-        const animationId = monster.studioMonster?.atlasAnimations?.[event.attackId] ? event.attackId : "attack";
+        const animationId = event.attackConfig?.atlasAnimation ||
+          (monster.studioMonster?.atlasAnimations?.[event.attackId] ? event.attackId : "attack");
         if (!this.playStudioAnimationState(monster.view, monster.studioMonster, "monster", animationId)) {
           this.playMonster01Animation(monster, "monster-01-bite", true);
         }
@@ -5788,11 +5794,23 @@ export default class BattleScene extends Scene {
           const bounds = plant.view.getBounds();
           return hitLeft < bounds.right && hitRight > bounds.left &&
             hitTop < bounds.bottom && hitBottom > bounds.top;
-        }).sort((left, right) =>
+        });
+        // The unified engine has already selected and range-validated this
+        // target. The authored hit rectangle describes the strike zone, but
+        // must not cancel a valid grid-range attack merely because Atlas art
+        // has transparent padding or a short local hit rectangle.
+        const selectedTarget = event.target;
+        if (selectedTarget?.alive && selectedTarget.view?.active &&
+            (profile.targeting?.laneOnly === false || selectedTarget.row === monster.row) &&
+            distanceToTarget(selectedTarget) >= Number(attack.minRange || 0) &&
+            distanceToTarget(selectedTarget) <= Number(attack.maxRange)) {
+          hitTargets.push(selectedTarget);
+        }
+        const uniqueHitTargets = [...new Set(hitTargets)].sort((left, right) =>
           Math.abs(left.view.getBounds().centerX - frameMetrics.centerX) -
           Math.abs(right.view.getBounds().centerX - frameMetrics.centerX)
         ).slice(0, Math.max(1, Number(event.maxTargets) || 1));
-        for (const plant of hitTargets) {
+        for (const plant of uniqueHitTargets) {
           const targetBounds = plant.view.getBounds();
           const damage = Math.max(0, Math.round(event.damage * attackMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
@@ -5810,7 +5828,7 @@ export default class BattleScene extends Scene {
       const dt = Math.max(0, Number(deltaMs) || 0) / 1000;
       let moveLocal = monster.speed * statusModifiers.speedMultiplier * dt;
       if (target && Number.isFinite(distance)) {
-        const maxRange = Math.max(0, ...profile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
+        const maxRange = Math.max(0, ...runtimeProfile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
         if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
           moveLocal = Math.min(moveLocal, distance / lanePixelStep);
         } else if (distance > maxRange) {
@@ -6198,14 +6216,8 @@ export default class BattleScene extends Scene {
         }
         continue;
       }
-      if (monster.studioMonster?.unifiedCombatProfile) {
-        this.updateUnifiedCombatMonster(monster, delta, statusModifiers);
-        continue;
-      }
-      if (monster.studioMonster?.atlasCombat) {
-        this.updateAtlasCombatMonster(monster, delta, statusModifiers);
-        continue;
-      }
+      this.updateUnifiedCombatMonster(monster, delta, statusModifiers);
+      continue;
       // Every living plant blocks monsters in its own lane. A monster must
       // finish eating that plant before it can continue toward the farmhouse.
       const monsterHalfWidth = monster.monster01Sprite
