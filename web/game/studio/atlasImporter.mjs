@@ -581,6 +581,10 @@ function normalizeAtlasFrames(source, dimensions) {
   return entries.map(([name, value], index) => {
     if (names.has(name)) throw new TypeError('Duplicate atlas frame name "' + name + '".');
     names.add(name);
+    if (value?.rotated === true) {
+      throw atlasError("UNSUPPORTED_ROTATED_FRAME",
+        'Atlas frame "' + name + '" is rotated in the packed image. Phaser 3.90 does not support rotated texture frames; re-export the Atlas with frame rotation disabled.');
+    }
     const rect = value?.frame || value;
     const rawX = Number(rect?.x), rawY = Number(rect?.y);
     const rawWidth = Number(rect?.w ?? rect?.width), rawHeight = Number(rect?.h ?? rect?.height);
