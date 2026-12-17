@@ -1,0 +1,62 @@
+name: Unified monster combat validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/game/rules/unifiedCombatEngine.mjs"
+      - "web/game/studio/unifiedMonsterCombatProfile.mjs"
+      - "web/app/fx-studio/UnifiedMonsterCombatEditor.jsx"
+      - "web/app/fx-studio/AtlasFolderImport.jsx"
+      - "web/game/scenes/BattleScene.js"
+      - "web/tests/unified-combat-engine.test.mjs"
+      - "web/tests/unified-monster-combat-studio.test.mjs"
+      - "web/tests/monster-battle-wiring.test.mjs"
+      - "web/tests/studio-asset-dependencies.test.mjs"
+      - ".github/workflows/unified-monster-combat.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/game/rules/unifiedCombatEngine.mjs"
+      - "web/game/studio/unifiedMonsterCombatProfile.mjs"
+      - "web/app/fx-studio/UnifiedMonsterCombatEditor.jsx"
+      - "web/app/fx-studio/AtlasFolderImport.jsx"
+      - "web/game/scenes/BattleScene.js"
+      - "web/tests/unified-combat-engine.test.mjs"
+      - "web/tests/unified-monster-combat-studio.test.mjs"
+      - "web/tests/monster-battle-wiring.test.mjs"
+      - "web/tests/studio-asset-dependencies.test.mjs"
+      - ".github/workflows/unified-monster-combat.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unified-monster-combat-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Unified monster combat tests, lint, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run focused unified combat and monster wiring tests
+        run: node --test tests/unified-combat-engine.test.mjs tests/unified-monster-combat-studio.test.mjs tests/monster-battle-wiring.test.mjs tests/studio-asset-dependencies.test.mjs
+      - name: Lint unified monster combat integration
+        run: npx eslint game/rules/unifiedCombatEngine.mjs game/studio/unifiedMonsterCombatProfile.mjs app/fx-studio/UnifiedMonsterCombatEditor.jsx app/fx-studio/AtlasFolderImport.jsx game/scenes/BattleScene.js
+      - name: Build production application
+        run: npm run build
