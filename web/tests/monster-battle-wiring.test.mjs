@@ -236,7 +236,7 @@ test("Single Image facing direction control is prominently visible above the pre
 test("Atlas assets register authored animations and the unified engine drives their attack timing", () => {
   assert.ok(scene.includes("registerStudioAtlasAnimations"));
   assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
-  assert.ok(scene.includes("getUnifiedAttackTiming"));
+  assert.ok(scene.includes("resolveUnifiedAttackRangePx"));
   assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
   assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
 });
