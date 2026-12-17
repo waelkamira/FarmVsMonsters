@@ -94,6 +94,16 @@ test("published Atlas characters keep logical frame metadata and render their in
   assert.match(battleScene, /getFrame\(customMonsterTexture, usesMonsterFrame \? customMonsterIdleFrame/);
 });
 
+test("runtime rejects rotated Atlas frames instead of registering incorrectly oriented artwork", () => {
+  const texture = { add() { throw new Error("A rotated frame must be rejected before texture.add."); } };
+  assert.throws(
+    () => registerStudioTrimmedAtlasFrames(texture, [{
+      name: "rotated_plant", x: 0, y: 0, width: 18, height: 12, rotated: true
+    }]),
+    /Phaser 3\.90 does not support rotated texture frames/
+  );
+});
+
 test("TexturePacker trim metadata is normalized into Phaser logical frame geometry", () => {
   const calls = [];
   const texture = {
