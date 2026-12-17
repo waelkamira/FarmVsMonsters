@@ -245,7 +245,7 @@ test("custom trimmed Atlas registration reuses matching frames and repairs stale
         setTrim(actualWidth, actualHeight, destX, destY) {
           this.data = {
             sourceSize: { w: actualWidth, h: actualHeight },
-            spriteSourceSize: { x: destX, y: destY }
+            spriteSourceSize: { x: destX, y: destY, w: arguments[4], h: arguments[5] }
           };
         }
       };
@@ -261,9 +261,13 @@ test("custom trimmed Atlas registration reuses matching frames and repairs stale
   assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
   assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
   assert.equal(additions, 1);
-  entries.get("0").cutX = 999;
+  entries.get("0").data.spriteSourceSize.w = 5;
   assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
   assert.equal(additions, 2);
+  assert.equal(entries.get("0").data.spriteSourceSize.w, 6);
+  entries.get("0").cutX = 999;
+  assert.equal(registerStudioTrimmedAtlasFrames(texture, frames), true);
+  assert.equal(additions, 3);
   assert.equal(entries.get("0").cutX, 2);
 });
 
