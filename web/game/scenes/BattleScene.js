@@ -1521,6 +1521,7 @@ export default class BattleScene extends Scene {
   createCaveman() {
     this.farmerWantsToRun = false;
     this.caveman = this.add.container(220, this.laneYs[2]).setDepth(10 + this.laneYs[2] / 1000);
+    this.farmerTargetDisplayHeight = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY * getLanePerspectiveScale(this.laneYs, 2);
     this.addGroundContactShadow(this.caveman, 92, 20, 0.18);
 
     if (this.textures.exists("farmer-idle") && this.createFarmerAnimations()) {
@@ -1531,7 +1532,6 @@ export default class BattleScene extends Scene {
         .setOrigin(0.5, 1)
         .setScale(0.63);
       this.farmerFrameMetrics = new Map();
-      this.farmerTargetDisplayHeight = null;
       this.cavemanVisual.on("animationstart", () => this.normalizeFarmerFrame());
       this.cavemanVisual.on("animationupdate", () => this.normalizeFarmerFrame());
       this.caveman.add(this.cavemanVisual);
@@ -1653,7 +1653,8 @@ export default class BattleScene extends Scene {
       bounds = this.measureFarmerFrameBounds(texture, frame);
     }
     if (!bounds) {
-      sprite.setOrigin(0.5, 1).setScale(0.63);
+      const fallbackScale = resolveFarmerSheetScale(this.farmerTargetDisplayHeight, [frame.height]);
+      sprite.setOrigin(0.5, 1).setScale(fallbackScale || 0.63);
       return;
     }
 
@@ -1670,18 +1671,18 @@ export default class BattleScene extends Scene {
         .filter((height) => Number.isFinite(height) && height > 0);
       referenceHeight = getFarmerSheetReferenceHeight(frameHeights);
       if (!referenceHeight) {
-        sprite.setOrigin(0.5, 1).setScale(0.63);
+        const fallbackScale = resolveFarmerSheetScale(this.farmerTargetDisplayHeight, [frame.height]);
+        sprite.setOrigin(0.5, 1).setScale(fallbackScale || 0.63);
         return;
       }
       this.farmerTextureReferenceHeights.set(textureKey, referenceHeight);
     }
 
-    // The idle sheet establishes one world-space body height for all actions.
-    if (textureKey === "farmer-idle" && this.farmerTargetDisplayHeight === null) {
-      this.farmerTargetDisplayHeight = referenceHeight * 0.63;
-    }
-    if (this.farmerTargetDisplayHeight === null) {
-      this.farmerTargetDisplayHeight = referenceHeight * 0.63;
+    // The battlefield cell establishes one world-space body height for all
+    // farmer action sheets; the idle sheet still supplies the shared pose reference.
+    if (!Number.isFinite(this.farmerTargetDisplayHeight) || this.farmerTargetDisplayHeight <= 0) {
+      this.farmerTargetDisplayHeight = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY *
+        getLanePerspectiveScale(this.laneYs, 2);
     }
 
     sprite.setOrigin(

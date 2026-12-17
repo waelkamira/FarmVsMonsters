@@ -30,3 +30,12 @@ test("battle scene premeasures all farmer poses before caching a sheet scale", (
   assert.match(battle, /resolveFarmerSheetScale\(this\.farmerTargetDisplayHeight, \[referenceHeight\]\)/);
   assert.match(battle, /farmerTextureReferenceHeights/);
 });
+
+
+test("farmer uses the same perspective-aware cell occupancy target as plants and monsters", () => {
+  const battle = readFileSync(resolve(here, "../game/scenes/BattleScene.js"), "utf8");
+  assert.match(battle, /this\.farmerTargetDisplayHeight = REFERENCE_CELL_SIZE \* CHARACTER_CELL_OCCUPANCY \* getLanePerspectiveScale\(this\.laneYs, 2\)/);
+  assert.match(battle, /resolveFarmerSheetScale\(this\.farmerTargetDisplayHeight, \[referenceHeight\]\)/);
+  assert.match(battle, /resolveFarmerSheetScale\(this\.farmerTargetDisplayHeight, \[frame\.height\]\)/);
+  assert.doesNotMatch(battle, /this\.farmerTargetDisplayHeight = referenceHeight \* 0\.63/);
+});
