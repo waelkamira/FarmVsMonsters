@@ -5721,8 +5721,8 @@ export default class BattleScene extends Scene {
       target,
       distance,
       getDistanceToTarget: distanceToTarget,
-      targetIsAlive: (candidate) => this.plants.includes(candidate) &&
-        candidate.alive && (profile.targeting?.laneOnly === false || candidate.row === monster.row) && candidate.view?.active,
+      targetIsAlive: (candidate) => combatTargets.includes(candidate) &&
+        candidate.alive && (laneOnly === false || candidate.row === monster.row) && candidate.view?.active,
       attackerAlive: monster.alive && monster.hp > 0,
       incomingHit: monster.unifiedIncomingHit === true,
       hurtDurationMs
@@ -5967,7 +5967,8 @@ export default class BattleScene extends Scene {
     const visualState = state.phase === "attacking" ? "attacking"
       : state.phase === "hurt" ? "hurt"
         : state.phase === "dead" ? "dead"
-          : result.movement === "advance" ? "walk" : "idle";
+          : statusModifiers.stunned ? "idle"
+            : result.movement === "advance" ? "walk" : "idle";
     if (visualState !== monster.unifiedLastVisualState) {
       if (visualState === "hurt") this.playUnifiedMonsterAtlasAnimation(monster, "HURT");
       else if (visualState === "dead") this.playUnifiedMonsterAtlasAnimation(monster, "DEATH");
