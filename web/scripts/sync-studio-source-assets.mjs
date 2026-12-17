@@ -30,7 +30,7 @@ function fingerprint(asset, includePlantTestProfile = true) {
     id: asset?.id, type: asset?.type, sortOrder: asset?.sortOrder, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
-    combat: asset?.combat, monsterProfile: asset?.monsterProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
+    combat: asset?.combat, monsterProfile: asset?.monsterProfile, unifiedCombatProfile: asset?.unifiedCombatProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
     effects: asset?.effects, effectAnchors: asset?.effectAnchors, atlasAudioAssets: asset?.atlasAudioAssets, atlasAudioCues: asset?.atlasAudioCues,
     plantTestProfile: includePlantTestProfile ? asset?.plantTestProfile : undefined, monsterStatusEffects: asset?.monsterStatusEffects,
     projectileImpactAnchor: asset?.projectileImpactAnchor, stateAnimations: asset?.stateAnimations, animationStates: asset?.animationStates
@@ -54,6 +54,9 @@ function collectClosure(registry, roots) {
       ...(asset.rigProfile?.bones || []).map((bone) => bone?.part?.assetId),
       ...(asset.dependencies || []).map((item) => typeof item === "string" ? item : item?.id),
       ...(asset.combat?.projectile?.managed ? [asset.combat.projectile.id] : []),
+      ...(asset.unifiedCombatProfile?.attacks || [])
+        .filter((attack) => attack?.means === "projectile")
+        .map((attack) => attack?.projectile?.assetId),
       ...(asset.fxProfile?.profile?.projectileAttachment?.assetId ? [asset.fxProfile.profile.projectileAttachment.assetId] : []),
       ...Object.values(asset.atlasAudioAssets || {}).flatMap((ids) => Array.isArray(ids) ? ids : ids ? [ids] : []),
       ...Object.values(asset.monsterProductionProfile?.behavior?.events || asset.monsterBehavior?.events || {})
@@ -77,6 +80,9 @@ function validateDeclaredPaths(asset) {
       .flatMap((event) => (event?.steps || []).filter((step) => step?.kind === "sound")
         .flatMap((step) => (step?.sounds || []).map((sound) => sound?.path))),
     asset.combat?.projectile?.path,
+    ...(asset.unifiedCombatProfile?.clips?.file ? [asset.unifiedCombatProfile.clips.file] : []),
+    ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.clip?.file),
+    ...(asset.unifiedCombatProfile?.attacks || []).map((attack) => attack?.projectile?.path),
     ...Object.values(asset.stateAnimations || {}).map((state) => state?.path),
     ...(Array.isArray(asset.animationStates) ? asset.animationStates.map((state) => state?.path) : [])
   ].filter((value) => value !== undefined && value !== null && value !== "");

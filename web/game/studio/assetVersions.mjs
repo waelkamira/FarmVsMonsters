@@ -52,6 +52,7 @@ export function snapshotStudioAsset(asset, versionNumber) {
     fxProfile: copyJson(asset.fxProfile),
     ...(asset.projectileProfile ? { projectileProfile: copyJson(asset.projectileProfile) } : {}),
     monsterProfile: copyJson(asset.monsterProfile),
+    unifiedCombatProfile: copyJson(asset.unifiedCombatProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     flipX: Boolean(asset.flipX),
@@ -97,6 +98,7 @@ export function restoreStudioAssetRevision(asset, versionNumber, timestamp = new
     fxProfile: copyJson(target.fxProfile),
     ...(Object.hasOwn(target, "projectileProfile") ? { projectileProfile: copyJson(target.projectileProfile) } : {}),
     monsterProfile: copyJson(target.monsterProfile),
+    unifiedCombatProfile: copyJson(target.unifiedCombatProfile),
     monsterStatusEffects: copyJson(target.monsterStatusEffects),
     effects: copyJson(target.effects),
     flipX: Object.hasOwn(target, "flipX") ? Boolean(target.flipX) : Boolean(asset.flipX),
@@ -146,6 +148,9 @@ export function cloneStudioAsset(asset, newId, newName, timestamp = new Date().t
     cutoutRigProfile: copyJson(asset.cutoutRigProfile),
     fxProfile: copyJson(asset.fxProfile),
     monsterProfile: copyJson(asset.monsterProfile),
+    unifiedCombatProfile: asset.unifiedCombatProfile
+      ? { ...copyJson(asset.unifiedCombatProfile), id }
+      : copyJson(asset.unifiedCombatProfile),
     monsterStatusEffects: copyJson(asset.monsterStatusEffects),
     effects: copyJson(asset.effects),
     effectAnchors: copyJson(asset.effectAnchors),

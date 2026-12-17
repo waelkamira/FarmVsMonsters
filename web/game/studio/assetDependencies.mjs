@@ -130,6 +130,15 @@ function declaredDependencies(asset, byId) {
       dependencies.push(normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "monster-attack-projectile", source: "monsterProductionProfile.behavior.attacks." + attack.id, ownership: "shared" }, byId));
     }
   }
+  for (const attack of asList(asset?.unifiedCombatProfile?.attacks)) {
+    const projectile = attack?.projectile;
+    if (attack?.means === "projectile" && projectile?.assetId) {
+      const target = byId.get(String(projectile.assetId));
+      dependencies.push(target && ["projectile", "plantProjectile", "monsterProjectile"].includes(target.type) && target.id !== asset.id
+        ? { ...normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "unified-monster-attack-projectile", source: "unifiedCombatProfile.attacks." + attack.id, ownership: "shared" }, byId), targetName: target.name || target.id, targetType: target.type, path: normalizePath(projectile.path || target.path), resolved: true }
+        : { ...normalizedRelation(asset, { id: String(projectile.assetId), path: projectile.path, relation: "unified-monster-attack-projectile", source: "unifiedCombatProfile.attacks." + attack.id, ownership: "shared" }, byId), targetType: "projectile", resolved: false });
+    }
+  }
   for (const [state, animation] of Object.entries(asset?.stateAnimations || {})) {
     if (animation?.assetId || animation?.id) dependencies.push(normalizedRelation(asset, { ...animation, relation: "animation-frame", source: "stateAnimations." + state }, byId, { ownership: "shared" }));
   }
@@ -143,13 +152,20 @@ function collectFileUses(assets) {
   for (const asset of records) {
     const snapshots = [asset, ...asList(asset?.versions)];
     const managedProjectileKeys = new Set(snapshots.flatMap((snapshot, index) => {
+      const prefix = index === 0 ? "" : `version-${index}:`;
       const projectile = snapshot?.combat?.projectile;
       const managedTarget = projectile?.id ? byId.get(String(projectile.id)) : null;
       const managed = projectile?.managed === true ||
         (projectile?.managed !== false && ["projectile", "plantProjectile", "monsterProjectile"].includes(managedTarget?.type));
-      if (!managed || typeof projectile?.path !== "string" || !projectile.path.trim()) return [];
-      const prefix = index === 0 ? "" : `version-${index}:`;
-      return [prefix + "projectile\\u0000" + projectile.path.trim()];
+      const combatKeys = managed && typeof projectile?.path === "string" && projectile.path.trim()
+        ? [prefix + "projectile\\u0000" + projectile.path.trim()]
+        : [];
+      const unifiedKeys = asList(snapshot?.unifiedCombatProfile?.attacks)
+        .filter((attack) => attack?.means === "projectile" && attack.projectile?.assetId &&
+          ["projectile", "plantProjectile", "monsterProjectile"].includes(byId.get(String(attack.projectile.assetId))?.type) &&
+          typeof attack.projectile.path === "string" && attack.projectile.path.trim())
+        .map((attack) => prefix + "unified-monster-attack-projectile:" + attack.id + "\\u0000" + attack.projectile.path.trim());
+      return [...combatKeys, ...unifiedKeys];
     }));
     for (const file of enumerateRecordFiles(asset)) {
       const normalized = normalizePath(file.path);

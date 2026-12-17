@@ -9,6 +9,7 @@ import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import { getAtlasAudioStates, getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
+import UnifiedMonsterCombatEditor from "./UnifiedMonsterCombatEditor.jsx";
 
 function displayMessage(value, fallback = "") {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -203,7 +204,13 @@ export default function AtlasImportPanel({ assets, busy, onImported }) {
     {(() => {
       const selected = selectedCharacter;
       return selected
-        ? <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} />
+        ? <>
+          <FxProjectileLibrary key={selected.id + ":" + (selected.revision || 1)} asset={selected} onSaved={() => onImported(selected.id)} />
+          {selected.type === "monster" && <details className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
+            <summary><span><small>إعدادات المحرك الموحد</small><strong>هجمات الوحش ومدياتها وتوقيتها</strong></span></summary>
+            <UnifiedMonsterCombatEditor key={selected.id + ":" + (selected.revision || 1)} asset={selected} assets={assets} onSaved={() => onImported(selected.id)} />
+          </details>}
+        </>
         : <div className="fx-atlas-projectile-empty-state"><strong>اختر شخصية لبدء ربط القذيفة</strong><p>بعد استيراد نبتة أو وحش، سيظهر هنا محرر القذيفة لاختيارها وضبط نقطة الإطلاق ومسارها ومعاينتها.</p></div>;
     })()}
     </section>

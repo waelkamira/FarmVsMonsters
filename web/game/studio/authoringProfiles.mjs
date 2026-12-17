@@ -4,6 +4,7 @@ import { createStudioMonsterProfile } from "./monsterProfiles.mjs";
 import { createMonsterStatusEffectProfile } from "./monsterStatusEffects.mjs";
 import { normalizeMonsterBehavior } from "./monsterEventRuntime.mjs";
 import { createSkeletalRigProfile } from "./skeletalAnimation.mjs";
+import { normalizeUnifiedMonsterCombatProfile } from "./unifiedMonsterCombatProfile.mjs";
 import { isKnownEffectId } from "../vfx/effects/effectLibrary.mjs";
 import { resolveCutoutAnimationState } from "./cutoutPackageImporter.mjs";
 import { validateUniversalPackage } from "./universalPackageValidator.mjs";
@@ -115,6 +116,10 @@ export function updateStudioAuthoringProfile(asset, profileType, value, assets, 
     case "monsterCombat":
       if (asset.type !== "monster") throw new TypeError("Monster combat settings cannot be applied to a plant.");
       fields.combat = normalizeMonsterCombat(asset, value, assets);
+      break;
+    case "unifiedMonsterCombat":
+      if (asset.type !== "monster") throw new TypeError("Unified monster combat settings cannot be applied to a plant.");
+      fields.unifiedCombatProfile = normalizeUnifiedMonsterCombatProfile(value, asset, assets);
       break;
     case "monsterProfile":
       if (asset.type !== "monster") throw new TypeError("Monster profiles cannot be applied to a plant.");
