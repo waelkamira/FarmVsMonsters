@@ -219,6 +219,8 @@ test("Atlas Import exposes the unified monster editor only for selected monsters
   assert.ok(editor.includes('profileType: "unifiedMonsterCombat"'));
   assert.ok(editor.includes("Atlas-native clips need no video file") || editor.includes("حركات Atlas المستوردة مباشرة"));
   assert.ok(editor.includes("atlasAnimation"));
+  assert.ok(editor.includes("blockersOnly"));
+  assert.ok(editor.includes("استهداف النباتات الدفاعية فقط"));
 });
 
 test("every spawned Studio monster is routed through the unified engine without an Atlas fallback", async () => {
@@ -287,5 +289,6 @@ test("grid attack stages scale from one calibrated horizontal board cell without
   assert.ok(adapter.includes("const gridCellWidthPx = lanePixelStep * CELL_W"));
   assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx)"));
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
-  assert.ok(adapter.includes("direction: -1"), "monsters must not select plants behind them");
+  assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
+  assert.ok(adapter.includes("direction: targetDirection"));
 });
