@@ -16,6 +16,9 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     Array.isArray(animation?.frames) && animation.frames.length
   );
   const attackAnimation = findAnimation(["attack", "bite"]);
+  const attackAnimationName = Array.isArray(animations.attack?.frames) && animations.attack.frames.length
+    ? "attack"
+    : Array.isArray(animations.bite?.frames) && animations.bite.frames.length ? "bite" : "attack";
   const idleAnimation = findAnimation(["idle", "walk", "move", "run"]);
   const hurtAnimation = findAnimation(["hurt", "hit"]);
   const deathAnimation = findAnimation(["death"]);
@@ -70,7 +73,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const rangeStage = isProjectile ? 8 : Math.max(1, Math.min(7, Math.floor(Number(raw.rangeStage) || 1)));
     return {
       id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
-      atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || "attack"),
+      atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || attackAnimationName),
       enabled: true,
       range: isProjectile ? "long" : "close",
       rangeStage,
@@ -98,7 +101,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       !configuredAttacks.some((attack) => attack.means === "projectile")) {
     configuredAttacks.push({
       id: "primary-projectile",
-      atlasAnimation: "attack",
+      atlasAnimation: attackAnimationName,
       enabled: true,
       range: "long",
       rangeStage: 8,
