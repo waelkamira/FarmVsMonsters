@@ -1,0 +1,266 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  advanceUnifiedCombat,
+  createUnifiedCombatState,
+  mirrorUnifiedAttackGeometry,
+  resolveUnifiedCollisionBounds,
+  resolveUnifiedEdgeDistance,
+  validateUnifiedCombatProfile
+} from "../game/rules/unifiedCombatEngine.mjs";
+
+function makeAttack(overrides = {}) {
+  return {
+    id: "bite",
+    enabled: true,
+    range: "close",
+    means: "bite",
+    minRange: 0,
+    maxRange: 65,
+    rangeHysteresis: 1,
+    priority: 1,
+    damage: 12,
+    damageType: "physical",
+    cooldownMs: 100,
+    playbackRate: 1,
+    interruptible: "windup_only",
+    clip: {
+      file: "bite.mp4",
+      fps: 12,
+      startFrame: 18,
+      endFrame: 42,
+      releaseFrame: 34,
+      windupEndFrame: 30
+    },
+    spawnPointPct: { x: 70, y: 50 },
+    hitAreaPct: { x: 60, y: 30, w: 25, h: 40 },
+    projectile: null,
+    ...overrides
+  };
+}
+
+function makeProfile(attacks = [makeAttack()], overrides = {}) {
+  return {
+    id: "test-monster",
+    kind: "monster",
+    targeting: { mode: "nearest", laneOnly: true },
+    collision: { widthPct: 30, offsetXPct: 0 },
+    movement: {
+      canMove: true,
+      walkSpeed: 20,
+      stopWhenAttacking: true,
+      onNoTarget: "advance",
+      onOutOfRange: "advance",
+      onAllOnCooldown: "wait",
+      resumeAfterTargetLost: true
+    },
+    attacks,
+    ...overrides
+  };
+}
+
+function step(state, profile, options = {}) {
+  return advanceUnifiedCombat(state, {
+    profile,
+    deltaMs: 1,
+    target: { id: "plant-1", alive: true },
+    distance: 40,
+    ...options
+  });
+}
+
+test("validates an independent attack profile and rejects ambiguous frame contracts", () => {
+  assert.equal(validateUnifiedCombatProfile(makeProfile()), true);
+  assert.throws(() => validateUnifiedCombatProfile(makeProfile([
+    makeAttack({ id: "same" }),
+    makeAttack({ id: "same", minRange: 65, maxRange: 100 })
+  ])), /unique non-empty string/);
+  assert.throws(() => validateUnifiedCombatProfile(makeProfile([
+    makeAttack({ means: "projectile" })
+  ])), /projectile is required/);
+});
+
+test("fixed-step simulation produces the same event timeline for different delta partitions", () => {
+  const profile = makeProfile();
+  const a = createUnifiedCombatState({ fixedStepMs: 1 });
+  const b = createUnifiedCombatState({ fixedStepMs: 1 });
+  const targetA = { id: "plant-a", alive: true };
+  const targetB = { id: "plant-b", alive: true };
+  const eventsA = [];
+  const eventsB = [];
+  for (let i = 0; i < 2500; i += 1) {
+    eventsA.push(...advanceUnifiedCombat(a, {
+      profile, deltaMs: 1, target: targetA, distance: 40
+    }).events);
+  }
+  for (const deltaMs of [7, 13, 31, 49, 100, 300, 500, 700, 800]) {
+    eventsB.push(...advanceUnifiedCombat(b, {
+      profile, deltaMs, target: targetB, distance: 40
+    }).events);
+  }
+  assert.deepEqual(eventsA.map((event) => [event.type, event.attackId, event.sequence]),
+    eventsB.map((event) => [event.type, event.attackId, event.sequence]));
+  assert.equal(a.timeMs, b.timeMs);
+});
+
+test("lost target before release completes the clip without damage or projectile creation", () => {
+  const profile = makeProfile();
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  step(state, profile, { target });
+  target.alive = false;
+  const result = advanceUnifiedCombat(state, {
+    profile, deltaMs: 3000, target, distance: 40
+  });
+  assert.equal(result.events.some((event) => event.type === "direct-hit"), false);
+  assert.equal(result.events.some((event) => event.type === "projectile-spawn"), false);
+  assert.equal(result.events.some((event) => event.type === "attack-missed"), true);
+  assert.equal(result.events.some((event) => event.type === "attack-complete"), true);
+  assert.equal(state.phase, "idle");
+});
+
+test("projectile ammo lock defers an allowed hit reaction until reload is complete", () => {
+  const attack = makeAttack({
+    id: "throw",
+    means: "projectile",
+    interruptible: "always",
+    projectile: { id: "seed-shot" },
+    clip: {
+      file: "throw.mp4",
+      fps: 12,
+      startFrame: 1,
+      endFrame: 60,
+      releaseFrame: 10,
+      reloadDoneFrame: 30,
+      windupEndFrame: 6
+    }
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  step(state, profile, { target });
+  const release = advanceUnifiedCombat(state, {
+    profile, deltaMs: 750, target, distance: 40
+  });
+  assert.equal(release.events.some((event) => event.type === "projectile-spawn"), true);
+  const deferred = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 40, incomingHit: true
+  });
+  assert.equal(deferred.events.some((event) => event.type === "hurt-deferred"), true);
+  assert.equal(state.phase, "attacking");
+  const untilReload = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1665, target, distance: 40
+  });
+  assert.equal(state.phase, "hurt");
+  assert.equal(untilReload.events.some((event) => event.type === "hurt-start"), true);
+  assert.equal(untilReload.events.some((event) => event.type === "attack-complete"), false);
+});
+
+test("death cancels future attacker events but does not revoke an already spawned projectile", () => {
+  const attack = makeAttack({
+    id: "throw",
+    means: "projectile",
+    interruptible: "always",
+    projectile: { id: "seed-shot" },
+    clip: {
+      file: "throw.mp4",
+      fps: 12,
+      startFrame: 1,
+      endFrame: 60,
+      releaseFrame: 10,
+      reloadDoneFrame: 30
+    }
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  step(state, profile, { target });
+  const spawned = advanceUnifiedCombat(state, {
+    profile, deltaMs: 750, target, distance: 40
+  });
+  assert.equal(spawned.events.some((event) => event.type === "projectile-spawn"), true);
+  const death = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 40, attackerAlive: false
+  });
+  assert.deepEqual(death.events.map((event) => event.type), ["death"]);
+  assert.equal(state.phase, "dead");
+  assert.equal(death.events.some((event) => event.type === "projectile-spawn"), false);
+});
+
+test("switches deterministically between half-open attack ranges at the shared boundary", () => {
+  const close = makeAttack({ id: "a-close", minRange: 0, maxRange: 65, priority: 1 });
+  const long = makeAttack({
+    id: "b-long", range: "long", minRange: 65, maxRange: 500,
+    priority: 1, clip: { ...close.clip, file: "long.mp4" }
+  });
+  const profile = makeProfile([close, long]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  const first = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 64
+  });
+  assert.equal(first.events.find((event) => event.type === "attack-start")?.attackId, "a-close");
+  const complete = advanceUnifiedCombat(state, {
+    profile, deltaMs: 2000, target, distance: 65
+  });
+  assert.equal(complete.events.some((event) => event.type === "attack-complete"), true);
+  const next = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 65
+  });
+  assert.equal(next.events.find((event) => event.type === "attack-start")?.attackId, "b-long");
+});
+
+test("mirrors direct-hit geometry around the full frame without changing vertical values", () => {
+  const mirrored = mirrorUnifiedAttackGeometry(makeAttack());
+  assert.deepEqual(mirrored.spawnPointPct, { x: 30, y: 50 });
+  assert.deepEqual(mirrored.hitAreaPct, { x: 15, y: 30, w: 25, h: 40 });
+});
+
+test("collision width and edge distance use scaled full-frame dimensions", () => {
+  const bounds = resolveUnifiedCollisionBounds({
+    frameWidthPx: 200,
+    scale: 1.5,
+    collision: { widthPct: 30, offsetXPct: 10 }
+  });
+  assert.deepEqual(bounds, { widthPx: 90, offsetXPx: 30 });
+  assert.equal(resolveUnifiedEdgeDistance({
+    attackerX: 100, targetX: 180, attackerWidthPx: 40, targetWidthPx: 20
+  }), 50);
+});
+
+test("interruptible windup can be interrupted before its boundary but never after it", () => {
+  const profile = makeProfile([makeAttack({
+    interruptible: "windup_only",
+    clip: { ...makeAttack().clip, windupEndFrame: 30 }
+  })]);
+  const earlyState = createUnifiedCombatState();
+  step(earlyState, profile);
+  const early = advanceUnifiedCombat(earlyState, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true },
+    distance: 40, incomingHit: true
+  });
+  assert.equal(early.events.some((event) => event.type === "hurt-start"), true);
+
+  const lateState = createUnifiedCombatState();
+  step(lateState, profile);
+  advanceUnifiedCombat(lateState, {
+    profile, deltaMs: 1000, target: { id: "plant-1", alive: true }, distance: 40
+  });
+  const late = advanceUnifiedCombat(lateState, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true },
+    distance: 40, incomingHit: true
+  });
+  assert.equal(late.events.some((event) => event.type === "hurt-start"), false);
+  assert.equal(lateState.phase, "attacking");
+});
+
+test("priority then remaining cooldown then stable id define attack selection", () => {
+  const a = makeAttack({ id: "z", priority: 2, minRange: 0, maxRange: 100 });
+  const b = makeAttack({ id: "a", priority: 2, minRange: 0, maxRange: 100 });
+  const profile = makeProfile([a, b]);
+  const state = createUnifiedCombatState();
+  const result = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target: { id: "plant-1", alive: true }, distance: 40
+  });
+  assert.equal(result.events.find((event) => event.type === "attack-start")?.attackId, "a");
+});
