@@ -1,4 +1,5 @@
 import { validateUnifiedCombatProfile } from "../rules/unifiedCombatEngine.mjs";
+import { normalizeStudioMonsterProjectile } from "./monsterProfiles.mjs";
 
 export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
   const id = String(asset.id || "monster-id");
@@ -22,10 +23,136 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
     endFrame: frameCount(animation, fallbackEnd),
     stillFromFrame: 1
   });
+  const defaultClip = {
+    file: "",
+    fps: attackFps,
+    clipSeconds: attackEndFrame / attackFps,
+    sourceOffsetFrame: 0,
+    startFrame: 1,
+    endFrame: attackEndFrame,
+    releaseFrame,
+    reloadDoneFrame: attackEndFrame,
+    windupEndFrame: releaseFrame
+  };
+  const sharedProjectile = normalizeStudioMonsterProjectile(asset);
+  const projectileKey = asset.projectileTextureKey || asset.fxLoadoutProjectileTextureKey ||
+    asset.combat?.projectile?.key || null;
+  const rawAttacks = Array.isArray(asset.monsterBehavior?.attacks)
+    ? asset.monsterBehavior.attacks.filter((attack) => attack && attack.enabled !== false)
+    : [];
+  const hasSavedProjectile = Boolean(sharedProjectile?.assetId && sharedProjectile?.path && projectileKey);
+  const configuredAttacks = rawAttacks.map((raw, index) => {
+    const isProjectile = raw.kind === "projectile" || raw.means === "projectile";
+    const rawProjectile = raw.projectile && typeof raw.projectile === "object" ? raw.projectile : {};
+    const projectile = isProjectile
+      ? {
+          ...(sharedProjectile || {}),
+          ...rawProjectile,
+          assetId: rawProjectile.assetId || rawProjectile.id || sharedProjectile?.assetId || asset.combat?.projectile?.id,
+          id: rawProjectile.assetId || rawProjectile.id || sharedProjectile?.assetId || asset.combat?.projectile?.id,
+          path: rawProjectile.path || sharedProjectile?.path || asset.combat?.projectile?.path,
+          key: rawProjectile.key || projectileKey,
+          speed: Number(rawProjectile.speed) || sharedProjectile?.speed || 460,
+          sizePercent: Number(rawProjectile.sizePercent) || sharedProjectile?.sizePercent || 100,
+          collisionRadius: Number(rawProjectile.collisionRadius) || sharedProjectile?.collisionRadius || 22
+        }
+      : null;
+    if (isProjectile && !(projectile?.key && projectile?.assetId && projectile?.path)) return null;
+    const maxRange = isProjectile
+      ? Math.max(1280, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 0)
+      : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
+    const rangeStage = isProjectile ? 8 : Math.max(1, Math.min(7, Math.floor(Number(raw.rangeStage) || 1)));
+    return {
+      id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
+      atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || "attack"),
+      enabled: true,
+      range: isProjectile ? "long" : "close",
+      rangeStage,
+      means: isProjectile ? "projectile" : (raw.means || "bite"),
+      minRange: Math.max(0, Number(raw.minRange) || 0),
+      maxRange,
+      rangeHysteresis: Math.max(1, Number(raw.rangeHysteresis) || 1),
+      priority: Number(raw.priority) || 0,
+      damage: Math.max(0, Number(raw.damage) || Math.round((Number(asset.combat?.damage) || 30) * (Number(raw.damageMultiplier) || 1))),
+      damageType: raw.damageType || asset.combat?.damageType || "physical",
+      cooldownMs: Math.max(0, Number(raw.cooldownMs) || Number(asset.combat?.cooldownMs) || 1800),
+      playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
+      interruptible: raw.interruptible || "windup_only",
+      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "" },
+      spawnPointPct: raw.spawnPointPct || { x: 75, y: 50 },
+      hitAreaPct: raw.hitAreaPct || { x: 65, y: 35, w: 25, h: 30 },
+      projectile,
+      maxTargets: Math.max(1, Number(raw.maxTargets) || 1),
+      pierce: Math.max(0, Number(raw.pierce) || 0),
+      targeting: raw.targeting || null,
+      effects: Array.isArray(raw.effects) ? raw.effects : []
+    };
+  }).filter(Boolean);
+  if (asset.combat?.mode === "projectile" && hasSavedProjectile &&
+      !configuredAttacks.some((attack) => attack.means === "projectile")) {
+    configuredAttacks.push({
+      id: "primary-projectile",
+      atlasAnimation: "attack",
+      enabled: true,
+      range: "long",
+      rangeStage: 8,
+      means: "projectile",
+      minRange: 0,
+      maxRange: Math.max(1280, Number(asset.combat?.projectileRange) || 0),
+      rangeHysteresis: 1,
+      priority: 0,
+      damage: Number(asset.combat?.damage) || 30,
+      damageType: asset.combat?.damageType || "physical",
+      cooldownMs: Number(asset.combat?.cooldownMs) || 1800,
+      playbackRate: 1,
+      interruptible: "windup_only",
+      clip: { ...defaultClip },
+      spawnPointPct: { x: 75, y: 50 },
+      hitAreaPct: { x: 65, y: 35, w: 25, h: 30 },
+      projectile: {
+        ...sharedProjectile,
+        assetId: sharedProjectile.assetId,
+        id: sharedProjectile.assetId,
+        path: sharedProjectile.path,
+        key: projectileKey
+      },
+      maxTargets: 1,
+      pierce: 0,
+      targeting: null,
+      effects: []
+    });
+  }
+  if (!configuredAttacks.length) {
+    configuredAttacks.push({
+      id: "primary",
+      atlasAnimation: "attack",
+      enabled: true,
+      range: "close",
+      rangeStage: 1,
+      means: "bite",
+      minRange: 0,
+      maxRange: 65,
+      rangeHysteresis: 1,
+      priority: 0,
+      damage: Number(asset.combat?.damage) || 30,
+      damageType: "physical",
+      cooldownMs: Number(asset.combat?.cooldownMs) || 1800,
+      playbackRate: 1,
+      interruptible: "windup_only",
+      clip: { ...defaultClip },
+      spawnPointPct: { x: 75, y: 50 },
+      hitAreaPct: { x: 65, y: 35, w: 25, h: 30 },
+      projectile: null,
+      maxTargets: 1,
+      pierce: 0,
+      targeting: null,
+      effects: []
+    });
+  }
   return {
     id,
     kind: "monster",
-    targeting: { mode: "nearest", laneOnly: true },
+    targeting: { mode: "nearest", laneOnly: true, blockersOnly: true },
     collision: { widthPct: 30, offsetXPct: 0 },
     globalCooldownMs: 0,
     movement: {
@@ -47,41 +174,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}) {
         death: stateRange(deathAnimation, 36)
       }
     },
-    attacks: [{
-      id: "primary",
-      atlasAnimation: "attack",
-      enabled: true,
-      range: "close",
-      rangeStage: 1,
-      means: "bite",
-      minRange: 0,
-      maxRange: 65,
-      rangeHysteresis: 1,
-      priority: 0,
-      damage: Number(asset.combat?.damage) || 30,
-      damageType: "physical",
-      cooldownMs: Number(asset.combat?.cooldownMs) || 1800,
-      playbackRate: 1,
-      interruptible: "windup_only",
-      clip: {
-        file: "",
-        fps: attackFps,
-        clipSeconds: attackEndFrame / attackFps,
-        sourceOffsetFrame: 0,
-        startFrame: 1,
-        endFrame: attackEndFrame,
-        releaseFrame,
-        reloadDoneFrame: attackEndFrame,
-        windupEndFrame: releaseFrame
-      },
-      spawnPointPct: { x: 75, y: 50 },
-      hitAreaPct: { x: 65, y: 35, w: 25, h: 30 },
-      projectile: null,
-      maxTargets: 1,
-      pierce: 0,
-      targeting: null,
-      effects: []
-    }]
+    attacks: configuredAttacks
   };
 }
 
