@@ -5822,7 +5822,10 @@ export default class BattleScene extends Scene {
         ).slice(0, Math.max(1, Number(event.maxTargets) || 1));
         for (const plant of uniqueHitTargets) {
           const targetBounds = plant.view.getBounds();
-          const damage = Math.max(0, Math.round(event.damage * attackMultiplier));
+          const targetDamageMultiplier = isCharmed && this.monsters.includes(plant)
+            ? this.incomingMonsterDamageMultiplier(plant)
+            : 1;
+          const damage = Math.max(0, Math.round(event.damage * attackMultiplier * targetDamageMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
           this.playEffects(event.effects || [], "hit", { x: targetBounds.centerX, y: targetBounds.centerY });
           if (isCharmed && this.monsters.includes(plant)) {
