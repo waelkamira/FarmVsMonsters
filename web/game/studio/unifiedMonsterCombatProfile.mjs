@@ -97,12 +97,8 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   const safeVideoPath = (file) => typeof file === "string" &&
     file.startsWith("/assets/") && !file.includes("..") &&
     /\.(mp4|webm)$/i.test(file);
-  if (profile.clips?.stateSource == null && !safeVideoPath(profile.clips?.file)) {
-    throw new RangeError("The monster state clip must reference a safe MP4/WebM file under /assets/.");
-  }
-  if (profile.clips?.stateSource != null && profile.clips.file != null && profile.clips.file !== "" &&
-      !safeVideoPath(profile.clips.file)) {
-    throw new RangeError("The selected state-source clip path must be a safe MP4/WebM file under /assets/.");
+  if (profile.clips?.file && !safeVideoPath(profile.clips.file)) {
+    throw new RangeError("The optional state video must be a safe MP4/WebM file under /assets/.");
   }
   for (const attack of profile.attacks || []) {
     if (attack.means === "projectile") {
@@ -113,8 +109,8 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
     } else if (attack.rangeStage === undefined || attack.rangeStage === null) {
       attack.rangeStage = 1;
     }
-    if (!safeVideoPath(attack?.clip?.file)) {
-      throw new RangeError("Attack " + attack?.id + " must reference a safe MP4/WebM file under /assets/.");
+    if (attack?.clip?.file && !safeVideoPath(attack.clip.file)) {
+      throw new RangeError("Attack " + attack?.id + " video must be a safe MP4/WebM file under /assets/.");
     }
     if (attack?.means !== "projectile") continue;
     const requestedId = attack.projectile?.assetId || attack.projectile?.id;
