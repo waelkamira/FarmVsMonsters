@@ -107,6 +107,41 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     } catch (error) { setWorkspaceMessage(error.message || "تعذرت إدارة ملف الصوت."); }
     finally { setWorkspaceBusy(false); }
   }
+  const draftAudioFiles = Array.isArray(candidate.audioFiles) ? candidate.audioFiles : [];
+  const draftAudioManagement = !selectedCharacter ? <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية قبل الاستيراد">
+    <strong>إضافة واستبدال ملفات الصوت</strong>
+    <label>الحركة المرتبطة
+      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={disabled}>
+        {getAtlasAudioStates(candidate.type).map((state) => <option key={state} value={state}>{state}</option>)}
+      </select>
+    </label>
+    <label>استبدال ملف موجود (اختياري)
+      <select value={replaceAudioId.startsWith("draft:") ? replaceAudioId : ""} onChange={(event) => setReplaceAudioId(event.target.value)} disabled={disabled}>
+        <option value="">إضافة ملف جديد</option>
+        {draftAudioFiles.map((entry, index) => <option key={index} value={"draft:" + index}>{entry.file?.name || entry.name || entry.state}</option>)}
+      </select>
+    </label>
+    <label>ملف الصوت
+      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled} onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (file) {
+          const index = replaceAudioId.startsWith("draft:") ? Number(replaceAudioId.slice(6)) : -1;
+          const next = [...draftAudioFiles];
+          if (index >= 0 && index < next.length) next[index] = { ...next[index], file };
+          else next.push({ file, state: audioState });
+          onAudioFilesChange(candidate.key, next);
+          setReplaceAudioId("");
+        }
+        event.target.value = "";
+      }} />
+    </label>
+    {draftAudioFiles.length > 0 && <ul>{draftAudioFiles.map((entry, index) => <li key={index}>
+      <span>{entry.file?.name || entry.name || entry.state} · {entry.state}</span>
+      <button type="button" disabled={disabled} onClick={() => onAudioFilesChange(candidate.key, draftAudioFiles.filter((_, itemIndex) => itemIndex !== index))}>إزالة من مسودة الاستيراد</button>
+    </li>)}</ul>}
+    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
+  </section> : null;
+
   const savedAudioManagement = selectedCharacter ? <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية">
     <strong>إضافة واستبدال ملفات الصوت</strong>
     <label>الحركة المرتبطة
@@ -320,7 +355,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={selectedCharacter ? String(workspaceName || "") : (candidate.name || "")} maxLength={80} required onChange={(event) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, name: event.target.value })); else onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || workspaceBusy || savingIdentity} /></label>
         {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || workspaceBusy || savingIdentity || !String(workspaceName || "").trim() || String(workspaceName).trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
         {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}{workspaceMessage && <p className="fx-help" role="status">{workspaceMessage}</p>}
-      </div> : null} previewMode={selectedCharacter ? "workspace" : "import"} onSaved={onAssetSaved} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={savedAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={candidate.validation.parsed.warnings || []} asset={selectedCharacter || {
+      </div> : null} previewMode={selectedCharacter ? "workspace" : "import"} onSaved={onAssetSaved} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={selectedCharacter ? savedAudioManagement : draftAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={candidate.validation.parsed.warnings || []} asset={selectedCharacter || {
           id: candidate.id, type: candidate.type, name: candidate.name,
           path: candidate.imagePreviewUrl, previewUrl: candidate.imagePreviewUrl,
           atlasFormat: candidate.validation.parsed.format, atlasFrames: candidate.validation.parsed.frames,
