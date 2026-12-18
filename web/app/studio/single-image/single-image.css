@@ -456,3 +456,45 @@
   min-height:36px;
   padding:revert;
 }
+
+/* Repair the compact animation-range cards: keep both numeric fields readable. */
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-fields{
+  grid-column:1/-1;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:end!important;
+  gap:8px!important;
+  width:100%;
+  min-width:0;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-fields>label{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  min-width:0;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  line-height:1.35;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-fields input{
+  display:block;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  height:36px;
+  min-height:36px;
+  padding:5px 8px;
+  font-size:13px;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-count{display:none!important}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-apply{
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+  height:32px;
+  min-height:32px;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-row{
+  grid-template-columns:minmax(0,1fr)!important;
+  align-items:stretch;
+}
