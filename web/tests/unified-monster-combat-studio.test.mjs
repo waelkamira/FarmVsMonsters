@@ -289,7 +289,7 @@ test("Atlas-only attack animations resolve and play without legacy state texture
   assert.ok(method.includes("asset.stateAnimationTextureKeys?.[resolvedState]"));
 });
 
-test("monster attack range stages default to one empty cell and legacy projectile attacks normalize to stage eight", () => {
+test("monster attacks share the eight grid-distance stages and projectiles default to the farthest cell", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile(monster);
   assert.equal(profile.attacks[0].rangeStage, 1);
   const projectileProfile = validProfile();
