@@ -22,7 +22,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved }) {
+function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onFacingDirectionChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
@@ -104,8 +104,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
           atlasFormat: candidate.validation.parsed.format,
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
-          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} characterCombatSettings={{ type: candidate.type, value: candidate.combatSettings, onChange: (value) => onCombatSettingsChange(candidate.key, value), assets, projectileId: candidate.projectileAssetId || "", onProjectileChange: (value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value), disabled }} belowFrameLibrary={projectileLinkSection} />}
+          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
+          flipX: candidate.flipX === true
+        }} onFacingDirectionChange={(value) => onFacingDirectionChange(candidate.key, value)} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} characterCombatSettings={{ type: candidate.type, value: candidate.combatSettings, onChange: (value) => onCombatSettingsChange(candidate.key, value), assets, projectileId: candidate.projectileAssetId || "", onProjectileChange: (value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value), disabled }} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
@@ -179,6 +180,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           : [];
         candidate.gameScalePercent = 100;
         candidate.gameScaleEdited = false;
+        candidate.flipX = false;
         candidate.combatSettings = { behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: "", projectileSpeed: 280, projectileHeight: 0, projectileSizePercent: 100, projectileCollisionRadius: 24, projectileRotation: 0, projectileTrajectoryType: "arc", projectileEffectColor: "#ffc247" };
         candidate.projectileAssetId = "";
         inspected.push(candidate);
@@ -371,6 +373,12 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     } : candidate));
   }
 
+  function changeFacingDirection(key, value) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate, flipX: value === true, reviewed: false
+    } : candidate));
+  }
+
   function changeGameScale(key, value) {
     const gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(value) || 100)));
     setCandidates((current) => current.map((candidate) => candidate.key === key ? {
@@ -415,6 +423,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           onTypeChange={changeType}
           onNameChange={changeName}
           onAnimationsChange={changeAnimations}
+          onFacingDirectionChange={changeFacingDirection}
           onGameScaleChange={changeGameScale}
           onCombatSettingsChange={changeCombatSettings}
           reviewAction={(closePreview) => <>
