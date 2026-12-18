@@ -74,7 +74,7 @@ async function hashFile(file){
 
 const LOB_PRESETS=["explosive-shell","incendiary-shell","rocket","bomb","fireball","cannonball"];
 
-export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDraftChange=()=>{}}){
+export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDraftChange=()=>{},disabled=false}){
  const kind="projectile",attachmentKind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
  const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||asset.combat?.projectile?.id||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell"),[libraryHeight,setLibraryHeight]=useState(720);
