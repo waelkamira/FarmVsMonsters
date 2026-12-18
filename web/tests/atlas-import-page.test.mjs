@@ -253,7 +253,7 @@ test("Import Atlas preview uses a compact top toolbar without a side panel or al
   assert.ok(preview.indexOf("fx-atlas-import-animation-tabs") > preview.indexOf("<AtlasGameScaleControl"));
   assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") > preview.indexOf("fx-atlas-import-animation-tabs"));
   assert.ok(preview.indexOf("fx-atlas-import-preview-toolbar") < preview.indexOf("fx-atlas-import-stage-column"));
-  assert.match(preview, /previewMode !== "import" && <div className="fx-atlas-controls-column">/);
+  assert.match(preview, /!isAtlasWorkspace && <div className="fx-atlas-controls-column">/);
   assert.match(preview, /aria-label="سرعة الحركة"/);
   assert.match(preview, /aria-label="تكرار الصوت طوال الحركة"/);
   assert.doesNotMatch(preview, /AtlasFrameTimeline|المسار الزمني لجميع إطارات Atlas/);
@@ -297,7 +297,7 @@ test("Atlas import preview forcibly spans the full page width with no side contr
 
 
 test("Atlas import preview enables mouse dragging without writing a game position", () => {
-  assert.match(preview, /enablePreviewDrag: previewMode === "import"/);
+  assert.match(preview, /enablePreviewDrag: isAtlasWorkspace/);
   assert.match(preview, /is-preview-draggable/);
   assert.match(previewScene, /this\.input\.setDraggable\(this\.sprite\)/);
   assert.match(previewScene, /this\.sprite\.setPosition\(dragX, dragY\)/);
@@ -370,9 +370,9 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 test("Atlas Import places projectile linking immediately below the Atlas frame library", () => {
   assert.ok(importer.includes('<details id="atlas-folder-import"'));
   assert.ok(importer.includes('<details id="atlas-character-import"'));
-  assert.ok(importer.includes('<details id="atlas-projectile-link"'));
+  assert.ok(folderImporter.includes('id={"atlas-projectile-link-" + candidate.key}'));
   assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
-  assert.ok(importer.includes('const projectileLinkSection = ('));
+  assert.ok(folderImporter.includes('const projectileLinkSection = <details'));
   assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
   const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
   const libraryClose = preview.indexOf("/>}", libraryPosition);
@@ -380,7 +380,7 @@ test("Atlas Import places projectile linking immediately below the Atlas frame l
   assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
   const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
   assert.ok(projectilePosition > atlasCombatPosition, "shared projectile and unified combat editors follow Atlas combat settings");
-  assert.ok(importer.includes("selectableCharacters[0]"));
+  assert.ok(folderImporter.includes("defaultSelectedCharacterId"));
   assert.ok(importer.includes("selectedCharacter?.id"));
   assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
 });
@@ -415,7 +415,7 @@ test("Atlas folder import opens only the first valid preview and wires audio upl
 
 test("Atlas import animation previews render inline inside their character card", () => {
   assert.doesNotMatch(preview, /createPortal|document\.body\.style|aria-modal/);
-  assert.match(folderImporter, /onAudioFilesChange=\{\(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
+  assert.match(folderImporter, /onAudioFilesChange=\{selectedCharacter \? saveSavedAudioCues : \(update\) => onAudioFilesChange\(candidate\.key, update\)\}/);
   assert.match(preview, /onClose, previewMode = "workspace"/);
   assert.match(folderImporter, /onClose=\{\(\) => setPreviewOpen\(false\)\}/);
   assert.doesNotMatch(importPageCss, /\.fx-atlas-import-preview-overlay[^{]*\{[^}]*position:fixed/s);
