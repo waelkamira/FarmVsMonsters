@@ -5707,7 +5707,7 @@ export default class BattleScene extends Scene {
       attacks: profile.attacks.map((attack) => {
         const rangeStage = attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1);
         const cooldownMs = Math.max(100, Math.round((Number(attack.cooldownMs) || 0) * stageAttackIntervalMultiplier));
-        return rangeStage >= 1 && rangeStage <= 7
+        return rangeStage >= 1 && rangeStage <= 8
           ? { ...attack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx) }
           : { ...attack, rangeStage, cooldownMs };
       })
