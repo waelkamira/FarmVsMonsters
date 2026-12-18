@@ -1716,7 +1716,7 @@ async function setAssetCombatSettings(id, requested, expectedRevision) {
   const projectile=current.projectile||null;
   const normalized=createStudioPlantCombatProfile({...current,...requested,behavior,projectile});
   if(isDeepStrictEqual(current,normalized))return NextResponse.json({success:true,operation:"set-character-combat-settings",asset,message:"لم تتغير إعدادات الشخصية."});
-  let updated={...asset,combat:{...normalized,sizePercent:current.sizePercent??100},updatedAt:new Date().toISOString()};
+  let updated=createStudioAssetRevision(asset,{...asset,combat:{...normalized,sizePercent:current.sizePercent??100},updatedAt:new Date().toISOString()});
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await saveLocalRegistry(registry,snapshot.sha);
