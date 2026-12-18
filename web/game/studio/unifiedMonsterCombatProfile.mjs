@@ -80,8 +80,8 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
       atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || attackAnimationName),
       enabled: true,
-      // Close melee is physical contact only. Stages 2–3 are medium reach;
-      // stages 4–5 are medium and 6–7 are long reach. Projectiles use stage 8.
+      // Stages 1–8 represent zero through seven empty grid cells. Projectiles
+      // keep stage 8 as an internal marker; their range is resolved in pixels.
       range: isProjectile ? "long" : rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long",
       rangeStage,
       means: isProjectile ? "projectile" : (raw.means || "bite"),
@@ -94,7 +94,9 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       cooldownMs: Math.max(0, Number(raw.cooldownMs) || defaultCooldownMs),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
       interruptible: raw.interruptible || "windup_only",
-      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "", releaseFrame: Number(raw.clip?.startFrame) || defaultClip.startFrame },
+      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "",
+        releaseFrame: Number(raw.clip?.startFrame) || defaultClip.startFrame,
+        windupEndFrame: Math.max(Number(raw.clip?.startFrame) || defaultClip.startFrame, Number(raw.clip?.windupEndFrame) || Number(raw.clip?.startFrame) || defaultClip.startFrame) },
       spawnPointPct: raw.spawnPointPct || { x: 75, y: 50 },
       hitAreaPct: raw.hitAreaPct || { x: 65, y: 35, w: 25, h: 30 },
       projectile,
