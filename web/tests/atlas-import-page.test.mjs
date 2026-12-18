@@ -50,7 +50,7 @@ test("Atlas import and monster editor share unified combat and projectile author
   assert.match(folderImporter, /path: candidate\.imagePreviewUrl/);
   assert.match(folderImporter, /atlasFrames: candidate\.validation\.parsed\?\.frames/);
   assert.match(folderImporter, /atlasFrameConfig: candidateFrameConfig/);
-  assert.match(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ JSON\.stringify\(\[candidate\.projectileAssetId, candidate\.combatSettings, candidate\.projectileCombat, candidate\.fxProfile, candidate\.effects\]\)\}/);
+  assert.match(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ JSON\.stringify\(\[candidate\.type, candidate\.flipX, candidate\.projectileAssetId, candidate\.projectileCombat, candidate\.fxProfile, candidate\.effects\]\)\}/);
   assert.match(folderImporter, /unifiedCombatProfile: candidate\.unifiedCombatProfile/);
   assert.match(projectileLibrary, /draftMode=false,onDraftChange/);
   assert.match(projectileLibrary, /if\(draftMode\)[\s\S]*?onDraftChange\(draft\)/);
@@ -526,7 +526,8 @@ test("Atlas folder character name input supports Arabic text direction and compo
 test("Folder Atlas passes the combat settings callback to each candidate", () => {
   assert.match(folderImporter, /onCombatSettingsChange=\{changeCombatSettings\}/);
   assert.match(folderImporter, /onChange: \(value\) => \{ if \(selectedCharacter\)[\s\S]*?else onCombatSettingsChange\(candidate\.key, value\); \}/);
-  assert.match(folderImporter, /onProjectileChange: \(value\) => \{ const next = \{ \.\.\.workspaceCombatSettings, projectileAssetId: value \};[\s\S]*?else onCombatSettingsChange\(candidate\.key, next, value\); \}/);
+  assert.match(folderImporter, /projectileEditorManaged: true/);
+  assert.doesNotMatch(folderImporter, /onProjectileChange:/);
 });
 
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
