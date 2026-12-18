@@ -34,6 +34,7 @@ test("Atlas import and monster editor expose the same audio file and cue managem
   assert.match(folderImporter, /const draftAudioManagement = !selectedCharacter/);
   assert.match(folderImporter, /next\.push\(\{ file, state: audioState \}\)/);
   assert.match(folderImporter, /next\[index\] = \{ \.\.\.next\[index\], file \}/);
+  assert.match(folderImporter, /replaceAudioId && !replaceAudioId\.startsWith\("draft:"\)/);
   assert.match(folderImporter, /إزالة من مسودة الاستيراد/);
   assert.match(folderImporter, /audioManagement=\{selectedCharacter \? savedAudioManagement : draftAudioManagement\}/);
   assert.match(singleImage, /audioManagement=\{audioManagement\}/);
