@@ -15,7 +15,7 @@ export default function ProjectileTrajectoryEditor({
  points=DEFAULT_POINTS,setPoints,plantFps=8,targetX=0,targetY=0,
  launchX,setLaunchX,launchY,setLaunchY,
  speed,setSpeed,collisionRadius,setCollisionRadius,projectileSizePercent=100,setProjectileSizePercent,height,setHeight,
- rotation,setRotation,rotationMode="auto",setRotationMode=()=>{},rotationOffset=0,setRotationOffset=()=>{},rotationSmoothing=35,setRotationSmoothing=()=>{},rotationKeyframes=[{progress:0,angle:0},{progress:1,angle:0}],setRotationKeyframes=()=>{},playing,setPlaying
+ rotation,setRotation,rotationMode="auto",setRotationMode=()=>{},rotationOffset=0,setRotationOffset=()=>{},rotationSmoothing=35,setRotationSmoothing=()=>{},rotationKeyframes=[{progress:0,angle:0},{progress:1,angle:0}],setRotationKeyframes=()=>{},playing,setPlaying,disabled=false
 }){
  const [progress,setProgress]=useState(0);
  const [drag,setDrag]=useState(null);
@@ -87,7 +87,7 @@ export default function ProjectileTrajectoryEditor({
  return <section className="studio-trajectory-editor studio-motion-editor">
   <div className="studio-trajectory-heading"><div><h4>محرر حركة {characterLabel} والقذيفة</h4><small>انقر مرتين على المسار لإضافة دبوس واسحبه لتشكيل المسار. اسحب صورة القذيفة نفسها أو مقبض الإطلاق لضبط مكان خروجها وارتفاعها.</small></div><div className="studio-trajectory-actions"><button type="button" onClick={()=>{setProgress(0);setPlaying(false);}}>إعادة موضع التشغيل</button><button type="button" onClick={()=>{if(!playing&&progress>=1)setProgress(0);setPlaying(v=>!v);}}>{playing?"إيقاف القذيفة":"تشغيل المسار"}</button></div></div>
   <div className="studio-battle-preview-legend"><span>{characterLabel==="الوحش"?"👾":"🌱"} {characterLabel}</span><span>☄️ القذيفة</span><span>● دبابيس المسار (انقر مرتين لإضافة)</span></div>
-  <svg className="studio-trajectory-canvas studio-battle-preview studio-motion-canvas" viewBox="0 0 840 525" role="img" aria-label="محرر تفاعلي لمسار القذيفة" onPointerMove={movePointer} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onDoubleClick={addWaypoint}>
+  <svg className="studio-trajectory-canvas studio-battle-preview studio-motion-canvas" viewBox="0 0 840 525" role="img" aria-label="محرر تفاعلي لمسار القذيفة" style={{pointerEvents:disabled?"none":"auto"}} onPointerMove={movePointer} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onDoubleClick={addWaypoint}>
    <defs>
     <linearGradient id="motion-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#527d45"/><stop offset="1" stopColor="#294c32"/></linearGradient>
     <pattern id="motion-ground" width="105" height="105" patternUnits="userSpaceOnUse"><rect width="105" height="75" fill="url(#motion-grass)"/><path d="M0 0H105V75H0Z" fill="none" stroke="#b4d28a" strokeOpacity=".25"/><path d="M12 55l6-9m15 13 5-8m42-25 5-7" stroke="#c6dc9b" strokeOpacity=".2" strokeWidth="2"/></pattern>
