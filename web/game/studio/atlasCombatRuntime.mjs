@@ -2,7 +2,7 @@ import { selectNearestLaneTarget } from "../rules/combatSimulation.mjs";
 
 export const ATLAS_COMBAT_STATES = Object.freeze(["WALK", "ATTACK", "RECOVER", "HURT", "DEATH"]);
 
-const COMBAT_FIELDS = new Set(["facing", "walkSpeed", "range", "damage", "cooldownMs", "hurtImmunityMs"]);
+const COMBAT_FIELDS = new Set(["facing", "walkSpeed", "range", "damage", "hitFrame", "cooldownMs", "hurtImmunityMs"]);
 
 function combatError(sourceName, field, reason) {
   const filename = typeof sourceName === "string" && sourceName.trim() ? sourceName.trim() + ": " : "";
