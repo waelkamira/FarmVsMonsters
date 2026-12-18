@@ -1141,8 +1141,8 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
    if(!ownedAudioIds.has(audioId)||!audio)return NextResponse.json({error:"ملف الصوت المحدد غير مرتبط بهذه الشخصية."},{status:400});
    const state=String(entry?.state||audio.ownerAudioState||"");
    if(!allowedStates.has(state))return NextResponse.json({error:"حالة الصوت غير مدعومة لهذه الشخصية."},{status:400});
-   const clip=asset.atlasAnimations?.[state],frameIndex=Number(entry?.frameIndex??0),atMs=Number(entry?.atMs??0);
-   if(!Number.isInteger(frameIndex)||frameIndex<0||(clip?.frames?.length&&frameIndex>=clip.frames.length))return NextResponse.json({error:"إطار توقيت الصوت خارج الحركة المحددة."},{status:400});
+   const clip=asset.atlasAnimations?.[state],frameIndex=entry?.frameIndex==null?null:Number(entry.frameIndex),atMs=Number(entry?.atMs??0);
+   if(frameIndex!==null&&(!Number.isInteger(frameIndex)||frameIndex<0||(clip?.frames?.length&&frameIndex>=clip.frames.length)))return NextResponse.json({error:"إطار توقيت الصوت خارج الحركة المحددة."},{status:400});
    if(!Number.isFinite(atMs)||atMs<0||atMs>10000)return NextResponse.json({error:"توقيت الصوت يجب أن يكون بين 0 و10000 ms."},{status:400});
    if(typeof entry.loop!=="boolean")return NextResponse.json({error:"قيمة تكرار الصوت غير صالحة."},{status:400});
    const numericRanges={volume:[0,1],rate:[0.5,2],weight:[0.01,100],probability:[0,1],priority:[0,10],cooldownMs:[0,10000],durationMs:[20,10000]};
