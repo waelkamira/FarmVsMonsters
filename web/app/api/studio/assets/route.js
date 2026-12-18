@@ -1169,7 +1169,11 @@ async function manageAtlasAudio(form){
     audioAssets[previousState]=(Array.isArray(audioAssets[previousState])?[...audioAssets[previousState]]:[audioAssets[previousState]].filter(Boolean)).filter(value=>value!==existing.id);
     if(!audioAssets[previousState].length)delete audioAssets[previousState];
     const otherReferences=registry.assets.some(item=>item.id!==id&&JSON.stringify(item.monsterProductionProfile?.behavior||item.monsterBehavior||{}).includes(existing.id));
-    if(!otherReferences)registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
+    if(!otherReferences){
+     registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
+     fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
+     if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت السابق غير آمن."},{status:409});
+    }
    }
    const stateIds=Array.isArray(audioAssets[state])?[...audioAssets[state]]:[audioAssets[state]].filter(Boolean);
    if(!stateIds.includes(audioId))stateIds.push(audioId);audioAssets[state]=stateIds;
@@ -1208,9 +1212,15 @@ async function manageAtlasAudio(form){
   registry.assets[index]=updated;
   if(audioRecord){const oldIndex=registry.assets.findIndex(item=>item.id===audioRecord.id);if(oldIndex>=0)registry.assets[oldIndex]=audioRecord;else registry.assets.push(audioRecord);}
   const save=async()=>{await saveLocalRegistry(registry,snapshot.sha);};
-  if(relative){const target=path.resolve(process.cwd(),"public/assets",relative);await withFileRollback([target],async()=>{await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);await save();});}
-  else if(fileToDelete){await withFileRollback([fileToDelete],async()=>{try{await unlink(fileToDelete);}catch(error){if(error.code!=="ENOENT")throw error;}await save();});}
-  else await save();
+  if(relative||fileToDelete){
+   const target=relative?path.resolve(process.cwd(),"public/assets",relative):null;
+   const mutationPaths=[target,fileToDelete].filter(Boolean);
+   await withFileRollback(mutationPaths,async()=>{
+    if(target){await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);}
+    if(fileToDelete&&fileToDelete!==target){try{await unlink(fileToDelete);}catch(error){if(error.code!=="ENOENT")throw error;}}
+    await save();
+   });
+  }else await save();
   return NextResponse.json({success:true,operation:"manage-atlas-audio",asset:updated,message:operation==="remove"?"تم حذف ملف الصوت المملوك وفصله عن الوحش.":"تم حفظ ملف الصوت وربطه بالوحش."});
  }catch(error){return NextResponse.json({error:error.message||"تعذرت إدارة ملف صوت Atlas.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
