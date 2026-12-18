@@ -1694,3 +1694,21 @@
 .fx-unified-monster-combat .fx-unified-attack-details{margin:8px 12px}
 .fx-unified-monster-combat .fx-unified-attack-details>summary{min-height:40px;font-size:13px}
 .fx-unified-monster-combat .fx-unified-editor-section>.fx-panel-heading{padding:8px 12px}
+
+
+/* File-level audio controls share the Atlas workspace panel geometry. */
+.fx-atlas-audio-management{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;
+  margin:12px 0;padding:12px;border:1px solid rgba(255,255,255,.09);
+  border-radius:10px;background:rgba(255,255,255,.035)
+}
+.fx-atlas-audio-management>strong{grid-column:1/-1;color:#f1d59b}
+.fx-atlas-audio-management>label{display:grid;gap:5px;color:#c9cbd0;font-size:12px}
+.fx-atlas-audio-management select,.fx-atlas-audio-management input[type=file]{
+  width:100%;min-width:0;min-height:36px;padding:6px 9px;border:1px solid rgba(214,166,83,.28);
+  border-radius:8px;background:#171c24;color:#f5f1e8
+}
+.fx-atlas-audio-management>p{grid-column:1/-1;margin:0}
+.fx-atlas-audio-remove{min-height:36px;padding:6px 12px;border:1px solid rgba(239,110,110,.4);border-radius:8px;background:rgba(120,30,30,.18);color:#ffd4d4;cursor:pointer}
+.fx-atlas-audio-remove:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:760px){.fx-atlas-audio-management{grid-template-columns:minmax(0,1fr)}.fx-atlas-audio-management>strong,.fx-atlas-audio-management>p{grid-column:1}}
