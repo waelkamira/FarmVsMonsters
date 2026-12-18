@@ -686,7 +686,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   function togglePreviewDirection() {
     const nextFlipX = !flipX;
     setPreviewSettings({ revisionKey, flipX: nextFlipX });
-    if (previewMode === "import") onFacingDirectionChange?.(nextFlipX);
+    onFacingDirectionChange?.(nextFlipX);
   }
 
   useEffect(() => {
@@ -1174,8 +1174,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const previewContent = <section className={"fx-atlas-preview" + (isAtlasWorkspace ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
       <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>{previewMode === "import" ? "استيراد مباشر" : "Studio · تحرير الشخصية"}</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"}</h3>{identityFields}</div></div>
-      {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
-        : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
+      <div className="fx-atlas-preview-heading-actions">
+        {isAtlasWorkspace && (asset.type === "monster" || asset.type === "plant") && <button type="button" className="fx-atlas-import-save fx-atlas-facing-direction-toggle" aria-pressed={flipX} onClick={togglePreviewDirection} disabled={workspaceDisabled}>
+          {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
+        </button>}
+        {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
+          : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
+      </div>
     </div>
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
