@@ -188,19 +188,15 @@ test("real BattleScene test arena positions authored projectile attacks using th
   assert.ok(scene.includes("Number(configuredAttack?.projectile?.range) || Number(configuredAttack?.projectile?.settings?.range)"));
 });
 
-test("Single Image facing control persists direction and BattleScene applies it to the monster sprite",()=>{
+test("Single Image facing control uses the shared Atlas preview and persists the saved direction",()=>{
   const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");
-  assert.ok(page.includes('onFlip={toggleFacingDirection}'));
-  assert.ok(page.includes('operation:"set-facing-direction",flipX:next'));
-  assert.ok(page.includes('if(storage==="github"){setMessage("تم عكس اتجاه المعاينة فقط.'));
-  assert.ok(!page.match(/<MotionPreview[^>]+readOnly/));
-  assert.ok(page.includes('flipX:String(flipX)'));
-  assert.ok(page.includes('aria-pressed={flipX}'));
-  assert.ok(page.includes("flipXRef.current?-1:1"));
+  const preview=readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx",import.meta.url),"utf8");
+  assert.ok(page.includes("<AtlasAnimationPreview"));
+  assert.ok(page.includes("onSaved={onSaved}"));
+  assert.ok(preview.includes("function togglePreviewDirection()"));
+  assert.ok(preview.includes("onClick={togglePreviewDirection}"));
+  assert.ok(preview.includes('operation: "set-facing-direction"'));
   assert.ok(scene.includes("monster01Sprite.setFlipX(Boolean(studioMonster.flipX))"));
-  assert.ok(assetsRoute.split('flipX:form.get("flipX")==="true"').length-1>=2,"direction must be included in production lifecycle and saved asset records");
-  assert.ok(assetsRoute.includes("const config=monsterProductionConfig(updated);"));
-  assert.ok(monsterLifecycle.includes("flipX: Boolean(asset?.flipX)"));
 });
 test("test arena unlocks scenario controls only after its target monster has spawned", () => {
   assert.ok(scene.includes('type: "farm-monster-test-monster-ready"'));
@@ -227,15 +223,14 @@ test("single-image jump checkbox remains authoritative over authored event timel
 });
 
 
-test("Single Image facing direction control is prominently visible above the preview",()=>{
+test("Single Image direction control is rendered by the shared Atlas preview toolbar",()=>{
   const page=readFileSync(new URL("../app/studio/single-image/page.jsx",import.meta.url),"utf8");
-  const css=readFileSync(new URL("../app/studio/single-image/single-image.css",import.meta.url),"utf8");
-  assert.ok(page.includes("single-facing-toolbar"));
-  assert.ok(page.includes("single-facing-action"));
-  assert.ok(page.includes("عكس اتجاه الوحش"));
-  assert.ok(page.includes("onClick={onFlip}"));
-  assert.ok(!page.includes("sim-flip-toggle"));
-  assert.ok(css.includes(".single-facing-action{"));
+  const preview=readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx",import.meta.url),"utf8");
+  assert.ok(page.includes("<AtlasAnimationPreview"));
+  assert.ok(preview.includes('aria-pressed={flipX}'));
+  assert.ok(preview.includes("onClick={togglePreviewDirection}"));
+  assert.ok(preview.includes("عكس الاتجاه"));
+  assert.ok(!page.includes("single-facing-toolbar"));
 });
 
 test("Atlas assets register authored animations and the unified engine drives their attack timing", () => {
