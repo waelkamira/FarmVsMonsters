@@ -1142,6 +1142,7 @@ async function manageAtlasAudio(form){
   let audioRecord=null,bytes=null,relative=null,fileToDelete=null;
   if(operation==="add"||operation==="replace"){
    const file=form.get("file"),state=String(form.get("state")||"");
+   if(operation==="add"&&ownedIds.size>=16)return NextResponse.json({error:"الحد الأقصى 16 ملف صوت للوحش."},{status:400});
    const allowedStates=new Set(getAtlasAudioStates(asset.type));
    if(!file||typeof file.arrayBuffer!=="function"||!file.size||file.size>STUDIO_MAX_UPLOAD_BYTES||!allowedStates.has(state))return NextResponse.json({error:"اختر ملف صوت صالحاً وحالة مدعومة."},{status:400});
    const extByMime={"audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"};
@@ -1164,12 +1165,12 @@ async function manageAtlasAudio(form){
     ownerAssetId:id,ownerAudioState:state,atlasAudioCue:cue,status:"draft",createdAt:now,updatedAt:now,
     releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null
    });
-   if(operation==="replace"&&existing.id!==audioId){
+   if(operation==="replace"){
     const previousState=existing.ownerAudioState;
     audioAssets[previousState]=(Array.isArray(audioAssets[previousState])?[...audioAssets[previousState]]:[audioAssets[previousState]].filter(Boolean)).filter(value=>value!==existing.id);
     if(!audioAssets[previousState].length)delete audioAssets[previousState];
     const otherReferences=registry.assets.some(item=>item.id!==id&&JSON.stringify(item.monsterProductionProfile?.behavior||item.monsterBehavior||{}).includes(existing.id));
-    if(!otherReferences){
+    if(existing.id!==audioId&&!otherReferences){
      registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
      fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
      if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت السابق غير آمن."},{status:409});
@@ -1177,8 +1178,8 @@ async function manageAtlasAudio(form){
    }
    const stateIds=Array.isArray(audioAssets[state])?[...audioAssets[state]]:[audioAssets[state]].filter(Boolean);
    if(!stateIds.includes(audioId))stateIds.push(audioId);audioAssets[state]=stateIds;
-   const priorCueIndex=cues.findIndex(item=>item.assetId===existing?.id);
-   if(priorCueIndex>=0)cues.splice(priorCueIndex,1);
+   const priorCueIds=new Set([existing?.id,audioId].filter(Boolean));
+   for(let cueIndex=cues.length-1;cueIndex>=0;cueIndex-=1)if(priorCueIds.has(cues[cueIndex]?.assetId))cues.splice(cueIndex,1);
    cues.push({...cue,assetId:audioId});
   }else{
    const state=existing.ownerAudioState;
