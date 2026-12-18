@@ -605,3 +605,13 @@ test("monster editor uses the same projectile workspace accordion structure as A
   assert.match(singleImage, /fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?<UnifiedMonsterCombatEditor/);
 });
+
+test("monster editor places identity before the same expanded Atlas preview used during import", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  const identityPosition = singleImage.indexOf("{identityFields}");
+  const previewDetailsPosition = singleImage.indexOf("<details open>", identityPosition);
+  const previewPosition = singleImage.indexOf("<AtlasAnimationPreview", previewDetailsPosition);
+  assert.ok(identityPosition >= 0 && previewDetailsPosition > identityPosition && previewPosition > previewDetailsPosition);
+  assert.match(singleImage.slice(previewDetailsPosition, previewPosition), /<summary>معاينة الإطارات والأنيميشن<\/summary>/);
+  assert.doesNotMatch(singleImage, /identityFields=\{identityFields\}/);
+});
