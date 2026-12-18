@@ -147,7 +147,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
     create() {
       try {
         this.cameras.main.setBackgroundColor("#263b2b");
-        this.add.ellipse(WIDTH / 2, HEIGHT * 0.88, 360, 34, 0x07120b, 0.28);
+        this.shadow = this.add.ellipse(WIDTH / 2, HEIGHT * 0.76, 240, 28, 0x07120b, 0.28);
         const originalImage = this.atlasImage;
         const prepared = prepareStudioAtlasPreviewSource(originalImage, this.atlasFrames, createCanvas);
         this.atlasImage = prepared.source;
@@ -181,9 +181,11 @@ export function createStudioAtlasPreviewScene(Phaser, {
           this.input.on("drag", (_pointer, gameObject, dragX, dragY) => {
             if (gameObject !== this.sprite) return;
             this.sprite.setPosition(dragX, dragY);
+            this.updateShadow();
           });
         }
         this.sprite.on("animationupdate", (animation, animationFrame) => {
+          this.updateShadow();
           // setPreview() may synchronously emit animationupdate while React is
           // applying a seek or switching clips. Those programmatic events must
           // not feed state updates back into the React effect that caused them.
@@ -209,6 +211,17 @@ export function createStudioAtlasPreviewScene(Phaser, {
       const scale = Math.min(360 / logicalWidth, 390 / logicalHeight);
       this.fitScale = scale;
       this.sprite.setScale(scale);
+      this.updateShadow();
+    }
+
+    updateShadow() {
+      if (!this.shadow || !this.sprite) return;
+      const bounds = this.sprite.getBounds();
+      const width = Math.max(160, Math.min(440, bounds.width * 1.35));
+      const height = Math.max(22, Math.min(42, width * 0.095));
+      this.shadow
+        .setPosition(bounds.centerX, Math.min(HEIGHT - height, bounds.bottom + 34))
+        .setSize(width, height);
     }
 
     registerAnimations(animations) {
@@ -252,6 +265,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
         }
         this.sprite.setFlipX(Boolean(flipX));
         this.sprite.setScale(this.fitScale * Math.max(0.25, Math.min(10, Number(characterScale) || 1)));
+        this.updateShadow();
         this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
         const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
         // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
