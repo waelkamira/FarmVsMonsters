@@ -154,6 +154,36 @@ test("default monster combat profile derives attack and state timing from import
   assert.equal(normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []).attacks[0].clip.file, "");
 });
 
+test("Atlas attack release and windup frames survive profile normalization", () => {
+  const atlasAsset = {
+    ...monster,
+    atlasAnimations: {
+      attack: { fps: 12, frames: Array.from({ length: 16 }, (_, index) => index) }
+    }
+  };
+  const profile = createDefaultUnifiedMonsterCombatProfile({
+    ...atlasAsset,
+    monsterBehavior: {
+      attacks: [{
+        id: "timed-bite",
+        kind: "melee",
+        clip: {
+          startFrame: 3,
+          endFrame: 16,
+          releaseFrame: 9,
+          windupEndFrame: 7,
+          reloadDoneFrame: 14
+        }
+      }]
+    }
+  });
+  const normalized = normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []);
+  assert.equal(normalized.attacks[0].clip.startFrame, 3);
+  assert.equal(normalized.attacks[0].clip.releaseFrame, 9);
+  assert.equal(normalized.attacks[0].clip.windupEndFrame, 7);
+  assert.equal(normalized.attacks[0].clip.reloadDoneFrame, 14);
+});
+
 test("Atlas-native profile normalization needs no external video and retains user-editable settings", () => {
   const profile = validProfile();
   profile.attacks[0].damage = 77;
