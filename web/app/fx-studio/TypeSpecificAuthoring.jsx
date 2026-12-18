@@ -207,7 +207,7 @@ function PlantAuthoring({ asset, assets, onSaved, readOnly, showProjectileTuning
         </select></label>
         <label>الضرر<input type="number" min="1" max="1000" value={combat.damage ?? 30} onChange={(event) => setCombatField("damage", Number(event.target.value))} /></label>
         <label>فترة الهجوم (ms)<input type="number" min="250" max="30000" value={combat.cooldownMs ?? 1800} onChange={(event) => setCombatField("cooldownMs", Number(event.target.value))} /></label>
-        <label>المدى<input type="number" min="24" max="500" value={combat.range ?? 180} onChange={(event) => setCombatField("range", Number(event.target.value))} /></label>
+        <label>عدد المربعات الفارغة بين النبتة والهدف<select value={String(Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 180) - 1) / 160))))} onChange={(event) => setCombatField("range", Number(event.target.value) * 160 + 1)}>{Array.from({ length: 8 }, (_, cells) => <option key={cells} value={cells}>{cells} · {cells === 0 ? "تلامس مباشر" : cells + " مربع فارغ"}</option>)}</select></label>
         <label>تكلفة الطاقة<input type="number" min="0" max="250" value={combat.energyCost ?? 60} onChange={(event) => setCombatField("energyCost", Number(event.target.value))} /></label>
         <label>الصحة<input type="number" min="1" max="5000" value={combat.hp ?? 150} onChange={(event) => setCombatField("hp", Number(event.target.value))} /></label>
         <label>الحجم (%)<input type="number" min="100" max="1000" value={combat.sizePercent ?? 100} onChange={(event) => setCombatField("sizePercent", Number(event.target.value))} /></label>
