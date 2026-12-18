@@ -433,12 +433,13 @@ test("Atlas Import uses a single full-width primary row and vertically stacked a
 
 
 test("Atlas folder import opens only the first valid preview and wires audio uploads to its candidate", () => {
-  assert.match(folderImporter, /const firstPreviewIndex = candidates\.findIndex\(\(candidate\) =>[\s\S]*?candidate\.validation\.valid && candidate\.imagePreviewUrl && candidate\.validation\.parsed/);
-  assert.match(folderImporter, /defaultPreviewOpen=\{index === firstPreviewIndex\}/);
-  assert.match(folderImporter, /onAudioFilesChange=\{changeAudioFiles\}/);
-  assert.match(folderImporter, /function changeAudioFiles\(key, update\)[\s\S]*?getAtlasAudioValidationErrors[\s\S]*?reviewed: false/);
-  assert.match(preview, /function addAudioFiles\(event\)[\s\S]*?state: animationName[\s\S]*?onAudioFilesChange\?\./);
-  assert.match(preview, /accept="\.mp3,\.wav,\.ogg,\.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4" multiple hidden onChange=\{addAudioFiles\}/);
+  assert.match(folderImporter, /const firstPreviewIndex = candidates\\.findIndex\\(\\(candidate\\) =>[\\s\\S]*?candidate\\.validation\\.valid && candidate\\.imagePreviewUrl && candidate\\.validation\\.parsed/);
+  assert.match(folderImporter, /defaultPreviewOpen=\\{index === firstPreviewIndex\\}/);
+  assert.match(folderImporter, /onAudioFilesChange=\\{changeAudioFiles\\}/);
+  assert.match(folderImporter, /function changeAudioFiles\\(key, update\\)[\\s\\S]*?getAtlasAudioValidationErrors[\\s\\S]*?reviewed: false/);
+  assert.match(folderImporter, /<AtlasAudioFileManagement[\\s\\S]*?draftMode/);
+  assert.match(folderImporter, /onDraftFilesChange=/);
+  assert.match(sharedAudio, /multiple hidden/);
 });
 
 test("Atlas import animation previews render inline inside their character card", () => {
@@ -641,12 +642,13 @@ test("Atlas import accepts the same audio formats as the saved Studio editor", (
 });
 
 test("Atlas import and monster editor share per-file audio cue controls", () => {
-  assert.match(preview, /function replacePendingAudioFile\(event, index\)/);
-  assert.match(preview, /استبدال الملف الصوتي/);
-  assert.match(preview, /Array\.isArray\(audioFiles\) && audioFiles\.length > 0 && <section className="fx-atlas-audio-cue-editor"/);
-  assert.match(preview, /previewMode === "import"[\s\S]*إزالة من حزمة الاستيراد/);
-  assert.match(preview, /getAtlasAudioStates\(asset\.type\)/);
-  assert.match(folderImporter, /workspaceDisabled=\{disabled \|\| workspaceBusy\}/);
+  assert.match(preview, /Array\\.isArray\\(audioFiles\\) && audioFiles\\.length > 0 && <section className="fx-atlas-audio-cue-editor"/);
+  assert.match(preview, /previewMode === "import"[\\s\\S]*إزالة من حزمة الاستيراد/);
+  assert.match(preview, /getAtlasAudioStates\\(asset\\.type\\)/);
+  assert.match(folderImporter, /workspaceDisabled=\\{disabled \\|\\| workspaceBusy\\}/);
+  assert.match(folderImporter, /<AtlasAudioFileManagement/);
+  assert.match(readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8"), /<AtlasAudioFileManagement/);
+  assert.doesNotMatch(preview, /replacePendingAudioFile|استبدال الملف الصوتي/);
 });
 
 test("Atlas audio state, frame, timing, and loop edits are persisted by the single-image monster editor", () => {
