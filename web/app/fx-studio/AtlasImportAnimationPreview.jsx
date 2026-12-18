@@ -1177,7 +1177,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
   const previewContent = <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
-      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3>{previewMode === "import" && identityFields}</div></div>
+      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>{previewMode === "import" ? "استيراد مباشر" : "Studio · تحرير الشخصية"}</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"}</h3>{identityFields}</div></div>
       {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
         : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
     </div>
@@ -1241,7 +1241,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>
         </div>
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
-        {previewMode === "import" && characterCombatSettings && <AtlasCombatSettings {...characterCombatSettings} />}
+        {characterCombatSettings && <AtlasCombatSettings {...characterCombatSettings} /> }
     {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
       <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>توقيت الإصابة يُؤخذ تلقائياً من أول إطار في حركة attack المحددة في Studio.</small></div>
       {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
@@ -1280,6 +1280,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
+        {previewMode !== "import" && <section className="fx-atlas-workspace-scale"><div className="fx-atlas-editor-heading"><h4>حجم الشخصية داخل اللعبة</h4><small>يؤثر الحجم المحفوظ على ظهور الشخصية في ساحة المعركة.</small></div><AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} /></section>}
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
