@@ -99,6 +99,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
       await onSaved(asset.id);
+      setReplaceAudioId("");
       setMessage(result.message || "تم تحديث ملفات الصوت.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
@@ -208,7 +209,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       characterCombatSettings={characterCombatSettings}
       workspaceDisabled={readOnly || Boolean(busyAction)}
       audioManagement={audioManagement}
-      onRemoveAudioFile={(audioId) => manageAudioFile(null, "remove", audioId)}
+      onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الوحش. هل تريد المتابعة؟")) void manageAudioFile(null, "remove", audioId); }}
       audioManagementBusy={busyAction === "audio"}
       belowFrameLibrary={belowFrameLibrary}
       />
