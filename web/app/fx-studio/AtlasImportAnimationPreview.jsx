@@ -505,7 +505,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1241,7 +1241,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>
         </div>
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
-        {characterCombatSettings && <AtlasCombatSettings {...characterCombatSettings} /> }
+        {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
     {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
       <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>توقيت الإصابة يُؤخذ تلقائياً من أول إطار في حركة attack المحددة في Studio.</small></div>
       {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
@@ -1280,7 +1280,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
-        {previewMode !== "import" && <section className="fx-atlas-workspace-scale"><div className="fx-atlas-editor-heading"><h4>حجم الشخصية داخل اللعبة</h4><small>يؤثر الحجم المحفوظ على ظهور الشخصية في ساحة المعركة.</small></div><AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} /></section>}
+        {previewMode !== "import" && <section className="fx-atlas-workspace-scale"><div className="fx-atlas-editor-heading"><h4>حجم الشخصية داخل اللعبة</h4><small>يؤثر الحجم المحفوظ على ظهور الشخصية في ساحة المعركة.</small></div><AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />{onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale}>حفظ حجم الشخصية</button>}</section>}
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
