@@ -204,13 +204,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         </div>
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
-            maxRange: next === "projectile" ? Math.max(Number(current.maxRange) || 0, 1280) : current.maxRange,
             projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
         <p className="fx-help">اختر عدد خلايا الشبكة الفارغة بين حدود المهاجم والهدف. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة. القاعدة نفسها تعمل لهجوم الوحش والنبتة.</p>
-        {attack.means === "projectile" && <>
-          <NumberField label="أقل مدى للمقذوف (px)" value={attack.minRange} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, minRange: next }))} disabled={disabled}/>
-          <NumberField label="أقصى مدى للمقذوف (px)" value={attack.maxRange} min={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, maxRange: next }))} disabled={disabled}/>
-        </>}
         <NumberField label="معامل تثبيت المدى" value={attack.rangeHysteresis} min={1} max={3} step={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, rangeHysteresis: next }))} disabled={disabled}/>
         <NumberField label="الأولوية" value={attack.priority} step={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, priority: next }))} disabled={disabled}/>
         <NumberField label="الضرر" value={attack.damage} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damage: next }))} disabled={disabled}/>
