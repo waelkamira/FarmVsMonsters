@@ -37,7 +37,7 @@ export function getAtlasAnimationFrameIndexAtMs(animation, atMs, fallbackFps = 1
 export function getAtlasAudioCueAtMs(entry, animations, type = "plant", fallbackFps = 10) {
   if (type !== "plant" && type !== "monster") return 0;
   const clip = animations?.[entry?.state];
-  if (Number.isInteger(Number(entry?.frameIndex)) && clip?.frames?.length) {
+  if (entry?.frameIndex != null && Number.isInteger(Number(entry.frameIndex)) && clip?.frames?.length) {
     return getAtlasAnimationFrameStartMs(clip, Number(entry.frameIndex), fallbackFps);
   }
   return Math.max(0, Math.min(10000, Number(entry?.atMs) || 0));
@@ -49,7 +49,7 @@ export function buildAtlasAudioCueMetadata(audioFiles, type = "plant", animation
     const atMs = getAtlasAudioCueAtMs(entry, animations, type, fallbackFps);
     return {
       state,
-      frameIndex: Number.isInteger(Number(entry?.frameIndex)) ? Math.max(0, Number(entry.frameIndex)) : null,
+      frameIndex: entry?.frameIndex != null && Number.isInteger(Number(entry.frameIndex)) ? Math.max(0, Number(entry.frameIndex)) : null,
       atMs,
       loop: entry?.loop === true || (entry?.loop == null && state === "walk"),
       volume: Number.isFinite(Number(entry?.volume)) ? Math.max(0, Math.min(1, Number(entry.volume))) : 1,
@@ -92,7 +92,7 @@ export function getAtlasAudioValidationErrors(type, audioFiles, animations = {})
       errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": مدة تشغيل الصوت يجب أن تكون بين 20 و10000 ms، أو اتركها فارغة لتشغيل الملف كاملاً.");
     }
     const clip = animations?.[state];
-    if (Number.isInteger(Number(entry?.frameIndex)) && Number(entry.frameIndex) > 0 &&
+    if (entry?.frameIndex != null && Number.isInteger(Number(entry.frameIndex)) && Number(entry.frameIndex) > 0 &&
         (!clip?.frames?.length || Number(entry.frameIndex) >= clip.frames.length)) {
       errors.push((entry?.file?.name || "الصوت " + (index + 1)) + ": إطار توقيت الصوت خارج الحركة المحددة.");
     }
@@ -229,7 +229,7 @@ export function createAtlasAudioCuePlayer({ getAudioElement, onError = null, ran
 export function resolveAtlasAudioPreviewCues({ asset = {}, animationName, audioFiles = [], animations = {} } = {}) {
   const clip = animations?.[animationName];
   const makeCue = (entry, index, atMs = entry?.atMs ?? 0, loop = entry?.loop) => {
-    const frameIndex = Number.isInteger(Number(entry?.frameIndex)) && clip?.frames?.length
+    const frameIndex = entry?.frameIndex != null && Number.isInteger(Number(entry.frameIndex)) && clip?.frames?.length
       ? Math.max(0, Math.min(clip.frames.length - 1, Number(entry.frameIndex)))
       : getAtlasAnimationFrameIndexAtMs(clip, atMs, asset?.atlasFrameConfig?.fps || 10);
     const source = entry?.previewUrl || entry?.path || entry?.url || "";

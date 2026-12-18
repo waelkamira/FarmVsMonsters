@@ -11,6 +11,13 @@ import {
   normalizeStudioAtlasPreviewScale
 } from "../game/studio/atlasPreview.mjs";
 
+import { getAtlasAudioCueAtMs } from "../game/studio/atlasAudioCues.mjs";
+
+test("Atlas audio cues support frame-based and millisecond-based timing independently", () => {
+  const animation = { fps: 10, frames: [{ durationMs: 100 }, { durationMs: 250 }, { durationMs: 100 }] };
+  assert.equal(getAtlasAudioCueAtMs({ state: "walk", frameIndex: 2, atMs: 0 }, { walk: animation }), 350);
+  assert.equal(getAtlasAudioCueAtMs({ state: "walk", frameIndex: null, atMs: 275 }, { walk: animation }), 275);
+});
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasImportEditor = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasImportCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
