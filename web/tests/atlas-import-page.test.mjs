@@ -592,6 +592,8 @@ test("Atlas import accepts the same audio formats as the saved Studio editor", (
 });
 
 test("Atlas import and monster editor share per-file audio cue controls", () => {
+  assert.match(preview, /function replacePendingAudioFile\\(event, index\\)/);
+  assert.match(preview, /استبدال الملف الصوتي/);
   assert.match(preview, /Array\.isArray\(audioFiles\) && audioFiles\.length > 0 && <section className="fx-atlas-audio-cue-editor"/);
   assert.match(preview, /previewMode === "import"[\s\S]*إزالة من حزمة الاستيراد/);
   assert.match(preview, /getAtlasAudioStates\(asset\.type\)/);
