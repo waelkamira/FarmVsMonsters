@@ -617,8 +617,8 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
 
 test("monster editor identity row mirrors Atlas import type and name fields", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /<section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">[\\s\\S]*?<label>نوع الشخصية[\\s\\S]*?<select value="monster" disabled[\\s\\S]*?<label>اسم الشخصية/);
-  assert.match(folderImporter, /<label>نوع الشخصية<select value=\\{candidate\.type\\}/);
+  assert.match(singleImage, /<section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">[\s\S]*?<label>نوع الشخصية[\s\S]*?<select value="monster" disabled[\s\S]*?<label>اسم الشخصية/);
+  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
   assert.match(folderImporter, /<label>اسم الشخصية<input/);
 });
 
