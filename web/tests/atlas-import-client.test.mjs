@@ -289,7 +289,7 @@ test("folder import does not duplicate a character folder prefix in the generate
     withAudio("M004 (9)/audio/M004 (9)_walk.ogg", "audio/ogg")
   ])[0];
   assert.equal(candidate.id, "m004-9-atlas");
-  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["attack", "walk"]);
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk"]);
   assert.deepEqual(candidate.errors, []);
 });
 
@@ -320,7 +320,7 @@ test("folder pairing accepts MP3 audio without warning or blocking valid Atlas i
     withAudio("M004/audio/walk/steps.ogg", "audio/ogg"),
     withAudio("M004/audio/attack/bite.mp3", "audio/mpeg")
   ])[0];
-  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk"]);
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["attack", "walk"]);
   assert.deepEqual(candidate.errors, []);
   assert.ok(!candidate.warnings.some((warning) => warning.includes("bite.mp3")));
 });
