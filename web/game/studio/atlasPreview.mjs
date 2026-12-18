@@ -93,19 +93,6 @@ export function getStudioAtlasAnimationWarnings({
     }
   }
 
-  const attack = atlasAnimations?.attack;
-  const attackLength = attack?.frames?.length || 0;
-  const hasValidHitFrame = Number.isInteger(atlasCombat?.hitFrame) &&
-    atlasCombat.hitFrame >= 0 && atlasCombat.hitFrame < attackLength;
-  if ((requireHitFrame && !hasValidHitFrame) || (atlasCombat && !hasValidHitFrame)) {
-    warnings.push({
-      code: atlasCombat?.hitFrame == null ? "attack-without-hit-frame" : "hit-frame-out-of-range",
-      animationName: "attack",
-      hitFrame: atlasCombat?.hitFrame ?? null,
-      frameCount: attackLength
-    });
-  }
-
   const walkFirst = sequenceFrames("walk")[0];
   for (const animationName of ["attack", "hurt"]) {
     const sequence = sequenceFrames(animationName);
