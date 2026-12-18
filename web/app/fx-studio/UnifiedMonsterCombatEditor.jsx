@@ -231,8 +231,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, atlasAnimation: next }))} disabled={disabled}/>
         <TextField label="ملف فيديو للهجوم (اختياري)" value={attack.clip?.file || ""} placeholder="اتركه فارغاً لاستخدام حركة Atlas"
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, file: next } }))} disabled={disabled}/>
-        {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","reloadDoneFrame","windupEndFrame"].map((field) => <NumberField key={field}
-          label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",reloadDoneFrame:"اكتمال التعبئة",windupEndFrame:"نهاية التهيئة"}[field]}
+        {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","releaseFrame","windupEndFrame","reloadDoneFrame"].map((field) => <NumberField key={field}
+          label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",releaseFrame:"إطار إطلاق الهجوم",windupEndFrame:"نهاية التهيئة",reloadDoneFrame:"اكتمال التعبئة"}[field]}
           value={attack.clip?.[field] ?? (field === "sourceOffsetFrame" ? 0 : undefined)}
           min={field === "fps" || field === "clipSeconds" ? 0.01 : field === "sourceOffsetFrame" ? 0 : 1}
           step={field === "clipSeconds" || field === "fps" ? 0.1 : 1}

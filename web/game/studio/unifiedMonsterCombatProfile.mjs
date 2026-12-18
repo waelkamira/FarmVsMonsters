@@ -68,7 +68,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       : null;
     if (isProjectile && !(projectile?.key && projectile?.assetId && projectile?.path)) return null;
     const maxRange = isProjectile
-      ? Math.max(1280, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 0)
+      ? Math.max(1, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 1)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
     const rangeStage = Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || 1)));
     const rawDamage = Number(raw.damage);
@@ -112,11 +112,11 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       id: "primary-projectile",
       atlasAnimation: attackAnimationName,
       enabled: true,
-      range: "long",
-      rangeStage: 8,
+      range: "close",
+      rangeStage: 1,
       means: "projectile",
       minRange: 0,
-      maxRange: Math.max(1280, Number(asset.combat?.projectileRange) || 0),
+      maxRange: Math.max(1, Number(asset.combat?.projectileRange) || 1),
       rangeHysteresis: 1,
       priority: 0,
       damage: defaultDamage,
