@@ -638,10 +638,11 @@ test("Atlas folder import selects the newly saved candidate for unified combat e
 });
 
 test("Atlas import accepts the same audio formats as the saved Studio editor", () => {
-  assert.match(atlasClient, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
+  const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
+  assert.match(atlasClient, /mp3: "audio\\/mpeg", wav: "audio\\/wav", ogg: "audio\\/ogg", m4a: "audio\\/mp4"/);
   assert.ok(atlasClient.includes('/\\.(?:mp3|wav|ogg|m4a)$/i'));
-  assert.match(audioCues, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
-  assert.match(preview, /accept=".mp3,.wav,.ogg,.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4"/);
+  assert.match(audioCues, /mp3: "audio\\/mpeg", wav: "audio\\/wav", ogg: "audio\\/ogg", m4a: "audio\\/mp4"/);
+  assert.ok(sharedAudio.includes('accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4"'));
 });
 
 test("Atlas import and monster editor share per-file audio cue controls", () => {
