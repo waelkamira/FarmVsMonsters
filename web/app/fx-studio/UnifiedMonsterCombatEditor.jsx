@@ -233,7 +233,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           value={attack.clip?.[field] ?? (field === "sourceOffsetFrame" ? 0 : undefined)}
           min={field === "fps" || field === "clipSeconds" ? 0.01 : field === "sourceOffsetFrame" ? 0 : 1}
           step={field === "clipSeconds" || field === "fps" ? 0.1 : 1}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, [field]: next } }))} disabled={disabled}/>)}
+          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, [field]: next,
+            ...(field === "startFrame" ? { releaseFrame: next, windupEndFrame: Math.max(next, Number(current.clip?.windupEndFrame) || next) } : {}) }))} disabled={disabled}/>) }
       </div>
 
       <div className="fx-atlas-combat-grid">
