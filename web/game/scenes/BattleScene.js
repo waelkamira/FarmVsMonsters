@@ -5703,14 +5703,27 @@ export default class BattleScene extends Scene {
     const stageDamageMultiplier = Number.isFinite(stageDamageValue) ? Math.max(0, stageDamageValue) : 1;
     const stageAttackIntervalMultiplier = Math.max(0.1,
       Number(monster.combatProfile?.stageAttackIntervalMultiplier) || 1);
+    const linkedProjectile = normalizeStudioMonsterProjectile(monster.studioMonster);
+    const projectileTextureKey = monster.studioMonster.projectileTextureKey ||
+      monster.studioMonster.fxLoadoutProjectileTextureKey ||
+      monster.studioMonster.combat?.projectile?.key ||
+      null;
+    const hasUsableProjectile = Boolean(
+      linkedProjectile?.assetId && linkedProjectile?.path && projectileTextureKey
+    );
     const rangeProfile = {
       ...profile,
       attacks: profile.attacks.map((attack) => {
-        const rangeStage = attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1);
         const cooldownMs = Math.max(100, Math.round((Number(attack.cooldownMs) || 0) * stageAttackIntervalMultiplier));
+        // A stale projectile attack must never survive after its weapon is detached.
+        // Unarmed monsters fall back to a contact bite, not an implicit ranged attack.
+        const usableAttack = attack.means === "projectile" && !hasUsableProjectile
+          ? { ...attack, means: "bite", projectile: null, rangeStage: 1, minRange: 0 }
+          : attack;
+        const rangeStage = usableAttack.rangeStage ?? 1;
         return rangeStage >= 1 && rangeStage <= 8
-          ? { ...attack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx) }
-          : { ...attack, rangeStage, cooldownMs };
+          ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, gridCellWidthPx) }
+          : { ...usableAttack, rangeStage, cooldownMs };
       })
     };
     const charmedRange = Math.max(28, Number(monster.combatProfile?.attackRange) || 75);

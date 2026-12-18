@@ -70,7 +70,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const maxRange = isProjectile
       ? Math.max(1280, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 0)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
-    const rangeStage = Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || (isProjectile ? 8 : 1))));
+    const rangeStage = Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || 1)));
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const attackDamage = Number.isFinite(rawDamage)
@@ -214,7 +214,7 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   }
   for (const attack of profile.attacks || []) {
     if (attack.means === "projectile") {
-      if (attack.rangeStage === undefined || attack.rangeStage === null) attack.rangeStage = 8;
+      if (attack.rangeStage === undefined || attack.rangeStage === null) attack.rangeStage = 1;
       attack.maxRange = Math.max(Number(attack.maxRange) || 0, (Number(attack.minRange) || 0) + 1, 1);
     } else if (attack.rangeStage === undefined || attack.rangeStage === null) {
       attack.rangeStage = 1;
