@@ -148,52 +148,18 @@
 .single-library-list .single-library-thumb.is-sprite-sheet{background-color:#26382a;}
 
 
-/* The monster editor uses the Atlas Import visual language and section rhythm. */
+
+/* Monster library shell only. The editor itself inherits the exact shared Atlas Import component styles. */
 .fx-atlas-monster-page{max-width:none}
 .fx-atlas-monster-page>.fx-standalone-head{max-width:1600px}
-.fx-atlas-monster-layout{display:grid;grid-template-columns:minmax(245px,310px) minmax(0,1fr);gap:18px;max-width:1600px;margin:0 auto;align-items:start}
-.fx-atlas-monster-library,.fx-atlas-monster-workspace{min-width:0;border:1px solid var(--fx-border,rgba(214,166,83,.2));border-radius:16px;background:var(--fx-panel,rgba(19,24,32,.88));padding:16px}
-.fx-atlas-monster-library{position:sticky;top:14px;max-height:calc(100vh - 28px);display:flex;flex-direction:column;gap:12px}
-.fx-atlas-monster-library>input{width:100%;min-height:40px;padding:8px 11px;border:1px solid rgba(214,166,83,.25);border-radius:9px;background:#171c24;color:#f5f1e8}
-.fx-atlas-monster-list{display:grid;gap:7px;overflow:auto;min-height:120px}
-.fx-atlas-monster-list>button{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;padding:8px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025);color:#f3f0e8;text-align:right;cursor:pointer}
-.fx-atlas-monster-list>button.is-selected{border-color:#d6a653;background:rgba(214,166,83,.1)}
-.fx-atlas-monster-list>button>span{display:grid;min-width:0;gap:4px}
-.fx-atlas-monster-list>button>span>b,.fx-atlas-monster-list>button>span>small{overflow-wrap:anywhere}
-.fx-atlas-monster-list>button>span>small,.fx-atlas-monster-list>button>em{font-size:11px;color:#aeb6c1;font-style:normal}
-.fx-atlas-monster-list .single-library-thumb{width:58px;height:58px;object-fit:contain}
-.fx-atlas-monster-workspace{overflow:hidden}
-.fx-atlas-monster-editor{display:grid;gap:12px;min-width:0}
-.fx-atlas-monster-editor .fx-atlas-preview-heading{align-items:flex-start}
-.fx-atlas-monster-editor .fx-atlas-identity-fields{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:12px}
-.fx-atlas-monster-editor .fx-atlas-identity-fields>label{flex:1 1 260px;min-width:0}
-.fx-atlas-monster-editor .fx-atlas-identity-fields input{width:100%;min-height:40px}
-.fx-atlas-workspace-scale{display:grid;gap:9px;margin-bottom:14px;padding:12px;border:1px solid rgba(214,166,83,.2);border-radius:12px;background:rgba(255,255,255,.025)}
-.fx-atlas-monster-authoring-sections{display:grid;gap:14px;min-width:0}
-@media(max-width:980px){.fx-atlas-monster-layout{grid-template-columns:1fr}.fx-atlas-monster-library{position:static;max-height:420px}.fx-atlas-monster-list{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
-@media(max-width:620px){.fx-atlas-monster-library,.fx-atlas-monster-workspace{padding:10px}.fx-atlas-monster-list{grid-template-columns:1fr}.fx-atlas-monster-editor .fx-atlas-identity-fields{display:grid;grid-template-columns:1fr}}
-
-/* Atlas monster editor: keep its outer workspace geometry aligned with Atlas Import. */
-.fx-atlas-monster-page{
-  --atlas-editor-gap:14px;
-  --atlas-editor-control-height:38px;
-}
-.fx-atlas-monster-page>.fx-standalone-head{
-  margin:0 0 18px;
-  padding:8px 0 18px;
-}
 .fx-atlas-monster-layout{
   display:grid;
   grid-template-columns:minmax(270px,320px) minmax(0,1fr);
-  align-items:start;
-  gap:var(--atlas-editor-gap);
+  gap:14px;
   width:100%;
   max-width:none;
-  min-width:0;
-}
-.fx-atlas-monster-library,
-.fx-atlas-monster-workspace{
-  box-sizing:border-box;
+  margin:0 auto;
+  align-items:start;
   min-width:0;
 }
 .fx-atlas-monster-library{
@@ -202,6 +168,8 @@
   display:grid;
   align-content:start;
   gap:12px;
+  box-sizing:border-box;
+  min-width:0;
   max-height:calc(100vh - 28px);
   overflow:hidden;
   padding:14px;
@@ -210,16 +178,13 @@
   background:rgba(15,24,18,.78);
   box-shadow:0 10px 28px rgba(0,0,0,.14);
 }
-.fx-atlas-monster-library .fx-panel-heading{
-  min-height:38px;
-  margin:0;
-}
+.fx-atlas-monster-library .fx-panel-heading{min-height:38px;margin:0}
 .fx-atlas-monster-library>input[type="search"]{
   box-sizing:border-box;
   width:100%;
   min-width:0;
-  height:var(--atlas-editor-control-height);
-  min-height:var(--atlas-editor-control-height);
+  height:38px;
+  min-height:38px;
   padding:7px 10px;
 }
 .fx-atlas-monster-list{
@@ -264,11 +229,7 @@
   border-radius:7px;
   background:#101a15;
 }
-.fx-atlas-monster-list>button>span{
-  display:grid;
-  gap:4px;
-  min-width:0;
-}
+.fx-atlas-monster-list>button>span{display:grid;gap:4px;min-width:0}
 .fx-atlas-monster-list>button>span>b,
 .fx-atlas-monster-list>button>span>small{
   overflow:hidden;
@@ -286,178 +247,40 @@
   font-style:normal;
   white-space:nowrap;
 }
+/* Do not add a second card, padding, or control-size layer around AtlasAnimationPreview. */
 .fx-atlas-monster-workspace{
-  display:grid;
-  align-content:start;
-  gap:var(--atlas-editor-gap);
-}
-.fx-atlas-monster-workspace>.fx-panel{
+  display:block;
+  min-width:0;
   margin:0;
-  padding:14px;
-  border-radius:14px;
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
 }
-.fx-atlas-monster-editor,
-.fx-atlas-monster-editor>.fx-atlas-preview--import{
+.fx-atlas-monster-editor{
+  display:block;
   width:100%;
   max-width:none;
   min-width:0;
-  box-sizing:border-box;
+  margin:0;
+  padding:0;
 }
-.fx-atlas-monster-editor>.fx-atlas-preview--import{margin:0}
-.fx-atlas-monster-page .fx-atlas-preview--import :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
-  box-sizing:border-box;
-  min-height:var(--atlas-editor-control-height);
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-preview-toolbar{
-  min-height:58px;
-  padding:8px 12px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-transport button,
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-zoom button{
-  box-sizing:border-box;
-  min-width:40px;
-  min-height:40px;
-  padding:7px 11px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-animation-tabs button{
-  box-sizing:border-box;
-  min-height:38px;
-  padding:8px 12px;
-  line-height:1.2;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-save-row button,
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-save{
-  box-sizing:border-box;
-  min-height:40px;
-  padding:8px 14px;
-  line-height:1.2;
-}
-.fx-atlas-monster-page .fx-atlas-identity-fields{
-  align-items:center;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-identity-fields input{
-  box-sizing:border-box;
-  height:34px;
-  min-height:34px;
-}
-.fx-atlas-monster-page .fx-atlas-identity-fields button{
-  box-sizing:border-box;
-  min-height:34px;
-  padding:6px 12px;
-}
+.fx-atlas-monster-authoring-sections{display:grid;gap:14px;min-width:0}
 @media(max-width:980px){
   .fx-atlas-monster-layout{grid-template-columns:minmax(230px,280px) minmax(0,1fr)}
 }
 @media(max-width:760px){
   .fx-atlas-monster-layout{grid-template-columns:minmax(0,1fr)}
-  .fx-atlas-monster-library{
-    position:static;
-    max-height:340px;
-  }
-  .fx-atlas-monster-workspace{gap:12px}
+  .fx-atlas-monster-library{position:static;max-height:340px}
 }
 @media(max-width:520px){
   .fx-atlas-monster-library{padding:11px}
   .fx-atlas-monster-list>button{grid-template-columns:46px minmax(0,1fr) auto;min-height:62px;padding:6px}
   .fx-atlas-monster-list .single-library-thumb{width:46px;height:46px;min-width:46px}
 }
-
-/* Restore the exact compact dimensions of the Atlas Import animation-range panel in the monster workspace. */
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges{
-  display:grid;
-  align-content:start;
-  gap:8px;
-  min-width:0;
-  min-height:0;
-  max-height:clamp(420px,72vh,900px);
-  overflow-y:auto;
-  overflow-x:hidden;
-  margin:0;
-  padding:10px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges-heading{
-  gap:6px;
-  margin:0;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges-heading h4{font-size:14px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges-heading p{font-size:11px;line-height:1.35}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges-heading>span{padding:3px 7px;font-size:10px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:6px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-row{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  align-content:start;
-  align-items:stretch;
-  gap:6px;
-  min-width:0;
-  padding:7px;
-  overflow:hidden;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-row-heading{
-  grid-column:1/-1;
-  align-items:center;
-  gap:5px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-name{gap:1px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-name strong{font-size:12px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-name small{font-size:10px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-status{font-size:9px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-row label{gap:3px;font-size:10px}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-row input{
-  box-sizing:border-box;
-  width:100%;
-  min-width:0;
-  max-width:100%;
-  height:30px;
-  min-height:30px;
-  padding:3px 6px;
-  font-size:12px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-count{display:none}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-apply{
-  grid-column:1/-1;
-  width:100%;
-  height:28px;
-  min-height:28px;
-  padding:0 8px;
-  font-size:11px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-track-wrap,
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-row-footer{display:none}
-@media(max-width:760px){
-  .fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-all-ranges{
-    max-height:34vh;
-    grid-row:2;
-  }
-}
-
-/* Exact parity with Atlas Import: do not enlarge shared controls in the monster workspace. */
-.fx-atlas-monster-page .fx-atlas-preview--import :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
-  min-height:unset;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-transport button{
-  min-width:48px;
-  min-height:48px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-zoom button{
-  min-width:40px;
-  min-height:40px;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-animation-tabs button{
-  min-height:unset;
-  padding:revert;
-}
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-save-row button,
-.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-save{
-  min-height:36px;
-  padding:revert;
-}
-
-/* Repair the compact animation-range cards: keep both numeric fields readable. */
+/* Preserve a usable two-field layout in the compact range cards without changing shared controls. */
 .fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-range-fields{
   grid-column:1/-1;
   display:grid!important;
