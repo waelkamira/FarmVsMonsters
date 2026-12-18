@@ -166,9 +166,9 @@ test("unified projectile attacks use their own cooldown, configured range, and s
   const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
   assert.ok(engine.includes("state.attackReadyAt[attack.id]"));
   assert.ok(engine.includes("function getInRangeAttacks(state, profile, distance)"));
-  assert.ok(profile.includes('range: defaultProjectileRangeStage === 1 ? "close" : "long"'));
+  assert.ok(profile.includes('range: "close"'));
   assert.ok(profile.includes("const rawProjectileRange = rawProjectile.range ?? rawProjectile.settings?.range ?? asset.combat?.projectileRange"));
-  assert.ok(profile.includes("Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1280)"));
+  assert.ok(profile.includes("Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1)"));
   assert.ok(scene.includes('event.type === "projectile-spawn"'));
   assert.ok(scene.includes("this.fireMonsterLoadoutProjectile(monster, event.target"));
 });
