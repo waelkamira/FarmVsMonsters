@@ -314,3 +314,13 @@ test("grid attack stages scale from one calibrated horizontal board cell without
   assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
   assert.ok(adapter.includes("direction: targetDirection"));
 });
+
+test("monster combat editor uses progressive disclosure instead of showing every advanced control at once", async () => {
+  const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+  assert.match(editor, /<details className="fx-unified-editor-section">[\s\S]*الاستهداف والتصادم والحركة/);
+  assert.match(editor, /<summary>مقاطع الحالات الأساسية<\/summary>/);
+  assert.match(editor, /<details className="fx-unified-attack-details"/);
+  assert.match(editor, /حفظ إعدادات القتال الموحد/);
+  assert.match(styles, /Compact, progressive-disclosure layout for the unified monster editor/);
+});

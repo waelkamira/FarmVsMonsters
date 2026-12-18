@@ -1660,3 +1660,37 @@
 .fx-atlas-audio-cue-row select,.fx-atlas-audio-cue-row input[type="number"]{width:100%;min-width:0;min-height:36px;padding:6px 9px;border:1px solid rgba(214,166,83,.28);border-radius:8px;background:#171c24;color:#f5f1e8}
 .fx-atlas-audio-cue-row .fx-atlas-import-audio-loop-setting{display:flex;align-items:center;gap:7px;min-height:36px}
 @media(max-width:900px){.fx-atlas-audio-cue-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-atlas-audio-cue-row>b{grid-column:1/-1}}
+
+
+/* Compact, progressive-disclosure layout for the unified monster editor. */
+.fx-unified-monster-combat .fx-unified-editor-section,
+.fx-unified-monster-combat .fx-unified-attack-details{
+  border:1px solid rgba(148,163,184,.22);
+  border-radius:12px;
+  background:rgba(15,23,42,.28);
+  margin:10px 0;
+  overflow:hidden;
+}
+.fx-unified-monster-combat .fx-unified-editor-section>summary,
+.fx-unified-monster-combat .fx-unified-attack-details>summary{
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:46px;
+  padding:10px 14px;
+  font-weight:700;
+}
+.fx-unified-monster-combat .fx-unified-editor-section>summary::-webkit-details-marker,
+.fx-unified-monster-combat .fx-unified-attack-details>summary::-webkit-details-marker{display:none}
+.fx-unified-monster-combat .fx-unified-editor-section>summary::after,
+.fx-unified-monster-combat .fx-unified-attack-details>summary::after{content:"＋";opacity:.7}
+.fx-unified-monster-combat .fx-unified-editor-section[open]>summary::after,
+.fx-unified-monster-combat .fx-unified-attack-details[open]>summary::after{content:"−"}
+.fx-unified-monster-combat .fx-unified-editor-section>fieldset,
+.fx-unified-monster-combat .fx-unified-attack-details>fieldset{margin:0;border:0;border-top:1px solid rgba(148,163,184,.16);border-radius:0}
+.fx-unified-monster-combat .fx-unified-attack-details{margin:8px 12px}
+.fx-unified-monster-combat .fx-unified-attack-details>summary{min-height:40px;font-size:13px}
+.fx-unified-monster-combat .fx-unified-editor-section>.fx-panel-heading{padding:8px 12px}

@@ -126,8 +126,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
     <h3>محرك القتال الموحد · الوحش</h3>
     <p className="fx-help">كل قيمة هنا إعداد محفوظ قابل للتعديل. تُشغّل حركات Atlas المستوردة مباشرة، ولا تحتاج إلى ملفات فيديو منفصلة.</p>
 
-    <fieldset className="fx-unified-attack-fields">
-      <legend>الاستهداف والتصادم والحركة</legend>
+    <details className="fx-unified-editor-section">
+      <summary>الاستهداف والتصادم والحركة</summary>
+      <fieldset className="fx-unified-attack-fields">
       <div className="fx-atlas-combat-grid">
         <SelectField label="طريقة الاستهداف" value={profile.targeting?.mode || "nearest"} options={[["nearest","أقرب هدف"]]}
           onChange={(next) => patchRoot("targeting", { ...profile.targeting, mode: next })} disabled={disabled}/>
@@ -152,10 +153,12 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           value={profile.movement?.[field] || "advance"} options={[["advance","يتقدم"],["hold","يثبت"],["wait","ينتظر"]]}
           onChange={(next) => patchMovement(field, next)} disabled={disabled}/>)}
       </div>
-    </fieldset>
+      </fieldset>
+    </details>
 
-    <fieldset className="fx-unified-attack-fields">
-      <legend>مقطع الحالات الأساسية</legend>
+    <details className="fx-unified-editor-section">
+      <summary>مقاطع الحالات الأساسية</summary>
+      <fieldset className="fx-unified-attack-fields">
       <div className="fx-atlas-combat-grid">
         <TextField label="ملف حالات خارجي (اختياري)" value={profile.clips?.file || ""} placeholder="اختياري — حركات Atlas هي المصدر الأساسي"
           onChange={(next) => patchClips("file", next)} disabled={disabled}/>
@@ -179,13 +182,18 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         onChange={(next) => patchStateClip("hurt", next)} disabled={disabled}/>
       <StateClipFields label="الموت" value={profile.clips?.states?.death}
         onChange={(next) => patchStateClip("death", next)} disabled={disabled}/>
-    </fieldset>
+      </fieldset>
+    </details>
 
-    <div className="fx-panel-heading">
-      <div><small>{profile.attacks.length} هجوم</small><h4>قائمة هجمات الوحش</h4></div>
-      <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
-    </div>
-    {profile.attacks.map((attack, index) => <fieldset className="fx-unified-attack-fields" key={attack.id}>
+    <details className="fx-unified-editor-section" open>
+      <summary>هجمات الوحش ({profile.attacks.length})</summary>
+      <div className="fx-panel-heading">
+        <div><small>إعدادات الهجوم والمدى والتوقيت</small></div>
+        <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
+      </div>
+      {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id}>
+        <summary>الهجوم {index + 1} · {attack.id}</summary>
+        <fieldset className="fx-unified-attack-fields">
       <legend>الهجوم {index + 1} · {attack.id}</legend>
       <div className="fx-atlas-combat-grid">
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
@@ -272,9 +280,11 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           ? { ...current.clips, stateSource: null, file: "" }
           : current.clips
       }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
-    </fieldset>)}
+        </fieldset>
+      </details>)}
+    </details>
 
-    <button type="submit" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>
+    <button type="submit" className="fx-atlas-import-save" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>
     {error && <p role="alert">{error}</p>}
     {message && <p role="status" aria-live="polite">{message}</p>}
   </form>;
