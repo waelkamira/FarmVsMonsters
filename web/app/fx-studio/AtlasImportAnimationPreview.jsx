@@ -1261,6 +1261,36 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         </div>
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {previewMode === "import" && belowFrameLibrary}
+    {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
+      <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>hitFrame هو موضع attack يبدأ من 0، وليس رقم إطار Atlas.</small></div>
+      {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
+        <div className="fx-atlas-combat-fields">
+          <label>الاتجاه
+            <select value={combat.facing || "right"} onChange={(event) => updateCombat("facing", event.target.value)}>
+              <option value="right">يمين</option><option value="left">يسار</option>
+            </select>
+          </label>
+          {[
+            ["walkSpeed", "سرعة المشي"],
+            ["range", "مدى الهجوم"],
+            ["damage", "الضرر"],
+            ["hitFrame", "hitFrame · موضع attack"],
+            ["cooldownMs", "التبريد (ms)"],
+            ["hurtImmunityMs", "مناعة الإصابة (ms)"]
+          ].map(([field, label]) => <label key={field}>{label}
+            <input type="number" min={field === "hitFrame" ? 0 : undefined} step="any"
+              value={combat[field] ?? ""}
+              onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
+          </label>)}
+        </div>
+        <p className="fx-atlas-hit-position" aria-live="polite">
+          hitFrame ÷ FPS: {hitPosition == null ? "—" : (hitPosition / attackFps).toFixed(3)} ثانية ·
+          الزمن الفعلي مع مدد المواضع: {hitPositionTimeMs == null ? "—" : (hitPositionTimeMs / 1000).toFixed(3)} ثانية · FPS attack: {attackFps}
+        </p>
+        {invalidHitFrame && <p className="fx-help fx-warning" role="alert">hitFrame خارج نطاق تسلسل attack الحالي ({attackLength} موضعاً). عدّل حدود attack أو اختر موضعاً صالحاً قبل الحفظ.</p>}
+        <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
+      </>}
+    </section>}
         {previewMode === "import" && projectileAttachment && onProjectileAttachmentChange && <ProjectileAttachmentEditor
           characterSrc={attachmentCharacterPreview}
           projectileSrc={projectileSrc}
@@ -1398,36 +1428,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       )}</ul>
     </div>}
 
-    {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
-      <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>hitFrame هو موضع attack يبدأ من 0، وليس رقم إطار Atlas.</small></div>
-      {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
-        <div className="fx-atlas-combat-fields">
-          <label>الاتجاه
-            <select value={combat.facing || "right"} onChange={(event) => updateCombat("facing", event.target.value)}>
-              <option value="right">يمين</option><option value="left">يسار</option>
-            </select>
-          </label>
-          {[
-            ["walkSpeed", "سرعة المشي"],
-            ["range", "مدى الهجوم"],
-            ["damage", "الضرر"],
-            ["hitFrame", "hitFrame · موضع attack"],
-            ["cooldownMs", "التبريد (ms)"],
-            ["hurtImmunityMs", "مناعة الإصابة (ms)"]
-          ].map(([field, label]) => <label key={field}>{label}
-            <input type="number" min={field === "hitFrame" ? 0 : undefined} step="any"
-              value={combat[field] ?? ""}
-              onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
-          </label>)}
-        </div>
-        <p className="fx-atlas-hit-position" aria-live="polite">
-          hitFrame ÷ FPS: {hitPosition == null ? "—" : (hitPosition / attackFps).toFixed(3)} ثانية ·
-          الزمن الفعلي مع مدد المواضع: {hitPositionTimeMs == null ? "—" : (hitPositionTimeMs / 1000).toFixed(3)} ثانية · FPS attack: {attackFps}
-        </p>
-        {invalidHitFrame && <p className="fx-help fx-warning" role="alert">hitFrame خارج نطاق تسلسل attack الحالي ({attackLength} موضعاً). عدّل حدود attack أو اختر موضعاً صالحاً قبل الحفظ.</p>}
-        <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
-      </>}
-    </section>}
+
 
     {warnings.length > 0 && <div className="fx-atlas-editor-warnings" role="status">
       <b>تحذيرات مراجعة غير مانعة</b>
