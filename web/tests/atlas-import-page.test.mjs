@@ -587,3 +587,13 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
   assert.match(assetsRoute, /ownerAudioState:cue\.state/);
   assert.match(assetsRoute, /atlasAudioCues:nextCues/);
 });
+
+test("monster editor saves name and in-game scale through one identity action", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /async function saveIdentity\(\)/);
+  assert.match(singleImage, /operation: "set-asset-name"/);
+  assert.match(singleImage, /operation: "set-character-scale"/);
+  assert.match(singleImage, /onClick=\{saveIdentity\}/);
+  assert.doesNotMatch(singleImage, /async function saveName\(|async function saveScale\(/);
+  assert.doesNotMatch(singleImage, /onSaveGameScale=\{/);
+});
