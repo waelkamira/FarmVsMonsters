@@ -71,7 +71,7 @@ test("projectile loadouts persist validated asset references and effect-library 
 
 test("projectile linking refreshes the latest character revision and preserves its latest profile", () => {
   assert.match(component, /const latestResponse=await fetch\("\/api\/studio\/assets",\{cache:"no-store",credentials:"same-origin"\}\)/);
-  assert.match(component, /const latestAsset=\(latestData\.assets\|\|\[\]\)\.find\(item=>item\.id===asset\.id\)/);
+  assert.match(component, /latestAsset=\(latestData\.assets\|\|\[\]\)\.find\(item=>item\.id===asset\.id\)/);
   assert.match(component, /const latestCombat=latestAsset\.combat\|\|\{\}/);
   assert.match(component, /const previous=latestAsset\.fxProfile\?\.profile\|\|\{\}/);
   assert.match(component, /expectedRevision:latestAsset\.revision\|\|1/);
