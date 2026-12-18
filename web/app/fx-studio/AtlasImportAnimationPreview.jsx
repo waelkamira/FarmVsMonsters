@@ -1255,7 +1255,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
         {belowFrameLibrary}
-        {previewMode !== "import" && audioManagement}
+        {audioManagement}
         {Array.isArray(audioFiles) && audioFiles.length > 0 && <section className="fx-atlas-audio-cue-editor" aria-label="إعدادات أصوات Atlas">
           <strong>إعدادات ملفات الصوت المرتبطة بالشخصية</strong>
           {audioFiles.map((entry, index) => {
