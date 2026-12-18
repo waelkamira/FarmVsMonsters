@@ -1069,15 +1069,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
   }
 
-  function replacePendingAudioFile(event, index) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !/\.(?:mp3|wav|ogg|m4a)$/i.test(file.name)) return;
-    const previewUrl = URL.createObjectURL(file);
-    onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry, entryIndex) =>
-      entryIndex === index ? { ...entry, file, name: file.name, filename: file.name, previewUrl } : entry));
-  }
-
   function updateCombat(field, value) {
     setCombat((current) => ({ ...current, [field]: value }));
   }
