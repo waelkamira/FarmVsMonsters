@@ -132,7 +132,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       const settings = workspaceCombatSettings;
       const scale = Number(workspaceScalePercent ?? 100) / 100;
       const operations = selectedCharacter.type === "monster"
-        ? [{ operation: "set-monster-workspace-settings", settings: { name: String(workspaceName || selectedCharacter.id).trim(), scale, combatSettings: settings } }]
+        ? [{ operation: "set-monster-workspace-settings", settings: { name: selectedCharacter.name || selectedCharacter.id, scale, combatSettings: settings } }]
         : [
             { operation: "set-character-combat-settings", settings },
             { operation: "set-character-scale", scale }
