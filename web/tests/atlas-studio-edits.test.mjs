@@ -79,7 +79,7 @@ test("validated Atlas edits persist through a registry round trip and publish fo
   const reopened = JSON.parse(JSON.stringify(updated));
   const runtimeRecord = createStudioCatalogRecord(reopened);
   assert.equal(reopened.atlasCombat.walkSpeed, 72);
-  assert.equal(reopened.atlasCombat.hitFrame, 2);
+  assert.equal(reopened.atlasCombat.hitFrame, 0);
   assert.equal(runtimeRecord.atlasCombat.walkSpeed, 72);
   assert.deepEqual(reopened.atlasAnimations, edits.atlasAnimations);
   assert.deepEqual(reopened.atlasAnimations.attack.frames.map((reference) => reference.frame), ["1", "1", "2", "1"]);
@@ -114,7 +114,7 @@ test("manual Atlas edits create a revision and restore with their ownership mark
   assert.equal(restored.atlasUserEdits, undefined);
 });
 
-test("Atlas scale and direction persist across reopen and restore without changing independent animation sequences or hitFrame", () => {
+test("Atlas scale and direction persist across reopen and restore without changing independent animation sequences or automatic impact timing", () => {
   const parsed = atlas();
   const original = {
     ...savedMonster(parsed),
@@ -174,33 +174,29 @@ test("re-import asks before replacing manually edited animation or combat data",
   assert.equal(apply.atlasUserEdits, undefined);
 });
 
-test("re-import without a combat block requires a decision and validates kept hitFrame against the new attack", () => {
+test("re-import without a combat block keeps automatically derived first-frame impact", () => {
   const original = atlas();
   const withoutCombat = atlas({ withCombat: false, attack: [0] });
   const existing = savedMonster(original);
   assert.deepEqual(getAtlasReimportConflicts(existing, withoutCombat), [
     { field: "atlasCombat", reason: "new-json-omits-existing-combat" }
   ]);
-  assert.throws(
-    () => resolveAtlasReimportEdits(existing, withoutCombat, "keep"),
-    (error) => error.code === "INVALID_COMBAT_CONFIG" && /hitFrame/.test(error.message)
-  );
+  const keep = resolveAtlasReimportEdits(existing, withoutCombat, "keep");
+  assert.equal(keep.atlasCombat.hitFrame, 0);
   const apply = resolveAtlasReimportEdits(existing, withoutCombat, "apply");
   assert.equal(apply.atlasCombat, null);
 });
 
-test("hitFrame equal to or beyond the attack sequence length is rejected", () => {
+test("Atlas impact position is always the first frame of the selected attack sequence", () => {
   const parsed = atlas();
-  for (const hitFrame of [3, 4]) {
-    assert.throws(
-      () => validateAtlasStudioData({
-        atlasFrames: parsed.frames,
-        atlasAnimations: parsed.animations,
-        atlasFrameConfig: parsed.frameConfig,
-        atlasCombat: { ...parsed.atlasCombat, hitFrame }
-      }),
-      (error) => error.code === "INVALID_COMBAT_CONFIG" && /hitFrame/.test(error.message)
-    );
+  for (const hitFrame of [0, 1, 3, 4]) {
+    const edits = validateAtlasStudioData({
+      atlasFrames: parsed.frames,
+      atlasAnimations: parsed.animations,
+      atlasFrameConfig: parsed.frameConfig,
+      atlasCombat: { ...parsed.atlasCombat, hitFrame }
+    });
+    assert.equal(edits.atlasCombat.hitFrame, 0);
   }
 });
 
