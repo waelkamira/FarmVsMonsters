@@ -219,8 +219,8 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         </>
         : <div className="fx-atlas-draft-workspace">
           <FxProjectileLibrary
-            key={candidate.key + ":draft-projectile"}
-            asset={{ id: candidate.id, type: candidate.type, name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}, fxProfile: candidate.fxProfile || { version: 1, profile: {} }, combat: candidate.projectileCombat || candidate.validation.parsed?.combat || {}, effects: candidate.effects || [] }}
+            key={candidate.key + ":draft-projectile:" + (candidate.projectileAssetId || "")}
+            asset={{ id: candidate.id, type: candidate.type, name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}, fxProfile: candidate.fxProfile || { version: 1, profile: {} }, combat: { ...(candidate.projectileCombat || candidate.validation.parsed?.combat || {}), projectile: candidate.projectileAssetId ? { ...(candidate.projectileCombat?.projectile || {}), id: candidate.projectileAssetId } : candidate.projectileCombat?.projectile || null }, effects: candidate.effects || [] }}
             draftMode
             onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, value)}
             disabled={disabled}
