@@ -320,6 +320,9 @@ test("Atlas import exposes and persists Studio-equivalent combat settings throug
   }
   assert.match(atlasImportPanel, /<AtlasFolderImport/);
   assert.match(atlasFolderImport, /characterCombatSettings=\{\{/);
+  assert.match(atlasFolderImport, /projectileEditorManaged: true/);
+  assert.match(atlasImportPreview, /<AtlasCombatSettings \{\.\.\.characterCombatSettings\} \/>/);
+  assert.match(atlasCombatSettings, /!projectileEditorManaged && settings\.behavior === "projectile"/);
   assert.match(atlasFolderImport, /const workspaceCombatSettings =/);
   assert.match(atlasImportClient, /form\.set\("combatSettings", JSON\.stringify\(candidate\.combatSettings\)\)/);
   assert.match(assetsRoute, /JSON\.parse\(String\(form\.get\("combatSettings"\)\|\|"\{\}"\)\)/);
