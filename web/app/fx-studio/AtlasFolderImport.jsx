@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
-import { getAtlasAudioValidationErrors, getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
+import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasAudioFileManagement from "./AtlasAudioFileManagement.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
@@ -31,8 +31,6 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [identityMessage, setIdentityMessage] = useState("");
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [workspaceMessage, setWorkspaceMessage] = useState("");
-  const [audioState, setAudioState] = useState("walk");
-  const [replaceAudioId, setReplaceAudioId] = useState("");
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const [selectionTouched, setSelectionTouched] = useState(false);
   const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
@@ -90,7 +88,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     } catch (error) { setWorkspaceMessage(error.message || "تعذر حفظ إعدادات الصوت."); }
     finally { setWorkspaceBusy(false); }
   }
-  async function manageSavedAudio(file, operation, assetId = "", selectedAudioState = audioState) {
+  async function manageSavedAudio(file, operation, assetId = "", selectedAudioState = "walk") {
     if (!selectedCharacter || workspaceBusy || (!file && operation !== "remove")) return;
     setWorkspaceBusy(true); setWorkspaceMessage("");
     try {
@@ -110,41 +108,14 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     finally { setWorkspaceBusy(false); }
   }
   const draftAudioFiles = Array.isArray(candidate.audioFiles) ? candidate.audioFiles : [];
-  const draftAudioManagement = !selectedCharacter ? <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية قبل الاستيراد">
-    <strong>إضافة واستبدال ملفات الصوت</strong>
-    <label>الحركة المرتبطة
-      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={disabled}>
-        {getAtlasAudioStates(candidate.type).map((state) => <option key={state} value={state}>{state}</option>)}
-      </select>
-    </label>
-    <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId.startsWith("draft:") ? replaceAudioId : ""} onChange={(event) => setReplaceAudioId(event.target.value)} disabled={disabled}>
-        <option value="">إضافة ملف جديد</option>
-        {draftAudioFiles.map((entry, index) => <option key={index} value={"draft:" + index}>{entry.file?.name || entry.name || entry.state}</option>)}
-      </select>
-    </label>
-    <label>ملف الصوت
-      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled} onChange={(event) => {
-        const file = event.target.files?.[0];
-        if (file) {
-          const index = replaceAudioId.startsWith("draft:") ? Number(replaceAudioId.slice(6)) : -1;
-          const next = [...draftAudioFiles];
-          if (index >= 0 && index < next.length) {
-            const { previewUrl, ...entry } = next[index];
-            next[index] = { ...entry, file };
-          } else next.push({ file, state: audioState });
-          onAudioFilesChange(candidate.key, next);
-          setReplaceAudioId("");
-        }
-        event.target.value = "";
-      }} />
-    </label>
-    {draftAudioFiles.length > 0 && <ul>{draftAudioFiles.map((entry, index) => <li key={index}>
-      <span>{entry.file?.name || entry.name || entry.state} · {entry.state}</span>
-      <button type="button" disabled={disabled} onClick={() => onAudioFilesChange(candidate.key, draftAudioFiles.filter((_, itemIndex) => itemIndex !== index))}>إزالة من مسودة الاستيراد</button>
-    </li>)}</ul>}
-    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
-  </section> : null;
+  const draftAudioManagement = !selectedCharacter ? <AtlasAudioFileManagement
+    key={candidate.key + ":draft-audio"}
+    assetType={candidate.type}
+    audioFiles={draftAudioFiles}
+    disabled={disabled}
+    draftMode
+    onDraftFilesChange={(next) => onAudioFilesChange(candidate.key, next)}
+  /> : null;
 
   const savedAudioManagement = selectedCharacter ? <AtlasAudioFileManagement
     key={selectedCharacter.id + ":audio-files"}
