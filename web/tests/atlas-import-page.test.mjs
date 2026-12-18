@@ -545,6 +545,9 @@ test("Monster editor mirrors the Atlas workspace and removes the parallel single
   assert.doesNotMatch(singleImage, /SINGLE_IMAGE_MONSTER_STATES|StateMotionControls|MotionPreview|MonsterStatusEffectsEditor/);
   assert.match(preview, /characterCombatSettings &&/);
   assert.match(preview, /onSaveGameScale/);
+  assert.match(preview, /const isAtlasWorkspace = previewMode === "import" \|\| previewMode === "workspace"/);
+  assert.match(preview, /isAtlasWorkspace && <AtlasFrameLibrary/);
+  assert.match(preview, /isAtlasWorkspace && <nav className="fx-atlas-import-animation-tabs"/);
 });
 test("Atlas monster gameplay settings are persisted through the unified Studio asset route", () => {
   assert.match(assetsRoute, /operation==="set-character-combat-settings"/);
