@@ -141,3 +141,13 @@ test("monster library thumbnails and editor preview both use the canonical Atlas
  assert.match(page,/<AtlasAnimationPreview/);
  assert.match(page,/asset=\{selected\} assets=\{assets\}/);
 });
+
+
+test("saved Atlas editor delegates audio file selection state to the shared manager without stale local state",()=>{
+ const manager=read("../app/fx-studio/AtlasAudioFileManagement.jsx");
+ assert.match(page,/<AtlasAudioFileManagement[\s\S]*?onManage=\{manageAudioFile\}/);
+ assert.match(page,/async function manageAudioFile\(file, operation, assetId = "", selectedAudioState = "walk"\)/);
+ assert.match(page,/form\.set\("state", selectedAudioState\)/);
+ assert.doesNotMatch(page,/setReplaceAudioId/);
+ assert.match(manager,/onManage\?\.\(file, selectedId \? "replace" : "add", selectedId, audioState\)/);
+});
