@@ -7,7 +7,6 @@ import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 
 import {
   getStudioAtlasAnimationWarnings,
-  getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewFrame,
   normalizeStudioAtlasPreviewScale
 } from "../../game/studio/atlasPreview.mjs";
@@ -478,8 +477,6 @@ const EMPTY_AUDIO_FILES = Object.freeze([]);
 
 function describeWarning(warning) {
   if (warning.code === "empty-animation") return `الحركة "${warning.animationName}" فارغة.`;
-  if (warning.code === "attack-without-hit-frame") return "حركة attack لا تملك موضع hitFrame محدداً.";
-  if (warning.code === "hit-frame-out-of-range") return `hitFrame (${warning.hitFrame}) خارج نطاق attack الجديد (0–${warning.frameCount - 1}).`;
   if (warning.code === "transition-to-walk-difference") return `نهاية ${warning.animationName} تختلف كثيراً عن بداية walk في الأبعاد أو الإزاحة؛ لا يوجد انتقال خاص بين الحركتين في Runtime.`;
   if (warning.code === "animation-endpoint-difference") return `بداية ونهاية "${warning.animationName}" تختلفان كثيراً في الأبعاد أو الإزاحة.`;
   return warning.code;
