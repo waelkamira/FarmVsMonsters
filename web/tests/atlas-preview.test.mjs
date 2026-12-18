@@ -304,12 +304,12 @@ test("Import Atlas shows preview first, then animation cards containing the full
 test("Import preview publishes animation edits to the pending candidate", () => {
   assert.match(atlasImportEditor, /onAnimationsChange/);
   assert.match(atlasImportEditor, /onAnimationsChange\?\.\(next\)/);
-  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
-  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
+  assert.match(atlasImportPanel, /<AtlasFolderImport/);
+  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => \{ if \(!selectedCharacter\) onAnimationsChange\(candidate\.key, animations\); \}\}/);
 });
 
 test("Import Atlas preview no longer inherits the later compact-stage override chain", () => {
-  assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
+  assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(isAtlasWorkspace \? " fx-atlas-stage--import" : ""\)\}/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16\/9;object-fit:contain\}/);
   assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds/);
@@ -323,7 +323,7 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range\{\s*display:flex!important/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range,[\s\S]*?display:none!important/);
   assert.match(atlasImportEditor, /تطبيق النطاق الشامل/);
-  assert.match(atlasImportEditor, /importMode=\{previewMode === "import"\}/);
+  assert.match(atlasImportEditor, /importMode=\{isAtlasWorkspace\}/);
   assert.match(atlasImportEditor, /<AnimationRangesPanel animations=\{animations\} frames=\{frames\} onRange=\{/);
   assert.match(atlasImportCss, /\.fx-atlas-frame-library\{order:2/);
   assert.match(atlasImportCss, /\.fx-atlas-animation-cards\{order:3/);
@@ -345,7 +345,7 @@ test("Import Atlas places compact animation ranges beside the preview and the fr
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-workspace{"));
   assert.ok(atlasCss.includes("grid-template-columns:minmax(230px, min(30%, 340px)) minmax(0,1fr)"));
   assert.ok(atlasCss.includes("max-height:clamp(420px,72vh,900px)"));
-  assert.ok(atlasCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px"));
+  assert.ok(atlasCss.includes("grid-template-columns:minmax(0,1fr);gap:6px;padding:7px"));
 });
 
 test("Import Atlas frame library is a single horizontally scrollable row", () => {
