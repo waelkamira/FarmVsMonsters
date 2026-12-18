@@ -67,10 +67,15 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
         }
       : null;
     if (isProjectile && !(projectile?.key && projectile?.assetId && projectile?.path)) return null;
+    const rawProjectileRange = rawProjectile.range ?? rawProjectile.settings?.range ?? asset.combat?.projectileRange;
+    const hasExplicitProjectileRange = rawProjectileRange !== undefined && rawProjectileRange !== null && Number.isFinite(Number(rawProjectileRange));
+    const hasExplicitRangeStage = raw.rangeStage !== undefined && raw.rangeStage !== null && Number.isFinite(Number(raw.rangeStage));
     const maxRange = isProjectile
-      ? Math.max(1, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 1)
+      ? Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1280)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
-    const rangeStage = Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || 1)));
+    const rangeStage = hasExplicitRangeStage
+      ? Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage))))
+      : isProjectile && !(hasExplicitProjectileRange && Number(rawProjectileRange) <= 1) ? 8 : 1;
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const clip = {
@@ -114,17 +119,23 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       effects: Array.isArray(raw.effects) ? raw.effects : []
     };
   }).filter(Boolean);
+  const hasExplicitDefaultProjectileRange = asset.combat?.projectileRange !== undefined &&
+    asset.combat?.projectileRange !== null && Number.isFinite(Number(asset.combat.projectileRange));
+  const defaultProjectileRange = hasExplicitDefaultProjectileRange
+    ? Math.max(1, Number(asset.combat.projectileRange))
+    : 1280;
+  const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange && Number(asset.combat.projectileRange) <= 1 ? 1 : 8;
   if (asset.combat?.mode === "projectile" && hasSavedProjectile &&
       !configuredAttacks.some((attack) => attack.means === "projectile")) {
     configuredAttacks.push({
       id: "primary-projectile",
       atlasAnimation: attackAnimationName,
       enabled: true,
-      range: "close",
-      rangeStage: 1,
+      range: defaultProjectileRangeStage === 1 ? "close" : "long",
+      rangeStage: defaultProjectileRangeStage,
       means: "projectile",
       minRange: 0,
-      maxRange: Math.max(1, Number(asset.combat?.projectileRange) || 1),
+      maxRange: defaultProjectileRange,
       rangeHysteresis: 1,
       priority: 0,
       damage: defaultDamage,
