@@ -291,3 +291,11 @@ test("gameplay character size survives asset revisions, catalog publication, and
   const restored = restoreStudioAssetRevision(updated, 1, "2026-12-12T11:00:00.000Z");
   assert.equal(restored.combat.sizePercent, 120);
 });
+
+test("monster workspace settings are saved atomically with a single revision check", () => {
+  assert.match(route, /async function setMonsterWorkspaceSettings\(id, requested, expectedRevision\)/);
+  assert.match(route, /operation==="set-monster-workspace-settings"\)return withLocalRegistryLock\(\(\)=>setMonsterWorkspaceSettings/);
+  assert.match(route, /createStudioAssetRevision\(asset,\{\.\.\.asset,name,combat:nextCombat/);
+  assert.match(route, /Number\(expectedRevision\)!==Number\(asset\.revision\|\|1\)/);
+  assert.match(route, /sizePercent:Math\.round\(scale\*100\)/);
+});
