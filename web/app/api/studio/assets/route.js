@@ -831,6 +831,7 @@ export async function POST(req,{expectedType=null}={}){
  if(!canWriteStudioStorage())return NextResponse.json({error:"لا يمكن إنشاء أو تعديل مسودة من واجهة الإنتاج. استخدم بيئة التطوير المحلية ثم راجع طلب النشر."},{status:403});
  return withLocalRegistryLock(async()=>{
  let form;try{form=await req.formData();}catch{return NextResponse.json({error:"Invalid multipart upload."},{status:400});}
+ if(form.has("atlasAudioOperation"))return withLocalRegistryLock(()=>manageAtlasAudio(form));
  const isAtlasImport=form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata");
  const id=isAtlasImport?"":String(form.get("id")||"").trim().toLowerCase(),type=String(form.get("type")||""),config=STUDIO_ASSET_TYPES[type],file=form.get("file"),projectileFile=form.get("projectileFile"),stateAnimationFile=form.get("stateAnimationFile"),stateId=String(form.get("stateId")||""),stateRows=Number(form.get("stateRows")||1),stateColumns=Number(form.get("stateColumns")||1),stateFrameCount=Number(form.get("stateFrameCount")||1),stateFps=Number(form.get("stateFps")||10),rows=Number(form.get("rows")||1),columns=Number(form.get("columns")||1),frameCount=Number(form.get("frameCount")||9),replace=String(form.get("replace")||"false")==="true";
  if(expectedType&&type!==expectedType)return NextResponse.json({error:expectedType==="monster"?"هذا المسار مخصص لحفظ أصول الوحوش فقط.":"نوع الأصل غير مسموح في هذا المسار."},{status:400});
@@ -1123,6 +1124,114 @@ export async function POST(req,{expectedType=null}={}){
  }catch(error){return NextResponse.json({error:error.message||"Asset save failed.",...(error.rollbackErrors?.length?{rollbackFailed:true,rollbackErrorCount:error.rollbackErrors.length}:{})},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
  });
 }
+async function manageAtlasAudio(form){
+ const id=String(form.get("id")||"").trim(),operation=String(form.get("atlasAudioOperation")||""),expectedRevision=Number(form.get("expectedRevision"));
+ if(!STUDIO_ID_PATTERN.test(id)||!["add","replace","remove"].includes(operation)||!Number.isInteger(expectedRevision))return NextResponse.json({error:"طلب إدارة صوت Atlas غير صالح."},{status:400});
+ if(!canWriteStudioStorage())return NextResponse.json({error:"إدارة ملفات الصوت متاحة من بيئة Studio المحلية فقط."},{status:403});
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(item=>item.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية."},{status:404});
+  const asset=registry.assets[index];
+  if(asset.type!=="monster"||!asset.atlasFormat||asset.status==="archived")return NextResponse.json({error:"إدارة أصوات Atlas متاحة للوحوش المستوردة فقط."},{status:409});
+  if(expectedRevision!==Number(asset.revision||1))return NextResponse.json({error:"تغير الوحش منذ فتح المحرر. أعد تحميل الإصدار الأخير.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
+  const now=new Date().toISOString(),audioAssets={...(asset.atlasAudioAssets||{})},cues=[...(asset.atlasAudioCues||[])];
+  const targetId=String(form.get("assetId")||"");
+  const ownedIds=new Set(Object.values(audioAssets).flatMap(value=>Array.isArray(value)?value:[value]).filter(Boolean));
+  const existing=targetId?registry.assets.find(item=>item.id===targetId&&item.type==="audio"&&item.ownerAssetId===id&&ownedIds.has(targetId)&&item.status!=="archived"):null;
+  if(operation!=="add"&&!existing)return NextResponse.json({error:"ملف الصوت المحدد غير مملوك لهذا الوحش أو لم يعد نشطاً."},{status:404});
+  let audioRecord=null,bytes=null,relative=null,fileToDelete=null;
+  if(operation==="add"||operation==="replace"){
+   const file=form.get("file"),state=String(form.get("state")||"");
+   if(operation==="add"&&ownedIds.size>=16)return NextResponse.json({error:"الحد الأقصى 16 ملف صوت للوحش."},{status:400});
+   const allowedStates=new Set(getAtlasAudioStates(asset.type));
+   if(!file||typeof file.arrayBuffer!=="function"||!file.size||file.size>STUDIO_MAX_UPLOAD_BYTES||!allowedStates.has(state))return NextResponse.json({error:"اختر ملف صوت صالحاً وحالة مدعومة."},{status:400});
+   const extByMime={"audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"};
+   const mimeAliases={"audio/x-wav":"audio/wav","audio/mp3":"audio/mpeg","audio/x-m4a":"audio/mp4"};
+   const rawMime=String(file.type||""),mime=mimeAliases[rawMime]||rawMime;
+   const extFromName="."+String(file.name||"").split(".").pop().toLowerCase();
+   const mimeByExt={".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
+   const resolvedMime=extByMime[mime]?mime:(mimeByExt[extFromName]||"");
+   if(!resolvedMime||extByMime[resolvedMime]!==extFromName)return NextResponse.json({error:"الصيغ المدعومة للصوت هي MP3 وWAV وOGG وM4A."},{status:415});
+   bytes=Buffer.from(await file.arrayBuffer());const signature=validateStudioAssetBytes(resolvedMime,bytes);
+   if(!signature.valid)return NextResponse.json({error:signature.reason},{status:415});
+   const hash=createHash("sha256").update(bytes).digest("hex").slice(0,16);
+   const audioId="atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state+"-"+hash;
+   if(registry.assets.some(item=>item.id===audioId&&item.ownerAssetId!==id))return NextResponse.json({error:"ملف الصوت مطابق لملف مرتبط بشخصية أخرى؛ لم يتم نقله أو استبداله."},{status:409});
+   relative=createImmutableAssetPath("audio",audioId,extByMime[resolvedMime],bytes);
+   const cue={state,frameIndex:0,atMs:0,loop:state==="walk",volume:1,rate:1,weight:1,probability:1};
+   audioRecord=createStudioAssetRevision(registry.assets.find(item=>item.id===audioId)||null,{
+    ...(registry.assets.find(item=>item.id===audioId)||{}),id:audioId,type:"audio",name:(asset.name||id)+" - "+state,
+    filename:String(file.name||audioId).slice(0,120),path:"/assets/"+relative,category:"character-movement",
+    ownerAssetId:id,ownerAudioState:state,atlasAudioCue:cue,status:"draft",createdAt:now,updatedAt:now,
+    releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null
+   });
+   if(operation==="replace"){
+    const previousState=existing.ownerAudioState;
+    audioAssets[previousState]=(Array.isArray(audioAssets[previousState])?[...audioAssets[previousState]]:[audioAssets[previousState]].filter(Boolean)).filter(value=>value!==existing.id);
+    if(!audioAssets[previousState].length)delete audioAssets[previousState];
+    const otherReferences=registry.assets.some(item=>item.id!==id&&JSON.stringify(item.monsterProductionProfile?.behavior||item.monsterBehavior||{}).includes(existing.id));
+    if(existing.id!==audioId&&!otherReferences){
+     registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
+     if(!safeAssetPath(existing.path)||!existing.path.startsWith("/assets/"))return NextResponse.json({error:"مسار ملف الصوت السابق غير آمن."},{status:409});
+     fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
+     if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت السابق غير آمن."},{status:409});
+    }
+   }
+   const stateIds=Array.isArray(audioAssets[state])?[...audioAssets[state]]:[audioAssets[state]].filter(Boolean);
+   if(!stateIds.includes(audioId))stateIds.push(audioId);audioAssets[state]=stateIds;
+   const priorCueIds=new Set([existing?.id,audioId].filter(Boolean));
+   for(let cueIndex=cues.length-1;cueIndex>=0;cueIndex-=1)if(priorCueIds.has(cues[cueIndex]?.assetId))cues.splice(cueIndex,1);
+   cues.push({...cue,assetId:audioId});
+  }else{
+   const state=existing.ownerAudioState;
+   audioAssets[state]=(Array.isArray(audioAssets[state])?[...audioAssets[state]]:[audioAssets[state]].filter(Boolean)).filter(value=>value!==existing.id);
+   if(!audioAssets[state].length)delete audioAssets[state];
+   const cueIndex=cues.findIndex(item=>item.assetId===existing.id);if(cueIndex>=0)cues.splice(cueIndex,1);
+   const referencedElsewhere=registry.assets.some(item=>item.id!==id&&JSON.stringify(item.monsterProductionProfile?.behavior||item.monsterBehavior||{}).includes(existing.id));
+   if(!referencedElsewhere){
+    if(!safeAssetPath(existing.path)||!existing.path.startsWith("/assets/"))return NextResponse.json({error:"مسار ملف الصوت غير آمن."},{status:409});
+    fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
+    if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت غير آمن."},{status:409});
+    registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
+   }
+  }
+  let behavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{};
+  if(operation==="remove"||operation==="replace"||audioRecord){
+   const detachedIds=new Set([existing?.id,audioRecord?.id].filter(Boolean));
+   const events={...(behavior.events||{})};
+   for(const [eventId,event] of Object.entries(events)){
+    events[eventId]={...event,steps:(Array.isArray(event.steps)?event.steps:[]).map(step=>({...step,sounds:(Array.isArray(step.sounds)?step.sounds:[]).filter(sound=>!detachedIds.has(sound.assetId))})).filter(step=>step.kind!=="sound"||(step.sounds||[]).length)};
+   }
+   behavior={...behavior,events};
+  }
+  if(audioRecord&&asset.type==="monster"){
+   const events={...(behavior.events||{})},event=events[audioRecord.ownerAudioState]||{enabled:true,steps:[]};
+   const cue=cues.find(item=>item.assetId===audioRecord.id)||{};
+   const atMs=Number(cue.atMs)||0;
+   const steps=[...(event.steps||[])];
+   const step={id:"atlas-audio-"+audioRecord.ownerAudioState+"-"+createHash("sha256").update(audioRecord.id).digest("hex").slice(0,8),kind:"sound",atMs,sounds:[{key:"studio-monster-sound-"+audioRecord.id,path:audioRecord.path,assetId:audioRecord.id,weight:cue.weight??1,volume:cue.volume??1,rate:cue.rate??1,probability:cue.probability??1}],loop:cue.loop===true,cooldownMs:cue.cooldownMs??0,priority:cue.priority??5,group:cue.group||("atlas-"+audioRecord.id),durationMs:cue.durationMs??null};
+   steps.push(step);events[audioRecord.ownerAudioState]={...event,enabled:event.enabled!==false,steps};behavior={...behavior,events};
+  }
+  const knownSoundKeys=new Set([...(soundAssets.assets||[]).map(item=>item.key),...(effectSoundAssets.assets||[]).map(item=>item.key),...registry.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id),...(audioRecord?["studio-monster-sound-"+audioRecord.id]:[])]);
+  const normalized=normalizeMonsterBehavior(behavior,{soundKeys:key=>knownSoundKeys.has(key)});
+  if(!normalized.valid)return NextResponse.json({error:"تعذر تحديث أصوات الوحش.",details:normalized.errors},{status:400});
+  const updated=createStudioAssetRevision(asset,{...asset,atlasAudioAssets:audioAssets,atlasAudioCues:cues,monsterBehavior:normalized.behavior,monsterProductionProfile:{...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null},updatedAt:now,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null});
+  registry.assets[index]=updated;
+  if(audioRecord){const oldIndex=registry.assets.findIndex(item=>item.id===audioRecord.id);if(oldIndex>=0)registry.assets[oldIndex]=audioRecord;else registry.assets.push(audioRecord);}
+  const save=async()=>{await saveLocalRegistry(registry,snapshot.sha);};
+  if(relative||fileToDelete){
+   const target=relative?path.resolve(process.cwd(),"public/assets",relative):null;
+   const mutationPaths=[target,fileToDelete].filter(Boolean);
+   await withFileRollback(mutationPaths,async()=>{
+    if(target){await mkdir(path.dirname(target),{recursive:true});await atomicWriteFile(target,bytes);}
+    if(fileToDelete&&fileToDelete!==target){try{await unlink(fileToDelete);}catch(error){if(error.code!=="ENOENT")throw error;}}
+    await save();
+   });
+  }else await save();
+  return NextResponse.json({success:true,operation:"manage-atlas-audio",asset:updated,message:operation==="remove"?"تم حذف ملف الصوت المملوك وفصله عن الوحش.":"تم حفظ ملف الصوت وربطه بالوحش."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذرت إدارة ملف صوت Atlas.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
+
 async function setAtlasAudioCues(id,audioCues,expectedRevision){
  if(!STUDIO_ID_PATTERN.test(id)||!Array.isArray(audioCues)||audioCues.length>16)return NextResponse.json({error:"بيانات أصوات Atlas غير صالحة."},{status:400});
  try{
@@ -1174,7 +1283,29 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
     registry.assets[audioIndex]=createStudioAssetRevision(audio,{...audio,ownerAudioState:cue.state,updatedAt:now});
    }
   }
-  let updated=createStudioAssetRevision(asset,{...asset,atlasAudioAssets:nextAudioAssets,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let nextMonsterBehavior=null,nextMonsterProductionProfile=null;
+  if(asset.type==="monster"){
+   let behavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{};
+   const events={...(behavior.events||{})};
+   for(const [audioId,cue] of updates){
+    const audio=registry.assets.find(item=>item.id===audioId&&item.type==="audio"&&item.ownerAssetId===id);
+    for(const [eventId,event] of Object.entries(events)){
+     events[eventId]={...event,steps:(event.steps||[]).map(step=>({...step,sounds:(step.sounds||[]).filter(sound=>sound.assetId!==audioId)})).filter(step=>step.kind!=="sound"||(step.sounds||[]).length)};
+    }
+    if(!audio)continue;
+    const event=events[cue.state]||{enabled:true,steps:[]};
+    const sound={key:"studio-monster-sound-"+audioId,path:audio.path,assetId:audioId,weight:cue.weight??1,volume:cue.volume??1,rate:cue.rate??1,probability:cue.probability??1};
+    const group=cue.group||("atlas-"+createHash("sha256").update(id+":"+cue.state+":"+audioId).digest("hex").slice(0,12));
+    events[cue.state]={...event,enabled:event.enabled!==false,steps:[...(event.steps||[]),{id:"atlas-audio-"+cue.state+"-"+createHash("sha256").update(audioId).digest("hex").slice(0,8),kind:"sound",atMs:cue.atMs,sounds:[sound],loop:cue.loop===true,cooldownMs:cue.cooldownMs??0,priority:cue.priority??5,group,durationMs:cue.durationMs??null}]};
+   }
+   const behaviorWithAudio={...behavior,events};
+   const knownSoundKeys=new Set([...(soundAssets.assets||[]).map(item=>item.key),...(effectSoundAssets.assets||[]).map(item=>item.key),...registry.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id)]);
+   const normalized=normalizeMonsterBehavior(behaviorWithAudio,{soundKeys:key=>knownSoundKeys.has(key)});
+   if(!normalized.valid)return NextResponse.json({error:"تعذر مزامنة أصوات الحركات مع إعدادات الوحش.",details:normalized.errors},{status:400});
+   nextMonsterBehavior=normalized.behavior;
+   nextMonsterProductionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null};
+  }
+  let updated=createStudioAssetRevision(asset,{...asset,...(nextMonsterBehavior?{monsterBehavior:nextMonsterBehavior,monsterProductionProfile:nextMonsterProductionProfile}:{}),atlasAudioAssets:nextAudioAssets,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await snapshot.save(registry);

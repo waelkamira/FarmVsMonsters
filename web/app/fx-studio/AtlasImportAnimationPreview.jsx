@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues, getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
+import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues, getAtlasAudioStates, getAtlasAnimationFrameStartMs } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor.jsx";
@@ -505,7 +505,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
   const isAtlasWorkspace = previewMode === "import" || previewMode === "workspace";
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
@@ -1244,6 +1244,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
         {belowFrameLibrary}
+        {previewMode !== "import" && audioManagement}
         {previewMode !== "import" && Array.isArray(audioFiles) && audioFiles.length > 0 && <section className="fx-atlas-audio-cue-editor" aria-label="إعدادات أصوات Atlas">
           <strong>إعدادات ملفات الصوت المرتبطة بالشخصية</strong>
           {audioFiles.map((entry, index) => {
@@ -1257,7 +1258,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 </select>
               </label>
               <label>إطار التشغيل
-                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
+                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} disabled={workspaceDisabled} onChange={(event) => { const frameIndex = Number(event.target.value); const atMs = getAtlasAnimationFrameStartMs(animations?.[state], frameIndex, asset.atlasFrameConfig?.fps || 10); onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex, atMs } : item)); }}/>
               </label>
               <label>التوقيت الإضافي (ms)
                 <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
@@ -1266,6 +1267,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 <input type="checkbox" checked={entry.loop === true} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
                 <span>تكرار الصوت</span>
               </label>
+              <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>
             </div>;
           })}
         </section>}

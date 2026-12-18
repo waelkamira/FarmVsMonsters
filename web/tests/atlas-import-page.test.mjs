@@ -625,3 +625,27 @@ test("monster editor saves identity, scale and base combat settings through one 
   assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
   assert.doesNotMatch(singleImage, /onSave: saveCombatSettings/);
 });
+
+
+test("Atlas monster editor manages owned audio files through the same Atlas workspace", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(assetsRoute, /async function manageAtlasAudio\(form\)/);
+  assert.match(assetsRoute, /form\.has\("atlasAudioOperation"\)/);
+  assert.match(assetsRoute, /ownerAssetId===id&&ownedIds\.has\(targetId\)/);
+  assert.match(assetsRoute, /operation==="remove"/);
+  assert.match(assetsRoute, /withFileRollback\(mutationPaths/);
+  assert.match(assetsRoute, /normalizeMonsterBehavior\(behavior/);
+  assert.match(singleImage, /atlasAudioOperation/);
+  assert.ok(singleImage.includes('replaceAudioId ? "replace" : "add"'));
+  assert.match(singleImage, /onRemoveAudioFile=/);
+  assert.match(preview, /audioManagement/);
+  assert.match(preview, /حذف ملف الصوت/);
+  assert.match(atlasCss, /\.fx-atlas-audio-management/);
+});
+
+test("Atlas audio frame edits preserve the selected animation frame start time", () => {
+  assert.match(preview, /getAtlasAnimationFrameStartMs\(animations\?\.\[state\], frameIndex/);
+  assert.match(assetsRoute, /ownerAudioState:cue\.state/);
+  assert.match(assetsRoute, /events\[cue\.state\]/);
+  assert.match(assetsRoute, /safeAssetPath\(existing\.path\)/);
+});
