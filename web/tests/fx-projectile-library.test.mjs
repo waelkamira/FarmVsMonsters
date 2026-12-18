@@ -166,7 +166,7 @@ test("saved projectile loadouts migrate to unified stage-eight attacks while inv
   const profile = read("../game/studio/unifiedMonsterCombatProfile.mjs");
   assert.match(profile, /normalizeStudioMonsterProjectile\(asset\)/);
   assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
-  assert.match(profile, /const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange && Number\(asset\.combat\.projectileRange\) <= 1 \? 1 : 8/);
+  assert.match(profile, /const defaultProjectileRangeStage = 1/);
   assert.match(profile, /if \(!configuredAttacks\.length\)/);
   assert.match(profile, /means: "bite"/);
   assert.match(battle, /event\.type === "projectile-spawn"/);
