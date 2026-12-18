@@ -139,19 +139,22 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   </details>;
 
   return <div className="fx-atlas-monster-editor">
-    <AtlasAnimationPreview
+    {identityFields}
+    <details open>
+      <summary>معاينة الإطارات والأنيميشن</summary>
+      <AtlasAnimationPreview
       key={asset.id + ":" + (asset.revision || 1) + ":atlas"}
       asset={asset}
       onSaved={onSaved}
       audioFiles={audioFiles}
       onAudioFilesChange={changeAudioFiles}
-      identityFields={identityFields}
       gameScalePercent={scalePercent}
       onGameScaleChange={setScalePercent}
       characterCombatSettings={characterCombatSettings}
       workspaceDisabled={readOnly}
       belowFrameLibrary={belowFrameLibrary}
-    />
+      />
+    </details>
     {busyAction === "audio" && <p className="fx-help" role="status">جارٍ حفظ إعدادات الصوت…</p>}
     {message && <p className="fx-global-message" role="status" aria-live="polite">{message}</p>}
   </div>;
