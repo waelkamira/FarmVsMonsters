@@ -521,7 +521,7 @@ test("projectile-only monsters default to contact range unless a longer range is
   const profile = readFileSync(resolve(here, "../game/studio/unifiedMonsterCombatProfile.mjs"), "utf8");
   const engine = readFileSync(resolve(here, "../game/rules/unifiedCombatEngine.mjs"), "utf8");
   assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
-  assert.match(profile, /range: "close", rangeStage: 1/);
+  assert.match(profile, /range: "close",\s*rangeStage: 1/);
   assert.match(profile, /Math\.max\(1, Number\(rawProjectile\.range\)/);
   assert.doesNotMatch(profile, /rangeStage: 8, maxRange: Math\.max\(1280/);
   assert.match(engine, /function getInRangeAttacks\(state, profile, distance\)/);
