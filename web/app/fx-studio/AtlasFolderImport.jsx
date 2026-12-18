@@ -210,7 +210,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
           draftMode
           onDraftChange={setUnifiedCombatDraft}
           disabled={disabled}
-        />}<div className="fx-atlas-projectile-empty-state"><strong>ربط القذيفة المشتركة</strong><p>يمكن إعداد الهجمات واختيار القذائف المسجلة أعلاه الآن. إدارة مكتبة القذائف ومسارها التفصيلي متاحة بعد إنشاء أصل الشخصية، وتبقى إعدادات الهجوم محفوظة ضمن مسودة الاستيراد.</p></div></>}
+        />}<div className="fx-atlas-projectile-empty-state"><strong>لا توجد شخصية محفوظة بعد · ربط القذيفة المشتركة</strong><p>يمكن إعداد الهجمات واختيار القذائف المسجلة أعلاه الآن. إدارة مكتبة القذائف ومسارها التفصيلي متاحة بعد إنشاء أصل الشخصية، وتبقى إعدادات الهجوم محفوظة ضمن مسودة الاستيراد.</p></div></>}
     </section>
   </details>;
   return <article className="fx-atlas-folder-item">
