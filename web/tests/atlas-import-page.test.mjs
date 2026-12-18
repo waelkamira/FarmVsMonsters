@@ -153,7 +153,8 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{\(value\) => onGameScaleChange\(candidate\.key, value\)\}/);
-  assert.match(folderImporter, /const gameScalePercent = Math\.max\(100, Math\.min\(1000,/);\n  assert.match(folderImporter, /gameScaleEdited: true/);
+  assert.match(folderImporter, /const gameScalePercent = Math\.max\(100, Math\.min\(1000,/);
+  assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
