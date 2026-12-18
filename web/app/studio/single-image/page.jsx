@@ -5,6 +5,7 @@ import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.jsx";
 import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
 import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
+import AtlasGameScaleControl from "../../fx-studio/AtlasGameScaleControl.jsx";
 import {drawStudioAtlasThumbnailFrame} from "../../../game/studio/atlasPreview.mjs";
 import {createFullSpriteMotionController,getFullSpriteMotionDefaults} from "../../../game/studio/fullSpriteMotion.mjs";
 import {normalizeMonsterBehavior} from "../../../game/studio/monsterEventRuntime.mjs";
@@ -144,11 +145,52 @@ function MotionPreview({src,statusSources,profile,stateDefinitions,selectedState
  return <><div className="sim-stage"><div className="sim-grid"/>{previewSrc?<img key={previewSrc} ref={imageRef} src={previewSrc} alt="معاينة حالة الوحش" style={{transform:"scaleX("+(flipX?-1:1)+")",opacity:1}}/>:<div className="sim-empty">ارفع صورة الوحش لبدء المعاينة</div>}<div ref={effectHostRef} className="sim-effect-overlay" aria-hidden="true"/>{previewControls}</div></>;
 }
 function AtlasImportedMonsterEditor({asset,assets,onSaved,readOnly}) {
+ const [displayName,setDisplayName]=useState(()=>asset.name||asset.id);
+ const [nameBusy,setNameBusy]=useState(false);
+ const [nameMessage,setNameMessage]=useState("");
+ const [scalePercent,setScalePercent]=useState(()=>Math.max(100,Math.min(1000,Number(asset.combat?.sizePercent)||100)));
+ const [scaleBusy,setScaleBusy]=useState(false);
+ const [scaleMessage,setScaleMessage]=useState("");
+ useEffect(()=>{setDisplayName(asset.name||asset.id);setScalePercent(Math.max(100,Math.min(1000,Number(asset.combat?.sizePercent)||100)));},[asset.id,asset.revision,asset.name,asset.combat?.sizePercent]);
+ async function saveName(){
+  setNameBusy(true);setNameMessage("");
+  try{
+   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-asset-name",name:displayName,expectedRevision:asset.revision||1})});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"تعذر حفظ اسم الوحش.");
+   await onSaved?.(asset.id);
+   setNameMessage(result.message||"تم حفظ اسم الوحش.");
+  }catch(error){setNameMessage(error.message||"تعذر حفظ اسم الوحش.");}
+  finally{setNameBusy(false);}
+ }
+ async function saveScale(){
+  setScaleBusy(true);setScaleMessage("");
+  try{
+   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-character-scale",scale:scalePercent/100})});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"تعذر حفظ حجم الوحش.");
+   await onSaved?.(asset.id);
+   setScaleMessage(result.message||"تم حفظ حجم الوحش.");
+  }catch(error){setScaleMessage(error.message||"تعذر حفظ حجم الوحش.");}
+  finally{setScaleBusy(false);}
+ }
  const combatEditors=<>
   <FxProjectileLibrary key={asset.id+":"+(asset.revision||1)+":projectiles"} asset={asset}/>
   <UnifiedMonsterCombatEditor key={asset.id+":"+(asset.revision||1)+":unified-combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly}/>
  </>;
  return <div className="single-atlas-monster-editor">
+  <section className="single-card" aria-label="هوية الوحش">
+   <h3>هوية الوحش</h3>
+   <label>اسم الوحش<input type="text" dir="auto" lang="ar" maxLength="80" value={displayName} onChange={(event)=>setDisplayName(event.target.value)} disabled={readOnly||nameBusy}/></label>
+   <button type="button" className="single-save" onClick={saveName} disabled={readOnly||nameBusy||!displayName.trim()||displayName.trim()===(asset.name||asset.id)}>{nameBusy?"جارٍ الحفظ…":"حفظ اسم الوحش"}</button>
+   {nameMessage&&<p className="single-message" role="status">{nameMessage}</p>}
+  </section>
+  <section className="single-card" aria-label="حجم الوحش داخل اللعبة">
+   <h3>حجم الوحش داخل اللعبة</h3>
+   <AtlasGameScaleControl value={scalePercent} onChange={setScalePercent} disabled={readOnly||scaleBusy}/>
+   <button type="button" className="single-save" onClick={saveScale} disabled={readOnly||scaleBusy}>{scaleBusy?"جارٍ الحفظ…":"حفظ حجم الوحش"}</button>
+   {scaleMessage&&<p className="single-message" role="status">{scaleMessage}</p>}
+  </section>
   <AtlasAnimationPreview
    key={asset.id+":"+(asset.revision||1)+":atlas"}
    asset={asset}

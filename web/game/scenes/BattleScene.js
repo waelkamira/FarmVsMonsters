@@ -3606,7 +3606,7 @@ export default class BattleScene extends Scene {
     const textureKey = studioPlant.textureKey || "studio-plant-published-" + studioPlant.id;
     const container = this.add.container(x, y).setDepth(11);
     const perspectiveScale = getLanePerspectiveScale(this.laneYs, row);
-    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 0.25, 2);
+    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 0.25, 10);
     const characterFitSize = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY * perspectiveScale * sizeFactor;
     const height = characterFitSize;
     const maxWidth = characterFitSize;
@@ -5112,8 +5112,9 @@ export default class BattleScene extends Scene {
     const spawn = this.monsterLanePoint(SPAWN_LOCAL_X, row);
     const view = this.add.container(spawn.x, spawn.y).setDepth(10 + spawn.y / 1000);
     const perspectiveScale = getLanePerspectiveScale(this.laneYs, row);
-    const characterFitSize = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY * perspectiveScale;
-    this.addGroundContactShadow(view, 92 * perspectiveScale, 22 * perspectiveScale, 0.24);
+    const monsterSizeFactor = PhaserMath.Clamp((Number(studioMonster.combat?.sizePercent) || 100) / 100, 0.25, 10);
+    const characterFitSize = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY * perspectiveScale * monsterSizeFactor;
+    this.addGroundContactShadow(view, 92 * perspectiveScale * monsterSizeFactor, 22 * perspectiveScale, 0.24);
     if (studioMonster.id) {
       view.setData("studioMonsterId", studioMonster.id);
       view.setData("studioCharacterBounds", { x: 0, y: 0, width: characterFitSize, height: characterFitSize });

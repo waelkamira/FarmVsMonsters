@@ -346,7 +346,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   };
  }
  const gameScalePercent=form.has("gameScalePercent")?Number(form.get("gameScalePercent")):Number(existing?.combat?.sizePercent??100);
- if(!Number.isInteger(gameScalePercent)||gameScalePercent<25||gameScalePercent>200)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 0.25× و2× (25% إلى 200%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if(!Number.isInteger(gameScalePercent)||gameScalePercent<100||gameScalePercent>1000)return NextResponse.json({error:"حجم النبتة أو الوحش داخل اللعبة يجب أن يكون بين 1× و10× (100% إلى 1000%).",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  let submittedCombatSettings={};
  try{submittedCombatSettings=JSON.parse(String(form.get("combatSettings")||"{}"));}catch{return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});}
  if(!submittedCombatSettings||typeof submittedCombatSettings!=="object"||Array.isArray(submittedCombatSettings))return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});
@@ -1218,6 +1218,7 @@ export async function PATCH(req){
  }
  if(operation==="set-character-scale")return withLocalRegistryLock(()=>setAssetCharacterScale(id,body.scale));
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
+ if(operation==="set-asset-name")return withStudioRegistryWriteLock(()=>setAssetName(id,body.name,body.expectedRevision));
  if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision,body.combat));
@@ -1609,12 +1610,12 @@ async function setAssetEffectAnchors(id,requested){
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ مواضع التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
-// Persist the authored plant/monster size as a gameplay property (25%-200%).
+// Persist the Atlas-authored plant/monster size as a gameplay property (1×-10×).
 async function setAssetCharacterScale(id, requested) {
  if (!canWriteStudioStorage()) return NextResponse.json({error:"حفظ حجم الشخصية متاح من بيئة التطوير المحلية فقط."},{status:403});
  const scale = Number(requested);
- if (!Number.isFinite(scale) || scale < 0.25 || scale > 2 || Math.abs(scale * 100 - Math.round(scale * 100)) > 1e-6) {
-  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 0.25× و2× بخطوات 0.01×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
+ if (!Number.isFinite(scale) || scale < 1 || scale > 10 || Math.abs(scale * 100 - Math.round(scale * 100)) > 1e-6) {
+  return NextResponse.json({error:"حجم الشخصية يجب أن يكون بين 1× و10× بخطوات 0.01×.",code:"INVALID_CHARACTER_GAME_SCALE"},{status:400});
  }
  try {
   const snapshot = await localRegistrySnapshot(), registry = snapshot.registry;
@@ -1687,6 +1688,28 @@ async function setAssetEffects(id,requested){
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
+
+// Persist the Atlas-authored display name as part of the same Studio asset revision.
+async function setAssetName(id,requested,expectedRevision){
+ if(!STUDIO_ID_PATTERN.test(id)||typeof requested!=="string")return NextResponse.json({error:"معرّف الأصل أو اسم الشخصية غير صالح."},{status:400});
+ const name=requested.trim();
+ if(!name||name.length>80)return NextResponse.json({error:"اسم الشخصية مطلوب ويجب ألا يتجاوز 80 حرفاً."},{status:400});
+ try{
+  const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"تغير الأصل بعد فتحه. أعد تحميل آخر إصدار قبل حفظ الاسم.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
+  if(!["plant","monster"].includes(asset.type))return NextResponse.json({error:"تعديل الاسم متاح للنباتات والوحوش فقط."},{status:400});
+  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اسم أصل مؤرشف."},{status:409});
+  if(asset.name===name)return NextResponse.json({success:true,operation:"set-asset-name",asset,message:"لم يتغير اسم الشخصية."});
+  let updated=createStudioAssetRevision(asset,{...asset,name,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:new Date().toISOString()});
+  if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await snapshot.save(registry);
+  return NextResponse.json({success:true,operation:"set-asset-name",asset,storage:snapshot.storage,message:"تم حفظ اسم الشخصية في إصدار Studio جديد."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ اسم الشخصية.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
 
 // Persist the character's horizontal facing direction as part of its Studio revision.
 async function setAssetFacingDirection(id,requested,expectedRevision){
