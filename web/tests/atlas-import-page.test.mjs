@@ -164,12 +164,11 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importPageCss, /fx-atlas-import-range-column\{[\s\S]*align-content:start/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel\{[\s\S]*padding:7px 9px!important/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel>small\{\s*display:none/);
-  assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
+  assert.match(folderImporter, /const workspaceScalePercent = activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent \?\? candidate\.gameScalePercent \?\? 100/);
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
-  assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
+  assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
-  assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
-  assert.match(folderImporter, /onGameScaleChange=\{\(value\) => onGameScaleChange\(candidate\.key, value\)\}/);
+  assert.match(folderImporter, /onGameScaleChange=\{\(value\) => \{ if \(selectedCharacter\)[\s\S]*?else onGameScaleChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /const gameScalePercent = Math\.max\(100, Math\.min\(1000,/);
   assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
