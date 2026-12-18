@@ -77,15 +77,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     finally { setBusyAction(""); }
   }
 
-  async function saveScale() {
-    setBusyAction("scale"); setMessage("");
-    try {
-      const result = await studioRequest({ id: asset.id, operation: "set-character-scale", scale: scalePercent / 100 });
-      await onSaved(asset.id); setMessage(result.message || "تم حفظ حجم الوحش.");
-    } catch (error) { setMessage(error.message); }
-    finally { setBusyAction(""); }
-  }
-
   async function saveCombatSettings() {
     setBusyAction("combat"); setMessage("");
     try {
@@ -124,7 +115,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <label>اسم الوحش
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
-    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || displayName.trim() === (asset.name || asset.id)} onClick={saveIdentity}>
+    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || (displayName.trim() === (asset.name || asset.id) && scalePercent === Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100)))} onClick={saveIdentity}>
       {busyAction === "identity" ? "جارٍ حفظ بيانات الشخصية…" : "حفظ بيانات الشخصية"}
     </button>
   </section>;
