@@ -1062,22 +1062,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     }
   }
 
-  function addAudioFiles(event) {
-    const added = Array.from(event.target.files || []).filter((file) => /\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
-      .map((file) => ({ file, state: animationName, frameIndex: 0, atMs: 0, loop: animationName === "walk", previewUrl: URL.createObjectURL(file) }));
-    event.target.value = "";
-    if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
-  }
-
-  function replacePendingAudioFile(event, index) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !/\.(?:mp3|wav|ogg|m4a)$/i.test(file.name)) return;
-    const previewUrl = URL.createObjectURL(file);
-    onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry, entryIndex) =>
-      entryIndex === index ? { ...entry, file, name: file.name, filename: file.name, previewUrl } : entry));
-  }
-
   function updateCombat(field, value) {
     setCombat((current) => ({ ...current, [field]: value }));
   }
@@ -1278,12 +1262,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 <input type="checkbox" checked={entry.loop === true} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
                 <span>تكرار الصوت</span>
               </label>
-              {previewMode === "import" ? <>
-                <label className="fx-atlas-add-audio-button">استبدال الملف الصوتي
-                  <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" hidden disabled={workspaceDisabled} onChange={(event) => replacePendingAudioFile(event, index)} />
-                </label>
-                <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled} onClick={() => onAudioFilesChange?.((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة من حزمة الاستيراد</button>
-              </> : <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>}
+              {previewMode === "import"
+                ? <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled} onClick={() => onAudioFilesChange?.((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة من حزمة الاستيراد</button>
+                : <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>}
             </div>;
           })}
         </section>}
@@ -1441,9 +1422,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           setSeekToken((value) => value + 1);
           setMessage("تمت إعادة الحركات إلى بيانات Atlas الأصلية؛ لم تُحذف ملفات الصوت.");
         }}>↻ إعادة تعيين</button>
-        <label className="fx-atlas-add-audio-button">♫ إضافة صوت جديد للحركة الحالية
-          <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" multiple hidden onChange={addAudioFiles} />
-        </label>
       </> : <button type="button" className="fx-atlas-import-save" disabled={busy || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>

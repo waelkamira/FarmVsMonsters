@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.jsx";
+import AtlasAudioFileManagement from "../../fx-studio/AtlasAudioFileManagement.jsx";
 import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
 import { mergeAtlasWorkspaceCombatSettings } from "../../fx-studio/atlasWorkspaceCombatSettings.mjs";
 import { sortStudioAssetsByLibraryOrder } from "../../../game/studio/studioAssetOrdering.mjs";
-import { getAtlasAudioStates } from "../../../game/studio/atlasAudioCues.mjs";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
 import "../../fx-studio/fx-studio-additions.css";
@@ -59,8 +59,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   }, [asset.id, asset.revision, asset.atlasAudio]);
   const [busyAction, setBusyAction] = useState("");
   const [message, setMessage] = useState("");
-  const [audioState, setAudioState] = useState("walk");
-  const [replaceAudioId, setReplaceAudioId] = useState("");
 
 
   async function saveWorkspaceSettings() {
@@ -107,7 +105,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     finally { setBusyAction(""); }
   }
 
-  async function manageAudioFile(file, operation, assetId = "") {
+  async function manageAudioFile(file, operation, assetId = "", selectedAudioState = "walk") {
     if (!file && operation !== "remove") return;
     setBusyAction("audio"); setMessage("");
     try {
@@ -118,7 +116,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       if (assetId) form.set("assetId", assetId);
       if (operation !== "remove") {
         form.set("file", file);
-        form.set("state", audioState);
+        form.set("state", selectedAudioState);
       }
       const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
       const result = await response.json().catch(() => ({}));
@@ -130,28 +128,14 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     finally { setBusyAction(""); }
   }
 
-  const audioManagement = <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الوحش">
-    <strong>إضافة واستبدال ملفات الصوت</strong>
-    <label>الحركة المرتبطة
-      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={readOnly || Boolean(busyAction)}>
-        {getAtlasAudioStates("monster").map((state) => <option key={state} value={state}>{state}</option>)}
-      </select>
-    </label>
-    <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId} onChange={(event) => { const selected = audioFiles.find((entry) => entry.assetId === event.target.value); setReplaceAudioId(event.target.value); if (selected?.state) setAudioState(selected.state); }} disabled={readOnly || Boolean(busyAction)}>
-        <option value="">إضافة ملف جديد</option>
-        {audioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.filename || entry.assetId}</option>)}
-      </select>
-    </label>
-    <label>ملف الصوت
-      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={readOnly || Boolean(busyAction)} onChange={(event) => {
-        const file = event.target.files?.[0];
-        if (file) void manageAudioFile(file, replaceAudioId ? "replace" : "add", replaceAudioId);
-        event.target.value = "";
-      }} />
-    </label>
-    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
-  </section>;
+  const audioManagement = <AtlasAudioFileManagement
+    key={asset.id + ":audio-files"}
+    assetType="monster"
+    audioFiles={audioFiles}
+    disabled={readOnly}
+    busy={Boolean(busyAction)}
+    onManage={manageAudioFile}
+  />;
 
   async function changeAudioFiles(update) {
     const next = typeof update === "function" ? update(audioFiles) : update;
