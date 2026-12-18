@@ -792,7 +792,8 @@ test("editing a saved Atlas character never mutates the pending import draft", (
   assert.match(folderImporter, /onGameScaleChange=\{\(value\) => \{ if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onGameScaleChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => \{ if \(!selectedCharacter\) onFacingDirectionChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onCombatSettingsChange\(candidate\.key, value\)/);
-  assert.match(folderImporter, /if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onCombatSettingsChange\(candidate\.key, next, value\)/);
+  assert.doesNotMatch(folderImporter, /onProjectileChange:/);
+  assert.match(folderImporter, /onDraftChange=\{\(value\) => onProjectileDraftChange\?\.\(candidate\.key, value\)\}/);
 });
 
 test("saved Atlas candidates switch the import preview into the persisted Studio workspace", () => {
