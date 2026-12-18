@@ -1352,7 +1352,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
               </label>
               <label>التوقيت الإضافي (ms)
-                <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: 0 } : item))}/>
+                <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
               </label>
               <label className="fx-atlas-import-audio-loop-setting">
                 <input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
