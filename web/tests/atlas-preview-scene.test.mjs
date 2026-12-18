@@ -77,7 +77,7 @@ function createFakeSceneHarness(scene) {
     destroy() { this.destroyed = true; }
   };
   scene.add = {
-    ellipse: () => ({}),
+    ellipse: () => ({ setPosition() { return this; }, setSize() { return this; } }),
     sprite: (x, y, key, frame) => { sprite.position = { x, y }; sprite.textureKey = key; sprite.frameName = frame; return sprite; }
   };
   return { frameRecords, animationDefinitions, sprite, emitted, textures };
