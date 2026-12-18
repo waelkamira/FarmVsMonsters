@@ -615,6 +615,14 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
   assert.match(assetsRoute, /atlasAudioCues:nextCues/);
 });
 
+test("Atlas import projectile workspace never silently selects an unrelated saved character", () => {
+  assert.match(folderImporter, /const selectedCharacter = selectableCharacters\.find\(\(asset\) => asset\.id === selectedCharacterId\) \|\| null;/);
+  assert.match(folderImporter, /const savedAssetId = candidate\.result\?\.assetId/);
+  assert.match(folderImporter, /setSelectedCharacterId\(savedAssetId\)/);
+  assert.match(folderImporter, /selectedCharacter \? <>/);
+  assert.match(folderImporter, /لا توجد شخصية محفوظة بعد/);
+});
+
 test("Atlas import and monster editor render identity fields in the shared Atlas preview heading", () => {
   assert.match(folderImporter, /<AtlasAnimationPreview identityFields=\{candidate\.validation\.valid \?/);
   assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
