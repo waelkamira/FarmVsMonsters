@@ -1422,7 +1422,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         <label className="fx-atlas-add-audio-button">♫ إضافة صوت جديد للحركة الحالية
           <input type="file" accept=".ogg,audio/ogg" multiple hidden onChange={addAudioFiles} />
         </label>
-      </> : <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
+      </> : <button type="button" disabled={busy || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
     {previewMode === "import" && reviewAction && <div className="fx-atlas-preview-review-action">{reviewAction}</div>}
