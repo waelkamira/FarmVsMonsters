@@ -360,7 +360,7 @@ test("Atlas Import places projectile linking immediately below the Atlas frame l
   assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
   const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
   const libraryClose = preview.indexOf("/>}", libraryPosition);
-  const projectilePosition = preview.indexOf('{previewMode === "import" && belowFrameLibrary}');
+  const projectilePosition = preview.indexOf("{belowFrameLibrary}");
   assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
   assert.ok(projectilePosition > libraryClose + 3 && preview.slice(libraryClose + 3, projectilePosition).trim() === "", "projectile link section follows the Atlas frame library directly");
   assert.ok(importer.includes("selectableCharacters[0]"));
