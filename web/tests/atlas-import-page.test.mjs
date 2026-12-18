@@ -360,9 +360,10 @@ test("Atlas Import places projectile linking immediately below the Atlas frame l
   assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
   const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
   const libraryClose = preview.indexOf("/>}", libraryPosition);
-  const projectilePosition = preview.indexOf('{previewMode === "import" && belowFrameLibrary}');
+  const projectilePosition = preview.indexOf("{belowFrameLibrary}");
   assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
-  assert.ok(projectilePosition > libraryClose + 3 && preview.slice(libraryClose + 3, projectilePosition).trim() === "", "projectile link section follows the Atlas frame library directly");
+  const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
+  assert.ok(projectilePosition > atlasCombatPosition, "shared projectile and unified combat editors follow Atlas combat settings");
   assert.ok(importer.includes("selectableCharacters[0]"));
   assert.ok(importer.includes("selectedCharacter?.id"));
   assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
@@ -528,4 +529,19 @@ test("Atlas character imports show accessible success and failure notifications"
   assert.match(folderImporter, /setNotice\(\{ type: \"error\", message: \"فشل استيراد الشخصية \"/);
   assert.match(atlasCss, /\.fx-atlas-import-notice\.is-success/);
   assert.match(atlasCss, /\.fx-atlas-import-notice\.is-error/);
+});
+
+
+test("Atlas-imported monsters use Atlas animation and unified combat editors in the single-image route", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /import AtlasAnimationPreview from "\.\.\/\.\.\/fx-studio\/AtlasImportAnimationPreview\.jsx"/);
+  assert.match(singleImage, /import UnifiedMonsterCombatEditor from "\.\.\/\.\.\/fx-studio\/UnifiedMonsterCombatEditor\.jsx"/);
+  assert.match(singleImage, /import FxProjectileLibrary from "\.\.\/\.\.\/fx-studio\/FxProjectileLibrary\.jsx"/);
+  assert.match(singleImage, /isAtlasImportedMonster=Boolean\(selected\?\.type==="monster"&&selected\.atlasFormat&&selected\.atlasFrameConfig&&selected\.atlasAnimations/);
+  assert.match(singleImage, /isAtlasImportedMonster\s*\? <AtlasImportedMonsterEditor/);
+  assert.match(singleImage, /audioFiles=\{Array\.isArray\(asset\.atlasAudio\)\?asset\.atlasAudio:\[\]\}/);
+  assert.match(singleImage, /belowFrameLibrary=\{combatEditors\}/);
+  assert.match(preview, /\\{belowFrameLibrary\\}/);
+  assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
+  assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
 });
