@@ -8,6 +8,7 @@ import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "./UnifiedMonsterCombatEditor.jsx";
+import { mergeAtlasWorkspaceCombatSettings } from "./atlasWorkspaceCombatSettings.mjs";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
 // Never pass those objects directly into React text children.
@@ -168,21 +169,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     if (!selectedCharacter || workspaceBusy || disabled) return;
     setWorkspaceBusy(true); setWorkspaceMessage("");
     try {
-      const settings = { ...workspaceCombatSettings };
-      const savedCombat = selectedCharacter.combat || {};
-      const savedProjectileSettings = [
-        "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius",
-        "projectileRotation", "projectileRotationMode", "projectileRotationOffset", "projectileRotationSmoothing",
-        "projectileRotationKeyframes", "projectileTrajectoryType", "projectileEffectColor", "projectilePathPoints",
-        "projectileBaked"
-      ];
-      for (const key of savedProjectileSettings) {
-        if (Object.prototype.hasOwnProperty.call(savedCombat, key)) settings[key] = savedCombat[key];
-        else delete settings[key];
-      }
-      const savedProjectileId = savedCombat.projectile?.id || savedCombat.projectileAssetId;
-      if (savedProjectileId) settings.projectileAssetId = savedProjectileId;
-      else delete settings.projectileAssetId;
+      const settings = mergeAtlasWorkspaceCombatSettings(workspaceCombatSettings, selectedCharacter.combat || {});
       const scale = Number(workspaceScalePercent ?? 100) / 100;
       const operations = selectedCharacter.type === "monster"
         ? [{ operation: "set-monster-workspace-settings", settings: { name: selectedCharacter.name || selectedCharacter.id, scale, combatSettings: settings } }]
