@@ -110,7 +110,7 @@ test("animation warnings inspect independent clips directly without global timel
     atlasCombat: { hitFrame: 2 }
   });
   assert.ok(warnings.some((warning) => warning.code === "empty-animation" && warning.animationName === "empty"));
-  assert.ok(warnings.some((warning) => warning.code === "hit-frame-out-of-range" && warning.frameCount === 2));
+  assert.equal(warnings.some((warning) => warning.code.includes("hit-frame")), false);
   assert.ok(warnings.some((warning) => warning.code === "transition-to-walk-difference" && warning.animationName === "attack"));
 });
 
@@ -179,7 +179,9 @@ test("Atlas editor exposes independent animation cards, direct clip editing, and
   assert.match(atlasEditor, /className="fx-atlas-animation-cards"/);
   assert.match(atlasEditor, /fx-atlas-animation-card/);
   assert.match(atlasEditor, /تحريك الإطار/);
-  assert.match(atlasEditor, /تعيين hitFrame للإطار الحالي/);
+  assert.doesNotMatch(atlasEditor, /تعيين hitFrame للإطار الحالي/);
+  assert.match(atlasEditor, /توقيت الإصابة يُؤخذ تلقائياً من أول إطار/);
+  assert.doesNotMatch(atlasMultitrackTimeline, /موضع الإصابة \(إطار attack\)|اسحب لتغيير لحظة الإصابة/);
   assert.match(atlasEditor, /event\.key === "ArrowLeft"/);
   assert.match(atlasEditor, /زووم شاشة المعاينة/);
   assert.match(atlasEditor, /previewZoom/);
