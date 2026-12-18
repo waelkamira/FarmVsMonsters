@@ -222,10 +222,6 @@ export function validateUnifiedCombatProfile(profile) {
       if (!attack.projectile || typeof attack.projectile !== "object" || Array.isArray(attack.projectile)) {
         fail(prefix + "projectile", "is required when means is projectile.");
       }
-      if (!Number.isInteger(clip.reloadDoneFrame) ||
-          clip.reloadDoneFrame < clip.releaseFrame || clip.reloadDoneFrame > clip.endFrame) {
-        fail(prefix + "clip.reloadDoneFrame", "must be at or after releaseFrame and within the clip.");
-      }
     }
     if (clip.reloadDoneFrame !== undefined &&
         (!Number.isInteger(clip.reloadDoneFrame) ||
@@ -479,13 +475,13 @@ function processAttackTick(state, profile, events, targetIsAlive, getDistanceToT
   const clip = attack.clip;
   state.attackElapsedMs += state.fixedStepMs;
   const releaseAtMs = frameOffsetMs(clip.releaseFrame, clip.startFrame, clip.fps, attack.playbackRate);
+  const clipEndAtMs = attackDurationMs(attack);
   const reloadAtMs = Number.isInteger(clip.reloadDoneFrame)
     ? frameOffsetMs(clip.reloadDoneFrame, clip.startFrame, clip.fps, attack.playbackRate)
-    : null;
+    : attack.means === "projectile" ? clipEndAtMs : null;
   const windupEndAtMs = Number.isInteger(clip.windupEndFrame)
     ? frameOffsetMs(clip.windupEndFrame, clip.startFrame, clip.fps, attack.playbackRate)
     : releaseAtMs;
-  const clipEndAtMs = attackDurationMs(attack);
 
   // Process frame-scheduled release cues before input events on the same fixed tick.
   // This makes a hit on the release boundary observe the post-release ammo state.
