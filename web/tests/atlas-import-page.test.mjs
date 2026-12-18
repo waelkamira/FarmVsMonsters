@@ -516,19 +516,19 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
 
 test("Atlas folder character name input supports Arabic text direction and composition", () => {
   assert.ok(folderImporter.includes('dir="auto" lang="ar" inputMode="text"'));
-  assert.ok(folderImporter.includes('onChange={(event) => onNameChange(candidate.key, event.target.value)}'));
+  assert.match(folderImporter, /else onNameChange\(candidate\.key, event\.target\.value\)/);
   assert.match(atlasCss, /fx-atlas-identity-fields input\\[type="text"\\][\\s\\S]*?direction:rtl;text-align:right;unicode-bidi:plaintext/);
 });
 
 test("Folder Atlas passes the combat settings callback to each candidate", () => {
   assert.match(folderImporter, /onCombatSettingsChange=\{changeCombatSettings\}/);
-  assert.match(folderImporter, /onChange=\{\(value\) => onCombatSettingsChange\(candidate\.key, value\)\}/);
+  assert.match(folderImporter, /onChange: \(value\) => \{ if \(selectedCharacter\)[\s\S]*?else onCombatSettingsChange\(candidate\.key, value\); \}/);
   assert.match(folderImporter, /onProjectileChange=\{\(value\) => onCombatSettingsChange\(candidate\.key,[\s\S]*?value\)\}/);
 });
 
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
-  assert.match(folderImporter, /<AtlasAnimationPreview identityFields=\{candidate\.validation\.valid \? <div className="fx-atlas-identity-fields"/);
-  assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
+  assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \? <div className="fx-atlas-identity-fields"/);
+  assert.match(folderImporter, /نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
   assert.ok(folderImporter.includes('maxLength={80} required'));
@@ -595,9 +595,9 @@ test("Atlas folder picker exposes the same audio formats as the shared editor", 
 });
 
 test("Atlas folder import selects the newly saved candidate for unified combat editing", () => {
-  assert.match(folderImporter, /const savedAssetId = candidate\.result\?\.assetId/);
-  assert.match(folderImporter, /assetId: result\.asset\.id/);
-  assert.match(folderImporter, /setSelectedCharacterId\(savedAssetId\)/);
+  assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
+  assert.match(folderImporter, /const defaultSelectedCharacterId = !selectionTouched/);
+  assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
   assert.match(folderImporter, /selectedCharacter\?\.id/);
 });
 
@@ -636,10 +636,10 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
 
 test("Atlas import projectile workspace never silently selects an unrelated saved character", () => {
   assert.match(folderImporter, /const selectedCharacter = selectableCharacters\.find\(\(asset\) => asset\.id === activeSelectedCharacterId\) \|\| null;/);
-  assert.match(folderImporter, /const savedAssetId = candidate\.result\?\.assetId/);
-  assert.match(folderImporter, /setSelectedCharacterId\(savedAssetId\)/);
+  assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
+  assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
   assert.match(folderImporter, /selectedCharacter \? <>/);
-  assert.match(folderImporter, /لا توجد شخصية محفوظة بعد/);
+  assert.match(folderImporter, /اختر نبتة أو وحشاً/);
 });
 
 test("Atlas import opens the unified combat editor for a matching existing character before re-import", () => {
@@ -688,7 +688,7 @@ test("monster editor saves identity, gameplay scale, and base combat settings in
   assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImage, /expectedRevision: asset\.revision \|\| 1/);
-  assert.match(singleImage, /settings: \{ name: displayName\.trim\(\), scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
   assert.match(singleImage, /onClick=\{saveWorkspaceSettings\}/);
 });
 
@@ -811,17 +811,17 @@ test("saved monster editor exposes the same separate identity, combat, and scale
 });
 
 test("saved Atlas workspace persists the edited selected-character name, not the import draft name", () => {
-  assert.match(folderImporter, /name: String\\(workspaceName\\)\\.trim\\(\\),[\\s\\S]*?expectedRevision: selectedCharacter\\.revision \\|\\| 1/);
+  assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\),[\s\S]*?expectedRevision: selectedCharacter\.revision \|\| 1/);
   assert.doesNotMatch(folderImporter, /operation: "set-asset-name",[\\s\\S]{0,180}name: candidate\\.name\\.trim\\(\\)/);
 });
 
 test("saved Atlas workspace displays the selected asset type rather than the import draft type", () => {
-  assert.match(folderImporter, /value=\\{selectedCharacter\\?\\.type \\|\\| candidate\\.type\\}/);
+  assert.match(folderImporter, /value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
 });
 
 test("saving saved Atlas combat and scale does not implicitly save the pending identity edit", () => {
-  assert.match(folderImporter, /settings: \\{ name: selectedCharacter\\.name \\|\\| selectedCharacter\\.id, scale, combatSettings: settings \\}/);
-  assert.match(folderImporter, /operation: "set-asset-name",[\\s\\S]*?name: String\\(workspaceName\\)\\.trim\\(\\)/);
+  assert.match(folderImporter, /settings: \{ name: selectedCharacter\.name \|\| selectedCharacter\.id, scale, combatSettings: settings \}/);
+  assert.match(folderImporter, /operation: "set-asset-name",[\s\S]*?name: String\(workspaceName\)\.trim\(\)/);
 });
 
 test("saved Atlas character selection is stable after manual selection", () => {
