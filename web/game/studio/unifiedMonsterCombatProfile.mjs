@@ -71,11 +71,11 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const hasExplicitProjectileRange = rawProjectileRange !== undefined && rawProjectileRange !== null && Number.isFinite(Number(rawProjectileRange));
     const hasExplicitRangeStage = raw.rangeStage !== undefined && raw.rangeStage !== null && Number.isFinite(Number(raw.rangeStage));
     const maxRange = isProjectile
-      ? Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1280)
+      ? Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
     const rangeStage = hasExplicitRangeStage
       ? Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage))))
-      : isProjectile && !(hasExplicitProjectileRange && Number(rawProjectileRange) <= 1) ? 8 : 1;
+      : 1;
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const clip = {
@@ -123,8 +123,8 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     asset.combat?.projectileRange !== null && Number.isFinite(Number(asset.combat.projectileRange));
   const defaultProjectileRange = hasExplicitDefaultProjectileRange
     ? Math.max(1, Number(asset.combat.projectileRange))
-    : 1280;
-  const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange && Number(asset.combat.projectileRange) <= 1 ? 1 : 8;
+    : 1;
+  const defaultProjectileRangeStage = 1;
   if (asset.combat?.mode === "projectile" && hasSavedProjectile &&
       !configuredAttacks.some((attack) => attack.means === "projectile")) {
     configuredAttacks.push({
