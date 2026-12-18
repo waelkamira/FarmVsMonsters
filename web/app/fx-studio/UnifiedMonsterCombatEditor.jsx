@@ -191,15 +191,17 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <SelectField label="عدد المربعات الفارغة بين المهاجم والهدف" value={String(Math.max(0, Math.min(7, Number(attack.rangeStage ?? 1) - 1)))} options={[
-          ["0","0 · تلامس مباشر"], ["1","1 · مربع فارغ واحد"], ["2","2 · مربعان فارغان"],
-          ["3","3 · ثلاثة مربعات فارغة"], ["4","4 · أربعة مربعات فارغة"],
-          ["5","5 · خمسة مربعات فارغة"], ["6","6 · ستة مربعات فارغة"], ["7","7 · سبعة مربعات فارغة"]
-        ]} onChange={(next) => patchAttack(attack.id, (current) => {
-          const rangeStage = Number(next) + 1;
-          const range = rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long";
-          return { ...current, rangeStage, range };
-        })} disabled={disabled}/>
+        <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين المهاجم والهدف">
+          <span>عدد المربعات الفارغة بين المهاجم والهدف</span>
+          <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => {
+            const selected = Math.max(0, Math.min(7, Number(attack.rangeStage ?? 1) - 1)) === cells;
+            return <button type="button" key={cells} disabled={disabled} aria-pressed={selected}
+              className={selected ? "is-selected" : ""} onClick={() => patchAttack(attack.id, (current) => {
+                const rangeStage = cells + 1;
+                return { ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" };
+              })}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>;
+          })}</div>
+        </div>
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
             maxRange: next === "projectile" ? Math.max(Number(current.maxRange) || 0, 1280) : current.maxRange,
