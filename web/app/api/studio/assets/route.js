@@ -379,8 +379,16 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  } else if(atlasBehavior==="projectile"&&!existing?.combat?.projectile){
   return NextResponse.json({error:"اختر قذيفة من المكتبة قبل استيراد شخصية بنظام إطلاق المقذوفات."},{status:400});
  }
+ let unifiedCombatFields={};
+ if(form.has("unifiedMonsterCombatProfile")){
+  if(type!=="monster")return NextResponse.json({error:"إعدادات القتال الموحد متاحة للوحوش فقط."},{status:400});
+  let submittedProfile;
+  try{submittedProfile=JSON.parse(String(form.get("unifiedMonsterCombatProfile")||""));}catch{return NextResponse.json({error:"إعدادات القتال الموحد ليست JSON صالحاً."},{status:400});}
+  try{unifiedCombatFields=updateStudioAuthoringProfile({...(existing||{}),id,type,status:"draft",combat:atlasCombatProfile},"unifiedMonsterCombat",submittedProfile,registry.assets,new Set((soundAssets.assets||[]).map(item=>item.key)));}
+  catch(error){return NextResponse.json({error:error.message||"إعدادات القتال الموحد غير صالحة."},{status:400});}
+ }
  const recordData={
-  ...(existing||{}),id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
+  ...(existing||{}),...unifiedCombatFields,id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
   atlasAnimations:resolvedAtlasEdits.atlasAnimations,atlasCombat:resolvedAtlasEdits.atlasCombat||undefined,
   atlasUserEdits:resolvedAtlasEdits.atlasUserEdits,
