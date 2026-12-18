@@ -81,7 +81,7 @@ test("Atlas import and monster editor share unified combat and projectile author
   const recordEnd = assetsRoute.indexOf("\n };\n const record=createStudioAssetRevision", recordStart);
   const atlasRecordData = assetsRoute.slice(recordStart, recordEnd);
   assert.match(atlasRecordData, /effects:Array\.isArray\(submittedProjectileLoadout\.effects\)\?submittedProjectileLoadout\.effects/);
-  assert.equal((atlasRecordData.match(/\\beffects\\s*:/g) || []).length, 1, "submitted projectile effects must not be overwritten later in the asset record");
+  assert.equal((atlasRecordData.match(/\beffects\s*:/g) || []).length, 1, "submitted projectile effects must not be overwritten later in the asset record");
   assert.match(readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8"), /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
 });
 
