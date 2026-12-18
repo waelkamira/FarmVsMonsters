@@ -335,7 +335,7 @@
 .fx-atlas-monster-page .fx-atlas-identity-fields{
   align-items:center;
 }
-.fx-atlas-monster-page .fx-atlas-identity-fields input{
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-identity-fields input{
   box-sizing:border-box;
   height:34px;
   min-height:34px;
