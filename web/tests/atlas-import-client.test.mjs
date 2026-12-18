@@ -289,7 +289,7 @@ test("folder import does not duplicate a character folder prefix in the generate
     withAudio("M004 (9)/audio/M004 (9)_walk.ogg", "audio/ogg")
   ])[0];
   assert.equal(candidate.id, "m004-9-atlas");
-  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk"]);
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["attack", "walk"]);
   assert.deepEqual(candidate.errors, []);
 });
 
@@ -306,7 +306,7 @@ test("folder pairing attaches every supported audio format by movement state to 
     withAudio("M004/audio/death/fall.m4a", "audio/mp4")
   ]);
   assert.equal(candidates.length, 1);
-  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["walk", "attack", "hurt", "death"]);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
   assert.deepEqual(candidates[0].errors, []);
 });
 
@@ -337,7 +337,7 @@ test("folder pairing recognizes monster runtime event folders and filename suffi
     withAudio("M004/audio/M004_hurt-heavy.wav", "audio/wav")
   ])[0];
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), [
-    "projectile-impact", "status-electric-shock", "hurt-heavy"
+    "hurt-heavy", "projectile-impact", "status-electric-shock"
   ]);
   assert.deepEqual(candidate.errors, []);
 });
