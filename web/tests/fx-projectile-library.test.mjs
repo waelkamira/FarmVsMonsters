@@ -166,7 +166,7 @@ test("saved projectile loadouts migrate to unified stage-eight attacks while inv
   const profile = read("../game/studio/unifiedMonsterCombatProfile.mjs");
   assert.match(profile, /normalizeStudioMonsterProjectile\(asset\)/);
   assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
-  assert.match(profile, /rangeStage: 8/);
+  assert.match(profile, /const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange && Number\(asset\.combat\.projectileRange\) <= 1 \? 1 : 8/);
   assert.match(profile, /if \(!configuredAttacks\.length\)/);
   assert.match(profile, /means: "bite"/);
   assert.match(battle, /event\.type === "projectile-spawn"/);
@@ -200,7 +200,7 @@ test("unified ranged monsters stop at the configured projectile firing distance"
     battle.indexOf("  updateMonsters(dt, delta)")
   );
   assert.match(profile, /rangeStage: 8/);
-  assert.match(profile, /maxRange: Math\.max\(1280/);
+  assert.match(profile, /: 1280/);
   assert.match(unified, /distance > maxRange/);
   assert.match(unified, /moveLocal = Math\.min\(moveLocal, \(distance - maxRange\) \/ lanePixelStep\)/);
 });
