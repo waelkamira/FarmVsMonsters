@@ -89,12 +89,12 @@ test("legacy Studio monster melee and projectile settings migrate into the unifi
   assert.equal(meleeAndProjectile.attacks[0].damage, 60);
   assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
   assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
-  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 8, "a saved projectile range uses the long-range stage unless a stage is authored");
+  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 1, "an implicit projectile attack defaults to contact range");
   assert.equal(meleeAndProjectile.attacks[1].maxRange, 760);
   assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
 });
 
-test("a projectile monster with no explicit attack list keeps the saved loadout long-range default", () => {
+test("a projectile monster with no explicit attack list defaults to contact range", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile({
     ...monster,
     combat: {
@@ -105,9 +105,9 @@ test("a projectile monster with no explicit attack list keeps the saved loadout 
   });
   assert.equal(profile.attacks.length, 1);
   assert.equal(profile.attacks[0].means, "projectile");
-  assert.equal(profile.attacks[0].rangeStage, 8);
-  assert.equal(profile.attacks[0].range, "long");
-  assert.equal(profile.attacks[0].maxRange, 1280);
+  assert.equal(profile.attacks[0].rangeStage, 1);
+  assert.equal(profile.attacks[0].range, "close");
+  assert.equal(profile.attacks[0].maxRange, 1);
   assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
 });
@@ -155,15 +155,15 @@ test("default monster combat profile derives attack and state timing from import
   assert.equal(normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []).attacks[0].clip.file, "");
 });
 
-test("implicit legacy projectile loadouts default long-range but explicit zero range stays at contact", () => {
+test("implicit legacy projectile loadouts default to contact and explicit zero range remains contact", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile({
     ...monster,
     combat: { mode: "projectile", damage: 25, cooldownMs: 1500, projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
     projectileTextureKey: "studio-projectile-shot"
   });
-  assert.equal(profile.attacks[0].rangeStage, 8);
-  assert.equal(profile.attacks[0].range, "long");
-  assert.equal(profile.attacks[0].maxRange, 1280);
+  assert.equal(profile.attacks[0].rangeStage, 1);
+  assert.equal(profile.attacks[0].range, "close");
+  assert.equal(profile.attacks[0].maxRange, 1);
   const contactProfile = createDefaultUnifiedMonsterCombatProfile({
     ...monster,
     combat: { mode: "projectile", projectileRange: 0, projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
