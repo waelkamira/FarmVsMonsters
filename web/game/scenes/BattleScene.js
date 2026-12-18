@@ -3606,7 +3606,7 @@ export default class BattleScene extends Scene {
     const textureKey = studioPlant.textureKey || "studio-plant-published-" + studioPlant.id;
     const container = this.add.container(x, y).setDepth(11);
     const perspectiveScale = getLanePerspectiveScale(this.laneYs, row);
-    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 0.25, 2);
+    const sizeFactor = PhaserMath.Clamp((Number(studioPlant.combat?.sizePercent) || 100) / 100, 0.25, 10);
     const characterFitSize = REFERENCE_CELL_SIZE * CHARACTER_CELL_OCCUPANCY * perspectiveScale * sizeFactor;
     const height = characterFitSize;
     const maxWidth = characterFitSize;
