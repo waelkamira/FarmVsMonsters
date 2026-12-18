@@ -113,7 +113,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       </select>
     </label>
     <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId} onChange={(event) => setReplaceAudioId(event.target.value)} disabled={readOnly || Boolean(busyAction)}>
+      <select value={replaceAudioId} onChange={(event) => { const selected = audioFiles.find((entry) => entry.assetId === event.target.value); setReplaceAudioId(event.target.value); if (selected?.state) setAudioState(selected.state); }} disabled={readOnly || Boolean(busyAction)}>
         <option value="">إضافة ملف جديد</option>
         {audioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.filename || entry.assetId}</option>)}
       </select>
