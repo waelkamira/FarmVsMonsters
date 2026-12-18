@@ -501,7 +501,7 @@ function describeWarning(warning) {
 }
 
 function initialCombat(asset) {
-  if (asset.atlasCombat) return { ...asset.atlasCombat };
+  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: 0 };
   return null;
 }
 
@@ -631,7 +631,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const warnings = useMemo(() => getStudioAtlasAnimationWarnings({
     atlasFrames: frames,
     atlasAnimations: animations,
-    atlasCombat: combat,
+    atlasCombat: combat ? { ...combat, hitFrame: 0 } : combat,
     requireHitFrame: asset.type === "monster"
   }), [frames, animations, combat, asset.type]);
   const frameUsage = useMemo(() => {
