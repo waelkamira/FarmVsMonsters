@@ -323,7 +323,7 @@ test("Atlas import exposes and persists Studio-equivalent combat settings throug
   assert.match(atlasFolderImport, /const workspaceCombatSettings =/);
   assert.match(atlasImportClient, /form\.set\("combatSettings", JSON\.stringify\(candidate\.combatSettings\)\)/);
   assert.match(assetsRoute, /JSON\.parse\(String\(form\.get\("combatSettings"\)\|\|"\{\}"\)\)/);
-  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\.\.\.atlasCombatInput/);
+  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatInput/);
   assert.match(assetsRoute, /atlasBehavior/);
 });
 
