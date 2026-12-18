@@ -27,11 +27,11 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
   useEffect(() => {
-    const savedAssetId = candidate.result?.assetId;
-    if (savedAssetId && selectableCharacters.some((asset) => asset.id === savedAssetId)) {
-      setSelectedCharacterId(savedAssetId);
+    const matchingAssetId = candidate.result?.assetId || candidate.id;
+    if (matchingAssetId && selectableCharacters.some((asset) => asset.id === matchingAssetId)) {
+      setSelectedCharacterId(matchingAssetId);
     }
-  }, [candidate.result?.assetId, selectableCharacters]);
+  }, [candidate.id, candidate.result?.assetId, selectableCharacters]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || null;
   const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
