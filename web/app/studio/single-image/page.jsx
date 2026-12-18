@@ -6,6 +6,7 @@ import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.jsx";
 import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
+import { mergeAtlasWorkspaceCombatSettings } from "../../fx-studio/atlasWorkspaceCombatSettings.mjs";
 import { sortStudioAssetsByLibraryOrder } from "../../../game/studio/studioAssetOrdering.mjs";
 import { getAtlasAudioStates } from "../../../game/studio/atlasAudioCues.mjs";
 import "../studio.css";
@@ -69,7 +70,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         id: asset.id,
         operation: "set-monster-workspace-settings",
         expectedRevision: asset.revision || 1,
-        settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings }
+        settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings: mergeAtlasWorkspaceCombatSettings(combatSettings, asset.combat || {}) }
       });
       await onSaved(asset.id);
       setWorkspaceOverrides((current) => {
