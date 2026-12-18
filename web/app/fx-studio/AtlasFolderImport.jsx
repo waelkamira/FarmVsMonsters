@@ -22,7 +22,7 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onFacingDirectionChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved }) {
+function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onFacingDirectionChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved, onProjectileDraftChange }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const [savingIdentity, setSavingIdentity] = useState(false);
@@ -32,7 +32,6 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [audioState, setAudioState] = useState("walk");
   const [replaceAudioId, setReplaceAudioId] = useState("");
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
-  const [unifiedCombatDraft, setUnifiedCombatDraft] = useState(null);
   const selectionTouched = useRef(false);
   const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   useEffect(() => {
@@ -203,14 +202,23 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
             disabled={disabled}
           />}
         </>
-        : <>{candidate.type === "monster" && <UnifiedMonsterCombatEditor
-          key={candidate.key + ":draft-unified-combat"}
-          asset={{ id: candidate.id, type: "monster", name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {} }}
-          assets={assets}
-          draftMode
-          onDraftChange={setUnifiedCombatDraft}
-          disabled={disabled}
-        />}<div className="fx-atlas-projectile-empty-state"><strong>لا توجد شخصية محفوظة بعد · ربط القذيفة المشتركة</strong><p>يمكن إعداد الهجمات واختيار القذائف المسجلة أعلاه الآن. إدارة مكتبة القذائف ومسارها التفصيلي متاحة بعد إنشاء أصل الشخصية، وتبقى إعدادات الهجوم محفوظة ضمن مسودة الاستيراد.</p></div></>}
+        : <div className="fx-atlas-draft-workspace">
+          <FxProjectileLibrary
+            key={candidate.key + ":draft-projectile"}
+            asset={{ id: candidate.id, type: candidate.type, name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}, fxProfile: candidate.fxProfile || { version: 1, profile: {} }, combat: candidate.projectileCombat || candidate.validation.parsed?.combat || {}, effects: candidate.effects || [] }}
+            draftMode
+            onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, value)}
+            disabled={disabled}
+          />
+          {candidate.type === "monster" && <UnifiedMonsterCombatEditor
+            key={candidate.key + ":draft-unified-combat"}
+            asset={{ id: candidate.id, type: "monster", name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}, unifiedCombatProfile: candidate.unifiedCombatProfile }}
+            assets={assets}
+            draftMode
+            onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, { unifiedCombatProfile: value })}
+            disabled={disabled}
+          />}
+        </div>}
     </section>
   </details>;
   return <article className="fx-atlas-folder-item">
@@ -400,7 +408,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         try {
           const result = await uploadAtlasFiles({
             ...candidate,
-            unifiedCombatProfile: candidate.type === "monster" ? unifiedCombatDraft : null,
+            unifiedCombatProfile: candidate.type === "monster" ? candidate.unifiedCombatProfile : null,
             parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
             animationDraftEdited: candidate.editedAnimations != null
           }, resolution);
@@ -602,6 +610,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           onFacingDirectionChange={changeFacingDirection}
           onGameScaleChange={changeGameScale}
           onCombatSettingsChange={changeCombatSettings}
+          onProjectileDraftChange={(key, value) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, ...value } : item))}
           reviewAction={(closePreview) => <>
             {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
               <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
