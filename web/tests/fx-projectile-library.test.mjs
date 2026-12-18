@@ -199,8 +199,8 @@ test("unified ranged monsters stop at the configured projectile firing distance"
     battle.indexOf("  updateUnifiedCombatMonster(monster"),
     battle.indexOf("  updateMonsters(dt, delta)")
   );
-  assert.match(profile, /const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange && Number\(asset\.combat\.projectileRange\) <= 1 \? 1 : 8/);
-  assert.match(profile, /: 1280/);
+  assert.match(profile, /const defaultProjectileRangeStage = 1/);
+  assert.match(profile, /Math\.max\(1, hasExplicitProjectileRange \? Number\(rawProjectileRange\) : 1\)/);
   assert.match(unified, /distance > maxRange/);
   assert.match(unified, /moveLocal = Math\.min\(moveLocal, \(distance - maxRange\) \/ lanePixelStep\)/);
 });
