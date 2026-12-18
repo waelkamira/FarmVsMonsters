@@ -507,7 +507,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1260,7 +1260,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>
         </div>
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
-        {previewMode === "import" && belowFrameLibrary}
+        {previewMode === "import" && characterCombatSettings && <AtlasCombatSettings {...characterCombatSettings} />}
     {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
       <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>hitFrame هو موضع attack يبدأ من 0، وليس رقم إطار Atlas.</small></div>
       {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
@@ -1291,6 +1291,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
       </>}
     </section>}
+        {previewMode === "import" && belowFrameLibrary}
         {previewMode === "import" && projectileAttachment && onProjectileAttachmentChange && <ProjectileAttachmentEditor
           characterSrc={attachmentCharacterPreview}
           projectileSrc={projectileSrc}
