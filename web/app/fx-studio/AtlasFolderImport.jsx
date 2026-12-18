@@ -7,7 +7,6 @@ import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
-import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 import UnifiedMonsterCombatEditor from "./UnifiedMonsterCombatEditor.jsx";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
@@ -82,7 +81,6 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label>
       </div>}
-      {candidate.validation.valid && <AtlasCombatSettings type={candidate.type} value={candidate.combatSettings} onChange={(value) => onCombatSettingsChange(candidate.key, value)} assets={assets} projectileId={candidate.projectileAssetId || ""} onProjectileChange={(value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value)} disabled={disabled} />}
       {candidate.warnings?.length > 0 && <div className="fx-atlas-audio-errors" role="status">
         {candidate.warnings.map((warning, index) => <p key={index} className="fx-help fx-warning">{displayText(warning, "تم تجاهل ملف صوت غير مدعوم.")}</p>)}
       </div>}
@@ -101,7 +99,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
           atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations
-        }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} belowFrameLibrary={projectileLinkSection} />}
+        }} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} characterCombatSettings={{ type: candidate.type, value: candidate.combatSettings, onChange: (value) => onCombatSettingsChange(candidate.key, value), assets, projectileId: candidate.projectileAssetId || "", onProjectileChange: (value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value), disabled }} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
