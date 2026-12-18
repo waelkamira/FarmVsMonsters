@@ -205,7 +205,7 @@ test("Atlas import API validates reviewed animation drafts and uses them for cue
   assert.match(api, /resolvedAtlasEdits\.atlasAnimations\?\.\[audioStates\[index\]\]/);
   assert.match(api, /atlasAnimations:\s*resolvedAtlasEdits\.atlasAnimations/);
   assert.match(api, /atlasAnimations:\{\.\.\.\(priorEdits\.atlasAnimations\|\|\{\}\),userEdited:true/);
-  assert.match(atlasImportPanel, /animationDraftEdited: editedAnimations !== null/);
+  assert.match(atlasFolderImport, /animationDraftEdited: candidate\.editedAnimations != null/);
 });
 
 test("both original Atlas source files participate in dependencies, revisions, and deletion plans", () => {
