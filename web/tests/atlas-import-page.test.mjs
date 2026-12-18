@@ -393,7 +393,7 @@ test("Atlas folder import opens only the first valid preview and wires audio upl
   assert.match(folderImporter, /onAudioFilesChange=\{changeAudioFiles\}/);
   assert.match(folderImporter, /function changeAudioFiles\(key, update\)[\s\S]*?getAtlasAudioValidationErrors[\s\S]*?reviewed: false/);
   assert.match(preview, /function addAudioFiles\(event\)[\s\S]*?state: animationName[\s\S]*?onAudioFilesChange\?\./);
-  assert.match(preview, /accept="\.ogg,audio\/ogg" multiple hidden onChange=\{addAudioFiles\}/);
+  assert.match(preview, /accept="\.mp3,\.wav,\.ogg,\.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4" multiple hidden onChange=\{addAudioFiles\}/);
 });
 
 test("Atlas import animation previews render inline inside their character card", () => {
