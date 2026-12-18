@@ -1281,6 +1281,7 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
     registry.assets[audioIndex]=createStudioAssetRevision(audio,{...audio,ownerAudioState:cue.state,updatedAt:now});
    }
   }
+  let nextMonsterBehavior=null,nextMonsterProductionProfile=null;
   if(asset.type==="monster"){
    let behavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{};
    const events={...(behavior.events||{})};
@@ -1299,10 +1300,10 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
    const knownSoundKeys=new Set([...(soundAssets.assets||[]).map(item=>item.key),...(effectSoundAssets.assets||[]).map(item=>item.key),...registry.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id)]);
    const normalized=normalizeMonsterBehavior(behaviorWithAudio,{soundKeys:key=>knownSoundKeys.has(key)});
    if(!normalized.valid)return NextResponse.json({error:"تعذر مزامنة أصوات الحركات مع إعدادات الوحش.",details:normalized.errors},{status:400});
-   asset.monsterBehavior=normalized.behavior;
-   asset.monsterProductionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null};
+   nextMonsterBehavior=normalized.behavior;
+   nextMonsterProductionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null};
   }
-  let updated=createStudioAssetRevision(asset,{...asset,atlasAudioAssets:nextAudioAssets,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  let updated=createStudioAssetRevision(asset,{...asset,...(nextMonsterBehavior?{monsterBehavior:nextMonsterBehavior,monsterProductionProfile:nextMonsterProductionProfile}:{}),atlasAudioAssets:nextAudioAssets,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await snapshot.save(registry);
