@@ -121,7 +121,7 @@ test("catalog records migrate legacy single-image monster jump defaults to groun
 
 test("monster editor does not keep a separate single-image status-control implementation",()=>{
  assert.match(page,/AtlasAnimationPreview/);
- assert.match(page,/getAtlasAudioStates\("monster"\)/);
+ assert.match(page,/<AtlasAudioFileManagement/);
  assert.match(page,/audioManagement=\{audioManagement\}/);
  assert.doesNotMatch(page,/MOTION_STATE_UI|StateMotionControls|stateMotionOverrides/);
 });
