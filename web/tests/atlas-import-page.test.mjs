@@ -715,7 +715,8 @@ test("monster editor saves identity, scale and base combat settings through one 
   assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
-  assert.match(singleImage, /onClick=\{saveWorkspaceSettings\}/);
+  assert.match(singleImage, /onSave: saveWorkspaceSettings/);
+  assert.match(singleImage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
   assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
   assert.doesNotMatch(singleImage, /onSave: saveCombatSettings/);
 });
