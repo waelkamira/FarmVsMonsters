@@ -666,8 +666,8 @@ test("Atlas import saves the preview facing direction into the same Studio asset
 });
 
 test("Atlas import and monster editor render identity fields in the shared Atlas preview heading", () => {
-  assert.match(folderImporter, /<AtlasAnimationPreview identityFields=\{candidate\.validation\.valid \?/);
-  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
+  assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \?/);
+  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
   assert.match(folderImporter, /<label>اسم الشخصية<input/);
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /identityFields=\{identityFields\}/);
@@ -714,7 +714,7 @@ test("monster editor saves identity, scale and base combat settings through one 
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
-  assert.match(singleImage, /settings: \{ name: displayName\.trim\(\), scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
   assert.match(singleImage, /onClick=\{saveWorkspaceSettings\}/);
   assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
   assert.doesNotMatch(singleImage, /onSave: saveCombatSettings/);
@@ -751,9 +751,9 @@ test("Replacing an owned Atlas audio file preserves its cue metadata when its ev
 
 
 test("Atlas import refreshes the selected Studio character after projectile loadout saves", () => {
-  assert.match(folderImporter, /<FxProjectileLibrary[\\s\\S]*?asset=\\{selectedCharacter\\}[\\s\\S]*?onSaved=\\{\\(\\) => onAssetSaved\\?\\.\\(selectedCharacter\\.id\\)\\}/);
-  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\\s\\S]*?onSaved=\\{\\(\\) => onAssetSaved\\?\\.\\(selectedCharacter\\.id\\)\\}/);
-  assert.match(singleImagePageForRefresh(), /<FxProjectileLibrary[\\s\\S]*?asset=\\{asset\\}[\\s\\S]*?onSaved=\\{\\(\\) => onSaved\\(asset\\.id\\)\\}/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?onSaved=\{\(\) => onAssetSaved\?\.\(selectedCharacter\.id\)\}/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?onSaved=\{\(\) => onAssetSaved\?\.\(selectedCharacter\.id\)\}/);
+  assert.match(singleImagePageForRefresh(), /<FxProjectileLibrary[\s\S]*?asset=\{asset\}[\s\S]*?onSaved=\{\(\) => onSaved\(asset\.id\)\}/);
 });
 
 function singleImagePageForRefresh() {
