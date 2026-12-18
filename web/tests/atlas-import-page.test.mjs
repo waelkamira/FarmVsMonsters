@@ -554,3 +554,11 @@ test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale"
   assert.match(assetsRoute, /scale < 1 \|\| scale > 10/);
   assert.match(assetsRoute, /gameScalePercent<100\|\|gameScalePercent>1000/);
 });
+
+test("Atlas-imported monster identity is editable through one revision-checked Studio operation", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /operation:"set-asset-name",name:displayName,expectedRevision:asset\.revision\|\|1/);
+  assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
+  assert.match(assetsRoute, /operation==="set-asset-name"/);
+  assert.match(assetsRoute, /name\.length>80/);
+});
