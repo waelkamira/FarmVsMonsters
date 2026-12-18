@@ -1262,7 +1262,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             const state = String(entry.state || "walk");
             const clipLength = Array.isArray(animations?.[state]?.frames) ? animations[state].frames.length : 0;
             return <div className="fx-atlas-audio-cue-row" key={entry.assetId || entry.id || index}>
-              <b>{entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
+              <b>{entry.file?.name || entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
               <label>الحالة المرتبطة
                 <select value={state} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
                   {getAtlasAudioStates(asset.type).map((value) => <option key={value} value={value}>{value}</option>)}
