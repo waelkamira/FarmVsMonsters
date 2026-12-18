@@ -154,9 +154,6 @@ export function validateUnifiedCombatProfile(profile) {
         (!Number.isInteger(attack.rangeStage) || attack.rangeStage < 1 || attack.rangeStage > 8)) {
       fail(prefix + "rangeStage", "must be an integer from 1 to 8.");
     }
-    if (attack.rangeStage !== undefined && attack.means === "projectile" && attack.rangeStage !== 8) {
-      fail(prefix + "rangeStage", "projectile attacks must use stage 8.");
-    }
     if (!finite(attack.minRange) || attack.minRange < 0 ||
         !finite(attack.maxRange) || attack.maxRange <= attack.minRange) {
       fail(prefix + "minRange/maxRange", "must define a non-empty non-negative half-open range.");
@@ -332,7 +329,7 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE");
   }
   const stage = attack.rangeStage;
-  if (attack.means === "projectile" || stage === undefined || stage === null) return attack.maxRange;
+  if (stage === undefined || stage === null) return attack.maxRange;
   if (!Number.isInteger(stage) || stage < 1 || stage > 8 ||
       !finite(cellSizePx) || cellSizePx <= 0) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
