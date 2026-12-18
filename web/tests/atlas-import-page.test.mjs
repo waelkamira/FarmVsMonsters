@@ -27,12 +27,16 @@ test("new plant and monster imports have one entry point through Atlas Import", 
   assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
 });
 
-test("Atlas Import renders only character type and display name above the visible preview stage", () => {
-  assert.match(importer, /<AtlasAnimationPreview identityFields=\{<div className="fx-atlas-identity-fields">[\s\S]*?نوع الشخصية[\s\S]*?اسم الشخصية/);
+test("Atlas Import orders character identity, in-game settings, then Atlas combat settings", () => {
+  const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"');
+  const inGameSettingsPosition = folderImporter.indexOf("<AtlasCombatSettings");
+  const previewPosition = folderImporter.indexOf("<AtlasAnimationPreview");
+  const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
+  assert.ok(identityPosition >= 0 && inGameSettingsPosition > identityPosition, "character type and name appear above in-game settings");
+  assert.ok(previewPosition > inGameSettingsPosition, "Atlas preview follows in-game settings");
+  assert.ok(atlasCombatPosition >= 0, "Atlas combat settings remain rendered inside the preview after the in-game settings");
+  assert.doesNotMatch(folderImporter, /identityFields=/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
-  const stagePosition = preview.indexOf('<div className="fx-atlas-import-stage-column">');
-  const identityPosition = preview.indexOf('{previewMode === "import" && identityFields}');
-  assert.ok(identityPosition >= 0 && stagePosition > identityPosition, "identity fields render directly before the preview stage");
 });
 
 test("Atlas import allocates new IDs server-side and never reuses deletion tombstones", () => {
