@@ -750,3 +750,16 @@ test("saved Atlas characters keep identity editing in the import workspace and p
   assert.match(folderImporter, /await onAssetSaved\?\.\(selectedCharacter\.id\)/);
   assert.match(folderImporter, /حفظ اسم الشخصية/);
 });
+
+test("saved Atlas candidates switch the import preview into the persisted Studio workspace", () => {
+  assert.match(folderImporter, /previewMode=\{selectedCharacter \? "workspace" : "import"\}/);
+  assert.match(folderImporter, /asset=\{selectedCharacter \|\| \{/);
+  assert.match(folderImporter, /audioFiles=\{selectedCharacter \? savedAudioFiles/);
+  assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
+  assert.match(folderImporter, /atlasAudioOperation/);
+  assert.match(folderImporter, /audioManagement=\{savedAudioManagement\}/);
+  assert.match(folderImporter, /onRemoveAudioFile=/);
+  assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
+  assert.match(folderImporter, /operation: "set-character-combat-settings"/);
+  assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
+});
