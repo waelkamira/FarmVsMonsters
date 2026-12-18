@@ -808,6 +808,9 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /onRemoveAudioFile=/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
+  assert.match(folderImporter, /const savedProjectileSettings = \[/);
+  assert.match(folderImporter, /settings\[key\] = savedCombat\[key\]/);
+  assert.match(folderImporter, /const savedProjectileId = savedCombat\.projectile\?\.id \|\| savedCombat\.projectileAssetId/);
   assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
 });
 
