@@ -672,7 +672,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
   const warnings = useMemo(() => getStudioAtlasAnimationWarnings({
     atlasFrames: frames,
     atlasAnimations: animations,
-    atlasCombat: combat,
+    atlasCombat: combat ? { ...combat, hitFrame: 0 } : combat,
     requireHitFrame: asset.type === "monster"
   }), [frames, animations, combat, asset.type]);
   const frameUsage = useMemo(() => getStudioAtlasFrameUsage(frames, animations), [frames, animations]);
