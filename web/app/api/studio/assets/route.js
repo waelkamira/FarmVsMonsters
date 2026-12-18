@@ -1278,6 +1278,7 @@ export async function PATCH(req){
   }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
   });
  }
+ if(operation==="set-monster-workspace-settings")return withLocalRegistryLock(()=>setMonsterWorkspaceSettings(id,body.settings,body.expectedRevision));
  if(operation==="set-character-scale")return withLocalRegistryLock(()=>setAssetCharacterScale(id,body.scale));
  if(operation==="set-character-combat-settings")return withLocalRegistryLock(()=>setAssetCombatSettings(id,body.settings,body.expectedRevision));
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
