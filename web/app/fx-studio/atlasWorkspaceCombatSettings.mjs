@@ -9,6 +9,7 @@ const PROJECTILE_COMBAT_FIELDS = Object.freeze([
   "projectileRotationSmoothing",
   "projectileRotationKeyframes",
   "projectileTrajectoryType",
+  "projectileEffectColor",
   "projectilePathPoints",
   "projectileBaked",
   "projectileCurveX",
