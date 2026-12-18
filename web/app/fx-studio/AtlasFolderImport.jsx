@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors, getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
+import AtlasAudioFileManagement from "./AtlasAudioFileManagement.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "./UnifiedMonsterCombatEditor.jsx";
@@ -89,7 +90,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     } catch (error) { setWorkspaceMessage(error.message || "تعذر حفظ إعدادات الصوت."); }
     finally { setWorkspaceBusy(false); }
   }
-  async function manageSavedAudio(file, operation, assetId = "") {
+  async function manageSavedAudio(file, operation, assetId = "", selectedAudioState = audioState) {
     if (!selectedCharacter || workspaceBusy || (!file && operation !== "remove")) return;
     setWorkspaceBusy(true); setWorkspaceMessage("");
     try {
@@ -98,7 +99,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       form.set("expectedRevision", String(selectedCharacter.revision || 1));
       form.set("atlasAudioOperation", operation);
       if (assetId) form.set("assetId", assetId);
-      if (operation !== "remove") { form.set("file", file); form.set("state", audioState); }
+      if (operation !== "remove") { form.set("file", file); form.set("state", selectedAudioState); }
       const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
@@ -145,24 +146,14 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
   </section> : null;
 
-  const savedAudioManagement = selectedCharacter ? <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية">
-    <strong>إضافة واستبدال ملفات الصوت</strong>
-    <label>الحركة المرتبطة
-      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={disabled || workspaceBusy}>
-        {getAtlasAudioStates(selectedCharacter.type).map((state) => <option key={state} value={state}>{state}</option>)}
-      </select>
-    </label>
-    <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId} onChange={(event) => { const entry = savedAudioFiles.find((item) => item.assetId === event.target.value); setReplaceAudioId(event.target.value); if (entry?.state) setAudioState(entry.state); }} disabled={disabled || workspaceBusy}>
-        <option value="">إضافة ملف جديد</option>
-        {savedAudioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.assetId}</option>)}
-      </select>
-    </label>
-    <label>ملف الصوت
-      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled || workspaceBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void manageSavedAudio(file, replaceAudioId && !replaceAudioId.startsWith("draft:") ? "replace" : "add", replaceAudioId.startsWith("draft:") ? "" : replaceAudioId); event.target.value = ""; }} />
-    </label>
-    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
-  </section> : null;
+  const savedAudioManagement = selectedCharacter ? <AtlasAudioFileManagement
+    key={selectedCharacter.id + ":audio-files"}
+    assetType={selectedCharacter.type}
+    audioFiles={savedAudioFiles}
+    disabled={disabled}
+    busy={workspaceBusy}
+    onManage={manageSavedAudio}
+  /> : null;
 
 
   async function saveSavedWorkspaceSettings() {
