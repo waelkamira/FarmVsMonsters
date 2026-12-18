@@ -807,14 +807,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       animationName,
       playing,
       speed,
-      frameIndex: currentSequencePosition ?? 0,
+      frameIndex: sequencePositionRef.current ?? 0,
       flipX,
       zoom: previewZoom,
       characterScale: previewMode === "import" ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1,
       animations,
       seekToken
     });
-  }, [animationName, playing, speed, flipX, previewZoom, gameScalePercent, previewMode, animations, seekToken, currentSequencePosition]);
+  }, [animationName, playing, speed, flipX, previewZoom, gameScalePercent, previewMode, animations, seekToken]);
 
   function handleEditorKeyDown(event) {
     const target = event.target;
