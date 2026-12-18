@@ -1275,6 +1275,7 @@ export async function PATCH(req){
   });
  }
  if(operation==="set-character-scale")return withLocalRegistryLock(()=>setAssetCharacterScale(id,body.scale));
+ if(operation==="set-character-combat-settings")return withLocalRegistryLock(()=>setAssetCombatSettings(id,body.settings,body.expectedRevision));
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
  if(operation==="set-asset-name")return withStudioRegistryWriteLock(()=>setAssetName(id,body.name,body.expectedRevision));
  if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
@@ -1697,6 +1698,30 @@ async function setAssetCharacterScale(id, requested) {
  } catch (error) {
   return NextResponse.json({error:error.message||"تعذر حفظ حجم الشخصية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});
  }
+}
+
+// Update the Atlas character's gameplay settings through the same Studio record.
+async function setAssetCombatSettings(id, requested, expectedRevision) {
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات الشخصية داخل اللعبة متاح من بيئة Studio المحلية فقط."},{status:403});
+ if(!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"إعدادات القتال غير صالحة."},{status:400});
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(!["plant","monster"].includes(asset.type)||asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات هذه الشخصية."},{status:409});
+  if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"تغيرت الشخصية منذ فتح المحرر. أعد تحميل الإصدار الأخير.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
+  const current=asset.combat||{};
+  const behavior=current.mode||"melee";
+  const projectile=current.projectile||null;
+  const normalized=createStudioPlantCombatProfile({...current,...requested,behavior,projectile});
+  if(isDeepStrictEqual(current,normalized))return NextResponse.json({success:true,operation:"set-character-combat-settings",asset,message:"لم تتغير إعدادات الشخصية."});
+  let updated=createStudioAssetRevision(asset,{...asset,combat:{...normalized,sizePercent:current.sizePercent??100},updatedAt:new Date().toISOString()});
+  if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,snapshot.sha);
+  return NextResponse.json({success:true,operation:"set-character-combat-settings",asset:updated,message:"تم حفظ إعدادات الشخصية داخل اللعبة."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات الشخصية داخل اللعبة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:400});}
 }
 
 // حفظ نقطة وصول المقذوف على جسم الهدف، مستقلة عن مواضع ظهور المؤثرات البصرية.

@@ -532,33 +532,42 @@ test("Atlas character imports show accessible success and failure notifications"
 });
 
 
-test("Atlas-imported monsters use Atlas animation and unified combat editors in the single-image route", () => {
+test("Monster editor mirrors the Atlas workspace and removes the parallel single-image editor", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /import AtlasAnimationPreview from "\.\.\/\.\.\/fx-studio\/AtlasImportAnimationPreview\.jsx"/);
-  assert.match(singleImage, /import UnifiedMonsterCombatEditor from "\.\.\/\.\.\/fx-studio\/UnifiedMonsterCombatEditor\.jsx"/);
-  assert.match(singleImage, /import FxProjectileLibrary from "\.\.\/\.\.\/fx-studio\/FxProjectileLibrary\.jsx"/);
-  assert.match(singleImage, /isAtlasImportedMonster=Boolean\(selected\?\.type==="monster"&&selected\.atlasFormat&&selected\.atlasFrameConfig&&selected\.atlasAnimations/);
-  assert.match(singleImage, /isAtlasImportedMonster\s*\? <AtlasImportedMonsterEditor/);
-  assert.match(singleImage, /audioFiles=\\{audioFiles\\}/);
-  assert.match(singleImage, /belowFrameLibrary=\{combatEditors\}/);
-  assert.match(preview, /\\{belowFrameLibrary\\}/);
+  assert.match(singleImage, /identityFields=\{identityFields\}/);
+  assert.match(singleImage, /characterCombatSettings=\{characterCombatSettings\}/);
+  assert.match(singleImage, /belowFrameLibrary=\{belowFrameLibrary\}/);
+  assert.match(singleImage, /operation: "set-character-combat-settings"/);
+  assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+  assert.doesNotMatch(singleImage, /SINGLE_IMAGE_MONSTER_STATES|StateMotionControls|MotionPreview|MonsterStatusEffectsEditor/);
+  assert.match(preview, /characterCombatSettings &&/);
+  assert.match(preview, /onSaveGameScale/);
+  assert.match(preview, /const isAtlasWorkspace = previewMode === "import" \|\| previewMode === "workspace"/);
+  assert.match(preview, /isAtlasWorkspace && <AtlasFrameLibrary/);
+  assert.match(preview, /isAtlasWorkspace && <nav className="fx-atlas-import-animation-tabs"/);
 });
-
+test("Atlas monster gameplay settings are persisted through the unified Studio asset route", () => {
+  assert.match(assetsRoute, /operation==="set-character-combat-settings"/);
+  assert.match(assetsRoute, /async function setAssetCombatSettings/);
+  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.current,\.\.\.requested,behavior,projectile\}\)/);
+  assert.match(assetsRoute, /expectedRevision/);
+});
 test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /import AtlasGameScaleControl from "\.\.\/\.\.\/fx-studio\/AtlasGameScaleControl\.jsx"/);
-  assert.match(singleImage, /<AtlasGameScaleControl value=\{scalePercent\} onChange=\{setScalePercent\}/);
-  assert.match(singleImage, /operation:"set-character-scale",scale:scalePercent\/100/);
+  assert.match(singleImage, /onSaveGameScale=\{saveScale\}/);
+  assert.match(singleImage, /operation: "set-character-scale"/);
+  assert.match(preview, /AtlasGameScaleControl value=\{gameScalePercent\}/);
+  assert.match(preview, /disabled=\{workspaceDisabled\}/);
   assert.match(assetsRoute, /scale < 1 \|\| scale > 10/);
-  assert.match(assetsRoute, /gameScalePercent<100\|\|gameScalePercent>1000/);
   assert.match(battleScene, /monsterSizeFactor = PhaserMath\.Clamp\(\(Number\(studioMonster\.combat\?\.sizePercent\) \|\| 100\) \/ 100, 0\.25, 10\)/);
 });
 
 test("Atlas-imported monster identity is editable through one revision-checked Studio operation", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /operation:"set-asset-name",name:displayName,expectedRevision:asset\.revision\|\|1/);
+  assert.match(singleImage, /operation: "set-asset-name", name: displayName, expectedRevision: asset\.revision \|\| 1/);
   assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-asset-name"/);
   assert.match(assetsRoute, /name\.length>80/);
@@ -567,11 +576,11 @@ test("Atlas-imported monster identity is editable through one revision-checked S
 test("Atlas audio state, frame, timing, and loop edits are persisted by the single-image monster editor", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onAudioFilesChange=\{changeAudioFiles\}/);
-  assert.match(singleImage, /operation:"set-atlas-audio-cues"/);
-  assert.match(singleImage, /audioCues:normalized\.filter\(entry=>entry\.assetId\)/);
+  assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
+  assert.match(singleImage, /audioCues: normalized\.filter\(entry => entry\.assetId\)/);
   assert.match(assetsRoute, /async function setAtlasAudioCues\(id,audioCues,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-atlas-audio-cues"/);
-  assert.match(singleImage, /state:entry\.state,frameIndex:entry\.frameIndex==null\?null:Number\(entry\.frameIndex\),atMs:Number\(entry\.atMs\)/);
+  assert.match(singleImage, /state: entry\.state,[\s\S]*?frameIndex: entry\.frameIndex == null \? null : Number\(entry\.frameIndex\),[\s\S]*?atMs: Number\(entry\.atMs \?\? 0\)/);
   assert.match(preview, /fx-atlas-audio-cue-editor/);
   assert.match(preview, /الحالة المرتبطة/);
   assert.match(preview, /إطار التشغيل/);

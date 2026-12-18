@@ -505,7 +505,8 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
+  const isAtlasWorkspace = previewMode === "import" || previewMode === "workspace";
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -602,7 +603,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   });
 
   useEffect(() => {
-    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, characterScale: previewMode === "import" ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1, sequencePosition, seekToken, audioCues: selectedAudioCues };
+    latestPreviewRef.current = { animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, characterScale: isAtlasWorkspace ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1, sequencePosition, seekToken, audioCues: selectedAudioCues };
   }, [animations, animationName, playing, speed, flipX, previewZoom, gameScalePercent, previewMode, sequencePosition, seekToken, selectedAudioCues]);
 
   useEffect(() => {
@@ -757,7 +758,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             setPlaying(false);
           }
         },
-        enablePreviewDrag: previewMode === "import",
+        enablePreviewDrag: isAtlasWorkspace,
         onError: (error) => {
           if (!cancelled) {
             setPhaserError(displayMessage(error, "تعذر تجهيز معاينة Phaser."));
@@ -810,7 +811,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       frameIndex: sequencePositionRef.current ?? 0,
       flipX,
       zoom: previewZoom,
-      characterScale: previewMode === "import" ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1,
+      characterScale: isAtlasWorkspace ? Math.max(1, Math.min(10, Number(gameScalePercent) / 100 || 1)) : 1,
       animations,
       seekToken
     });
@@ -1175,17 +1176,17 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const selectedAtlasFrameIndex = currentFrame ? atlasFrameIndex(currentFrame, frames) : -1;
   const currentAttackPosition = animationName === "attack" ? currentSequencePosition : null;
 
-  const previewContent = <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
+  const previewContent = <section className={"fx-atlas-preview" + (isAtlasWorkspace ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
-      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>استيراد مباشر</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر حركات Atlas ومعاينتها"}</h3>{previewMode === "import" && identityFields}</div></div>
+      <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>{previewMode === "import" ? "استيراد مباشر" : "Studio · تحرير الشخصية"}</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"}</h3>{identityFields}</div></div>
       {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
         : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
     </div>
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
 
-        <div className={"fx-atlas-import-preview-workspace" + (previewMode === "import" ? "" : " is-standard")}>
-          {previewMode === "import" && <div className="fx-atlas-import-range-column">
+        <div className={"fx-atlas-import-preview-workspace" + (isAtlasWorkspace ? "" : " is-standard")}>
+          {isAtlasWorkspace && <div className="fx-atlas-import-range-column">
             <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
               try {
                 const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
@@ -1194,15 +1195,15 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 setMessage("");
               } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
             }} />
-            <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />
-    {previewMode === "import" && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
+            <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} disabled={workspaceDisabled} />{previewMode !== "import" && onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale} disabled={workspaceDisabled}>حفظ حجم الشخصية</button>}
+    {isAtlasWorkspace && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
       {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
         aria-pressed={name === animationName} onClick={() => selectAnimation(name, 0)}>
         {name === "walk" || name === "run" ? "🏃" : name === "attack" ? "⚔" : name === "hurt" ? "🛡" : name === "death" ? "☠" : "◉"}
         {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
       </button>)}
     </nav>}
-        {previewMode === "import" && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
+        {isAtlasWorkspace && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
           <div className="fx-atlas-import-transport">
             <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
               onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "Ⅱ" : "▶"}</button>
@@ -1235,13 +1236,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>}
           <div className="fx-atlas-import-stage-column">
           <b>معاينة الشخصية</b>
-        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
+        <div className={"fx-atlas-stage" + (isAtlasWorkspace ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host is-preview-draggable" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
           </div>
         </div>
-        {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
-        {previewMode === "import" && characterCombatSettings && <AtlasCombatSettings {...characterCombatSettings} />}
+        {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
+        {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
     {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
       <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>توقيت الإصابة يُؤخذ تلقائياً من أول إطار في حركة attack المحددة في Studio.</small></div>
       {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
@@ -1280,6 +1281,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
+
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
@@ -1298,7 +1300,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             {names.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
-        {previewMode === "import" && <div className="fx-atlas-import-motion-settings">
+        {isAtlasWorkspace && <div className="fx-atlas-import-motion-settings">
           <div><strong>إجمالي الإطارات</strong><b>{selectedLength}</b></div>
           <label>سرعة الحركة
             <select value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
@@ -1344,18 +1346,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             return <div className="fx-atlas-audio-cue-row" key={entry.assetId || entry.id || index}>
               <b>{entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
               <label>الحالة المرتبطة
-                <select value={state} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
+                <select value={state} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
                   {getAtlasAudioStates(asset.type).map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
               <label>إطار التشغيل
-                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
+                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
               </label>
               <label>التوقيت الإضافي (ms)
-                <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
+                <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
               </label>
               <label className="fx-atlas-import-audio-loop-setting">
-                <input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
+                <input type="checkbox" checked={entry.loop === true} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
                 <span>تكرار الصوت</span>
               </label>
             </div>;
@@ -1396,7 +1398,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       onAddLibraryFrame={(frame) => addFrameToAnimation(frame)}
       suggestions={animationSuggestions}
       onApplySuggestion={(suggestion) => addAnimation(suggestion.name, suggestion.frames)}
-      importMode={previewMode === "import"}
+      importMode={isAtlasWorkspace}
     />
 
     <section className="fx-atlas-readiness" aria-label="فحص جاهزية الحزمة">
