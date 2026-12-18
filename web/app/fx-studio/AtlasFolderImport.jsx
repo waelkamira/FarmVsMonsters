@@ -394,7 +394,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
       <label className="fx-file-drop fx-atlas-source-picker" htmlFor="fx-atlas-folder">
         <span className="fx-atlas-source-picker-icon" aria-hidden="true">📁</span>
         <strong>اختيار مجلد الشخصيات</strong><span>اختر المجلد الذي يحتوي صور Atlas وملفات JSON والأصوات.</span>
-        <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.ogg,audio/ogg" multiple webkitdirectory="" directory="" onChange={scanFolder} />
+        <input id="fx-atlas-folder" type="file" accept=".png,.webp,.json,.jpg,.jpeg,.gif,.mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" multiple webkitdirectory="" directory="" onChange={scanFolder} />
       </label>
       <label className="fx-file-drop fx-atlas-source-picker" htmlFor="fx-atlas-zip">
         <span className="fx-atlas-source-picker-icon" aria-hidden="true">🗜️</span>
