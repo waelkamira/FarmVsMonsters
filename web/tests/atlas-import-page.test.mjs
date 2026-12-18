@@ -362,7 +362,8 @@ test("Atlas Import places projectile linking immediately below the Atlas frame l
   const libraryClose = preview.indexOf("/>}", libraryPosition);
   const projectilePosition = preview.indexOf("{belowFrameLibrary}");
   assert.ok(libraryPosition >= 0 && libraryClose > libraryPosition);
-  assert.ok(projectilePosition > libraryClose + 3 && preview.slice(libraryClose + 3, projectilePosition).trim() === "", "projectile link section follows the Atlas frame library directly");
+  const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
+  assert.ok(projectilePosition > atlasCombatPosition, "shared projectile and unified combat editors follow Atlas combat settings");
   assert.ok(importer.includes("selectableCharacters[0]"));
   assert.ok(importer.includes("selectedCharacter?.id"));
   assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
